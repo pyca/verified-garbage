@@ -45,6 +45,14 @@ vg_slhdsa_sha2_thash1_n16:
 	lsl x9, x9, #3
 	rev x9, x9
 	str x9, [x12, #0]
+	sub x24, x22, #64
+	cbnz x24, 21f
+	movz x24, #2, lsl #0
+	b 22f
+21:
+	movz x24, #1, lsl #0
+22:
+23:
 	ldr q16, [x19, #736]
 	str q16, [x19, #704]
 	ldr q16, [x19, #752]
@@ -66,13 +74,13 @@ vg_slhdsa_sha2_thash1_n16:
 	lsr x10, x10, #3
 	add x11, x20, #48
 	add x12, x19, #22
-21:
+24:
 	ldr x9, [x11, #0]
 	str x9, [x12, #0]
 	add x11, x11, #8
 	add x12, x12, #8
 	sub x10, x10, #1
-	cbnz x10, 21b
+	cbnz x10, 24b
 	add x0, x19, #704
 	add x1, x19, #0
 	add x2, x23, #0
@@ -91,6 +99,8 @@ vg_slhdsa_sha2_thash1_n16:
 	rev w9, w9
 	str w9, [x20, #60]
 	add x20, x20, x21
+	sub x24, x24, #1
+	cbnz x24, 23b
 	ldr x20, [x19, #888]
 	ldr x21, [x19, #896]
 	ldr x22, [x19, #904]

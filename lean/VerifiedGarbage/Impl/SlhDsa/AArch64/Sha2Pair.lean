@@ -8,10 +8,12 @@ public import VerifiedGarbage.Impl.Sha256.AArch64.Sha2
 For the 16-byte PRF and F inputs the block after the seed is
 `ADRSᶜ ‖ M ‖ 80 ‖ 0…0 ‖ toByte(816, 8)`. H takes 32 bytes of data
 and ends with `toByte(944, 8)`. Both fit in one block after the seed.
-Keep the seed midstate in v28 and v29 through both pairs. Only the first half of each digest is needed.
+Keep the seed midstate in v28 and v29 across pairs.
 
 Each trip around the inner loop consumes four groups of four rounds,
-one turn of the four message registers. The two independent states let
+one turn of the four message registers. The final sixteen rounds consume
+the remaining schedule words. Only the first four words of each final
+state contribute to the truncated digest. The two independent states let
 the SHA instructions for one message run while the other is pending.
 -/
 
@@ -30,7 +32,7 @@ def masks : List (BitVec 64) :=
   [0x0e0d0c0b0a090803, 0x191817161514130f, 128, 0, 0, 0x3003, 128, 0xb003]
 
 def init : List Instr :=
-  [.adrSym .x9 kName, .adrSym .x13 maskName, .ldrq .v28 .x4 3072, .ldrq .v29 .x4 3088, .movz .x .x11 2 0]
+  [.adrSym .x9 kName, .adrSym .x13 maskName, .ldrq .v28 .x4 3072, .ldrq .v29 .x4 3088]
 
 def pack (p : Reg) (a b c d u v : VReg) : List Instr :=
   [.ldrq a p 16, .ldrq b p 32, .ldrq c p 48, .vop (.tblN false 2 a a .v24),
@@ -48,7 +50,7 @@ def endings : Prog isa :=
 def prepare : Prog isa :=
   .seq (.block [.add .x .x12 .x0 .x1, .ldrqTbl .v24 .x13 0 maskName masks, .subImm .x .x14 .x2 64])
     (.seq endings (.block (pack .x0 .v4 .v5 .v6 .v7 .v0 .v1 ++
-      pack .x12 .v20 .v21 .v22 .v23 .v16 .v17 ++ [.movz .x .x10 4 0])))
+      pack .x12 .v20 .v21 .v22 .v23 .v16 .v17 ++ [.movz .x .x10 3 0])))
 
 def loadK (i : Nat) : Prog isa :=
   .block [.ldrqTbl .v24 .x9 (64 * i) kName kTable, .ldrqTbl .v25 .x9 (64 * i + 16) kName kTable,
@@ -56,16 +58,24 @@ def loadK (i : Nat) : Prog isa :=
 
 /-- Each group of constants has a fixed offset from the SHA-256 table. -/
 def chooseK (i : Nat) (next : Prog isa) : Prog isa :=
-  .seq (.block [.subImm .x .x14 .x10 (4 - i)]) (.ite (.nonzero .x .x14) next (loadK i))
+  .seq (.block [.subImm .x .x14 .x10 (3 - i)]) (.ite (.nonzero .x .x14) next (loadK i))
 
-def constants : Prog isa := chooseK 0 (chooseK 1 (chooseK 2 (loadK 3)))
+def constants : Prog isa := chooseK 0 (chooseK 1 (loadK 2))
 
-def step (k a b c d e f g h : VReg) : Prog isa :=
-  .block [.vop (.add .s4 .v3 k a), .vop (.mov .v2 .v0),
+def hash (k a e : VReg) : List Instr :=
+  [.vop (.add .s4 .v3 k a), .vop (.mov .v2 .v0),
     .vop (.add .s4 .v19 k e), .vop (.mov .v18 .v16),
     .vop (.sha256h .v0 .v1 .v3), .vop (.sha256h2 .v1 .v2 .v3),
-    .vop (.sha256h .v16 .v17 .v19), .vop (.sha256h2 .v17 .v18 .v19),
-    .vop (.sha256su0 a b), .vop (.sha256su0 e f), .vop (.sha256su1 a c d), .vop (.sha256su1 e g h)]
+    .vop (.sha256h .v16 .v17 .v19), .vop (.sha256h2 .v17 .v18 .v19)]
+
+def step (k a b c d e f g h : VReg) : Prog isa :=
+  .block (hash k a e ++ [.vop (.sha256su0 a b), .vop (.sha256su0 e f),
+    .vop (.sha256su1 a c d), .vop (.sha256su1 e g h)])
+
+def lastGroups : Prog isa :=
+  .block (hash .v24 .v4 .v20 ++ hash .v25 .v5 .v21 ++ hash .v26 .v6 .v22 ++
+    [.vop (.add .s4 .v3 .v27 .v7), .vop (.add .s4 .v19 .v27 .v23),
+     .vop (.sha256h .v0 .v1 .v3), .vop (.sha256h .v16 .v17 .v19)])
 
 def groups : Prog isa :=
   .seq (step .v24 .v4 .v5 .v6 .v7 .v20 .v21 .v22 .v23)
@@ -74,7 +84,8 @@ def groups : Prog isa :=
         (step .v27 .v7 .v4 .v5 .v6 .v23 .v20 .v21 .v22)))
 
 def rounds : Prog isa :=
-  .loop (.seq constants (.seq groups (.block [.subImm .x .x10 .x10 1]))) (.nonzero .x .x10)
+  .seq (.loop (.seq constants (.seq groups (.block [.subImm .x .x10 .x10 1]))) (.nonzero .x .x10))
+    (.seq (loadK 3) lastGroups)
 
 def finish : List Instr :=
   [.vop (.add .s4 .v0 .v0 .v28), .vop (.rev .rev32b .v0 .v0), .strq .v0 .x0 48,
@@ -84,10 +95,21 @@ def finish : List Instr :=
 def pairs : Prog isa :=
   .seq (.block init) (.loop (.seq prepare (.seq rounds (.block finish))) (.nonzero .x .x11))
 
+/-- Share the pair loop between four-lane calls and the last active
+pair of a verification group. The leaf keeps x15 intact. -/
+def runPairs (n : Nat) : Prog isa :=
+  .seq (.block [.addImm .x .x15 .x30 0, .movz .x .x11 (BitVec.ofNat 16 n) 0])
+    (.seq (.call "vg_slhdsa_sha2_pairs_n16_sha2" pairs) (.block [.addImm .x .x30 .x15 0]))
+
 /-- Input lengths 64 and 80 select the paired path. -/
 def dispatch (slow : Prog isa) : Prog isa :=
   .seq (.block [.subImm .x .x14 .x2 64]) (.seq
     (.ite (.nonzero .x .x14) (.block [.subImm .x .x14 .x2 80]) (.block []))
-    (.ite (.nonzero .x .x14) slow pairs))
+    (.ite (.nonzero .x .x14) slow (runPairs 2)))
+
+/-- WOTS verification can use the first pair. For the path and T_len,
+only one output is needed. -/
+def narrow (slow : Prog isa) : Prog isa :=
+  .seq (.block [.subImm .x .x14 .x2 64]) (.ite (.nonzero .x .x14) slow (runPairs 1))
 
 end VG.Impl.SlhDsa.AArch64.Sha2Pair

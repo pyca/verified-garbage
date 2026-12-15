@@ -188,4 +188,12 @@ the authentication path in verification). -/
 def thash1 (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block (save ++ args ++ midCopy)) (.seq padding (.seq (lane name code) (.block restore)))
 
+/-- Verification uses two lanes for F and one for longer inputs. -/
+def narrow (name : String) (code : Prog isa) : Prog isa :=
+  .seq (.block (save ++ args ++ midCopy)) (.seq padding
+    (.seq (.block [.subImm .x .x24 .x22 64])
+      (.seq (.ite (.nonzero .x .x24) (.block [.movz .x .x24 1 0]) (.block [.movz .x .x24 2 0]))
+        (.seq (.loop (.seq (lane name code) (.block [.subImm .x .x24 .x24 1])) (.nonzero .x .x24))
+          (.block restore)))))
+
 end VG.Impl.SlhDsa.AArch64.Thash4Sha2

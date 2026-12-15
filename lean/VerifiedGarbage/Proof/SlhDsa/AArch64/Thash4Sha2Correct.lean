@@ -435,4 +435,43 @@ theorem correct1 (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 
   refine WP.seq (WP.mono (lane_ok C hp (k := 0) (by decide) h₀) fun t₁ h₁ => ?_)
   exact WP.mono (finish_ok hp h₁.1) fun s' ⟨ha, ho, hf⟩ => ⟨ha, fun ht => ho ht 0 (by decide), hf⟩
 
+/-- One output for arbitrary lengths, and the first two for F. -/
+def narrowPost (s t : State) : Prop :=
+  (thash1Contract sha2Fam 16).post s t ∧
+    (s.gpr .x2 = BitVec.ofNat 64 64 → (thash4Contract sha2Fam 16 2).post s t)
+
+theorem narrow_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) :
+    WP isa (narrow C.name C.code) σ fun t => abiPreserved σ t ∧ narrowPost σ t := by
+  unfold narrow
+  refine start_ok hp fun t₀ h₀ => ?_
+  refine WP.seq (wp_subImm (by decide) fun s u => WP.block_nil ?_)
+  let n := if σ.gpr .x2 = BitVec.ofNat 64 64 then 2 else 1
+  have hn : n = 1 ∨ n = 2 := by unfold n; split <;> simp
+  refine WP.seq (WP.mono (Q := fun (t : State) => LInv σ 0 t ∧ t.gpr .x24 = BitVec.ofNat 64 n)
+    (WP.ite _ (eval_nonzero s .x24) ?_ ?_) fun t ⟨h, cnt⟩ => ?_)
+  · intro he
+    refine wp_movz fun t v => WP.block_nil ⟨(h₀.counter u).counter v, ?_⟩
+    rw [u.gpr, h₀.base.x22] at he
+    have ne : σ.gpr .x2 ≠ BitVec.ofNat 64 64 := by intro e; rw [e] at he; contradiction
+    rw [v.gpr, show n = 1 by simp [n, ne]]; rfl
+  · intro he
+    refine wp_movz fun t v => WP.block_nil ⟨(h₀.counter u).counter v, ?_⟩
+    have eq : s.gpr .x24 = 0 := by simpa using he
+    rw [u.gpr, h₀.base.x22] at eq
+    have e : σ.gpr .x2 = BitVec.ofNat 64 64 := by
+      apply BitVec.eq_of_toNat_eq; have h := congrArg BitVec.toNat eq
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at h; rw [BitVec.toNat_ofNat]; omega
+    rw [v.gpr, show n = 2 by simp [n, e]]; rfl
+  refine WP.seq (WP.mono (count_loop .x24 (N := n) (by omega) (by omega) (P := LInv σ)
+    ?_ h cnt) fun t' h' => ?_)
+  · intro i hi s h hx
+    refine WP.seq (WP.mono (lane_ok C hp (by omega) h) fun s' ⟨h', e⟩ =>
+      wp_subImm (by decide) fun t' u' => WP.block_nil ⟨h'.counter u', ?_⟩)
+    rw [u'.gpr, e, hx, Proof.MdStream.AArch64.sub_ofNat (by omega)]
+    congr 1
+  refine WP.mono (finish_ok hp h') fun t' ⟨ha, ho, hf⟩ =>
+    ⟨ha, ⟨fun ht => ho ht 0 (by omega), hf⟩, fun he => ⟨?_, hf⟩⟩
+  rw [show n = 2 by simp [n, he]] at ho
+  exact ho
+
 end VG.Proof.SlhDsa.AArch64.Thash4Sha2

@@ -355,35 +355,33 @@ theorem stepBody_rel {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16) :
           (fun b h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (agW a b ⟨ha, hb⟩).1)
           (fun a h => ⟨h.xk.spLe, h.xk.stkS⟩) (fun b h => ⟨h.xk.spLe, h.xk.stkS⟩)
     simp only [Impl.SlhDsa.AArch64.Verify.stepHash, ht, ht1, Impl.SlhDsa.AArch64.Shake.layout]
-    split
-    · have pair : RelCT isa (fun a b => WS p σ₁ S sig pk₁ a₁ D g j a ∧ WS p σ₂ S sig pk₂ a₂ D g j b)
-          (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t1name T.t1 Layout.oA Layout.strideA (2 * p.n + 32)) (fun _ _ => True) :=
-        Fors.tcall1_ct T f.t1name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenF) (fun h => ct_argsS hz h) (by decide) (by decide)
-            (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
-            hfit (fun a h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₁⟩)
-            (fun b h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (agW a b ⟨ha, hb⟩).1)
-            (fun a h => ⟨h.xk.spLe, h.xk.stkS⟩) (fun b h => ⟨h.xk.spLe, h.xk.stkS⟩)
-      have hk : 2 < 4 := by decide
-      unfold Impl.SlhDsa.AArch64.Verify.digitTest
-      rw [Impl.SlhDsa.AArch64.Verify.chainOf, List.append_assoc]
-      refine RelCT.seq_block_append (relSeq (ct_chainIdx hk fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1,
-          fun r hr => by
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-            rcases hr with rfl | rfl
-            · exact (ag_xk hsp hx1 hx.xk hy.xk).2.1
-            · rw [hx.x22, hy.x22]⟩)
-        (fun a h => idx_ws hz hR₁ hg hk h) (fun b h => idx_ws hz hR₂ hg hk h) ?_)
-      refine relSeq (ct_rdig fun x y ⟨⟨hx, cx⟩, ⟨hy, cy⟩⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1, fun r hr => by
+    have pair : RelCT isa (fun a b => WS p σ₁ S sig pk₁ a₁ D g j a ∧ WS p σ₂ S sig pk₂ a₂ D g j b)
+        (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t1name T.t1 Layout.oA Layout.strideA (2 * p.n + 32)) (fun _ _ => True) :=
+      Fors.tcall1_ct T f.t1name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenF) (fun h => ct_argsS hz h) (by decide) (by decide)
+          (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
+          hfit (fun a h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₁⟩)
+          (fun b h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (agW a b ⟨ha, hb⟩).1)
+          (fun a h => ⟨h.xk.spLe, h.xk.stkS⟩) (fun b h => ⟨h.xk.spLe, h.xk.stkS⟩)
+    have hk : 2 < 4 := by decide
+    unfold Impl.SlhDsa.AArch64.Verify.digitTest
+    rw [Impl.SlhDsa.AArch64.Verify.chainOf, List.append_assoc]
+    refine RelCT.seq_block_append (relSeq (ct_chainIdx hk fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1,
+        fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl
+          rcases hr with rfl | rfl
           · exact (ag_xk hsp hx1 hx.xk hy.xk).2.1
-          · rw [cx, cy]
-          · rw [hx.x23, hy.x23]⟩)
-        (fun a ⟨h, c⟩ => rdig_ok hz hR₁ hj h c) (fun b ⟨h, c⟩ => rdig_ok hz hR₂ hj h c) ?_
-      refine RelCT.ite (fun a b ⟨ha, hb⟩ => by rw [MlKem.AArch64.eval_zero, MlKem.AArch64.eval_zero, ha.2.2, hb.2.2])
-        (RelCT.mono all (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h))
-        (RelCT.mono pair (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h))
-    · exact all
+          · rw [hx.x22, hy.x22]⟩)
+      (fun a h => idx_ws hz hR₁ hg hk h) (fun b h => idx_ws hz hR₂ hg hk h) ?_)
+    refine relSeq (ct_rdig fun x y ⟨⟨hx, cx⟩, ⟨hy, cy⟩⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1, fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact (ag_xk hsp hx1 hx.xk hy.xk).2.1
+        · rw [cx, cy]
+        · rw [hx.x23, hy.x23]⟩)
+      (fun a ⟨h, c⟩ => rdig_ok hz hR₁ hj h c) (fun b ⟨h, c⟩ => rdig_ok hz hR₂ hj h c) ?_
+    refine RelCT.ite (fun a b ⟨ha, hb⟩ => by rw [MlKem.AArch64.eval_zero, MlKem.AArch64.eval_zero, ha.2.2, hb.2.2])
+      (RelCT.mono all (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h))
+      (RelCT.mono pair (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h))
   have hk : 3 < 4 := by decide
   unfold Impl.SlhDsa.AArch64.Verify.digitTest
   rw [Impl.SlhDsa.AArch64.Verify.chainOf, List.append_assoc]
@@ -810,7 +808,7 @@ theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.
     (Impl.SlhDsa.AArch64.Verify.xmssPk p f).aarch64Depth ≤ 2 := by
   have hs : (Impl.SlhDsa.AArch64.Verify.stepHash p f).aarch64Depth ≤ 2 := by
     simp only [Impl.SlhDsa.AArch64.Verify.stepHash]
-    split <;> simp [Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, h, h1]
+    simp [Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, h, h1]
   simp only [Impl.SlhDsa.AArch64.Verify.xmssPk, Impl.SlhDsa.AArch64.Verify.chainGroup,
     Impl.SlhDsa.AArch64.Verify.stepBody, Impl.SlhDsa.AArch64.Verify.restoreLane, Impl.SlhDsa.AArch64.Verify.wotsPk,
     Impl.SlhDsa.AArch64.Verify.pathBody, Impl.SlhDsa.AArch64.Verify.permTable,

@@ -5,6 +5,14 @@
 // gives.
 
 vg_slhdsa_sha2_thash1_n16_sha2:
+	sub x14, x2, #64
+	cbnz x14, 20f
+	add x15, x30, #0
+	movz x11, #1, lsl #0
+	bl {vg_slhdsa_sha2_pairs_n16_sha2}
+	add x30, x15, #0
+	b 21f
+20:
 	str x19, [x4, #880]
 	str x20, [x4, #888]
 	str x21, [x4, #896]
@@ -29,11 +37,11 @@ vg_slhdsa_sha2_thash1_n16_sha2:
 	movz x9, #0, lsl #0
 	add x12, x19, #0
 	lsl x10, x23, #3
-20:
+22:
 	str x9, [x12, #0]
 	add x12, x12, #8
 	sub x10, x10, #1
-	cbnz x10, 20b
+	cbnz x10, 22b
 	add x12, x19, x22
 	sub x12, x12, #26
 	movz x9, #128, lsl #0
@@ -66,13 +74,13 @@ vg_slhdsa_sha2_thash1_n16_sha2:
 	lsr x10, x10, #3
 	add x11, x20, #48
 	add x12, x19, #22
-21:
+23:
 	ldr x9, [x11, #0]
 	str x9, [x12, #0]
 	add x11, x11, #8
 	add x12, x12, #8
 	sub x10, x10, #1
-	cbnz x10, 21b
+	cbnz x10, 23b
 	add x0, x19, #704
 	add x1, x19, #0
 	add x2, x23, #0
@@ -98,5 +106,6 @@ vg_slhdsa_sha2_thash1_n16_sha2:
 	ldr x30, [x19, #920]
 	ldr x24, [x19, #928]
 	ldr x19, [x19, #880]
+21:
 	ret
 	.p2align 6

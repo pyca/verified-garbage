@@ -229,10 +229,8 @@ def digitTest (k : Nat) : List Instr :=
 
 def stepHash : Prog isa :=
   let all := thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32)
-  if p.family = .shake then
-    .seq (.block (digitTest 2)) (.ite (.zero .x .x13) all
-      (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (2 * p.n + 32)))
-  else all
+  .seq (.block (digitTest 2)) (.ite (.zero .x .x13) all
+    (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (2 * p.n + 32)))
 
 /-- Step `j` of the group: the hash addresses `j`, four `F`s, the lanes not
 yet started put back; then `j + 1`, with `x9 = 0` after step 14. -/

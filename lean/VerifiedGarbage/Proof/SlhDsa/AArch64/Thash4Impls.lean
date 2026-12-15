@@ -84,7 +84,7 @@ def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha
   depth := thash4_depth n hn v.sha3 apple false
   t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple true
   t1_eq _ := rfl
-  pair_verified _ := thash2_verified n hn v.sha3 apple
+  pair_verified := verifiedAt (thash2_verified n hn v.sha3 apple) _
   t1_verified := by
     have h := thash2_verified n hn v.sha3 apple
     exact ⟨fun s hs => (h.1 s hs).imp fun _ ⟨s', e, a, ho, hf⟩ =>

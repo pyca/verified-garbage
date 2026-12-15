@@ -129,9 +129,9 @@ theorem t4pre {F : Thash4Fam} {n : Nat} {s : State} {S : Addr} {o st len : Nat} 
   · simp only [tabOff, tabLen]; omega_using [hfit]
 
 /-- A call of `thash4` on the lanes at `S + o`: its outputs if the table holds. -/
-theorem thashCallN_ok {φ : Family} {n : Nat} {code : Prog isa} {count : Nat}
-    (hv : Verified AArch64.target code (thash4Contract (Thash4Fam.of φ) n count)) (hd : code.aarch64Depth ≤ 2)
-    (name : String) {s : State} {S : Addr} {o st len : Nat}
+theorem thashCallN_ok {φ : Family} {n : Nat} {code : Prog isa} {count len : Nat}
+    (hv : Verified AArch64.target code (thashAt (Thash4Fam.of φ) n count len)) (hd : code.aarch64Depth ≤ 2)
+    (name : String) {s : State} {S : Addr} {o st : Nat}
     (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536)
     (h0 : s.gpr .x0 = at' S o) (h1 : s.gpr .x1 = BitVec.ofNat 64 st) (h2 : s.gpr .x2 = BitVec.ofNat 64 len)
@@ -152,7 +152,7 @@ theorem thashCallN_ok {φ : Family} {n : Nat} {code : Prog isa} {count : Nat}
   refine Proof.Sha3.AArch64.callVD hv.1 hpre hcov.1 hcov.2 (D := 32) (by have := hd; omega)
     (by decide) (fun s' hrd hwr hsp' _ hcs hv hpost => k s' hrd hwr hsp' hcs hv ?_ ?_)
   · intro htab j hj
-    obtain ⟨hout, _⟩ := hpost
+    obtain ⟨hout, _⟩ := hpost (by rw [ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide), h2])
     have e1 := hout (by
       simpa only [key, State.withRegions_mem, State.callEntry_mem, ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide),
         ce_gpr _ _ (show Reg.x4 ∉ linkRegs by decide), h0, h4] using htab) j hj
@@ -160,7 +160,7 @@ theorem thashCallN_ok {φ : Family} {n : Nat} {code : Prog isa} {count : Nat}
       ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x3 ∉ linkRegs by decide), h0, h1, h2, h3,
       hst', hlen', ofNat_add', State.withRegions_mem, State.callEntry_mem] at e1
     rw [show o + j * st + n + 32 = o + n + 32 + j * st by omega_using [], e1]
-  · obtain ⟨_, hfr⟩ := hpost
+  · obtain ⟨_, hfr⟩ := hpost (by rw [ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide), h2])
     simp only [State.withRegions_mem, State.callEntry_mem] at hfr
     refine hfr.sub fun r hr => ?_
     simp only [thash4Changes, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
@@ -190,7 +190,7 @@ theorem t4call_ok' {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String)
         (Thash4Fam.of φ).th (bytesAt s.mem (at' S o) n) (bytesAt s.mem (at' S (o + j * st)) len) n) →
       Frame (t4ch n S o st s.sp) s.mem s'.mem → Q s') :
     WP isa (.call name T.code) s Q :=
-  thashCallN_ok T.verified T.depth name hscr hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hlo hsp hstk k
+  thashCallN_ok (verifiedAt T.verified len) T.depth name hscr hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hlo hsp hstk k
 
 /-- A call of `thash1` on the lanes at `S + o`: lane 0's output if the table holds. -/
 theorem t1call_ok' {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}

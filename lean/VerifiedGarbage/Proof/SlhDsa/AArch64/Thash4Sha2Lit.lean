@@ -27,7 +27,7 @@ open VG.AArch64
 
 materialize_code scalar := Impl.SlhDsa.AArch64.Sha2Neon.dispatch (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress" Impl.Sha256.AArch64.compress)
 materialize_code sha2 := Impl.SlhDsa.AArch64.Sha2Pair.dispatch (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress)
-materialize_code scalar1 := Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress" Impl.Sha256.AArch64.compress
-materialize_code sha2_1 := Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress
+materialize_code scalar1 := Impl.SlhDsa.AArch64.Thash4Sha2.narrow "vg_sha256_compress" Impl.Sha256.AArch64.compress
+materialize_code sha2_1 := Impl.SlhDsa.AArch64.Sha2Pair.narrow (Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress)
 
 end VG.Proof.SlhDsa.AArch64.Thash4Sha2Lit

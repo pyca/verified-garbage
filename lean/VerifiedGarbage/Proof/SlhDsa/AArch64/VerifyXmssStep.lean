@@ -114,10 +114,10 @@ theorem hfields_ok (hz : Sz p) {t : State} {S : Addr} (h19 : t.gpr .x19 = S) (hw
 /-! ## The call of `thash4` on the lanes `A` -/
 
 /-- `thashCall` on the lanes `A`, with messages of `len` bytes. -/
-theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) {code : Prog isa} {count : Nat}
-    (hv : Verified AArch64.target code (thash4Contract (Thash4Fam.of p.family) n count)) (hd : code.aarch64Depth ≤ 2) (name : String) {t : State} {S : Addr}
+theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) {code : Prog isa} {count len : Nat}
+    (hv : Verified AArch64.target code (thashAt (Thash4Fam.of p.family) n count len)) (hd : code.aarch64Depth ≤ 2) (name : String) {t : State} {S : Addr}
     (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
-    {len : Nat} (hl : len = 2 * p.n + 32 ∨ len = 3 * p.n + 32)
+    (hl : len = 2 * p.n + 32 ∨ len = 3 * p.n + 32)
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
@@ -477,7 +477,7 @@ theorem stepHash_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
       Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.AArch64.Verify.stepHash p f) t Q := by
   have run {u : State} (o : Only [.x10, .x11, .x13, .x14, .x15] t u) {code : Prog isa} {count : Nat}
-      (hv : Verified AArch64.target code (thash4Contract (Thash4Fam.of p.family) p.n count))
+      (hv : Verified AArch64.target code (thashAt (Thash4Fam.of p.family) p.n count (2 * p.n + 32)))
       (hd : code.aarch64Depth ≤ 2) (name : String)
       (use : ∀ k < 4, ¬ j < D.getD (cOf p D g k) 0 → k < count) :
       WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name code Layout.oA Layout.strideA (2 * p.n + 32)) u Q := by
@@ -488,17 +488,14 @@ theorem stepHash_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
     rw [o.mem] at b
     exact fun tab k hk hu => b tab k (use k hk hu)
   simp only [Impl.SlhDsa.AArch64.Verify.stepHash, ht, ht1]
-  split
-  · rename_i hs
-    refine WP.seq (WP.mono (digitTest_ok hz (i := 2) (by decide) hg hj hx hw h22 h23) fun u ⟨o, e⟩ => ?_)
-    refine WP.ite (u.gpr .x13 == 0) (MlKem.AArch64.eval_zero _ _) (fun _ => run o T.verified T.depth _ (fun _ h _ => h))
-      fun hb => run o (T.pair_verified hs) T.t1_depth _ ?_
-    have hlt : j < D.getD (cOf p D g 2) 0 := by
-      by_contra h
-      simp only [e, h, ↓reduceIte] at hb
-      exact absurd hb (by decide)
-    exact fun k _ h => Nat.lt_of_not_ge fun hge => h (Nat.lt_of_lt_of_le hlt (digit_le hz hx.dlt g hge))
-  · exact run (Only.refl _ _) T.verified T.depth _ (fun _ h _ => h)
+  refine WP.seq (WP.mono (digitTest_ok hz (i := 2) (by decide) hg hj hx hw h22 h23) fun u ⟨o, e⟩ => ?_)
+  refine WP.ite (u.gpr .x13 == 0) (MlKem.AArch64.eval_zero _ _) (fun _ => run o (verifiedAt T.verified _) T.depth _ (fun _ h _ => h))
+    fun hb => run o T.pair_verified T.t1_depth _ ?_
+  have hlt : j < D.getD (cOf p D g 2) 0 := by
+    by_contra h
+    simp only [e, h, ↓reduceIte] at hb
+    exact absurd hb (by decide)
+  exact fun k _ h => Nat.lt_of_not_ge fun hge => h (Nat.lt_of_lt_of_le hlt (digit_le hz hx.dlt g hge))
 
 theorem finishStep (hz : Sz p) {tg t prev : State} {g t₀ j : Nat}
     (h : Mid p σ tg prev S sig pk a D g t₀ j t)
