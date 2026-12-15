@@ -32,6 +32,8 @@ import VerifiedGarbage.Proof.AesSiv.Scratch
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.AesGcm.Scratch
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
@@ -1039,6 +1041,81 @@ theorem stubs_ok (v : GcmImpl) (wide : Bool) :
   · exact ⟨h.1, h.2.1⟩
   · exact ⟨h.1, h.2.2⟩
 
+/-! ## The frames that save `rbp` and copy the stack arguments
+
+The frame copies the stack arguments below it (`withSaveArgs`), so the
+contracts must read the memory on entry only within the buffers. -/
+
+private theorem keySchedule_localA {m₁ m₂ : Mem} {p : Addr} {r : Nat} {key : List Byte}
+    (h : ∀ a, Region.Contains ⟨p, 240⟩ a 1 → m₁ a = m₂ a) (hk : Spec.Aes.KeySchedule m₂ p r key) :
+    Spec.Aes.KeySchedule m₁ p r key := by
+  obtain ⟨hl, hr, hb⟩ := hk
+  have hn : 16 * (r + 1) ≤ 240 := by simp only [Spec.Aes.rounds] at hr; omega_using [hl, hr]
+  refine ⟨hl, hr, ?_⟩
+  rw [← VG.Proof.AesGcm.bytesAt_congr fun i hi => VG.Proof.AesGcm.agree_of h i (by omega_using [hn, hi])]
+  exact hb
+
+theorem sealSpecPost_localA : PostLocalA Spec.GcmSiv.sealSig (Spec.GcmSiv.sealPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [sch, rd, nonce, aad, al, data, len, tag], _ =>
+      simp only [Spec.GcmSiv.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.addr, ArgWord.int 64,
+        ArgWord.addr, ArgWord.int 64, ArgWord.addr] (Spec.GcmSiv.sealPost 64) _ m₁ m' r at h
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.addr, ArgWord.int 64,
+        ArgWord.addr, ArgWord.int 64, ArgWord.addr] (Spec.GcmSiv.sealPost 64) _ m₂ m' r
+      dsimp only [Curry.apply, Spec.GcmSiv.sealPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
+      simp only [BitVec.setWidth_eq] at h ⊢
+      intro key hl hk
+      rw [VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.2.1)]
+      exact h key hl (keySchedule_localA hb.1 hk)
+
+theorem openSpecPost_localA : PostLocalA Spec.GcmSiv.openSig (Spec.GcmSiv.openPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [sch, rd, nonce, aad, al, data, len, tag], _ =>
+      simp only [Spec.GcmSiv.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.addr, ArgWord.int 64,
+        ArgWord.addr, ArgWord.int 64, ArgWord.addr] (Spec.GcmSiv.openPost 64) _ m₁ m' r at h
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.addr, ArgWord.int 64,
+        ArgWord.addr, ArgWord.int 64, ArgWord.addr] (Spec.GcmSiv.openPost 64) _ m₂ m' r
+      dsimp only [Curry.apply, Spec.GcmSiv.openPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
+      simp only [BitVec.setWidth_eq] at h ⊢
+      intro key hl hk
+      rw [VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.2.2)]
+      exact h key hl (keySchedule_localA hb.1 hk)
+
+theorem sealSatA (n : Nat) (hn : n ≤ 3888) : ∃ s, (Spec.GcmSiv.sealContract X86_64.abi n).pre s :=
+  X86_64.sat_anti hn (by
+    implies_sat [Spec.GcmSiv.sealContract, Spec.GcmSiv.sealSig, Spec.GcmSiv.sealPre, Spec.GcmSiv.sealPost,
+      X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat)
+
+theorem openSatA (n : Nat) (hn : n ≤ 3888) : ∃ s, (Spec.GcmSiv.openContract X86_64.abi n).pre s :=
+  X86_64.sat_anti hn (by
+    implies_sat [Spec.GcmSiv.openContract, Spec.GcmSiv.openSig, Spec.GcmSiv.openPre, Spec.GcmSiv.openPost,
+      Spec.GcmSiv.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, sealSat] using openFrameSat)
+
+theorem seal_saveFacts (n : Nat) (hn : n ≤ 3856) : SaveArgsFacts Spec.GcmSiv.sealApi n 24 where
+  uniform := ⟨_, _, none, fun _ => rfl, PreLocalA.of (Proof.AesGcmSiv.sealPre_local 64),
+    sealSpecPost_localA, trivial⟩
+  args := (by decide : 6 ≤ (Spec.GcmSiv.sealSig.words 64).length ∧ 0 < nStack Spec.GcmSiv.sealSig)
+  frame := (by decide : 8 * nStack Spec.GcmSiv.sealSig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
+  sat := sealSatA _ (by omega)
+
+theorem open_saveFacts (n : Nat) (hn : n ≤ 3856) : SaveArgsFacts Spec.GcmSiv.openApi n 24 where
+  uniform := ⟨_, _, some (Spec.GcmSiv.openLeak 64), fun _ => rfl, PreLocalA.of (Proof.AesGcmSiv.openPre_local 64),
+    openSpecPost_localA, Sig.LeakLocal.toL (Proof.AesGcmSiv.openLeak_local 64)⟩
+  args := (by decide : 6 ≤ (Spec.GcmSiv.openSig.words 64).length ∧ 0 < nStack Spec.GcmSiv.openSig)
+  frame := (by decide : 8 * nStack Spec.GcmSiv.openSig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
+  sat := openSatA _ (by omega)
+
 /-! ## In registers -/
 
 /-- `Spec.GcmSiv.sealApi`'s function in registers, as emitted, over `v`'s
@@ -1046,8 +1123,8 @@ loops (`Impl.AesGcmSiv.X86_64.Fn.sealReg`), meets its contract in constant
 time and returns without secret residue. -/
 theorem sealReg_scrubbed (v : GcmImpl) :
     VerifiedScrubbed target (Impl.AesGcmSiv.X86_64.Fn.sealReg (regLevel (loopsOf v)) (loopsOf v))
-      (Spec.GcmSiv.sealApi.contract X86_64.abi 784) 0 :=
-  verifiedScrubbedAllFill (api := Spec.GcmSiv.sealApi) (ks := (regLevel (loopsOf v)).level)
+      (Spec.GcmSiv.sealApi.contract X86_64.abi 816) 0 :=
+  verifiedScrubbedAllFillA (api := Spec.GcmSiv.sealApi) (ks := (regLevel (loopsOf v)).level)
     (k := (regLevel (loopsOf v)).level) (n := fun _ => 0)
     (a := withStackArgScratch 776 2 (Impl.AesGcmSiv.X86_64.Fn.regSealCode (loopsOf v)))
     { suffix := v.suffix
@@ -1055,19 +1132,19 @@ theorem sealReg_scrubbed (v : GcmImpl) :
       stack := 784
       verified := Proof.AesGcmSiv.seal_keyed (regSeal_framed v)
       spSafe := regSeal_sp v }
-    _ (sealOut _) (Fill.refl _) (Nat.le_refl _) (Nat.le_refl _)
+    _ (fun _ => sealOut _) (Fill.refl _) (Nat.le_refl _) (Nat.le_refl _) (seal_saveFacts 784 (by decide))
     (ha := (stubs_ok v false).1.1)
 
 theorem sealReg_spSafeFn (v : GcmImpl) :
     (Impl.AesGcmSiv.X86_64.Fn.sealReg (regLevel (loopsOf v)) (loopsOf v)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (regSeal_sp v)
+  withSaveArgs_spSafe (scrubKs_spSafe (regSeal_sp v))
 
 /-- `Spec.GcmSiv.openApi`'s function in registers, as `sealReg_scrubbed`. -/
 theorem openReg_scrubbed (v : GcmImpl) :
     VerifiedScrubbed target (Impl.AesGcmSiv.X86_64.Fn.openReg (regLevel (loopsOf v)) (loopsOf v))
-      (Spec.GcmSiv.openApi.contract X86_64.abi 784) 32 :=
-  verifiedScrubbedAllFill (api := Spec.GcmSiv.openApi) (ks := (regLevel (loopsOf v)).level)
+      (Spec.GcmSiv.openApi.contract X86_64.abi 816) 32 :=
+  verifiedScrubbedAllFillA (api := Spec.GcmSiv.openApi) (ks := (regLevel (loopsOf v)).level)
     (k := (regLevel (loopsOf v)).level) (n := fun _ => 0)
     (a := withStackArgScratch 776 2 (Impl.AesGcmSiv.X86_64.Fn.regOpenCode (loopsOf v)))
     { suffix := v.suffix
@@ -1075,13 +1152,13 @@ theorem openReg_scrubbed (v : GcmImpl) :
       stack := 784
       verified := Proof.AesGcmSiv.open_keyed (regOpen_framed v)
       spSafe := regOpen_sp v }
-    _ (@openOut _) (Fill.refl _) (Nat.le_refl _) (Nat.le_refl _)
+    _ (fun _ => @openOut _) (Fill.refl _) (Nat.le_refl _) (Nat.le_refl _) (open_saveFacts 784 (by decide))
     (ha := (stubs_ok v false).1.2)
 
 theorem openReg_spSafeFn (v : GcmImpl) :
     (Impl.AesGcmSiv.X86_64.Fn.openReg (regLevel (loopsOf v)) (loopsOf v)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (regOpen_sp v)
+  withSaveArgs_spSafe (scrubKs_spSafe (regOpen_sp v))
 
 /-! ## Over the callees -/
 
@@ -1120,8 +1197,8 @@ and returns without secret residue. -/
 theorem sealSoft_scrubbed (v : GcmImpl) (wide : Bool) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.sealSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v))
-      (Spec.GcmSiv.sealApi.contract X86_64.abi 3856) 0 :=
-  verifiedScrubbedAllFill (api := Spec.GcmSiv.sealApi) (ks := (ownLevel wide (loopsOf v)).level)
+      (Spec.GcmSiv.sealApi.contract X86_64.abi 3888) 0 :=
+  verifiedScrubbedAllFillA (api := Spec.GcmSiv.sealApi) (ks := (ownLevel wide (loopsOf v)).level)
     (n := fun _ => 0)
     (a := withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.sealCode stubCallees stubEcb wide (loopsOf v)))
     { suffix := v.suffix
@@ -1129,20 +1206,20 @@ theorem sealSoft_scrubbed (v : GcmImpl) (wide : Bool) :
       stack := 3856
       verified := Proof.AesGcmSiv.seal_keyed (sealWith_framed v wide)
       spSafe := X86_64.withStackArgScratch_spSafe (sealWith_spSafe v wide) }
-    _ (sealOut _) (seal_fill v wide) (softLevel_le v wide (loopsOf v)).2.2.2.2 (Nat.le_refl _)
+    _ (fun _ => sealOut _) (seal_fill v wide) (softLevel_le v wide (loopsOf v)).2.2.2.2 (Nat.le_refl _) (seal_saveFacts 3856 (by decide))
     (ha := (stubs_ok v wide).2.1.1)
 
 theorem sealSoft_spSafeFn (v : GcmImpl) (wide : Bool) :
     (Impl.AesGcmSiv.X86_64.Fn.sealSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (sealWith_spSafe v wide))
+  withSaveArgs_spSafe (scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (sealWith_spSafe v wide)))
 
 /-- `Spec.GcmSiv.openApi`'s function over `v`'s callees, as `sealSoft_scrubbed`. -/
 theorem openSoft_scrubbed (v : GcmImpl) (wide : Bool) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.openSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v))
-      (Spec.GcmSiv.openApi.contract X86_64.abi 3856) 32 :=
-  verifiedScrubbedAllFill (api := Spec.GcmSiv.openApi) (ks := (ownLevel wide (loopsOf v)).level)
+      (Spec.GcmSiv.openApi.contract X86_64.abi 3888) 32 :=
+  verifiedScrubbedAllFillA (api := Spec.GcmSiv.openApi) (ks := (ownLevel wide (loopsOf v)).level)
     (n := fun _ => 0)
     (a := withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.openCode stubCallees stubEcb wide (loopsOf v)))
     { suffix := v.suffix
@@ -1150,13 +1227,13 @@ theorem openSoft_scrubbed (v : GcmImpl) (wide : Bool) :
       stack := 3856
       verified := Proof.AesGcmSiv.open_keyed (openWith_framed v wide)
       spSafe := X86_64.withStackArgScratch_spSafe (openWith_spSafe v wide) }
-    _ (@openOut _) (open_fill v wide) (softLevel_le v wide (loopsOf v)).2.2.2.2 (Nat.le_refl _)
+    _ (fun _ => @openOut _) (open_fill v wide) (softLevel_le v wide (loopsOf v)).2.2.2.2 (Nat.le_refl _) (open_saveFacts 3856 (by decide))
     (ha := (stubs_ok v wide).2.1.2)
 
 theorem openSoft_spSafeFn (v : GcmImpl) (wide : Bool) :
     (Impl.AesGcmSiv.X86_64.Fn.openSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (openWith_spSafe v wide))
+  withSaveArgs_spSafe (scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (openWith_spSafe v wide)))
 
 /-! ## With the AVX2 copies -/
 
@@ -1184,8 +1261,8 @@ and returns without secret residue. -/
 theorem sealAvx2_scrubbed (v : GcmImpl) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.sealAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v))
-      (Spec.GcmSiv.sealApi.contract X86_64.abi 3856) 0 :=
-  verifiedScrubbedAllFill (api := Spec.GcmSiv.sealApi) (ks := (ownLevel true (loopsOf v)).level)
+      (Spec.GcmSiv.sealApi.contract X86_64.abi 3888) 0 :=
+  verifiedScrubbedAllFillA (api := Spec.GcmSiv.sealApi) (ks := (ownLevel true (loopsOf v)).level)
     (n := fun _ => 0)
     (a := Impl.AesGcmSiv.X86_64.Fn.sealAvx2Code stubCallees stubEcb (sivWide v) (loopsOf v))
     { suffix := v.suffix ++ "_avx2"
@@ -1193,20 +1270,20 @@ theorem sealAvx2_scrubbed (v : GcmImpl) :
       stack := 3856
       verified := Proof.AesGcmSiv.seal_keyed (avx2Seal_verified v)
       spSafe := avx2Seal_spSafe v }
-    _ (sealOut _) (sealAvx2_fill v) (softLevel_le v true (loopsOf v)).2.2.2.2 (Nat.le_refl _)
+    _ (fun _ => sealOut _) (sealAvx2_fill v) (softLevel_le v true (loopsOf v)).2.2.2.2 (Nat.le_refl _) (seal_saveFacts 3856 (by decide))
     (ha := (stubs_ok v (sivWide v)).2.2.1)
 
 theorem sealAvx2_spSafeFn (v : GcmImpl) :
     (Impl.AesGcmSiv.X86_64.Fn.sealAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (avx2Seal_spSafe v)
+  withSaveArgs_spSafe (scrubKs_spSafe (avx2Seal_spSafe v))
 
 /-- `Spec.GcmSiv.openApi`'s function with the AVX2 copies, as `sealAvx2_scrubbed`. -/
 theorem openAvx2_scrubbed (v : GcmImpl) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.openAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v))
-      (Spec.GcmSiv.openApi.contract X86_64.abi 3856) 32 :=
-  verifiedScrubbedAllFill (api := Spec.GcmSiv.openApi) (ks := (ownLevel true (loopsOf v)).level)
+      (Spec.GcmSiv.openApi.contract X86_64.abi 3888) 32 :=
+  verifiedScrubbedAllFillA (api := Spec.GcmSiv.openApi) (ks := (ownLevel true (loopsOf v)).level)
     (n := fun _ => 0)
     (a := Impl.AesGcmSiv.X86_64.Fn.openAvx2Code stubCallees stubEcb (sivWide v) (loopsOf v))
     { suffix := v.suffix ++ "_avx2"
@@ -1214,12 +1291,12 @@ theorem openAvx2_scrubbed (v : GcmImpl) :
       stack := 3856
       verified := Proof.AesGcmSiv.open_keyed (avx2Open_verified v)
       spSafe := avx2Open_spSafe v }
-    _ (@openOut _) (openAvx2_fill v) (softLevel_le v true (loopsOf v)).2.2.2.2 (Nat.le_refl _)
+    _ (fun _ => @openOut _) (openAvx2_fill v) (softLevel_le v true (loopsOf v)).2.2.2.2 (Nat.le_refl _) (open_saveFacts 3856 (by decide))
     (ha := (stubs_ok v (sivWide v)).2.2.2)
 
 theorem openAvx2_spSafeFn (v : GcmImpl) :
     (Impl.AesGcmSiv.X86_64.Fn.openAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (avx2Open_spSafe v)
+  withSaveArgs_spSafe (scrubKs_spSafe (avx2Open_spSafe v))
 
 end VG.Proof.AesGcmSiv.X86_64
