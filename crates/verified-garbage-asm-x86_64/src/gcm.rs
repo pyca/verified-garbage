@@ -93,20 +93,24 @@ pub const VG_AES_GCM_STREAM_VERIFY_VAES_VPCLMUL_FEATURES: verified_garbage_cpu::
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq`, `avx2`, `vpclmulqdq`, `aes` and `vaes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_verify_vaes_vpclmul(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsKAEAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 304"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 336"),
         r#".base64 "SIuEJDABAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAASItcJAhJiZ/gAAAATInOMclIg/sE"
 jb 20f
 .base64 "SIP7EQ=="
@@ -163,16 +167,21 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEKAEAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgBAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 312"),
+        vg_cfi!(".cfi_def_cfa_offset 344"),
         r#".base64 "xf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxCgBAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_vpclmul = sym super::gcm::vg_ghash_vpclmul::vg_ghash_vpclmul,
@@ -270,20 +279,24 @@ pub const VG_AES_GCM_STREAM_VERIFY_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_verify_aesni_pclmul(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsKAEAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 304"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 336"),
         r#".base64 "SIuEJDABAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAASItcJAhJiZ/gAAAATInOMclIg/sE"
 jb 20f
 .base64 "SIP7EQ=="
@@ -340,16 +353,21 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEKAEAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgBAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 312"),
+        vg_cfi!(".cfi_def_cfa_offset 344"),
         r#".base64 "8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxCgBAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -447,20 +465,24 @@ pub const VG_AES_GCM_STREAM_VERIFY_AESNI_FEATURES: verified_garbage_cpu::Feature
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 800 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 832 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_verify_aesni(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAMAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 800"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAMAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 832"),
         r#".base64 "SIuEJCADAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAASItcJAhJiZ/gAAAATInOMclIg/sE"
 jb 20f
 .base64 "SIP7EQ=="
@@ -517,16 +539,21 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAMAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7BgDAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 808"),
+        vg_cfi!(".cfi_def_cfa_offset 840"),
         r#".base64 "8w9/hCQIAwAA8w9/hCT4AgAA8w9/hCToAgAA8w9/hCTYAgAA8w9/hCTIAgAA8w9/hCS4AgAA8w9/hCSoAgAA8w9/hCSYAgAA8w9/hCSIAgAA8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxBgDAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -628,20 +655,24 @@ pub const VG_AES_GCM_STREAM_VERIFY_PCLMUL_FEATURES: verified_garbage_cpu::Featur
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 2592 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 2624 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_verify_pclmul(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAASItcJAhJiZ/gAAAATInOMclIg/sE"
 jb 20f
 .base64 "SIP7EQ=="
@@ -698,20 +729,25 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7BgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "uQAKAAA="
 215:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 215b
 .base64 "8w9/RCQITIkcJEiBxBgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -806,19 +842,23 @@ jne 24b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 2592 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 2624 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_verify(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAASItcJAhJiZ/gAAAATInOMclIg/sE"
 jb 20f
 .base64 "SIP7EQ=="
@@ -875,20 +915,25 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7BgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "uQAKAAA="
 215:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 215b
 .base64 "8w9/RCQITIkcJEiBxBgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -1396,22 +1441,26 @@ pub const VG_AES_GCM_OPEN_PREPARED_VAES_VPCLMUL_AVX512_FEATURES: verified_garbag
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq`, `avx`, `avx2`, `avx512f`, `vaes`, `avx512bw`, `vpclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_vaes_vpclmul_avx512(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+DA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIuHAAQAAEiD+DA="
 jae 20f
 .base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 22f
 .base64 "SIP7EQ=="
@@ -1592,10 +1641,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 259f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_vaes_vpclmul_avx512}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 259:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -1667,23 +1716,29 @@ jmp 26f
 .base64 "McA="
 26:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7EAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
         r#".base64 "uQAKAAA="
 2175:
 .base64 "xf5/RAwgxf5/BAzF/n9EDODF/n9EDMCDwYA="
 jne 2175b
 .base64 "xf5/RCQgxf5/BCRIgcRACgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEyJXCQQTIlcJBhMiVwkIEiDxCg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 225:"#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIn4TCn4SMHoBEiD4AM="
 je 228f
 .base64 "SYnAScHgBEwpx0wpxkmJyU0BwUyJwUjHwP////9I0+DE4fuSyGLxf8lvJmLxfkhvN2Lx3Ujr5mLxfkh/J0G6QAAAAE2JyEnB6AZJweAG"
@@ -1700,9 +1755,10 @@ jne 231b
 229:
 jmp 226b
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 275f
 .base64 "SIP7EQ=="
@@ -1878,10 +1934,10 @@ lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 2132f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 2132:
 lea rax, [rip + {VG_GCM_CONSTS}]
@@ -1991,10 +2047,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 2159f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 2159:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -2067,10 +2123,11 @@ jmp 279f
 .base64 "McA="
 279:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r"jmp 21b
 295:",
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIn4TCn4SMHoBEiD4AM="
 je 298f
 .base64 "SYnAScHgBEwpx0wpxkmJyU0BwUyJwUjHwP////9I0+DE4fuSyGLxf8lvJmLxfkhvN2Lx3Ujr5mLxfkh/J0G6QAAAAE2JyEnB6AZJweAG"
@@ -2115,44 +2172,48 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_VAES_VPCLMUL_AVX512_FEATURES: verified_gar
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2776 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2840 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `ssse3`, `pclmulqdq`, `avx2`, `vpclmulqdq`, `avx512bw`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+DA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "SItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi0QkcEiJRCQwMcBIi4cABAAASIP4MA=="
 jae 20f
 .base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_vaes_vpclmul_avx512}
 .base64 "hcA="
@@ -2167,69 +2228,75 @@ jne 25b
 24:
 23:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "TIkcJEiB7NAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2784"),
+        vg_cfi!(".cfi_def_cfa_offset 2848"),
         r#".base64 "uYAKAAA="
 230:
 .base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 230b
 .base64 "xf5/RCQwxf5/RCQQ8w9/BCRIgcTQCgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEyJXCQQTIlcJBhMiVwkIEyJXCQoTIlcJDBIg8Q4""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SItEJBBIPQAEAAA="
 jae 26f
 .base64 "Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 24"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 56"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 72"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 80"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 88"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 152"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 160"),
         r#".base64 "SIt0JGBIi3wkcEiLTCRoSIP5QA=="
 jb 28f
 .base64 "xf5vBsX+fwdBugAAAABJKfpJg+IfSYnISYPoQE050A=="
@@ -2286,55 +2353,56 @@ jne 225b
 224:
 223:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 152"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 88"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 72"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 56"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 24"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
         r"27:
 jmp 21b
 26:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_prepared_vaes_vpclmul_avx512}
 .base64 "hcA="
@@ -2349,29 +2417,29 @@ jne 229b
 228:
 227:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r"jmp 27b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -2396,22 +2464,26 @@ pub const VG_AES_GCM_STREAM_ENCRYPT_PREPARED_VAES_VPCLMUL_AVX512_FEATURES: verif
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `ssse3`, `pclmulqdq`, `avx2`, `vpclmulqdq`, `avx512bw`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+DA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIuHAAQAAEiD+DA="
 jae 20f
 .base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 22f
 .base64 "SYuHwAAAAEiFwA=="
@@ -2475,10 +2547,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 221f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 221:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -2551,25 +2623,31 @@ jne 239b
 230:
 22:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 278:
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 278b
 .base64 "xf5/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEiDxBg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 240f
 .base64 "SYuHwAAAAEiFwA=="
@@ -2633,10 +2711,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 259f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAE2JwlA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 259:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -2709,7 +2787,7 @@ jne 277b
 268:
 240:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -2735,22 +2813,26 @@ pub const VG_AES_GCM_STREAM_DECRYPT_PREPARED_VAES_VPCLMUL_AVX512_FEATURES: verif
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `ssse3`, `pclmulqdq`, `avx2`, `vpclmulqdq`, `avx512bw`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul_avx512(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+DA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIuHAAQAAEiD+DA="
 jae 20f
 .base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 22f
 .base64 "SYuHwAAAAEiFwA=="
@@ -2815,10 +2897,10 @@ jne 220b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 221f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_vaes_vpclmul_avx512}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 221:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -2891,25 +2973,31 @@ jne 239b
 232:
 22:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 278:
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 278b
 .base64 "xf5/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEiDxBg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 240f
 .base64 "SYuHwAAAAEiFwA=="
@@ -2974,10 +3062,10 @@ jne 258b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 259f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 259:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -3050,7 +3138,7 @@ jne 277b
 270:
 240:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -3789,22 +3877,26 @@ pub const VG_AES_GCM_OPEN_PREPARED_VAES_VPCLMUL_FEATURES: verified_garbage_cpu::
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq`, `aes`, `avx`, `avx2`, `vpclmulqdq` and `vaes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_vaes_vpclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIuHAAQAAEiD+BA="
 jae 20f
 .base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 22f
 .base64 "SIP7EQ=="
@@ -3855,10 +3947,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 215f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_vaes_vpclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 215:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -3929,25 +4021,31 @@ jmp 26f
 .base64 "McA="
 26:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7EAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
         r#".base64 "uQAKAAA="
 289:
 .base64 "xf5/RAwgxf5/BAzF/n9EDODF/n9EDMCDwYA="
 jne 289b
 .base64 "xf5/RCQgxf5/BCRIgcRACgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 231f
 .base64 "SIP7EQ=="
@@ -4002,10 +4100,10 @@ lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 246f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared16_vaes_vpclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 246:
 lea rax, [rip + {VG_GCM_CONSTS}]
@@ -4115,10 +4213,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 273f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared16_vaes_vpclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 273:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -4190,7 +4288,7 @@ jmp 235f
 .base64 "McA="
 235:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -4221,44 +4319,48 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_VAES_VPCLMUL_FEATURES: verified_garbage_cp
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2776 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2840 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq`, `avx2`, `vpclmulqdq`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared_vaes_vpclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "SItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi0QkcEiJRCQwMcBIi4cABAAASIP4EA=="
 jae 20f
 .base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_vaes_vpclmul}
 .base64 "hcA="
@@ -4273,69 +4375,75 @@ jne 25b
 24:
 23:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "TIkcJEiB7NAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2784"),
+        vg_cfi!(".cfi_def_cfa_offset 2848"),
         r#".base64 "uYAKAAA="
 230:
 .base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 230b
 .base64 "xf5/RCQwxf5/RCQQ8w9/BCRIgcTQCgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEiDxDg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SItEJBBIPQAEAAA="
 jae 26f
 .base64 "Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 24"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 56"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 72"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 80"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 88"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 152"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 160"),
         r#".base64 "SIt0JGBIi3wkcEiLTCRoSIP5QA=="
 jb 28f
 .base64 "xf5vBsX+fwdBugAAAABJKfpJg+IfSYnISYPoQE050A=="
@@ -4392,55 +4500,56 @@ jne 225b
 224:
 223:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 152"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 88"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 72"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 56"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 24"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
         r"27:
 jmp 21b
 26:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_prepared16_vaes_vpclmul}
 .base64 "hcA="
@@ -4455,29 +4564,29 @@ jne 229b
 228:
 227:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r"jmp 27b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -4502,22 +4611,26 @@ pub const VG_AES_GCM_STREAM_ENCRYPT_PREPARED_VAES_VPCLMUL_FEATURES: verified_gar
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq`, `avx2`, `vpclmulqdq`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIuHAAQAAEiD+BA="
 jae 20f
 .base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 22f
 .base64 "SYuHwAAAAEiFwA=="
@@ -4581,10 +4694,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 221f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks_vaes_vpclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 221:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -4657,25 +4770,31 @@ jne 239b
 230:
 22:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 278:
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 278b
 .base64 "xf5/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 240f
 .base64 "SYuHwAAAAEiFwA=="
@@ -4739,10 +4858,10 @@ call {vg_ghash_vpclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 259f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks_prepared16_vaes_vpclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 259:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -4815,7 +4934,7 @@ jne 277b
 268:
 240:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -4841,22 +4960,26 @@ pub const VG_AES_GCM_STREAM_DECRYPT_PREPARED_VAES_VPCLMUL_FEATURES: verified_gar
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq`, `avx2`, `vpclmulqdq`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIuHAAQAAEiD+BA="
 jae 20f
 .base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 22f
 .base64 "SYuHwAAAAEiFwA=="
@@ -4921,10 +5044,10 @@ jne 220b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 221f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_vaes_vpclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 221:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -4997,25 +5120,31 @@ jne 239b
 232:
 22:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 278:
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 278b
 .base64 "xf5/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 240f
 .base64 "SYuHwAAAAEiFwA=="
@@ -5080,10 +5209,10 @@ jne 258b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 259f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared16_vaes_vpclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 259:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -5156,7 +5285,7 @@ jne 277b
 270:
 240:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -5840,22 +5969,26 @@ pub const VG_AES_GCM_OPEN_PREPARED_AESNI_PCLMUL_AVX_FEATURES: verified_garbage_c
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq`, `aes` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni_pclmul_avx(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIuHAAQAAEiD+BA="
 jae 20f
 .base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 22f
 .base64 "SIP7EQ=="
@@ -5906,10 +6039,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 215f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 215:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -5980,25 +6113,31 @@ jmp 26f
 .base64 "McA="
 26:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7EAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
         r#".base64 "uQAKAAA="
 289:
 .base64 "xf5/RAwgxf5/BAzF/n9EDODF/n9EDMCDwYA="
 jne 289b
 .base64 "xf5/RCQgxf5/BCRIgcRACgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 231f
 .base64 "SIP7EQ=="
@@ -6053,10 +6192,10 @@ lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 246f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 246:
 lea rax, [rip + {VG_GCM_CONSTS}]
@@ -6166,10 +6305,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 273f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 273:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -6241,7 +6380,7 @@ jmp 235f
 .base64 "McA="
 235:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -6272,44 +6411,48 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_AESNI_PCLMUL_AVX_FEATURES: verified_garbag
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2776 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2840 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared_aesni_pclmul_avx(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "SItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi0QkcEiJRCQwMcBIi4cABAAASIP4EA=="
 jae 20f
 .base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_aesni_pclmul_avx}
 .base64 "hcA="
@@ -6324,69 +6467,75 @@ jne 25b
 24:
 23:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "TIkcJEiB7NAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2784"),
+        vg_cfi!(".cfi_def_cfa_offset 2848"),
         r#".base64 "uYAKAAA="
 230:
 .base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 230b
 .base64 "xf5/RCQwxf5/RCQQ8w9/BCRIgcTQCgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEiDxDg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SItEJBBIPQAEAAA="
 jae 26f
 .base64 "Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 24"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 56"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 72"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 80"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 88"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 152"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 160"),
         r#".base64 "SIt0JGBIi3wkcEiLTCRoSIP5QA=="
 jb 28f
 .base64 "xf5vBsX+fwdBugAAAABJKfpJg+IfSYnISYPoQE050A=="
@@ -6443,55 +6592,56 @@ jne 225b
 224:
 223:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 152"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 88"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 72"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 56"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 24"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
         r"27:
 jmp 21b
 26:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx}
 .base64 "hcA="
@@ -6506,29 +6656,29 @@ jne 229b
 228:
 227:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r"jmp 27b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -6553,22 +6703,26 @@ pub const VG_AES_GCM_STREAM_ENCRYPT_PREPARED_AESNI_PCLMUL_AVX_FEATURES: verified
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIuHAAQAAEiD+BA="
 jae 20f
 .base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 22f
 .base64 "SYuHwAAAAEiFwA=="
@@ -6632,10 +6786,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 221f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 221:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -6708,25 +6862,31 @@ jne 239b
 230:
 22:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 278:
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 278b
 .base64 "xf5/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 240f
 .base64 "SYuHwAAAAEiFwA=="
@@ -6790,10 +6950,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 259f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAE2JwlA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 259:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -6866,7 +7026,7 @@ jne 277b
 268:
 240:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -6892,22 +7052,26 @@ pub const VG_AES_GCM_STREAM_DECRYPT_PREPARED_AESNI_PCLMUL_AVX_FEATURES: verified
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul_avx(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIuHAAQAAEiD+BA="
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIuHAAQAAEiD+BA="
 jae 20f
 .base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 22f
 .base64 "SYuHwAAAAEiFwA=="
@@ -6972,10 +7136,10 @@ jne 220b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 221f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 221:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -7048,25 +7212,31 @@ jne 239b
 232:
 22:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 278:
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 278b
 .base64 "xf5/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 20:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 240f
 .base64 "SYuHwAAAAEiFwA=="
@@ -7131,10 +7301,10 @@ jne 258b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 259f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 259:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -7207,7 +7377,7 @@ jne 277b
 270:
 240:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -7719,20 +7889,24 @@ pub const VG_AES_GCM_OPEN_PREPARED_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni_pclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 20f
 .base64 "SIP7EQ=="
@@ -7783,10 +7957,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 213f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_aesni_pclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 213:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -7857,20 +8031,25 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7EAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
         r#".base64 "uUAKAAA="
 229:
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 229b
 .base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -7898,42 +8077,46 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_AESNI_PCLMUL_FEATURES: verified_garbage_cp
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2776 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2840 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared_aesni_pclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "SItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi0QkcEiJRCQwMcBIgexACgAA""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_aesni_pclmul}
 .base64 "hcA="
@@ -7948,42 +8131,47 @@ jne 23b
 22:
 21:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "TIkcJEiB7NAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2784"),
+        vg_cfi!(".cfi_def_cfa_offset 2848"),
         r#".base64 "ucAKAAA="
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
 .base64 "8w9/BCRIgcTQCgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEiDxDg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_gcm_open_split_aesni_pclmul = sym super::aes::vg_aes_gcm_open_split_aesni_pclmul::vg_aes_gcm_open_split_aesni_pclmul,
@@ -8005,20 +8193,24 @@ pub const VG_AES_GCM_STREAM_ENCRYPT_PREPARED_AESNI_PCLMUL_FEATURES: verified_gar
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -8082,10 +8274,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks_aesni_pclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -8158,20 +8350,25 @@ jne 237b
 228:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -8195,20 +8392,24 @@ pub const VG_AES_GCM_STREAM_DECRYPT_PREPARED_AESNI_PCLMUL_FEATURES: verified_gar
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -8273,10 +8474,10 @@ jne 218b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_aesni_pclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -8349,20 +8550,25 @@ jne 237b
 230:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -8652,20 +8858,24 @@ pub const VG_AES_GCM_OPEN_PREPARED_AESNI_FEATURES: verified_garbage_cpu::Feature
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 20f
 .base64 "SIP7EQ=="
@@ -8716,10 +8926,10 @@ call {vg_ghash}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 213f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_aesni}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 213:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -8790,20 +9000,25 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7EAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
         r#".base64 "uUAKAAA="
 229:
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 229b
 .base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -8831,42 +9046,46 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_AESNI_FEATURES: verified_garbage_cpu::Feat
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2776 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2840 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared_aesni(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "SItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi0QkcEiJRCQwMcBIgexACgAA""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_aesni}
 .base64 "hcA="
@@ -8881,42 +9100,47 @@ jne 23b
 22:
 21:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "TIkcJEiB7NAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2784"),
+        vg_cfi!(".cfi_def_cfa_offset 2848"),
         r#".base64 "ucAKAAA="
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
 .base64 "8w9/BCRIgcTQCgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEiDxDg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_gcm_open_split_aesni = sym super::aes::vg_aes_gcm_open_split_aesni::vg_aes_gcm_open_split_aesni,
@@ -8938,20 +9162,24 @@ pub const VG_AES_GCM_STREAM_ENCRYPT_PREPARED_AESNI_FEATURES: verified_garbage_cp
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_encrypt_prepared_aesni(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -9015,10 +9243,10 @@ call {vg_ghash}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks_aesni}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -9091,20 +9319,25 @@ jne 237b
 228:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -9128,20 +9361,24 @@ pub const VG_AES_GCM_STREAM_DECRYPT_PREPARED_AESNI_FEATURES: verified_garbage_cp
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_decrypt_prepared_aesni(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -9206,10 +9443,10 @@ jne 218b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_aesni}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -9282,20 +9519,25 @@ jne 237b
 230:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -9616,20 +9858,24 @@ pub const VG_AES_GCM_OPEN_PREPARED_PCLMUL_FEATURES: verified_garbage_cpu::Featur
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_pclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 20f
 .base64 "SIP7EQ=="
@@ -9680,10 +9926,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 213f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks_pclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 213:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -9754,20 +10000,25 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7EAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
         r#".base64 "uUAKAAA="
 229:
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 229b
 .base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -9795,42 +10046,46 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_PCLMUL_FEATURES: verified_garbage_cpu::Fea
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2776 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2840 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared_pclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "SItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi0QkcEiJRCQwMcBIgexACgAA""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_pclmul}
 .base64 "hcA="
@@ -9845,42 +10100,47 @@ jne 23b
 22:
 21:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "TIkcJEiB7NAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2784"),
+        vg_cfi!(".cfi_def_cfa_offset 2848"),
         r#".base64 "ucAKAAA="
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
 .base64 "8w9/BCRIgcTQCgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEiDxDg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_gcm_open_split_pclmul = sym super::aes::vg_aes_gcm_open_split_pclmul::vg_aes_gcm_open_split_pclmul,
@@ -9902,20 +10162,24 @@ pub const VG_AES_GCM_STREAM_ENCRYPT_PREPARED_PCLMUL_FEATURES: verified_garbage_c
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_encrypt_prepared_pclmul(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -9979,10 +10243,10 @@ call {vg_ghash_pclmul}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks_pclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -10055,20 +10319,25 @@ jne 237b
 228:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -10092,20 +10361,24 @@ pub const VG_AES_GCM_STREAM_DECRYPT_PREPARED_PCLMUL_FEATURES: verified_garbage_c
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_decrypt_prepared_pclmul(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -10170,10 +10443,10 @@ jne 218b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks_pclmul}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -10246,20 +10519,25 @@ jne 237b
 230:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
@@ -10573,19 +10851,23 @@ jne 220b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
 jb 20f
 .base64 "SIP7EQ=="
@@ -10636,10 +10918,10 @@ call {vg_ghash}
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 213f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
         r#"call {vg_aes_gcm_decrypt_blocks}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 213:
 .base64 "TYunyAAAAEmLr9AAAAAx20yJ4kiJ6UjB6QRIiehIg+UPSCnoSQHESIXJ"
@@ -10710,20 +10992,25 @@ jmp 24f
 .base64 "McA="
 24:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7EAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
         r#".base64 "uUAKAAA="
 229:
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 229b
 .base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -10748,41 +11035,45 @@ jne 229b
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2776 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the return address on the stack or the 2840 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
-        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "Vg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "Ug==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "UQ==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVE=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "UA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "UA==""#,
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "SItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi0QkcEiJRCQwMcBIgexACgAA""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "UA==""#,
+        r#".base64 "SIuEJEgKAABIiUQkCEiLhCRQCgAASIlEJBBIi4QkWAoAAEiJRCQYSIuEJGAKAABIiUQkIEiLhCRoCgAASIlEJChIi4QkcAoAAEiJRCQwSIngSIPAQEiJRCQ4Vw==""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
-        r#".base64 "UA==""#,
+        r#".base64 "Vg==""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
-        r#".base64 "UA==""#,
+        r#".base64 "Ug==""#,
         vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2784"),
         r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split}
 .base64 "hcA="
@@ -10797,42 +11088,47 @@ jne 23b
 22:
 21:
 .base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2776"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2768"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2760"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2752"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2744"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2736"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2728"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2712"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2704"),
         r#".base64 "QVs=""#,
         vg_cfi!(".cfi_def_cfa_offset 2696"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2688"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2680"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2672"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2664"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2656"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2648"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2640"),
-        r#".base64 "QVs=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#".base64 "SIHEQAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 72"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "TIkcJEiB7NAKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2784"),
+        vg_cfi!(".cfi_def_cfa_offset 2848"),
         r#".base64 "ucAKAAA="
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
 .base64 "8w9/BCRIgcTQCgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 80"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEiDxDg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_gcm_open_split = sym super::aes::vg_aes_gcm_open_split::vg_aes_gcm_open_split,
@@ -10851,19 +11147,23 @@ jne 24b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_encrypt_prepared(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -10927,10 +11227,10 @@ call {vg_ghash}
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_encrypt_blocks}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -11003,20 +11303,25 @@ jne 237b
 228:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -11037,19 +11342,23 @@ jne 238b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the return address on the stack or the 2640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_stream_decrypt_prepared(ctx: *const [u64; 129], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHsGAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SIuEJCAKAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHSYnWSYn9SYm3sAAAAEmJj7gAAABNiYfAAAAATYmPyAAAAEiLbCQISYmv0AAAAE2JzEyJw0iD4w9Ihe0="
 je 20f
 .base64 "SYuHwAAAAEiFwA=="
@@ -11114,10 +11423,10 @@ jne 218b
 .base64 "SYuH0AAAAEmLj8gAAABIAcFJiY/IAAAASYuPwAAAAEgBwUmJj8AAAABJi4/YAAAASCnBSYmP0AAAAEmLh9AAAABIwegESIXA"
 je 219f
 .base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2600"),
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
         r#"call {vg_aes_gcm_decrypt_blocks}
 .base64 "WA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 2592"),
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
         r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISYuPyAAAAEgBwUmJj8gAAABJi4/AAAAASAHBSYmPwAAAAA=="
 219:
 .base64 "TYunyAAAAEmLr9AAAABJi5/AAAAASIPjDw=="
@@ -11190,20 +11499,25 @@ jne 237b
 230:
 20:
 .base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEGAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7CgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
         r#".base64 "uQAKAAA="
 238:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 238b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgKAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,

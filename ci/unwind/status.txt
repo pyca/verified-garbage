@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 703 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 736 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -48,20 +48,20 @@ x86_64 vg_aes_expand_key: 3 12 13 14 15
 x86_64 vg_aes_gcm_init: 3 12 13 14 15
 x86_64 vg_aes_gcm_init_aesni: 3 12 13 14 15
 x86_64 vg_aes_gcm_init_vaes: 3 12 13 14 15
-x86_64 vg_aes_gcm_open_prepared: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_prepared_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_prepared_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_prepared_aesni_pclmul_avx: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_prepared_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_prepared_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_prepared_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_to_prepared: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_to_prepared_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_to_prepared_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_to_prepared_aesni_pclmul_avx: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_to_prepared_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_to_prepared_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512: 3 6 12 13 14 15
+x86_64 vg_aes_gcm_open_prepared: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_prepared_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_prepared_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_prepared_aesni_pclmul_avx: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_prepared_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_prepared_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_prepared_vaes_vpclmul_avx512: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_to_prepared: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_to_prepared_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_to_prepared_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_to_prepared_aesni_pclmul_avx: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_to_prepared_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_to_prepared_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512: 3 12 13 14 15
 x86_64 vg_aes_gcm_seal_contiguous_prepared: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul: 3 6 12 13 14 15
@@ -97,20 +97,20 @@ x86_64 vg_aes_gcm_siv_seal_vaes_vpclmul_avx512: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_aad: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_aad_pclmul: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_aad_vpclmul: 3 12 13 14 15
-x86_64 vg_aes_gcm_stream_decrypt_prepared: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul_avx: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_decrypt_prepared_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_encrypt_prepared: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_encrypt_prepared_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_encrypt_prepared_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512: 3 6 12 13 14 15
+x86_64 vg_aes_gcm_stream_decrypt_prepared: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul_avx: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_decrypt_prepared_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul_avx512: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_encrypt_prepared: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_encrypt_prepared_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_encrypt_prepared_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_finish: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_finish_aesni: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_finish_aesni_pclmul: 3 12 13 14 15
@@ -119,11 +119,11 @@ x86_64 vg_aes_gcm_stream_finish_vaes_vpclmul: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_init: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_init_pclmul: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_init_vpclmul: 3 12 13 14 15
-x86_64 vg_aes_gcm_stream_verify: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_verify_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_verify_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_verify_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_verify_vaes_vpclmul: 3 6 12 13 14 15
+x86_64 vg_aes_gcm_stream_verify: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_verify_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_verify_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_verify_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_verify_vaes_vpclmul: 3 12 13 14 15
 x86_64 vg_aes_ocb_init: 3 12 13 14 15
 x86_64 vg_aes_ocb_init_aesni: 3 12
 x86_64 vg_aes_ocb_init_vaes: 3 12
