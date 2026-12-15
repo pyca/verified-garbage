@@ -71,35 +71,44 @@ jne 20b
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm`, `hmac` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the return address on the stack or the 3552 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the return address on the stack or the 3584 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHswA0AAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 3528"),
-        r#".base64 "SIkcJEiJbCQITIlkJBBMiWwkGEiJ00iJzU2JxEyLrCTIDQAASIn6SInxSInnSIPHIEiJ5kiBxuAAAABJieBJgcCgAQAATYtdAEH/00iJ50iDxyBJi3UoSInaSInpSYngSYHAoAEAAE2LXQhB/9NIiedIg8cgSInmSIHG4AAAAEmLVShIAepMieFJieBJgcCgAQAATYtdEEH/00iLHCRIi2wkCEyLZCQQTItsJBhIgcTADQAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        r#".base64 "VQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "TIkcJEiB7NgNAAA=""#,
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCDHASIHswA0AAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 3560"),
+        r#".base64 "SIkcJEiJbCQITIlkJBBMiWwkGEiJ00iJzU2JxEyLrCTIDQAASIn6SInxSInnSIPHIEiJ5kiBxuAAAABJieBJgcCgAQAATYtdAEH/00iJ50iDxyBJi3UoSInaSInpSYngSYHAoAEAAE2LXQhB/9NIiedIg8cgSInmSIHG4AAAAEmLVShIAepMieFJieBJgcCgAQAATYtdEEH/00iLHCRIi2wkCEyLZCQQTItsJBhIgcTADQAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "TIkcJEiB7NgNAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 3592"),
         r#".base64 "ucANAAA="
 20:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 20b
 .base64 "8w9/RCQITIkcJEiBxNgNAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
     )

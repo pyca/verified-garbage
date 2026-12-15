@@ -84,13 +84,20 @@ vg_hkdf_key:
 vg_hkdf_extract:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	xor eax, eax
 	sub rsp, 3520
-	.cfi_def_cfa_offset 3528
+	.cfi_def_cfa_offset 3560
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -134,7 +141,7 @@ vg_hkdf_extract:
 	mov r12, QWORD PTR [rsp+16]
 	mov r13, QWORD PTR [rsp+24]
 	add rsp, 3520
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -153,10 +160,10 @@ vg_hkdf_extract:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3544
-	.cfi_def_cfa_offset 3560
+	.cfi_def_cfa_offset 3592
 	mov ecx, 3520
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -168,9 +175,9 @@ vg_hkdf_extract:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 3544
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -179,6 +186,14 @@ vg_hkdf_extract:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
