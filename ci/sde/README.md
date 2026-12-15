@@ -1,0 +1,182 @@
+# Testing a new Intel SDE release
+
+The Go amd64 job patches its own copy of Intel SDE 10.13.1 (Linux x86-64,
+2026-07-28). The [download action](../../.github/actions/sde/action.yml)
+checks the archive. [patch.py](patch.py) checks the input and output hashes
+of `intel64/pinbin` before writing anything. Rust jobs use stock SDE.
+
+Before updating SDE, test an **unmodified** new kit against an unmodified
+10.13.1 kit on the same machine. Prefer an AMD EPYC host. Both failures
+are intermittent. Repeat the tests, especially if the old kit passes too.
+If both failures are gone, remove the patch step and its entry in
+`ci/rust_arches.py` and update `ci/test_check_rust_arches.py`. If either
+remains, recheck the disassembly for that release. Changing the hashes
+alone can apply the edits to unrelated instructions.
+
+## Slowdown during profiling
+
+Run this from the repository root with `SDE` set to the absolute path of
+the candidate's `sde64`. The program needs Linux and a C compiler. It uses
+CPU timers, SIGURG and futexes to exercise the same paths as Go's profiler
+and garbage collector. The main thread sleeps by design. The driver thread
+prints the round, seconds for a million loop iterations, and cumulative
+SIGPROF and SIGURG counts. Both counts should increase.
+
+```sh
+tmp=$(mktemp -d)
+sed -n '/^```c$/,/^```$/p' ci/sde/README.md | sed '1d;$d' > "$tmp/repro.c"
+cc -O2 -pthread "$tmp/repro.c" -o "$tmp/repro"
+timeout -k 5s 5m "$SDE" -icx -- "$tmp/repro"
+```
+
+Look for a sustained jump in the **second column**. On an EPYC 9V74,
+a loop that normally took 0.0005 seconds started taking 1–3 seconds for
+over three minutes. A single slow sample or timeout is inconclusive.
+The patched kit finished 20,000 rounds in 199 seconds on that VM.
+
+```c
+#define _GNU_SOURCE
+#include <linux/futex.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/syscall.h>
+#include <sys/time.h>
+#include <time.h>
+#include <unistd.h>
+
+static atomic_int seen, urg;
+static pthread_t t[5];
+static int word;
+
+static void check(int result) {
+    if (result) {
+        fprintf(stderr, "reproducer setup or signal failed (%d)\n", result);
+        _exit(2);
+    }
+}
+
+static void handler(int sig) { atomic_fetch_add(sig == SIGPROF ? &seen : &urg, 1); }
+
+static double now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+static void *worker(void *arg) {
+    (void)arg;
+    struct sigevent e = {
+        .sigev_notify = SIGEV_THREAD_ID, .sigev_signo = SIGPROF, ._sigev_un._tid = gettid()};
+    timer_t timer;
+    check(timer_create(CLOCK_THREAD_CPUTIME_ID, &e, &timer));
+    struct itimerspec it = {{0, 1000000}, {0, 1000000}};
+    check(timer_settime(timer, 0, &it, 0));
+    for (;;) {
+        for (volatile int i = 0; i < 5000; i++)
+            ;
+        syscall(SYS_futex, &word, FUTEX_WAIT_PRIVATE, 0, NULL, NULL, 0);
+    }
+    return NULL;
+}
+
+static void *drive(void *ptr) {
+    (void)ptr;
+    struct itimerval tv = {{0, 1000}, {0, 1000}};
+    check(setitimer(ITIMER_PROF, &tv, NULL));
+    for (int i = 0; i < 20000; i++) {
+        for (int j = 0; j < 100; j++) {
+            syscall(SYS_futex, &word, FUTEX_WAKE_PRIVATE, 5, NULL, NULL, 0);
+            check(pthread_kill(t[j % 5], SIGURG));
+        }
+        double a = now();
+        for (volatile int j = 0; j < 1000000; j++)
+            ;
+        if (i % 100 == 0 || now() - a > .01)
+            fprintf(stderr, "%d %.5f %d %d\n", i, now() - a, seen, urg);
+    }
+    _exit(seen && urg ? 0 : 1);
+}
+
+int main(void) {
+    struct sigaction sa = {.sa_handler = handler, .sa_flags = SA_RESTART | SA_ONSTACK};
+    sigfillset(&sa.sa_mask);
+    check(sigaction(SIGPROF, &sa, NULL));
+    check(sigaction(SIGURG, &sa, NULL));
+    for (int i = 0; i < 5; i++)
+        check(pthread_create(&t[i], NULL, worker, NULL));
+    pthread_t x;
+    check(pthread_create(&x, NULL, drive, NULL));
+    int zero = 0;
+    for (;;)
+        syscall(SYS_futex, &zero, FUTEX_WAIT_PRIVATE, 0, NULL, NULL, 0);
+}
+```
+
+In [#7668](https://github.com/pyca/verified-garbage/pull/7668), Go still
+answered SIGQUIT. The C reproducer also makes progress. Pin sometimes
+unlinks its entire code cache to deliver a signal and keeps linking
+disabled while a thread sleeps in a futex. Interrupting that wait in a
+debugger let Pin's link-disable count drop from one to zero and immediately
+restored normal speed. The precise race that leaves the signal pending
+is still unclear.
+
+At file offsets `0x28f372` and `0x2ae79d`, the patch calls the existing
+unlink routine (`0x131de0`) directly, skipping the wrapper (`0x1326d0`)
+that increments the count. It also skips the corresponding ownership flag
+stores. Otherwise Pin would decrement a count it never acquired. This lets
+traces link again sooner and may affect signal delivery latency. Go still
+runs with asynchronous preemption and profiling enabled.
+
+## Hang on exit
+
+The [exit hang](https://github.com/pyca/verified-garbage/pull/7424) is
+separate. Run this in Bash with Go installed. Each invocation should
+print `exit` and return 17. A timeout after that marker is the failure
+to watch for. Check other statuses for Pin assertions too.
+
+```bash
+tmp=$(mktemp -d)
+cat > "$tmp/exit.go" <<'GO'
+package main
+
+import (
+	"os"
+	"runtime"
+	"syscall"
+	"time"
+)
+
+func main() {
+	for i := 0; i < 8; i++ {
+		go func() {
+			runtime.LockOSThread()
+			for {
+				syscall.Getpid()
+				runtime.Gosched()
+			}
+		}()
+	}
+	time.Sleep(5 * time.Millisecond)
+	println("exit")
+	os.Exit(17)
+}
+GO
+go build -o "$tmp/exit" "$tmp/exit.go"
+for i in {1..500}; do
+    status=0
+    timeout -k 2s 10s "$SDE" -icx -- "$tmp/exit" || status=$?
+    if [ "$status" != 17 ]; then
+        echo "run $i returned $status" >&2
+        break
+    fi
+done
+```
+
+Pin can deadlock stopping the other threads in `exit_group`. The patch
+redirects syscall 231's jump table entry at `0x3beccc` from `0x283ab8`
+to the ordinary syscall path at `0x2836d8`. The kernel propagates the
+exit status. This skips Pin's exit processing and can lose tool reports,
+so use this only for tests that do not need them.
