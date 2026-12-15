@@ -705,7 +705,7 @@ theorem argsCorrect {c : Prog isa} {P : State → Prop} {Q : State → State →
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
-    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    {rb' : Nat} (hpostOut : Scrub.PostOut ((sig.contract abi pre post wa (stack + b + 8) leak).andPQ P Q) rb')
     {s : State} (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) (hP : P s) :
     ∃ t s₃, Exec isa c (narrowA sig b s) t s₃ ∧
       Exec isa (argsFrame b (nStack sig) c) (saveIn0 [.rbp] s) (argsTrace sig b (s.gpr .rsp) t)
@@ -770,7 +770,7 @@ theorem argsCorrect {c : Prog isa} {P : State → Prop} {Q : State → State →
       exact hpost _ _ _ _ _ (allArgs_length sig s hk) ((pre_args hk).mp hs).2.2.2.2.2.2
         (narrowA_agree hk hb.1 hb.2.1 hs)
         (fun r hr x hx => narrowA_agreeLists hk hb.1 hb.2.1 hs r ((narrowA_lists hk hb.1 hb.2.1 hs) ▸ hr) x hx) hq
-    refine hpostOut s s₃ _ hs hq' (fun x ⟨r, hr, hc⟩ => hfE x fun f hf hc' => ?_) ?_
+    refine hpostOut s s₃ _ ⟨hs, hP⟩ hq' (fun x ⟨r, hr, hc⟩ => hfE x fun f hf hc' => ?_) ?_
     · simp only [List.mem_singleton] at hf; subst hf
       exact ((hdis r hr).2 (by omega_using [])) x (Offset.sub_below _ (a := b + 8) (n := b) (b := stack + b + 8)
         (by omega_using []) (by omega_using []) x hc') hc
@@ -794,7 +794,7 @@ theorem argsVerified {c : Prog isa} {P : State → Prop} {Q : State → State �
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
-    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    {rb' : Nat} (hpostOut : Scrub.PostOut ((sig.contract abi pre post wa (stack + b + 8) leak).andPQ P Q) rb')
     (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hsat : ∃ s, ((sig.contract abi pre post wa (stack + b + 8) leak).andPQ P Q).pre s) :
     Verified target (argsFrame b (nStack sig) c) (argsKin ((sig.contract abi pre post wa (stack + b + 8) leak).andPQ P Q)) := by
@@ -1143,7 +1143,7 @@ theorem argsNoResidue {c : Prog isa} {rb : Nat} {P : State → Prop} {Q : State 
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
-    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    {rb' : Nat} (hpostOut : Scrub.PostOut ((sig.contract abi pre post wa (stack + b + 8) leak).andPQ P Q) rb')
     (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
@@ -1322,6 +1322,11 @@ section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
   {wa : Bool} {stack b : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
+/-- `PostOut` of a contract holds of it with more required on entry. -/
+theorem postOut_andPQ {k : Contract isa} {rb : Nat} {P : State → Prop} {Q : State → State → Prop}
+    (h : Scrub.PostOut k rb) : Scrub.PostOut (k.andPQ P Q) rb :=
+  fun s u u' hs hp => h s u u' hs.1 hp
+
 /-- A function with stack arguments, `c`, in a frame that saves `rbp` and
 copies its stack arguments below it (`withSaveArgs`), so that a walk of the
 stack goes on to its caller wherever `c` and the functions it calls write
@@ -1348,7 +1353,7 @@ theorem VerifiedScrubbed.saveArgsPQ {c : Prog isa} {rb : Nat} {P : State → Pro
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
-    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    {rb' : Nat} (hpostOut : Scrub.PostOut ((sig.contract abi pre post wa (stack + b + 8) leak).andPQ P Q) rb')
     (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
@@ -1379,7 +1384,7 @@ theorem VerifiedScrubbed.saveArgsPQ {c : Prog isa} {rb : Nat} {P : State → Pro
     (fun s hs => ⟨s, hs, rfl⟩) (fun s r hs hr hq => ?_) (fun s₁ s₂ h₁ h₂ hp => ?_)
     (fun s₁ s₂ h₁ h₂ hp n hn => hsy s₁ s₂ h₁.1 h₂.1 hp n (by rwa [argsFrame_inames] at hn)) hsat
   · have hq' := hq s rfl hs
-    refine hpostOut s r (saveEnd [.rbp] s r) hs.1 hq' (fun a ⟨q, hq₁, ha⟩ => ?_) ?_
+    refine hpostOut s r (saveEnd [.rbp] s r) hs hq' (fun a ⟨q, hq₁, ha⟩ => ?_) ?_
     · have hns : ¬ (saveSlots [.rbp] s).Contains a 1 := slots_disjoint ((hroom s hs).2 q hq₁).1 a ha
       show lose (overlay (saveSlots [.rbp] s) (saveIn [.rbp] s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
       simp only [lose, overlay, hns, ite_false]
@@ -1427,7 +1432,7 @@ theorem VerifiedScrubbed.saveArgsQ {c : Prog isa} {rb : Nat} {Q : State → Stat
     VerifiedScrubbed target (withSaveArgs b (nStack sig) c)
       ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q) rb := by
   rw [← Contract.andPQ_true] at h ⊢
-  exact VerifiedScrubbed.saveArgsPQ (hQ.argsOnly sig) h hk hm hb hsp hd hpre hpost hpostOut hleak hsy
+  exact VerifiedScrubbed.saveArgsPQ (hQ.argsOnly sig) h hk hm hb hsp hd hpre hpost (postOut_andPQ hpostOut) hleak hsy
     (let ⟨s, hs⟩ := hsat; ⟨s, hs, trivial⟩) hst
 
 /-- `VerifiedScrubbed.saveArgsQ` of a contract that makes nothing more public. -/
