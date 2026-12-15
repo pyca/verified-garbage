@@ -116,7 +116,7 @@ theorem derive_scrubbed [c : CompressImpl] (v : Proof.Blake2.X86_64.Backend) (na
     refine @(forall_length (n := 18) ?_)
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h
     exact h
-  · intro vs m₁ m₂ m' r hl hb _ h
+  · intro vs m₁ m₂ m' r hl _ hb _ h
     revert vs
     refine @(forall_length (n := 18) ?_)
     intro kind pw pwLen salt saltLen it mc lanes threads sec secLen ad adLen mem blocks scr out outLen hb _ h

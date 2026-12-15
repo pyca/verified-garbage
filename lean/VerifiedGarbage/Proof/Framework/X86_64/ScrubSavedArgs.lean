@@ -48,6 +48,23 @@ def PostLocalA (sig : Sig) (post : sig.Post abi.ptrBits) : Prop :=
     Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
       Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r
 
+/-- `post` reads the memory on entry only within the buffers and lists of
+slices of `sig`'s arguments, where `pre` holds of the memory it is read in
+(`m₂`): `PostLocalA` for a postcondition whose reads `pre` bounds (a slice it
+reads for the length of another argument that `pre` says is its own). -/
+def PostLocalP (sig : Sig) (pre : Curry (sig.words abi.ptrBits) (Mem → Prop)) (post : sig.Post abi.ptrBits) :
+    Prop :=
+  ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+    Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
+    (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+      Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r
+
+theorem PostLocalA.toP {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    (h : PostLocalA sig post) : PostLocalP sig pre post :=
+  fun vs m₁ m₂ m' r hl _ hb hls hp => h vs m₁ m₂ m' r hl hb hls hp
+
 /-- `withSaveArgs` writes `rsp` only in its frames if its code does. -/
 theorem withSaveArgs_spSafe {b m : Nat} {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
     (Impl.Save.X86_64.withSaveArgs b m c).all (fun i => !isa.writesSp i) = true := by
@@ -112,6 +129,20 @@ structure SaveArgsFacts (api : Api) (stack b : Nat) : Prop where
   frame : 8 * nStack api.sig + 8 ≤ b ∧ b < 4096 ∧ b % 16 = 8
   sat : ∃ s, (api.contract abi (stack + b + 8)).pre s
 
+/-- `SaveArgsFacts` with a postcondition local where its precondition holds
+(`PostLocalP`). -/
+structure SaveArgsFactsP (api : Api) (stack b : Nat) : Prop where
+  uniform : ∃ pre post leak, (∀ n, api.contract abi n = api.sig.contract abi pre post api.writeArgs n leak) ∧
+    PreLocalA api.sig pre ∧ PostLocalP api.sig pre post ∧ Sig.LeakLocalL abi.ptrBits api.sig leak
+  args : 6 ≤ (api.sig.words abi.ptrBits).length ∧ 0 < nStack api.sig
+  frame : 8 * nStack api.sig + 8 ≤ b ∧ b < 4096 ∧ b % 16 = 8
+  sat : ∃ s, (api.contract abi (stack + b + 8)).pre s
+
+theorem SaveArgsFacts.toP {api : Api} {stack b : Nat} (h : SaveArgsFacts api stack b) :
+    SaveArgsFactsP api stack b :=
+  let ⟨⟨pre, post, leak, hu, hlp, hlq, hll⟩, ha, hf, hs⟩ := h
+  ⟨⟨pre, post, leak, hu, hlp, hlq.toP, hll⟩, ha, hf, hs⟩
+
 /-- An `Unscrubbed` function's code `c` with its cleanup, in a frame that
 saves `rbp` and copies its stack arguments, meets its `Api`'s contract for
 `b + 8` bytes more of stack, in constant time, and returns without secret
@@ -119,13 +150,13 @@ residue: from the cleanup's theorem (`h`) and facts of the code with it
 (that it does not write the stack pointer, its depth, that it calls
 indirectly only what `r`'s code does), the `PostOut` of the `Api`'s
 contract, and `SaveArgsFacts` of the `Api`. -/
-theorem Unscrubbed.savedArgs {api : Api} (r : Unscrubbed api target) {c : Prog isa} {rb rb' b : Nat}
+theorem Unscrubbed.savedArgsP {api : Api} (r : Unscrubbed api target) {c : Prog isa} {rb rb' b : Nat}
     (h : VerifiedScrubbed target c r.contract rb)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ r.stack)
     (hin : UpperLock.inames c = UpperLock.inames r.code) (hic : tablesCall r.code r.tables = true)
     (hpost : ∀ n, PostOut (api.contract abi n) rb')
     (hcs : r.consts = []) (htb : r.tables = [])
-    (hf : SaveArgsFacts api r.stack b) :
+    (hf : SaveArgsFactsP api r.stack b) :
     VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) c)
       (api.contract abi (r.stack + b + 8)) rb := by
   obtain ⟨⟨pre, post, leak, hu, hlp, hlq, hll⟩, ⟨hk, hm⟩, ⟨hb₁, hb₂, hb₃⟩, hsat⟩ := hf
@@ -142,6 +173,17 @@ theorem Unscrubbed.savedArgs {api : Api} (r : Unscrubbed api target) {c : Prog i
   exact VerifiedScrubbed.saveArgs h hk hm ⟨hb₁, hb₂, by omega⟩ hsp hd hlp hlq hpo hll
     (fun s₁ s₂ _ _ hp => hsy s₁ s₂ hp) hsat (by omega)
 
+theorem Unscrubbed.savedArgs {api : Api} (r : Unscrubbed api target) {c : Prog isa} {rb rb' b : Nat}
+    (h : VerifiedScrubbed target c r.contract rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ r.stack)
+    (hin : UpperLock.inames c = UpperLock.inames r.code) (hic : tablesCall r.code r.tables = true)
+    (hpost : ∀ n, PostOut (api.contract abi n) rb')
+    (hcs : r.consts = []) (htb : r.tables = [])
+    (hf : SaveArgsFacts api r.stack b) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) c)
+      (api.contract abi (r.stack + b + 8)) rb :=
+  Unscrubbed.savedArgsP r h hsp hd hin hic hpost hcs htb hf.toP
+
 /-- A contract whose `SaveArgsFacts` hold is satisfiable for less stack than
 the frame's. -/
 theorem SaveArgsFacts.sat_le {api : Api} {stack b : Nat} (h : SaveArgsFacts api stack b) {k : Nat}
@@ -151,10 +193,10 @@ theorem SaveArgsFacts.sat_le {api : Api} {stack b : Nat} (h : SaveArgsFacts api 
   exact sat_anti hk hsat
 
 /-- `verifiedScrubbedAll` in a frame that saves `rbp` and copies the stack
-arguments. -/
-theorem verifiedScrubbedAllA {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
+arguments, of `SaveArgsFactsP`. -/
+theorem verifiedScrubbedAllAP {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
     (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r))
-    (hsf : SaveArgsFacts api r.stack b)
+    (hsf : SaveArgsFactsP api r.stack b)
     (hs : scrubSideG r.code r.stack (retBitsOf r) v true (wipeKs (chunksA r.stack)) (chunksA r.stack)
       (gsAll (wipeKs (chunksA r.stack))) r.tables = true := by
       (try dsimp only [VG.X86_64.Scrub.retBitsOf]); lit_decide)
@@ -169,8 +211,24 @@ theorem verifiedScrubbedAllA {api : Api} (r : Unscrubbed api target) (v : VecLev
   have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
   have h := verifiedScrubbedAll r v hpr hs hn hb
   subst hn
-  exact Unscrubbed.savedArgs r h (scrubKs_spSafe r.spSafe) (scrubKs_depth hs) (scrubKs_inames_eq ..)
+  exact Unscrubbed.savedArgsP r h (scrubKs_spSafe r.spSafe) (scrubKs_depth hs) (scrubKs_inames_eq ..)
     (tablesCall_of_side hs) hpost hcs htb hsf
+
+/-- `verifiedScrubbedAll` in a frame that saves `rbp` and copies the stack
+arguments. -/
+theorem verifiedScrubbedAllA {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
+    (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r))
+    (hsf : SaveArgsFacts api r.stack b)
+    (hs : scrubSideG r.code r.stack (retBitsOf r) v true (wipeKs (chunksA r.stack)) (chunksA r.stack)
+      (gsAll (wipeKs (chunksA r.stack))) r.tables = true := by
+      (try dsimp only [VG.X86_64.Scrub.retBitsOf]); lit_decide)
+    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (hcs : r.consts = [] := by rfl) (htb : r.tables = [] := by rfl)
+    (hm : nStack api.sig = m := by rfl)
+    {kc : Contract isa}
+    (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code)) kc rb :=
+  verifiedScrubbedAllAP r v hpost hsf.toP hs hn hb hcs htb hm hkc
 
 /-- `verifiedScrubbedAllFill` in a frame that saves `rbp` and copies the
 stack arguments. -/
@@ -286,7 +344,7 @@ theorem VerifiedScrubbed.saveArgsFns {x : String} {xs : List String} {sig : Sig}
     (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
     (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
-    (hpre : PreLocalA sig pre) (hpost : PostLocalA sig post)
+    (hpre : PreLocalA sig pre) (hpost : PostLocalP sig pre post)
     {rb' : Nat} (hpostOut : PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
     (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
     (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)

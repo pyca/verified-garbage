@@ -354,7 +354,7 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
     (verifyR_message v V hp) (message_slotted _ p n 0)
     (verifyMessage_spSafe (verifyR_spSafe v V hp) 0)
     hs (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 12) ≤ 120 ∧ _; decide)
-    (by show 8 * 2 + 8 ≤ 24 ∧ _; decide) (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hb _ h => ?_)
+    (by show 8 * 2 + 8 ≤ 24 ∧ _; decide) (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl _ hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyMessage_satA hp) (fun vs m₁ m₂ hl hb _ => ?_)
   · match vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
@@ -397,7 +397,7 @@ theorem preparedVerifyMessage_scrubbed (hp : p ∈ Message.params)
       Sig.contract_pre_stack (sig := Spec.MlDsa.preparedVerifyMessageSig p) (by show 6 ≤ 8; decide) (by decide))) (message_slotted _ p n 1)
     (verifyMessage_spSafe (verifyR_spSafe v V hp) 1)
     hs (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 12) ≤ 120 ∧ _; decide)
-    (by show 8 * 2 + 8 ≤ 24 ∧ _; decide) (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hb _ h => ?_)
+    (by show 8 * 2 + 8 ≤ 24 ∧ _; decide) (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl _ hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyPrepared_satA (prims_okWith v V.toPermutation) hp) (fun vs m₁ m₂ hl hb _ => ?_)
   · match vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>

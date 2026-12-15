@@ -630,7 +630,7 @@ theorem verifiedScrubbedSlottedA {name x : String} {xs : List String} {c c' : Pr
     (hb : 8 * (nStack sig + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
     (hbA : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
     (hst : stack + bytes + 8 + b + 16 ≤ 2 ^ 64)
-    (hpre : PreLocalA sig pre) (hpost : PostLocalA sig post)
+    (hpre : PreLocalA sig pre) (hpost : PostLocalP sig pre post)
     (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
       Curry.apply (sig.words abi.ptrBits) pre vs m →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
@@ -646,7 +646,7 @@ theorem verifiedScrubbedSlottedA {name x : String} {xs : List String} {c c' : Pr
     sat_anti (by omega) hsat
   have h₀ := verifiedScrubbedSlotted (name := name) v h hc hsp hside hk hb (by omega)
     (fun vs m₁ m₂ hl hb hls hp => hpre vs m₁ m₂ hl hb hls hp)
-    (fun vs m₁ m₂ m' r hl _ hb hls hp => hpost vs m₁ m₂ m' r hl hb hls hp) hpostOut hsat₀
+    hpost hpostOut hsat₀
     (fun f hf vs m₁ m₂ hl _ hb hls => by subst hf; exact hleak vs m₁ m₂ hl hb hls) hrb hl
   subst hrb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
