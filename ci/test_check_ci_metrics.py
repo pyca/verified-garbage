@@ -6,6 +6,7 @@ import os
 import pathlib
 import subprocess
 import tempfile
+import threading
 import unittest
 import zipfile
 from unittest import mock
@@ -239,10 +240,12 @@ class RustTimings(unittest.TestCase):
                 return b'{"artifacts": []}'
             return b'{"id": 7, "event": "push"}'
         env = {"GH_REPO": "o/r", "GITHUB_RUN_ID": "7", "GITHUB_RUN_ATTEMPT": "1"}
-        with mock.patch.object(ci_metrics, "gh", gh), mock.patch.dict(os.environ, env):
-            m = ci_metrics.collect_this_run()
-        self.assertEqual(m["rust"]["jobs"], [])
-        self.assertEqual(m["collection"]["missing_log_job_ids"], [])
+        for source, extra in (("Actions", {"GITHUB_EVENT_NAME": "push"}), ("API", {})):
+            with self.subTest(source=source), mock.patch.object(ci_metrics, "gh", gh), \
+                    mock.patch.dict(os.environ, env | extra, clear=True):
+                m = ci_metrics.collect_this_run()
+                self.assertEqual(m["rust"]["jobs"], [])
+                self.assertEqual(m["collection"]["missing_log_job_ids"], [])
 
     def test_missing_rust_log_does_not_discard_other_observations(self):
         jobs = [dict(api_job("Rust (native)", "00:00", "01:00"), id=1, status="completed"),
@@ -257,7 +260,8 @@ class RustTimings(unittest.TestCase):
             if "/artifacts?" in path:
                 return b'{"artifacts": []}'
             return b'{"id": 7}'
-        env = {"GH_REPO": "o/r", "GITHUB_RUN_ID": "7", "GITHUB_RUN_ATTEMPT": "1"}
+        env = {"GH_REPO": "o/r", "GITHUB_RUN_ID": "7", "GITHUB_RUN_ATTEMPT": "1",
+               "GITHUB_EVENT_NAME": "pull_request"}
         with mock.patch.object(ci_metrics, "gh", gh), mock.patch.dict(os.environ, env), \
                 mock.patch("sys.stderr"):
             m = ci_metrics.collect_this_run()
@@ -274,6 +278,28 @@ class Standalone(unittest.TestCase):
 
 
 class CollectThisRun(unittest.TestCase):
+    def test_log_download_overlaps_run_and_plan_requests(self):
+        # All three requests must be in flight together. The timeout only guards against deadlock.
+        requests = threading.Barrier(3, timeout=5)
+        job = dict(api_job("Rust (native)", "00:00", "01:00"), id=1, status="completed")
+
+        def gh(path, *args):
+            if "/jobs?" in path:
+                return json.dumps(job).encode()
+            requests.wait()
+            if path.endswith("/jobs/1/logs"):
+                return b""
+            if "/artifacts?" in path:
+                return b'{"artifacts": []}'
+            return b'{"id": 7, "event": "merge_group"}'
+
+        env = {"GH_REPO": "o/r", "GITHUB_RUN_ID": "7", "GITHUB_RUN_ATTEMPT": "1",
+               "GITHUB_EVENT_NAME": "merge_group"}
+        with mock.patch.object(ci_metrics, "gh", gh), mock.patch.dict(os.environ, env):
+            m = ci_metrics.collect_this_run()
+        self.assertEqual(m["run"]["id"], 7)
+        self.assertEqual(m["lean"]["planning"]["status"], "unavailable")
+
     def test_a_missing_log(self):
         # The plan's log comes (after asking again); a skipped shard's does not.
         def gh(path, *args):
