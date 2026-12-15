@@ -458,35 +458,44 @@ pub const VG_FFDH_GENERATE_KEY_SEARCH_CACHED_ADX_FEATURES: verified_garbage_cpu:
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_search_cached_adx(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsWA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 96"),
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "SItEJGhIiUQkCEiLRCRwSIlEJBBIi0QkeEiJRCQYSIuEJIAAAABIiUQkIEiLhCSIAAAASIlEJChIi4QkkAAAAEiJRCQwSIuEJJgAAABIiUQkOEiLhCSgAAAASIlEJEBIi4QkqAAAAEiJRCRIMcBIg+xY""#,
+        vg_cfi!(".cfi_def_cfa_offset 192"),
         r#".base64 "SItEJGBIiQQkSItEJGhIiUQkCEiLRCRwSIlEJBBIi0QkeEiJRCQYSIuEJIAAAABIiUQkIEiLhCSIAAAASIlEJChIi4QkkAAAAEiJRCQwSIuEJJgAAABIiUQkOEiLhCSgAAAASIlEJEA="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJEg="
 call {vg_ffdh_generate_key_search_cached_shared}
 .base64 "SIPEWA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 104"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 112"),
         r#".base64 "TIkcJEiB7KAAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 176"),
+        vg_cfi!(".cfi_def_cfa_offset 272"),
         r#".base64 "8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAAAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 112"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEiDxFg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ffdh_generate_key_search_cached_shared = sym super::ffdh::vg_ffdh_generate_key_search_cached_shared::vg_ffdh_generate_key_search_cached_shared,
@@ -906,34 +915,43 @@ jmp 281f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_search_cached(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsWA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 96"),
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "SItEJGhIiUQkCEiLRCRwSIlEJBBIi0QkeEiJRCQYSIuEJIAAAABIiUQkIEiLhCSIAAAASIlEJChIi4QkkAAAAEiJRCQwSIuEJJgAAABIiUQkOEiLhCSgAAAASIlEJEBIi4QkqAAAAEiJRCRIMcBIg+xY""#,
+        vg_cfi!(".cfi_def_cfa_offset 192"),
         r#".base64 "SItEJGBIiQQkSItEJGhIiUQkCEiLRCRwSIlEJBBIi0QkeEiJRCQYSIuEJIAAAABIiUQkIEiLhCSIAAAASIlEJChIi4QkkAAAAEiJRCQwSIuEJJgAAABIiUQkOEiLhCSgAAAASIlEJEA="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJEg="
 call {vg_ffdh_generate_key_search_cached_shared}
 .base64 "SIPEWA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 104"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 112"),
         r#".base64 "TIkcJEiB7KAAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 176"),
+        vg_cfi!(".cfi_def_cfa_offset 272"),
         r#".base64 "8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAAAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 112"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEiDxFg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ffdh_generate_key_search_cached_shared = sym super::ffdh::vg_ffdh_generate_key_search_cached_shared::vg_ffdh_generate_key_search_cached_shared,
@@ -5350,20 +5368,24 @@ pub const VG_FFDH_GENERATE_PARAMETERS_IFMA_FEATURES: verified_garbage_cpu::Featu
 /// * `scratch_len` must be at least `16 * out_len + 32`.
 /// * The last twelve controller words and the scratch contents are private workspace.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 272 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `bmi2`, `adx`, `avx512vl` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_parameters_ifma(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQY"
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJCA="
@@ -5373,16 +5395,21 @@ lea rax, [rip + {vg_miller_rabin_round_ifma}]
 .base64 "SIlEJDA="
 call {vg_ffdh_generate_parameters_shared}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7NgAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 232"),
+        vg_cfi!(".cfi_def_cfa_offset 280"),
         r#".base64 "xf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxNgAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEyJXCQQTIlcJBhMiVwkIEiDxCg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ffdh_generate_parameters_shared = sym super::ffdh::vg_ffdh_generate_parameters_shared::vg_ffdh_generate_parameters_shared,
@@ -5411,20 +5438,24 @@ pub const VG_FFDH_GENERATE_PARAMETERS_ADX_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch_len` must be at least `16 * out_len + 32`.
 /// * The last twelve controller words and the scratch contents are private workspace.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 272 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_parameters_adx(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQY"
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJCA="
@@ -5434,16 +5465,21 @@ lea rax, [rip + {vg_miller_rabin_round_adx}]
 .base64 "SIlEJDA="
 call {vg_ffdh_generate_parameters_shared}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7NgAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 232"),
+        vg_cfi!(".cfi_def_cfa_offset 280"),
         r#".base64 "8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxNgAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ffdh_generate_parameters_shared = sym super::ffdh::vg_ffdh_generate_parameters_shared::vg_ffdh_generate_parameters_shared,
@@ -5469,19 +5505,23 @@ call {vg_ffdh_generate_parameters_shared}
 /// * `scratch_len` must be at least `16 * out_len + 32`.
 /// * The last twelve controller words and the scratch contents are private workspace.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 272 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_parameters(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQY"
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJCA="
@@ -5491,16 +5531,21 @@ lea rax, [rip + {vg_miller_rabin_round}]
 .base64 "SIlEJDA="
 call {vg_ffdh_generate_parameters_shared}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7NgAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 232"),
+        vg_cfi!(".cfi_def_cfa_offset 280"),
         r#".base64 "8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxNgAAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_ffdh_generate_parameters_shared = sym super::ffdh::vg_ffdh_generate_parameters_shared::vg_ffdh_generate_parameters_shared,
