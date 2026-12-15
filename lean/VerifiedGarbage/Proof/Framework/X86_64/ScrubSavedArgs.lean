@@ -246,4 +246,56 @@ theorem verifiedScrubbedAllFillMA {api : Api} (r : Unscrubbed api target) (v : V
   have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq, htb]; exact ht
   exact Unscrubbed.savedArgsScrub r v h (Nat.le_trans hf.depth_leH hd) hic hl hn hpost hcs htb hsf
 
+/-! ## A calling convention that makes functions' addresses public -/
+
+/-- The states agree on the addresses of the symbols `fns`. -/
+def fnsAgree (fns : List String) (s₁ s₂ : State) : Prop := ∀ g ∈ fns, s₁.syms g = s₂.syms g
+
+theorem symsOnly_fnsAgree (fns : List String) : SymsOnly (fnsAgree fns) :=
+  fun _ _ _ _ h₁ h₂ h g hg => by rw [h₁, h₂]; exact h g hg
+
+/-- The contract under `abi.withFns` is the plain one with the functions'
+addresses public. -/
+theorem contract_withFns {x : String} {xs : List String} {sig : Sig}
+    {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool} {n : Nat}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} :
+    sig.contract (abi.withFns (x :: xs)) pre post wa n leak =
+      (sig.contract abi pre post wa n leak).andPub (fnsAgree (x :: xs)) := by
+  have ha : (abi.withFns (x :: xs)).args = abi.args := rfl
+  have e : ∀ k₁ k₂ : Contract isa, k₁.pre = k₂.pre → k₁.post = k₂.post → k₁.pub = k₂.pub →
+      k₁.retExt = k₂.retExt → k₁ = k₂ := by
+    intro k₁ k₂ h₁ h₂ h₃ h₄; cases k₁; cases k₂; cases h₁; cases h₂; cases h₃; cases h₄; rfl
+  refine e _ _ rfl rfl ?_ rfl
+  funext s₁ s₂
+  dsimp only [Sig.contract, Contract.andPub]
+  rw [ha, show List.map (fun w => ArgWord.bits (abi.withFns (x :: xs)).ptrBits w)
+      (sig.words (abi.withFns (x :: xs)).ptrBits) = List.map (fun w => ArgWord.bits abi.ptrBits w)
+      (sig.words abi.ptrBits) from rfl]
+  split
+  · exact propext ⟨False.elim, fun h => h.1⟩
+  · cases leak
+    · exact propext ⟨fun ⟨⟨a, q⟩, c⟩ => ⟨⟨a, c⟩, q⟩, fun ⟨⟨a, c⟩, q⟩ => ⟨⟨a, q⟩, c⟩⟩
+    · exact propext ⟨fun ⟨⟨⟨a, q⟩, l⟩, c⟩ => ⟨⟨⟨a, l⟩, c⟩, q⟩, fun ⟨⟨⟨a, l⟩, c⟩, q⟩ => ⟨⟨⟨a, q⟩, l⟩, c⟩⟩
+
+/-- `VerifiedScrubbed.saveArgs` under a calling convention that makes the
+addresses of the functions `c` calls indirectly public (`Abi.withFns`). -/
+theorem VerifiedScrubbed.saveArgsFns {x : String} {xs : List String} {sig : Sig}
+    {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool}
+    {stack b : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {c : Prog isa} {rb : Nat}
+    (h : VerifiedScrubbed target c (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak) rb)
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hpre : PreLocalA sig pre) (hpost : PostLocalA sig post)
+    {rb' : Nat} (hpostOut : PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s)
+    (hst : stack + b + 16 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack sig) c)
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + b + 8) leak) rb := by
+  rw [contract_withFns] at h ⊢
+  exact VerifiedScrubbed.saveArgsQ (symsOnly_fnsAgree _) h hk hm hb hsp hd hpre hpost hpostOut hleak
+    (fun _ _ _ _ hp n hn => hp.2 n (hin n hn)) hsat hst
+
 end VG.X86_64.Scrub
