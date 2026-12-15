@@ -11,6 +11,7 @@ vg_slhdsa_sha2_thash1_n16:
 	str x22, [x4, #904]
 	str x23, [x4, #912]
 	str x30, [x4, #920]
+	str x24, [x4, #928]
 	add x19, x4, #0
 	add x20, x0, #0
 	add x21, x1, #0
@@ -95,6 +96,7 @@ vg_slhdsa_sha2_thash1_n16:
 	ldr x22, [x19, #904]
 	ldr x23, [x19, #912]
 	ldr x30, [x19, #920]
+	ldr x24, [x19, #928]
 	ldr x19, [x19, #880]
 	ret
 	.p2align 6

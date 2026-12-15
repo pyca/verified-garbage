@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Impl
-public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Sha2Correct
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.Sha2Pair
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 public import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Sha2Lit
@@ -29,7 +29,8 @@ its correctness (`Thash4Sha2.correct`), its constant time (the taint
 analysis of the vector registers, with the compression function's code in
 it, from the pointers, `stride` and `len`), and a state its precondition
 holds in. Each is a `Thash4Impl .sha2 16`, named with the compression
-function's suffix.
+function's suffix. The SHA-2 variant selects the paired short-block path
+by public length (`Sha2Pair.dispatch_ok`).
 -/
 
 @[expose] public section
@@ -80,7 +81,7 @@ theorem ct_scalar : ConstantTime isa (thash4Contract sha2Fam 16).pre (thash4Cont
     (hc := _) (by taint_decide)
 
 theorem ct_sha2 : ConstantTime isa (thash4Contract sha2Fam 16).pre (thash4Contract sha2Fam 16).pub
-    (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress) :=
+    (Impl.SlhDsa.AArch64.Sha2Pair.dispatch (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress)) :=
   Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
     (fun _ _ _ _ h => agree h) ⟨_, by taint_decide⟩
 
@@ -99,10 +100,10 @@ instructions (FEAT_SHA256). -/
 def sha2_16 : Thash4Impl .sha2 16 where
   sfx := Proof.Sha256.AArch64.Sha2.backend.suffix
   sha3 := false
-  code := Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress
+  code := Impl.SlhDsa.AArch64.Sha2Pair.dispatch (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress)
   code_eq h := nomatch h
   verified := ⟨fun _ hs => by
-      obtain ⟨t, s', he, h1, h2⟩ := correct Proof.Sha256.AArch64.Sha2.backend hs
+      obtain ⟨t, s', he, h1, h2⟩ := Sha2Pair.dispatch_ok Proof.Sha256.AArch64.Sha2.backend hs
       exact ⟨t, s', he, h1, h2⟩, ct_sha2, ⟨_, sat_pre⟩⟩
   side := by lit_decide
   depth := by lit_decide

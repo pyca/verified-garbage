@@ -11,6 +11,7 @@ vg_slhdsa_sha2_thash4_n16:
 	str x22, [x4, #904]
 	str x23, [x4, #912]
 	str x30, [x4, #920]
+	str x24, [x4, #928]
 	add x19, x4, #0
 	add x20, x0, #0
 	add x21, x1, #0
@@ -44,52 +45,8 @@ vg_slhdsa_sha2_thash4_n16:
 	lsl x9, x9, #3
 	rev x9, x9
 	str x9, [x12, #0]
-	ldr q16, [x19, #736]
-	str q16, [x19, #704]
-	ldr q16, [x19, #752]
-	str q16, [x19, #720]
-	ldrb w9, [x20, #19]
-	strb w9, [x19, #0]
-	ldr x9, [x20, #24]
-	add x12, x19, #1
-	str x9, [x12, #0]
-	ldrb w9, [x20, #35]
-	strb w9, [x19, #9]
-	ldr w9, [x20, #36]
-	add x12, x19, #10
-	str w9, [x12, #0]
-	ldr x9, [x20, #40]
-	add x12, x19, #14
-	str x9, [x12, #0]
-	sub x10, x22, #48
-	lsr x10, x10, #3
-	add x11, x20, #48
-	add x12, x19, #22
+	movz x24, #4, lsl #0
 21:
-	ldr x9, [x11, #0]
-	str x9, [x12, #0]
-	add x11, x11, #8
-	add x12, x12, #8
-	sub x10, x10, #1
-	cbnz x10, 21b
-	add x0, x19, #704
-	add x1, x19, #0
-	add x2, x23, #0
-	add x3, x19, #768
-	bl {vg_sha256_compress}
-	ldr w9, [x19, #704]
-	rev w9, w9
-	str w9, [x20, #48]
-	ldr w9, [x19, #708]
-	rev w9, w9
-	str w9, [x20, #52]
-	ldr w9, [x19, #712]
-	rev w9, w9
-	str w9, [x20, #56]
-	ldr w9, [x19, #716]
-	rev w9, w9
-	str w9, [x20, #60]
-	add x20, x20, x21
 	ldr q16, [x19, #736]
 	str q16, [x19, #704]
 	ldr q16, [x19, #752]
@@ -136,103 +93,14 @@ vg_slhdsa_sha2_thash4_n16:
 	rev w9, w9
 	str w9, [x20, #60]
 	add x20, x20, x21
-	ldr q16, [x19, #736]
-	str q16, [x19, #704]
-	ldr q16, [x19, #752]
-	str q16, [x19, #720]
-	ldrb w9, [x20, #19]
-	strb w9, [x19, #0]
-	ldr x9, [x20, #24]
-	add x12, x19, #1
-	str x9, [x12, #0]
-	ldrb w9, [x20, #35]
-	strb w9, [x19, #9]
-	ldr w9, [x20, #36]
-	add x12, x19, #10
-	str w9, [x12, #0]
-	ldr x9, [x20, #40]
-	add x12, x19, #14
-	str x9, [x12, #0]
-	sub x10, x22, #48
-	lsr x10, x10, #3
-	add x11, x20, #48
-	add x12, x19, #22
-23:
-	ldr x9, [x11, #0]
-	str x9, [x12, #0]
-	add x11, x11, #8
-	add x12, x12, #8
-	sub x10, x10, #1
-	cbnz x10, 23b
-	add x0, x19, #704
-	add x1, x19, #0
-	add x2, x23, #0
-	add x3, x19, #768
-	bl {vg_sha256_compress}
-	ldr w9, [x19, #704]
-	rev w9, w9
-	str w9, [x20, #48]
-	ldr w9, [x19, #708]
-	rev w9, w9
-	str w9, [x20, #52]
-	ldr w9, [x19, #712]
-	rev w9, w9
-	str w9, [x20, #56]
-	ldr w9, [x19, #716]
-	rev w9, w9
-	str w9, [x20, #60]
-	add x20, x20, x21
-	ldr q16, [x19, #736]
-	str q16, [x19, #704]
-	ldr q16, [x19, #752]
-	str q16, [x19, #720]
-	ldrb w9, [x20, #19]
-	strb w9, [x19, #0]
-	ldr x9, [x20, #24]
-	add x12, x19, #1
-	str x9, [x12, #0]
-	ldrb w9, [x20, #35]
-	strb w9, [x19, #9]
-	ldr w9, [x20, #36]
-	add x12, x19, #10
-	str w9, [x12, #0]
-	ldr x9, [x20, #40]
-	add x12, x19, #14
-	str x9, [x12, #0]
-	sub x10, x22, #48
-	lsr x10, x10, #3
-	add x11, x20, #48
-	add x12, x19, #22
-24:
-	ldr x9, [x11, #0]
-	str x9, [x12, #0]
-	add x11, x11, #8
-	add x12, x12, #8
-	sub x10, x10, #1
-	cbnz x10, 24b
-	add x0, x19, #704
-	add x1, x19, #0
-	add x2, x23, #0
-	add x3, x19, #768
-	bl {vg_sha256_compress}
-	ldr w9, [x19, #704]
-	rev w9, w9
-	str w9, [x20, #48]
-	ldr w9, [x19, #708]
-	rev w9, w9
-	str w9, [x20, #52]
-	ldr w9, [x19, #712]
-	rev w9, w9
-	str w9, [x20, #56]
-	ldr w9, [x19, #716]
-	rev w9, w9
-	str w9, [x20, #60]
-	add x20, x20, x21
+	sub x24, x24, #1
+	cbnz x24, 21b
 	ldr x20, [x19, #888]
 	ldr x21, [x19, #896]
 	ldr x22, [x19, #904]
 	ldr x23, [x19, #912]
 	ldr x30, [x19, #920]
+	ldr x24, [x19, #928]
 	ldr x19, [x19, #880]
 	ret
 	.p2align 6

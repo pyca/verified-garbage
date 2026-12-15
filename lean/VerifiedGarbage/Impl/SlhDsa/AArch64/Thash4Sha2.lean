@@ -36,7 +36,7 @@ The compression function (`compress(state = x0, blocks = x1, n = x2, scratch
 = x3)`, `Proof/Sha256/AArch64/Contract.lean`) is the variant's, with its
 scratch space at `work[SCR]`; it keeps `x19`–`x28`, which hold the code's
 variables: `x19` = `work`, `x20` = the lane's address, `x21` = `stride`,
-`x22` = `len`, `x23` = `nb`. Their caller's values, and the return address,
+`x22` = `len`, `x23` = `nb`, `x24` = lanes remaining. Their caller's values, and the return address,
 which each call replaces, are saved in `work[SAVE]` and restored at the end.
 The only branches are the loops' (`cbnz` on counters that depend only on
 `len`), and every address is a register that depends only on the pointers,
@@ -65,14 +65,14 @@ def mov (d n : Reg) : Instr := .addImm .x d n 0
 
 /-- The registers the code keeps its variables in, and the return address,
 in their order in `work[SAVE]`. -/
-def saved : List Reg := [.x19, .x20, .x21, .x22, .x23, .x30]
+def saved : List Reg := [.x19, .x20, .x21, .x22, .x23, .x30, .x24]
 
 /-- Save them, with `work` in `x4`. -/
-def save : List Instr := (List.range 6).map fun i => .str .x (saved.getD i .x19) .x4 (oSave + 8 * i)
+def save : List Instr := (List.range 7).map fun i => .str .x (saved.getD i .x19) .x4 (oSave + 8 * i)
 
 /-- Restore them from `work` in `x19` (`x19`, the base, last). -/
 def restore : List Instr :=
-  (List.range 5).map (fun i => .ldr .x (saved.getD (i + 1) .x19) .x19 (oSave + 8 * (i + 1))) ++
+  (List.range 6).map (fun i => .ldr .x (saved.getD (i + 1) .x19) .x19 (oSave + 8 * (i + 1))) ++
     [.ldr .x .x19 .x19 oSave]
 
 /-- Keep the arguments, with `nb = (len + 46) / 64` in `x23`. -/
@@ -178,9 +178,9 @@ def lane (name : String) (code : Prog isa) : Prog isa :=
 /-- `thash4` over the compression function `name` (code `code`). -/
 def thash4 (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block (save ++ args ++ midCopy))
-    (.seq padding
-      (.seq (lane name code) (.seq (lane name code) (.seq (lane name code) (.seq (lane name code)
-        (.block restore))))))
+    (.seq padding (.seq (.block [.movz .x .x24 4 0])
+      (.seq (.loop (.seq (lane name code) (.block [.subImm .x .x24 .x24 1])) (.nonzero .x .x24))
+        (.block restore))))
 
 /-- `thash1` over the compression function `name` (code `code`): `thash4`'s
 first lane alone, for the hashes whose other lanes no one reads (`T_len` and

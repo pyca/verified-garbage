@@ -248,7 +248,7 @@ theorem laneP_succ (k : Nat) : laneP σ (k + 1) = laneP σ k + σ.gpr .x1 := by
 /-! ## The invariant -/
 
 /-- The callee-saved registers the code does not use. -/
-def others : List Reg := [.x24, .x25, .x26, .x27, .x28]
+def others : List Reg := [.x25, .x26, .x27, .x28]
 
 /-- What holds from the prologue to the epilogue: the regions and the stack
 pointer, `work`, `stride`, `len` and `nb` in `x19` and `x21`–`x23`, the
@@ -265,7 +265,7 @@ structure Base (σ : State) (s : State) : Prop where
   x23 : s.gpr .x23 = BitVec.ofNat 64 (nb σ)
   others : ∀ r ∈ others, s.gpr r = σ.gpr r
   vec : ∀ r ∈ preservedV, (s.v r).extractLsb' 0 64 = (σ.v r).extractLsb' 0 64
-  saved : ∀ i < 6, s.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .x19)
+  saved : ∀ i < 7, s.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .x19)
   frame : Frame (thash4Changes 16 σ) σ.mem s.mem
 
 /-! ## Hash values in memory -/
@@ -292,8 +292,8 @@ theorem cont_of_stateAt {m : Mem} {p : Addr} {h : Spec.Sha256.HashValue} (hs : S
 
 /-! ## The prologue -/
 
-/-- A byte of a lane, through a frame of `work`'s first `928` bytes. -/
-theorem lane_work (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} (hf : Frame [⟨W σ, 928⟩] σ.mem m) {k j : Nat}
+/-- A byte of a lane, through a frame of `work`'s first `936` bytes. -/
+theorem lane_work (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} (hf : Frame [⟨W σ, 936⟩] σ.mem m) {k j : Nat}
     (hk : k < 4) (hj : j < str σ) : m (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) := by
   have hd := dims hp
   have hl := hd.lanes_fit
@@ -304,23 +304,23 @@ theorem lane_work (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} (hf : Frame [⟨W σ,
     rw [laneP_off]; exact Offset.contains_base _ (by omega) (by omega)
   exact hp.lanes_work _ hin (Region.sub_prefix (by simp only [workLen]; omega) _ hc)
 
-/-- A quadword of a lane, through a frame of `work`'s first `928` bytes. -/
-theorem laneW_work (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} (hf : Frame [⟨W σ, 928⟩] σ.mem m) {k d : Nat}
+/-- A quadword of a lane, through a frame of `work`'s first `936` bytes. -/
+theorem laneW_work (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} (hf : Frame [⟨W σ, 936⟩] σ.mem m) {k d : Nat}
     (hk : k < 4) (hd : d + 8 ≤ str σ) :
     m.readW (laneP σ k + BitVec.ofNat 64 d) 64 = σ.mem.readW (laneP σ k + BitVec.ofNat 64 d) 64 :=
   Mem.readW_congr fun i hi => by
     have := lane_work hp hf hk (j := d + i) (by omega)
     rwa [← add_ofNat] at this
 
-theorem frame_work_store (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} (hf : Frame [⟨W σ, 928⟩] σ.mem m) {d w : Nat}
-    (hd : d + w / 8 ≤ 928) (v : BitVec w) : Frame [⟨W σ, 928⟩] σ.mem (m.writeW (W σ + BitVec.ofNat 64 d) v) :=
+theorem frame_work_store (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} (hf : Frame [⟨W σ, 936⟩] σ.mem m) {d w : Nat}
+    (hd : d + w / 8 ≤ 936) (v : BitVec w) : Frame [⟨W σ, 936⟩] σ.mem (m.writeW (W σ + BitVec.ofNat 64 d) v) :=
   hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ hd (by have := (dims hp).work_fit; simp only [workLen] at this; omega))
 
-theorem save_ok (hp : Thash4Pre sha2Fam 16 σ) : ∀ i ≤ 6,
+theorem save_ok (hp : Thash4Pre sha2Fam 16 σ) : ∀ i ≤ 7,
     WP isa (.block ((List.range i).map fun i => .str .x (saved.getD i .x19) .x4 (oSave + 8 * i))) σ
       (fun t => t.gpr = σ.gpr ∧ t.rd = σ.rd ∧ t.wr = σ.wr ∧ t.sp = σ.sp ∧ t.v = σ.v ∧
         (∀ i' < i, t.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i')) 64 = σ.gpr (saved.getD i' .x19)) ∧
-        Frame [⟨W σ, 928⟩] σ.mem t.mem) := by
+        Frame [⟨W σ, 936⟩] σ.mem t.mem) := by
   have hW := (dims hp).work_fit
   have o : oSave = 880 := rfl
   intro i
@@ -348,19 +348,19 @@ theorem wp_mov' {is : List Instr} {s : State} {Q : State → Prop} {d n : Reg}
 
 /-- What the prologue's parts keep: the registers but `x9` and those it
 sets, the regions, the stack pointer and the vector registers; and memory
-changes only in `work`'s first `928` bytes. -/
+changes only in `work`'s first `936` bytes. -/
 structure PKeep (σ : State) (s : State) : Prop where
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
   sp : s.sp = σ.sp
   vec : s.v = σ.v
-  frame : Frame [⟨W σ, 928⟩] σ.mem s.mem
+  frame : Frame [⟨W σ, 936⟩] σ.mem s.mem
 
 theorem PKeep.upd {s s' : State} {d : Reg} {v : BitVec 64} (h : PKeep σ s) (u : Upd s s' d v) : PKeep σ s' :=
   ⟨by rw [u.rd, h.rd], by rw [u.wr, h.wr], by rw [u.sp, h.sp], by rw [u.vec, h.vec], by rw [u.mem]; exact h.frame⟩
 
 theorem PKeep.store (hp : Thash4Pre sha2Fam 16 σ) {s s' : State} (h : PKeep σ s) {d w : Nat} {v : BitVec w}
-    (hd : d + w / 8 ≤ 928) (u : Mupd s s' (s.mem.writeW (W σ + BitVec.ofNat 64 d) v)) : PKeep σ s' :=
+    (hd : d + w / 8 ≤ 936) (u : Mupd s s' (s.mem.writeW (W σ + BitVec.ofNat 64 d) v)) : PKeep σ s' :=
   ⟨by rw [u.rd, h.rd], by rw [u.wr, h.wr], by rw [u.sp, h.sp], by rw [u.vec, h.vec],
     by rw [u.mem]; exact frame_work_store hp h.frame hd _⟩
 
@@ -414,7 +414,7 @@ theorem tabCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hk : PKeep σ s) 
         show oTab + 8 * i + j = oTab + (8 * i + j) by omega]
       refine k.frame _ fun r hr hc => ?_
       simp only [List.mem_singleton] at hr; subst hr
-      exact not_contains_off (W σ) (a := 0) (n := 928) (q := oTab + (8 * i + j)) (by omega) (by omega) (by omega)
+      exact not_contains_off (W σ) (a := 0) (n := 936) (q := oTab + (8 * i + j)) (by omega) (by omega) (by omega)
         (by omega) (by simpa using hc)
     · rw [u₂.mem, u₁.mem]
       exact f.writeW (List.mem_singleton_self _) _ (by
@@ -422,14 +422,14 @@ theorem tabCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hk : PKeep σ s) 
 
 /-- What the prologue leaves: `Base`, lane 0's address in `x20`, the hash
 value after the key's block at `work[MID]`, and memory changed only in
-`work`'s first `928` bytes. -/
+`work`'s first `936` bytes. -/
 structure ProPost (σ : State) (t : State) : Prop where
   base : Base σ t
   x20 : t.gpr .x20 = laneP σ 0
   mid : Cont t.mem (W σ + BitVec.ofNat 64 oMid) (hvB (tabHV σ)) 32
-  frame : Frame [⟨W σ, 928⟩] σ.mem t.mem
+  frame : Frame [⟨W σ, 936⟩] σ.mem t.mem
 
-theorem frame_changes {m₀ m : Mem} (hf : Frame [⟨W σ, 928⟩] m₀ m) :
+theorem frame_changes {m₀ m : Mem} (hf : Frame [⟨W σ, 936⟩] m₀ m) :
     Frame (thash4Changes 16 σ) m₀ m :=
   hf.sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -440,9 +440,9 @@ theorem pro_ok (hp : Thash4Pre sha2Fam 16 σ) : WP isa (.block (save ++ args ++ 
   have hW := hd.work_fit
   have hl := hd.len_hi
   have hs := hd.str_lo
-  rw [show save = (List.range 6).map fun i => .str .x (saved.getD i .x19) .x4 (oSave + 8 * i) from rfl,
+  rw [show save = (List.range 7).map fun i => .str .x (saved.getD i .x19) .x4 (oSave + 8 * i) from rfl,
     List.append_assoc]
-  refine WP.block_append (WP.mono (save_ok hp 6 (Nat.le_refl _)) fun t ⟨g, r, w, sp, v, b, f⟩ => ?_)
+  refine WP.block_append (WP.mono (save_ok hp 7 (Nat.le_refl _)) fun t ⟨g, r, w, sp, v, b, f⟩ => ?_)
   simp only [args, List.cons_append, List.nil_append]
   refine wp_mov' fun t₁ u₁ => wp_mov' fun t₂ u₂ => wp_mov' fun t₃ u₃ => wp_mov' fun t₄ u₄ =>
     wp_addImm (by decide) fun t₅ u₅ => wp_lsr (by decide) fun t₆ u₆ => ?_
@@ -473,7 +473,7 @@ theorem pro_ok (hp : Thash4Pre sha2Fam 16 σ) : WP isa (.block (save ++ args ++ 
   refine WP.mono (tabCopy_ok hp k₆ x19 4 (Nat.le_refl _)) fun t₇ ⟨g₇, k₇, c₇, f₇⟩ => ?_
   have o₂ : oMid = 736 := rfl
   have o₃ : oSave = 880 := rfl
-  have hsv : ∀ i < 6, t₇.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .x19) := by
+  have hsv : ∀ i < 7, t₇.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .x19) := by
     intro i hi
     rw [← b i hi, ← hm₆]
     refine Mem.readW_congr fun j hj => f₇ _ fun r hr hc => ?_
@@ -515,17 +515,17 @@ theorem Base.store (hp : Thash4Pre sha2Fam 16 σ) {s s' : State} (hb : Base σ s
 
 /-! ## Loops on a counter in `x10` -/
 
-theorem count_loop {body : Prog isa} {N : Nat} (hN : 1 ≤ N) (hN64 : N < 2 ^ 64) {P : Nat → State → Prop}
-    (hstep : ∀ i < N, ∀ t, P i t → t.gpr .x10 = BitVec.ofNat 64 (N - i) →
-      WP isa body t (fun t' => P (i + 1) t' ∧ t'.gpr .x10 = BitVec.ofNat 64 (N - (i + 1))))
-    {s : State} (h0 : P 0 s) (hx : s.gpr .x10 = BitVec.ofNat 64 N) : WP isa (.loop body (.nonzero .x .x10)) s (P N) := by
+theorem count_loop (counter : Reg) {body : Prog isa} {N : Nat} (hN : 1 ≤ N) (hN64 : N < 2 ^ 64) {P : Nat → State → Prop}
+    (hstep : ∀ i < N, ∀ t, P i t → t.gpr counter = BitVec.ofNat 64 (N - i) →
+      WP isa body t (fun t' => P (i + 1) t' ∧ t'.gpr counter = BitVec.ofNat 64 (N - (i + 1))))
+    {s : State} (h0 : P 0 s) (hx : s.gpr counter = BitVec.ofNat 64 N) : WP isa (.loop body (.nonzero .x counter)) s (P N) := by
   refine WP.loop (M := isa) (Q := P N)
-    (fun (m : Nat) (t : State) => ∃ i, m = N - i ∧ i < N ∧ P i t ∧ t.gpr .x10 = BitVec.ofNat 64 (N - i)) ?_ N s
+    (fun (m : Nat) (t : State) => ∃ i, m = N - i ∧ i < N ∧ P i t ∧ t.gpr counter = BitVec.ofNat 64 (N - i)) ?_ N s
     ⟨0, rfl, hN, h0, by rw [hx, Nat.sub_zero]⟩
   rintro m t ⟨i, rfl, hi, hP, hx'⟩
   refine WP.mono (hstep i hi t hP hx') fun t' ⟨h1, h2⟩ => ?_
-  have ev : isa.eval (.nonzero .x .x10) t' = some (decide (i + 1 ≠ N)) := by
-    rw [show isa.eval (.nonzero .x .x10) t' = _ from eval_nonzero t' .x10, h2]
+  have ev : isa.eval (.nonzero .x counter) t' = some (decide (i + 1 ≠ N)) := by
+    rw [show isa.eval (.nonzero .x counter) t' = _ from eval_nonzero t' counter, h2]
     have := Proof.Sha3.ofNat_beq_zero (k := N - (i + 1)) (by omega)
     simp only [bne, this]
     congr 1; rw [← decide_not]; simp only [decide_eq_decide]; omega
@@ -617,7 +617,7 @@ theorem padding_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hb : Base σ s) :
       · rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), hb.x23, ofNat_shl _ _ (by omega)]
         congr 1; omega)
   refine WP.seq (WP.mono hA fun t₃ ⟨b₃, x20₃, x9₃, x12₃, x10₃, m₃⟩ => ?_)
-  refine WP.seq (WP.mono (count_loop (N := 8 * nb σ) (by omega) (by omega)
+  refine WP.seq (WP.mono (count_loop .x10 (N := 8 * nb σ) (by omega) (by omega)
     (P := fun i t => Base σ t ∧ t.gpr .x20 = s.gpr .x20 ∧ t.gpr .x9 = 0 ∧ t.gpr .x12 = W σ + BitVec.ofNat 64 (8 * i) ∧
       Cont t.mem (W σ) (fun _ => 0) (8 * i) ∧ Frame [⟨W σ + BitVec.ofNat 64 oBuf, 640⟩] s.mem t.mem) ?_
     ⟨b₃, x20₃, x9₃, by rw [x12₃]; simp, cont_zero _ _ _, by rw [m₃]; exact Frame.refl _ _⟩ x10₃)
@@ -700,13 +700,15 @@ and memory but the lane's hash value and blocks. -/
 structure LKeep (σ : State) (s t : State) : Prop where
   base : Base σ t
   x20 : t.gpr .x20 = s.gpr .x20
+  x24 : t.gpr .x24 = s.gpr .x24
   frame : Frame [⟨W σ + BitVec.ofNat 64 oSt, 32⟩, ⟨W σ + BitVec.ofNat 64 oBuf, 640⟩] s.mem t.mem
 
-theorem LKeep.refl {s : State} (hb : Base σ s) : LKeep σ s s := ⟨hb, rfl, Frame.refl _ _⟩
+theorem LKeep.refl {s : State} (hb : Base σ s) : LKeep σ s s := ⟨hb, rfl, rfl, Frame.refl _ _⟩
 
 theorem LKeep.upd {s t u : State} (h : LKeep σ s t) {d : Reg} {v : BitVec 64} (hu : Upd t u d v) (hd : d ∉ baseRegs)
     (h20 : d ≠ .x20) : LKeep σ s u :=
-  ⟨h.base.upd hu hd, by rw [hu.other _ (Ne.symm h20), h.x20], by rw [hu.mem]; exact h.frame⟩
+  ⟨h.base.upd hu hd, by rw [hu.other _ (Ne.symm h20), h.x20],
+    by rw [hu.other _ (fun e => hd (e ▸ (by decide : Reg.x24 ∈ baseRegs))), h.x24], by rw [hu.mem]; exact h.frame⟩
 
 theorem LKeep.store (hp : Thash4Pre sha2Fam 16 σ) {s t u : State} (h : LKeep σ s t) {d w : Nat} {v : BitVec w}
     (hd : (oSt ≤ d ∧ d + w / 8 ≤ oSt + 32) ∨ (oBuf ≤ d ∧ d + w / 8 ≤ oBuf + 640))
@@ -714,14 +716,14 @@ theorem LKeep.store (hp : Thash4Pre sha2Fam 16 σ) {s t u : State} (h : LKeep σ
   have hW := (dims hp).work_fit
   have o₁ : oSt = 704 := rfl
   have o₂ : oBuf = 0 := rfl
-  refine ⟨h.base.store hp (by omega) hu, by rw [hu.gpr, h.x20], ?_⟩
+  refine ⟨h.base.store hp (by omega) hu, by rw [hu.gpr, h.x20], by rw [hu.gpr, h.x24], ?_⟩
   rw [hu.mem]
   rcases hd with hd | hd
   · exact h.frame.writeW (List.mem_cons_self ..) _ (Offset.contains _ hd.1 (by omega) (by omega))
   · exact h.frame.writeW (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _ (Offset.contains _ hd.1 (by omega) (by omega))
 
 theorem LKeep.trans {s t u : State} (h₁ : LKeep σ s t) (h₂ : LKeep σ t u) : LKeep σ s u :=
-  ⟨h₂.base, by rw [h₂.x20, h₁.x20], h₁.frame.trans h₂.frame⟩
+  ⟨h₂.base, by rw [h₂.x20, h₁.x20], by rw [h₂.x24, h₁.x24], h₁.frame.trans h₂.frame⟩
 
 /-- A byte of `work` outside the lane's hash value and blocks, through a part of a lane. -/
 theorem LKeep.work (hp : Thash4Pre sha2Fam 16 σ) {s t : State} (h : LKeep σ s t) {q : Nat}
@@ -782,7 +784,7 @@ theorem midCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hb : Base σ s) {
       refine ⟨⟨by rw [u₁.rd, h.rd], by rw [u₁.wr, h.wr], by rw [u₁.sp, h.sp], by rw [u₁.gpr, h.x19],
         by rw [u₁.gpr, h.x21], by rw [u₁.gpr, h.x22], by rw [u₁.gpr, h.x23], by rw [u₁.gpr]; exact h.others,
         fun r hr => by rw [u₁.other r (by revert r; decide), h.vec r hr], by rw [u₁.mem]; exact h.saved,
-        by rw [u₁.mem]; exact h.frame⟩, by rw [u₁.gpr, hk.x20], by rw [u₁.mem]; exact hk.frame⟩
+        by rw [u₁.mem]; exact h.frame⟩, by rw [u₁.gpr, hk.x20], by rw [u₁.gpr, hk.x24], by rw [u₁.mem]; exact hk.frame⟩
     refine WP.block_nil ⟨hk₁.store hp (d := oSt + 16 * i) (w := 128) (v := t₁.v .v16)
         (.inl ⟨by omega, by omega⟩) (by
           rw [← add_ofNat]
@@ -962,7 +964,7 @@ theorem msgCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hb : Base σ s) {
   refine WP.seq (WP.mono hA fun t ht => ?_)
   obtain ⟨hk₀, x10, x11, x12, hm₀⟩ := ht
   have hN : 1 ≤ (len σ - 48) / 8 := by omega
-  refine WP.mono (count_loop (N := (len σ - 48) / 8) hN (by omega)
+  refine WP.mono (count_loop .x10 (N := (len σ - 48) / 8) hN (by omega)
     (P := fun i u => LKeep σ s u ∧ u.gpr .x11 = laneP σ k + BitVec.ofNat 64 (48 + 8 * i) ∧
       u.gpr .x12 = W σ + BitVec.ofNat 64 (oBuf + 22 + 8 * i) ∧ Cont u.mem (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) (22 + 8 * i) ∧
       Frame [⟨W σ + BitVec.ofNat 64 oBuf, len σ - 26⟩] s.mem u.mem)

@@ -1,0 +1,84 @@
+module
+
+public import VerifiedGarbage.Impl.Sha256.AArch64.Sha2
+
+/-!
+# Two short SLH-DSA hashes in parallel on AArch64
+
+For the 16-byte PRF and F inputs the block after the seed is always
+`ADRSᶜ ‖ M ‖ 80 ‖ 0…0 ‖ toByte(816, 8)`. Assemble it in registers with
+a byte shuffle and two extracts. Keep the seed midstate in v28 and v29
+through both pairs. Only the first half of each digest is needed.
+
+Each trip around the inner loop consumes four groups of four rounds,
+one turn of the four message registers. The two independent states let
+the SHA instructions for one message run while the other is pending.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.SlhDsa.AArch64.Sha2Pair
+
+open VG.AArch64
+open VG.Impl.Sha256.AArch64.Sha2 (kName kTable)
+
+def maskName : String := "VG_SLHDSA_SHA2_F"
+
+/-- Indices in ADRS of the first 16 compressed bytes, the delimiter,
+and the last four words after byte swapping. -/
+def masks : List (BitVec 64) :=
+  [0x0e0d0c0b0a090803, 0x191817161514130f, 128, 0, 0, 0x0000033000000000]
+
+def init : List Instr :=
+  [.adrSym .x9 kName, .adrSym .x13 maskName, .ldrq .v28 .x4 3072, .ldrq .v29 .x4 3088, .movz .x .x11 2 0]
+
+def pack (p : Reg) (a b c d u v : VReg) : List Instr :=
+  [.ldrq a p 16, .ldrq b p 32, .ldrq c p 48, .vop (.tblN false 2 a a .v24),
+   .vop (.ext b b c 10), .vop (.ext c c .v25 10), .vop (.mov d .v26),
+   .vop (.mov u .v28), .vop (.mov v .v29),
+   .vop (.rev .rev32b a a), .vop (.rev .rev32b b b), .vop (.rev .rev32b c c)]
+
+def prepare : List Instr :=
+  [.add .x .x12 .x0 .x1, .ldrqTbl .v24 .x13 0 maskName masks,
+    .ldrqTbl .v25 .x13 16 maskName masks, .ldrqTbl .v26 .x13 32 maskName masks] ++
+  pack .x0 .v4 .v5 .v6 .v7 .v0 .v1 ++ pack .x12 .v20 .v21 .v22 .v23 .v16 .v17 ++ [.movz .x .x10 4 0]
+
+def loadK (i : Nat) : Prog isa :=
+  .block [.ldrqTbl .v24 .x9 (64 * i) kName kTable, .ldrqTbl .v25 .x9 (64 * i + 16) kName kTable,
+    .ldrqTbl .v26 .x9 (64 * i + 32) kName kTable, .ldrqTbl .v27 .x9 (64 * i + 48) kName kTable]
+
+/-- Each group of constants has a fixed offset from the SHA-256 table. -/
+def chooseK (i : Nat) (next : Prog isa) : Prog isa :=
+  .seq (.block [.subImm .x .x14 .x10 (4 - i)]) (.ite (.nonzero .x .x14) next (loadK i))
+
+def constants : Prog isa := chooseK 0 (chooseK 1 (chooseK 2 (loadK 3)))
+
+def step (k a b c d e f g h : VReg) : Prog isa :=
+  .block [.vop (.add .s4 .v3 k a), .vop (.mov .v2 .v0),
+    .vop (.add .s4 .v19 k e), .vop (.mov .v18 .v16),
+    .vop (.sha256h .v0 .v1 .v3), .vop (.sha256h2 .v1 .v2 .v3),
+    .vop (.sha256h .v16 .v17 .v19), .vop (.sha256h2 .v17 .v18 .v19),
+    .vop (.sha256su0 a b), .vop (.sha256su0 e f), .vop (.sha256su1 a c d), .vop (.sha256su1 e g h)]
+
+def groups : Prog isa :=
+  .seq (step .v24 .v4 .v5 .v6 .v7 .v20 .v21 .v22 .v23)
+    (.seq (step .v25 .v5 .v6 .v7 .v4 .v21 .v22 .v23 .v20)
+      (.seq (step .v26 .v6 .v7 .v4 .v5 .v22 .v23 .v20 .v21)
+        (step .v27 .v7 .v4 .v5 .v6 .v23 .v20 .v21 .v22)))
+
+def rounds : Prog isa :=
+  .loop (.seq constants (.seq groups (.block [.subImm .x .x10 .x10 1]))) (.nonzero .x .x10)
+
+def finish : List Instr :=
+  [.vop (.add .s4 .v0 .v0 .v28), .vop (.rev .rev32b .v0 .v0), .strq .v0 .x0 48,
+    .vop (.add .s4 .v16 .v16 .v28), .vop (.rev .rev32b .v16 .v16), .strq .v16 .x12 48,
+    .add .x .x0 .x12 .x1, .subImm .x .x11 .x11 1]
+
+def pairs : Prog isa :=
+  .seq (.block init) (.loop (.seq (.block prepare) (.seq rounds (.block finish))) (.nonzero .x .x11))
+
+/-- Only the public 64-byte input length selects the paired path. -/
+def dispatch (slow : Prog isa) : Prog isa :=
+  .seq (.block [.subImm .x .x14 .x2 64]) (.ite (.nonzero .x .x14) slow pairs)
+
+end VG.Impl.SlhDsa.AArch64.Sha2Pair
