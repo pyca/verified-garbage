@@ -9,12 +9,17 @@ on:
 permissions:
   contents: read
 
-# Only pull requests share a group, so a new push to a PR cancels its stale
-# run. Runs on main and in the merge queue each get their own group: they're
-# never cancelled, and must not queue behind (or replace a pending) earlier run.
+# A new push supersedes the previous run for the same PR or for a prototype
+# branch that opts into push CI. Give each main push and merge group its own
+# group so it can't cancel or replace another run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: >-
+    ${{ github.workflow }}-${{ (github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref != 'refs/heads/main'))
+      && github.ref || github.run_id }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
 
 env:
   CARGO_TERM_COLOR: always
