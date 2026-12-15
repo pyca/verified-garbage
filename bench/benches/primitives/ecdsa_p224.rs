@@ -122,6 +122,15 @@ fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::P224>>(
 
     let verifying_key = key.public_key().unwrap();
     let q = *verifying_key.as_bytes();
+    // BENCH ONLY: signing a digest with an existing key, the shortest call
+    // that reaches the signing function (as ecdsa_brainpoolp224r1.rs's).
+    let digest = H::digest(&[0x5a; 32]);
+    let mut g = c.benchmark_group(format!("ecdsa_p224_{name}_sign_prehashed"));
+    g.bench(BenchmarkId::new(VG, H::OUTPUT_SIZE), |b| {
+        b.iter(|| key.sign_prehashed::<H>(black_box(&digest)).unwrap())
+    });
+    g.finish();
+
     let mut g = c.benchmark_group(format!("ecdsa_p224_{name}_verify"));
     for size in SIZES {
         let message = vec![0x5a; size];
