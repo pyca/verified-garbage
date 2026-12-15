@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.MlDsa.X86_64.KeyGen.Inst
 public import VerifiedGarbage.Impl.MlDsa.X86_64.KeyGen.KeyGen
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -54,7 +55,7 @@ def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Par
 /-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared` as emitted. -/
 def signMessage (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 272 (Message.signMessage n (signShared b P p) p flag)
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 272 (Message.signMessage n (signShared b P p) p flag)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
 above `rsp` on entry, which is where both the entry on `μ` (`verifyEntry`)
@@ -76,7 +77,7 @@ it calls `e`, which every variant shares and which calls the verification
 a frame of 120 bytes. -/
 def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
     (Message.verifyMessageCached n (verifyShared P p) p flag))
 
 /-- `vg_mldsa*_prepare_verifying_key` as emitted. -/
