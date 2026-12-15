@@ -150,7 +150,7 @@ runs:
     - name: Check the generated Rust and Go are up to date
       shell: bash
       working-directory: lean
-      run: ./emit --check
+      run: lake --log-level=warning lean Emit.lean -- -Dprofiler=false --run Emit.lean --check
     # `lake check` imports every module together, which no module does.
     - name: Check that every module can be imported with every other
       shell: bash

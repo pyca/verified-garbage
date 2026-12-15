@@ -3254,7 +3254,7 @@ WYCHEPROOF_ROOT=$PWD/wycheproof cargo test   # without it, the Wycheproof tests 
 cd lean
 lake exe cache get                   # prebuilt Mathlib
 lake build --log-level=warning       # check all proofs (without each module's recorded profile)
-./emit                               # regenerate the crates of crates/ after changing lean/VerifiedGarbage/Artifacts/
+lake lean Emit.lean -- --run Emit.lean  # regenerate the crates of crates/ after changing lean/VerifiedGarbage/Artifacts/
 ```
 
 To benchmark against OpenSSL (through rust-openssl; needs its headers) and

@@ -85,10 +85,10 @@ and [the evidence and verification guide](../../../ci/IMPORT_NARROWING.md).
 ## Files that are not modules, and the audit records
 
 Every file under `VerifiedGarbage/` and `VerifiedGarbageTest/` is a module
-(`ci/check_lean_modules.py`). The emitters are modules too. Run `./emit` or
-`./emit --one` from `lean/` to let Lake supply their setup. Only the check
-of the audit's base (`VerifiedGarbageAuditBase.lean`) needs to load the
-private data of Lean and its dependencies as a non-module.
+(`ci/check_lean_modules.py`). The emitters are modules too. Run them with
+`lake lean` from `lean/` as shown in `AGENTS.md` so Lake supplies their
+module setup. Only `VerifiedGarbageAuditBase.lean` remains a non-module
+so it can read the private data of Lean and its dependencies.
 
 A module sees the theorems it imports as axioms, without their proofs, so
 the audits (`#assert_standard_axioms`, `#assert_no_compiler_overrides`,

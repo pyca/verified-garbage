@@ -13,10 +13,10 @@ the command line (and what they import), and emits only their files, rather
 than building every module of the library as `Emit.lean` needs. Run it from
 `lean/`:
 
-* `./emit --one Rc2.AArch64 [More.Target …]` builds
+* `lake lean EmitOne.lean -- --run EmitOne.lean Rc2.AArch64 [More.Target …]` builds
   `VerifiedGarbage/Artifacts/Rc2/AArch64.lean`, and writes its files under
   `../crates` (its target's crate's `src/`).
-* `./emit --one --check Rc2.AArch64 …` writes nothing and
+* `lake lean EmitOne.lean -- --run EmitOne.lean --check Rc2.AArch64 …` writes nothing and
   fails if those files on disk differ from what would be generated.
 
 It runs the same trusted printer (`VG.Emit.run`) and the same audits
@@ -47,13 +47,13 @@ exact. A registration file of a Go target (`VG.Emit.goTargets`:
 of its target: a Go package's two files have the functions of them all. So is
 each Go target's registration file that imports one given (the Go package has
 the functions of the registration files it lists: `Go.X86_64Go` lists
-`EcdsaP384.X86_64`), so that a change to them reaches its package too. It is a convenience while iterating, not a replacement: `./emit
---check`, which CI runs, checks every artifact and every file.
+`EcdsaP384.X86_64`), so that a change to them reaches its package too. CI runs
+the full emitter with `--check` to check every artifact and every file.
 -/
 
 open System
 
-def usage : String := "usage: ./emit --one [--check] <Alg>.<Target> …"
+def usage : String := "usage: lake lean EmitOne.lean -- --run EmitOne.lean [--check] <Alg>.<Target> …"
 
 /-- The lines of a generated file that are not indented: its items, but not
 those inside them (a dispatcher's `select`, `first` and `CHOSEN`,

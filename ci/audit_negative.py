@@ -14,7 +14,7 @@ in the namespace of the records' own (`VG.AuditRecords`); and adds a module
 with another such axiom, `Proof/Selftest/AuditPrivate.lean`, which the self-test's
 proof imports with a plain `import`. It proves `addScrubbed_correct` (which the
 artifact's proof uses) from both theorems, and
-checks that `./emit --one --check Selftest.X86_64` fails with the axiom audit's
+checks that `EmitOne.lean --check Selftest.X86_64` fails with the axiom audit's
 `depends on non-standard axioms: [...]`, listing both `VG.Spec.Selftest.vg_bad` and
 `VG.Proof.Selftest.AuditPrivate.vg_bad`, and with the override audit's
 `@[implemented_by] on VG.Spec.Selftest.vg_bad_id` and `@[init] on
@@ -146,7 +146,7 @@ IMPORT_LINE = re.compile(r"^(public\s+)?(meta\s+)?import\s")
 
 def emit_check(edits: dict, added: pathlib.Path | None = None) -> str | None:
     """Writes `edits` (file: new text) and `added` (with `PRIVATE_TEXT`), runs
-    `./emit --one --check` on the self-test, restores the files and deletes
+    `EmitOne.lean --check` on the self-test, restores the files and deletes
     `added` (and its build), and returns the output if it failed, else
     `None`."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -158,7 +158,8 @@ def emit_check(edits: dict, added: pathlib.Path | None = None) -> str | None:
                 added.write_text(PRIVATE_TEXT)
             for p, text in edits.items():
                 p.write_text(text)
-            r = subprocess.run(["./emit", "--one", "--check", TARGET],
+            r = subprocess.run(["lake", "--log-level=warning", "lean", "EmitOne.lean", "--",
+                                "-Dprofiler=false", "--run", "EmitOne.lean", "--check", TARGET],
                                cwd=LEAN, capture_output=True, text=True)
         finally:
             for p, copy in saved.items():
@@ -186,19 +187,19 @@ def rejected(out: str | None) -> bool:
         if axiom in axioms:
             print(f"the audit rejects an axiom {how}: `{axiom}`")
         else:
-            print(f"./emit --one --check {TARGET} did not reject `{axiom}`: "
+            print(f"EmitOne.lean --check {TARGET} did not reject `{axiom}`: "
                   f"the axiom audit no longer sees an axiom {how}", file=sys.stderr)
             ok = False
     if OVERRIDE in (out or ""):
         print(f"the audit rejects a compiler override in a module: `{OVERRIDE}`")
     else:
-        print(f"./emit --one --check {TARGET} did not report `{OVERRIDE}`: the override "
+        print(f"EmitOne.lean --check {TARGET} did not report `{OVERRIDE}`: the override "
               "audit no longer sees an override in a module", file=sys.stderr)
         ok = False
     if INIT in (out or ""):
         print(f"the audit rejects an initializer in the records' namespace: `{INIT}`")
     else:
-        print(f"./emit --one --check {TARGET} did not report `{INIT}`: the override audit "
+        print(f"EmitOne.lean --check {TARGET} did not report `{INIT}`: the override audit "
               "exempts an initializer by its name", file=sys.stderr)
         ok = False
     if not ok:

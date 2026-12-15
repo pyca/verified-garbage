@@ -52,7 +52,7 @@ own changes are rebuilt either way, on top of the restored build.
   the Go targets' registration files, `Artifacts/Go/<Target>Go.lean`), by hand.
   Add an entry to a registration file,
   `lean/VerifiedGarbage/Artifacts/<Alg>/<Target>.lean`, and run
-  `./emit` in `lean/`, which writes each crate's
+  `lake lean Emit.lean -- --run Emit.lean` in `lean/`, which writes each crate's
   `src/` (whose printer emits each straight-line instruction as its machine
   code, `TCB/<ISA>/Encode.lean`, but ARM's, whose one crate serves both A32
   and Thumb, as text), and its assembly file, the text of that code,
@@ -538,17 +538,18 @@ see the `lean-profiling` skill):
 lake build --log-level=warning +VerifiedGarbage.Proof.Rc2.AArch64.Cipher
 ```
 
-Run the emitters through `./emit` from `lean/` so Lake supplies their module
-setup even when the cache was restored with `--empty-private`.
+Run both emitters from `lean/` with `lake lean`. Give the filename twice so
+Lake supplies the module setup and Lean runs the entry point. Plain
+`lake env lean --run` fails on caches restored with `--empty-private`.
 
-To check the artifact and regenerate its code, run `./emit --one` on its
+To check the artifact and regenerate its code, run `EmitOne.lean` on its
 registration file: it builds only that file and what it imports, runs the
 emitter's audits on its artifacts, and writes (or, with `--check`, compares)
 only its files under `crates/`, in seconds once the proofs are built:
 
 ```sh
-./emit --one Rc2.AArch64
-./emit --one --check Rc2.AArch64
+lake lean EmitOne.lean -- --run EmitOne.lean Rc2.AArch64
+lake lean EmitOne.lean -- --run EmitOne.lean --check Rc2.AArch64
 ```
 
 When the files it would write might differ from what the full emitter
@@ -572,7 +573,7 @@ list there, not a copy of it here; locally, give
 merge commit with its first parent). Then, as a change needs them:
 
 ```sh
-(cd lean && lake build --log-level=warning && ./emit --check)
+(cd lean && lake build --log-level=warning && lake lean Emit.lean -- --run Emit.lean --check)
 git diff --name-only origin/main -- lean/VerifiedGarbage | sed -n 's#^lean/\(.*\)\.lean$#\1#p' | tr / . \
   | xargs -r python3 ci/check_lean_public_imports.py --base origin/main -m   # after building them; --fix applies it
 cargo fmt --check && cargo clippy --all-targets -- -D warnings

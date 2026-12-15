@@ -228,20 +228,19 @@ only if an output really depends on the value.
 ```sh
 lake exe cache get                  # download prebuilt Mathlib
 lake build --log-level=warning      # check every proof, run the axiom audit and golden tests
-./emit                              # regenerate ../crates and ../go
-./emit --check
-./emit --one [--check] Rc2.AArch64   # one registration file
+lake lean Emit.lean -- --run Emit.lean  # regenerate ../crates and ../go
+lake lean Emit.lean -- --run Emit.lean --check
+lake lean EmitOne.lean -- --run EmitOne.lean [--check] Rc2.AArch64   # one registration file
 ```
 
-Use `./emit` for both entry points. It runs `lake lean` so Lean gets a module
-setup file. Direct `lean --run` without a setup tries to read private files
-even for a module and fails on an `--empty-private` restore.
+The first filename tells Lake which module to prepare. The second tells
+Lean which entry point to run. Without a setup file, `lean --run` tries to
+read private files even for a module and fails on an `--empty-private` restore.
 
 Each emitter's driver also runs as a module with a setup file (`lean --setup`).
 It loads imports without their private parts (`.olean.private`). The audits
-read the records every module of
-this project writes when it is built (`TCB/AuditRecords.lean`; the
-`lean-modules` skill), so they run on a build restored without those parts
+read the records each project module writes when built
+(`TCB/AuditRecords.lean`), so they run on a build restored without those parts
 ([Without the private parts](#without-the-private-parts)). `EmitOne.lean`
 asks Lake for its driver's setup (`lake setup-file`), which builds what the
 registration file imports. `Emit.lean` writes one setup for its four drivers
