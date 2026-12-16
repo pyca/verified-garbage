@@ -54,8 +54,9 @@ shares a unit with. In a crate of their own they share a unit with none.
 
 A call (`Code.call name body`) is a call instruction whose operand is the
 symbol of the Rust function `name` (a `sym` operand). The model runs `body`
-for it, so `files` checks that the function emitted as `name` has printed
-code exactly that of `body`, for every call, including the calls in `body`
+for it, so `files` checks that the function emitted as `name` has exactly the
+printed code of `body`, and the tables of constants its instructions carry
+(`Emission`), for every call, including the calls in `body`
 itself; otherwise nothing is emitted. That function is the artifact `name`
 of the same target, if there is one, and otherwise an *internal function*
 (`Internal`), which the emitter writes from `body` itself: a function that
@@ -799,32 +800,46 @@ def tablesOf (a : EmitArtifact) : List (String × List (BitVec 64)) :=
 def distinct (as : List EmitArtifact) (f : EmitArtifact → String) : List String :=
   dedup (as.map f)
 
-/-- A function as emitted, its code and its printed code. -/
-abbrev Printed {M : ISA} (P : Printer M) : Type :=
-  { f : Prog M × List Line // f.2 = P.function f.1 }
+/-- What the emitter writes of the code of a function: its printed code
+(`Printer.function`), and the tables of constants its instructions carry
+(`Printer.codeTables`), of which the printed code has only the names. Code of
+the same `Emission` is emitted as the same function; code that only prints the
+same may read other words, from a table of the same name. -/
+structure Emission where
+  lines : List Line
+  tables : List (String × List (BitVec 64))
+  deriving DecidableEq
+
+/-- What the emitter writes of `c` (`Emission`). -/
+def emission {M : ISA} (P : Printer M) (c : Prog M) : Emission :=
+  ⟨P.function c, P.codeTables c⟩
+
+/-- A function as emitted: its code and what is written of it. -/
+abbrev Emitted {M : ISA} (P : Printer M) : Type :=
+  { f : Prog M × Emission // f.2 = emission P f.1 }
 
 /-- Whether `b` and `b₀` call functions of the same names, in the same order (`Code.calls`),
-and, if they do, whether they and those functions have the same printed code. -/
-def samePrinted {M : ISA} (P : Printer M) (b b₀ : Prog M) : Bool :=
-  b.calls.map (·.1) == b₀.calls.map (·.1) && P.function b == P.function b₀ &&
-    b.calls.map (P.function ·.2) == b₀.calls.map (P.function ·.2)
+and, if they do, whether they and those functions are emitted the same (`Emission`). -/
+def sameEmission {M : ISA} (P : Printer M) (b b₀ : Prog M) : Bool :=
+  b.calls.map (·.1) == b₀.calls.map (·.1) && emission P b == emission P b₀ &&
+    b.calls.map (emission P ·.2) == b₀.calls.map (emission P ·.2)
 
 /-- Every call in `c`, and in the code of the functions it calls, is of a function of
-`fns` (the functions emitted, by name) whose printed code is that of the code the
-model runs for the call; or the first that is not: of no function of `fns`
+`fns` (the functions emitted, by name) that is emitted as the code the model runs for
+the call is (`Emission`); or the first that is not: of no function of `fns`
 (`(n, false)`), or of another code than the function's (`(n, true)`).
 
 `seen` has the code of the first call of each function gone through, and the result
 those and the ones `c` calls. A function can be called hundreds of times by one
 artifact, and by many artifacts. A call is checked by comparing its code with the function
-as emitted, then checking the calls in it, unless it is a later call that has the printed
-code of the first, and calls functions of the same names and printed code
-(`samePrinted`): those have been checked. Both comparisons are by `ISA.ptrEq`, which
+as emitted, then checking the calls in it, unless it is a later call that is emitted as
+the first, and calls functions of the same names emitted the same
+(`sameEmission`): those have been checked. Both comparisons are by `ISA.ptrEq`, which
 returns at once if the two are the same value in memory, as they usually are
 (`files`): so the code of each function is gone through once, and printed once. (It is not
 refused if it calls others: an indirect call prints as its instruction alone, whatever
 functions it may reach.) -/
-def badCall {M : ISA} (P : Printer M) (fns : String → Option (Printed P)) :
+def badCall {M : ISA} (P : Printer M) (fns : String → Option (Emitted P)) :
     Prog M → ByName (Prog M) → Except (String × Bool) (ByName (Prog M))
   | .block _, seen => pure seen
   | .seq a b, seen | .ite _ a b, seen => do badCall P fns b (← badCall P fns a seen)
@@ -843,14 +858,14 @@ where
   checked (n : String) (b : Prog M) (seen : ByName (Prog M)) : Bool :=
     match seen.find? n with
     | some b₀ =>
-      M.ptrEq b b₀ (fun _ => samePrinted P b b₀) (fun h => by simp [h, samePrinted])
+      M.ptrEq b b₀ (fun _ => sameEmission P b b₀) (fun h => by simp [h, sameEmission])
     | none => false
   /-- The call of `n`, of the code `b`, is of the function as emitted. -/
   check (n : String) (b : Prog M) : Except (String × Bool) Unit :=
     match fns n with
     | none => throw (n, false)
     | some f =>
-      unless M.ptrEq b f.1.1 (fun _ => P.function b == f.1.2) (fun h => by simp [h, f.2]) do
+      unless M.ptrEq b f.1.1 (fun _ => emission P b == f.1.2) (fun h => by simp [h, f.2]) do
         throw (n, true)
 
 /-- The functions that `c` calls, and that their code calls (`Code.calls`), but those of
@@ -883,20 +898,29 @@ def callNames {M : ISA} (c : Prog M) : List String :=
   (newCalls c ({}, [])).2.reverse.map (·.1)
 
 /-- An artifact with what the checks read of it more than once, each computed
-once: its printed code (`Printer.function`, which the first call of it is checked
-against, `checkCalls`), its tables of constants (`tablesOf`) and the names of the
-functions its code calls (`callNames`). -/
+once: its printed code (`Printer.function`) and the tables of constants its
+instructions carry (`Printer.codeTables`), which the first call of it is checked
+against (`checkCalls`), and the names of the functions its code calls
+(`callNames`). -/
 structure Prepared (T : EmitTarget) where
   own : Artifact T.toTarget
   lines : List Line
-  tables : List (String × List (BitVec 64))
+  carried : List (String × List (BitVec 64))
   calls : List String
   lines_eq : lines = T.printer.function own.code
-  tables_eq : tables = tablesOf ⟨⟨T⟩, own⟩
+  carried_eq : carried = T.printer.codeTables own.code
   calls_eq : calls = callNames (M := T.isa) own.code
 
 /-- The artifact, with its target. -/
 abbrev Prepared.art {T : EmitTarget} (p : Prepared T) : EmitArtifact := ⟨⟨T⟩, p.own⟩
+
+/-- The artifact's tables of constants, `tablesOf` it. -/
+def Prepared.tables {T : EmitTarget} (p : Prepared T) : List (String × List (BitVec 64)) :=
+  p.own.consts ++ p.carried
+
+/-- The artifact's function as emitted. -/
+def Prepared.emitted {T : EmitTarget} (p : Prepared T) : Emitted T.printer :=
+  ⟨(p.own.code, ⟨p.lines, p.carried⟩), by simp only [emission, p.lines_eq, p.carried_eq]⟩
 
 def Prepared.of {T : EmitTarget} (a : Artifact T.toTarget) : Prepared T :=
   ⟨a, _, _, _, rfl, rfl, rfl⟩
@@ -1106,6 +1130,10 @@ def Internal.of {T : EmitTarget} (name owner : String) (tabled : List String) (c
     Internal T :=
   ⟨name, owner, tabled, c, _, _, _, _, rfl, rfl, rfl, rfl⟩
 
+/-- The internal function as emitted. -/
+def Internal.emitted {T : EmitTarget} (h : Internal T) : Emitted T.printer :=
+  ⟨(h.code, ⟨h.lines, h.tables⟩), by simp only [emission, h.lines_eq, h.tables_eq]⟩
+
 /-- The target's printer can encode every instruction of the code of the
 internal function `h` as the model describes it (`checkEncodable`). -/
 def checkEncodableInternal {T : EmitTarget} (h : Internal T) : Except String Unit :=
@@ -1170,10 +1198,10 @@ def Linked.isFn {T : EmitTarget} (l : Linked T) (n : String) : Bool :=
   (l.art? n).isSome || (l.internal? n).isSome
 
 /-- The function named `n` as emitted: an artifact, or else an internal function. -/
-def Linked.printed? {T : EmitTarget} (l : Linked T) (n : String) : Option (Printed T.printer) :=
+def Linked.emitted? {T : EmitTarget} (l : Linked T) (n : String) : Option (Emitted T.printer) :=
   match l.art? n with
-  | some p => some ⟨(p.own.code, p.lines), p.lines_eq⟩
-  | none => (l.internal? n).map fun h => ⟨(h.code, h.lines), h.lines_eq⟩
+  | some p => some p.emitted
+  | none => (l.internal? n).map (·.emitted)
 
 /-- An internal function's name is a Rust function's starting with `vg_`:
 `vg_`, then lowercase ASCII letters, digits and underscores; so it is never
@@ -1231,11 +1259,11 @@ def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Excep
 
 /-- Every call in the code of each artifact of the target, and in the code of the functions
 it calls, is of an artifact of the same target, or of an internal
-function (`internalsOf`), whose printed code is that of the called
-code (`badCall`). -/
+function (`internalsOf`), that is emitted as the called code is: with its
+printed code and the tables of constants its instructions carry (`badCall`). -/
 def checkCalls {T : EmitTarget} (l : Linked T) : Except String Unit :=
   discard <| l.ps.foldlM (init := ({} : ByName (Prog T.isa))) fun seen p =>
-    match badCall T.printer l.printed? p.own.code seen with
+    match badCall T.printer l.emitted? p.own.code seen with
     | .ok seen => return seen
     | .error (n, false) =>
       throw s!"{T.name}: {p.own.name} calls {n}, which is neither an artifact nor an internal function"
