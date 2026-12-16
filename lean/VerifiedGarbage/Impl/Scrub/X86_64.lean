@@ -74,12 +74,12 @@ def clearHigh : VecLevel → List Instr
 nothing else clears, and its reserved bits (31:16,
 as the code that restores it clears them: see "MXCSR" in
 `TCB/X86_64/Isa.lean`) cleared, through 8 bytes of a frame of 16 below
-the stack pointer; `r11` is left zero, as the wipe expects it. The only way
-the generated code writes MXCSR is Intel's sequence around the instructions
-MCDT affects (`ci/check_mcdt.py`), so this is that sequence, around none:
-`stmxcsr` saves MXCSR, whose saved value is masked and has its flags set
-(`and`, `or`); the prologue loads
-`0x1FBF`; and the epilogue loads the saved value. -/
+the stack pointer; `r11` is left zero, as the wipe expects it. It is for code
+that loads MXCSR, which no generated code but `vg_mcdt_enter` may
+(`ci/check_mcdt.py`), so no generated code has it. It is Intel's sequence
+around the instructions MCDT affects, around none: `stmxcsr` saves MXCSR,
+whose saved value is masked and has its flags set (`and`, `or`); the
+prologue loads `0x1FBF`; and the epilogue loads the saved value. -/
 def mxFix : VecLevel → Prog isa
   | .evex => .frame (.subRsp 16) (.block [.stmxcsr { base := .rsp }, .mov32 .r11 (.mem { base := .rsp }),
       .alu32 .and .r11 (.imm 0xFFC0), .alu32 .or .r11 (.imm 0x3F), .store32 { base := .rsp } .r11,

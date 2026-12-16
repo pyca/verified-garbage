@@ -9,6 +9,11 @@ from unittest.mock import patch
 
 import check_mcdt
 
+# Intel's, as x86's MCDT frames are printed.
+PROLOGUE = ["stmxcsr DWORD PTR [esp+4]", "mov eax, 8127", "mov DWORD PTR [esp], eax",
+            "ldmxcsr DWORD PTR [esp]", "lfence"]
+EPILOGUE = ["lfence", "ldmxcsr DWORD PTR [esp+4]", "ret"]
+
 
 class Assembly(unittest.TestCase):
     def test_functions(self):
@@ -67,13 +72,12 @@ class Assembly(unittest.TestCase):
                                        "\nvg_g:\n\tpmullw xmm0, xmm1\n")
         self.assertEqual(status, 1)
         self.assertEqual(errors, [
-            line for arch in check_mcdt.TARGETS for line in [
-                f"crates/verified-garbage-asm-{arch}/assembly/m.s (vg_f):4: `pmuludq xmm0, xmm1` "
-                "is outside Intel's MXCSR prologue and epilogue "
-                "(MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)",
-                f"crates/verified-garbage-asm-{arch}/assembly/m.s (vg_g):7: `pmullw xmm0, xmm1` "
-                "is outside Intel's MXCSR prologue and epilogue "
-                "(MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)"]])
+            f"crates/verified-garbage-asm-{arch}/assembly/m.s ({fn}: `{op} xmm0, xmm1` {why} "
+            f"(MCDT, see lean/VerifiedGarbage/TCB/{isa}/Isa.lean)"
+            for arch, isa, why in (
+                ("x86", "X86", "is outside Intel's MXCSR prologue and epilogue"),
+                ("x86_64", "X86_64", "may run without vg_mcdt_enter"))
+            for fn, op in (("vg_f):4", "pmuludq"), ("vg_g):7", "pmullw"))])
 
     def test_unlisted_functions_fail(self):
         # Every naked function of the module is in its assembly file, read in full.
@@ -95,37 +99,34 @@ class Assembly(unittest.TestCase):
         self.assertEqual((status, errors), (0, []))
 
 
-class Flags(unittest.TestCase):
-    """An epilogue may not restore MXCSR with its status flags cleared."""
+def run_x86_64(instrs, **kw):
+    return check_mcdt.check_x86_64("f", instrs, list(range(len(instrs))), **kw)
 
-    def regions(self, save):
-        instrs = (["stmxcsr DWORD PTR [rsp]", "mov r11d, DWORD PTR [rsp]"] + save +
-                  ["mov r11d, 8127", "mov DWORD PTR [rsp+4], r11d", "ldmxcsr DWORD PTR [rsp+4]",
-                   "lfence", "lfence", "ldmxcsr DWORD PTR [rsp]", "ret"])
-        return check_mcdt.check_function("f", instrs, list(range(len(instrs))), {})[0]
 
-    def test_scrub_tail(self):
-        # `mxFix`: the saved value masked (reserved bits and flags cleared), then the flags set.
-        self.assertEqual(self.regions(["and r11d, 65472", "or r11d, 63", "mov DWORD PTR [rsp], r11d"]), [])
-        self.assertEqual(self.regions(["and r11d, 65472", "mov DWORD PTR [rsp], r11d"]), [
-            "f:9: `ldmxcsr DWORD PTR [rsp]` may restore MXCSR with its status flags cleared, which "
-            "code after it may rely on"])
+def run_x86(instrs, labels):
+    return check_mcdt.check_x86("f", instrs, list(range(len(instrs))), labels)
 
-    def test_saved_value_kept(self):
-        # The reserved bits cleared, the flags kept; or the slot as `stmxcsr` left it.
-        self.assertEqual(self.regions(["and r11d, 65535", "mov DWORD PTR [rsp], r11d"]), [])
-        self.assertEqual(self.regions([]), [])
 
-    def test_restored_from_a_register(self):
-        # ML-KEM's `withMxcsr`: the masked value kept in `r11`, stored back in the epilogue.
-        instrs = ["stmxcsr DWORD PTR [rdi+768]", "mov r11d, DWORD PTR [rdi+768]", "and r11d, {}",
-                  "mov eax, 8127", "mov DWORD PTR [rdi+772], eax", "ldmxcsr DWORD PTR [rdi+772]",
-                  "lfence", "pmuludq xmm0, xmm1", "lfence", "mov DWORD PTR [rdi+768], r11d",
-                  "ldmxcsr DWORD PTR [rdi+768]", "ret"]
-        for mask, ok in ((65535, True), (65472, False)):
-            code = [x.format(mask) for x in instrs]
-            errors = check_mcdt.check_function("f", code, list(range(len(code))), {})[0]
-            self.assertEqual(errors == [], ok)
+class Loads(unittest.TestCase):
+    """No x86-64 function but `vg_mcdt_enter` loads MXCSR."""
+
+    def test_any_load_rejected(self):
+        # Wherever the function runs: after `vg_mcdt_enter` it would undo it.
+        for load in ("ldmxcsr DWORD PTR [rsp]", "vldmxcsr DWORD PTR [rsp]", "fxrstor [rsp]", "xrstor64 [rsp]"):
+            error = [f"f:1: `{load}` loads MXCSR, which only vg_mcdt_enter may do "
+                     "(MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)"]
+            code = ["push rax", load, "pop rax", "ret"]
+            for kw in ({}, {"entered": True}, {"guard": [True] * len(code)}):
+                self.assertEqual(run_x86_64(code, **kw), error, (load, kw))
+
+    def test_intel_sequence_rejected(self):
+        # Not even Intel's prologue and epilogue, which may restore MXCSR
+        # with its status flags cleared.
+        errors = run_x86_64(PROLOGUE + ["pmuludq xmm0, xmm1"] + EPILOGUE, entered=True)
+        self.assertEqual([e.split(":")[1] for e in errors], ["3", "7"])
+
+    def test_reading_mxcsr_accepted(self):
+        self.assertEqual(run_x86_64(["stmxcsr DWORD PTR [rsp]", "ret"]), [])
 
 
 class Enter(unittest.TestCase):
@@ -143,16 +144,17 @@ class Enter(unittest.TestCase):
                 "instruction MCDT affects nor call"])
 
     def test_only_vg_mcdt_enter(self):
-        # The same code under another name is not Intel's prologue.
-        code = self.CODE
-        errors, _ = check_mcdt.check_function("f", code, list(range(len(code))), {})
-        self.assertEqual(errors, ["f:5: `ldmxcsr DWORD PTR [rsp]` is not Intel's MCDT prologue: "
-                                  "not preceded by `mov r32, 8127` and a store of it to its operand"])
+        # The same code under another name loads MXCSR, or is not Intel's prologue.
+        self.assertEqual([e.split(" (")[0] for e in run_x86_64(self.CODE)],
+                         ["f:5: `ldmxcsr DWORD PTR [rsp]` loads MXCSR, which only vg_mcdt_enter may do"])
+        self.assertEqual(run_x86(self.CODE, {})[0], [
+            "f:5: `ldmxcsr DWORD PTR [rsp]` is not Intel's MCDT prologue: "
+            "not preceded by `mov r32, 8127` and a store of it to its operand"])
 
 
 class Entered(unittest.TestCase):
-    """Affected instructions outside regions, in functions every run of which is
-    under `vg_mcdt_enter`, which their dispatchers run first (x86-64 only)."""
+    """Affected instructions in functions every run of which is under
+    `vg_mcdt_enter`, which their dispatchers run first, on x86-64."""
 
     def fn(self, name, vis="pub(crate) "):
         return f"#[unsafe(naked)]\n{vis}unsafe extern \"sysv64\" fn {name}() {{}}\n"
@@ -178,8 +180,8 @@ class Entered(unittest.TestCase):
                 status = check_mcdt.main()
         return status, stderr.getvalue().splitlines()
 
-    ERROR = ("crates/verified-garbage-asm-x86_64/assembly/m.s (vg_f):2: `pmuludq xmm0, xmm1` is "
-             "outside Intel's MXCSR prologue and epilogue (MCDT, see "
+    ERROR = ("crates/verified-garbage-asm-x86_64/assembly/m.s (vg_f):2: `pmuludq xmm0, xmm1` may "
+             "run without vg_mcdt_enter (MCDT, see "
              "lean/VerifiedGarbage/TCB/X86_64/Isa.lean)")
     F = "vg_f:\n\tpmuludq xmm0, xmm1\n\tret\n"
 
@@ -212,13 +214,12 @@ class Guarded(unittest.TestCase):
     """Affected instructions after the function's own successful call of
     `vg_mcdt_enter` (`Rust.mcdtOpen`), on x86-64."""
 
-    ERROR = ("f:{}: `pmuludq xmm0, xmm1` is outside Intel's MXCSR prologue and epilogue "
+    ERROR = ("f:{}: `pmuludq xmm0, xmm1` may run without vg_mcdt_enter "
              "(MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)")
     GUARD = ["call {vg_mcdt_enter}", "test eax, eax", "je 20f"]
 
     def errors(self, instrs, labels):
-        guard = check_mcdt.guarded(instrs, labels)
-        return check_mcdt.check_function("f", instrs, list(range(len(instrs))), labels, guard=guard)[0]
+        return run_x86_64(instrs, guard=check_mcdt.guarded(instrs, labels))
 
     def code(self, fallback, rest, after=()):
         """The guard, `rest` when it returned 1, `fallback` when it returned 0,
@@ -287,24 +288,26 @@ class Guarded(unittest.TestCase):
         self.assertEqual(e.check(e.fn("vg_f"), f, e.dispatcher("vg_f", enter=False)), (0, []))
 
 
-class ColdBranch(unittest.TestCase):
-    PROLOGUE = [
-        "stmxcsr DWORD PTR [rsp]",
-        "mov eax, 8127",
-        "mov DWORD PTR [rsp+4], eax",
-        "ldmxcsr DWORD PTR [rsp+4]",
-        "lfence",
-    ]
-    EPILOGUE = ["lfence", "ldmxcsr DWORD PTR [rsp]", "ret"]
+class Regions(unittest.TestCase):
+    """Affected instructions inside Intel's prologue and epilogue, on x86."""
+
+    def test_region(self):
+        self.assertEqual(run_x86(PROLOGUE + ["pmuludq xmm0, xmm1"] + EPILOGUE, {}), ([], 1))
+
+    def test_other_loads(self):
+        # Neither a prologue nor an epilogue loads MXCSR otherwise.
+        for k in (3, 7):
+            code = PROLOGUE + ["pmuludq xmm0, xmm1"] + EPILOGUE
+            code[k] = "v" + code[k]
+            self.assertNotEqual(run_x86(code, {})[0], [], k)
 
     def test_cold_branch_inside_a_region(self):
         # `je 20f` to cold code after the `ret`, whose `jmp 21b` returns into
         # the region.
-        instrs = self.PROLOGUE + ["je 20f", "pmuludq xmm0, xmm1"] + self.EPILOGUE + [
-            "pmuludq xmm0, xmm2", "jmp 21b"]
+        instrs = PROLOGUE + ["je 20f", "pmuludq xmm0, xmm1"] + EPILOGUE + ["pmuludq xmm0, xmm2", "jmp 21b"]
         labels = {"21": [6], "20": [len(instrs) - 2]}
-        errors, _ = check_mcdt.check_function("f", instrs, list(range(len(instrs))), labels)
-        self.assertIn("f:11: `jmp 21b` jumps into the MCDT region at line 5 from outside it", errors)
+        self.assertIn("f:11: `jmp 21b` jumps into the MCDT region at line 5 from outside it",
+                      run_x86(instrs, labels)[0])
 
 
 if __name__ == "__main__":

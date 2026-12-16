@@ -1760,24 +1760,22 @@ pub unsafe fn <base>_auto(_dit: verified_garbage_cpu::Dit<'_>, <the signature>) 
 }
 ```
 
-`vg_mcdt_enter` sets MXCSR's status flags, which nothing but a load of
-MXCSR clears, and the verified code loads it only as Intel's prologue and
-epilogue do, which restore what they found: so MXCSR holds `0x1FBF` from
-there until the implementation returns. The same holds from a call of
-`vg_mcdt_enter` in verified code that returned 1 until that code returns,
-so a function whose affected instructions all run only after such a call
-(`mcdtOpen`; for instance only on the path of large inputs) needs
-no line in its dispatcher, and the inputs that never reach them never pay
-for it. Every call of an implementation
-from Rust is through its dispatcher (the implementations are `pub(crate)`,
-and only the dispatchers and the tables of functions name them; a table's
-functions are run by the verified code that takes it, whose dispatcher
-covers them), so every run of an affected instruction is under the
-mitigation. The emitter refuses a function that needs it but has no
-dispatcher (its base needs CPU features), and code that needs it on a target
-without `vg_mcdt_enter` (`checkMcdt`); `ci/check_mcdt.py` checks the
-generated crates for the same. A function none of whose implementations has
-such an instruction leaves MXCSR as it is.
+`vg_mcdt_enter` sets MXCSR's status flags, which nothing but a load of MXCSR
+clears, and no other verified code loads it (`ci/check_mcdt.py`): so MXCSR
+holds `0x1FBF` from there until the implementation returns. The same holds
+from a call of `vg_mcdt_enter` in verified code that returned 1 until that
+code returns, so a function whose affected instructions all run only after
+such a call (`mcdtOpen`; for instance only on the path of large inputs) needs
+no line in its dispatcher, and the inputs that never reach them never pay for
+it. Every call of an implementation from Rust is through its dispatcher (the
+implementations are `pub(crate)`, and only the dispatchers and the tables of
+functions name them; a table's functions are run by the verified code that
+takes it, whose dispatcher covers them), so every run of an affected
+instruction is under the mitigation. The emitter refuses a function that needs
+it but has no dispatcher (its base needs CPU features), and code that needs it
+on a target without `vg_mcdt_enter` (`checkMcdt`); `ci/check_mcdt.py` checks
+the generated crates for the same. A function none of whose implementations
+has such an instruction leaves MXCSR as it is.
 
 A table of functions (`FnTable`) is chosen the same way, by
 `dispatch/fn_tables.rs` (`tableDispatcher`). Its implementations are the
