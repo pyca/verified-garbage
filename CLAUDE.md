@@ -574,6 +574,7 @@ merge commit with its first parent). Then, as a change needs them:
 
 ```sh
 (cd lean && lake build --log-level=warning && lake lean Emit.lean -- --run Emit.lean --check)
+python3 ci/check_lean_headers.py && python3 ci/audit_base.py check   # after changing imports
 git diff --name-only origin/main -- lean/VerifiedGarbage | sed -n 's#^lean/\(.*\)\.lean$#\1#p' | tr / . \
   | xargs -r python3 ci/check_lean_public_imports.py --base origin/main -m   # after building them; --fix applies it
 cargo fmt --check && cargo clippy --all-targets -- -D warnings

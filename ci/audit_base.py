@@ -2,7 +2,7 @@
 """The base of the audit records: what Lean and Mathlib depend on.
 
   python3 ci/audit_base.py generate   # after a toolchain, Mathlib or import change
-  python3 ci/audit_base.py check      # CI (static): the generated files are current
+  python3 ci/audit_base.py check      # CI (after the build): the generated files are current
 
 The emitter's audit (`TCB/AuditRecords.lean`) reads what a constant of this project
 depends on from records each module writes; for the constants of Lean and of its
@@ -20,7 +20,9 @@ it only when what it imports changes (a toolchain or Mathlib update), or the lis
 
 `generate` writes both files; `check` fails unless the imports of the second are those
 of this project now and its copy of the list is the first's (so that its build
-checks the list the records use).
+checks the list the records use). Both take the imports from Lean itself
+(`check_lean_headers.read`), which needs the toolchain but no build: an import that
+they missed would leave the axioms of its module unlisted, and so taken for standard.
 """
 
 import argparse
@@ -31,46 +33,32 @@ import sys
 import tempfile
 from pathlib import Path
 
+import check_lean_headers
+
 ROOT = Path(__file__).resolve().parent.parent
 LEAN = ROOT / "lean"
 DATA = LEAN / "VerifiedGarbage/TCB/AuditBase.lean"
 CHECK = LEAN / "VerifiedGarbageAuditBase.lean"
-PROJECT = ("VerifiedGarbage", "VerifiedGarbageTest", "VerifiedGarbageAuditBase")
+# The modules whose own records the audit reads (`isProjectModule`, `TCB/AuditRecords.lean`):
+# it takes every other for one of Lean or its dependencies.
+PROJECT = ("VerifiedGarbage", "VerifiedGarbageTest")
 
-IMPORT = re.compile(r"^(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.]+)")
+
+def is_project(module):
+    """Whether `module` is one of `PROJECT` or under it, as `Lean.Name.isPrefixOf` has it."""
+    return any(module == p or module.startswith(p + ".") for p in PROJECT)
 
 
 def header_imports(path):
-    """The modules a Lean file's header imports."""
-    out = []
-    in_comment = False
-    for line in path.read_text().splitlines():
-        s = line.strip()
-        if in_comment:
-            in_comment = "-/" not in s
-            continue
-        if s.startswith("/-"):
-            in_comment = "-/" not in s
-            continue
-        if not s or s.startswith("--") or s in ("module", "prelude"):
-            continue
-        m = IMPORT.match(s)
-        if not m:
-            break
-        out.append(m.group(1))
-    return out
+    """The modules a Lean file imports, but `Init` itself, which every file imports."""
+    return {i.module for i in check_lean_headers.read([path])[path]}
 
 
 def base_imports():
     """The modules of Lean and its dependencies that a file of this project imports."""
-    files = [p for d in ("VerifiedGarbage", "VerifiedGarbageTest") for p in (LEAN / d).rglob("*.lean")]
-    files += [p for p in LEAN.glob("*.lean") if p != CHECK]
-    mods = set()
-    for f in files:
-        for m in header_imports(f):
-            if not m.startswith(PROJECT):
-                mods.add(m)
-    return sorted(mods)
+    files = [p for p in check_lean_headers.project_files() if p != CHECK]
+    return sorted({i.module for imports in check_lean_headers.read(files).values() for i in imports
+                   if not is_project(i.module)})
 
 
 def name_str(components):
@@ -248,11 +236,11 @@ def check():
     if listed(data) is None or listed(data) != listed(chk):
         print(f"{CHECK.relative_to(ROOT)}: its list is not {DATA.relative_to(ROOT)}'s", file=sys.stderr)
         ok = False
-    want = sorted(set(base_imports()) | {"Lean"})
+    want = set(base_imports()) | {"Lean"}
     have = header_imports(CHECK)
     if want != have:
-        print(f"{CHECK.relative_to(ROOT)}: imports {sorted(set(have) - set(want))} that no file of this "
-              f"project imports, and not {sorted(set(want) - set(have))}", file=sys.stderr)
+        print(f"{CHECK.relative_to(ROOT)}: imports {sorted(have - want)} that no file of this "
+              f"project imports, and not {sorted(want - have)}", file=sys.stderr)
         ok = False
     if not ok:
         sys.exit("run `python3 ci/audit_base.py generate` in a checkout with the build restored")
