@@ -1,4 +1,5 @@
-"""Tests of ci/check_dit.py: which files may give which reasons for public work."""
+"""Tests of ci/check_dit.py: which files may give which reasons for public work,
+and the barrier after turning data independent timing on."""
 
 import pathlib
 import tempfile
@@ -71,6 +72,44 @@ class Violations(unittest.TestCase):
 
     def test_comments_are_skipped(self):
         self.assertEqual(self.check({"src/x25519.rs": "// not `Why::Verify`"}), [])
+
+
+class Barriers(unittest.TestCase):
+    ASSEMBLY = "crates/verified-garbage-asm-aarch64/assembly/"
+
+    def check(self, *after: str, name: str = "vg_dit_enter_sb", write: str = "msr DIT, #1",
+              file: str = "dit.s") -> list[str]:
+        """The errors of a function `name` that writes PSTATE.DIT and then runs
+        `after`, next to one that is right."""
+        fns = {"vg_ok": ["msr DIT, #1", "sb"], name: ["cbz x0, 20f", write, *after, "ret"]}
+        return check_dit.barrier_violations(tree({self.ASSEMBLY + file: "".join(
+            f"{n}:\n" + "".join(f"\t{i}\n" for i in instrs) for n, instrs in fns.items())}))
+
+    def test_barriers(self):
+        self.assertEqual(self.check("sb"), [])
+        self.assertEqual(self.check("dsb sy", "isb"), [])
+
+    def test_missing_late_or_other(self):
+        for after in ((), ("isb",), ("dsb sy",), ("isb", "dsb sy"), ("dsb ish", "isb"), ("nop", "sb"),
+                      ("dsb sy", "nop", "isb")):
+            errors = self.check(*after)
+            self.assertEqual(errors, [
+                f"{self.ASSEMBLY}dit.s:6: vg_dit_enter_sb: `msr DIT, #1` has no speculation barrier right"
+                " after it (`sb`, or `dsb sy` and `isb`), which Apple asks for"], after)
+
+    def test_in_any_function(self):
+        self.assertEqual(len(self.check(name="vg_f", file="internal/vg_f.s")), 1)
+
+    def test_a_write_that_may_turn_it_on(self):
+        self.assertEqual(len(self.check(write="msr DIT, x0")), 1)
+        self.assertEqual(self.check(write="msr DIT, #0"), [])
+
+    def test_other_targets_function(self):
+        self.assertEqual(self.check(name="vg_dit_enter"), [])
+
+    def test_nothing_to_check(self):
+        self.assertEqual(check_dit.barrier_violations(tree({self.ASSEMBLY + "dit.s": "vg_f:\n\tret\n"})), [
+            f"{self.ASSEMBLY[:-1]}: no function turns PSTATE.DIT on with a speculation barrier"])
 
 
 if __name__ == "__main__":
