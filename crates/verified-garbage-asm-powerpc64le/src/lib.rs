@@ -565,6 +565,22 @@ pub mod sha512;
 
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
 #[rustfmt::skip]
+pub mod slhdsa_sha2_128s;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
+pub mod slhdsa_shake_128f;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
+pub mod slhdsa_shake_128s;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
+pub mod slhdsa_shake_256s;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
 pub mod sm3;
 
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
