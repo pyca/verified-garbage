@@ -150,40 +150,6 @@ theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (
     simp only [pushBytes, frameBytes, Instr.frameUnits]
     omega
 
-theorem lose_off {m : Mem} {a : Addr} {n : Nat} {u : Nat → BitVec 64} : MemOff [⟨a, n⟩] m (lose m a n u) := by
-  intro x hx
-  have h := hx _ (List.mem_singleton_self _)
-  simp only [Region.Contains] at h
-  simp only [lose]
-  split
-  · omega
-  · rfl
-
-/-- What a pop leaves of the memory. -/
-theorem pop_spec {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s₁ s₂ = some s')
-    (hw : s₁.wr.head? = some ⟨s₁.sp, n⟩) : MemOff [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
-  all_goals split at h <;> cases h
-  all_goals rename_i hb
-  case free b =>
-    have : b = n := by
-      have := hb.2.2.2.2.2.symm.trans hw
-      simpa using this
-    subst this
-    rw [← hb.2.2.2.1]; exact lose_off
-  case popPair t1 t2 b =>
-    have : b = n := by
-      have := hb.2.2.2.2.2.2.symm.trans hw
-      simpa using this
-    subst this
-    rw [← hb.2.2.2.2.1]; exact lose_off
-  case pop r =>
-    have : 16 = n := by
-      have := hb.2.2.symm.trans hw
-      simpa using this
-    subst this
-    rw [← hb.1]; exact lose_off
-
 /-- What a push leaves, for frames of every size: it moves `sp` down by `n`
 bytes, changing memory only in them, and gives the frame the bytes from `k`
 above the new `sp` (16 for `allocDyn`, the back chain below them). -/

@@ -130,7 +130,8 @@ def localOnlyInstr : Instr → Bool
   | .addSp _ _ => true
   | .str _ base _ => base == .r12
   | .ldrSp dst _ => dst != .r12
-  | .ldr .. | .ldrb .. | .strb .. | .push .. | .pop .. | .alloc .. | .free .. => false
+  | .ldr .. | .ldrb .. | .strb .. | .push .. | .pop .. | .alloc .. | .free .. | .allocDyn ..
+  | .freeDyn .. => false
   | op => !(clobbers op .r12)
 
 private theorem localOnly_addresses {i : Instr} (allowed : localOnlyInstr i = true)

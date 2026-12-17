@@ -77,7 +77,9 @@ partial def go (g : MVarId) : MetaM Unit := g.withContext do
     close (← mkAppM ``Slotted.call #[n, n', ← sub b b' (← mkAppM ``HAdd.hAdd #[off, mkNatLit 8])])
   | (``VG.Code.frame, #[_, _, i, b, j]), (``VG.Code.frame, #[_, _, _, b', _]) =>
     let o ← mkAppM ``HAdd.hAdd #[off, ← mkAppM ``VG.X86_64.Instr.frameBytes #[i]]
-    close (← mkAppM ``Slotted.frame #[i, j, ← sub b b' o])
+    -- `Slotted` keeps only frames of a size known when emitted (`dynFrame` false).
+    let hi ← mkEqRefl (mkConst ``Bool.false)
+    close (← mkAppM ``Slotted.frame #[i, j, ← sub b b' o, hi])
   | (``VG.Code.call, #[_, _, n, b]), (``VG.Code.icall, #[_, _, _, _, _, _]) =>
     let es ← listElems slots
     for h : i in [0:es.size] do
