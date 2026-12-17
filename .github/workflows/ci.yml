@@ -385,9 +385,9 @@ jobs:
   # the stack with libunwind and checks that it finds the caller, with the
   # callee-saved registers it says it recovers (ci/unwind/vg_unwind_check.c).
   # Its self-test first checks that it rejects wrong unwind information. Once
-  # with the CPU's best implementations, once with the baseline ISA's; each
-  # also without the rule that rbp is not known, at which libunwind ends a
-  # walk, so that the rest is checked at those instructions too (run.py).
+  # with the CPU's best implementations, once with the baseline ISA's. Every
+  # function recovers rbp (`status.py --check` fails otherwise), so a walk
+  # from any instruction must reach the caller: the checker requires it.
   unwind:
     name: Unwind (x86-64, libunwind)
     runs-on: ubuntu-26.04
@@ -421,12 +421,8 @@ jobs:
       - run: git clone -q --depth 1 --branch main https://github.com/C2SP/wycheproof wycheproof
       - name: The best implementations
         run: python3 ci/unwind/run.py --features cpu-features-env
-      - name: The best implementations, without the rule that rbp is not known
-        run: python3 ci/unwind/run.py --without-rbp-rule --features cpu-features-env
       - name: The baseline ISA's implementations
         run: VG_CPU_FEATURES=none python3 ci/unwind/run.py --features cpu-features-env
-      - name: The baseline ISA's implementations, without the rule that rbp is not known
-        run: VG_CPU_FEATURES=none python3 ci/unwind/run.py --without-rbp-rule --features cpu-features-env
 
   # The Rust jobs' matrices (ci/rust_matrix.toml), narrowed to the
   # architectures whose tests run: a pull request starts only the jobs of

@@ -16,7 +16,11 @@ target gains it when its rules are proven, and a function recovers a register
 when its code no longer writes it, or saves it where the rules can say
 (README.md, "Unsupported platform features"). The file is checked in, so
 that a change that loses coverage (a function newly writing a callee-saved
-register, a target losing its rules) shows in its diff.
+register, a target losing its rules) shows in its diff. `--check` also
+fails if a function of a target with a `WALK_REG` does not recover it: every
+x86-64 function keeps `rbp` (in a frame that saves it, `withSave`), so that a
+walk from anywhere goes on to its callers, and a function that loses it is an
+error, not a line of the file.
 
     python3 ci/unwind/status.py           # writes ci/unwind/status.txt
     python3 ci/unwind/status.py --check   # fails if it is stale
@@ -87,6 +91,21 @@ def status():
     return "\n".join(lines + [""] + detail) + "\n"
 
 
+def walk_stops():
+    """The functions with unwind information that say the register a walk
+    needs (`WALK_REG`) is not known."""
+    out = []
+    for crate in sorted(ROOT.glob("crates/verified-garbage-asm-*/assembly")):
+        target = crate.parent.name.removeprefix("verified-garbage-asm-")
+        if target not in WALK_REG:
+            continue
+        for s in sorted(crate.glob("*.s")):
+            for name, cfi, undef in functions(s):
+                if cfi and WALK_REG[target] in undef:
+                    out.append(f"{target} {name}")
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--check", action="store_true")
@@ -98,6 +117,11 @@ def main():
             sys.stdout.writelines(difflib.unified_diff(
                 old.splitlines(True), new.splitlines(True), str(OUT), "generated"))
             print(f"{OUT.relative_to(ROOT)} is stale: run python3 ci/unwind/status.py")
+            return 1
+        stops = walk_stops()
+        if stops:
+            print("functions whose unwind information ends a stack walk:")
+            print("\n".join(stops))
             return 1
         print(new.split("\n\n")[1])
         return 0

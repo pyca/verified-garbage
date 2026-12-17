@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 918 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 920 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -427,8 +427,8 @@ x86_64 vg_ffdh_derive_public_mr_adx_exp_ifma: 3 12 13 14 15
 x86_64 vg_ffdh_exchange: 3 12 13 14 15
 x86_64 vg_ffdh_exchange_mr_adx: 3 12 13 14 15
 x86_64 vg_ffdh_exchange_mr_adx_exp_ifma: 3 12 13 14 15
-x86_64 vg_ffdh_generate_key_precompute: 3 6 12 13 14 15
-x86_64 vg_ffdh_generate_key_precompute_adx: 3 6 12 13 14 15
+x86_64 vg_ffdh_generate_key_precompute: 3 12 13 14 15
+x86_64 vg_ffdh_generate_key_precompute_adx: 3 12 13 14 15
 x86_64 vg_ffdh_generate_key_search_cached: 3 12 13 14 15
 x86_64 vg_ffdh_generate_key_search_cached_adx: 3 12 13 14 15
 x86_64 vg_ffdh_generate_parameters: 3 12 13 14 15
