@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.ResidueTaint
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
 # The residue analysis is sound (64-bit RISC-V)
@@ -1073,6 +1074,154 @@ theorem ret_sound {τ τ' : T} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Agr
   cases e₁; cases e₂
   exact ha
 
+/-! ## Loops that zero a buffer (`loopK`) -/
+
+/-- `stepsK` is the analysis of a block, as `TaintCT.checkBlock_sound`. -/
+theorem stepsK_sound : ∀ {is : List Instr} {τ τ' : T} {s₁ s₂ s₁' s₂' : State} {t₁ t₂ r₁ r₂ : List Leak},
+    stepsK τ is = some τ' → Agree τ s₁ s₂ → execBlock isa is s₁ = some (s₁', t₁) →
+    execBlock isa is s₂ = some (s₂', t₂) → t₁ ++ r₁ = t₂ ++ r₂ → t₁ = t₂ ∧ Agree τ' s₁' s₂'
+  | [], τ, τ', s₁, s₂, s₁', s₂', t₁, t₂, _, _, h, ha, e₁, e₂, _ => by
+    simp only [stepsK, Option.some.injEq] at h
+    simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at e₁ e₂
+    obtain ⟨rfl, rfl⟩ := e₁; obtain ⟨rfl, rfl⟩ := e₂; subst h; exact ⟨rfl, ha⟩
+  | i :: is, τ, τ', s₁, s₂, s₁', s₂', t₁, t₂, r₁, r₂, h, ha, e₁, e₂, ht => by
+    simp only [stepsK, Option.bind_eq_some_iff] at h
+    obtain ⟨τ₁, hs, hr⟩ := h
+    simp only [execBlock] at e₁ e₂
+    split at e₁ <;> rename_i h₁ <;> [cases e₁; skip]
+    split at e₂ <;> rename_i h₂ <;> [cases e₂; skip]
+    simp only [Option.map_eq_some_iff, Prod.exists] at e₁ e₂
+    obtain ⟨_, u₁, e₁, he₁⟩ := e₁
+    obtain ⟨_, u₂, e₂, he₂⟩ := e₂
+    simp only [Prod.mk.injEq] at he₁ he₂
+    obtain ⟨rfl, rfl⟩ := he₁; obtain ⟨rfl, rfl⟩ := he₂
+    rw [List.append_assoc, List.append_assoc] at ht
+    obtain ⟨hadd, ht'⟩ := List.append_inj ht (by rw [List.length_map, List.length_map]; exact addrs_length i _ _)
+    obtain ⟨hu, ha'⟩ := stepsK_sound hr
+      (step_sound ha ((stepK_eq _ _).symm.trans hs) h₁ h₂ (VG.TaintCT.map_addr_inj hadd)) e₁ e₂ ht'
+    exact ⟨by rw [hadd, hu], ha'⟩
+
+/-- Two offsets within the window are two addresses. -/
+theorem wb_add_inj {τ : T} {s : State} {a b : Nat} (hW : (wb τ s).toNat + τ.W < 2 ^ 64) (ha : a ≤ τ.W)
+    (hb : b ≤ τ.W) : wb τ s + BitVec.ofNat 64 a = wb τ s + BitVec.ofNat 64 b ↔ a = b := by
+  refine ⟨fun e => ?_, fun e => e ▸ rfl⟩
+  by_contra hne
+  exact Offset.add_ofNat_ne _ (by omega_using [hW, ha]) (by omega_using [hW, hb]) hne e
+
+/-- One pass of a loop that `loopGo` follows, from agreeing states, with `p`
+and `q` at the offsets `a` and `b` after it: both runs' passes have the same
+trace and end in states that agree, whose condition `ne p q` is the same,
+`a ≠ b`. -/
+theorem pass_sound {is : List Instr} {p q : Reg} {τ σ : T} {s₁ s₂ u₁ u₂ : State} {tb₁ tb₂ X₁ X₂ : List Leak}
+    {a b : Nat} (ha : Agree τ s₁ s₂) (hσ : stepsK τ is = some σ) (hok : σ.ok = true)
+    (hp : wpOf σ p = some a) (hq : wpOf σ q = some b) (haW : a ≤ σ.W) (hbW : b ≤ σ.W)
+    (e₁ : execBlock isa is s₁ = some (u₁, tb₁)) (e₂ : execBlock isa is s₂ = some (u₂, tb₂))
+    (ht : tb₁ ++ X₁ = tb₂ ++ X₂) :
+    tb₁ = tb₂ ∧ X₁ = X₂ ∧ Agree σ u₁ u₂ ∧ isa.eval (.ne p q) u₁ = some (!decide (a = b)) ∧
+      isa.eval (.ne p q) u₂ = some (!decide (a = b)) := by
+  obtain ⟨rfl, hA⟩ := stepsK_sound (r₁ := X₁) (r₂ := X₂) hσ ha e₁ e₂ ht
+  have hA' := hA hok
+  obtain ⟨hp₁, hp₂⟩ := hA'.wp _ (wpOf_mem hp)
+  obtain ⟨hq₁, hq₂⟩ := hA'.wp _ (wpOf_mem hq)
+  have hc : (u₁.gpr p != u₁.gpr q) = !decide (a = b) := by
+    have hp₁' : u₁.gpr p = wb σ u₁ + BitVec.ofNat 64 a := hp₁
+    have hq₁' : u₁.gpr q = wb σ u₁ + BitVec.ofNat 64 b := hq₁
+    rw [hp₁', hq₁']
+    by_cases hab : a = b
+    · subst hab; simp
+    · have hne : wb σ u₁ + BitVec.ofNat 64 a ≠ wb σ u₁ + BitVec.ofNat 64 b :=
+        fun e => hab ((wb_add_inj hA'.wbW haW hbW).mp e)
+      simp [hne, hab]
+  refine ⟨rfl, List.append_cancel_left ht, hA, ?_, ?_⟩
+  · show some (u₁.gpr p != u₁.gpr q) = _
+    rw [hc]
+  · show some (u₂.gpr p != u₂.gpr q) = _
+    rw [hp₂, hq₂, hc]
+
+/-- `loopGo` is sound. -/
+theorem loopGo_sound {is : List Instr} {p q : Reg} : ∀ (fuel : Nat) {τ τ' : T} {s₁ s₂ s₁' s₂' : State}
+    {t₁ t₂ r₁ r₂ : List Leak}, Agree τ s₁ s₂ → loopGo is p q fuel τ = some τ' →
+    Exec isa (.loop (.block is) (.ne p q)) s₁ t₁ s₁' → Exec isa (.loop (.block is) (.ne p q)) s₂ t₂ s₂' →
+    t₁ ++ r₁ = t₂ ++ r₂ → t₁ = t₂ ∧ Agree τ' s₁' s₂'
+  | 0, _, _, _, _, _, _, _, _, _, _, _, h, _, _, _ => by cases h
+  | fuel + 1, τ, τ', s₁, s₂, s₁', s₂', t₁, t₂, r₁, r₂, ha, h, e₁, e₂, ht => by
+    simp only [loopGo] at h
+    split at h
+    · cases h
+    rename_i σ hσ
+    split at h
+    · rename_i a b hpa hqb
+      rw [getK_eq] at hpa hqb
+      split at h
+      · rename_i hc
+        simp only [Bool.and_eq_true, Nat.ble_eq] at hc
+        obtain ⟨⟨hok, haW⟩, hbW⟩ := hc
+        have P := fun {u₁ u₂ : State} {tb₁ tb₂ X₁ X₂ : List Leak} (x₁ : execBlock isa is s₁ = some (u₁, tb₁))
+            (x₂ : execBlock isa is s₂ = some (u₂, tb₂)) (hx : tb₁ ++ X₁ = tb₂ ++ X₂) =>
+          pass_sound ha hσ hok hpa hqb haW hbW x₁ x₂ hx
+        split at h
+        · -- the last pass: both runs leave the loop
+          rename_i hab
+          have hab' : a = b := Nat.eq_of_beq_eq_true hab
+          cases h
+          cases e₁ with
+          | loopNext b₁ c₁ _ =>
+            cases b₁ with | block x₁ =>
+            cases e₂ with
+            | loopNext b₂ _ _ | loopExit b₂ _ =>
+              cases b₂ with | block x₂ =>
+              obtain ⟨-, -, -, c, -⟩ := P x₁ x₂ (by simp only [List.append_assoc] at ht; exact ht)
+              rw [c₁, decide_eq_true hab'] at c; cases c
+          | loopExit b₁ c₁ =>
+            cases b₁ with | block x₁ =>
+            cases e₂ with
+            | loopNext b₂ c₂ _ =>
+              cases b₂ with | block x₂ =>
+              obtain ⟨-, -, -, -, c⟩ := P x₁ x₂ (by simp only [List.append_assoc] at ht; exact ht)
+              rw [c₂, decide_eq_true hab'] at c; cases c
+            | loopExit b₂ _ =>
+              cases b₂ with | block x₂ =>
+              obtain ⟨rfl, -, hA, -, -⟩ := P x₁ x₂ (by simp only [List.append_assoc] at ht; exact ht)
+              exact ⟨rfl, hA⟩
+        · -- another pass: both runs go round again
+          rename_i hab
+          have hab' : ¬ a = b := fun e => hab (by rw [Nat.beq_eq]; exact e)
+          cases e₁ with
+          | loopExit b₁ c₁ =>
+            cases b₁ with | block x₁ =>
+            cases e₂ with
+            | loopNext b₂ _ _ | loopExit b₂ _ =>
+              cases b₂ with | block x₂ =>
+              obtain ⟨-, -, -, c, -⟩ := P x₁ x₂ (by simp only [List.append_assoc] at ht; exact ht)
+              rw [c₁, decide_eq_false hab'] at c; cases c
+          | loopNext b₁ c₁ r₁' =>
+            cases b₁ with | block x₁ =>
+            cases e₂ with
+            | loopExit b₂ c₂ =>
+              cases b₂ with | block x₂ =>
+              obtain ⟨-, -, -, -, c⟩ := P x₁ x₂ (by simp only [List.append_assoc] at ht; exact ht)
+              rw [c₂, decide_eq_false hab'] at c; cases c
+            | loopNext b₂ _ r₂' =>
+              cases b₂ with | block x₂ =>
+              obtain ⟨rfl, hX, hA, -, -⟩ := P x₁ x₂ (by simp only [List.append_assoc] at ht; exact ht)
+              simp only [List.cons_append, List.cons.injEq, true_and] at hX
+              obtain ⟨rfl, hA'⟩ := loopGo_sound fuel hA h r₁' r₂' hX
+              exact ⟨rfl, hA'⟩
+      · cases h
+    · cases h
+
+/-- `loopK` is sound (`TaintCT.loop_sound`). -/
+theorem loopK_sound {τ τ' : T} {body : Prog isa} {c : Cond} {s₁ s₂ s₁' s₂' : State}
+    {t₁ t₂ r₁ r₂ : List Leak} (ha : Agree τ s₁ s₂) (h : loopK τ body c = some τ')
+    (e₁ : Exec isa (.loop body c) s₁ t₁ s₁') (e₂ : Exec isa (.loop body c) s₂ t₂ s₂')
+    (ht : t₁ ++ r₁ = t₂ ++ r₂) : t₁ = t₂ ∧ Agree τ' s₁' s₂' := by
+  unfold loopK at h
+  split at h
+  · split at h
+    · exact loopGo_sound _ ha h e₁ e₂ ht
+    · cases h
+  · cases h
+
 end RTaint
 
 open RTaint in
@@ -1098,6 +1247,8 @@ def rtaint : VG.TaintCT isa where
   push_sound ha hs e₁ e₂ hadr := RTaint.push_sound ha ((RTaint.pushK_eq _ _).symm.trans hs) e₁ e₂ hadr
   pop := RTaint.popK
   pop_sound ha hs e₁ e₂ hadr := RTaint.pop_sound ha ((RTaint.popK_eq _ _).symm.trans hs) e₁ e₂ hadr
+  loop := RTaint.loopK
+  loop_sound := RTaint.loopK_sound
 
 kernel_fn VG.TaintCT.check rtaint
 

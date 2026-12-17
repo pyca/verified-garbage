@@ -6,6 +6,7 @@
 
 vg_cmac_triple_des_stream_init:
 	add rsp, -128
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	xor eax, eax
@@ -2999,8 +3000,10 @@ vg_cmac_triple_des_stream_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, -128
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+112], xmm0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
@@ -3024,6 +3027,7 @@ vg_cmac_triple_des_stream_init:
 
 vg_cmac_triple_des_absorb:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+120], rbx
@@ -3203,8 +3207,10 @@ vg_cmac_triple_des_absorb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
@@ -3230,6 +3236,7 @@ vg_cmac_triple_des_absorb:
 
 vg_cmac_triple_des_finish:
 	add rsp, -128
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov rax, QWORD PTR [rdi+400]
@@ -3307,8 +3314,10 @@ vg_cmac_triple_des_finish:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, -128
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+112], xmm0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0

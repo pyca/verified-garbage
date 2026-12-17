@@ -6,6 +6,7 @@
 
 vg_rsa_pkcs1_encrypt_precomputed:
 	sub rsp, 1112
+	test byte ptr [rsp], 0
 	mov r10, QWORD PTR [rsp+1152]
 	mov r11, QWORD PTR [rsp+1160]
 	mov rsi, QWORD PTR [rsp+1136]

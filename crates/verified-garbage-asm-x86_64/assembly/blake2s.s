@@ -74,6 +74,7 @@ vg_blake2s_init:
 
 vg_blake2s_update_avx:
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+512], rbx
@@ -227,8 +228,10 @@ vg_blake2s_update_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+552], ymm0
 	vmovdqu YMMWORD PTR [rsp+520], ymm0
 	vmovdqu YMMWORD PTR [rsp+488], ymm0
@@ -262,6 +265,7 @@ vg_blake2s_update_avx:
 
 vg_blake2s_finalize_avx:
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+512], rbx
@@ -336,7 +340,9 @@ vg_blake2s_finalize_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	add rsp, 584
 	add rsp, 8
 	xor eax, eax
@@ -353,6 +359,7 @@ vg_blake2s_finalize_avx:
 
 vg_blake2s_update:
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+512], rbx
@@ -506,8 +513,10 @@ vg_blake2s_update:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+568], xmm0
 	movdqu XMMWORD PTR [rsp+552], xmm0
 	movdqu XMMWORD PTR [rsp+536], xmm0
@@ -559,6 +568,7 @@ vg_blake2s_update:
 
 vg_blake2s_finalize:
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+512], rbx
@@ -634,7 +644,9 @@ vg_blake2s_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 584
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0

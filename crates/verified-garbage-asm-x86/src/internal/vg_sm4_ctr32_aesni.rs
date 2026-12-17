@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr32_aesni() {
     core::arch::naked_asm!(
-        r#".base64 "jaQkCP3//4uEJPwCAACJRCQEi4QkAAMAAIlEJAiLhCQEAwAAiUQkDIuEJAgDAACJRCQQieCDwBiJRCQUi0QkFImYsAIAAImwtAIAAIm4uAIAAImovAIAAInHi3QkCIsGiYfIAgAAi0YEiYfMAgAAi0YIiYfQAgAAi0YMiYfUAgAA"
+        r#".base64 "jaQkCP3///YEJACLhCT8AgAAiUQkBIuEJAADAACJRCQIi4QkBAMAAIlEJAyLhCQIAwAAiUQkEIngg8AYiUQkFItEJBSJmLACAACJsLQCAACJuLgCAACJqLwCAACJx4t0JAiLBomHyAIAAItGBImHzAIAAItGCImH0AIAAItGDImH1AIAAA=="
 call 2f
 2:
 mov eax, DWORD PTR [esp]

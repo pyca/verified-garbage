@@ -5,23 +5,26 @@
 //! Enable `openssl-mldsa` on a supported host for the comparison. The ids'
 //! sizes are the output bytes for keygen/sign, message bytes for verify and
 //! key bytes for public_key (`from_bytes`).
-//! Signing has an empty context. Each signing iteration signs the next of
-//! `MESSAGES` messages, the same for every library, since the number of
-//! times the rejection loop runs depends on the message (and, hedged, on the
-//! randomness): averaged over them, a comparison measures each library's
-//! loop rather than one message's luck. `mldsa44_sign` signs hedged, with
-//! fresh randomness, in every library; `mldsa44_sign_deterministic` is
-//! verified-garbage's deterministic signing (`rnd` all zeros), whose time
-//! for the same messages repeats exactly from run to run. The `_prepared`
-//! groups sign and verify with keys prepared once (`prepare`), whose cost
-//! `mldsa44_prepare` measures (with the key generation, for a signing
-//! key).
+//! Signing has an empty context. The number of times its rejection loop runs
+//! depends on the message and, hedged, on the randomness, and most of its time
+//! is in that loop, so two times compare only over the same inputs:
 //!
-//! The external-`mu` groups cycle through the same 256 message representatives
-//! and reproducible randomness inputs for ordinary and prepared keys. Hashing,
-//! key preparation, and the signatures used by verification are computed before
-//! timing; each benchmark starts at the beginning of the same corpus. Signing
-//! therefore averages over rejection-loop behavior rather than one input's luck.
+//! * `mldsa44_sign` and `mldsa44_sign_prepared` sign hedged, with fresh
+//!   randomness each time, in every library. Each iteration signs the next of
+//!   `MESSAGES` messages, so a time is an average over the loop's behavior: it
+//!   compares libraries, not two revisions of one, whose difference it hides
+//!   in the luck of the draws (the API takes no randomness for a message).
+//! * `mldsa44_sign_deterministic` (verified-garbage's, `rnd` all zeros) and
+//!   the external-`mu` groups, of signing and of verification, go through the
+//!   same `PASS` inputs in every iteration, so that two revisions do the same
+//!   work, rejections included, however many iterations each runs. Their times
+//!   are of `PASS` operations, not of one.
+//!
+//! The `_prepared` groups sign and verify with keys prepared once (`prepare`),
+//! whose cost `mldsa44_prepare` measures (with the key generation, for a
+//! signing key). The external-`mu` groups use reproducible randomness inputs;
+//! hashing, key preparation, and the signatures used by verification are
+//! computed before timing.
 
 use criterion::Criterion;
 
@@ -37,6 +40,18 @@ pub const USES: &[&str] = &["mldsa44", "mldsa_common", "mldsa", "sha3"];
     all(target_arch = "powerpc64", target_endian = "little")
 ))]
 const MESSAGES: usize = 256;
+
+/// How many of them an iteration of the deterministic and external-`mu`
+/// groups goes through: their times are of `PASS` operations.
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "x86",
+    target_arch = "aarch64",
+    target_arch = "arm",
+    target_arch = "riscv64",
+    all(target_arch = "powerpc64", target_endian = "little")
+))]
+const PASS: usize = 16;
 
 #[cfg(any(
     target_arch = "x86_64",
@@ -154,8 +169,9 @@ pub fn bench(c: &mut Criterion) {
     let mut g = c.benchmark_group("mldsa44_sign_deterministic");
     g.bench(BenchmarkId::new(VG, 2420), |b| {
         b.iter(|| {
-            i = (i + 1) % MESSAGES;
-            key.sign_deterministic(black_box(&msgs[i]), b"").unwrap()
+            for m in &msgs[..PASS] {
+                black_box(key.sign_deterministic(black_box(m), b"").unwrap());
+            }
         })
     });
     g.finish();
@@ -201,10 +217,9 @@ pub fn bench(c: &mut Criterion) {
     let mut g = c.benchmark_group("mldsa44_sign_deterministic_prepared");
     g.bench(BenchmarkId::new(VG, 2420), |b| {
         b.iter(|| {
-            i = (i + 1) % MESSAGES;
-            prepared
-                .sign_deterministic(black_box(&msgs[i]), b"")
-                .unwrap()
+            for m in &msgs[..PASS] {
+                black_box(prepared.sign_deterministic(black_box(m), b"").unwrap());
+            }
         })
     });
     g.finish();
@@ -278,47 +293,41 @@ pub fn bench(c: &mut Criterion) {
     }
     let mut g = c.benchmark_group("mldsa44_sign_mu");
     g.bench(BenchmarkId::new(VG, mu_sigs[0].len()), |b| {
-        let mut i = 0;
         b.iter(|| {
-            let sig = key
-                .sign_mu(black_box(&mus[i]), black_box(&rnds[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
-            sig
+            for (mu, rnd) in mus.iter().zip(&rnds).take(PASS) {
+                black_box(key.sign_mu(black_box(mu), black_box(rnd)).unwrap());
+            }
         })
     });
     g.finish();
     let mut g = c.benchmark_group("mldsa44_sign_mu_prepared");
     g.bench(BenchmarkId::new(VG, mu_sigs[0].len()), |b| {
-        let mut i = 0;
         b.iter(|| {
-            let sig = prepared
-                .sign_mu(black_box(&mus[i]), black_box(&rnds[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
-            sig
+            for (mu, rnd) in mus.iter().zip(&rnds).take(PASS) {
+                black_box(prepared.sign_mu(black_box(mu), black_box(rnd)).unwrap());
+            }
         })
     });
     g.finish();
     let mut g = c.benchmark_group("mldsa44_verify_mu_prepared");
     g.bench(BenchmarkId::new(VG, 64), |b| {
-        let mut i = 0;
         b.iter(|| {
-            prepared_public
-                .verify_mu(black_box(&mus[i]), black_box(&mu_sigs[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
+            for (mu, sig) in mus.iter().zip(&mu_sigs).take(PASS) {
+                prepared_public
+                    .verify_mu(black_box(mu), black_box(sig))
+                    .unwrap();
+            }
         })
     });
     g.finish();
     let mut g = c.benchmark_group("mldsa44_verify_mu");
     g.bench(BenchmarkId::new(VG, 64), |b| {
-        let mut i = 0;
         b.iter(|| {
-            key.verifying_key()
-                .verify_mu(black_box(&mus[i]), black_box(&mu_sigs[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
+            for (mu, sig) in mus.iter().zip(&mu_sigs).take(PASS) {
+                key.verifying_key()
+                    .verify_mu(black_box(mu), black_box(sig))
+                    .unwrap();
+            }
         })
     });
     g.finish();

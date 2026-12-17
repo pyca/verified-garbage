@@ -621,6 +621,7 @@ vg_idea_invert_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -636,6 +637,7 @@ vg_idea_invert_key:
 
 vg_idea_ecb:
 	sub rsp, 24
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	test rdx, rdx
@@ -1526,8 +1528,10 @@ vg_idea_ecb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8

@@ -109,8 +109,7 @@ structure Front (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
   rx : sv c base s RX = 0
   ry : sv c base s RY = c.mont 1
   rz : sv c base s RZ = 0
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
-  t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
+  t₁ : c.tab₁ Impl.Ecdsa.Verify.X86.Args.verify = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
   flag : flagW c base s = mask32 (KeyOk c s₀)
   px_lt : sv c base s PX < c.C.p
   py_lt : sv c base s PY < c.C.p
@@ -306,8 +305,8 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
     by rw [a₅ (i := RX) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.rx],
     by rw [a₅ (i := RY) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.ry],
     by rw [a₅ (i := RZ) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.rz],
-    fun t ht => by rw [t₅ (j := 1) (by decide) t ht, S₂.t₁ t ht],
-    fun t ht => by rw [t₅ (j := 2) (by decide) t ht, S₂.t₂ t ht], f₅, px_lt, py_lt, px, py, w₅, S₂.sp_lo⟩
+    fun h t ht => by rw [t₅ (j := 1) (by decide) t ht, S₂.t₁ h t ht],
+    f₅, px_lt, py_lt, px, py, w₅, S₂.sp_lo⟩
 
 end VG.Proof.Ecdsa.Verify.X86
 
@@ -361,7 +360,7 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
   rx : sv c base s RX = 0
   ry : sv c base s RY = c.mont 1
   rz : sv c base s RZ = 0
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
+  t₁ : c.tab₁ Impl.Ecdsa.Verify.X86.Args.verify = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
   flag : flagW c base s =
     mask32 (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n))
   px_lt : sv c base s PX < c.C.p
@@ -386,8 +385,8 @@ theorem Mid.keep {s₀ : State} {base : Addr} {s : State} (h : Mid c s₀ base s
   ⟨h.scr, h.esp, h.rd, h.wr, h.fixed, h.whole, h.sp_lo⟩
 
 theorem scalars_eq (c : Cfg) : Impl.Ecdsa.Verify.X86.Cfg.scalars c =
-    .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
-      (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N)) := rfl
+    .seq (c.rangeCall "k" (c.sl K)) (.seq (c.rangeCall "pt" (c.sl PT))
+      (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))) := rfl
 
 theorem uv_eq (c : Cfg) : Impl.Ecdsa.Verify.X86.Cfg.uv c =
     .seq (Mont.mulCall c.SN (c.sl EM') (c.sl D) (c.sl R2N))
@@ -455,7 +454,6 @@ theorem sPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
     (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : NoSp (Impl.Ecdsa.Verify.X86.Cfg.sPow c))
     (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n)
     (hO : wordsVal s.mem base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n)
-    (hbits : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0)
     (he : c.C.n - 2 < 2 ^ (64 * c.n)) :
     WP isa (Impl.Ecdsa.Verify.X86.Cfg.sPow c) s fun z => Keeps powClob s z ∧
       Unch base (pwW c sPowW) s.mem z.mem ∧
@@ -467,7 +465,8 @@ theorem sPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
   split
   · rename_i hfast
     refine WP.mono (nPow_ok hc hs hst hsp24 (by
-      simpa only [Impl.Ecdsa.Verify.X86.Cfg.sPow, ite_eq_left hfast] using hsp) hM hB hO hbits he) fun z ⟨K, U, lt, v⟩ => ⟨K, U.cover ?_, lt, v⟩
+      simpa only [Impl.Ecdsa.Verify.X86.Cfg.sPow, ite_eq_left hfast] using hsp) hM hB hO
+      (fun h => absurd h (by simp [Cfg.readsN, hfast])) he) fun z ⟨K, U, lt, v⟩ => ⟨K, U.cover ?_, lt, v⟩
     intro w hw
     rcases List.mem_append.mp hw with hw | hw
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
@@ -516,28 +515,28 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   refine WP.seq (hF.keep.withSp hsp₁ ?_)
   rw [scalars_eq]
   -- The checks.
-  refine WP.seq ?_
-  refine WP.block_append (WP.mono (checkRange_ok c hF.scr h0 (sl_le c h7 (i := K) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hf) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
+  obtain st₀ := hF.keep.stack24 hst
+  obtain sp₀ := hF.keep.sp24
+  refine WP.seq (WP.mono (rangeCall_ok hc hF.scr (i := K) (by decide) st₀ sp₀) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
   obtain hs₁ := hF.scr.of_keeps k₁ (by decide)
+  obtain esp₁ : s₁.gpr .esp = s.gpr .esp := k₁.1 _ (by decide)
   obtain v₁ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₁ i = sv c base s i := fun hi hf =>
-    sv_flag O₁ h0 h7 hn hi hf
-  refine WP.mono (checkRange_ok c hs₁ h0 (sl_le c h7 (i := PT) (by decide)) (sl_le c h7 (i := MN) (by decide))
-    hf) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_
+    sv_unch O₁ h7 hn hi (apart_append (apart_flag h0 hf) (apart_wk hi h7))
+  refine WP.seq (WP.mono (rangeCall_ok hc hs₁ (i := PT) (by decide) (by rw [k₁.2.2, esp₁]; exact st₀)
+    (by rw [esp₁]; exact sp₀)) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_)
   obtain hs₂ := hs₁.of_keeps k₂ (by decide)
   obtain K₂ := k₁.trans k₂
   obtain v₂ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₂ i = sv c base s i := fun hi hf =>
-    (sv_flag O₂ h0 h7 hn hi hf).trans (v₁ hi hf)
-  obtain U₂ : Unch base [(c.sl FLAG, 4)] s.mem s₂.mem := by
-    have := O₁.unch.trans O₂.unch
-    exact this.mono fun w hw => by simpa using hw
-  obtain F₂ := F.unch h7 hn fixedOk_flag U₂
+    (sv_unch O₂ h7 hn hi (apart_append (apart_flag h0 hf) (apart_wk hi h7))).trans (v₁ hi hf)
+  obtain U₂ : Unch base ([(c.sl FLAG, 4)] ++ wkW c) s.mem s₂.mem :=
+    (O₁.trans O₂).mono fun w hw => (List.mem_append.mp hw).elim id id
+  obtain F₂ := F.unch h7 hn (fixedOk_flag.append (fixedOk_wk h7)) U₂
   obtain flag₂ : flagW c base s₂ =
       mask32 (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) := by
-    have hk : wordsVal s.mem base (c.sl K) c.n = sigR c s₀ := hF.k
-    have hmn : wordsVal s.mem base (c.sl MN) c.n = c.C.n := F.mn
-    obtain hpt₁ : wordsVal s₁.mem base (c.sl PT) c.n = sigS c s₀ := (v₁ (by decide) (by decide)).trans hF.pt
-    obtain hmn₁ : wordsVal s₁.mem base (c.sl MN) c.n = c.C.n := (v₁ (by decide) (by decide)).trans F.mn
+    have hk : sv c base s K = sigR c s₀ := hF.k
+    have hmn : sv c base s MN = c.C.n := F.mn
+    obtain hpt₁ : sv c base s₁ PT = sigS c s₀ := (v₁ (by decide) (by decide)).trans hF.pt
+    obtain hmn₁ : sv c base s₁ MN = c.C.n := (v₁ (by decide) (by decide)).trans F.mn
     rw [f₂, f₁, hF.flag, mask32_and, mask32_and, hmn₁, hmn, hk, hpt₁]
     simp only [and_assoc]
   -- `s R mod n`.
@@ -550,11 +549,7 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
     rw [toM_r2 hnR (by rw [e₃, show sv c base s₂ R2N = _ from F₂.r2n]), v₂ (by decide) (by decide), hF.pt]
   -- `w = s^(n-2)`.
   refine WP.seq (K₃.withSp hsp₂ (WP.mono (sPow_ok hc hs₃ (K₃.stack24 hst) K₃.sp24 hsp₂.1 M₃ lt₃
-    F₃.onen (fun t ht => by
-      show s₃.mem (off base (bitsAt c.n 2 + t)) = _
-      rw [tbl_unch U₃ h7 (j := 2) (by decide) ht (tbl_apart_slWk (by decide) (by decide) ht),
-        tbl_unch U₂ h7 (j := 2) (by decide) ht (tbl_apart_flag h0 2 t)]
-      exact hF.t₂ t ht)
+    F₃.onen
     (show c.C.n - 2 < 2 ^ (64 * c.n) by have := hc.n_lt; omega_arith)) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ f₄ => ?_))
   obtain hs₄ := hs₃.of_keeps K₄ (by decide)
   obtain F₄ := F₃.unch h7 hn fixedOk_pwW U₄
@@ -619,7 +614,9 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   obtain UW : Unch base ([(c.sl FLAG, 4)] ++ pwW c midW) s.mem s₁₀.mem :=
     (U₂.trans U').mono fun w hw => by
       rcases List.mem_append.mp hw with hw | hw
-      · exact List.mem_append_left _ hw
+      · rcases List.mem_append.mp hw with hw | hw
+        · exact List.mem_append_left _ hw
+        · exact List.mem_append_right _ (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)))
       · exact List.mem_append_right _ hw
   obtain a : ∀ {i}, i < 45 → i ∉ midW → i ≠ FLAG → sv c base s₁₀ i = sv c base s i := fun hi hl hf =>
     sv_unch UW h7 hn hi (apart_append (apart_flag h0 hf) (apart_pwW hi hl))
@@ -646,7 +643,7 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
       g₅ _ (by decide), K₄.1 _ (by decide), g₃ _ (by decide), K₂.1 _ (by decide), hF.esp], F₁₀,
     by rw [a (i := RX) (by decide) (by decide) (by decide), hF.rx],
     by rw [a (i := RY) (by decide) (by decide) (by decide), hF.ry],
-    by rw [a (i := RZ) (by decide) (by decide) (by decide), hF.rz], fun t ht => ?_, ?_,
+    by rw [a (i := RZ) (by decide) (by decide) (by decide), hF.rz], fun hb t ht => ?_, ?_,
     by rw [a (i := PX) (by decide) (by decide) (by decide)]; exact hF.px_lt,
     by rw [a (i := PY) (by decide) (by decide) (by decide)]; exact hF.py_lt,
     by rw [a (i := PX) (by decide) (by decide) (by decide)]; exact hF.px,
@@ -664,7 +661,7 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
     by rw [a (i := K) (by decide) (by decide) (by decide)]; exact hF.k⟩
   · rw [tbl_unch UW h7 (j := 1) (by decide) ht (apart_append (tbl_apart_flag h0 1 t)
       (tbl_apart_pwW (by decide) ht (by decide)))]
-    exact hF.t₁ t ht
+    exact hF.t₁ hb t ht
   · rw [flagW, flag_unch_pwW U' h7 h0 hn (by decide), ← flagW]
     exact flag₂
 
@@ -890,7 +887,7 @@ structure Pts (c : Cfg) (s₀ : State) (base : Addr)
   rd : s.rd = s₀.rd
   esp : s.gpr .esp = s₀.gpr .esp
   fixed : Fixed c base s₀.gpr s.mem
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
+  t₁ : c.tab₁ Impl.Ecdsa.Verify.X86.Args.verify = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
   flag : flagW c base s =
     mask32 (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n))
   rm_lt : sv c base s RM' < c.C.n
@@ -1176,7 +1173,7 @@ theorem points_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulF
   refine ⟨hs₆, by rw [wr₆, K₅.2.2, k₄.2.2, k₃.2.2, K₂.2.2, k₁.2.2, hM.wr],
     by rw [rd₆, K₅.2.1, k₄.2.1, k₃.2.1, K₂.2.1, k₁.2.1, hM.rd],
     by rw [g₆ _ (by decide), K₅.1 _ (by decide), k₄.1 _ (by decide), k₃.1 _ (by decide), K₂.1 _ (by decide),
-      k₁.1 _ (by decide), hM.esp], F₆, fun t ht => ?_,
+      k₁.1 _ (by decide), hM.esp], F₆, fun hb t ht => ?_,
     by rw [flagW, Unch.readW32 UW apF (by omega_arith), ← flagW]; exact hM.flag,
     by rw [rm₆]; exact hM.rm_lt, by rw [rm₆]; exact hM.rm, rz₆,
     ⟨_, _, _, _, _, _, q₂, q₅, by
@@ -1191,7 +1188,7 @@ theorem points_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulF
         exact Or.inr (by dsimp only; omega_arith)
     rw [tbl_unch UW h7 (j := 1) (by decide) ht (apart_append hX
       (tbl_apart_slWkP (by decide) (by decide) ht))]
-    exact hM.t₁ t ht
+    exact hM.t₁ hb t ht
   · -- `r`, kept where the curve has no `vg_<curve>_mul`.
     obtain tbK : ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], c.sl K + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl K :=
       apart_tbl (by decide) 0

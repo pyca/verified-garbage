@@ -54,8 +54,9 @@ shares a unit with. In a crate of their own they share a unit with none.
 
 A call (`Code.call name body`) is a call instruction whose operand is the
 symbol of the Rust function `name` (a `sym` operand). The model runs `body`
-for it, so `files` checks that the function emitted as `name` has printed
-code exactly that of `body`, for every call, including the calls in `body`
+for it, so `files` checks that the function emitted as `name` has exactly the
+printed code of `body`, and the tables of constants its instructions carry
+(`Emission`), for every call, including the calls in `body`
 itself; otherwise nothing is emitted. That function is the artifact `name`
 of the same target, if there is one, and otherwise an *internal function*
 (`Internal`), which the emitter writes from `body` itself: a function that
@@ -799,32 +800,46 @@ def tablesOf (a : EmitArtifact) : List (String × List (BitVec 64)) :=
 def distinct (as : List EmitArtifact) (f : EmitArtifact → String) : List String :=
   dedup (as.map f)
 
-/-- A function as emitted, its code and its printed code. -/
-abbrev Printed {M : ISA} (P : Printer M) : Type :=
-  { f : Prog M × List Line // f.2 = P.function f.1 }
+/-- What the emitter writes of the code of a function: its printed code
+(`Printer.function`), and the tables of constants its instructions carry
+(`Printer.codeTables`), of which the printed code has only the names. Code of
+the same `Emission` is emitted as the same function; code that only prints the
+same may read other words, from a table of the same name. -/
+structure Emission where
+  lines : List Line
+  tables : List (String × List (BitVec 64))
+  deriving DecidableEq
+
+/-- What the emitter writes of `c` (`Emission`). -/
+def emission {M : ISA} (P : Printer M) (c : Prog M) : Emission :=
+  ⟨P.function c, P.codeTables c⟩
+
+/-- A function as emitted: its code and what is written of it. -/
+abbrev Emitted {M : ISA} (P : Printer M) : Type :=
+  { f : Prog M × Emission // f.2 = emission P f.1 }
 
 /-- Whether `b` and `b₀` call functions of the same names, in the same order (`Code.calls`),
-and, if they do, whether they and those functions have the same printed code. -/
-def samePrinted {M : ISA} (P : Printer M) (b b₀ : Prog M) : Bool :=
-  b.calls.map (·.1) == b₀.calls.map (·.1) && P.function b == P.function b₀ &&
-    b.calls.map (P.function ·.2) == b₀.calls.map (P.function ·.2)
+and, if they do, whether they and those functions are emitted the same (`Emission`). -/
+def sameEmission {M : ISA} (P : Printer M) (b b₀ : Prog M) : Bool :=
+  b.calls.map (·.1) == b₀.calls.map (·.1) && emission P b == emission P b₀ &&
+    b.calls.map (emission P ·.2) == b₀.calls.map (emission P ·.2)
 
 /-- Every call in `c`, and in the code of the functions it calls, is of a function of
-`fns` (the functions emitted, by name) whose printed code is that of the code the
-model runs for the call; or the first that is not: of no function of `fns`
+`fns` (the functions emitted, by name) that is emitted as the code the model runs for
+the call is (`Emission`); or the first that is not: of no function of `fns`
 (`(n, false)`), or of another code than the function's (`(n, true)`).
 
 `seen` has the code of the first call of each function gone through, and the result
 those and the ones `c` calls. A function can be called hundreds of times by one
 artifact, and by many artifacts. A call is checked by comparing its code with the function
-as emitted, then checking the calls in it, unless it is a later call that has the printed
-code of the first, and calls functions of the same names and printed code
-(`samePrinted`): those have been checked. Both comparisons are by `ISA.ptrEq`, which
+as emitted, then checking the calls in it, unless it is a later call that is emitted as
+the first, and calls functions of the same names emitted the same
+(`sameEmission`): those have been checked. Both comparisons are by `ISA.ptrEq`, which
 returns at once if the two are the same value in memory, as they usually are
 (`files`): so the code of each function is gone through once, and printed once. (It is not
 refused if it calls others: an indirect call prints as its instruction alone, whatever
 functions it may reach.) -/
-def badCall {M : ISA} (P : Printer M) (fns : String → Option (Printed P)) :
+def badCall {M : ISA} (P : Printer M) (fns : String → Option (Emitted P)) :
     Prog M → ByName (Prog M) → Except (String × Bool) (ByName (Prog M))
   | .block _, seen => pure seen
   | .seq a b, seen | .ite _ a b, seen => do badCall P fns b (← badCall P fns a seen)
@@ -843,14 +858,14 @@ where
   checked (n : String) (b : Prog M) (seen : ByName (Prog M)) : Bool :=
     match seen.find? n with
     | some b₀ =>
-      M.ptrEq b b₀ (fun _ => samePrinted P b b₀) (fun h => by simp [h, samePrinted])
+      M.ptrEq b b₀ (fun _ => sameEmission P b b₀) (fun h => by simp [h, sameEmission])
     | none => false
   /-- The call of `n`, of the code `b`, is of the function as emitted. -/
   check (n : String) (b : Prog M) : Except (String × Bool) Unit :=
     match fns n with
     | none => throw (n, false)
     | some f =>
-      unless M.ptrEq b f.1.1 (fun _ => P.function b == f.1.2) (fun h => by simp [h, f.2]) do
+      unless M.ptrEq b f.1.1 (fun _ => emission P b == f.1.2) (fun h => by simp [h, f.2]) do
         throw (n, true)
 
 /-- The functions that `c` calls, and that their code calls (`Code.calls`), but those of
@@ -883,20 +898,29 @@ def callNames {M : ISA} (c : Prog M) : List String :=
   (newCalls c ({}, [])).2.reverse.map (·.1)
 
 /-- An artifact with what the checks read of it more than once, each computed
-once: its printed code (`Printer.function`, which the first call of it is checked
-against, `checkCalls`), its tables of constants (`tablesOf`) and the names of the
-functions its code calls (`callNames`). -/
+once: its printed code (`Printer.function`) and the tables of constants its
+instructions carry (`Printer.codeTables`), which the first call of it is checked
+against (`checkCalls`), and the names of the functions its code calls
+(`callNames`). -/
 structure Prepared (T : EmitTarget) where
   own : Artifact T.toTarget
   lines : List Line
-  tables : List (String × List (BitVec 64))
+  carried : List (String × List (BitVec 64))
   calls : List String
   lines_eq : lines = T.printer.function own.code
-  tables_eq : tables = tablesOf ⟨⟨T⟩, own⟩
+  carried_eq : carried = T.printer.codeTables own.code
   calls_eq : calls = callNames (M := T.isa) own.code
 
 /-- The artifact, with its target. -/
 abbrev Prepared.art {T : EmitTarget} (p : Prepared T) : EmitArtifact := ⟨⟨T⟩, p.own⟩
+
+/-- The artifact's tables of constants, `tablesOf` it. -/
+def Prepared.tables {T : EmitTarget} (p : Prepared T) : List (String × List (BitVec 64)) :=
+  p.own.consts ++ p.carried
+
+/-- The artifact's function as emitted. -/
+def Prepared.emitted {T : EmitTarget} (p : Prepared T) : Emitted T.printer :=
+  ⟨(p.own.code, ⟨p.lines, p.carried⟩), by simp only [emission, p.lines_eq, p.carried_eq]⟩
 
 def Prepared.of {T : EmitTarget} (a : Artifact T.toTarget) : Prepared T :=
   ⟨a, _, _, _, rfl, rfl, rfl⟩
@@ -1106,6 +1130,10 @@ def Internal.of {T : EmitTarget} (name owner : String) (tabled : List String) (c
     Internal T :=
   ⟨name, owner, tabled, c, _, _, _, _, rfl, rfl, rfl, rfl⟩
 
+/-- The internal function as emitted. -/
+def Internal.emitted {T : EmitTarget} (h : Internal T) : Emitted T.printer :=
+  ⟨(h.code, ⟨h.lines, h.tables⟩), by simp only [emission, h.lines_eq, h.tables_eq]⟩
+
 /-- The target's printer can encode every instruction of the code of the
 internal function `h` as the model describes it (`checkEncodable`). -/
 def checkEncodableInternal {T : EmitTarget} (h : Internal T) : Except String Unit :=
@@ -1170,10 +1198,10 @@ def Linked.isFn {T : EmitTarget} (l : Linked T) (n : String) : Bool :=
   (l.art? n).isSome || (l.internal? n).isSome
 
 /-- The function named `n` as emitted: an artifact, or else an internal function. -/
-def Linked.printed? {T : EmitTarget} (l : Linked T) (n : String) : Option (Printed T.printer) :=
+def Linked.emitted? {T : EmitTarget} (l : Linked T) (n : String) : Option (Emitted T.printer) :=
   match l.art? n with
-  | some p => some ⟨(p.own.code, p.lines), p.lines_eq⟩
-  | none => (l.internal? n).map fun h => ⟨(h.code, h.lines), h.lines_eq⟩
+  | some p => some p.emitted
+  | none => (l.internal? n).map (·.emitted)
 
 /-- An internal function's name is a Rust function's starting with `vg_`:
 `vg_`, then lowercase ASCII letters, digits and underscores; so it is never
@@ -1231,11 +1259,11 @@ def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Excep
 
 /-- Every call in the code of each artifact of the target, and in the code of the functions
 it calls, is of an artifact of the same target, or of an internal
-function (`internalsOf`), whose printed code is that of the called
-code (`badCall`). -/
+function (`internalsOf`), that is emitted as the called code is: with its
+printed code and the tables of constants its instructions carry (`badCall`). -/
 def checkCalls {T : EmitTarget} (l : Linked T) : Except String Unit :=
   discard <| l.ps.foldlM (init := ({} : ByName (Prog T.isa))) fun seen p =>
-    match badCall T.printer l.printed? p.own.code seen with
+    match badCall T.printer l.emitted? p.own.code seen with
     | .ok seen => return seen
     | .error (n, false) =>
       throw s!"{T.name}: {p.own.name} calls {n}, which is neither an artifact nor an internal function"
@@ -1760,24 +1788,22 @@ pub unsafe fn <base>_auto(_dit: verified_garbage_cpu::Dit<'_>, <the signature>) 
 }
 ```
 
-`vg_mcdt_enter` sets MXCSR's status flags, which nothing but a load of
-MXCSR clears, and the verified code loads it only as Intel's prologue and
-epilogue do, which restore what they found: so MXCSR holds `0x1FBF` from
-there until the implementation returns. The same holds from a call of
-`vg_mcdt_enter` in verified code that returned 1 until that code returns,
-so a function whose affected instructions all run only after such a call
-(`mcdtOpen`; for instance only on the path of large inputs) needs
-no line in its dispatcher, and the inputs that never reach them never pay
-for it. Every call of an implementation
-from Rust is through its dispatcher (the implementations are `pub(crate)`,
-and only the dispatchers and the tables of functions name them; a table's
-functions are run by the verified code that takes it, whose dispatcher
-covers them), so every run of an affected instruction is under the
-mitigation. The emitter refuses a function that needs it but has no
-dispatcher (its base needs CPU features), and code that needs it on a target
-without `vg_mcdt_enter` (`checkMcdt`); `ci/check_mcdt.py` checks the
-generated crates for the same. A function none of whose implementations has
-such an instruction leaves MXCSR as it is.
+`vg_mcdt_enter` sets MXCSR's status flags, which nothing but a load of MXCSR
+clears, and no other verified code loads it (`ci/check_mcdt.py`): so MXCSR
+holds `0x1FBF` from there until the implementation returns. The same holds
+from a call of `vg_mcdt_enter` in verified code that returned 1 until that
+code returns, so a function whose affected instructions all run only after
+such a call (`mcdtOpen`; for instance only on the path of large inputs) needs
+no line in its dispatcher, and the inputs that never reach them never pay for
+it. Every call of an implementation from Rust is through its dispatcher (the
+implementations are `pub(crate)`, and only the dispatchers and the tables of
+functions name them; a table's functions are run by the verified code that
+takes it, whose dispatcher covers them), so every run of an affected
+instruction is under the mitigation. The emitter refuses a function that needs
+it but has no dispatcher (its base needs CPU features), and code that needs it
+on a target without `vg_mcdt_enter` (`checkMcdt`); `ci/check_mcdt.py` checks
+the generated crates for the same. A function none of whose implementations
+has such an instruction leaves MXCSR as it is.
 
 A table of functions (`FnTable`) is chosen the same way, by
 `dispatch/fn_tables.rs` (`tableDispatcher`). Its implementations are the
@@ -1917,6 +1943,28 @@ def mcdtReach (own : ByName (Bool × List String)) : (fuel : Nat) → List Strin
         let (y, seen) := mcdtReach own fuel calls seen
         (acc || x || y, seen.insert n (x || y))
 
+/-- The calls of functions in `c`, and in the code of the functions it calls, after those
+of `acc` (reversed): each call whose code calls functions of other names (`newCalls.same`)
+than the code of every call of the same function in `seen`, which has those, and the result
+those too. The code of an indirect call is not printed (`Code.icall`), so two calls of a
+function, which print alike (`checkCalls`), may reach different functions through it:
+`needsMcdtAll` goes through the code of each such call, not only of the first
+(`internalsOf`). -/
+def mcdtCalls {M : ISA} : Prog M → ByName (List (Prog M)) × List (String × Prog M) →
+    ByName (List (Prog M)) × List (String × Prog M)
+  | .block _, st => st
+  | .seq a b, st | .ite _ a b, st => mcdtCalls b (mcdtCalls a st)
+  | .loop b _, st | .frame _ b _, st => mcdtCalls b st
+  | .call n b, (seen, acc) =>
+    let bs := (seen.find? n).getD []
+    if bs.any (newCalls.same b ·) then (seen, acc)
+    else mcdtCalls b (seen.insert n (b :: bs), (n, b) :: acc)
+  | .icall _ n b next, (seen, acc) =>
+    mcdtCalls next <|
+      let bs := (seen.find? n).getD []
+      if bs.any (newCalls.same b ·) then (seen, acc)
+      else mcdtCalls b (seen.insert n (b :: bs), (n, b) :: acc)
+
 /-- `needsMcdt` of each artifact of `l`, by its name, computed
 once for each: `targetFiles` asks it of an artifact several times (`checkMcdt`,
 and its dispatcher), after `checkCalls`. The code of
@@ -1926,14 +1974,24 @@ its text (`Printer.mcdt`), as is where the printer lays out the code a
 successful `vg_mcdt_enter` guards: so the answer for the function as emitted is that for
 the code of each call of it, and each function's code is
 gone through once (`mcdtOwn`, on one of `tasks` tasks), not once for each call of it and of
-every function that calls it (`mcdtReach`). -/
+every function that calls it (`mcdtReach`). What the code of a call of a function may call
+indirectly is not printed (`Code.icall`'s callee is called through memory), so two calls of
+the same function may call different functions through it: the code of each call of a
+function that calls functions of other names than the calls before it is gone through
+(`mcdtCalls`), the functions a function calls are those of all of them, and it has an
+instruction that counts if one of them does. -/
 def needsMcdtAll {T : EmitTarget} (l : Linked T) : ByName Bool :=
-  let fns := l.ps.map (fun p => (p.own.name, p.own.code)) ++ l.hs.map fun h => (h.name, h.code)
+  let arts := l.ps.map fun p => (p.own.name, p.own.code)
+  let seen : ByName (List (Prog T.isa)) := arts.foldl (init := {}) fun m (n, c) => m.insertIfNew n [c]
+  let fns := arts ++ (l.ps.foldl (init := (seen, [])) fun st p => mcdtCalls p.own.code st).2.reverse
   let indexed := fns.zipIdx
   let parts := (List.range tasks).map fun j => Task.spawn fun _ =>
     (indexed.filter (·.2 % tasks == j)).map fun ((n, c), _) => (n, mcdtOwn T.printer c)
   let own : ByName (Bool × List String) :=
-    (parts.flatMap Task.get).foldl (init := {}) fun m (n, r) => m.insertIfNew n r
+    (parts.flatMap Task.get).foldl (init := {}) fun m (n, (x, calls)) =>
+      match m.find? n with
+      | some (y, calls') => m.insert n (y || x, calls' ++ calls)
+      | none => m.insert n (x, calls)
   -- The answer for each function, as the answer for the list of it alone.
   (fns.foldl (init := ({} : ByName Bool)) fun seen (n, _) =>
     (mcdtReach own (fns.length + 1) [n] seen).2)
@@ -1993,6 +2051,83 @@ def checkStack (as : List EmitArtifact) : Except String Unit :=
       unless n ≤ a.stack do
         throw s!"{t}: the calls and frames of {a.name} take {n} bytes of stack, but its contract \
           is for {a.stack}"
+
+/-- The bytes of the guard below a stack that faults when the stack overflows: at
+least a page, of 4096 bytes on every target (Linux's default for a thread's
+stack, and what Rust's `std` and Windows add, are a page or more). -/
+def guardBytes : Nat := 4096
+
+/-- What each push of a frame in `c`, and in the functions it calls or may call
+indirectly, takes and accesses of the stack: its bytes (`Emitter.frameBytes`)
+and how far above the stack pointer it leaves is the lowest byte it accesses
+(`Emitter.frameAccess`). But those of the functions `seen` names, which have
+been gone through before: with the names of those and of the functions `c`
+calls. -/
+def framesSeen (T : EmitTarget) :
+    Prog T.isa → List String → List (Nat × Option Nat) × List String
+  | .block _, seen => ([], seen)
+  | .seq a b, seen | .ite _ a b, seen =>
+    let (x, seen) := framesSeen T a seen
+    let (y, seen) := framesSeen T b seen
+    (x ++ y, seen)
+  | .loop b _, seen => framesSeen T b seen
+  | .call n b, seen => if seen.contains n then ([], seen) else framesSeen T b (n :: seen)
+  | .frame i b _, seen =>
+    let (x, seen) := framesSeen T b seen
+    ((T.frameBytes i, T.frameAccess i) :: x, seen)
+  | .icall _ n b next, seen =>
+    let (x, seen) := if seen.contains n then ([], seen) else framesSeen T b (n :: seen)
+    let (y, seen) := framesSeen T next seen
+    (x ++ y, seen)
+
+/-- The frames `frames` of a target `t`, each with the function it is in, its bytes
+and the offset above its bottom at which it accesses the stack it takes, go
+no further below what has been accessed than the guard below the stack
+(`guardBytes`), when each is pushed below another or below a call. If `K` is
+the largest offset above the stack pointer it leaves at which any of them
+accesses the stack, and the stack has been accessed down to `K` bytes above
+the stack pointer, a push of `n` bytes that accesses `k` bytes above the
+stack pointer it leaves accesses at most `n - k + K` bytes below what was. -/
+def checkFrames (t : String) (frames : List (String × Nat × Option Nat)) : Except String Unit := do
+  let K := frames.foldl (fun m (_, _, k) => max m (k.getD 0)) 0
+  for (f, n, k) in frames do
+    let some k := k
+      | throw s!"{t}: a frame of {n} bytes in {f} accesses none of the stack it takes \
+          (`Emitter.frameAccess`), so frames that nest could reach past the guard page below \
+          the stack"
+    unless n - k + K ≤ guardBytes do
+      throw s!"{t}: a frame of {n} bytes in {f} accesses the stack it takes {k} bytes above \
+        its bottom, which with the {K} bytes of another frame is more than the {guardBytes} \
+        bytes of the guard page below the stack"
+
+/-- No artifact goes past the guard below the stack (`guardBytes`) before an access
+faults in it, which could write memory that is not the stack's: each frame it
+pushes, in its code or a function it calls, accesses the stack it takes as it
+takes it, within `guardBytes` of what was accessed before (`checkFrames`, of
+every frame of the target's artifacts and of a call that takes stack, which
+stores the return address at the stack pointer it leaves). Only the push of a
+frame and a call move the stack pointer down (`Artifact.spSafe`), and the code
+accesses no memory below it (no region is there, `Code.frame`), so the lowest
+byte accessed stays within `K` bytes above the stack pointer, if it is when
+the artifact is entered: on x86 and x86-64 the call stores the return address
+at the stack pointer; on the other targets, this is assumed of the code that
+calls it, which the emitter does not see. The models make each frame less than
+a page, and the printers access the stack that frames that would store
+nothing take: `alloc` on RISC-V and AArch64 is followed by a load of the
+stack pointer's lowest bytes into the zero register, on Arm by a load of them
+into `r12`, which it then zeroes, and `alloc` on x86 and `subRsp` on x86-64
+by a `test` of its lowest byte with 0. After `checkCalls`. -/
+def checkProbes (as : List EmitArtifact) : Except String Unit :=
+  (distinct as (·.target.name)).forM fun t => do
+    let mut seen : List String := []
+    let mut frames : List (String × Nat × Option Nat) := []
+    for a in as do
+      unless a.target.name == t do continue
+      let (x, s) := framesSeen a.target a.code seen
+      seen := s
+      frames := frames ++ x.map (a.name, ·)
+      if 0 < a.target.callBytes then frames := frames ++ [(a.name, a.target.callBytes, some 0)]
+    checkFrames t frames
 
 /-- The first lines of the dispatcher of a function some of whose
 implementations need Intel's mitigation of MCDT (`needsMcdt`), or
@@ -2547,6 +2682,7 @@ def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   forMPar ps checkEncodable
   forMPar l.hs checkEncodableInternal
   checkStack as
+  checkProbes as
   forMPar as checkLayout
   forMPar as checkWritten
   forMPar as checkChoice

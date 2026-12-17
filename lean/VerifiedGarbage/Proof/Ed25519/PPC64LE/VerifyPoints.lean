@@ -258,7 +258,7 @@ theorem wordsEqual_ok {s : State} (hc : Ctx b s) {a c : Nat} (ha : a + 32 ≤ 40
 
 theorem fieldZero_ok {s : State} (hc : Ctx b s) (a : Slot) :
     WP isa (fieldZero a) s fun t =>
-      Rest [.r4, .r5, .r7, .r8, .r11] s t ∧ Frame [⟨b + BitVec.ofNat 64 FR, 64⟩] s.mem t.mem ∧
+      Rest [.r0, .r4, .r5, .r7, .r8, .r11, .r12] s t ∧ Frame [⟨b + BitVec.ofNat 64 FR, 64⟩] s.mem t.mem ∧
       (t.gpr .r5 = 0 ↔ V s.mem b (offset a) % P = 0) := by
   have hX := FR_eq
   unfold fieldZero
@@ -425,9 +425,9 @@ theorem sign_iff (v : Nat) (sg : Bool) : (((v % 2 == 1) == sg) = true) ↔ v % 2
 
 /-- The reduced `x`'s parity against the sign: `r5` zero exactly when they match. -/
 theorem adjParity_ok {s : State} (hc : Ctx8 b s) {sg : Bool} (hs : SignAt b sg s.mem) :
-    WP isa (.block (freeze 0 ++ recoverParity)) s fun t => DKeep b s t ∧ env t.mem b = env s.mem b ∧
+    WP isa (.seq (freeze 0) (.block recoverParity)) s fun t => DKeep b s t ∧ env t.mem b = env s.mem b ∧
       (t.gpr .r5 = 0 ↔ (((env s.mem b 0).val % 2 == 1) == sg) = true) := by
-  refine WP.append (freeze_ok hc.ctx 0) fun s1 ⟨r1, f1, _, v1⟩ => ?_
+  refine WP.seq (WP.mono (freeze_ok hc.ctx 0) fun s1 ⟨r1, f1, _, v1⟩ => ?_)
   have hc1 : Ctx b s1 := hc.ctx.of_rest r1 (by decide)
   refine WP.mono (parity_ok hc1 (hs.frame (frame_FR f1))) fun s2 ⟨r2, m2, h2⟩ =>
     ⟨⟨r1.trans (r2.mono (by decide)) |>.mono (by decide), by rw [m2]; exact frame_FR f1⟩,

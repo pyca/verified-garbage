@@ -9,6 +9,7 @@ vg_triple_des_ecb_encrypt_serial:
 	.option arch, +m, +c
 	beqz a2, 20f
 	addi sp, sp, -944
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)

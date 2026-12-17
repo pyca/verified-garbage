@@ -187,6 +187,7 @@ vg_rsa_generate:
 	jne 21b
 22:
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+96]
 	mov ecx, DWORD PTR [eax+32]
 	mov edx, 0
@@ -239,6 +240,7 @@ vg_rsa_generate:
 	cmp ecx, 0
 	je 29f
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	mov ecx, DWORD PTR [esp+92]
 	mov edx, ebp
 	add edx, edx
@@ -417,6 +419,7 @@ vg_rsa_generate:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-284]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

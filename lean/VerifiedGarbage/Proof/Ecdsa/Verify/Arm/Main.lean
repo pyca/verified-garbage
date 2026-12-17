@@ -299,7 +299,7 @@ open VG.Impl.Ecdsa.Verify.Arm (SM' EM' RM' UM VM U V)
 variable {c : Cfg}
 
 /-- The slots `mid_ok` writes. -/
-abbrev midW : List Nat := [SM', TMP, ACC, PT, EM', RM', UM, VM, U, V]
+abbrev midW : List Nat := [SM', TMP, ACC, PT, T5, EM', RM', UM, VM, U, V]
 
 /-- After `u` and `v`. -/
 structure Mid (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
@@ -364,7 +364,7 @@ theorem mulN_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) 
 theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
     (hF : Front c s₀ base s) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s', Mid c s₀ base s' → WP isa rest s' Q) :
-    WP isa (.seq (Impl.Ecdsa.Verify.Arm.Cfg.scalars c) (.seq (pow c.powN c.SN c.umaal)
+    WP isa (.seq (Impl.Ecdsa.Verify.Arm.Cfg.scalars c) (.seq (c.inv c.powN c.SN)
       (.seq (Impl.Ecdsa.Verify.Arm.Cfg.uv c) rest))) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
@@ -411,7 +411,7 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   obtain sm₃ : toM c.C.n (2 ^ (64 * c.n)) (sv c base s₃ SM') = Fin.ofNat c.C.n (sigS c s₀) := by
     rw [toM_r2 hnR (by rw [e₃, show sv c base s₂ R2N = _ from F₂.r2n]), v₂ (by decide) (by decide), hF.pt]
   -- `w = s^(n-2)`.
-  refine WP.seq (WP.mono (pow_ok (P := c.powN) (e := c.C.n - 2) (powLayN hc) (powWkN hc) hc.fn hnR
+  refine WP.seq (WP.mono (inv_ok h7 rfl rfl (invApart_N c) (P := c.powN) (e := c.C.n - 2) (powLayN hc) (powWkN hc) hc.fn hnR
     (bitsAt_lt hc (j := 2) (by decide)) hs₃ ((hF.far.of_rest K₂).of_rest g₃) M₃ lt₃
     F₃.onen (fun t ht => by
       show s₃.mem (off base (bitsAt c.n 2 + t)) = _
@@ -419,11 +419,10 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
         tbl_unch U₂ h7 (j := 2) (by decide) ht (tbl_apart_flag h7 h0 2 t)]
       exact hF.t₂ t ht)
     (show c.C.n - 2 < 2 ^ (64 * c.n) by have := hc.n_lt; omega_arith) henc) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ => ?_)
-  rw [powWxN_eq] at U₄
   obtain hs₄ := hs₃.of_rest K₄ (by decide)
   obtain hf₄ := ((hF.far.of_rest K₂).of_rest g₃).of_rest K₄
   obtain F₄ := F₃.unch h7 hn (fixedOk_slWk h7 (by decide)) U₄
-  obtain e₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₄ i = sv c base s₃ i := fun hi hl =>
+  obtain e₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, T5] → sv c base s₄ i = sv c base s₃ i := fun hi hl =>
     sv_unch U₄ h7 hn hi (apart_slWk h7 hi hl)
   obtain w₄ : toM c.C.n (2 ^ (64 * c.n)) (sv c base s₄ ACC) = Fin.ofNat c.C.n (sigS c s₀) ^ (c.C.n - 2) := by
     rw [← sm₃]; exact v₄
@@ -1260,12 +1259,12 @@ theorem final_eq (c : Cfg) : Impl.Ecdsa.Verify.Arm.Cfg.final c =
   simp only [Impl.Ecdsa.Verify.Arm.Cfg.final, progs, List.append_assoc]
 
 /-- The slots `vtail_ok` writes. -/
-abbrev finW : List Nat := [ACC, PT, TMP, XM, X, XN, W]
+abbrev finW : List Nat := [ACC, PT, TMP, T5, XM, X, XN, W]
 
 /-- `Z^(p-2)`, `x`, the last checks and the result. -/
 theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
     {Q₁ Q₂ : Nat → Fe c.C → Fe c.C → Fe c.C → Prop} {s : State} (hP : Pts c s₀ base Q₁ Q₂ s) :
-    WP isa (.seq (pow c.powP c.SP c.umaal) (Impl.Ecdsa.Verify.Arm.Cfg.final c)) s fun s' =>
+    WP isa (.seq (c.inv c.powP c.SP) (Impl.Ecdsa.Verify.Arm.Cfg.final c)) s fun s' =>
       (∀ rd ∈ Cfg.saved, s'.gpr rd.1 = s₀.gpr rd.1) ∧ s'.sp = s₀.sp ∧
       Unch base [(0, 8192)] s₀.mem s'.mem ∧ ∃ xo, xo < c.C.p ∧
         Fin.ofNat c.C.p xo = tmv c.C c.n base s (c.sl RX) * tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2) ∧
@@ -1285,14 +1284,13 @@ theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
     have : ∀ n < 10, encodable (BitVec.ofNat 32 (64 * n)) = true := by decide
     exact this _ h7
   -- `Z^(p-2)`.
-  refine WP.seq (WP.mono (pow_ok (P := c.powP) (e := c.C.p - 2) (powLayP hc) (powWkP hc) hc.fp hpR
+  refine WP.seq (WP.mono (inv_ok h7 rfl rfl (invApart_P c) (P := c.powP) (e := c.C.p - 2) (powLayP hc) (powWkP hc) hc.fp hpR
     (bitsAt_lt hc (j := 1) (by decide)) hP.scr hP.far (modP_of hc F.mp) hP.rz_lt F.onep hP.t₁ (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_using [this]) henc)
     fun s₁ ⟨K₁, U₁, lt₁, v₁⟩ => ?_)
-  rw [powWxP_eq] at U₁
   obtain hs₁ := hP.scr.of_rest K₁ (by decide)
   obtain hf₁ := hP.far.of_rest K₁
   obtain F₁ := F.unch h7 hn (fixedOk_slWk h7 (by decide)) U₁
-  obtain e₁ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₁ i = sv c base s i := fun hi hl =>
+  obtain e₁ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, T5] → sv c base s₁ i = sv c base s i := fun hi hl =>
     sv_unch U₁ h7 hn hi (apart_slWk h7 hi hl)
   rw [final_eq]
   -- `XM = X · ACC`.
@@ -1468,12 +1466,12 @@ theorem verifyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List
     WP isa (Impl.Ecdsa.Verify.Arm.Cfg.verifyWith c generator) s₀ fun s' => VKeep s₀ s' ∧ VPost c s₀ s' := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have setupRun := front_ok hc hp (rest := .seq (Impl.Ecdsa.Verify.Arm.Cfg.scalars c)
-    (.seq (pow c.powN c.SN c.umaal) (.seq (Impl.Ecdsa.Verify.Arm.Cfg.uv c) (.block []))))
+    (.seq (c.inv c.powN c.SN) (.seq (Impl.Ecdsa.Verify.Arm.Cfg.uv c) (.block []))))
     (Q := fun s => Mid c s₀ (ptr s₀ .r3) s)
     (fun _ F => mid_ok hc F fun _ M => WP.block_nil M)
   have finish : ∀ s₂, Mid c s₀ (ptr s₀ .r3) s₂ → s₂.syms=s₀.syms →
       WP isa (.seq (Impl.Ecdsa.Verify.Arm.Cfg.pointsWith c generator)
-        (.seq (pow c.powP c.SP c.umaal) (Impl.Ecdsa.Verify.Arm.Cfg.final c))) s₂
+        (.seq (c.inv c.powP c.SP) (Impl.Ecdsa.Verify.Arm.Cfg.final c))) s₂
         (fun t => VKeep s₀ t ∧ VPost c s₀ t) := by
     intro s₂ hM syms₂
     have F₂ := hM.fixed

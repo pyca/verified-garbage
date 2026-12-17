@@ -13,6 +13,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	bnez t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -96
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 16(t0)
 	sd s2, 24(t0)
@@ -939,6 +940,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 259:
@@ -954,6 +956,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	addi t2, t2, -1
 	bnez t2, 259b
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -996,6 +999,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	bnez t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -96
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 16(t0)
 	sd s2, 24(t0)
@@ -1970,6 +1974,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 263:
@@ -1985,6 +1990,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	addi t2, t2, -1
 	bnez t2, 263b
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -2022,6 +2028,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 112(t0)
 	sd s2, 120(t0)
@@ -2966,6 +2973,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 258:
@@ -2982,6 +2990,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	bnez t2, 258b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 259:
@@ -2997,6 +3006,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	addi t2, t2, -1
 	bnez t2, 259b
 	addi sp, sp, -336
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 5
 260:

@@ -47,6 +47,7 @@ vg_poly1305_init:
 
 vg_poly1305_finalize:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov rcx, rdx
@@ -166,7 +167,9 @@ vg_poly1305_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	add rsp, -128
+	test byte ptr [rsp], 0
 	sub rsp, -128
 	add rsp, 8
 	xor eax, eax
@@ -183,6 +186,7 @@ vg_poly1305_finalize:
 
 vg_poly1305_update_ifma:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -352,7 +356,9 @@ vg_poly1305_update_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
+	test byte ptr [rsp], 0
 	add rsp, 152
 	add rsp, 8
 	xor eax, eax
@@ -369,6 +375,7 @@ vg_poly1305_update_ifma:
 
 vg_poly1305_update_avx512:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -538,7 +545,9 @@ vg_poly1305_update_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
+	test byte ptr [rsp], 0
 	add rsp, 152
 	add rsp, 8
 	xor eax, eax
@@ -555,6 +564,7 @@ vg_poly1305_update_avx512:
 
 vg_poly1305_update_avx2:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -724,7 +734,9 @@ vg_poly1305_update_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
+	test byte ptr [rsp], 0
 	add rsp, 152
 	add rsp, 8
 	xor eax, eax
@@ -741,6 +753,7 @@ vg_poly1305_update_avx2:
 
 vg_poly1305_update:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -910,7 +923,9 @@ vg_poly1305_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
+	test byte ptr [rsp], 0
 	add rsp, 152
 	add rsp, 8
 	xor eax, eax

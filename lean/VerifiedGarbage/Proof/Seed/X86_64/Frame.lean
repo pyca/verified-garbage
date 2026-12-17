@@ -1055,8 +1055,8 @@ end
 # SEED on x86-64, with its working space on the stack
 
 Key expansion runs its code, proved with the working space as an argument,
-in a frame that allocates it and zeroes it after the code
-(`Verified.stackScratchWiped`), since it holds the key and the round keys:
+in a frame that allocates it (`Verified.stackScratch`), whose granules that
+hold the key and the round keys its cleanup zeroes (`scrubSel`):
 1064 bytes, the 1056 of the working space and 8 to keep `rsp` aligned. The
 code uses no other stack. ECB does the same around calls of the blocks
 functions (`EcbCall.lean`).
@@ -1070,12 +1070,12 @@ open VG VG.X86_64
 
 theorem expandKey_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratchWiped 1064 .rdx 132 Impl.Seed.X86_64.expandKey)
+      (Impl.StackScratch.X86_64.withStackScratch 1064 .rdx Impl.Seed.X86_64.expandKey)
       (Spec.Seed.expandKeyContract X86_64.abi 1064) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.expandKeySig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratch (sig := Spec.Seed.expandKeySig) (nm := "scratch") (e := .u64)
     (n := 132) (post := Proof.Seed.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 0)
     (bytes := 1064) expandKey_verified (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Seed.expandKeyPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 

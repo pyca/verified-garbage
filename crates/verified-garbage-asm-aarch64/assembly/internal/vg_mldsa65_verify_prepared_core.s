@@ -6,6 +6,7 @@
 
 vg_mldsa65_verify_prepared_core:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x4, x0, #1952
 	movz x5, #6144, lsl #0

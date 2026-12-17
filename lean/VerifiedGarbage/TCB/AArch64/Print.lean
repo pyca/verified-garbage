@@ -31,6 +31,18 @@ is in the base A64 instruction set, so `align` requires no feature. The
 printer refuses any `k` but 4, 5 and 6 (16-, 32- and 64-byte boundaries):
 padding to more than a function's own 64-byte alignment (`funcAlign`) would
 not align anything relative to it.
+
+## Probes
+
+After it moves the stack pointer, `alloc` loads the lowest doubleword of the
+stack it takes into `xzr` (`ldr xzr, [sp]`), so that the stack is accessed as
+it is taken, and frames that nest, in one function or across calls, never
+reach past the guard page below the stack before an access faults in it
+(`Rust.checkProbes`). The model has no such load, which it would not see: it
+changes no memory, and no register (DDI 0487, C6.2 "LDR (immediate)": `X[t,
+64] = data`, and `Rt = 31` names `xzr`, whose writes are ignored). Its address
+is `sp`'s, which is public, and in the frame, which is writable. Every other
+push of a frame stores at the stack pointer it leaves.
 -/
 
 @[expose] public section
@@ -240,7 +252,7 @@ def Instr.asm : Instr → List String
   | .pushPair t1 t2 bytes => [s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
   | .popPair t1 t2 bytes => [s!"ldp {t1.name .x}, {t2.name .x}, [sp], #{bytes}"]
   | .addSp d imm => [s!"add {d.name .x}, sp, #{imm}"]
-  | .alloc bytes => [s!"sub sp, sp, #{bytes}"]
+  | .alloc bytes => [s!"sub sp, sp, #{bytes}", "ldr xzr, [sp]"]
   | .free bytes => [s!"add sp, sp, #{bytes}"]
   | .ldrSp t off => [s!"ldr {t.name .x}, [sp, #{off}]"]
   | .strSp t off => [s!"str {t.name .x}, [sp, #{off}]"]
@@ -321,5 +333,8 @@ def emitter : Emitter isa where
     | .push _ => 16
     | .pushPair _ _ bytes | .alloc bytes => bytes
     | _ => 0
+  frameAccess
+    | .push _ | .pushPair .. | .alloc _ => some 0
+    | _ => none
 
 end VG.AArch64

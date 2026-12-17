@@ -45,7 +45,10 @@ call {vg_p224_mul_mod_p}
 call {vg_p224_add_mod_n}
 .base64 "WFhYWLiAAQAAuSAEAAC64AQAAFBRUlc="
 call {vg_p224_mul_mod_n}
-.base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5cgBAAAK1dgi5ckBAAAG1dki5coBAAAG1doi5csBAAAG1dsi5cwBAAAG1dwi5c0BAAAG1d0i5c4BAAAG1d4i5c8BAAAG1d8GcCJw4uXIAQAAAuXJAQAAAuXKAQAAAuXLAQAAAuXMAQAAAuXNAQAAAuXOAQAAAuXPAQAALkAAAAAKdEZ0iHai4fABQAAIdCJh8AFAACLl8AEAAALl8QEAAALl8gEAAALl8wEAAALl9AEAAALl9QEAAALl9gEAAALl9wEAAC5AAAAACnRGdKLh8AFAAAh0ImHwAUAAIuHoAEAAImH4AMAAIuHpAEAAImH5AMAAIuHqAEAAImH6AMAAIuHrAEAAImH7AMAAIuHsAEAAImH8AMAAIuHtAEAAImH9AMAAIuHuAEAAImH+AMAAIuHvAEAAImH/AMAAL4AAQAA"
+.base64 "WFhYWA=="
+call {vg_ec4_check_d}
+call {vg_ec4_check_k}
+.base64 "i5fABAAAC5fEBAAAC5fIBAAAC5fMBAAAC5fQBAAAC5fUBAAAC5fYBAAAC5fcBAAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLh6ABAACJh+ADAACLh6QBAACJh+QDAACLh6gBAACJh+gDAACLh6wBAACJh+wDAACLh7ABAACJh/ADAACLh7QBAACJh/QDAACLh7gBAACJh/gDAACLh7wBAACJh/wDAAC+AAEAAA=="
 24:
 .base64 "g+4BuOADAAC54AMAALrgAwAAUFFSVw=="
 call {vg_p224_mul_mod_n}
@@ -73,6 +76,8 @@ call {vg_p224_mul_mod_n}
         vg_p224_mul_mod_p = sym crate::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
         vg_p224_add_mod_n = sym crate::ecdsa_p224::vg_p224_add_mod_n::vg_p224_add_mod_n,
         vg_p224_mul_mod_n = sym crate::ecdsa_p224::vg_p224_mul_mod_n::vg_p224_mul_mod_n,
+        vg_ec4_check_d = sym crate::ec_brainpoolp224r1::vg_ec4_check_d::vg_ec4_check_d,
+        vg_ec4_check_k = sym crate::ecdsa_brainpoolp224r1::vg_ec4_check_k::vg_ec4_check_k,
         VG_P224_COMB = sym crate::consts::VG_P224_COMB,
     )
 }

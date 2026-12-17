@@ -7,6 +7,7 @@
 vg_rsa_pkcs1_decrypt_precomputed_sha256_sha2:
 	str x30, [sp, #-16]!
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x9, sp, #0
 	str x0, [x9, #152]
 	str x4, [x9, #168]
@@ -126,6 +127,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_sha2:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #3776
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
@@ -144,6 +146,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_sha2:
 vg_rsa_pkcs1_decrypt_precomputed:
 	str x30, [sp, #-16]!
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x9, sp, #0
 	str x0, [x9, #152]
 	str x4, [x9, #168]
@@ -263,6 +266,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #3776
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
@@ -281,6 +285,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 vg_rsa_pkcs1_encrypt_random:
 	str x30, [sp, #-16]!
 	sub sp, sp, #1088
+	ldr xzr, [sp]
 	ldr x9, [sp, #1104]
 	ldr x11, [sp, #1112]
 	ldr x12, [sp, #1120]
@@ -379,6 +384,7 @@ vg_rsa_pkcs1_encrypt_random:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #2208
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #34, lsl #0

@@ -6,6 +6,7 @@
 
 vg_blowfish_ofb:
 	sub rsp, 96
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -71,7 +72,9 @@ vg_blowfish_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 96
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
 	add rsp, 8
@@ -88,6 +91,7 @@ vg_blowfish_ofb:
 
 vg_blowfish_ofb_final:
 	sub rsp, 96
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -169,7 +173,9 @@ vg_blowfish_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 96
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
 	add rsp, 8

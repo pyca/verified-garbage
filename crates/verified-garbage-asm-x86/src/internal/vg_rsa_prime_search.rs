@@ -17,7 +17,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_prime_search() {
 je 21f
 .base64 "i0QkNCnwO0QkGA=="
 jb 23f
-.base64 "jWQk1ItEJECJBCSLRCREiUQkBItEJEiJRCQIi0QkTIlEJAyLRCRQiUQkEItEJFSJRCQUi0QkWIlEJBiLRCRcAfCJRCQci0QkYCnwiUQkIItEJGSJRCQki0QkaIlEJCg="
+.base64 "jWQk1PYEJACLRCRAiQQki0QkRIlEJASLRCRIiUQkCItEJEyJRCQMi0QkUIlEJBCLRCRUiUQkFItEJFiJRCQYi0QkXAHwiUQkHItEJGAp8IlEJCCLRCRkiUQkJItEJGiJRCQo"
 call {vg_rsa_keygen_candidate}
 .base64 "jWQkLItUJByLCoP4AQ=="
 je 25f

@@ -131,7 +131,7 @@ theorem roundBody_ok (U : Muls) (K : Kernel)
     WP isa (roundBody U.mm K.run) s (RoundStep p rp used bs i checks s) := by
   unfold roundBody
   simp only [VG.Impl.Bignum.X86_64.seqs]
-  refine WP.seq (WP.mono (drawWitness_ok h) fun u ⟨n, hn, hu, hres, _, hs, hf, k⟩ => ?_)
+  refine WP.seq (WP.mono (drawWitness_ok h hroom) fun u ⟨n, hn, hu, hres, _, hs, hf, k⟩ => ?_)
   let sample := (Spec.Ffdh.drawWitness p.N bs).map Prod.fst
   have hsample : match sample with
       | none => word u.mem p.O (8 * oStatus) = 0
@@ -165,7 +165,7 @@ theorem roundBody_ok (U : Muls) (K : Kernel)
   · rw [hm]; exact hs.round.trans hs'
   · rw [hm]
     rw [hsp] at hf'
-    exact hf.round.trans hf'
+    exact hf.trans hf'
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate
 
@@ -443,7 +443,8 @@ theorem CandidateTape.drawState {p : CandidateP} {used : Nat} {q : Bool} {c : Ch
 theorem CandidateTape.roundRoom {p : CandidateP} {used : Nat} {q : Bool} {s : State} {mi : BitVec 64}
     (h : CandidateTape p used s) (ho : p.phaseValue q % 2 = 1) :
     RoundRoom (h.base.witnessParams q mi ho) (off p.rp used) (p.rand.drop used) s := by
-  refine ⟨by rw [h.base.sp]; exact h.base.stackSize, by rw [h.base.sp]; exact h.base.stackRoot, ?_⟩
+  refine ⟨by rw [h.base.sp]; exact h.base.stackSize, by rw [h.base.sp]; exact h.base.stackRoot, ?_,
+    fun i hi => by rw [h.base.sp]; exact h.base.stackOut i (Nat.lt_of_lt_of_le hi (h.base.phase_load_widths q).2.2)⟩
   intro i hi
   rw [h.base.sp, off_off]
   exact h.base.stackRand (used + i) (by rw [List.length_drop] at hi; omega_using [hi])

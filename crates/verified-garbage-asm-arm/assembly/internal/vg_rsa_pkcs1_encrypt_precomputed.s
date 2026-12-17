@@ -7,6 +7,8 @@
 vg_rsa_pkcs1_encrypt_precomputed:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #1056
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	add r0, r12, #32
 	ldr r1, [sp, #1128]

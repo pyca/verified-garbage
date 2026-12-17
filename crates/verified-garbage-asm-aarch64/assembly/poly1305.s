@@ -25,6 +25,7 @@ vg_poly1305_init:
 
 vg_poly1305_update:
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	add x4, sp, #0
 	movz x16, #65535, lsl #0
 	movk x16, #4095, lsl #16
@@ -214,6 +215,7 @@ vg_poly1305_update:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -230,6 +232,7 @@ vg_poly1305_update:
 
 vg_poly1305_update_neon:
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	add x4, sp, #0
 	movz x16, #65535, lsl #0
 	movk x16, #4095, lsl #16
@@ -982,6 +985,7 @@ vg_poly1305_update_neon:
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -998,6 +1002,7 @@ vg_poly1305_update_neon:
 
 vg_poly1305_finalize:
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x3, x2, #0
 	movz x2, #15, lsl #0
@@ -1116,6 +1121,7 @@ vg_poly1305_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

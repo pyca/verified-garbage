@@ -233,7 +233,7 @@ theorem verify_verified (hL : VG.Proof.Weierstrass.Law W) :
 verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified (hL : VG.Proof.Weierstrass.Law W) :
     Verified RISCV64.target
-      (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.RISCV64.VerifyComb.verifyP256)
+      (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.RISCV64.VerifyComb.verifyP256 true)
       (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P256.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p256CombConsts) 80) :=
   Proof.Ecdsa.Verify.RISCV64.verifyHash_verified_cons Proof.Ecdsa.Verify.p256_len (by decide) (verify_verified hL)
     (by taint_decide) (Proof.Ecdsa.Verify.RISCV64.hashSat_cons (by decide) verify_sat (by decide) fun r hr => by
@@ -248,7 +248,7 @@ theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
       (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P256.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p256CombConsts) 80) 32 :=
   RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi) (W := 80)
     { code := Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false
-        Impl.Ecdsa.RISCV64.VerifyComb.verifyP256
+        Impl.Ecdsa.RISCV64.VerifyComb.verifyP256 true
       verified := verifyHash_verified hL }
     (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.Comb.p256CombConsts _) (by dsimp only; lit_decide)
 

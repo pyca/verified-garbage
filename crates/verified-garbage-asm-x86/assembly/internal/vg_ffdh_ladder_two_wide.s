@@ -6,6 +6,7 @@
 
 vg_ffdh_ladder_two_wide:
 	lea esp, [esp-76]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+88]
@@ -43,6 +44,7 @@ vg_ffdh_ladder_two_wide:
 	mov eax, DWORD PTR [esp+152]
 	mov DWORD PTR [esp+72], eax
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -78,6 +80,7 @@ vg_ffdh_ladder_two_wide:
 	add esi, esi
 20:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -334,6 +337,7 @@ vg_ffdh_ladder_two_wide:
 	test esi, esi
 	jne 20b
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

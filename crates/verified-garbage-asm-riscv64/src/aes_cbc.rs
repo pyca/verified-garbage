@@ -24,11 +24,11 @@ pub(crate) unsafe extern "C" fn vg_aes_cbc_encrypt(schedule: *const [u8; 240], r
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ARGKgiOwEgAjtPIA"
+.base64 "AREDMAEAioIjsBIAI7TyAA=="
 call {vg_aes_cbc_encrypt_unwiped}
 .base64 "ioIjuKIAA7WCAJMF8H+ThRUI"
 call {vg_zeroize}
-.base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "ioIDtQIBg7ACAAVhgUIBEQMwAQAKgyMwUwAjNFMAIzhTACM8UwAFYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
@@ -57,11 +57,11 @@ pub(crate) unsafe extern "C" fn vg_aes_cbc_decrypt(schedule: *const [u8; 240], r
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ARGKgiOwEgAjtPIA"
+.base64 "AREDMAEAioIjsBIAI7TyAA=="
 call {vg_aes_cbc_decrypt_unwiped}
 .base64 "ioIjuKIAA7WCAJMF8H+ThRUI"
 call {vg_zeroize}
-.base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "ioIDtQIBg7ACAAVhgUIBEQMwAQAKgyMwUwAjNFMAIzhTACM8UwAFYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,

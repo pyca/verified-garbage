@@ -484,7 +484,7 @@ theorem Prepared.one {o t : State} (p : Prepared o t) (h : Layout o) :
   have a2 : arg b 2 = stackArg o 3 := p.word (by decide)
   have a3 : arg b 3 = stackArg o 4 := p.word (by decide)
   have w : arg b 6 = work o := p.workspace
-  have g (r : Reg) (hr : r ≠ .r12) : b.gpr r = o.gpr r := p.regs _ hr
+  have g (r : Reg) (hr : r ≠ .r12) : b.gpr r = o.gpr r := (p.regs _ hr).trans (allocState_gpr _ _ hr)
   have eSp : b.sp = sp o := p.sp
   have eBel : bel b = part o 8 8 := by change below b.sp = _; rw [eSp, f.belowEq]
   have wk : (workR o).Sub (stkR o) := f.workEq ▸ sub o (by decide)
@@ -528,7 +528,7 @@ theorem Prepared.layout {o t : State} (p : Prepared o t) (h : Layout o) :
   have a4 : arg b 4 = stackArg o 5 := p.word (by decide)
   have a5 : arg b 5 = stackArg o 2 := p.word (by decide)
   have w : arg b 6 = work o := p.workspace
-  have g (r : Reg) (hr : r ≠ .r12) : b.gpr r = o.gpr r := p.regs _ hr
+  have g (r : Reg) (hr : r ≠ .r12) : b.gpr r = o.gpr r := (p.regs _ hr).trans (allocState_gpr _ _ hr)
   have eSp : b.sp = sp o := p.sp
   have wk : (workR o).Sub (stkR o) := f.workEq ▸ sub o (by decide)
   have sk := h.stack (ctx o) (by simp)
@@ -595,7 +595,7 @@ theorem Prepared.result {o t z : State} (p : Prepared o t) (h : Layout o)
       (source (narrow o t)) (sealAad (narrow o t)) =
       (sealData (narrow o t) z, bytesAt z.mem (State.addr (arg (narrow o t) 4)) 16)) : Result o z := by
   let b := narrow o t
-  have g (r : Reg) (hr : r≠.r12) : b.gpr r=o.gpr r := p.regs _ hr
+  have g (r : Reg) (hr : r≠.r12) : b.gpr r=o.gpr r := (p.regs _ hr).trans (allocState_gpr _ _ hr)
   have a0 : arg b 0=stackArg o 0 := p.word (by decide)
   have a1 : arg b 1=stackArg o 1 := p.word (by decide)
   have a2 : arg b 2=stackArg o 3 := p.word (by decide)
@@ -636,7 +636,8 @@ theorem entry_wp [VG.Proof.Gcm.Arm.GhashLaw] {o : State} (h : Layout o) :
   have mem (r : Region) (hr : r∈[ctx o,nonce o,aad o,src o,dst o,tag o]) (fit : r.len ≤ 2^64) :
       bytesAt m r.base r.len = bytesAt z.mem r.base r.len := bytesAt_frame fm
         (fun q hq => List.mem_singleton.mp hq ▸ ((h.stack r hr).sub_left frameSub).symm) fit
-  refine ⟨⟨fun r hr => (abi.1 r hr).trans (p.regs _ (by intro eq; subst eq; exact (by decide : Reg.r12 ∉ preserved) hr)),?_⟩,?_⟩
+  refine ⟨⟨fun r hr => (abi.1 r hr).trans
+    ((p.regs _ (ne_r12_of_preserved hr)).trans (allocState_gpr _ _ (ne_r12_of_preserved hr))),?_⟩,?_⟩
   · change z.sp+2592#32 = o.sp
     rw [abi.2]; change t.sp+2592#32=o.sp
     rw [p.sp]; exact BitVec.sub_add_cancel _ _
@@ -660,7 +661,9 @@ theorem prepared_public {o o' t t' : State} (p : Prepared o t) (p' : Prepared o'
   obtain ⟨spEq, c, r, nonceEq, lenEq, argsEq⟩ := pub
   have stack : (sp o) = sp o' := congrArg (· - 2592#32) spEq
   have reg (x : Reg) (hr : x≠.r12) (eq : o.gpr x=o'.gpr x) :
-      (narrow o t).gpr x = (narrow o' t').gpr x := (p.regs x hr).trans (eq.trans (p'.regs x hr).symm)
+      (narrow o t).gpr x = (narrow o' t').gpr x :=
+    ((p.regs x hr).trans (allocState_gpr _ _ hr)).trans
+      (eq.trans ((p'.regs x hr).trans (allocState_gpr _ _ hr)).symm)
   refine ⟨p.sp.trans (stack.trans p'.sp.symm),reg _ (by decide) c,reg _ (by decide) r,
     reg _ (by decide) nonceEq,reg _ (by decide) lenEq,?_⟩
   intro i hi

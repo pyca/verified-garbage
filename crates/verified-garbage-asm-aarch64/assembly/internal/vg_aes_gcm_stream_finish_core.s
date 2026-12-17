@@ -6,6 +6,7 @@
 
 vg_aes_gcm_stream_finish_core:
 	sub sp, sp, #2560
+	ldr xzr, [sp]
 	add x6, sp, #0
 	stp x20, x21, [x6, #136]
 	stp x22, x23, [x6, #152]

@@ -6,6 +6,7 @@
 
 vg_sha1_digest_shani:
 	lea esp, [esp-300]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+304]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+308]
@@ -98,6 +99,7 @@ vg_sha1_digest_shani:
 	mov DWORD PTR [esp+296], ecx
 	lea esp, [esp+300]
 	lea esp, [esp-348]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -133,6 +135,7 @@ vg_sha1_digest_shani:
 
 vg_sha1_digest:
 	lea esp, [esp-300]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+304]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+308]
@@ -225,6 +228,7 @@ vg_sha1_digest:
 	mov DWORD PTR [esp+296], ecx
 	lea esp, [esp+300]
 	lea esp, [esp-348]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -286,6 +290,7 @@ vg_sha1_init:
 
 vg_sha1_update_shani:
 	lea esp, [esp-188]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+192]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+196]
@@ -417,6 +422,7 @@ vg_sha1_update_shani:
 	lea esp, [esp+188]
 	pxor xmm0, xmm0
 	lea esp, [esp-208]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -447,6 +453,7 @@ vg_sha1_update_shani:
 
 vg_sha1_finalize_shani:
 	lea esp, [esp-184]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+188]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+192]
@@ -563,6 +570,7 @@ vg_sha1_finalize_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-204]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -595,6 +603,7 @@ vg_sha1_finalize_shani:
 
 vg_sha1_update:
 	lea esp, [esp-188]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+192]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+196]
@@ -726,6 +735,7 @@ vg_sha1_update:
 	lea esp, [esp+188]
 	pxor xmm0, xmm0
 	lea esp, [esp-208]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -756,6 +766,7 @@ vg_sha1_update:
 
 vg_sha1_finalize:
 	lea esp, [esp-184]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+188]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+192]
@@ -872,6 +883,7 @@ vg_sha1_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-204]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

@@ -6,6 +6,7 @@
 
 vg_rc2_cbc_encrypt_chained:
 	sub sp, sp, #512
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x23, [x4, #264]
 	str x24, [x4, #272]
@@ -86,6 +87,7 @@ vg_rc2_cbc_encrypt_chained:
 
 vg_rc2_cbc_decrypt_chained:
 	sub sp, sp, #512
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x23, [x4, #264]
 	str x24, [x4, #272]

@@ -2356,6 +2356,7 @@ vg_dsa_sign_random_prevalidated:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -192
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 88(t0)
 	sd s1, 96(t0)
@@ -2575,6 +2576,7 @@ vg_dsa_sign_random_prevalidated:
 	addi sp, sp, 192
 	addi t0, zero, 0
 	addi sp, sp, -192
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 221:
@@ -2613,6 +2615,7 @@ vg_dsa_generate_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -192
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 88(t0)
 	sd s1, 96(t0)
@@ -2840,6 +2843,7 @@ vg_dsa_generate_key:
 	addi sp, sp, 192
 	addi t0, zero, 0
 	addi sp, sp, -192
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 220:
@@ -11516,6 +11520,7 @@ vg_dsa_parameter_search:
 	ld s6, 272(s6)
 	addi t0, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 2319:

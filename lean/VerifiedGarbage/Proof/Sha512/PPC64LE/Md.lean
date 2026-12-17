@@ -61,13 +61,13 @@ theorem shape512_224 : ShapeD (P := mdParams512_224) md 28 where
   le := by decide
   len := shape.len
   out s hin hout hd := by
-    show WP isa (.block (out64 3 ++ Impl.Sha512.PPC64LE.Stream.outHi 3)) s _
+    show WP isa (.block (out64 3 ++ Impl.Sha512.PPC64LE.outHi 3)) s _
     rw [WP.block_append_iff]
     refine WP.mono (out64_ok (n := 3) (by decide) (inRegions_prefix hin (by decide))
       (inRegions_prefix hout (by decide))
       ((hd.sub_left (Region.sub_prefix (by decide))).sub_right (Region.sub_prefix (by decide))))
       fun s₁ ⟨g₁, rd₁, wr₁, sp₁, m₁⟩ => ?_
-    simp only [Impl.Sha512.PPC64LE.Stream.outHi]
+    simp only [Impl.Sha512.PPC64LE.outHi]
     refine wp_lwz (a := s.gpr .r26 + BitVec.ofNat 64 28) (by decide) (by rw [g₁ _ (by decide) (by decide)])
       (by rw [rd₁, wr₁]; exact InRegions.offset hin (by decide) (by decide)) fun s₂ u₂ => ?_
     refine wp_li (by decide) fun s₃ u₃ => wp_stwbrx (a := s.gpr .r28 + BitVec.ofNat 64 24)

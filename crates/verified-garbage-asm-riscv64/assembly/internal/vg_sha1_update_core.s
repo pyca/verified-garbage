@@ -8,6 +8,7 @@ vg_sha1_update_core:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 80(t0)
 	sd s1, 88(t0)

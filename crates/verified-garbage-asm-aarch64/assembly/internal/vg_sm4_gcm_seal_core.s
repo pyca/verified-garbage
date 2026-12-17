@@ -6,6 +6,7 @@
 
 vg_sm4_gcm_seal_core:
 	sub sp, sp, #784
+	ldr xzr, [sp]
 	add x16, sp, #0
 	add x17, sp, #16
 	str x17, [x16, #0]

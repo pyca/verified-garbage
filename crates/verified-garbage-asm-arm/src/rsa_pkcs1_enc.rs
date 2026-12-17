@@ -46,6 +46,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed_umaal(out: *mut
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr r0, [sp, #184]
 str r0, [r12, #0]
@@ -197,6 +199,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #3824
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #119
@@ -267,6 +271,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_random_umaal(out: *mut u8, 
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #1088
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr r1, [sp, #1164]
 ldr r8, [sp, #1168]
@@ -418,6 +424,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #2368
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #74
@@ -482,6 +490,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed(out: *mut u8, o
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr r0, [sp, #184]
 str r0, [r12, #0]
@@ -633,6 +643,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #3824
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #119
@@ -697,6 +709,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_random(out: *mut u8, out_le
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #1088
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr r1, [sp, #1164]
 ldr r8, [sp, #1168]
@@ -848,6 +862,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #2368
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #74

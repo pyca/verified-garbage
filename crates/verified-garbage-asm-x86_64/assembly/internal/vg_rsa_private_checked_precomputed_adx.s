@@ -6,6 +6,7 @@
 
 vg_rsa_private_checked_precomputed_adx:
 	sub rsp, 3224
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rdx
 	mov QWORD PTR [rsp+128], rcx

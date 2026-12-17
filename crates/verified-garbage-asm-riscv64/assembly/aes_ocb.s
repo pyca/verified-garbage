@@ -9,6 +9,7 @@ vg_aes_ocb_init:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s0, 128(a3)
 	sd s1, 136(a3)
@@ -60,6 +61,7 @@ vg_aes_ocb_init:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 20:
@@ -75,6 +77,7 @@ vg_aes_ocb_init:
 	addi t2, t2, -1
 	bnez t2, 20b
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 21:
@@ -116,6 +119,7 @@ vg_aes_ocb_seal:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -560
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 560(t1)
@@ -1261,6 +1265,7 @@ vg_aes_ocb_seal:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 233:
@@ -1276,6 +1281,7 @@ vg_aes_ocb_seal:
 	addi t2, t2, -1
 	bnez t2, 233b
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 234:
@@ -1321,6 +1327,7 @@ vg_aes_ocb_open:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -560
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 560(t1)
@@ -2506,6 +2513,7 @@ vg_aes_ocb_open:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 236:
@@ -2521,6 +2529,7 @@ vg_aes_ocb_open:
 	addi t2, t2, -1
 	bnez t2, 236b
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 237:

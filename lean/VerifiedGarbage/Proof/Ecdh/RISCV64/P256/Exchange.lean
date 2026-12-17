@@ -73,6 +73,7 @@ def kit : Kit where
   mul_rv := mul_meets
   chainP_ok := chainP_ok
   consts_lt := consts_lt
+  call := false
 
 /-- What the contract gives, by register. -/
 abbrev EPre (s : State) : Prop := kit.EPre s

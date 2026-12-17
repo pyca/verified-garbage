@@ -26,7 +26,7 @@ pub const VG_PBKDF2_HMAC_SHA1_SHANI_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1_shani(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkfPv//4uEJIgEAACJRCQEi4QkjAQAAIlEJAiLhCSQBAAAiUQkDIuEJJQEAACJRCQQi4QkmAQAAIlEJBSLhCScBAAAiUQkGIuEJKAEAACJRCQcieCDwCSJRCQgi0QkIImYwAEAAImwxAEAAIm4yAEAAImozAEAAInFi0wkCIP5QQ=="
+        r#".base64 "jaQkfPv///YEJACLhCSIBAAAiUQkBIuEJIwEAACJRCQIi4QkkAQAAIlEJAyLhCSUBAAAiUQkEIuEJJgEAACJRCQUi4QknAQAAIlEJBiLhCSgBAAAiUQkHIngg8AkiUQkIItEJCCJmMABAACJsMQBAACJuMgBAACJqMwBAACJxYtMJAiD+UE="
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
@@ -75,7 +75,7 @@ jne 28b
 .base64 "AfOLhVwDAAAPyIPAAQ/IiYVcAwAAi0QkHDnD"
 jne 24b
 23:
-.base64 "ieiLmMABAACLsMQBAACLuMgBAACLqMwBAACNpCSEBAAAZg/vwI2kJDD7///zD3+EJMAEAACJ4YHBwAQAAA=="
+.base64 "ieiLmMABAACLsMQBAACLuMgBAACLqMwBAACNpCSEBAAAZg/vwI2kJDD7///2BCQA8w9/hCTABAAAieGBwcAEAAA="
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b
@@ -109,7 +109,7 @@ jne 29b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkfPv//4uEJIgEAACJRCQEi4QkjAQAAIlEJAiLhCSQBAAAiUQkDIuEJJQEAACJRCQQi4QkmAQAAIlEJBSLhCScBAAAiUQkGIuEJKAEAACJRCQcieCDwCSJRCQgi0QkIImYwAEAAImwxAEAAIm4yAEAAImozAEAAInFi0wkCIP5QQ=="
+        r#".base64 "jaQkfPv///YEJACLhCSIBAAAiUQkBIuEJIwEAACJRCQIi4QkkAQAAIlEJAyLhCSUBAAAiUQkEIuEJJgEAACJRCQUi4QknAQAAIlEJBiLhCSgBAAAiUQkHIngg8AkiUQkIItEJCCJmMABAACJsMQBAACJuMgBAACJqMwBAACJxYtMJAiD+UE="
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
@@ -158,7 +158,7 @@ jne 28b
 .base64 "AfOLhVwDAAAPyIPAAQ/IiYVcAwAAi0QkHDnD"
 jne 24b
 23:
-.base64 "ieiLmMABAACLsMQBAACLuMgBAACLqMwBAACNpCSEBAAAZg/vwI2kJDD7///zD3+EJMAEAACJ4YHBwAQAAA=="
+.base64 "ieiLmMABAACLsMQBAACLuMgBAACLqMwBAACNpCSEBAAAZg/vwI2kJDD7///2BCQA8w9/hCTABAAAieGBwcAEAAA="
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b

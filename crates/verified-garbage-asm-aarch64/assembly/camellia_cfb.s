@@ -6,6 +6,7 @@
 
 vg_camellia_cfb128_encrypt:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #3152]
@@ -78,6 +79,7 @@ vg_camellia_cfb128_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0
@@ -96,6 +98,7 @@ vg_camellia_cfb128_encrypt:
 
 vg_camellia_cfb128_decrypt:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x5, sp, #0
 	lsr x13, x4, #3
 	cbz x13, 20f
@@ -301,6 +304,7 @@ vg_camellia_cfb128_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0
@@ -319,6 +323,7 @@ vg_camellia_cfb128_decrypt:
 
 vg_camellia_cfb128_encrypt_final:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #3152]
@@ -406,6 +411,7 @@ vg_camellia_cfb128_encrypt_final:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0
@@ -424,6 +430,7 @@ vg_camellia_cfb128_encrypt_final:
 
 vg_camellia_cfb128_decrypt_final:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #3152]
@@ -515,6 +522,7 @@ vg_camellia_cfb128_decrypt_final:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0

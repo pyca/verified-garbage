@@ -8,6 +8,7 @@ vg_aes_cbc_encrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd a5, 8(t0)
@@ -24,6 +25,7 @@ vg_aes_cbc_encrypt:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -53,6 +55,7 @@ vg_aes_cbc_decrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd a5, 8(t0)
@@ -69,6 +72,7 @@ vg_aes_cbc_decrypt:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)

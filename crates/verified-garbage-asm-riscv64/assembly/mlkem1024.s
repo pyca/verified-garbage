@@ -60,6 +60,7 @@ vg_mlkem1024_encaps:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd a4, 8(t0)
@@ -75,6 +76,7 @@ vg_mlkem1024_encaps:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -119,6 +121,7 @@ vg_mlkem1024_encaps_h:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd a5, 8(t0)
@@ -134,6 +137,7 @@ vg_mlkem1024_encaps_h:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -178,6 +182,7 @@ vg_mlkem1024_keygen_matrix:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd a3, 8(t0)
@@ -193,6 +198,7 @@ vg_mlkem1024_keygen_matrix:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -237,6 +243,7 @@ vg_mlkem1024_decaps_matrix:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd a3, 8(t0)
@@ -252,6 +259,7 @@ vg_mlkem1024_decaps_matrix:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:

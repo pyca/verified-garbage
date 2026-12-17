@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.Basic
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.Sig
 
 /-! # Preserve the hash frame while writing an external candidate buffer -/
@@ -34,6 +35,31 @@ theorem rep_of_external_write {m m' : Mem} {F S op : Addr} {len : Nat}
       exact hf _ (fun i hi => Ne.symm (hsep.frame i hi (8 * k + j) (by
         dsimp only [nW, frameBytes] at hk ⊢
         omega_using [hk, hj])))
+    rw [he]
+    exact R.fr k hk
+
+/-- `rep_of_external_write`, where the write may also store return
+addresses below `F`. -/
+theorem rep_of_external_write_ret {m m' : Mem} {F S op : Addr} {len : Nat}
+    {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep m F S V W)
+    (hsep : HashBufferSeparate F S op len) (hRS : (retR F).Disjoint ⟨S, oRsa⟩)
+    (hf : ∀ a, (∀ i < len, a ≠ off op i) → ¬ (retR F).Contains a 1 → m' a = m a) : Rep m' F S V W where
+  scr j hj := by
+    rw [hf _ (fun i hi => Ne.symm (hsep.scratch i hi j hj)) (fun hc => hRS _ hc
+      (Offset.contains_base S (by omega_using [hj] : j + 1 ≤ oRsa) (by unfold oRsa at hj; omega_using [hj])))]
+    exact R.scr j hj
+  fr k hk := by
+    have he : word m' F (8 * k) = word m F (8 * k) := by
+      apply Mem.readW_congr
+      intro j hj
+      change m' (off (off F (8 * k)) j) = m (off (off F (8 * k)) j)
+      rw [off_off]
+      have hb : 8 * k + j + 1 ≤ frameBytes := by
+        dsimp only [nW, frameBytes] at hk ⊢
+        omega_using [hk, hj]
+      exact hf _ (fun i hi => Ne.symm (hsep.frame i hi (8 * k + j) (by omega_using [hb])))
+        (fun hc => Offset.below_disjoint F (m := 16) (l := frameBytes) (by decide) _ hc
+          (Offset.contains_base F hb (by dsimp only [frameBytes] at hb; omega_using [hb])))
     rw [he]
     exact R.fr k hk
 

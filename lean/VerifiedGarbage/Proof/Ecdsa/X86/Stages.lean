@@ -127,9 +127,10 @@ structure St₁ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : 
   ry : sv c base s RY = c.mont 1
   rz : sv c base s RZ = 0
   flag : flagW c base s = BitVec.allOnes 32
-  t₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if (kv c A s₀).testBit t then 1 else 0
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
-  t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
+  /-- The tables of bits, where the functions of `A` read them. -/
+  t₀ : A.t₀ = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if (kv c A s₀).testBit t then 1 else 0
+  t₁ : c.tab₁ A = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
+  t₂ : c.tab₂ A = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
   gpr : ∀ r, r ∉ [.eax, .ebx, .edx, .esi, .edi] → s.gpr r = s₀.gpr r
   /-- The setup and the tables write only the working space, and, where
   they are a call (`calls`), the return address below `esp`. -/
@@ -138,12 +139,33 @@ structure St₁ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : 
   point functions. -/
   arg : 28 ≤ c.stk → Point.LadArg s base A.ao
 
-/-- The setup, then the three tables. -/
-theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : Prog isa} {Q : State → Prop}
+theorem tab₁_readsP (h : c.tab₁ A = true) : c.readsP = true := by
+  simp only [Cfg.tab₁, Bool.and_eq_true] at h; exact h.1.2
+
+theorem tab₂_readsN (h : c.tab₂ A = true) : c.readsN = true := by
+  simp only [Cfg.tab₂, Bool.and_eq_true] at h; exact h.2
+
+theorem tab₁_of (h : A.t₁ = true) (hp : A.proj = false) (hr : c.readsP = true) : c.tab₁ A = true := by
+  simp only [Cfg.tab₁, h, hp, hr, Bool.false_and, Bool.not_false, Bool.and_self]
+
+/-- Verification's table of `p - 2`, for a curve whose coordinates it does
+not compare projectively. -/
+theorem tab₁_proj (h : A.t₁ = true) (hnp : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n)) (hr : c.readsP = true) :
+    c.tab₁ A = true := by
+  simp only [Cfg.tab₁, h, hr, hnp, decide_false, Bool.and_false, Bool.not_false, Bool.and_self]
+
+theorem tab₂_of (h : A.t₂ = true) (hr : c.readsN = true) : c.tab₂ A = true := by
+  simp only [Cfg.tab₂, h, hr, Bool.and_self]
+
+/-- The setup, then the tables where `b₀`, `b₁` and `b₂` say, at least those
+the functions of `A` read. -/
+theorem stage₁G {b₀ b₁ b₂ : Bool} (e₀ : A.t₀ = true → b₀ = true) (e₁ : c.tab₁ A = true → b₁ = true)
+    (e₂ : c.tab₂ A = true → b₂ = true)
+    (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, St₁ c A s₀ (ptr s₀ A.sc) s → WP isa rest s Q) :
-    WP isa (.seq (.block (c.setupWith A)) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
-      (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) rest)))) s₀ Q := by
+    WP isa (.seq (.block (c.setupWith A)) (.seq (optBits b₀ (c.sl K) (bitsAt c.n 0) (8 * c.n))
+      (.seq (optBits b₁ (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
+      (.seq (optBits b₂ (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) rest)))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   refine WP.seq (WP.mono (setup_ok hc hp) fun s₁ P => ?_)
@@ -161,21 +183,21 @@ theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : 
     fun hi j => Or.inl (by have := sl_below_bits c hi j 0; omega_arith)
   obtain hsz : ∀ {j}, j < 3 → bitsAt c.n j + 64 * c.n ≤ size := fun hj => bitsAt_le c h7 hj
   -- The table of `k`.
-  refine WP.seq (WP.mono (bits_ok P.scr h0 (sl_le c h7 (i := K) (by decide)) (hsz (j := 0) (by decide))
+  refine WP.seq (WP.mono (optBits_ok P.scr h0 (sl_le c h7 (i := K) (by decide)) (hsz (j := 0) (by decide))
     (hsep (i := K) (by decide) 0)) fun s₂ ⟨b₂, k₂, O₂⟩ => ?_)
   obtain hs₂ := P.scr.of_keeps k₂ (by decide)
   have u₂ := O₂.unch
   obtain v₂ : ∀ {i}, i < 45 → sv c (ptr s₀ A.sc) s₂ i = sv c (ptr s₀ A.sc) s₁ i := fun hi =>
     sv_unch u₂ h7 hn hi (apart_tbl hi 0)
   -- The table of `p - 2`.
-  refine WP.seq (WP.mono (bits_ok hs₂ h0 (sl_le c h7 (i := EXPP) (by decide)) (hsz (j := 1) (by decide))
+  refine WP.seq (WP.mono (optBits_ok hs₂ h0 (sl_le c h7 (i := EXPP) (by decide)) (hsz (j := 1) (by decide))
     (hsep (i := EXPP) (by decide) 1)) fun s₃ ⟨b₃, k₃, O₃⟩ => ?_)
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
   have u₃ := O₃.unch
   obtain v₃ : ∀ {i}, i < 45 → sv c (ptr s₀ A.sc) s₃ i = sv c (ptr s₀ A.sc) s₁ i := fun hi =>
     (sv_unch u₃ h7 hn hi (apart_tbl hi 1)).trans (v₂ hi)
   -- The table of `n - 2`.
-  refine WP.seq (WP.mono (bits_ok hs₃ h0 (sl_le c h7 (i := EXPN) (by decide)) (hsz (j := 2) (by decide))
+  refine WP.seq (WP.mono (optBits_ok hs₃ h0 (sl_le c h7 (i := EXPN) (by decide)) (hsz (j := 2) (by decide))
     (hsep (i := EXPN) (by decide) 2)) fun s₄ ⟨b₄, k₄, O₄⟩ => h s₄ ?_)
   have u₄ := O₄.unch
   obtain v₄ : ∀ {i}, i < 45 → sv c (ptr s₀ A.sc) s₄ i = sv c (ptr s₀ A.sc) s₁ i := fun hi =>
@@ -206,14 +228,14 @@ theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : 
         exact Or.inl (by dsimp only; omega_arith)
     rw [flagW, Unch.readW32 u₄ (ap 2) (by omega_arith), Unch.readW32 u₃ (ap 1) (by omega_arith),
       Unch.readW32 u₂ (ap 0) (by omega_arith), ← flagW, P.flag]
-  · intro t ht
+  · intro ht₀ t ht
     rw [tbl_unch u₄ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht),
-      tbl_unch u₃ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht), b₂ t ht, hk]
-  · intro t ht
-    rw [tbl_unch u₄ h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht), b₃ t ht, hp2,
+      tbl_unch u₃ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht), b₂ (e₀ ht₀) t ht, hk]
+  · intro ht₁ t ht
+    rw [tbl_unch u₄ h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht), b₃ (e₁ ht₁) t ht, hp2,
       ← v₂ (by decide)]
-  · intro t ht
-    rw [b₄ t ht, hn2, ← v₃ (by decide)]
+  · intro ht₂ t ht
+    rw [b₄ (e₂ ht₂) t ht, hn2, ← v₃ (by decide)]
   · intro h28
     obtain esp₄ : s₄.gpr .esp = s₀.gpr .esp := K₄.1 _ (by decide)
     have hsc : A.sc ∈ A.idx := List.mem_cons_self
@@ -228,6 +250,14 @@ theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : 
       (by rw [esp₄]; have := hp.sp_fit _ hsc; simp only [Args.ao]; omega_arith) hn (by rw [esp₄]; exact hp.stk_sc)
       (by rw [esp₄, K₄.2.1, K₄.2.2]; exact hp.arg_in _ hsc) (by rw [esp₄, he]; exact hv)
       (by rw [esp₄]; exact hp.arg_sc _ hsc)
+
+/-- The setup, then the three tables. -/
+theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : Prog isa} {Q : State → Prop}
+    (h : ∀ s, St₁ c A s₀ (ptr s₀ A.sc) s → WP isa rest s Q) :
+    WP isa (.seq (.block (c.setupWith A)) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
+      (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
+      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) rest)))) s₀ Q :=
+  stage₁G (b₀ := true) (b₁ := true) (b₂ := true) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) hc hp h
 
 /-- Where the setup is not a call, it writes only the working space. -/
 theorem St₁.ws_out {s₀ s : State} {base : Addr} (S : St₁ c A s₀ base s) (h : c.calls = false) :
@@ -250,8 +280,8 @@ theorem setupBody_ok (hc : CfgOk c) {t : State} {base : Addr} {dd : Nat} (hs : S
     WP isa c.setupBody t fun t' =>
       (∀ ix ∈ c.consts, sv c base t' ix.1 = ix.2) ∧ flagW c base t' = BitVec.allOnes 32 ∧
       (∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 0 + x)) = if (sv c base t K).testBit x then 1 else 0) ∧
-      (∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 1 + x)) = if (c.C.p - 2).testBit x then 1 else 0) ∧
-      (∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 2 + x)) = if (c.C.n - 2).testBit x then 1 else 0) ∧
+      (c.readsP = true → ∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 1 + x)) = if (c.C.p - 2).testBit x then 1 else 0) ∧
+      (c.readsN = true → ∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 2 + x)) = if (c.C.n - 2).testBit x then 1 else 0) ∧
       Keeps [.eax, .ebx, .edx, .esi] t t' ∧ Unch base (constW c ++ [(c.sl FLAG, 4)] ++ tblW c) t.mem t'.mem := by
   have h0 := hc.n0
   have h7 := hc.n10
@@ -265,10 +295,10 @@ theorem setupBody_ok (hc : CfgOk c) {t : State} {base : Addr} {dd : Nat} (hs : S
   refine WP.seq (WP.mono (bits_ok hs₁ h0 (sl_le c h7 (i := K) (by decide)) (hsz (j := 0) (by decide))
     (hsep (i := K) (by decide) 0)) fun s₂ ⟨b₂, k₂, O₂⟩ => ?_)
   obtain hs₂ := hs₁.of_keeps k₂ (by decide)
-  refine WP.seq (WP.mono (bits_ok hs₂ h0 (sl_le c h7 (i := EXPP) (by decide)) (hsz (j := 1) (by decide))
+  refine WP.seq (WP.mono (optBits_ok hs₂ h0 (sl_le c h7 (i := EXPP) (by decide)) (hsz (j := 1) (by decide))
     (hsep (i := EXPP) (by decide) 1)) fun s₃ ⟨b₃, k₃, O₃⟩ => ?_)
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
-  refine WP.mono (bits_ok hs₃ h0 (sl_le c h7 (i := EXPN) (by decide)) (hsz (j := 2) (by decide))
+  refine WP.mono (optBits_ok hs₃ h0 (sl_le c h7 (i := EXPN) (by decide)) (hsz (j := 2) (by decide))
     (hsep (i := EXPN) (by decide) 2)) fun s₄ ⟨b₄, k₄, O₄⟩ => ?_
   have u₂ := O₂.unch
   have u₃ := O₃.unch
@@ -292,14 +322,14 @@ theorem setupBody_ok (hc : CfgOk c) {t : State} {base : Addr} {dd : Nat} (hs : S
     rw [tbl_unch u₄ h7 (j := 0) (by decide) hx (tbl_apart_tbl (by decide) hx),
       tbl_unch u₃ h7 (j := 0) (by decide) hx (tbl_apart_tbl (by decide) hx), b₂ x hx]
     exact congrArg (fun v => if Nat.testBit v x then (1 : BitVec 8) else 0) hK
-  · intro x hx
+  · intro hr x hx
     obtain e := hc' (EXPP, c.C.p - 2) (by simp [Cfg.consts])
-    rw [tbl_unch u₄ h7 (j := 1) (by decide) hx (tbl_apart_tbl (by decide) hx), b₃ x hx,
+    rw [tbl_unch u₄ h7 (j := 1) (by decide) hx (tbl_apart_tbl (by decide) hx), b₃ hr x hx,
       sv_unch u₂ h7 hn (i := EXPP) (by decide) (apart_tbl (by decide) 0)]
     exact congrArg (fun v => if Nat.testBit v x then (1 : BitVec 8) else 0) e
-  · intro x hx
+  · intro hr x hx
     obtain e := hc' (EXPN, c.C.n - 2) (by simp [Cfg.consts])
-    rw [b₄ x hx, sv_unch u₃ h7 hn (i := EXPN) (by decide) (apart_tbl (by decide) 1),
+    rw [b₄ hr x hx, sv_unch u₃ h7 hn (i := EXPN) (by decide) (apart_tbl (by decide) 1),
       sv_unch u₂ h7 hn (i := EXPN) (by decide) (apart_tbl (by decide) 0)]
     exact congrArg (fun v => if Nat.testBit v x then (1 : BitVec 8) else 0) e
   · exact ((U₁.trans u₂).trans u₃).trans u₄
@@ -441,7 +471,8 @@ theorem stage₁C (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) (hcall 
       svS (by decide) (by decide)]; exact L.e,
     hcs (RX, 0) (by simp [Cfg.consts]), hcs (RY, c.mont 1) (by simp [Cfg.consts]),
     hcs (RZ, 0) (by simp [Cfg.consts]), hf,
-    fun x hx => by rw [me, b0 x hx, svE, L.k], b1, b2, fun r hr => ?_, by rw [hrA, me]; exact WS, fun h28 => ?_⟩
+    fun _ x hx => by rw [me, b0 x hx, svE, L.k], fun h => b1 (tab₁_readsP h), fun h => b2 (tab₂_readsN h),
+    fun r hr => ?_, by rw [hrA, me]; exact WS, fun h28 => ?_⟩
   · by_cases he : r = .esp
     · rw [he, esp₂]
     · rw [g₂ r he, hgpr r (fun h => by
@@ -483,7 +514,7 @@ theorem prep_wp (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)
   · rename_i hcall
     rw [ite_eq_left hcall] at hsp
     exact stage₁C hc hp hcall hst hsp.right
-  · exact stage₁ hc hp fun _ h => WP.block_nil h
+  · exact stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp fun _ h => WP.block_nil h
 
 /-- `prep_wp`, then `rest`. -/
 theorem prep_ok (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)

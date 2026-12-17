@@ -6,6 +6,7 @@
 
 vg_sm4_gcm_init_aesni:
 	lea esp, [esp-2576]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2580]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2584]
@@ -59,6 +60,7 @@ vg_sm4_gcm_init_aesni:
 	lea esp, [esp+2576]
 	pxor xmm0, xmm0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -74,6 +76,7 @@ vg_sm4_gcm_init_aesni:
 	jne 20b
 	mov ecx, 0
 	lea esp, [esp-32]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -94,6 +97,7 @@ vg_sm4_gcm_init_aesni:
 
 vg_sm4_gcm_init:
 	lea esp, [esp-2576]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2580]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2584]
@@ -147,6 +151,7 @@ vg_sm4_gcm_init:
 	lea esp, [esp+2576]
 	pxor xmm0, xmm0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -162,6 +167,7 @@ vg_sm4_gcm_init:
 	jne 20b
 	mov ecx, 0
 	lea esp, [esp-32]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -182,6 +188,7 @@ vg_sm4_gcm_init:
 
 vg_sm4_gcm_stream_encrypt_aesni_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -502,6 +509,7 @@ vg_sm4_gcm_stream_encrypt_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -517,6 +525,7 @@ vg_sm4_gcm_stream_encrypt_aesni_pclmul:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -540,6 +549,7 @@ vg_sm4_gcm_stream_encrypt_aesni_pclmul:
 
 vg_sm4_gcm_stream_decrypt_aesni_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -860,6 +870,7 @@ vg_sm4_gcm_stream_decrypt_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -875,6 +886,7 @@ vg_sm4_gcm_stream_decrypt_aesni_pclmul:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -898,6 +910,7 @@ vg_sm4_gcm_stream_decrypt_aesni_pclmul:
 
 vg_sm4_gcm_stream_finish_aesni_pclmul:
 	lea esp, [esp-2596]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2600]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2604]
@@ -1074,6 +1087,7 @@ vg_sm4_gcm_stream_finish_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -1089,6 +1103,7 @@ vg_sm4_gcm_stream_finish_aesni_pclmul:
 	jne 24b
 	mov ecx, 0
 	lea esp, [esp-52]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1111,6 +1126,7 @@ vg_sm4_gcm_stream_finish_aesni_pclmul:
 
 vg_sm4_gcm_stream_verify_aesni_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -1346,6 +1362,7 @@ vg_sm4_gcm_stream_verify_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -1361,6 +1378,7 @@ vg_sm4_gcm_stream_verify_aesni_pclmul:
 	jne 211b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1383,6 +1401,7 @@ vg_sm4_gcm_stream_verify_aesni_pclmul:
 
 vg_sm4_gcm_seal_aesni_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -2172,6 +2191,7 @@ vg_sm4_gcm_seal_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -2187,6 +2207,7 @@ vg_sm4_gcm_seal_aesni_pclmul:
 	jne 246b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2210,6 +2231,7 @@ vg_sm4_gcm_seal_aesni_pclmul:
 
 vg_sm4_gcm_open_aesni_pclmul:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -3063,6 +3085,7 @@ vg_sm4_gcm_open_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -3078,6 +3101,7 @@ vg_sm4_gcm_open_aesni_pclmul:
 	jne 254b
 	mov ecx, 0
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3101,6 +3125,7 @@ vg_sm4_gcm_open_aesni_pclmul:
 
 vg_sm4_gcm_stream_encrypt_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -3421,6 +3446,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -3436,6 +3462,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3459,6 +3486,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 
 vg_sm4_gcm_stream_decrypt_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -3779,6 +3807,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -3794,6 +3823,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3817,6 +3847,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 
 vg_sm4_gcm_stream_finish_pclmul:
 	lea esp, [esp-2596]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2600]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2604]
@@ -3993,6 +4024,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -4008,6 +4040,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 	jne 24b
 	mov ecx, 0
 	lea esp, [esp-52]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -4030,6 +4063,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 
 vg_sm4_gcm_stream_verify_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -4265,6 +4299,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -4280,6 +4315,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	jne 211b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -4302,6 +4338,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 
 vg_sm4_gcm_seal_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -5091,6 +5128,7 @@ vg_sm4_gcm_seal_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -5106,6 +5144,7 @@ vg_sm4_gcm_seal_pclmul:
 	jne 246b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -5129,6 +5168,7 @@ vg_sm4_gcm_seal_pclmul:
 
 vg_sm4_gcm_open_pclmul:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -5982,6 +6022,7 @@ vg_sm4_gcm_open_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -5997,6 +6038,7 @@ vg_sm4_gcm_open_pclmul:
 	jne 254b
 	mov ecx, 0
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -6020,6 +6062,7 @@ vg_sm4_gcm_open_pclmul:
 
 vg_sm4_gcm_stream_encrypt_aesni:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -6340,6 +6383,7 @@ vg_sm4_gcm_stream_encrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -6355,6 +6399,7 @@ vg_sm4_gcm_stream_encrypt_aesni:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -6378,6 +6423,7 @@ vg_sm4_gcm_stream_encrypt_aesni:
 
 vg_sm4_gcm_stream_decrypt_aesni:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -6698,6 +6744,7 @@ vg_sm4_gcm_stream_decrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -6713,6 +6760,7 @@ vg_sm4_gcm_stream_decrypt_aesni:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -6736,6 +6784,7 @@ vg_sm4_gcm_stream_decrypt_aesni:
 
 vg_sm4_gcm_stream_finish_aesni:
 	lea esp, [esp-2596]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2600]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2604]
@@ -6912,6 +6961,7 @@ vg_sm4_gcm_stream_finish_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -6927,6 +6977,7 @@ vg_sm4_gcm_stream_finish_aesni:
 	jne 24b
 	mov ecx, 0
 	lea esp, [esp-52]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -6949,6 +7000,7 @@ vg_sm4_gcm_stream_finish_aesni:
 
 vg_sm4_gcm_stream_verify_aesni:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -7184,6 +7236,7 @@ vg_sm4_gcm_stream_verify_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -7199,6 +7252,7 @@ vg_sm4_gcm_stream_verify_aesni:
 	jne 211b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -7221,6 +7275,7 @@ vg_sm4_gcm_stream_verify_aesni:
 
 vg_sm4_gcm_seal_aesni:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -8010,6 +8065,7 @@ vg_sm4_gcm_seal_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -8025,6 +8081,7 @@ vg_sm4_gcm_seal_aesni:
 	jne 246b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -8048,6 +8105,7 @@ vg_sm4_gcm_seal_aesni:
 
 vg_sm4_gcm_open_aesni:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -8901,6 +8959,7 @@ vg_sm4_gcm_open_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -8916,6 +8975,7 @@ vg_sm4_gcm_open_aesni:
 	jne 254b
 	mov ecx, 0
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -8939,6 +8999,7 @@ vg_sm4_gcm_open_aesni:
 
 vg_sm4_gcm_stream_encrypt:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -9259,6 +9320,7 @@ vg_sm4_gcm_stream_encrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -9274,6 +9336,7 @@ vg_sm4_gcm_stream_encrypt:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -9297,6 +9360,7 @@ vg_sm4_gcm_stream_encrypt:
 
 vg_sm4_gcm_stream_decrypt:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -9617,6 +9681,7 @@ vg_sm4_gcm_stream_decrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -9632,6 +9697,7 @@ vg_sm4_gcm_stream_decrypt:
 	jne 223b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -9655,6 +9721,7 @@ vg_sm4_gcm_stream_decrypt:
 
 vg_sm4_gcm_stream_finish:
 	lea esp, [esp-2596]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2600]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2604]
@@ -9831,6 +9898,7 @@ vg_sm4_gcm_stream_finish:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -9846,6 +9914,7 @@ vg_sm4_gcm_stream_finish:
 	jne 24b
 	mov ecx, 0
 	lea esp, [esp-52]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -9868,6 +9937,7 @@ vg_sm4_gcm_stream_finish:
 
 vg_sm4_gcm_stream_verify:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -10103,6 +10173,7 @@ vg_sm4_gcm_stream_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -10118,6 +10189,7 @@ vg_sm4_gcm_stream_verify:
 	jne 211b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -10140,6 +10212,7 @@ vg_sm4_gcm_stream_verify:
 
 vg_sm4_gcm_seal:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -10929,6 +11002,7 @@ vg_sm4_gcm_seal:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -10944,6 +11018,7 @@ vg_sm4_gcm_seal:
 	jne 246b
 	mov ecx, 0
 	lea esp, [esp-56]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -10967,6 +11042,7 @@ vg_sm4_gcm_seal:
 
 vg_sm4_gcm_open:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -11820,6 +11896,7 @@ vg_sm4_gcm_open:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -11835,6 +11912,7 @@ vg_sm4_gcm_open:
 	jne 254b
 	mov ecx, 0
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

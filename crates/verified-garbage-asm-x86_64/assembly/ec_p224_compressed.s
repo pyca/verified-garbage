@@ -71,6 +71,7 @@ vg_ec_p224_compress_public_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	mov eax, eax
@@ -2439,6 +2440,7 @@ vg_ec_p224_decompress_public_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	mov eax, eax

@@ -83,10 +83,10 @@ theorem wipeBelow2_run {a b : Nat} (ha : FrameOk a) (hb : FrameOk b) (w : State)
   refine ⟨_, by simpa [wipe2Tr, addrs, wipeBelow2, A, allocated, hvA] using hex, ?_, ?_, ?_, fun r h12 h2 h3 => ?_,
     ?_, A, u₁, allocated b v, vb, hfr, by rw [u₁sp, vsp]; rfl, fun x hx => ?_,
     hpopb, by rw [vbsp, vsp]; rfl, by rw [vbun, vun]; rfl, fun x hx => vbz x (by rw [vsp]; exact hx)⟩
-  · simp [u₁rd, vrd, A, allocated]
+  · simp [u₁rd, vrd, A, allocated, State.setReg]
   · simp [u₁wr, vwr, A, allocated]
   · simp [u₁sp, vsp, A, allocated, BitVec.sub_add_cancel]
-  · simp [u₁reg r h12 h2 h3, vreg r h12 h2 h3, A, allocated]
+  · simp [u₁reg r h12 h2 h3, vreg r h12 h2 h3, A, allocated, State.setReg, h12]
   · intro x hx
     have hout : ¬ (belowA w.sp (a + b)).Contains x 1 := hx _ (List.mem_singleton_self _)
     have e1 : (⟨State.addr u₁.sp, a⟩ : Region) = belowA w.sp a := by rw [hR, u₁sp, vsp]

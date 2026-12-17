@@ -41,17 +41,33 @@ theorem TableAt.outs {n context size m g bits : Nat} {base : Addr} {known : Nat 
   rw [wordsVal_eq_val32, O.val32 (by intro r hr; have := sep r hr; omega_using [ent, this]) (by omega_using [ent, bound, nw]), ← wordsVal_eq_val32]
   exact T j hj hk
 
-theorem TableAt.op {n context size m g bits o : Nat} {base : Addr} {known : Nat → Prop} {s t : State}
-    (T : TableAt n context m g bits base known s.mem) (L : Layout n context size)
-    (C : Context n m base size s) (ho : o < 9)
-    (K : OpKeep (contextMod n) base (slot n 2) (slot n o) s t) :
-    TableAt n context m g bits base known t.mem := by
+theorem TableAt.outsS {n context size m g bits : Nat} {base : Addr} {known : Nat → Prop} {sp : BitVec 32}
+    {s t : Mem} (T : TableAt n context m g bits base known s) (L : Layout n context size)
+    (R : CallRoom sp base size) (nw : base.toNat + size ≤ 2 ^ 32)
+    {ranges : List (Nat × Nat)} (O : VG.Proof.Dsa.X86.Pow.OutsS base sp ranges s t)
+    (sep : ∀ r ∈ ranges, r.1+r.2 ≤ context+16*n ∨ context+272*n ≤ r.1) :
+    TableAt n context m g bits base known t := by
   intro j hj hk
   have ent := L.entry hj
-  have apart := L.apart
   have bound := L.bound
-  rw [op_high C ho K (by omega_using [ent, apart]) (by omega_using [ent, bound])]
+  rw [wordsVal_eq_val32, O.val32 R nw (by intro r hr; have := sep r hr; omega_using [ent, this])
+    (by omega_using [ent, bound]), ← wordsVal_eq_val32]
   exact T j hj hk
+
+/-- A product by a call keeps the table. -/
+theorem TableAt.mul {n context size m g bits o : Nat} {base : Addr} {known : Nat → Prop} {sp : BitVec 32}
+    {s t : Mem} (T : TableAt n context m g bits base known s) (L : Layout n context size)
+    (R : CallRoom sp base size) (nw : base.toNat + size ≤ 2 ^ 32) (ho : o < 9)
+    (O : VG.Proof.Dsa.X86.Pow.OutsS base sp (mulRanges n o) s t) :
+    TableAt n context m g bits base known t := by
+  refine T.outsS L R nw O fun r hr => ?_
+  have b := L.slot ho
+  have apart := L.apart
+  simp only [contextBytes, VG.Proof.Dsa.X86.Pow.slot_lin] at apart
+  simp only [mulRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · left; omega_using [b]
+  · left; simp only [VG.Proof.Dsa.X86.Pow.slot_lin]; omega_using [apart]
 
 theorem select_table_ok {n context size m g bits o : Nat} {base : Addr} {known : Nat → Prop} {s : State}
     (L : Layout n context size) (C : Context n m base size s)

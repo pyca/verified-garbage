@@ -34,9 +34,13 @@ open VG.Arm
 
 /-! ## The final block and the tag -/
 
-/-- Zero the memory's first block. -/
-def reduceClear : List Instr :=
-  [ld .r3 (argOff memoryArg), .mov .r0 (.imm 0)] ++ (List.range 256).map fun k => .str .r0 .r3 (4 * k)
+/-- Zero the memory's first block, eight words an iteration (`r0`, `r1` and
+`r3` clobbered). -/
+def reduceClear : Prog isa :=
+  .seq (.block [ld .r3 (argOff memoryArg)]) (Impl.Words.Arm.zeroLoop .r0 .r3 .r1 8 32)
+
+/-- The memory's first block zeroed, and the lane `0`. -/
+def reduceStart : Prog isa := .seq reduceClear (.block (setLocal laneOff 0))
 
 /-- XOR the last block of lane `[r11, #laneOff]` into the first block. -/
 def reduceLane : List Instr :=
@@ -44,7 +48,7 @@ def reduceLane : List Instr :=
     ([.mov .r1 (.reg .r0), ld .r3 (argOff memoryArg)] : List Instr) ++ writeBlock true
 
 def reduce : Prog isa :=
-  .seq (.block (reduceClear ++ setLocal laneOff 0))
+  .seq reduceStart
     (.loop (.block (reduceLane ++ advance laneOff (argOff lanesArg))) .ne)
 
 /-- `hprime(memory, 1024, out, out_len, scratch)`. -/

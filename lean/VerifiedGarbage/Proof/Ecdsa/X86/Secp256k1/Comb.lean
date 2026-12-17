@@ -41,7 +41,7 @@ namespace VG.Proof.Ecdsa.X86.Secp256k1
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem secp256k1Comb_ok (hI : Inv.InvSounds) : CfgOk secp256k1Comb := ((secp256k1_ok hI).withComb secp256k1d).withShort _
+theorem secp256k1Comb_ok (hI : Inv.InvSounds) : CfgOk secp256k1Comb := (((secp256k1_ok hI).withComb secp256k1d).withShort _).withSelFn _
 
 theorem secp256k1Comb_shape : CombOk secp256k1Comb secp256k1d :=
   ⟨by decide, by decide, fun h => Bool.noConfusion h, fun h => Bool.noConfusion h,

@@ -6,6 +6,7 @@
 
 vg_aes_ocb_init_aes:
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	add x3, sp, #0
 	stp x20, x21, [x3, #168]
 	stp x22, x23, [x3, #184]
@@ -75,6 +76,7 @@ vg_aes_ocb_init_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -92,6 +94,7 @@ vg_aes_ocb_init_aes:
 
 vg_aes_ocb_seal_aes:
 	sub sp, sp, #544
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #544]
 	str x17, [x16, #0]
@@ -836,6 +839,7 @@ vg_aes_ocb_seal_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #544
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0
@@ -855,6 +859,7 @@ vg_aes_ocb_seal_aes:
 
 vg_aes_ocb_open_aes:
 	sub sp, sp, #544
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #544]
 	str x17, [x16, #0]
@@ -1670,6 +1675,7 @@ vg_aes_ocb_open_aes:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #544
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0
@@ -1689,6 +1695,7 @@ vg_aes_ocb_open_aes:
 
 vg_aes_ocb_init:
 	sub sp, sp, #2560
+	ldr xzr, [sp]
 	add x3, sp, #0
 	stp x20, x21, [x3, #168]
 	stp x22, x23, [x3, #184]
@@ -1757,6 +1764,7 @@ vg_aes_ocb_init:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2560
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0
@@ -1774,6 +1782,7 @@ vg_aes_ocb_init:
 
 vg_aes_ocb_seal:
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #2592]
 	str x17, [x16, #0]
@@ -2521,6 +2530,7 @@ vg_aes_ocb_seal:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0
@@ -2540,6 +2550,7 @@ vg_aes_ocb_seal:
 
 vg_aes_ocb_open:
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #2592]
 	str x17, [x16, #0]
@@ -3358,6 +3369,7 @@ vg_aes_ocb_open:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0

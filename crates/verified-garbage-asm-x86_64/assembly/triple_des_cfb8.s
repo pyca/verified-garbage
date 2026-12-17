@@ -6,6 +6,7 @@
 
 vg_triple_des_cfb8_encrypt:
 	sub rsp, 976
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -239,7 +240,9 @@ vg_triple_des_cfb8_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 976
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
 	add rsp, 8
@@ -256,6 +259,7 @@ vg_triple_des_cfb8_encrypt:
 
 vg_triple_des_cfb8_decrypt:
 	sub rsp, 976
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -489,7 +493,9 @@ vg_triple_des_cfb8_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 976
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
 	add rsp, 8

@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_keccak_absorb() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "eXGKgiOwEgAjtCIBI7gyASO8QgEjsFIDI7RiAyqJrokyiraKOos="
+.base64 "eXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
@@ -32,7 +32,7 @@ j 25f
 beqz t1, 26f
 j 27f
 26:
-.base64 "AUoBcUqFioU="
+.base64 "AUoBcQMwAQBKhYqF"
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
 27:

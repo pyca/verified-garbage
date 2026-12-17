@@ -6,6 +6,7 @@
 
 vg_aes_siv_init_aes:
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x19, [x3, #0]
 	str x20, [x3, #8]
@@ -78,6 +79,7 @@ vg_aes_siv_init_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0
@@ -98,6 +100,7 @@ vg_aes_siv_init_aes:
 
 vg_aes_siv_init:
 	sub sp, sp, #2224
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x19, [x3, #0]
 	str x20, [x3, #8]
@@ -169,6 +172,7 @@ vg_aes_siv_init:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #34, lsl #0
@@ -189,6 +193,7 @@ vg_aes_siv_init:
 
 vg_aes_siv_encrypt_aes:
 	sub sp, sp, #400
+	ldr xzr, [sp]
 	add x7, sp, #0
 	str x19, [x7, #160]
 	str x20, [x7, #168]
@@ -560,6 +565,7 @@ vg_aes_siv_encrypt_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #400
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -578,6 +584,7 @@ vg_aes_siv_encrypt_aes:
 
 vg_aes_siv_decrypt_aes:
 	sub sp, sp, #400
+	ldr xzr, [sp]
 	add x7, sp, #0
 	str x19, [x7, #160]
 	str x20, [x7, #168]
@@ -983,6 +990,7 @@ vg_aes_siv_decrypt_aes:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #400
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -1001,6 +1009,7 @@ vg_aes_siv_decrypt_aes:
 
 vg_aes_siv_encrypt:
 	sub sp, sp, #2448
+	ldr xzr, [sp]
 	add x7, sp, #0
 	str x19, [x7, #160]
 	str x20, [x7, #168]
@@ -1371,6 +1380,7 @@ vg_aes_siv_encrypt:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2448
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #38, lsl #0
@@ -1389,6 +1399,7 @@ vg_aes_siv_encrypt:
 
 vg_aes_siv_decrypt:
 	sub sp, sp, #2448
+	ldr xzr, [sp]
 	add x7, sp, #0
 	str x19, [x7, #160]
 	str x20, [x7, #168]
@@ -1793,6 +1804,7 @@ vg_aes_siv_decrypt:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #2448
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #38, lsl #0

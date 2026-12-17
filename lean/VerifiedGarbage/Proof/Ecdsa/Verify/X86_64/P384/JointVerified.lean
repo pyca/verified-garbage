@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P384
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -194,16 +196,17 @@ include hL hT hI hO
 
 theorem jointVerify_x86 (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s',Exec isa jointVerifyP384.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
-  rw [jointVerifyP384_inlineAll]
-  exact verify_abi_of_wp hs (jointVerify_p384_ok hL hT hI hO (pre_of hs))
-    (by rw [← jointVerifyP384_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP384_rspMxcsr)
-    (by rw [← jointVerifyP384_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP384_inlineOk)
+  exact verify_abi_of_wp hs
+    (WP.same (SameRuns.of_joinCallsTo jointVerifyP384_inlineAll) (jointVerify_p384_ok hL hT hI hO (pre_of hs)))
+    (Code.allInstrs_inlineAll jointVerifyP384_rspMxcsr) (Code.noCalls_inlineAll jointVerifyP384_inlineOk)
 
 theorem jointVerify_verified : Verified X86_64.target jointVerifyP384
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 32) :=
   Verified.of_inlineAll (k₀ := verifyK₀) jointVerifyP384_inlineOk (by decide)
     (fun s hs => jointVerify_x86 hL hT hI hO s (implies.pre _ hs))
-    (by rw [jointVerifyP384_inlineAll]; exact jointVerify_ct hL hT hI hO) implies32
+    (ConstantTime.of_same (SameRuns.of_joinCallsTo jointVerifyP384_inlineAll)
+        (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_p384_ok hL hT hI hO (pre_of (implies.pre _ hs)); ⟨t, s', he⟩)
+        (jointVerify_ct hL hT hI hO)) implies32
     (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) (fun _ _ _ _ _ hp => hp)
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 

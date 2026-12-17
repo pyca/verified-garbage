@@ -19,8 +19,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e,0x91000037,0x91000078,0x91000041
-.inst 0x91000082
+        r".inst 0xd10803ff,0xf94003ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e,0x91000037,0x91000078
+.inst 0x91000041,0x91000082
 cbz x24, 20f
 21:
 .inst 0xf9400028,0xf94002e9,0xca090108,0xf9000028
@@ -56,8 +56,8 @@ cbnz x24, 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e,0x91000037,0x91000078,0x91000041
-.inst 0x91000082,0xd343ff0a
+        r".inst 0xd10803ff,0xf94003ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e,0x91000037,0x91000078
+.inst 0x91000041,0x91000082,0xd343ff0a
 cbz x10, 20f
 .inst 0x3dc00010,0x3dc00411,0x3dc00812,0x3dc00c13,0x3dc01014,0x3dc01415,0x3dc01816,0x3dc01c17
 .inst 0xd29fffe9,0x4e040d26,0xf94002eb

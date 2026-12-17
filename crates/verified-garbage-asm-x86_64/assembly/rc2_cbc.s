@@ -6,6 +6,7 @@
 
 vg_rc2_cbc_encrypt_chained:
 	sub rsp, 520
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+264], rbx
@@ -82,7 +83,9 @@ vg_rc2_cbc_encrypt_chained:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 520
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 520
 	add rsp, 8
@@ -99,6 +102,7 @@ vg_rc2_cbc_encrypt_chained:
 
 vg_rc2_cbc_decrypt_chained:
 	sub rsp, 520
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+264], rbx
@@ -177,7 +181,9 @@ vg_rc2_cbc_decrypt_chained:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 520
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 520
 	add rsp, 8

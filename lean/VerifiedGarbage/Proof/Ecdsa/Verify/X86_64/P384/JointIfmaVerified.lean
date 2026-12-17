@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P384
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86_64.Ifma
@@ -318,7 +320,7 @@ abbrev jointVerifyP384VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa :=
 /-- What the proof of `Verified` needs of a verifier's code. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (core : Prog isa) : Prop where
   ok : core.InlineOkN 4 = true
-  all : core.inlineAll = (jointVerifyP384VecF A).inline
+  all : (core.joinCallsTo "vg_divsteps14").inlineAll = (jointVerifyP384VecF A).inline
   rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true
 
 theorem vecCode_ifma : VecCode .ifma jointVerifyP384Ifma where
@@ -346,10 +348,12 @@ theorem jointVerify_verified_vec {core : Prog isa} (h : VecCode A core) : Verifi
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 32) :=
   Verified.of_inlineAll (k₀ := verifyK₀) h.ok (by decide)
     (fun s hs => by
-      rw [h.all]
-      exact verify_abi_of_wp (implies.pre _ hs) (jointVerify_p384_vec_ok hL hT hI hO (pre_of_x (implies.pre _ hs)))
-        (by rw [← h.all]; exact Code.allInstrs_inlineAll h.rsp) (by rw [← h.all]; exact Code.noCalls_inlineAll h.ok))
-    (by rw [h.all]; exact jointVerify_vec_ct hL hT hI hO) implies32
+      exact verify_abi_of_wp (implies.pre _ hs)
+        (WP.same (SameRuns.of_joinCallsTo h.all) (jointVerify_p384_vec_ok hL hT hI hO (pre_of_x (implies.pre _ hs))))
+        (Code.allInstrs_inlineAll h.rsp) (Code.noCalls_inlineAll h.ok))
+    (ConstantTime.of_same (SameRuns.of_joinCallsTo h.all)
+      (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_p384_vec_ok hL hT hI hO (pre_of_x (implies.pre _ hs)); ⟨t, s', he⟩)
+      (jointVerify_vec_ct hL hT hI hO)) implies32
     (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) (fun _ _ _ _ _ hp => hp)
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
@@ -571,7 +575,7 @@ theorem implies40 :
 theorem code_ok : jointVerifyP384Avx2NoAdx.InlineOkN 5 = true :=
   Code.inlineOkN_of_erase (show erased.InlineOkN 5 = true by lit_decide)
 
-theorem code_all : jointVerifyP384Avx2NoAdx.inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384v pointsI.inlineAll true).inline := by
+theorem code_all : (jointVerifyP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384v pointsI.inlineAll true).inline := by
   kernel_rfl
 
 theorem code_rsp : jointVerifyP384Avx2NoAdx.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
@@ -597,10 +601,12 @@ theorem verified : Verified X86_64.target jointVerifyP384Avx2NoAdx
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 40) :=
   Verified.of_inlineAll (k₀ := verifyK₀) code_ok (by decide)
     (fun s hs => by
-      rw [code_all]
-      exact verify_abi_of_wp (implies.pre _ hs) (verify_ok hL hT hI hO (pre_of (implies.pre _ hs)))
-        (by rw [← code_all]; exact Code.allInstrs_inlineAll code_rsp) (by rw [← code_all]; exact Code.noCalls_inlineAll code_ok))
-    (by rw [code_all]; exact verify_ct hL hT hI hO) implies40
+      exact verify_abi_of_wp (implies.pre _ hs)
+        (WP.same (SameRuns.of_joinCallsTo code_all) (verify_ok hL hT hI hO (pre_of (implies.pre _ hs))))
+        (Code.allInstrs_inlineAll code_rsp) (Code.noCalls_inlineAll code_ok))
+    (ConstantTime.of_same (SameRuns.of_joinCallsTo code_all)
+      (fun s hs => let ⟨t, s', he, _⟩ := verify_ok hL hT hI hO (pre_of (implies.pre _ hs)); ⟨t, s', he⟩)
+      (verify_ct hL hT hI hO)) implies40
     (fun _ h => Sig.clearN_of_pre_consts (d := 4) h) (fun _ _ _ _ _ hp => hp)
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 

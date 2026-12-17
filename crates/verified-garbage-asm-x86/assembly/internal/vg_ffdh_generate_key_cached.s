@@ -12,6 +12,7 @@ vg_ffdh_generate_key_cached:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+80]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+104]
@@ -700,6 +701,7 @@ vg_ffdh_generate_key_cached:
 	mov DWORD PTR [edi+68], eax
 228:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2006,6 +2008,7 @@ vg_ffdh_generate_key_cached:
 	jne 2121b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2040,6 +2043,7 @@ vg_ffdh_generate_key_cached:
 	mov DWORD PTR [edi+68], eax
 	jne 228b
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

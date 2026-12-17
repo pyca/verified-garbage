@@ -376,7 +376,7 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     have e : 4 * (bytes / 4) = bytes := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.2.1)
     refine ⟨bytes / 4, bytes, by omega_using [hc], by omega_using [], rfl, ?_, fun r hr _ => ?_, ?_⟩
     · simp only [State.setReg, ite_true]
-    · simp only [State.setReg, hr, ite_false]
+    · simp only [State.setReg, hr, ite_false, State.setFlags]
     · simp only [State.setReg, ite_true, e]
 
   case symPush d name =>

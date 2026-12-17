@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn vg_aes_expand_key(key: *const u8, key_len: usize
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXGKhraHnQfhmyOwhxQjtJcUI7gnFSO8NxUjsEcXI7RXFyO4ZxcjvHcXI7CHGSO0lxkjuKcZI7y3GbcCAACBIoISNwMBARsDExACExNTAwKz4mIAI7BXGi6H"
+.base64 "AXEDMAEAioa2h50H4ZsjsIcUI7SXFCO4JxUjvDcVI7BHFyO0VxcjuGcXI7x3FyOwhxkjtJcZI7inGSO8txm3AgAAgSKCEjcDAQEbAxMQAhMTUwMCs+JiACOwVxouhw=="
 20:
 .base64 "g0IFACMAVgCDQhUAowBWAINCJQAjAVYAg0I1AKMBVgCDQkUAIwJWAINCVQCjAlYAg0JlACMDVgCDQnUAowNWACEFIQbhFQ=="
 bnez a1, 20b
@@ -53,7 +53,11 @@ j 29f
 29:
 .base64 "/RU="
 bnez a1, 21b
-.base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZCo+BTyMw/wEjNP8BIzj/ASM8/wEjMP8DIzT/AyM4/wMjPP8DIzD/BSM0/wUjOP8FIzz/BSMw/wcjNP8HIzj/ByM8/wcjMP8JIzT/CSM4/wkjPP8JIzD/CyM0/wsjOP8LIzz/CyMw/w0jNP8NIzj/DSM8/w0jMP8PIzT/DyM4/w8jPP8PIzD/ESM0/xEjOP8RIzz/ESMw/xMjNP8TIzj/EyM8/xMjMP8VIzT/FSM4/xUjPP8VIzD/FyM0/xcjOP8XIzz/FyMw/xkjNP8ZIzj/GSM8/xkjMP8bIzT/GyM4/xsjPP8bIzD/HSM0/x0jOP8dIzz/HSMw/x8jNP8fIzj/HyM8/x8TAQEggUKBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
+.base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZCo+BT5MODyA="
+210:
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
+bne t5, t4, 210b
+.base64 "EwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .p2align 6
 .option pop"#,
     )

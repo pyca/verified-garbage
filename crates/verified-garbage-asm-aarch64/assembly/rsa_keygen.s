@@ -77,6 +77,7 @@ vg_rsa_generate_init:
 
 vg_rsa_generate:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x14, sp, #0
 	ldr x9, [x7, #8]
 	ldr x10, [x7, #48]
@@ -133,6 +134,7 @@ vg_rsa_generate:
 	cbnz x2, 21b
 22:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	ldr x8, [x19, #56]
 	ldr x10, [x8, #32]
 	ldr x1, [x19, #8]
@@ -175,6 +177,7 @@ vg_rsa_generate:
 	ldr x10, [x8, #32]
 	cbz x10, 29f
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	ldr x5, [x19, #8]
 	ldr x0, [x19, #0]
 	ldr x10, [x19, #56]
@@ -343,6 +346,7 @@ vg_rsa_generate:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #416
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0

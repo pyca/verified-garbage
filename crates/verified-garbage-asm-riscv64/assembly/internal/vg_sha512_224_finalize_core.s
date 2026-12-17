@@ -8,6 +8,7 @@ vg_sha512_224_finalize_core:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 144(t0)
 	sd s1, 152(t0)

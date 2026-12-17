@@ -94,6 +94,7 @@ vg_aes_ctr_aesni:
 	mov ebp, DWORD PTR [eax+2076]
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -201,6 +202,7 @@ vg_aes_ctr_ssse3:
 	mov ebp, DWORD PTR [eax+2076]
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -308,6 +310,7 @@ vg_aes_ctr:
 	mov ebp, DWORD PTR [eax+2076]
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -327,6 +330,7 @@ vg_aes_ctr:
 
 vg_aes_ctr_final_aesni:
 	lea esp, [esp-64]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+68]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+72]
@@ -428,6 +432,7 @@ vg_aes_ctr_final_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -453,6 +458,7 @@ vg_aes_ctr_final_aesni:
 
 vg_aes_ctr_final_ssse3:
 	lea esp, [esp-64]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+68]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+72]
@@ -554,6 +560,7 @@ vg_aes_ctr_final_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -579,6 +586,7 @@ vg_aes_ctr_final_ssse3:
 
 vg_aes_ctr_final:
 	lea esp, [esp-64]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+68]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+72]
@@ -680,6 +688,7 @@ vg_aes_ctr_final:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

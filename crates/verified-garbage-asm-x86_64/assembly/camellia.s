@@ -6,6 +6,7 @@
 
 vg_camellia_expand_key:
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -720,8 +721,10 @@ vg_camellia_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov ecx, 3200
 211:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -746,6 +749,7 @@ vg_camellia_expand_key:
 
 vg_camellia_ecb_encrypt:
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -858,8 +862,10 @@ vg_camellia_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov ecx, 3200
 212:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -884,6 +890,7 @@ vg_camellia_ecb_encrypt:
 
 vg_camellia_ecb_decrypt:
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -996,8 +1003,10 @@ vg_camellia_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov ecx, 3200
 212:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

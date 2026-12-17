@@ -6,6 +6,7 @@
 
 vg_seed_ofb_aesni:
 	lea esp, [esp-676]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+680]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+684]
@@ -165,6 +166,7 @@ vg_seed_ofb_aesni:
 	mov DWORD PTR [esp+668], ecx
 	lea esp, [esp+676]
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -191,6 +193,7 @@ vg_seed_ofb_aesni:
 
 vg_seed_ofb:
 	lea esp, [esp-1860]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -322,6 +325,7 @@ vg_seed_ofb:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -349,6 +353,7 @@ vg_seed_ofb:
 
 vg_seed_ofb_final_aesni:
 	lea esp, [esp-676]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+680]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+684]
@@ -534,6 +539,7 @@ vg_seed_ofb_final_aesni:
 	mov DWORD PTR [esp+668], ecx
 	lea esp, [esp+676]
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -560,6 +566,7 @@ vg_seed_ofb_final_aesni:
 
 vg_seed_ofb_final:
 	lea esp, [esp-1860]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -717,6 +724,7 @@ vg_seed_ofb_final:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

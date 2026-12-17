@@ -39,7 +39,7 @@ pub(crate) unsafe extern "sysv64" fn vg_poly1305_init(state: *mut [u64; 16], key
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_finalize(state: *mut [u64; 16], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAEiJ4UiDwQhIidFIifJIg+IPSIlfSEiJb1BMiWdYTIlvYEyJd2hMiX9wSLj///8P/P//D0yLRxhJIcBIuPz//w/8//8PTItPIEkhwU2JyknB6gJNAcpMix9Ii18ISItvEEiF0g=="
+        r#".base64 "SIHsiAAAAPYEJABIieFIg8EISInRSInySIPiD0iJX0hIiW9QTIlnWEyJb2BMiXdoTIl/cEi4////D/z//w9Mi0cYSSHASLj8//8P/P//D0yLTyBJIcFNicpJweoCTQHKTIsfSItfCEiLbxBIhdI="
 je 20f
 .base64 "uAAAAABJidQ="
 21:
@@ -47,7 +47,7 @@ je 20f
 jne 21b
 .base64 "uAEAAACIRBc4TANfOEgTX0BIg9UATInYSffhSYnGSYnXTInYSffgSYnDSYnVSInYSffgSQHGSRHXSInYSffiSQHDSRHVSInrSQ+v2kkB3kmD1wBMietJD6/oTAHzSRHvTIn4SIPg/EyJ/UiD5QNJwe8CTAH4SQHDSIPTAEiD1QA="
 20:
-.base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMA18oSBNfMEyJGUiJWQhIi19ISItvUEyLZ1hMi29gTIt3aEyLf3BIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiDxIBIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMA18oSBNfMEyJGUiJWQhIi19ISItvUEyLZ1hMi29gTIt3aEyLf3BIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCPYEJABIg8SA9gQkAEiD7IBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
     )
 }
@@ -71,7 +71,7 @@ pub const VG_POLY1305_UPDATE_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update_ifma(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAEmJ4EmDwAhJiRhJiWgITYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYSYloCE2JYBBNiWgYTYlwIE2JeChJifRJg+QPSInWTYXk"
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -103,7 +103,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCPYEJABIgeyYAAAA9gQkAEiBxJgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
         vg_poly1305_blocks_ifma = sym super::poly1305::vg_poly1305_blocks_ifma::vg_poly1305_blocks_ifma,
     )
@@ -128,7 +128,7 @@ pub const VG_POLY1305_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update_avx512(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAEmJ4EmDwAhJiRhJiWgITYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYSYloCE2JYBBNiWgYTYlwIE2JeChJifRJg+QPSInWTYXk"
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -160,7 +160,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCPYEJABIgeyYAAAA9gQkAEiBxJgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
         vg_poly1305_blocks_avx512 = sym super::poly1305::vg_poly1305_blocks_avx512::vg_poly1305_blocks_avx512,
     )
@@ -185,7 +185,7 @@ pub const VG_POLY1305_UPDATE_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update_avx2(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAEmJ4EmDwAhJiRhJiWgITYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYSYloCE2JYBBNiWgYTYlwIE2JeChJifRJg+QPSInWTYXk"
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -217,7 +217,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCPYEJABIgeyYAAAA9gQkAEiBxJgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
         vg_poly1305_blocks_avx2 = sym super::poly1305::vg_poly1305_blocks_avx2::vg_poly1305_blocks_avx2,
     )
@@ -238,7 +238,7 @@ jne 29b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAEmJ4EmDwAhJiRhJiWgITYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYSYloCE2JYBBNiWgYTYlwIE2JeChJifRJg+QPSInWTYXk"
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -270,7 +270,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCPYEJABIgeyYAAAA9gQkAEiBxJgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
         vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
     )

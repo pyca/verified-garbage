@@ -191,7 +191,7 @@ def checkSources (all : List TargetArtifacts) : Except String Unit := do
               files, {m'} and {m}: its dispatcher tries them in the order one lists them"
         | none => seen := seen.insert a.base m
 
-def usage : String := "usage: lake env lean --run Emit.lean [--check] [DIR [GODIR]]"
+def usage : String := "usage: lake lean Emit.lean -- --run Emit.lean [--check] [DIR [GODIR]]"
 
 /-- What `run` and `finish` are asked: whether to check rather than write, the
 file a part writes what it emitted to, the directory of the crates, and the Go
@@ -356,7 +356,7 @@ def run (all : List TargetArtifacts) (go : List Go.Artifacts) (args : List Strin
       sync a.dir a.check (files.filter fun (n, _) => own.any (n.startsWith <| · ++ "/")) own []
   let okGo ← syncGo a.goDir a.check goFiles a.part.isNone []
   if !(ok && okGo) then
-    IO.eprintln "run `lake build && lake env lean --run Emit.lean` in lean/ and commit the result"
+    IO.eprintln "run `lake build && lake lean Emit.lean -- --run Emit.lean` in lean/ and commit the result"
     return 1
   if let some f := a.part then
     IO.FS.writeFile f (partLines targets (goFiles.map (·.1)))
@@ -389,7 +389,7 @@ def finish (parts : List String) (args : List String) : IO UInt32 := do
   let ok ← sync a.dir a.check [] stale []
   let okGo ← syncGo a.goDir a.check [] true goFiles
   unless ok && okGo do
-    IO.eprintln "run `lake build && lake env lean --run Emit.lean` in lean/ and commit the result"
+    IO.eprintln "run `lake build && lake lean Emit.lean -- --run Emit.lean` in lean/ and commit the result"
     return 1
   return 0
 

@@ -6,6 +6,7 @@
 
 vg_sm4_gcm_open_core_ctr32_sm4:
 	sub sp, sp, #784
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #784]
 	str x17, [x16, #0]

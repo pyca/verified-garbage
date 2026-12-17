@@ -88,6 +88,7 @@ vg_sha256_init:
 
 vg_sha224_finalize_shani:
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -249,7 +250,9 @@ vg_sha224_finalize_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	add rsp, 56
 	add rsp, 8
 	xor eax, eax
@@ -266,6 +269,7 @@ vg_sha224_finalize_shani:
 
 vg_sha224_digest_shani:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -494,7 +498,9 @@ vg_sha224_digest_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	add rsp, 168
 	add rsp, 8
 	xor eax, eax
@@ -511,6 +517,7 @@ vg_sha224_digest_shani:
 
 vg_sha224_finalize_avx2:
 	sub rsp, 616
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+560], rbx
@@ -673,7 +680,9 @@ vg_sha224_finalize_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 616
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+504], ymm0
 	vmovdqu YMMWORD PTR [rsp+472], ymm0
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
@@ -706,6 +715,7 @@ vg_sha224_finalize_avx2:
 
 vg_sha224_digest_avx2:
 	sub rsp, 728
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -935,7 +945,9 @@ vg_sha224_digest_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 728
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -968,6 +980,7 @@ vg_sha224_digest_avx2:
 
 vg_sha224_finalize:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+112], rbx
@@ -1130,7 +1143,9 @@ vg_sha224_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
@@ -1151,6 +1166,7 @@ vg_sha224_finalize:
 
 vg_sha224_digest:
 	sub rsp, 280
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -1380,7 +1396,9 @@ vg_sha224_digest:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 280
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
@@ -1401,6 +1419,7 @@ vg_sha224_digest:
 
 vg_sha256_update_shani:
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -1563,7 +1582,9 @@ vg_sha256_update_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	add rsp, 56
 	add rsp, 8
 	xor eax, eax
@@ -1580,152 +1601,10 @@ vg_sha256_update_shani:
 
 vg_sha256_finalize_shani:
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
-	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
-	mov QWORD PTR [rcx+16], r12
-	mov QWORD PTR [rcx+24], r13
-	mov QWORD PTR [rcx+32], r14
-	mov QWORD PTR [rcx+40], r15
-	mov rbx, rdi
-	mov r15, rcx
-	mov rbp, rdx
-	mov r12, rsi
-	mov r13, rsi
-	and r13, 63
-	mov r9d, 128
-	xor r14d, r14d
-	cmp r13, 56
-	jae 20f
-	jmp 21f
-20:
-	mov r14d, 1
-21:
-22:
-	mov rax, r13
-	and rax, 15
-	je 23f
-	mov r10d, 63
-	cmp r13, r10
-	cmovb r10, r13
-	mov BYTE PTR [rbx+r10*1+32], r9b
-	add r13, 1
-	mov eax, 64
-	test r14, r14
-	je 25f
-	jmp 26f
-25:
-	mov eax, 56
-26:
-	xor r9d, r9d
-	sub rax, r13
-	cmp rax, 8
-	jb 27f
-28:
-	mov r10d, 56
-	cmp r13, r10
-	cmovb r10, r13
-	mov QWORD PTR [rbx+r10*1+32], r9
-	add r13, 8
-	sub rax, 8
-	cmp rax, 8
-	jae 28b
-27:
-	test rax, rax
-	je 29f
-210:
-	mov r10d, 63
-	cmp r13, r10
-	cmovb r10, r13
-	mov BYTE PTR [rbx+r10*1+32], r9b
-	add r13, 1
-	sub rax, 1
-	jne 210b
-29:
-	test r14, r14
-	je 211f
-	jmp 212f
-211:
-	mov rax, r12
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov QWORD PTR [rbx+88], rax
-212:
-	jmp 24f
-23:
-	movq xmm0, r9
-	cmp r13, 48
-	jae 213f
-214:
-	mov r10d, 48
-	cmp r13, r10
-	cmovb r10, r13
-	movdqu XMMWORD PTR [rbx+r10*1+32], xmm0
-	pxor xmm0, xmm0
-	add r13, 16
-	cmp r13, 48
-	jb 214b
-213:
-	test r14, r14
-	je 215f
-	jmp 216f
-215:
-	mov rax, r12
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	movq xmm7, rax
-	pslldq xmm7, 8
-	por xmm0, xmm7
-216:
-	movdqu XMMWORD PTR [rbx+80], xmm0
-24:
-	mov rsi, rbx
-	add rsi, 32
-	mov rdi, rbx
-	mov edx, 1
-	mov rcx, r15
-	call {vg_sha256_compress_shani}
-	mov rbx, rdi
-	mov r15, rcx
-	xor r13d, r13d
-	xor r9d, r9d
-	sub r14, 1
-	je 22b
-	mov eax, DWORD PTR [rbx]
-	bswap eax
-	mov DWORD PTR [rbp], eax
-	mov eax, DWORD PTR [rbx+4]
-	bswap eax
-	mov DWORD PTR [rbp+4], eax
-	mov eax, DWORD PTR [rbx+8]
-	bswap eax
-	mov DWORD PTR [rbp+8], eax
-	mov eax, DWORD PTR [rbx+12]
-	bswap eax
-	mov DWORD PTR [rbp+12], eax
-	mov eax, DWORD PTR [rbx+16]
-	bswap eax
-	mov DWORD PTR [rbp+16], eax
-	mov eax, DWORD PTR [rbx+20]
-	bswap eax
-	mov DWORD PTR [rbp+20], eax
-	mov eax, DWORD PTR [rbx+24]
-	bswap eax
-	mov DWORD PTR [rbp+24], eax
-	mov eax, DWORD PTR [rbx+28]
-	bswap eax
-	mov DWORD PTR [rbp+28], eax
-	mov rbx, QWORD PTR [r15]
-	mov rbp, QWORD PTR [r15+8]
-	mov r12, QWORD PTR [r15+16]
-	mov r13, QWORD PTR [r15+24]
-	mov r14, QWORD PTR [r15+32]
-	mov r15, QWORD PTR [r15+40]
+	call {vg_sha256_finalize_scratch_shani}
 	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1744,8 +1623,10 @@ vg_sha256_finalize_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
-	sub rsp, 56
-	add rsp, 56
+	test byte ptr [rsp], 0
+	sub rsp, 64
+	test byte ptr [rsp], 0
+	add rsp, 64
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -1761,6 +1642,7 @@ vg_sha256_finalize_shani:
 
 vg_sha256_digest_shani:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -1992,7 +1874,9 @@ vg_sha256_digest_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	add rsp, 168
 	add rsp, 8
 	xor eax, eax
@@ -2009,6 +1893,7 @@ vg_sha256_digest_shani:
 
 vg_sha256_update_avx2:
 	sub rsp, 616
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+560], rbx
@@ -2172,7 +2057,9 @@ vg_sha256_update_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 616
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+504], ymm0
 	vmovdqu YMMWORD PTR [rsp+472], ymm0
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
@@ -2205,6 +2092,7 @@ vg_sha256_update_avx2:
 
 vg_sha256_finalize_avx2:
 	sub rsp, 616
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+560], rbx
@@ -2370,7 +2258,9 @@ vg_sha256_finalize_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 616
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+504], ymm0
 	vmovdqu YMMWORD PTR [rsp+472], ymm0
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
@@ -2403,6 +2293,7 @@ vg_sha256_finalize_avx2:
 
 vg_sha256_digest_avx2:
 	sub rsp, 728
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -2635,7 +2526,9 @@ vg_sha256_digest_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 728
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -2668,6 +2561,7 @@ vg_sha256_digest_avx2:
 
 vg_sha256_update:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+112], rbx
@@ -2831,7 +2725,9 @@ vg_sha256_update:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
@@ -2852,152 +2748,10 @@ vg_sha256_update:
 
 vg_sha256_finalize:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
-	mov QWORD PTR [rcx+112], rbx
-	mov QWORD PTR [rcx+120], rbp
-	mov QWORD PTR [rcx+128], r12
-	mov QWORD PTR [rcx+136], r13
-	mov QWORD PTR [rcx+144], r14
-	mov QWORD PTR [rcx+152], r15
-	mov rbx, rdi
-	mov r15, rcx
-	mov rbp, rdx
-	mov r12, rsi
-	mov r13, rsi
-	and r13, 63
-	mov r9d, 128
-	xor r14d, r14d
-	cmp r13, 56
-	jae 20f
-	jmp 21f
-20:
-	mov r14d, 1
-21:
-22:
-	mov rax, r13
-	and rax, 15
-	je 23f
-	mov r10d, 63
-	cmp r13, r10
-	cmovb r10, r13
-	mov BYTE PTR [rbx+r10*1+32], r9b
-	add r13, 1
-	mov eax, 64
-	test r14, r14
-	je 25f
-	jmp 26f
-25:
-	mov eax, 56
-26:
-	xor r9d, r9d
-	sub rax, r13
-	cmp rax, 8
-	jb 27f
-28:
-	mov r10d, 56
-	cmp r13, r10
-	cmovb r10, r13
-	mov QWORD PTR [rbx+r10*1+32], r9
-	add r13, 8
-	sub rax, 8
-	cmp rax, 8
-	jae 28b
-27:
-	test rax, rax
-	je 29f
-210:
-	mov r10d, 63
-	cmp r13, r10
-	cmovb r10, r13
-	mov BYTE PTR [rbx+r10*1+32], r9b
-	add r13, 1
-	sub rax, 1
-	jne 210b
-29:
-	test r14, r14
-	je 211f
-	jmp 212f
-211:
-	mov rax, r12
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov QWORD PTR [rbx+88], rax
-212:
-	jmp 24f
-23:
-	movq xmm0, r9
-	cmp r13, 48
-	jae 213f
-214:
-	mov r10d, 48
-	cmp r13, r10
-	cmovb r10, r13
-	movdqu XMMWORD PTR [rbx+r10*1+32], xmm0
-	pxor xmm0, xmm0
-	add r13, 16
-	cmp r13, 48
-	jb 214b
-213:
-	test r14, r14
-	je 215f
-	jmp 216f
-215:
-	mov rax, r12
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	movq xmm7, rax
-	pslldq xmm7, 8
-	por xmm0, xmm7
-216:
-	movdqu XMMWORD PTR [rbx+80], xmm0
-24:
-	mov rsi, rbx
-	add rsi, 32
-	mov rdi, rbx
-	mov edx, 1
-	mov rcx, r15
-	call {vg_sha256_compress}
-	mov rbx, rdi
-	mov r15, rcx
-	xor r13d, r13d
-	xor r9d, r9d
-	sub r14, 1
-	je 22b
-	mov eax, DWORD PTR [rbx]
-	bswap eax
-	mov DWORD PTR [rbp], eax
-	mov eax, DWORD PTR [rbx+4]
-	bswap eax
-	mov DWORD PTR [rbp+4], eax
-	mov eax, DWORD PTR [rbx+8]
-	bswap eax
-	mov DWORD PTR [rbp+8], eax
-	mov eax, DWORD PTR [rbx+12]
-	bswap eax
-	mov DWORD PTR [rbp+12], eax
-	mov eax, DWORD PTR [rbx+16]
-	bswap eax
-	mov DWORD PTR [rbp+16], eax
-	mov eax, DWORD PTR [rbx+20]
-	bswap eax
-	mov DWORD PTR [rbp+20], eax
-	mov eax, DWORD PTR [rbx+24]
-	bswap eax
-	mov DWORD PTR [rbp+24], eax
-	mov eax, DWORD PTR [rbx+28]
-	bswap eax
-	mov DWORD PTR [rbp+28], eax
-	mov rbx, QWORD PTR [r15+112]
-	mov rbp, QWORD PTR [r15+120]
-	mov r12, QWORD PTR [r15+128]
-	mov r13, QWORD PTR [r15+136]
-	mov r14, QWORD PTR [r15+144]
-	mov r15, QWORD PTR [r15+152]
+	call {vg_sha256_finalize_scratch}
 	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -3017,13 +2771,15 @@ vg_sha256_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	sub rsp, 168
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
+	test byte ptr [rsp], 0
+	sub rsp, 176
+	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+80], xmm0
+	movdqu XMMWORD PTR [rsp+64], xmm0
+	movdqu XMMWORD PTR [rsp+48], xmm0
+	movdqu XMMWORD PTR [rsp+32], xmm0
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	add rsp, 176
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -3038,6 +2794,7 @@ vg_sha256_finalize:
 
 vg_sha256_digest:
 	sub rsp, 280
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -3270,7 +3027,9 @@ vg_sha256_digest:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 280
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0

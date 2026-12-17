@@ -238,7 +238,7 @@ theorem DrawState.after_sample {p : WitnessParams} {rp : Addr} {used : Nat} {bs 
     (hl : word t.mem p.I (8 * VG.Impl.Rsa.X86_64.Crt.sLink) = p.O)
     (hh : ∀ j < 32, j ≠ oStatus → word t.mem p.O (8 * j) =
       word (advanceMem s.mem p.O rp p.len bs.length used) p.O (8 * j))
-    (hf : DrawFrame p s.mem t.mem) (k : Keep regs s t) :
+    (hsrc : Src t p.O p.Z rp bs) (k : Keep regs s t) :
     DrawState p (off rp p.len) (used + p.len) (bs.drop p.len) t := by
   have hfadv := advanceMem_frame s.mem p.O rp p.len bs.length used
   have hstatic : ∀ j < 32, j ≠ 12 → j ≠ 13 → j ≠ 14 →
@@ -264,7 +264,7 @@ theorem DrawState.after_sample {p : WitnessParams} {rp : Addr} {used : Nat} {bs 
   · rw [hh oUsed (by decide) (by decide)]; exact advanceMem_used _ _ _ _ _ _
   · rw [List.length_drop]
     omega_using [h.countBound, havail]
-  · exact source_drop (h.source_frame hf k) p.len
+  · exact source_drop hsrc p.len
   · simpa only [List.length_drop] using apart_drop_right h.apart p.len
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

@@ -6,6 +6,7 @@
 
 vg_idea_cbc_encrypt_chained:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -84,7 +85,9 @@ vg_idea_cbc_encrypt_chained:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8
@@ -101,6 +104,7 @@ vg_idea_cbc_encrypt_chained:
 
 vg_idea_cbc_decrypt_chained:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -211,7 +215,9 @@ vg_idea_cbc_decrypt_chained:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8

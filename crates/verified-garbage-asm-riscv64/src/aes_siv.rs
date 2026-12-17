@@ -21,17 +21,17 @@ pub(crate) unsafe extern "C" fn vg_aes_siv_init(key: *const u8, key_len: usize, 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd+KhpOC9n+TgoIIk/KC/yOwEgAjtJIAI7giASO8MgEjsEIDqoQT2RUAsok2isqF"
+.base64 "EwEBgRMBAd8DMAEAioaTgvZ/k4KCCJPygv8jsBIAI7SSACO4IgEjvDIBI7BCA6qEE9kVALKJNorKhQ=="
 call {vg_aes_expand_key_scratch}
 .base64 "ToWTVSkAmQUThgkP0oY="
 call {vg_cmac_aes_subkeys}
 .base64 "M4UkAcqFE4YJEdKG"
 call {vg_aes_expand_key_scratch}
-.base64 "kwL6f5OCggiT8oL/g7ACAIO0ggADuQIBg7mCAQO6AgITAQEhEwEBf4FCEwEBgUERCoOTAwAC"
+.base64 "kwL6f5OCggiT8oL/g7ACAIO0ggADuQIBg7mCAQO6AgITAQEhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "AXEKg6FD"
+.base64 "AXEDMAEACoOhQw=="
 21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
@@ -63,7 +63,7 @@ pub(crate) unsafe extern "C" fn vg_aes_siv_encrypt(ctx: *const [u64; 64], rounds
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd6KiCO0KAkjuDgJI7xICSOwWAsjtGgLI7h4CyO8iAsjsJgNI7SoDSO4uA0jvIgMI7CYCCOwGA7GhCqJrokyiraKuow+jcKNgUIjuFQAI7xUAIFCI7BUECO0VBBKhc6FE4YEEJOHBBiThgQBQUc="
+.base64 "EwEBgRMBAd4DMAEAiogjtCgJI7g4CSO8SAkjsFgLI7RoCyO4eAsjvIgLI7CYDSO0qA0juLgNI7yIDCOwmAgjsBgOxoQqia6JMoq2irqMPo3CjYFCI7hUACO8VACBQiOwVBAjtFQQSoXOhROGBBCThwQYk4YEAUFH"
 call {vg_cmac_aes_finalize}
 beqz s5, 20f
 21:
@@ -137,11 +137,11 @@ j 216f
 216:
 bnez s7, 212b
 211:
-.base64 "g8IEACOAXQCDwhQAo4BdAIPCJAAjgV0Ag8I0AKOBXQCDwkQAI4JdAIPCVACjgl0Ag8JkACODXQCDwnQAo4NdAIPChAAjhF0Ag8KUAKOEXQCDwqQAI4VdAIPCtACjhV0Ag8LEACOGXQCDwtQAo4ZdAIPC5AAjh10Ag8L0AKOHXQCDsAQOA7mECIO5BAkDuoQJg7oECgO7hAqDuwQLA7yEC4O8BAwDvYQMg70EDeBsxGATAQEiEwEBf4FCEwEBgUERCoOTAwAC"
+.base64 "g8IEACOAXQCDwhQAo4BdAIPCJAAjgV0Ag8I0AKOBXQCDwkQAI4JdAIPCVACjgl0Ag8JkACODXQCDwnQAo4NdAIPChAAjhF0Ag8KUAKOEXQCDwqQAI4VdAIPCtACjhV0Ag8LEACOGXQCDwtQAo4ZdAIPC5AAjh10Ag8L0AKOHXQCDsAQOA7mECIO5BAkDuoQJg7oECgO7hAqDuwQLA7yEC4O8BAwDvYQMg70EDeBsxGATAQEiEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 217:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 217b
-.base64 "EwEB3wqDoUM="
+.base64 "EwEB3wMwAQAKg6FD"
 218:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 218b
@@ -174,7 +174,7 @@ pub(crate) unsafe extern "C" fn vg_aes_siv_decrypt(ctx: *const [u64; 64], rounds
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd6KiCO0KAkjuDgJI7xICSOwWAsjtGgLI7h4CyO8iAsjsJgNI7SoDSO4uA0jvIgMI7CYCCOwGA7GhCqJrokyiraKuow+jcKNgUIjuFQAI7xUAIFCI7BUECO0VBBKhc6FE4YEEJOHBBiThgQBQUc="
+.base64 "EwEBgRMBAd4DMAEAiogjtCgJI7g4CSO8SAkjsFgLI7RoCyO4eAsjvIgLI7CYDSO0qA0juLgNI7yIDCOwmAgjsBgOxoQqia6JMoq2irqMPo3CjYFCI7hUACO8VACBQiOwVBAjtFQQSoXOhROGBBCThwQYk4YEAUFH"
 call {vg_cmac_aes_finalize}
 beqz s5, 20f
 21:
@@ -254,11 +254,11 @@ beqz a2, 217f
 .base64 "g0IFALPyYgAjAFUABQV9Fg=="
 bnez a2, 218b
 217:
-.base64 "IoWDsAQOA7mECIO5BAkDuoQJg7oECgO7hAqDuwQLA7yEC4O8BAwDvYQMg70EDeBsxGATAQEiEwEBf4FCEwEBgUERCoOTAwAC"
+.base64 "IoWDsAQOA7mECIO5BAkDuoQJg7oECgO7hAqDuwQLA7yEC4O8BAwDvYQMg70EDeBsxGATAQEiEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 219:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 219b
-.base64 "EwEB3wqDoUM="
+.base64 "EwEB3wMwAQAKg6FD"
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b

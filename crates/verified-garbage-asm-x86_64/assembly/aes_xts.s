@@ -93,8 +93,10 @@ vg_aes_xts_encrypt_unit_vaes_vpclmul_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -242,8 +244,10 @@ vg_aes_xts_decrypt_unit_vaes_vpclmul_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -422,8 +426,10 @@ vg_aes_xts_encrypt_unit_to_vaes_vpclmul_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -648,8 +654,10 @@ vg_aes_xts_decrypt_unit_to_vaes_vpclmul_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -753,8 +761,10 @@ vg_aes_xts_encrypt_unit_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -902,8 +912,10 @@ vg_aes_xts_decrypt_unit_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -1082,8 +1094,10 @@ vg_aes_xts_encrypt_unit_to_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -1308,8 +1322,10 @@ vg_aes_xts_decrypt_unit_to_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -1413,8 +1429,10 @@ vg_aes_xts_encrypt_unit_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -1562,8 +1580,10 @@ vg_aes_xts_decrypt_unit_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -1742,8 +1762,10 @@ vg_aes_xts_encrypt_unit_to_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -1968,8 +1990,10 @@ vg_aes_xts_decrypt_unit_to_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -2073,8 +2097,10 @@ vg_aes_xts_encrypt_unit_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -2222,8 +2248,10 @@ vg_aes_xts_decrypt_unit_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -2402,8 +2430,10 @@ vg_aes_xts_encrypt_unit_to_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -2628,8 +2658,10 @@ vg_aes_xts_decrypt_unit_to_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -2733,8 +2765,10 @@ vg_aes_xts_encrypt_unit_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -2882,8 +2916,10 @@ vg_aes_xts_decrypt_unit_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -3062,8 +3098,10 @@ vg_aes_xts_encrypt_unit_to_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -3288,8 +3326,10 @@ vg_aes_xts_decrypt_unit_to_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -3393,8 +3433,10 @@ vg_aes_xts_encrypt_unit:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -3542,8 +3584,10 @@ vg_aes_xts_decrypt_unit:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -3722,8 +3766,10 @@ vg_aes_xts_encrypt_unit_to:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8
@@ -3948,8 +3994,10 @@ vg_aes_xts_decrypt_unit_to:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8

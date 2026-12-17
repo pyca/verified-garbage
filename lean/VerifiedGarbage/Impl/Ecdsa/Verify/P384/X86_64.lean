@@ -23,6 +23,6 @@ def windowP384 : Prog isa :=
 
 /-- `vg_ecdsa_p384_verify`: the digits' loop a call of `vg_p384_joint` (`windowP384`). -/
 def jointVerifyP384 : Prog isa :=
-  Cfg.jointVerifyWith p384v (.seq (Joint.prep publicJoint (p384v.sl U) (p384v.sl V)) windowP384)
+  Cfg.jointVerifyWith p384v.divs (.seq (Joint.prep publicJoint (p384v.sl U) (p384v.sl V)) windowP384)
 
 end VG.Impl.Ecdsa.Verify.X86_64

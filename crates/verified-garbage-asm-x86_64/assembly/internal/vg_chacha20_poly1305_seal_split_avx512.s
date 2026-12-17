@@ -6,6 +6,7 @@
 
 vg_chacha20_poly1305_seal_split_avx512:
 	sub rsp, 1736
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1744]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1752]

@@ -6,6 +6,8 @@
 
 vg_sm4_cfb128_encrypt:
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -297,6 +299,8 @@ vg_sm4_cfb128_encrypt:
 	ldr lr, [r12, #1488]
 	add sp, sp, #1520
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #47
@@ -328,6 +332,8 @@ vg_sm4_cfb128_encrypt:
 
 vg_sm4_cfb128_decrypt:
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -617,6 +623,8 @@ vg_sm4_cfb128_decrypt:
 	ldr lr, [r12, #1488]
 	add sp, sp, #1520
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #47
@@ -648,6 +656,8 @@ vg_sm4_cfb128_decrypt:
 
 vg_sm4_cfb128_encrypt_final:
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -746,6 +756,8 @@ vg_sm4_cfb128_encrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #80
 	sub sp, sp, #1568
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #49
@@ -773,6 +785,8 @@ vg_sm4_cfb128_encrypt_final:
 
 vg_sm4_cfb128_decrypt_final:
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -879,6 +893,8 @@ vg_sm4_cfb128_decrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #80
 	sub sp, sp, #1568
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #49

@@ -6,6 +6,7 @@
 
 vg_triple_des_cfb64_encrypt_ssse3:
 	lea esp, [esp-980]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+984]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+988]
@@ -570,6 +571,7 @@ vg_triple_des_cfb64_encrypt_ssse3:
 	movdqu XMMWORD PTR [esp+952], xmm0
 	lea esp, [esp+980]
 	lea esp, [esp-996]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -597,6 +599,7 @@ vg_triple_des_cfb64_encrypt_ssse3:
 
 vg_triple_des_cfb64_encrypt:
 	lea esp, [esp-968]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+972]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+976]
@@ -620,198 +623,9 @@ vg_triple_des_cfb64_encrypt:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+932], eax
 	mov ecx, DWORD PTR [esp+4]
-	mov eax, DWORD PTR [ecx]
-	mov DWORD PTR [edi+520], eax
-	mov eax, DWORD PTR [ecx+4]
-	mov DWORD PTR [edi+524], eax
-	mov eax, DWORD PTR [ecx+8]
-	mov DWORD PTR [edi+528], eax
-	mov eax, DWORD PTR [ecx+12]
-	mov DWORD PTR [edi+532], eax
-	mov eax, DWORD PTR [ecx+16]
-	mov DWORD PTR [edi+536], eax
-	mov eax, DWORD PTR [ecx+20]
-	mov DWORD PTR [edi+540], eax
-	mov eax, DWORD PTR [ecx+24]
-	mov DWORD PTR [edi+544], eax
-	mov eax, DWORD PTR [ecx+28]
-	mov DWORD PTR [edi+548], eax
-	mov eax, DWORD PTR [ecx+32]
-	mov DWORD PTR [edi+552], eax
-	mov eax, DWORD PTR [ecx+36]
-	mov DWORD PTR [edi+556], eax
-	mov eax, DWORD PTR [ecx+40]
-	mov DWORD PTR [edi+560], eax
-	mov eax, DWORD PTR [ecx+44]
-	mov DWORD PTR [edi+564], eax
-	mov eax, DWORD PTR [ecx+48]
-	mov DWORD PTR [edi+568], eax
-	mov eax, DWORD PTR [ecx+52]
-	mov DWORD PTR [edi+572], eax
-	mov eax, DWORD PTR [ecx+56]
-	mov DWORD PTR [edi+576], eax
-	mov eax, DWORD PTR [ecx+60]
-	mov DWORD PTR [edi+580], eax
-	mov eax, DWORD PTR [ecx+64]
-	mov DWORD PTR [edi+584], eax
-	mov eax, DWORD PTR [ecx+68]
-	mov DWORD PTR [edi+588], eax
-	mov eax, DWORD PTR [ecx+72]
-	mov DWORD PTR [edi+592], eax
-	mov eax, DWORD PTR [ecx+76]
-	mov DWORD PTR [edi+596], eax
-	mov eax, DWORD PTR [ecx+80]
-	mov DWORD PTR [edi+600], eax
-	mov eax, DWORD PTR [ecx+84]
-	mov DWORD PTR [edi+604], eax
-	mov eax, DWORD PTR [ecx+88]
-	mov DWORD PTR [edi+608], eax
-	mov eax, DWORD PTR [ecx+92]
-	mov DWORD PTR [edi+612], eax
-	mov eax, DWORD PTR [ecx+96]
-	mov DWORD PTR [edi+616], eax
-	mov eax, DWORD PTR [ecx+100]
-	mov DWORD PTR [edi+620], eax
-	mov eax, DWORD PTR [ecx+104]
-	mov DWORD PTR [edi+624], eax
-	mov eax, DWORD PTR [ecx+108]
-	mov DWORD PTR [edi+628], eax
-	mov eax, DWORD PTR [ecx+112]
-	mov DWORD PTR [edi+632], eax
-	mov eax, DWORD PTR [ecx+116]
-	mov DWORD PTR [edi+636], eax
-	mov eax, DWORD PTR [ecx+120]
-	mov DWORD PTR [edi+640], eax
-	mov eax, DWORD PTR [ecx+124]
-	mov DWORD PTR [edi+644], eax
-	mov eax, DWORD PTR [ecx+128]
-	mov DWORD PTR [edi+648], eax
-	mov eax, DWORD PTR [ecx+132]
-	mov DWORD PTR [edi+652], eax
-	mov eax, DWORD PTR [ecx+136]
-	mov DWORD PTR [edi+656], eax
-	mov eax, DWORD PTR [ecx+140]
-	mov DWORD PTR [edi+660], eax
-	mov eax, DWORD PTR [ecx+144]
-	mov DWORD PTR [edi+664], eax
-	mov eax, DWORD PTR [ecx+148]
-	mov DWORD PTR [edi+668], eax
-	mov eax, DWORD PTR [ecx+152]
-	mov DWORD PTR [edi+672], eax
-	mov eax, DWORD PTR [ecx+156]
-	mov DWORD PTR [edi+676], eax
-	mov eax, DWORD PTR [ecx+160]
-	mov DWORD PTR [edi+680], eax
-	mov eax, DWORD PTR [ecx+164]
-	mov DWORD PTR [edi+684], eax
-	mov eax, DWORD PTR [ecx+168]
-	mov DWORD PTR [edi+688], eax
-	mov eax, DWORD PTR [ecx+172]
-	mov DWORD PTR [edi+692], eax
-	mov eax, DWORD PTR [ecx+176]
-	mov DWORD PTR [edi+696], eax
-	mov eax, DWORD PTR [ecx+180]
-	mov DWORD PTR [edi+700], eax
-	mov eax, DWORD PTR [ecx+184]
-	mov DWORD PTR [edi+704], eax
-	mov eax, DWORD PTR [ecx+188]
-	mov DWORD PTR [edi+708], eax
-	mov eax, DWORD PTR [ecx+192]
-	mov DWORD PTR [edi+712], eax
-	mov eax, DWORD PTR [ecx+196]
-	mov DWORD PTR [edi+716], eax
-	mov eax, DWORD PTR [ecx+200]
-	mov DWORD PTR [edi+720], eax
-	mov eax, DWORD PTR [ecx+204]
-	mov DWORD PTR [edi+724], eax
-	mov eax, DWORD PTR [ecx+208]
-	mov DWORD PTR [edi+728], eax
-	mov eax, DWORD PTR [ecx+212]
-	mov DWORD PTR [edi+732], eax
-	mov eax, DWORD PTR [ecx+216]
-	mov DWORD PTR [edi+736], eax
-	mov eax, DWORD PTR [ecx+220]
-	mov DWORD PTR [edi+740], eax
-	mov eax, DWORD PTR [ecx+224]
-	mov DWORD PTR [edi+744], eax
-	mov eax, DWORD PTR [ecx+228]
-	mov DWORD PTR [edi+748], eax
-	mov eax, DWORD PTR [ecx+232]
-	mov DWORD PTR [edi+752], eax
-	mov eax, DWORD PTR [ecx+236]
-	mov DWORD PTR [edi+756], eax
-	mov eax, DWORD PTR [ecx+240]
-	mov DWORD PTR [edi+760], eax
-	mov eax, DWORD PTR [ecx+244]
-	mov DWORD PTR [edi+764], eax
-	mov eax, DWORD PTR [ecx+248]
-	mov DWORD PTR [edi+768], eax
-	mov eax, DWORD PTR [ecx+252]
-	mov DWORD PTR [edi+772], eax
-	mov eax, DWORD PTR [ecx+256]
-	mov DWORD PTR [edi+776], eax
-	mov eax, DWORD PTR [ecx+260]
-	mov DWORD PTR [edi+780], eax
-	mov eax, DWORD PTR [ecx+264]
-	mov DWORD PTR [edi+784], eax
-	mov eax, DWORD PTR [ecx+268]
-	mov DWORD PTR [edi+788], eax
-	mov eax, DWORD PTR [ecx+272]
-	mov DWORD PTR [edi+792], eax
-	mov eax, DWORD PTR [ecx+276]
-	mov DWORD PTR [edi+796], eax
-	mov eax, DWORD PTR [ecx+280]
-	mov DWORD PTR [edi+800], eax
-	mov eax, DWORD PTR [ecx+284]
-	mov DWORD PTR [edi+804], eax
-	mov eax, DWORD PTR [ecx+288]
-	mov DWORD PTR [edi+808], eax
-	mov eax, DWORD PTR [ecx+292]
-	mov DWORD PTR [edi+812], eax
-	mov eax, DWORD PTR [ecx+296]
-	mov DWORD PTR [edi+816], eax
-	mov eax, DWORD PTR [ecx+300]
-	mov DWORD PTR [edi+820], eax
-	mov eax, DWORD PTR [ecx+304]
-	mov DWORD PTR [edi+824], eax
-	mov eax, DWORD PTR [ecx+308]
-	mov DWORD PTR [edi+828], eax
-	mov eax, DWORD PTR [ecx+312]
-	mov DWORD PTR [edi+832], eax
-	mov eax, DWORD PTR [ecx+316]
-	mov DWORD PTR [edi+836], eax
-	mov eax, DWORD PTR [ecx+320]
-	mov DWORD PTR [edi+840], eax
-	mov eax, DWORD PTR [ecx+324]
-	mov DWORD PTR [edi+844], eax
-	mov eax, DWORD PTR [ecx+328]
-	mov DWORD PTR [edi+848], eax
-	mov eax, DWORD PTR [ecx+332]
-	mov DWORD PTR [edi+852], eax
-	mov eax, DWORD PTR [ecx+336]
-	mov DWORD PTR [edi+856], eax
-	mov eax, DWORD PTR [ecx+340]
-	mov DWORD PTR [edi+860], eax
-	mov eax, DWORD PTR [ecx+344]
-	mov DWORD PTR [edi+864], eax
-	mov eax, DWORD PTR [ecx+348]
-	mov DWORD PTR [edi+868], eax
-	mov eax, DWORD PTR [ecx+352]
-	mov DWORD PTR [edi+872], eax
-	mov eax, DWORD PTR [ecx+356]
-	mov DWORD PTR [edi+876], eax
-	mov eax, DWORD PTR [ecx+360]
-	mov DWORD PTR [edi+880], eax
-	mov eax, DWORD PTR [ecx+364]
-	mov DWORD PTR [edi+884], eax
-	mov eax, DWORD PTR [ecx+368]
-	mov DWORD PTR [edi+888], eax
-	mov eax, DWORD PTR [ecx+372]
-	mov DWORD PTR [edi+892], eax
-	mov eax, DWORD PTR [ecx+376]
-	mov DWORD PTR [edi+896], eax
-	mov eax, DWORD PTR [ecx+380]
-	mov DWORD PTR [edi+900], eax
+	mov edx, edi
+	add edx, 520
+	call {vg_triple_des_copy_schedule}
 	mov eax, DWORD PTR [esp+12]
 	mov DWORD PTR [edi+920], eax
 	mov eax, DWORD PTR [esp+16]
@@ -870,67 +684,23 @@ vg_triple_des_cfb64_encrypt:
 	mov edi, DWORD PTR [edi+912]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	movdqu XMMWORD PTR [esp+24], xmm0
-	movdqu XMMWORD PTR [esp+40], xmm0
-	movdqu XMMWORD PTR [esp+56], xmm0
-	movdqu XMMWORD PTR [esp+72], xmm0
-	movdqu XMMWORD PTR [esp+88], xmm0
-	movdqu XMMWORD PTR [esp+104], xmm0
-	movdqu XMMWORD PTR [esp+120], xmm0
-	movdqu XMMWORD PTR [esp+136], xmm0
-	movdqu XMMWORD PTR [esp+152], xmm0
-	movdqu XMMWORD PTR [esp+168], xmm0
-	movdqu XMMWORD PTR [esp+184], xmm0
-	movdqu XMMWORD PTR [esp+200], xmm0
-	movdqu XMMWORD PTR [esp+216], xmm0
-	movdqu XMMWORD PTR [esp+232], xmm0
-	movdqu XMMWORD PTR [esp+248], xmm0
-	movdqu XMMWORD PTR [esp+264], xmm0
-	movdqu XMMWORD PTR [esp+280], xmm0
-	movdqu XMMWORD PTR [esp+296], xmm0
-	movdqu XMMWORD PTR [esp+312], xmm0
-	movdqu XMMWORD PTR [esp+328], xmm0
-	movdqu XMMWORD PTR [esp+344], xmm0
-	movdqu XMMWORD PTR [esp+360], xmm0
-	movdqu XMMWORD PTR [esp+376], xmm0
-	movdqu XMMWORD PTR [esp+392], xmm0
-	movdqu XMMWORD PTR [esp+408], xmm0
-	movdqu XMMWORD PTR [esp+424], xmm0
-	movdqu XMMWORD PTR [esp+440], xmm0
-	movdqu XMMWORD PTR [esp+456], xmm0
-	movdqu XMMWORD PTR [esp+472], xmm0
-	movdqu XMMWORD PTR [esp+488], xmm0
-	movdqu XMMWORD PTR [esp+504], xmm0
-	movdqu XMMWORD PTR [esp+520], xmm0
-	movdqu XMMWORD PTR [esp+536], xmm0
-	movdqu XMMWORD PTR [esp+552], xmm0
-	movdqu XMMWORD PTR [esp+568], xmm0
-	movdqu XMMWORD PTR [esp+584], xmm0
-	movdqu XMMWORD PTR [esp+600], xmm0
-	movdqu XMMWORD PTR [esp+616], xmm0
-	movdqu XMMWORD PTR [esp+632], xmm0
-	movdqu XMMWORD PTR [esp+648], xmm0
-	movdqu XMMWORD PTR [esp+664], xmm0
-	movdqu XMMWORD PTR [esp+680], xmm0
-	movdqu XMMWORD PTR [esp+696], xmm0
-	movdqu XMMWORD PTR [esp+712], xmm0
-	movdqu XMMWORD PTR [esp+728], xmm0
-	movdqu XMMWORD PTR [esp+744], xmm0
-	movdqu XMMWORD PTR [esp+760], xmm0
-	movdqu XMMWORD PTR [esp+776], xmm0
-	movdqu XMMWORD PTR [esp+792], xmm0
-	movdqu XMMWORD PTR [esp+808], xmm0
-	movdqu XMMWORD PTR [esp+824], xmm0
-	movdqu XMMWORD PTR [esp+840], xmm0
-	movdqu XMMWORD PTR [esp+856], xmm0
-	movdqu XMMWORD PTR [esp+872], xmm0
-	movdqu XMMWORD PTR [esp+888], xmm0
-	movdqu XMMWORD PTR [esp+904], xmm0
 	movdqu XMMWORD PTR [esp+920], xmm0
 	movdqu XMMWORD PTR [esp+936], xmm0
 	movdqu XMMWORD PTR [esp+952], xmm0
+	mov ecx, esp
+	add ecx, 896
+22:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx+24], xmm0
+	movdqu XMMWORD PTR [ecx+40], xmm0
+	movdqu XMMWORD PTR [ecx+56], xmm0
+	movdqu XMMWORD PTR [ecx+72], xmm0
+	cmp ecx, esp
+	jne 22b
+	mov ecx, 0
 	lea esp, [esp+968]
 	lea esp, [esp-984]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -959,6 +729,7 @@ vg_triple_des_cfb64_encrypt:
 
 vg_triple_des_cfb64_decrypt:
 	lea esp, [esp-1232]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1236]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1240]
@@ -982,198 +753,9 @@ vg_triple_des_cfb64_decrypt:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+1196], eax
 	mov ecx, DWORD PTR [esp+4]
-	mov eax, DWORD PTR [ecx]
-	mov DWORD PTR [edi+784], eax
-	mov eax, DWORD PTR [ecx+4]
-	mov DWORD PTR [edi+788], eax
-	mov eax, DWORD PTR [ecx+8]
-	mov DWORD PTR [edi+792], eax
-	mov eax, DWORD PTR [ecx+12]
-	mov DWORD PTR [edi+796], eax
-	mov eax, DWORD PTR [ecx+16]
-	mov DWORD PTR [edi+800], eax
-	mov eax, DWORD PTR [ecx+20]
-	mov DWORD PTR [edi+804], eax
-	mov eax, DWORD PTR [ecx+24]
-	mov DWORD PTR [edi+808], eax
-	mov eax, DWORD PTR [ecx+28]
-	mov DWORD PTR [edi+812], eax
-	mov eax, DWORD PTR [ecx+32]
-	mov DWORD PTR [edi+816], eax
-	mov eax, DWORD PTR [ecx+36]
-	mov DWORD PTR [edi+820], eax
-	mov eax, DWORD PTR [ecx+40]
-	mov DWORD PTR [edi+824], eax
-	mov eax, DWORD PTR [ecx+44]
-	mov DWORD PTR [edi+828], eax
-	mov eax, DWORD PTR [ecx+48]
-	mov DWORD PTR [edi+832], eax
-	mov eax, DWORD PTR [ecx+52]
-	mov DWORD PTR [edi+836], eax
-	mov eax, DWORD PTR [ecx+56]
-	mov DWORD PTR [edi+840], eax
-	mov eax, DWORD PTR [ecx+60]
-	mov DWORD PTR [edi+844], eax
-	mov eax, DWORD PTR [ecx+64]
-	mov DWORD PTR [edi+848], eax
-	mov eax, DWORD PTR [ecx+68]
-	mov DWORD PTR [edi+852], eax
-	mov eax, DWORD PTR [ecx+72]
-	mov DWORD PTR [edi+856], eax
-	mov eax, DWORD PTR [ecx+76]
-	mov DWORD PTR [edi+860], eax
-	mov eax, DWORD PTR [ecx+80]
-	mov DWORD PTR [edi+864], eax
-	mov eax, DWORD PTR [ecx+84]
-	mov DWORD PTR [edi+868], eax
-	mov eax, DWORD PTR [ecx+88]
-	mov DWORD PTR [edi+872], eax
-	mov eax, DWORD PTR [ecx+92]
-	mov DWORD PTR [edi+876], eax
-	mov eax, DWORD PTR [ecx+96]
-	mov DWORD PTR [edi+880], eax
-	mov eax, DWORD PTR [ecx+100]
-	mov DWORD PTR [edi+884], eax
-	mov eax, DWORD PTR [ecx+104]
-	mov DWORD PTR [edi+888], eax
-	mov eax, DWORD PTR [ecx+108]
-	mov DWORD PTR [edi+892], eax
-	mov eax, DWORD PTR [ecx+112]
-	mov DWORD PTR [edi+896], eax
-	mov eax, DWORD PTR [ecx+116]
-	mov DWORD PTR [edi+900], eax
-	mov eax, DWORD PTR [ecx+120]
-	mov DWORD PTR [edi+904], eax
-	mov eax, DWORD PTR [ecx+124]
-	mov DWORD PTR [edi+908], eax
-	mov eax, DWORD PTR [ecx+128]
-	mov DWORD PTR [edi+912], eax
-	mov eax, DWORD PTR [ecx+132]
-	mov DWORD PTR [edi+916], eax
-	mov eax, DWORD PTR [ecx+136]
-	mov DWORD PTR [edi+920], eax
-	mov eax, DWORD PTR [ecx+140]
-	mov DWORD PTR [edi+924], eax
-	mov eax, DWORD PTR [ecx+144]
-	mov DWORD PTR [edi+928], eax
-	mov eax, DWORD PTR [ecx+148]
-	mov DWORD PTR [edi+932], eax
-	mov eax, DWORD PTR [ecx+152]
-	mov DWORD PTR [edi+936], eax
-	mov eax, DWORD PTR [ecx+156]
-	mov DWORD PTR [edi+940], eax
-	mov eax, DWORD PTR [ecx+160]
-	mov DWORD PTR [edi+944], eax
-	mov eax, DWORD PTR [ecx+164]
-	mov DWORD PTR [edi+948], eax
-	mov eax, DWORD PTR [ecx+168]
-	mov DWORD PTR [edi+952], eax
-	mov eax, DWORD PTR [ecx+172]
-	mov DWORD PTR [edi+956], eax
-	mov eax, DWORD PTR [ecx+176]
-	mov DWORD PTR [edi+960], eax
-	mov eax, DWORD PTR [ecx+180]
-	mov DWORD PTR [edi+964], eax
-	mov eax, DWORD PTR [ecx+184]
-	mov DWORD PTR [edi+968], eax
-	mov eax, DWORD PTR [ecx+188]
-	mov DWORD PTR [edi+972], eax
-	mov eax, DWORD PTR [ecx+192]
-	mov DWORD PTR [edi+976], eax
-	mov eax, DWORD PTR [ecx+196]
-	mov DWORD PTR [edi+980], eax
-	mov eax, DWORD PTR [ecx+200]
-	mov DWORD PTR [edi+984], eax
-	mov eax, DWORD PTR [ecx+204]
-	mov DWORD PTR [edi+988], eax
-	mov eax, DWORD PTR [ecx+208]
-	mov DWORD PTR [edi+992], eax
-	mov eax, DWORD PTR [ecx+212]
-	mov DWORD PTR [edi+996], eax
-	mov eax, DWORD PTR [ecx+216]
-	mov DWORD PTR [edi+1000], eax
-	mov eax, DWORD PTR [ecx+220]
-	mov DWORD PTR [edi+1004], eax
-	mov eax, DWORD PTR [ecx+224]
-	mov DWORD PTR [edi+1008], eax
-	mov eax, DWORD PTR [ecx+228]
-	mov DWORD PTR [edi+1012], eax
-	mov eax, DWORD PTR [ecx+232]
-	mov DWORD PTR [edi+1016], eax
-	mov eax, DWORD PTR [ecx+236]
-	mov DWORD PTR [edi+1020], eax
-	mov eax, DWORD PTR [ecx+240]
-	mov DWORD PTR [edi+1024], eax
-	mov eax, DWORD PTR [ecx+244]
-	mov DWORD PTR [edi+1028], eax
-	mov eax, DWORD PTR [ecx+248]
-	mov DWORD PTR [edi+1032], eax
-	mov eax, DWORD PTR [ecx+252]
-	mov DWORD PTR [edi+1036], eax
-	mov eax, DWORD PTR [ecx+256]
-	mov DWORD PTR [edi+1040], eax
-	mov eax, DWORD PTR [ecx+260]
-	mov DWORD PTR [edi+1044], eax
-	mov eax, DWORD PTR [ecx+264]
-	mov DWORD PTR [edi+1048], eax
-	mov eax, DWORD PTR [ecx+268]
-	mov DWORD PTR [edi+1052], eax
-	mov eax, DWORD PTR [ecx+272]
-	mov DWORD PTR [edi+1056], eax
-	mov eax, DWORD PTR [ecx+276]
-	mov DWORD PTR [edi+1060], eax
-	mov eax, DWORD PTR [ecx+280]
-	mov DWORD PTR [edi+1064], eax
-	mov eax, DWORD PTR [ecx+284]
-	mov DWORD PTR [edi+1068], eax
-	mov eax, DWORD PTR [ecx+288]
-	mov DWORD PTR [edi+1072], eax
-	mov eax, DWORD PTR [ecx+292]
-	mov DWORD PTR [edi+1076], eax
-	mov eax, DWORD PTR [ecx+296]
-	mov DWORD PTR [edi+1080], eax
-	mov eax, DWORD PTR [ecx+300]
-	mov DWORD PTR [edi+1084], eax
-	mov eax, DWORD PTR [ecx+304]
-	mov DWORD PTR [edi+1088], eax
-	mov eax, DWORD PTR [ecx+308]
-	mov DWORD PTR [edi+1092], eax
-	mov eax, DWORD PTR [ecx+312]
-	mov DWORD PTR [edi+1096], eax
-	mov eax, DWORD PTR [ecx+316]
-	mov DWORD PTR [edi+1100], eax
-	mov eax, DWORD PTR [ecx+320]
-	mov DWORD PTR [edi+1104], eax
-	mov eax, DWORD PTR [ecx+324]
-	mov DWORD PTR [edi+1108], eax
-	mov eax, DWORD PTR [ecx+328]
-	mov DWORD PTR [edi+1112], eax
-	mov eax, DWORD PTR [ecx+332]
-	mov DWORD PTR [edi+1116], eax
-	mov eax, DWORD PTR [ecx+336]
-	mov DWORD PTR [edi+1120], eax
-	mov eax, DWORD PTR [ecx+340]
-	mov DWORD PTR [edi+1124], eax
-	mov eax, DWORD PTR [ecx+344]
-	mov DWORD PTR [edi+1128], eax
-	mov eax, DWORD PTR [ecx+348]
-	mov DWORD PTR [edi+1132], eax
-	mov eax, DWORD PTR [ecx+352]
-	mov DWORD PTR [edi+1136], eax
-	mov eax, DWORD PTR [ecx+356]
-	mov DWORD PTR [edi+1140], eax
-	mov eax, DWORD PTR [ecx+360]
-	mov DWORD PTR [edi+1144], eax
-	mov eax, DWORD PTR [ecx+364]
-	mov DWORD PTR [edi+1148], eax
-	mov eax, DWORD PTR [ecx+368]
-	mov DWORD PTR [edi+1152], eax
-	mov eax, DWORD PTR [ecx+372]
-	mov DWORD PTR [edi+1156], eax
-	mov eax, DWORD PTR [ecx+376]
-	mov DWORD PTR [edi+1160], eax
-	mov eax, DWORD PTR [ecx+380]
-	mov DWORD PTR [edi+1164], eax
+	mov edx, edi
+	add edx, 784
+	call {vg_triple_des_copy_schedule}
 	mov eax, DWORD PTR [esp+12]
 	mov DWORD PTR [edi+1184], eax
 	mov eax, DWORD PTR [esp+16]
@@ -2221,6 +1803,7 @@ vg_triple_des_cfb64_decrypt:
 	mov ecx, 0
 	lea esp, [esp+1232]
 	lea esp, [esp-1248]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -2249,6 +1832,7 @@ vg_triple_des_cfb64_decrypt:
 
 vg_triple_des_cfb64_encrypt_final_ssse3:
 	lea esp, [esp-980]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+984]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+988]
@@ -2835,6 +2419,7 @@ vg_triple_des_cfb64_encrypt_final_ssse3:
 	movdqu XMMWORD PTR [esp+952], xmm0
 	lea esp, [esp+980]
 	lea esp, [esp-996]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -2862,6 +2447,7 @@ vg_triple_des_cfb64_encrypt_final_ssse3:
 
 vg_triple_des_cfb64_encrypt_final:
 	lea esp, [esp-968]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+972]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+976]
@@ -2885,198 +2471,9 @@ vg_triple_des_cfb64_encrypt_final:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+932], eax
 	mov ecx, DWORD PTR [esp+4]
-	mov eax, DWORD PTR [ecx]
-	mov DWORD PTR [edi+520], eax
-	mov eax, DWORD PTR [ecx+4]
-	mov DWORD PTR [edi+524], eax
-	mov eax, DWORD PTR [ecx+8]
-	mov DWORD PTR [edi+528], eax
-	mov eax, DWORD PTR [ecx+12]
-	mov DWORD PTR [edi+532], eax
-	mov eax, DWORD PTR [ecx+16]
-	mov DWORD PTR [edi+536], eax
-	mov eax, DWORD PTR [ecx+20]
-	mov DWORD PTR [edi+540], eax
-	mov eax, DWORD PTR [ecx+24]
-	mov DWORD PTR [edi+544], eax
-	mov eax, DWORD PTR [ecx+28]
-	mov DWORD PTR [edi+548], eax
-	mov eax, DWORD PTR [ecx+32]
-	mov DWORD PTR [edi+552], eax
-	mov eax, DWORD PTR [ecx+36]
-	mov DWORD PTR [edi+556], eax
-	mov eax, DWORD PTR [ecx+40]
-	mov DWORD PTR [edi+560], eax
-	mov eax, DWORD PTR [ecx+44]
-	mov DWORD PTR [edi+564], eax
-	mov eax, DWORD PTR [ecx+48]
-	mov DWORD PTR [edi+568], eax
-	mov eax, DWORD PTR [ecx+52]
-	mov DWORD PTR [edi+572], eax
-	mov eax, DWORD PTR [ecx+56]
-	mov DWORD PTR [edi+576], eax
-	mov eax, DWORD PTR [ecx+60]
-	mov DWORD PTR [edi+580], eax
-	mov eax, DWORD PTR [ecx+64]
-	mov DWORD PTR [edi+584], eax
-	mov eax, DWORD PTR [ecx+68]
-	mov DWORD PTR [edi+588], eax
-	mov eax, DWORD PTR [ecx+72]
-	mov DWORD PTR [edi+592], eax
-	mov eax, DWORD PTR [ecx+76]
-	mov DWORD PTR [edi+596], eax
-	mov eax, DWORD PTR [ecx+80]
-	mov DWORD PTR [edi+600], eax
-	mov eax, DWORD PTR [ecx+84]
-	mov DWORD PTR [edi+604], eax
-	mov eax, DWORD PTR [ecx+88]
-	mov DWORD PTR [edi+608], eax
-	mov eax, DWORD PTR [ecx+92]
-	mov DWORD PTR [edi+612], eax
-	mov eax, DWORD PTR [ecx+96]
-	mov DWORD PTR [edi+616], eax
-	mov eax, DWORD PTR [ecx+100]
-	mov DWORD PTR [edi+620], eax
-	mov eax, DWORD PTR [ecx+104]
-	mov DWORD PTR [edi+624], eax
-	mov eax, DWORD PTR [ecx+108]
-	mov DWORD PTR [edi+628], eax
-	mov eax, DWORD PTR [ecx+112]
-	mov DWORD PTR [edi+632], eax
-	mov eax, DWORD PTR [ecx+116]
-	mov DWORD PTR [edi+636], eax
-	mov eax, DWORD PTR [ecx+120]
-	mov DWORD PTR [edi+640], eax
-	mov eax, DWORD PTR [ecx+124]
-	mov DWORD PTR [edi+644], eax
-	mov eax, DWORD PTR [ecx+128]
-	mov DWORD PTR [edi+648], eax
-	mov eax, DWORD PTR [ecx+132]
-	mov DWORD PTR [edi+652], eax
-	mov eax, DWORD PTR [ecx+136]
-	mov DWORD PTR [edi+656], eax
-	mov eax, DWORD PTR [ecx+140]
-	mov DWORD PTR [edi+660], eax
-	mov eax, DWORD PTR [ecx+144]
-	mov DWORD PTR [edi+664], eax
-	mov eax, DWORD PTR [ecx+148]
-	mov DWORD PTR [edi+668], eax
-	mov eax, DWORD PTR [ecx+152]
-	mov DWORD PTR [edi+672], eax
-	mov eax, DWORD PTR [ecx+156]
-	mov DWORD PTR [edi+676], eax
-	mov eax, DWORD PTR [ecx+160]
-	mov DWORD PTR [edi+680], eax
-	mov eax, DWORD PTR [ecx+164]
-	mov DWORD PTR [edi+684], eax
-	mov eax, DWORD PTR [ecx+168]
-	mov DWORD PTR [edi+688], eax
-	mov eax, DWORD PTR [ecx+172]
-	mov DWORD PTR [edi+692], eax
-	mov eax, DWORD PTR [ecx+176]
-	mov DWORD PTR [edi+696], eax
-	mov eax, DWORD PTR [ecx+180]
-	mov DWORD PTR [edi+700], eax
-	mov eax, DWORD PTR [ecx+184]
-	mov DWORD PTR [edi+704], eax
-	mov eax, DWORD PTR [ecx+188]
-	mov DWORD PTR [edi+708], eax
-	mov eax, DWORD PTR [ecx+192]
-	mov DWORD PTR [edi+712], eax
-	mov eax, DWORD PTR [ecx+196]
-	mov DWORD PTR [edi+716], eax
-	mov eax, DWORD PTR [ecx+200]
-	mov DWORD PTR [edi+720], eax
-	mov eax, DWORD PTR [ecx+204]
-	mov DWORD PTR [edi+724], eax
-	mov eax, DWORD PTR [ecx+208]
-	mov DWORD PTR [edi+728], eax
-	mov eax, DWORD PTR [ecx+212]
-	mov DWORD PTR [edi+732], eax
-	mov eax, DWORD PTR [ecx+216]
-	mov DWORD PTR [edi+736], eax
-	mov eax, DWORD PTR [ecx+220]
-	mov DWORD PTR [edi+740], eax
-	mov eax, DWORD PTR [ecx+224]
-	mov DWORD PTR [edi+744], eax
-	mov eax, DWORD PTR [ecx+228]
-	mov DWORD PTR [edi+748], eax
-	mov eax, DWORD PTR [ecx+232]
-	mov DWORD PTR [edi+752], eax
-	mov eax, DWORD PTR [ecx+236]
-	mov DWORD PTR [edi+756], eax
-	mov eax, DWORD PTR [ecx+240]
-	mov DWORD PTR [edi+760], eax
-	mov eax, DWORD PTR [ecx+244]
-	mov DWORD PTR [edi+764], eax
-	mov eax, DWORD PTR [ecx+248]
-	mov DWORD PTR [edi+768], eax
-	mov eax, DWORD PTR [ecx+252]
-	mov DWORD PTR [edi+772], eax
-	mov eax, DWORD PTR [ecx+256]
-	mov DWORD PTR [edi+776], eax
-	mov eax, DWORD PTR [ecx+260]
-	mov DWORD PTR [edi+780], eax
-	mov eax, DWORD PTR [ecx+264]
-	mov DWORD PTR [edi+784], eax
-	mov eax, DWORD PTR [ecx+268]
-	mov DWORD PTR [edi+788], eax
-	mov eax, DWORD PTR [ecx+272]
-	mov DWORD PTR [edi+792], eax
-	mov eax, DWORD PTR [ecx+276]
-	mov DWORD PTR [edi+796], eax
-	mov eax, DWORD PTR [ecx+280]
-	mov DWORD PTR [edi+800], eax
-	mov eax, DWORD PTR [ecx+284]
-	mov DWORD PTR [edi+804], eax
-	mov eax, DWORD PTR [ecx+288]
-	mov DWORD PTR [edi+808], eax
-	mov eax, DWORD PTR [ecx+292]
-	mov DWORD PTR [edi+812], eax
-	mov eax, DWORD PTR [ecx+296]
-	mov DWORD PTR [edi+816], eax
-	mov eax, DWORD PTR [ecx+300]
-	mov DWORD PTR [edi+820], eax
-	mov eax, DWORD PTR [ecx+304]
-	mov DWORD PTR [edi+824], eax
-	mov eax, DWORD PTR [ecx+308]
-	mov DWORD PTR [edi+828], eax
-	mov eax, DWORD PTR [ecx+312]
-	mov DWORD PTR [edi+832], eax
-	mov eax, DWORD PTR [ecx+316]
-	mov DWORD PTR [edi+836], eax
-	mov eax, DWORD PTR [ecx+320]
-	mov DWORD PTR [edi+840], eax
-	mov eax, DWORD PTR [ecx+324]
-	mov DWORD PTR [edi+844], eax
-	mov eax, DWORD PTR [ecx+328]
-	mov DWORD PTR [edi+848], eax
-	mov eax, DWORD PTR [ecx+332]
-	mov DWORD PTR [edi+852], eax
-	mov eax, DWORD PTR [ecx+336]
-	mov DWORD PTR [edi+856], eax
-	mov eax, DWORD PTR [ecx+340]
-	mov DWORD PTR [edi+860], eax
-	mov eax, DWORD PTR [ecx+344]
-	mov DWORD PTR [edi+864], eax
-	mov eax, DWORD PTR [ecx+348]
-	mov DWORD PTR [edi+868], eax
-	mov eax, DWORD PTR [ecx+352]
-	mov DWORD PTR [edi+872], eax
-	mov eax, DWORD PTR [ecx+356]
-	mov DWORD PTR [edi+876], eax
-	mov eax, DWORD PTR [ecx+360]
-	mov DWORD PTR [edi+880], eax
-	mov eax, DWORD PTR [ecx+364]
-	mov DWORD PTR [edi+884], eax
-	mov eax, DWORD PTR [ecx+368]
-	mov DWORD PTR [edi+888], eax
-	mov eax, DWORD PTR [ecx+372]
-	mov DWORD PTR [edi+892], eax
-	mov eax, DWORD PTR [ecx+376]
-	mov DWORD PTR [edi+896], eax
-	mov eax, DWORD PTR [ecx+380]
-	mov DWORD PTR [edi+900], eax
+	mov edx, edi
+	add edx, 520
+	call {vg_triple_des_copy_schedule}
 	mov eax, DWORD PTR [esp+12]
 	mov DWORD PTR [edi+920], eax
 	mov eax, DWORD PTR [esp+16]
@@ -3157,67 +2554,23 @@ vg_triple_des_cfb64_encrypt_final:
 	mov edi, DWORD PTR [edi+912]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	movdqu XMMWORD PTR [esp+24], xmm0
-	movdqu XMMWORD PTR [esp+40], xmm0
-	movdqu XMMWORD PTR [esp+56], xmm0
-	movdqu XMMWORD PTR [esp+72], xmm0
-	movdqu XMMWORD PTR [esp+88], xmm0
-	movdqu XMMWORD PTR [esp+104], xmm0
-	movdqu XMMWORD PTR [esp+120], xmm0
-	movdqu XMMWORD PTR [esp+136], xmm0
-	movdqu XMMWORD PTR [esp+152], xmm0
-	movdqu XMMWORD PTR [esp+168], xmm0
-	movdqu XMMWORD PTR [esp+184], xmm0
-	movdqu XMMWORD PTR [esp+200], xmm0
-	movdqu XMMWORD PTR [esp+216], xmm0
-	movdqu XMMWORD PTR [esp+232], xmm0
-	movdqu XMMWORD PTR [esp+248], xmm0
-	movdqu XMMWORD PTR [esp+264], xmm0
-	movdqu XMMWORD PTR [esp+280], xmm0
-	movdqu XMMWORD PTR [esp+296], xmm0
-	movdqu XMMWORD PTR [esp+312], xmm0
-	movdqu XMMWORD PTR [esp+328], xmm0
-	movdqu XMMWORD PTR [esp+344], xmm0
-	movdqu XMMWORD PTR [esp+360], xmm0
-	movdqu XMMWORD PTR [esp+376], xmm0
-	movdqu XMMWORD PTR [esp+392], xmm0
-	movdqu XMMWORD PTR [esp+408], xmm0
-	movdqu XMMWORD PTR [esp+424], xmm0
-	movdqu XMMWORD PTR [esp+440], xmm0
-	movdqu XMMWORD PTR [esp+456], xmm0
-	movdqu XMMWORD PTR [esp+472], xmm0
-	movdqu XMMWORD PTR [esp+488], xmm0
-	movdqu XMMWORD PTR [esp+504], xmm0
-	movdqu XMMWORD PTR [esp+520], xmm0
-	movdqu XMMWORD PTR [esp+536], xmm0
-	movdqu XMMWORD PTR [esp+552], xmm0
-	movdqu XMMWORD PTR [esp+568], xmm0
-	movdqu XMMWORD PTR [esp+584], xmm0
-	movdqu XMMWORD PTR [esp+600], xmm0
-	movdqu XMMWORD PTR [esp+616], xmm0
-	movdqu XMMWORD PTR [esp+632], xmm0
-	movdqu XMMWORD PTR [esp+648], xmm0
-	movdqu XMMWORD PTR [esp+664], xmm0
-	movdqu XMMWORD PTR [esp+680], xmm0
-	movdqu XMMWORD PTR [esp+696], xmm0
-	movdqu XMMWORD PTR [esp+712], xmm0
-	movdqu XMMWORD PTR [esp+728], xmm0
-	movdqu XMMWORD PTR [esp+744], xmm0
-	movdqu XMMWORD PTR [esp+760], xmm0
-	movdqu XMMWORD PTR [esp+776], xmm0
-	movdqu XMMWORD PTR [esp+792], xmm0
-	movdqu XMMWORD PTR [esp+808], xmm0
-	movdqu XMMWORD PTR [esp+824], xmm0
-	movdqu XMMWORD PTR [esp+840], xmm0
-	movdqu XMMWORD PTR [esp+856], xmm0
-	movdqu XMMWORD PTR [esp+872], xmm0
-	movdqu XMMWORD PTR [esp+888], xmm0
-	movdqu XMMWORD PTR [esp+904], xmm0
 	movdqu XMMWORD PTR [esp+920], xmm0
 	movdqu XMMWORD PTR [esp+936], xmm0
 	movdqu XMMWORD PTR [esp+952], xmm0
+	mov ecx, esp
+	add ecx, 896
+25:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx+24], xmm0
+	movdqu XMMWORD PTR [ecx+40], xmm0
+	movdqu XMMWORD PTR [ecx+56], xmm0
+	movdqu XMMWORD PTR [ecx+72], xmm0
+	cmp ecx, esp
+	jne 25b
+	mov ecx, 0
 	lea esp, [esp+968]
 	lea esp, [esp-984]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -3246,6 +2599,7 @@ vg_triple_des_cfb64_encrypt_final:
 
 vg_triple_des_cfb64_decrypt_final_ssse3:
 	lea esp, [esp-980]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+984]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+988]
@@ -3832,6 +3186,7 @@ vg_triple_des_cfb64_decrypt_final_ssse3:
 	movdqu XMMWORD PTR [esp+952], xmm0
 	lea esp, [esp+980]
 	lea esp, [esp-996]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -3859,6 +3214,7 @@ vg_triple_des_cfb64_decrypt_final_ssse3:
 
 vg_triple_des_cfb64_decrypt_final:
 	lea esp, [esp-968]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+972]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+976]
@@ -3882,198 +3238,9 @@ vg_triple_des_cfb64_decrypt_final:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+932], eax
 	mov ecx, DWORD PTR [esp+4]
-	mov eax, DWORD PTR [ecx]
-	mov DWORD PTR [edi+520], eax
-	mov eax, DWORD PTR [ecx+4]
-	mov DWORD PTR [edi+524], eax
-	mov eax, DWORD PTR [ecx+8]
-	mov DWORD PTR [edi+528], eax
-	mov eax, DWORD PTR [ecx+12]
-	mov DWORD PTR [edi+532], eax
-	mov eax, DWORD PTR [ecx+16]
-	mov DWORD PTR [edi+536], eax
-	mov eax, DWORD PTR [ecx+20]
-	mov DWORD PTR [edi+540], eax
-	mov eax, DWORD PTR [ecx+24]
-	mov DWORD PTR [edi+544], eax
-	mov eax, DWORD PTR [ecx+28]
-	mov DWORD PTR [edi+548], eax
-	mov eax, DWORD PTR [ecx+32]
-	mov DWORD PTR [edi+552], eax
-	mov eax, DWORD PTR [ecx+36]
-	mov DWORD PTR [edi+556], eax
-	mov eax, DWORD PTR [ecx+40]
-	mov DWORD PTR [edi+560], eax
-	mov eax, DWORD PTR [ecx+44]
-	mov DWORD PTR [edi+564], eax
-	mov eax, DWORD PTR [ecx+48]
-	mov DWORD PTR [edi+568], eax
-	mov eax, DWORD PTR [ecx+52]
-	mov DWORD PTR [edi+572], eax
-	mov eax, DWORD PTR [ecx+56]
-	mov DWORD PTR [edi+576], eax
-	mov eax, DWORD PTR [ecx+60]
-	mov DWORD PTR [edi+580], eax
-	mov eax, DWORD PTR [ecx+64]
-	mov DWORD PTR [edi+584], eax
-	mov eax, DWORD PTR [ecx+68]
-	mov DWORD PTR [edi+588], eax
-	mov eax, DWORD PTR [ecx+72]
-	mov DWORD PTR [edi+592], eax
-	mov eax, DWORD PTR [ecx+76]
-	mov DWORD PTR [edi+596], eax
-	mov eax, DWORD PTR [ecx+80]
-	mov DWORD PTR [edi+600], eax
-	mov eax, DWORD PTR [ecx+84]
-	mov DWORD PTR [edi+604], eax
-	mov eax, DWORD PTR [ecx+88]
-	mov DWORD PTR [edi+608], eax
-	mov eax, DWORD PTR [ecx+92]
-	mov DWORD PTR [edi+612], eax
-	mov eax, DWORD PTR [ecx+96]
-	mov DWORD PTR [edi+616], eax
-	mov eax, DWORD PTR [ecx+100]
-	mov DWORD PTR [edi+620], eax
-	mov eax, DWORD PTR [ecx+104]
-	mov DWORD PTR [edi+624], eax
-	mov eax, DWORD PTR [ecx+108]
-	mov DWORD PTR [edi+628], eax
-	mov eax, DWORD PTR [ecx+112]
-	mov DWORD PTR [edi+632], eax
-	mov eax, DWORD PTR [ecx+116]
-	mov DWORD PTR [edi+636], eax
-	mov eax, DWORD PTR [ecx+120]
-	mov DWORD PTR [edi+640], eax
-	mov eax, DWORD PTR [ecx+124]
-	mov DWORD PTR [edi+644], eax
-	mov eax, DWORD PTR [ecx+128]
-	mov DWORD PTR [edi+648], eax
-	mov eax, DWORD PTR [ecx+132]
-	mov DWORD PTR [edi+652], eax
-	mov eax, DWORD PTR [ecx+136]
-	mov DWORD PTR [edi+656], eax
-	mov eax, DWORD PTR [ecx+140]
-	mov DWORD PTR [edi+660], eax
-	mov eax, DWORD PTR [ecx+144]
-	mov DWORD PTR [edi+664], eax
-	mov eax, DWORD PTR [ecx+148]
-	mov DWORD PTR [edi+668], eax
-	mov eax, DWORD PTR [ecx+152]
-	mov DWORD PTR [edi+672], eax
-	mov eax, DWORD PTR [ecx+156]
-	mov DWORD PTR [edi+676], eax
-	mov eax, DWORD PTR [ecx+160]
-	mov DWORD PTR [edi+680], eax
-	mov eax, DWORD PTR [ecx+164]
-	mov DWORD PTR [edi+684], eax
-	mov eax, DWORD PTR [ecx+168]
-	mov DWORD PTR [edi+688], eax
-	mov eax, DWORD PTR [ecx+172]
-	mov DWORD PTR [edi+692], eax
-	mov eax, DWORD PTR [ecx+176]
-	mov DWORD PTR [edi+696], eax
-	mov eax, DWORD PTR [ecx+180]
-	mov DWORD PTR [edi+700], eax
-	mov eax, DWORD PTR [ecx+184]
-	mov DWORD PTR [edi+704], eax
-	mov eax, DWORD PTR [ecx+188]
-	mov DWORD PTR [edi+708], eax
-	mov eax, DWORD PTR [ecx+192]
-	mov DWORD PTR [edi+712], eax
-	mov eax, DWORD PTR [ecx+196]
-	mov DWORD PTR [edi+716], eax
-	mov eax, DWORD PTR [ecx+200]
-	mov DWORD PTR [edi+720], eax
-	mov eax, DWORD PTR [ecx+204]
-	mov DWORD PTR [edi+724], eax
-	mov eax, DWORD PTR [ecx+208]
-	mov DWORD PTR [edi+728], eax
-	mov eax, DWORD PTR [ecx+212]
-	mov DWORD PTR [edi+732], eax
-	mov eax, DWORD PTR [ecx+216]
-	mov DWORD PTR [edi+736], eax
-	mov eax, DWORD PTR [ecx+220]
-	mov DWORD PTR [edi+740], eax
-	mov eax, DWORD PTR [ecx+224]
-	mov DWORD PTR [edi+744], eax
-	mov eax, DWORD PTR [ecx+228]
-	mov DWORD PTR [edi+748], eax
-	mov eax, DWORD PTR [ecx+232]
-	mov DWORD PTR [edi+752], eax
-	mov eax, DWORD PTR [ecx+236]
-	mov DWORD PTR [edi+756], eax
-	mov eax, DWORD PTR [ecx+240]
-	mov DWORD PTR [edi+760], eax
-	mov eax, DWORD PTR [ecx+244]
-	mov DWORD PTR [edi+764], eax
-	mov eax, DWORD PTR [ecx+248]
-	mov DWORD PTR [edi+768], eax
-	mov eax, DWORD PTR [ecx+252]
-	mov DWORD PTR [edi+772], eax
-	mov eax, DWORD PTR [ecx+256]
-	mov DWORD PTR [edi+776], eax
-	mov eax, DWORD PTR [ecx+260]
-	mov DWORD PTR [edi+780], eax
-	mov eax, DWORD PTR [ecx+264]
-	mov DWORD PTR [edi+784], eax
-	mov eax, DWORD PTR [ecx+268]
-	mov DWORD PTR [edi+788], eax
-	mov eax, DWORD PTR [ecx+272]
-	mov DWORD PTR [edi+792], eax
-	mov eax, DWORD PTR [ecx+276]
-	mov DWORD PTR [edi+796], eax
-	mov eax, DWORD PTR [ecx+280]
-	mov DWORD PTR [edi+800], eax
-	mov eax, DWORD PTR [ecx+284]
-	mov DWORD PTR [edi+804], eax
-	mov eax, DWORD PTR [ecx+288]
-	mov DWORD PTR [edi+808], eax
-	mov eax, DWORD PTR [ecx+292]
-	mov DWORD PTR [edi+812], eax
-	mov eax, DWORD PTR [ecx+296]
-	mov DWORD PTR [edi+816], eax
-	mov eax, DWORD PTR [ecx+300]
-	mov DWORD PTR [edi+820], eax
-	mov eax, DWORD PTR [ecx+304]
-	mov DWORD PTR [edi+824], eax
-	mov eax, DWORD PTR [ecx+308]
-	mov DWORD PTR [edi+828], eax
-	mov eax, DWORD PTR [ecx+312]
-	mov DWORD PTR [edi+832], eax
-	mov eax, DWORD PTR [ecx+316]
-	mov DWORD PTR [edi+836], eax
-	mov eax, DWORD PTR [ecx+320]
-	mov DWORD PTR [edi+840], eax
-	mov eax, DWORD PTR [ecx+324]
-	mov DWORD PTR [edi+844], eax
-	mov eax, DWORD PTR [ecx+328]
-	mov DWORD PTR [edi+848], eax
-	mov eax, DWORD PTR [ecx+332]
-	mov DWORD PTR [edi+852], eax
-	mov eax, DWORD PTR [ecx+336]
-	mov DWORD PTR [edi+856], eax
-	mov eax, DWORD PTR [ecx+340]
-	mov DWORD PTR [edi+860], eax
-	mov eax, DWORD PTR [ecx+344]
-	mov DWORD PTR [edi+864], eax
-	mov eax, DWORD PTR [ecx+348]
-	mov DWORD PTR [edi+868], eax
-	mov eax, DWORD PTR [ecx+352]
-	mov DWORD PTR [edi+872], eax
-	mov eax, DWORD PTR [ecx+356]
-	mov DWORD PTR [edi+876], eax
-	mov eax, DWORD PTR [ecx+360]
-	mov DWORD PTR [edi+880], eax
-	mov eax, DWORD PTR [ecx+364]
-	mov DWORD PTR [edi+884], eax
-	mov eax, DWORD PTR [ecx+368]
-	mov DWORD PTR [edi+888], eax
-	mov eax, DWORD PTR [ecx+372]
-	mov DWORD PTR [edi+892], eax
-	mov eax, DWORD PTR [ecx+376]
-	mov DWORD PTR [edi+896], eax
-	mov eax, DWORD PTR [ecx+380]
-	mov DWORD PTR [edi+900], eax
+	mov edx, edi
+	add edx, 520
+	call {vg_triple_des_copy_schedule}
 	mov eax, DWORD PTR [esp+12]
 	mov DWORD PTR [edi+920], eax
 	mov eax, DWORD PTR [esp+16]
@@ -4154,67 +3321,23 @@ vg_triple_des_cfb64_decrypt_final:
 	mov edi, DWORD PTR [edi+912]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	movdqu XMMWORD PTR [esp+24], xmm0
-	movdqu XMMWORD PTR [esp+40], xmm0
-	movdqu XMMWORD PTR [esp+56], xmm0
-	movdqu XMMWORD PTR [esp+72], xmm0
-	movdqu XMMWORD PTR [esp+88], xmm0
-	movdqu XMMWORD PTR [esp+104], xmm0
-	movdqu XMMWORD PTR [esp+120], xmm0
-	movdqu XMMWORD PTR [esp+136], xmm0
-	movdqu XMMWORD PTR [esp+152], xmm0
-	movdqu XMMWORD PTR [esp+168], xmm0
-	movdqu XMMWORD PTR [esp+184], xmm0
-	movdqu XMMWORD PTR [esp+200], xmm0
-	movdqu XMMWORD PTR [esp+216], xmm0
-	movdqu XMMWORD PTR [esp+232], xmm0
-	movdqu XMMWORD PTR [esp+248], xmm0
-	movdqu XMMWORD PTR [esp+264], xmm0
-	movdqu XMMWORD PTR [esp+280], xmm0
-	movdqu XMMWORD PTR [esp+296], xmm0
-	movdqu XMMWORD PTR [esp+312], xmm0
-	movdqu XMMWORD PTR [esp+328], xmm0
-	movdqu XMMWORD PTR [esp+344], xmm0
-	movdqu XMMWORD PTR [esp+360], xmm0
-	movdqu XMMWORD PTR [esp+376], xmm0
-	movdqu XMMWORD PTR [esp+392], xmm0
-	movdqu XMMWORD PTR [esp+408], xmm0
-	movdqu XMMWORD PTR [esp+424], xmm0
-	movdqu XMMWORD PTR [esp+440], xmm0
-	movdqu XMMWORD PTR [esp+456], xmm0
-	movdqu XMMWORD PTR [esp+472], xmm0
-	movdqu XMMWORD PTR [esp+488], xmm0
-	movdqu XMMWORD PTR [esp+504], xmm0
-	movdqu XMMWORD PTR [esp+520], xmm0
-	movdqu XMMWORD PTR [esp+536], xmm0
-	movdqu XMMWORD PTR [esp+552], xmm0
-	movdqu XMMWORD PTR [esp+568], xmm0
-	movdqu XMMWORD PTR [esp+584], xmm0
-	movdqu XMMWORD PTR [esp+600], xmm0
-	movdqu XMMWORD PTR [esp+616], xmm0
-	movdqu XMMWORD PTR [esp+632], xmm0
-	movdqu XMMWORD PTR [esp+648], xmm0
-	movdqu XMMWORD PTR [esp+664], xmm0
-	movdqu XMMWORD PTR [esp+680], xmm0
-	movdqu XMMWORD PTR [esp+696], xmm0
-	movdqu XMMWORD PTR [esp+712], xmm0
-	movdqu XMMWORD PTR [esp+728], xmm0
-	movdqu XMMWORD PTR [esp+744], xmm0
-	movdqu XMMWORD PTR [esp+760], xmm0
-	movdqu XMMWORD PTR [esp+776], xmm0
-	movdqu XMMWORD PTR [esp+792], xmm0
-	movdqu XMMWORD PTR [esp+808], xmm0
-	movdqu XMMWORD PTR [esp+824], xmm0
-	movdqu XMMWORD PTR [esp+840], xmm0
-	movdqu XMMWORD PTR [esp+856], xmm0
-	movdqu XMMWORD PTR [esp+872], xmm0
-	movdqu XMMWORD PTR [esp+888], xmm0
-	movdqu XMMWORD PTR [esp+904], xmm0
 	movdqu XMMWORD PTR [esp+920], xmm0
 	movdqu XMMWORD PTR [esp+936], xmm0
 	movdqu XMMWORD PTR [esp+952], xmm0
+	mov ecx, esp
+	add ecx, 896
+25:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx+24], xmm0
+	movdqu XMMWORD PTR [ecx+40], xmm0
+	movdqu XMMWORD PTR [ecx+56], xmm0
+	movdqu XMMWORD PTR [ecx+72], xmm0
+	cmp ecx, esp
+	jne 25b
+	mov ecx, 0
 	lea esp, [esp+968]
 	lea esp, [esp-984]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

@@ -740,6 +740,21 @@ theorem ladPow_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (
     WP isa (.seq (c.qMul gx gy) (.seq c.invP rest)) s Q :=
   ladPowWith_ok hc h3 S (qMulPost_ok hc h3 hC hgx hgy hgw hgw' S hkl hrx hry hrz hk ht₀ hP hG hlx hly) h
 
+/-- A generator after the table of `k`'s bits it reads (`genBits`, `genP192`):
+`GeneratorPost` from the state before the table, from the generator's own,
+after it. -/
+theorem genBits_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
+    (S : St₀ c A s₀ base F s) {P : Point c.C} {gen : Prog isa}
+    (h : ∀ s', St₁ c A s₀ base F s' → Unch base [(bitsAt c.n 0, 64 * c.n)] s.mem s'.mem → s'.syms = s.syms →
+      WP isa gen s' (GeneratorPost c base (kv c A s₀) P s')) :
+    WP isa (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) gen) s (GeneratorPost c base (kv c A s₀) P s) :=
+  tables_ok hc S fun s' S' kb U sy => WP.mono (h s' S' U sy) fun _ ⟨rk, U', lt, rep⟩ =>
+    ⟨(kb.rk (rs' := powClob) (by decide)).trans rk, (U.trans U').mono fun w hw => by
+      simp only [List.mem_append, List.mem_singleton] at hw ⊢
+      rcases hw with rfl | hw
+      · exact Or.inr (by simp)
+      · exact hw, lt, rep⟩
+
 /-- `gen`: `R = [k]G`, by the call or the ladder, after the setup and the tables. -/
 theorem gen_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {base : Addr} {F : BitVec 64}
     {s : State} (S : St₁ c A s₀ base F s) : WP isa c.gen s (GeneratorPost c base (kv c A s₀) (G c.C) s) := by
@@ -773,7 +788,7 @@ theorem stage₂ (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (h
 /-- `[k]P` by any `generator` meeting `GeneratorPost`, and `Z^(p-2)`, after
 the setup and the tables. -/
 theorem stage₂With (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
-    (S : St₁ c A s₀ base F s) {P : Point c.C} {generator : Prog isa}
+    (S : St₀ c A s₀ base F s) {P : Point c.C} {generator : Prog isa}
     (hMul : WP isa generator s (GeneratorPost c base (kv c A s₀) P s))
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c A s₀ base F P s' → WP isa rest s' Q) :
     WP isa (.seq generator (.seq c.invP rest)) s Q :=

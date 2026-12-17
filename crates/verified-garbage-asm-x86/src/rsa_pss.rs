@@ -38,7 +38,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJHD///+LlCTcAAAAi0IYiUQkOItSFIP6Aw=="
+        r#".base64 "U1VWV42kJHD////2BCQAi5Qk3AAAAItCGIlEJDiLUhSD+gM="
 je 20f
 jmp 21f
 20:
@@ -499,7 +499,7 @@ jmp 294f
 .base64 "uAAAAAA="
 294:
 24:
-.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJPz+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAImMJAABAACNpCQEAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJPz+///2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAACJjCQAAQAAjaQkBAEAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )
@@ -548,7 +548,7 @@ jmp 294f
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJHD///+LlCT8AAAAi0IYiUQkOItSFIP6Aw=="
+        r#".base64 "U1VWV42kJHD////2BCQAi5Qk/AAAAItCGIlEJDiLUhSD+gM="
 je 20f
 jmp 21f
 20:
@@ -845,7 +845,7 @@ jne 280b
 .base64 "uAAAAAA="
 264:
 24:
-.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOjx///zD3+EJAAOAACJjCQQDgAAiYwkFA4AAInhgcEADgAA"
+.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOjx///2BCQA8w9/hCQADgAAiYwkEA4AAImMJBQOAACJ4YHBAA4AAA=="
 281:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 281b

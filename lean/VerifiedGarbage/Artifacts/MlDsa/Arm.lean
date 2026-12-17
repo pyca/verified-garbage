@@ -6,7 +6,9 @@ public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
+public import VerifiedGarbage.Spec.MlDsa.Deterministic
 import VerifiedGarbage.Proof.MlDsa.Arm.Scrub
+import VerifiedGarbage.Proof.MlDsa.Arm.DetScrub
 import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Inst
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.MlDsa.Arm.PkTr
@@ -124,6 +126,25 @@ public def artifacts : List (Artifact Arm.target) := [
     Spec.MlDsa.preparedSignMessage87Api.artifact Arm.target {
       code := Impl.MlDsa.Arm.Fn.preparedSignMessage Spec.MlDsa.mlDsa87 "mldsa87"
       verified := Proof.MlDsa.Arm.Fn.preparedSignMessage "mldsa87" "ML-DSA-87" (.inr (.inr rfl)) }] ++
+  [
+    Spec.MlDsa.signMessageDeterministic44Api.artifact Arm.target {
+      code := Impl.MlDsa.Arm.Deterministic.signMessage Spec.MlDsa.mlDsa44 "mldsa44"
+      verified := Proof.MlDsa.Arm.Fn.signMessageDeterministic "mldsa44" "ML-DSA-44" (.inl rfl) },
+    Spec.MlDsa.signMessageDeterministic65Api.artifact Arm.target {
+      code := Impl.MlDsa.Arm.Deterministic.signMessage Spec.MlDsa.mlDsa65 "mldsa65"
+      verified := Proof.MlDsa.Arm.Fn.signMessageDeterministic "mldsa65" "ML-DSA-65" (.inr (.inl rfl)) },
+    Spec.MlDsa.signMessageDeterministic87Api.artifact Arm.target {
+      code := Impl.MlDsa.Arm.Deterministic.signMessage Spec.MlDsa.mlDsa87 "mldsa87"
+      verified := Proof.MlDsa.Arm.Fn.signMessageDeterministic "mldsa87" "ML-DSA-87" (.inr (.inr rfl)) },
+    Spec.MlDsa.preparedSignMessageDeterministic44Api.artifact Arm.target {
+      code := Impl.MlDsa.Arm.Deterministic.preparedSignMessage Spec.MlDsa.mlDsa44 "mldsa44"
+      verified := Proof.MlDsa.Arm.Fn.preparedSignMessageDeterministic "mldsa44" "ML-DSA-44" (.inl rfl) },
+    Spec.MlDsa.preparedSignMessageDeterministic65Api.artifact Arm.target {
+      code := Impl.MlDsa.Arm.Deterministic.preparedSignMessage Spec.MlDsa.mlDsa65 "mldsa65"
+      verified := Proof.MlDsa.Arm.Fn.preparedSignMessageDeterministic "mldsa65" "ML-DSA-65" (.inr (.inl rfl)) },
+    Spec.MlDsa.preparedSignMessageDeterministic87Api.artifact Arm.target {
+      code := Impl.MlDsa.Arm.Deterministic.preparedSignMessage Spec.MlDsa.mlDsa87 "mldsa87"
+      verified := Proof.MlDsa.Arm.Fn.preparedSignMessageDeterministic "mldsa87" "ML-DSA-87" (.inr (.inr rfl)) }] ++
   [
     Spec.MlDsa.verify44Api.artifact Arm.target {
       code := Impl.MlDsa.Arm.Fn.verify Spec.MlDsa.mlDsa44

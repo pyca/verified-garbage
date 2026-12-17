@@ -51,7 +51,7 @@ on:
         type: boolean
         default: false
       openssl_version:
-        description: The OpenSSL release that the x86_64 and aarch64 jobs on Linux build and compare with, linked statically, with the comparisons that need more than the runners' OpenSSL 3.0 (SLH-DSA, ML-DSA, ML-KEM, Argon2, AES-GCM-SIV); one of OPENSSL_SHA256's (empty for the runner's own OpenSSL, without them)
+        description: The OpenSSL release that the jobs on Linux build and compare with, linked statically, with the comparisons that need more than the runners' OpenSSL 3.0 (SLH-DSA, ML-DSA, ML-KEM, Argon2, AES-GCM-SIV); one of OPENSSL_SHA256's (empty for the runner's own OpenSSL, without them)
         required: false
         default: 4.1.0
       openssl_with_features:
@@ -205,43 +205,79 @@ jobs:
             /crates/verified-garbage-asm-${{ matrix.asm }}/
             !/crates/verified-garbage-asm-*/assembly/
       # The runners' OpenSSL 3.0 has none of the newer algorithms, whose
-      # benchmarks then run without OpenSSL; x86-64 and AArch64 build a
-      # release (`openssl_version`) once per runner image, and link it
-      # statically (bench_compare.py's `--features` adds the comparisons).
+      # benchmarks then run without OpenSSL; every Linux job builds a release
+      # (`openssl_version`) for the target its Rust code builds for, once per
+      # runner and container image, and links it statically
+      # (bench_compare.py's `--features` adds the comparisons). macOS keeps
+      # Homebrew's.
       - name: Choose OpenSSL
         id: openssl
-        if: ${{ inputs.openssl_version && runner.os == 'Linux' && (matrix.arch == 'x86_64' || matrix.arch == 'aarch64') && !inputs.test_filter }}
+        if: ${{ inputs.openssl_version && runner.os == 'Linux' && !inputs.test_filter }}
         env:
           VERSION: ${{ inputs.openssl_version }}
+          ARCH: ${{ matrix.arch }}
         run: |
           # Each release's source, as its release page publishes the SHA-256.
           case "$VERSION" in
             4.1.0) sha256=50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd ;;
             *) echo "::error::No SHA-256 for OpenSSL $VERSION: add it to this step"; exit 1 ;;
           esac
-          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
-          echo "dir=$HOME/openssl-$VERSION" >> "$GITHUB_OUTPUT"
+          # OpenSSL's target (./Configure's) for each architecture, named
+          # rather than detected: x86's 32-bit container runs on a 64-bit
+          # kernel, whose machine is x86_64. ARMv7 and Thumb build in
+          # armv7-cross, an ARM64 userspace, with its armhf cross-compiler,
+          # as Cargo does (ci/runner.Dockerfile), and share one build.
+          cross=
+          case "$ARCH" in
+            x86_64) target=linux-x86_64 ;;
+            aarch64) target=linux-aarch64 ;;
+            x86) target=linux-x86 ;;
+            arm|thumb) target=linux-armv4; cross=arm-linux-gnueabihf- ;;
+            powerpc64) target=linux-ppc64le ;;
+            riscv64) target=linux64-riscv64 ;;
+            *) echo "::error::No OpenSSL target for $ARCH: add it to this step"; exit 1 ;;
+          esac
+          {
+            echo "sha256=$sha256"
+            echo "target=$target"
+            echo "cross=$cross"
+            echo "dir=$HOME/openssl-$VERSION"
+          } >> "$GITHUB_OUTPUT"
       - name: Restore OpenSSL ${{ inputs.openssl_version }}
         id: openssl-cache
         if: ${{ steps.openssl.outcome == 'success' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.openssl.outputs.dir }}
-          key: openssl-${{ inputs.openssl_version }}-${{ matrix.os }}
+          key: openssl-${{ inputs.openssl_version }}-${{ matrix.os }}-${{ matrix.image || 'host' }}-${{ steps.openssl.outputs.target }}
       - name: Build OpenSSL ${{ inputs.openssl_version }}
         if: ${{ steps.openssl.outcome == 'success' && !steps.openssl-cache.outputs.cache-hit }}
         env:
           VERSION: ${{ inputs.openssl_version }}
           SHA256: ${{ steps.openssl.outputs.sha256 }}
           PREFIX: ${{ steps.openssl.outputs.dir }}
+          TARGET: ${{ steps.openssl.outputs.target }}
+          CROSS: ${{ steps.openssl.outputs.cross }}
         run: |
+          # The containers (ci/runner.Dockerfile) have no make, curl or the
+          # Perl modules ./Configure uses: install them for this build only.
+          need=
+          command -v make > /dev/null || need="$need make"
+          command -v curl > /dev/null || need="$need curl"
+          perl -MIPC::Cmd -MFile::Copy -MFindBin -e 1 2> /dev/null || need="$need perl"
+          if [ -n "$need" ]; then
+            sudo=
+            if [ "$(id -u)" != 0 ]; then sudo=sudo; fi
+            $sudo apt-get -qq update
+            $sudo apt-get install -qq -y --no-install-recommends $need > /dev/null
+          fi
           src="$RUNNER_TEMP/openssl-src"
           mkdir -p "$src"
           curl -sSfL --retry 3 -o "$src/openssl.tar.gz" "https://github.com/openssl/openssl/releases/download/openssl-$VERSION/openssl-$VERSION.tar.gz"
           echo "$SHA256  $src/openssl.tar.gz" | sha256sum -c -
           tar -xzf "$src/openssl.tar.gz" -C "$src"
           cd "$src/openssl-$VERSION"
-          ./Configure --prefix="$PREFIX" --libdir=lib no-shared no-tests no-docs
+          ./Configure "$TARGET" ${CROSS:+--cross-compile-prefix="$CROSS"} --prefix="$PREFIX" --libdir=lib no-shared no-tests no-docs
           make -j"$(nproc)" build_sw > /dev/null
           make install_sw > /dev/null
       - name: Save OpenSSL ${{ inputs.openssl_version }}
@@ -249,20 +285,25 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.openssl.outputs.dir }}
-          key: openssl-${{ inputs.openssl_version }}-${{ matrix.os }}
+          key: openssl-${{ inputs.openssl_version }}-${{ matrix.os }}-${{ matrix.image || 'host' }}-${{ steps.openssl.outputs.target }}
       - name: Use OpenSSL ${{ inputs.openssl_version }}
         if: ${{ steps.openssl.outcome == 'success' }}
         env:
           PREFIX: ${{ steps.openssl.outputs.dir }}
         run: |
+          # OPENSSL_DIR takes precedence over pkg-config, which in
+          # armv7-cross would find the image's armhf OpenSSL 3.0; on ARM the
+          # `openssl` it puts first in PATH is armhf too, which "Check that
+          # this CPU runs 32-bit Arm code" showed this CPU runs.
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
           {
             echo "OPENSSL_DIR=$PREFIX"
             echo "OPENSSL_STATIC=1"
-            echo "PATH=$PREFIX/bin:$PATH"
             echo "BENCH_FEATURES=openssl-argon2,openssl-gcm-siv,openssl-mldsa,openssl-mlkem,openssl-slhdsa"
           } >> "$GITHUB_ENV"
       - name: Record CPU and OpenSSL capabilities
         run: |
+          command -v openssl
           openssl version -a
           if [ -r /proc/cpuinfo ]; then
             python3 -c 'from pathlib import Path; print(Path("/proc/cpuinfo").read_text().split("\n\n", 1)[0])'

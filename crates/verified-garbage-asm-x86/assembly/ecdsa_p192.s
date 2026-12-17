@@ -6,6 +6,7 @@
 
 vg_ecdsa_p192_verify:
 	lea esp, [esp-108]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+112]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+116]
@@ -381,138 +382,6 @@ vg_ecdsa_p192_verify:
 	mov DWORD PTR [edi+468], eax
 	mov eax, -1
 	mov DWORD PTR [edi+1120], eax
-	mov esi, 24
-24:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+808]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4096], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4097], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4098], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4099], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4100], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4101], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4102], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4103], dl
-	test esi, esi
-	jne 24b
-	mov esi, 24
-25:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+352]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4292], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4293], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4294], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4295], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4296], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4297], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4298], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4299], dl
-	test esi, esi
-	jne 25b
-	mov esi, 24
-26:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+376]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4488], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4489], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4490], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4491], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4492], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4493], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4494], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4495], dl
-	test esi, esi
-	jne 26b
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 24
 	mov eax, DWORD PTR [ebx+20]
@@ -604,40 +473,7 @@ vg_ecdsa_p192_verify:
 	mov eax, DWORD PTR [edi+1120]
 	and eax, edx
 	mov DWORD PTR [edi+1120], eax
-	mov edx, DWORD PTR [edi+856]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+860]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+864]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+868]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+872]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+876]
-	sbb edx, DWORD PTR [edi+84]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
-	mov edx, DWORD PTR [edi+928]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+932]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+936]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+940]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+944]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+948]
-	sbb edx, DWORD PTR [edi+84]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
+	call {vg_ec3_check_peer}
 	mov eax, 1000
 	mov ecx, 856
 	mov edx, 880
@@ -832,60 +668,8 @@ vg_ecdsa_p192_verify:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+1116], eax
-	mov edx, DWORD PTR [edi+808]
-	sub edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+812]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+816]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+820]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+824]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+828]
-	sbb edx, DWORD PTR [edi+108]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+808]
-	or edx, DWORD PTR [edi+812]
-	or edx, DWORD PTR [edi+816]
-	or edx, DWORD PTR [edi+820]
-	or edx, DWORD PTR [edi+824]
-	or edx, DWORD PTR [edi+828]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
-	mov edx, DWORD PTR [edi+784]
-	sub edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+788]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+792]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+796]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+800]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+804]
-	sbb edx, DWORD PTR [edi+108]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+784]
-	or edx, DWORD PTR [edi+788]
-	or edx, DWORD PTR [edi+792]
-	or edx, DWORD PTR [edi+796]
-	or edx, DWORD PTR [edi+800]
-	or edx, DWORD PTR [edi+804]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
+	call {vg_ec3_check_k}
+	call {vg_ec3_check_pt}
 	mov eax, 304
 	mov ecx, 784
 	mov edx, 952
@@ -935,7 +719,7 @@ vg_ecdsa_p192_verify:
 	mov eax, DWORD PTR [edi+780]
 	mov DWORD PTR [edi+372], eax
 	mov esi, 1
-27:
+24:
 	sub esi, 1
 	mov eax, 760
 	mov ecx, 760
@@ -950,7 +734,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	test esi, esi
-	jne 27b
+	jne 24b
 	mov eax, DWORD PTR [edi+760]
 	mov DWORD PTR [edi+472], eax
 	mov eax, DWORD PTR [edi+764]
@@ -1143,6 +927,93 @@ vg_ecdsa_p192_verify:
 	mov DWORD PTR [edi+776], eax
 	mov eax, DWORD PTR [edi+372]
 	mov DWORD PTR [edi+780], eax
+	mov esi, 4
+25:
+	sub esi, 1
+	mov eax, 760
+	mov ecx, 760
+	mov edx, 760
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 25b
+	mov eax, 736
+	mov ecx, 760
+	mov edx, 760
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov esi, 4
+26:
+	sub esi, 1
+	mov eax, 760
+	mov ecx, 760
+	mov edx, 760
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 26b
+	mov eax, 736
+	mov ecx, 760
+	mov edx, 760
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov esi, 4
+27:
+	sub esi, 1
+	mov eax, 760
+	mov ecx, 760
+	mov edx, 760
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 27b
+	mov eax, 736
+	mov ecx, 760
+	mov edx, 760
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 	mov esi, 4
 28:
 	sub esi, 1
@@ -1769,7 +1640,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 229b
-	mov eax, 736
+	mov eax, 376
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1798,7 +1669,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 230b
-	mov eax, 736
+	mov eax, 376
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1827,7 +1698,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 231b
-	mov eax, 736
+	mov eax, 688
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1856,7 +1727,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 232b
-	mov eax, 376
+	mov eax, 712
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1885,7 +1756,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 233b
-	mov eax, 376
+	mov eax, 736
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1897,7 +1768,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 234:
 	sub esi, 1
 	mov eax, 760
@@ -1914,7 +1785,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 234b
-	mov eax, 688
+	mov eax, 352
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1943,7 +1814,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 235b
-	mov eax, 712
+	mov eax, 688
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1955,7 +1826,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 236:
 	sub esi, 1
 	mov eax, 760
@@ -1972,7 +1843,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 236b
-	mov eax, 736
+	mov eax, 616
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -1984,7 +1855,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 7
 237:
 	sub esi, 1
 	mov eax, 760
@@ -2001,7 +1872,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 237b
-	mov eax, 352
+	mov eax, 712
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2013,7 +1884,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 238:
 	sub esi, 1
 	mov eax, 760
@@ -2030,7 +1901,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 238b
-	mov eax, 688
+	mov eax, 736
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2042,7 +1913,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 6
 239:
 	sub esi, 1
 	mov eax, 760
@@ -2059,7 +1930,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 239b
-	mov eax, 616
+	mov eax, 664
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2071,7 +1942,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 240:
 	sub esi, 1
 	mov eax, 760
@@ -2088,7 +1959,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 240b
-	mov eax, 712
+	mov eax, 688
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2117,7 +1988,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 241b
-	mov eax, 736
+	mov eax, 376
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2129,7 +2000,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 5
 242:
 	sub esi, 1
 	mov eax, 760
@@ -2146,7 +2017,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 242b
-	mov eax, 664
+	mov eax, 712
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2175,7 +2046,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 243b
-	mov eax, 688
+	mov eax, 376
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2204,7 +2075,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 244b
-	mov eax, 376
+	mov eax, 664
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2216,7 +2087,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 6
 245:
 	sub esi, 1
 	mov eax, 760
@@ -2233,7 +2104,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 245b
-	mov eax, 712
+	mov eax, 616
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2245,7 +2116,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 246:
 	sub esi, 1
 	mov eax, 760
@@ -2262,7 +2133,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 246b
-	mov eax, 376
+	mov eax, 352
 	mov ecx, 760
 	mov edx, 760
 	push eax
@@ -2291,93 +2162,6 @@ vg_ecdsa_p192_verify:
 	pop eax
 	test esi, esi
 	jne 247b
-	mov eax, 664
-	mov ecx, 760
-	mov edx, 760
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 6
-248:
-	sub esi, 1
-	mov eax, 760
-	mov ecx, 760
-	mov edx, 760
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 248b
-	mov eax, 616
-	mov ecx, 760
-	mov edx, 760
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 6
-249:
-	sub esi, 1
-	mov eax, 760
-	mov ecx, 760
-	mov edx, 760
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 249b
-	mov eax, 352
-	mov ecx, 760
-	mov edx, 760
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 5
-250:
-	sub esi, 1
-	mov eax, 760
-	mov ecx, 760
-	mov edx, 760
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 250b
 	mov eax, 736
 	mov ecx, 760
 	mov edx, 760
@@ -2463,7 +2247,7 @@ vg_ecdsa_p192_verify:
 	pop eax
 	pop eax
 	mov esi, 24
-251:
+248:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -2505,7 +2289,7 @@ vg_ecdsa_p192_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 251b
+	jne 248b
 	call {vg_p192_comb}
 	mov eax, DWORD PTR [edi+400]
 	mov DWORD PTR [edi+1048], eax
@@ -2580,7 +2364,7 @@ vg_ecdsa_p192_verify:
 	mov eax, 0
 	mov DWORD PTR [edi+468], eax
 	mov esi, 24
-252:
+249:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -2622,7 +2406,7 @@ vg_ecdsa_p192_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 252b
+	jne 249b
 	call {vg_p192_window}
 	mov eax, 400
 	mov ecx, 1048
@@ -3311,6 +3095,7 @@ vg_ecdsa_p192_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-132]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3336,6 +3121,7 @@ vg_ecdsa_p192_verify:
 
 vg_ecdsa_p192_sign:
 	lea esp, [esp-512]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+128], ebx
 	mov DWORD PTR [esp+132], esi
 	mov DWORD PTR [esp+136], edi
@@ -4347,6 +4133,7 @@ vg_ecdsa_p192_sign:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

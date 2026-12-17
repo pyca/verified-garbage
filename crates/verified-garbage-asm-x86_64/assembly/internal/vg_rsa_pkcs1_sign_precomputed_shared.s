@@ -6,6 +6,7 @@
 
 vg_rsa_pkcs1_sign_precomputed_shared:
 	sub rsp, 1192
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rsi
 	mov QWORD PTR [rsp+128], rdx

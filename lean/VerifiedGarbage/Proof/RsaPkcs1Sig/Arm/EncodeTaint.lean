@@ -453,7 +453,7 @@ def Ok1 (P : EP) (σ : State) (m : Mem) : Prop := ∃ ok, ER P σ m ok ∧ Slot 
 /-- Before `encode`. -/
 def C3 (P : EP) (σ s : State) : Prop :=
   C0 P σ s ∧ St1 P σ s.mem ∧ s.gpr .r0 = P.B + BitVec.ofNat 32 oEM2 ∧ s.gpr .r1 = P.dig ∧
-    s.gpr .r2 = P.hash ∧ s.gpr .r3 = BitVec.ofNat 32 P.K ∧ s.gpr .lr = BitVec.ofNat 32 P.dl
+    s.gpr .r2 = P.hash ∧ s.gpr .r3 = BitVec.ofNat 32 P.K ∧ s.gpr .r4 = BitVec.ofNat 32 P.dl
 
 /-- After `encode`. -/
 def C4 (P : EP) (σ s : State) : Prop := C0 P σ s ∧ St1 P σ s.mem ∧ ER P σ s.mem (s.gpr .r3)
@@ -525,7 +525,7 @@ theorem encArgs_wp {σ s : State} (h : C2 P σ s) : WP isa (.block encArgs) s (C
   · rw [u7.gpr]; rfl
 
 theorem encode_wp {σ s : State} (h : C3 P σ s) : WP isa Impl.RsaPkcs1Sig.Arm.encode s (C4 P σ) := by
-  obtain ⟨⟨hs, hgl⟩, st, r0, r1, r2, r3, lr⟩ := h
+  obtain ⟨⟨hs, hgl⟩, st, r0, r1, r2, r3, r4⟩ := h
   have ok := hs.1.ok
   have hK := hs.1.k1024
   have fit := ok.fit
@@ -534,7 +534,7 @@ theorem encode_wp {σ s : State} (h : C3 P σ s) : WP isa Impl.RsaPkcs1Sig.Arm.e
   obtain hfd := ok.fits P.DIG (by simp)
   simp only [Proof.X25519.Arm.addr_toNat] at hfd
   obtain hin : EncIn s (P.B + BitVec.ofNat 32 oEM2) P.dig P.hash P.K P.dl :=
-    { r0 := r0, r1 := r1, r2 := r2, r3 := r3, lr := lr
+    { r0 := r0, r1 := r1, r2 := r2, r3 := r3, r4 := r4
       k64 := hs.1.k64, k1024 := hK, dl32 := hs.1.dl32
       dstFit := by
         rw [Proof.X25519.Arm.toNat_add_lt (by rw [BitVec.toNat_ofNat]; simp only [oEM2, frameBytes] at fit ⊢; omega_arith),
@@ -678,7 +678,7 @@ namespace VG.Proof.RsaPkcs1Sig.Arm
 open VG VG.Arm VG.Impl.RsaPkcs1Sig.Arm
 
 theorem encode_taint :
-    ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r0, .r1, .r2, .r3, .lr]) encode hc).isSome = true :=
+    ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r0, .r1, .r2, .r3, .r4]) encode hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 end VG.Proof.RsaPkcs1Sig.Arm

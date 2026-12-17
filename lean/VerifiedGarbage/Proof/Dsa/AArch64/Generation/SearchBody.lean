@@ -279,7 +279,7 @@ theorem pConstruct_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.s
   rw [← p.hashCount]
   refine WP.seq (WP.mono (pBuild_ok hG hHh hsize hd hs.hash hl.1 hl.2.1 p.hashRoom
     p.hashCount hhash hseedsize p.shapedSlot hs.shapedWrite p.shapedInput p.shapedHash
-    (Spec.Rsa.os2ip p.qb)) fun u ⟨he, hx, Lu, ⟨Vu, Ru⟩, rdu, wru, _, fu⟩ => ?_)
+    (Spec.Rsa.os2ip p.qb)) fun u ⟨he, hx, Lu, ⟨Vu, Ru⟩, rdu, wru, fu⟩ => ?_)
   let xb := Spec.Rsa.bytesAt u.mem (VG.Proof.Bignum.off (p.hash.W 5) shaped) p.len
   have hxb : xb.length = p.len := bytesAt_length _ _ _
   have sx : Src u p.B p.Z (VG.Proof.Bignum.off (p.hash.W 5) shaped) xb := by

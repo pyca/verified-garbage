@@ -44,6 +44,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed_umaal(out: *mut u8
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #80
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #88]
 str lr, [r12, #0]
@@ -93,6 +95,8 @@ add sp, sp, #80
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #4080
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #127
@@ -113,6 +117,8 @@ str r2, [r12, #4]
 str r2, [r12, #8]
 str r2, [r12, #12]
 sub sp, sp, #672
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #21
@@ -179,6 +185,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed_umaal(n: *const 
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #48]
 str lr, [r12, #0]
@@ -208,6 +216,8 @@ add sp, sp, #40
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #2288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #71
@@ -278,6 +288,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed_umaal(out: *mut
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #48]
 str lr, [r12, #0]
@@ -307,6 +319,8 @@ add sp, sp, #40
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #2288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #71
@@ -374,6 +388,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #80
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #88]
 str lr, [r12, #0]
@@ -423,6 +439,8 @@ add sp, sp, #80
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #4080
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #127
@@ -443,6 +461,8 @@ str r2, [r12, #4]
 str r2, [r12, #8]
 str r2, [r12, #12]
 sub sp, sp, #672
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #21
@@ -503,6 +523,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #48]
 str lr, [r12, #0]
@@ -532,6 +554,8 @@ add sp, sp, #40
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #2288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #71
@@ -596,6 +620,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, o
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #48]
 str lr, [r12, #0]
@@ -625,6 +651,8 @@ add sp, sp, #40
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #2288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #71

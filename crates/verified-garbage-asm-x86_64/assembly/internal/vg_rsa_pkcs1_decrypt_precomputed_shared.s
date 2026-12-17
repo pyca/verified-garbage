@@ -6,6 +6,7 @@
 
 vg_rsa_pkcs1_decrypt_precomputed_shared:
 	sub rsp, 296
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+312]

@@ -6,8 +6,10 @@
 
 vg_mldsa65_sign_with_cache_x2_sha3:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x21, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x22, [sp, #0]
 	add x21, x5, #0
 	add x22, x6, #0

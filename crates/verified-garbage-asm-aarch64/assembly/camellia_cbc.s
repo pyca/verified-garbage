@@ -6,6 +6,7 @@
 
 vg_camellia_cbc_encrypt_chained:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #3152]
@@ -90,6 +91,7 @@ vg_camellia_cbc_encrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0
@@ -108,6 +110,7 @@ vg_camellia_cbc_encrypt_chained:
 
 vg_camellia_cbc_decrypt_chained:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #3248]
@@ -237,6 +240,7 @@ vg_camellia_cbc_decrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0

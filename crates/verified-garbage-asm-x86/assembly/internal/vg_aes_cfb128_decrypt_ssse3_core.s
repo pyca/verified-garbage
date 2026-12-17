@@ -6,6 +6,7 @@
 
 vg_aes_cfb128_decrypt_ssse3_core:
 	lea esp, [esp-1084]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1088]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1092]

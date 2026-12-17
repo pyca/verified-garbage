@@ -8,6 +8,7 @@ vg_idea_cbc_encrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -2002,6 +2003,7 @@ vg_idea_cbc_encrypt_chained:
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -2035,6 +2037,7 @@ vg_idea_cbc_decrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -4055,6 +4058,7 @@ vg_idea_cbc_decrypt_chained:
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)

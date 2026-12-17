@@ -6,6 +6,8 @@
 
 vg_cast5_ofb:
 	sub sp, sp, #328
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #328]
@@ -71,6 +73,8 @@ vg_cast5_ofb:
 	ldr r8, [r8, #16]
 	add sp, sp, #328
 	sub sp, sp, #336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
@@ -102,6 +106,8 @@ vg_cast5_ofb:
 
 vg_cast5_ofb_final:
 	sub sp, sp, #328
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #328]
@@ -183,6 +189,8 @@ vg_cast5_ofb_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #328
 	sub sp, sp, #336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10

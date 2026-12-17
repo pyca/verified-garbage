@@ -103,6 +103,8 @@ str r1, [r8, #140]
 23:
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #6
 mov lr, #5
@@ -228,6 +230,8 @@ str r1, [r8, #144]
 29:
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #6
 mov lr, #6
@@ -805,6 +809,8 @@ str r1, [r0, #0]
 str r1, [r0, #4]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #6
 mov lr, #5
@@ -926,6 +932,8 @@ str r1, [r8, #144]
 230:
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #6
 mov lr, #6

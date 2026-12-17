@@ -1085,6 +1085,91 @@ class Features(unittest.TestCase):
         self.assertIn('--features "${BENCH_FEATURES:-}"', workflow)
 
 
+class OpensslBuild(unittest.TestCase):
+    """bench.yml builds OpenSSL for every Linux platform's target, and keys
+    its cache by what the build depends on."""
+
+    ROOT = pathlib.Path(__file__).parent.parent
+
+    def workflow(self):
+        return (self.ROOT / '.github/workflows/bench.yml').read_text()
+
+    def step(self, name):
+        """The text of bench.yml's step `name`, to the next step."""
+        m = re.search(r'\n( +)- name: ' + re.escape(name) + r'\n(.*?)(?=\n\1- )', self.workflow(), re.S)
+        self.assertIsNotNone(m, name)
+        return m.group(2)
+
+    def targets(self):
+        """`ARCH` pattern -> (target, cross prefix), from the case of the
+        step "Choose OpenSSL"."""
+        step = self.step('Choose OpenSSL')
+        case = re.search(r'case "\$ARCH" in\n(.*?)\n *esac', step, re.S).group(1)
+        targets = {}
+        for line in case.splitlines():
+            m = re.match(r' *([\w|*-]+)\) (.*?) ;;$', line)
+            self.assertIsNotNone(m, line)
+            if m.group(1) == '*':
+                continue
+            target = re.search(r'target=([\w-]+)', m.group(2))
+            cross = re.search(r'cross=([\w-]+)', m.group(2))
+            for arch in m.group(1).split('|'):
+                targets[arch] = (target.group(1), cross.group(1) if cross else '')
+        return targets
+
+    def linux_platforms(self):
+        platforms = {**planner.PLATFORMS, **planner.MANUAL_PLATFORMS}
+        return {arch: p for arch, p in platforms.items() if not p['os'].startswith('macos')}
+
+    def test_every_linux_platform_builds_openssl(self):
+        step = self.step('Choose OpenSSL')
+        condition = re.search(r'if: \$\{\{(.*)\}\}', step).group(1)
+        # Every Linux job, not a list of architectures.
+        self.assertNotIn('matrix.arch', condition)
+        self.assertIn("runner.os == 'Linux'", condition)
+        targets = self.targets()
+        self.assertEqual(sorted(set(self.linux_platforms()) - set(targets)), [])
+        self.assertEqual(targets['x86'], ('linux-x86', ''))
+        self.assertEqual(targets['powerpc64'], ('linux-ppc64le', ''))
+        self.assertEqual(targets['riscv64'], ('linux64-riscv64', ''))
+        self.assertEqual(targets['arm'], targets['thumb'])
+
+    def test_arm_cross_compiles_with_the_images_compiler(self):
+        """ARMv7 and Thumb build OpenSSL with the compiler that armv7-cross
+        links their Rust code with."""
+        dockerfile = (self.ROOT / 'ci/runner.Dockerfile').read_text()
+        for arch, target in [('arm', 'ARMV7_UNKNOWN_LINUX_GNUEABIHF'),
+                             ('thumb', 'THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF')]:
+            _, cross = self.targets()[arch]
+            self.assertTrue(cross, arch)
+            linker = re.search(rf'CARGO_TARGET_{target}_LINKER=(\S+)', dockerfile).group(1)
+            self.assertEqual(linker, cross + 'gcc')
+            self.assertTrue(self.linux_platforms()[arch]['image'].endswith(':armv7-cross'))
+        build = self.step('Build OpenSSL ${{ inputs.openssl_version }}')
+        self.assertIn('./Configure "$TARGET" ${CROSS:+--cross-compile-prefix="$CROSS"}', build)
+        self.assertIn('no-shared', build)
+
+    def test_the_cache_is_keyed_by_what_the_build_depends_on(self):
+        keys = {re.search(r'key: (.*)', self.step(f'{verb} OpenSSL ${{{{ inputs.openssl_version }}}}')).group(1)
+                for verb in ('Restore', 'Save')}
+        self.assertEqual(len(keys), 1)
+        key = keys.pop()
+        for part in ('inputs.openssl_version', 'matrix.os', 'matrix.image', 'steps.openssl.outputs.target'):
+            self.assertIn(part, key)
+
+    def test_the_default_version_has_a_sha256(self):
+        default = re.search(r'openssl_version:\n(?: +\w+: .*\n)*? +default: (\S+)', self.workflow()).group(1)
+        self.assertRegex(self.step('Choose OpenSSL'), rf'\n *{re.escape(default)}\) sha256=[0-9a-f]{{64}} ;;')
+
+    def test_the_results_name_the_openssl_used(self):
+        use = self.step('Use OpenSSL ${{ inputs.openssl_version }}')
+        self.assertIn('echo "$PREFIX/bin" >> "$GITHUB_PATH"', use)
+        self.assertIn('OPENSSL_DIR=$PREFIX', use)
+        self.assertIn('OPENSSL_STATIC=1', use)
+        self.assertIn('openssl version -a', self.step('Record CPU and OpenSSL capabilities'))
+        self.assertIn('--meta "openssl=$(openssl version)"', self.workflow())
+
+
 class CpuFeatures(unittest.TestCase):
     """`VG_CPU_FEATURES` less the features a checkout's src/cpu.rs does not
     know, from its table of names and bits or an older list of names."""

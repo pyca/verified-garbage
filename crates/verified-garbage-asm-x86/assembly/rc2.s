@@ -6,6 +6,7 @@
 
 vg_rc2_cbc_init_ssse3:
 	lea esp, [esp-608]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+616]
@@ -74,6 +75,7 @@ vg_rc2_cbc_init_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-636]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -132,6 +134,7 @@ vg_rc2_cbc_init_ssse3:
 
 vg_rc2_cbc_init:
 	lea esp, [esp-608]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+616]
@@ -200,6 +203,7 @@ vg_rc2_cbc_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-632]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

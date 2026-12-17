@@ -15,17 +15,17 @@ is one of them, it also writes its WOTS⁺ signature (`wots_sign`, Algorithm
 7) of the message whose `len` base-16 digits are the bytes at `oDigits` to
 the `len·n` bytes at `sig`: chain `i` after `digits[i]` steps,
 `chain(sk, 0, digits[i])`, is a value the computation of the public key
-passes through (`chain_add`). It selects it with masks, never a branch or an
-address that depends on `idx` or the digits, so that neither can affect
-timing.
+passes through (`chain_add`). Conditional selects capture this value. Neither the
+branches nor the addresses depend on `idx` or the digits.
 
 For each chain `i`, each lane's address gets the type `WOTS_PRF` and the
 chain address `i`, and its message `SK.seed`: `thash4` computes the private
 key values `PRF(PK.seed, SK.seed, skADRS)`, over the messages; then the type
 `WOTS_HASH` and the hash addresses `0` to `14` in turn, each step one `F`.
-Before each step `j`, and after the last (`j = 15`), each lane's value is
-XORed into chain `i` of the signature under the mask of whether its key pair
-is `idx` and `j` is the digit (`capture`). The value at the end of the chain
+Before each step `j`, and after the last (`j = 15`), the signature element is
+loaded into registers. Each lane replaces it if its key pair is `idx` and
+`j` is the digit. The element is stored once after the four selections
+(`capture`). The value at the end of the chain
 goes to the lane's `B` message at `i·n`; after the last chain, `T_len` of
 those (the type `WOTS_PK`) are the public keys.
 
@@ -74,22 +74,26 @@ def prfLanes : List Instr := (List.range 4).flatMap (prfLane L)
 def hashType : List Instr :=
   (List.range 4).flatMap (fun k => setField .x19 (Layout.laneA k + L.adrsOff + 16) 0) ++ [.movz .x .x22 0 0]
 
-/-- Lane `k`'s value XORed into chain `i` of the signature (at `x11`) under
-the mask, all ones if `kp + k = idx` and `j` is digit `i` (`x10` holds
-`j ⊕ digits[i]`), and zero otherwise: `x = ((kp + k) ⊕ idx) ∨ x10` is zero
-exactly then, and below `2⁶³`, so `-((x - 1) ≫ 63)` is the mask (in `x12`). -/
-def captureLane (k : Nat) : List Instr :=
-  [.addImm .x .x12 .x20 k, .logic .eor .x .x12 .x12 .x23, .logic .orr .x .x12 .x12 .x10] ++ maskZero .x12 .x13 ++
-  (List.range (L.n / 8)).flatMap fun w =>
-    [.ldr .x .x13 .x11 (8 * w), .ldr .x .x14 .x19 (Layout.laneA k + L.msgOff + 8 * w),
-      .logic .eor .x .x14 .x14 .x13, .logic .and .x .x14 .x14 .x12, .logic .eor .x .x13 .x13 .x14,
-      .str .x .x13 .x11 (8 * w)]
+/-- The signature element fits in four registers, even for n = 32. -/
+def sigReg (w : Nat) : Reg := [Reg.x12, .x13, .x14, .x15].getD w .x12
 
-/-- The capture at step `j` of chain `i`: `x10 ← j ⊕ digits[i]`,
-`x11 ← sig + i·n`, and the four lanes. -/
+def loadSig (w : Nat) : List Instr := [.ldr .x (sigReg w) .x11 (8 * w)]
+
+def storeSig (w : Nat) : List Instr := [.str .x (sigReg w) .x11 (8 * w)]
+
+/-- Select lane `k` exactly when the key pair and step both match. The
+loads and conditional selects preserve Z across all words of the lane. -/
+def captureLane (k : Nat) : List Instr :=
+  [.addImm .x .x9 .x20 k, .subs .x .x9 .x9 .x23, .ccmp .x .x10 0 0 .eq] ++
+    (List.range (L.n / 8)).flatMap fun w =>
+      [.ldr .x .x16 .x19 (Layout.laneA k + L.msgOff + 8 * w), .cselc .x (sigReg w) .x16 (sigReg w) .eq]
+
+/-- At step `j`, `x10 ← j ⊕ digits[i]` and `x11 ← sig + i·n`. Read and write
+the signature element once across all four lanes, regardless of either match. -/
 def capture : List Instr :=
   [.add .x .x9 .x19 .x21, .ldrb .x9 .x9 Layout.oDigits, .logic .eor .x .x10 .x22 .x9, mov .x11 .x21] ++
-    mulN L.n .x11 .x12 ++ [.add .x .x11 .x11 .x24] ++ (List.range 4).flatMap (captureLane L)
+    mulN L.n .x11 .x12 ++ [.add .x .x11 .x11 .x24] ++ (List.range (L.n / 8)).flatMap loadSig ++
+    (List.range 4).flatMap (captureLane L) ++ (List.range (L.n / 8)).flatMap storeSig
 
 /-- Each lane's hash address `j`. -/
 def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .x19 (Layout.laneA k + L.adrsOff + 28) .x22

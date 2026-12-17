@@ -27,7 +27,7 @@ theorem halve_ct {α : Type} {Φ : α → State → Prop} (hp : Pins Φ [.rdi, .
     RelCT isa (Two Φ) halve fun _ _ => True := two_taint _ hp (by taint_decide)
 
 /-- Witness masking leaks only its pointers and public dimensions. -/
-theorem witnessCut_ct {α : Type} {Φ : α → State → Prop} (hp : Pins Φ [.rdi, .rsi, .rcx, .rdx]) :
+theorem witnessCut_ct {α : Type} {Φ : α → State → Prop} (hp : Pins Φ [.rdi, .rsi, .rcx, .rdx, .rsp]) :
     RelCT isa (Two Φ) witnessCut fun _ _ => True := two_taint _ hp (by taint_decide)
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

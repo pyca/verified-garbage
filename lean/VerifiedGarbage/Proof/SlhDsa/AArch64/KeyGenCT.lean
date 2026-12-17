@@ -100,6 +100,12 @@ theorem ct_tail {p : Params} (hp : Set7 p) (hr : ∀ x y, P x y → x.sp = y.sp 
 
 end
 
+/-- SHAKE's `Fns.prep`, nothing, in two runs. -/
+theorem prepCT_shake : TreeBase.PrepCT (.block []) := by
+  intro A₁ A₂ S sp _ h₁ h₂
+  exact taintR [] (fun x y ⟨hx, hy⟩ => ⟨by rw [(h₁ x hx).2.1, (h₂ y hy).2.1], fun _ h => absurd h List.not_mem_nil⟩)
+    (by taint_decide)
+
 /-- After the call, in one run. -/
 structure After (σ : State) (S : Addr) (w : State) : Prop where
   x19 : w.gpr .x19 = S
@@ -110,9 +116,10 @@ structure After (σ : State) (S : Addr) (w : State) : Prop where
 theorem call_after {p : Params} (hz : Sz p) (hh : Hps p.hp) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
-    {σ : State} {S X : Addr} (hK : KG p σ) (hS : σ.gpr .x3 = S) {u : State} (hu : KPro p σ S X u) :
+    {σ : State} {S X : Addr} (hK : KG p σ) (hS : σ.gpr .x3 = S) {u : State} (hu : KPro p σ S X u)
+    (htab : (famOf p).Tab (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) u.mem S) :
     WP isa (.call f.xmssName (Impl.SlhDsa.AArch64.Shake.xmssCode p f)) u (After σ S) := by
-  obtain ⟨hpre, hc, hw⟩ := call_pre hz hh hK hS hu
+  obtain ⟨hpre, hc, hw⟩ := call_pre hz hh hK hS hu htab
   exact Proof.Sha3.AArch64.callVD hx.1 hpre hc hw (D := 32) (by omega) (by decide) (fun s' _ _ hsp _ hpres _ _ =>
     ⟨by rw [hpres _ (by decide) (by decide), hu.x19], by rw [hpres _ (by decide) (by decide), hu.x20],
       by rw [hpres _ (by decide) (by decide), hu.x21], by rw [hsp, hu.sp]⟩)
@@ -120,7 +127,8 @@ theorem call_after {p : Params} (hz : Sz p) (hh : Hps p.hp) {f : Impl.SlhDsa.AAr
 /-- `keyGen` is constant time: its timing depends only on the pointers. -/
 theorem keyGen_ct {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) :
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hprep : TreeBase.PrepOk p f.prep)
+    (hpct : TreeBase.PrepCT f.prep) :
     ConstantTime isa (kgK p).pre (kgK p).pub (Impl.SlhDsa.AArch64.Shake.keyGen p f) := by
   have hz := hp.sz
   have hh := hp.hps
@@ -145,16 +153,25 @@ theorem keyGen_ct {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
       · rw [hx, hy, p1]
       · rw [hx, hy, p2]
       · rw [hx, hy, p3]
+    have fS : S.toNat + 65536 ≤ 2 ^ 64 := by rw [← hS₁]; exact hK₁.f_scr
+    have pk : ∀ {σ : State}, KG p σ → σ.gpr .x3 = S → ∀ x, KPro p σ S (σ.gpr .x0) x →
+        WP isa f.prep x fun y => KPro p σ S (σ.gpr .x0) y ∧
+          (famOf p).Tab (bytesAt σ.mem (σ.gpr .x0 + BitVec.ofNat 64 (p.n * 2)) p.n) y.mem S :=
+      fun {σ} hK hS x hx => WP.mono (hprep x S hx.x19 (by rw [hx.wr, hK.wr, hS]; simp [scratchLen]) (by rw [← hS]; exact hK.f_scr))
+        fun y ⟨a, b, c, d, e, g, h, i⟩ => kpro_prep hz hx a b c d e g h i
+    refine relSeq (hpct fS (fun x hx' => ⟨hx'.x19, by rw [hx'.sp], by rw [hx'.wr, hK₁.wr, hS₁]; simp [scratchLen]⟩)
+        (fun y hy' => ⟨hy'.x19, by rw [hy'.sp, psp], by rw [hy'.wr, hK₂.wr, hS₂]; simp [scratchLen]⟩))
+      (pk hK₁ hS₁) (pk hK₂ hS₂) ?_
     refine relSeq (RelCT.call hx.1 hx.2.1 [] (callW p S) fun x y ⟨hx', hy'⟩ => ?_)
-      (fun x hx' => call_after hz hh hx hxn hK₁ hS₁ hx') (fun y hy' => call_after hz hh hx hxn hK₂ hS₂ hy')
+      (fun x hx' => call_after hz hh hx hxn hK₁ hS₁ hx'.1 hx'.2) (fun y hy' => call_after hz hh hx hxn hK₂ hS₂ hy'.1 hy'.2)
       (ct_tail hp fun x y ⟨hx', hy'⟩ => ⟨by rw [hx'.sp, hy'.sp, psp], fun r hr => ?_⟩)
-    · obtain ⟨q₁, c₁, w₁⟩ := call_pre hz hh hK₁ hS₁ hx'
-      obtain ⟨q₂, c₂, w₂⟩ := call_pre hz hh hK₂ hS₂ hy'
+    · obtain ⟨q₁, c₁, w₁⟩ := call_pre hz hh hK₁ hS₁ hx'.1 hx'.2
+      obtain ⟨q₂, c₂, w₂⟩ := call_pre hz hh hK₂ hS₂ hy'.1 hy'.2
       refine ⟨q₁, q₂, ?_, c₁, w₁, c₂, w₂⟩
       simp only [xmssContract, State.withRegions_gpr]
       rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide),
-        State.callEntry_gpr _ (by decide), hx'.x0, hy'.x0, hx'.x2, hy'.x2]
-      exact ⟨rfl, rfl, by simp only [State.withRegions, State.callEntry]; rw [hx'.sp, hy'.sp, psp]⟩
+        State.callEntry_gpr _ (by decide), hx'.1.x0, hy'.1.x0, hx'.1.x2, hy'.1.x2]
+      exact ⟨rfl, rfl, by simp only [State.withRegions, State.callEntry]; rw [hx'.1.sp, hy'.1.sp, psp]⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · rw [hx'.x19, hy'.x19]
@@ -206,8 +223,10 @@ theorem kg_implies {p : Params} (hz : Sz p) :
 constant time. -/
 theorem keyGen_verified {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) :
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hprep : TreeBase.PrepOk p f.prep)
+    (hpct : TreeBase.PrepCT f.prep) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.keyGen p f) (Spec.SlhDsa.keyGenContract p AArch64.abi 32) :=
-  Verified.of_correct (fun _ h => keyGen_wp hp.sz hp.hps hp.d hx hxn h) (keyGen_ct hp hx hxn) (kg_implies hp.sz)
+  Verified.of_correct (fun _ h => keyGen_wp hp.sz hp.hps hp.d hx hxn hprep h) (keyGen_ct hp hx hxn hprep hpct)
+    (kg_implies hp.sz)
 
 end VG.Proof.SlhDsa.AArch64.KeyGen

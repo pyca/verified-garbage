@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.X86.Message
 public import VerifiedGarbage.Impl.Scrub.X86
+public import VerifiedGarbage.Impl.CallFwd.X86
 
 /-!
 # ML-DSA's functions on x86 (32-bit), as emitted
@@ -20,13 +21,16 @@ below `esp` zeroed, then the registers a callee may change cleared, but the
 * key generation and the preparations of keys: 96 bytes;
 * `pk_tr`: 56;
 * `sign`, `sign_prepared`, `verify` and `verify_prepared`: 136;
-* `sign_message` and `sign_message_prepared`: 176;
+* `sign_message` and `sign_message_prepared`: 224;
 * `verify_message_cached` and `verify_message_prepared`: 172.
 
 The message functions call the functions on `μ` (`vg_<module>_sign`, …) as
 they are verified, without the cleanup, under names of their own
 (`Sign.entryName`, …), which the emitter writes as internal functions: their
-own cleanup covers the frames of those calls.
+own cleanup covers the frames of those calls. `sign_message` and
+`sign_message_prepared` are such a call too, of their code (176 bytes of
+stack) as an internal function (`messageCoreName`) that the deterministic
+functions call as well (`Deterministic.signMessage`).
 -/
 
 @[expose] public section
@@ -35,6 +39,7 @@ namespace VG.Impl.MlDsa.X86.Fn
 
 open VG.X86 VG.Impl.Scrub.X86
 open VG.Spec.MlDsa (Params)
+open VG.Impl.CallFwd.X86 (callFwd)
 
 /-- `vg_<module>_keygen`. -/
 def keyGen (p : Params) : Prog isa := scrubAll 32 96 (KeyGen.keyGen KeyGen.prims p)
@@ -60,14 +65,26 @@ def verify (p : Params) (module : String) : Prog isa := scrubAll 32 136 (Verify.
 /-- `vg_<module>_verify_prepared`. -/
 def verifyPrepared (p : Params) (module : String) : Prog isa := scrubAll 32 136 (Verify.verifyPreparedOf p module)
 
-/-- `vg_<module>_sign_message`, calling `sign` as `Sign.entryName module`. -/
+/-- The internal function the hedged and the deterministic `sign_message`
+call (`callFwd`, `Deterministic.signMessage`): `sign_message`'s code,
+calling `sign` as `Sign.entryName module`. -/
+def messageCoreName (module : String) : String := s!"vg_{module}_sign_message_core"
+
+/-- `messageCoreName`, with a prepared key. -/
+def preparedMessageCoreName (module : String) : String := s!"vg_{module}_sign_message_prepared_core"
+
+/-- `vg_<module>_sign_message`: a call of `messageCoreName module` (176 bytes
+of stack) with its arguments (`callFwd`, a frame of 44 bytes and the return
+address). -/
 def signMessage (p : Params) (module : String) : Prog isa :=
-  scrubAll 32 176 (Message.signMessage (Sign.entryName module) (Sign.signOf p module) p)
+  scrubAll 32 224 (callFwd 8 (messageCoreName module)
+    (Message.signMessage (Sign.entryName module) (Sign.signOf p module) p))
 
 /-- `vg_<module>_sign_message_prepared`, calling `sign_prepared` as
 `Sign.preparedEntryName module`. -/
 def preparedSignMessage (p : Params) (module : String) : Prog isa :=
-  scrubAll 32 176 (Message.signMessage (Sign.preparedEntryName module) (Sign.signPreparedOf p module) p)
+  scrubAll 32 224 (callFwd 8 (preparedMessageCoreName module)
+    (Message.signMessage (Sign.preparedEntryName module) (Sign.signPreparedOf p module) p))
 
 /-- `vg_<module>_verify_message_cached`, calling `verify` as
 `Verify.entryName module`. -/

@@ -7,6 +7,7 @@
 vg_hkdf_key:
 	str x30, [sp, #-16]!
 	sub sp, sp, #3408
+	ldr xzr, [sp]
 	ldr x16, [x3, #0]
 	add x3, x1, #0
 	add x9, x0, #0
@@ -22,6 +23,7 @@ vg_hkdf_key:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3440
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #53, lsl #0
@@ -43,6 +45,7 @@ vg_hkdf_key:
 vg_hkdf_extract:
 	str x30, [sp, #-16]!
 	sub sp, sp, #3824
+	ldr xzr, [sp]
 	add x9, sp, #0
 	str x19, [x9, #0]
 	str x20, [x9, #8]
@@ -86,6 +89,7 @@ vg_hkdf_extract:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3856
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #60, lsl #0
@@ -105,6 +109,7 @@ vg_hkdf_extract:
 vg_hkdf_expand:
 	str x30, [sp, #-16]!
 	sub sp, sp, #2208
+	ldr xzr, [sp]
 	add x9, sp, #0
 	str x19, [x9, #0]
 	str x20, [x9, #8]
@@ -212,6 +217,7 @@ vg_hkdf_expand:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #2240
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0

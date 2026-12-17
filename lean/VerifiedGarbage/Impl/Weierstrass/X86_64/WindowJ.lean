@@ -93,13 +93,21 @@ def jacPairOn (a b : Pt) : Prog isa :=
   .seq (fprogB K.M (double K b a)) <|
   .block [.alu .sub .rbx (.imm 4096), .alu .cmp .rbx (.imm 4096)]
 
-/-- `R = 16 R` in Jacobian coordinates: two pairs of doublings between `R`
-and `D`. -/
-def quadG : Prog isa := .seq (.block [.alu .add .rbx (.imm 8192)]) (.loop (jacPairOn K K.R K.D) .ae)
+/-- A doubling `D = 2 R`, its code wrapped by `w` (a call of a function, as
+emitted, or itself), then `R = D`, with the public count in the bits above the
+window index in `rbx`. -/
+def dblCopy (w : Prog isa → Prog isa) : Prog isa :=
+  .seq (w (fprogB K.M (double K K.R K.D))) <|
+  .block (copyPt K.M.n K.R K.D ++ [.alu .sub .rbx (.imm 4096), .alu .cmp .rbx (.imm 4096)])
+
+/-- `R = 16 R` in Jacobian coordinates: four doublings into `D`, each copied
+back to `R` (`dblCopy`), so that the code of one doubling serves all four. -/
+def quadG (w : Prog isa → Prog isa := id) : Prog isa :=
+  .seq (.block [.alu .add .rbx (.imm 16384)]) (.loop (dblCopy K w) .ae)
 
 /-- `R = 16 R` in Jacobian coordinates: `quadLazy` for P-521 with BMI2 and ADX,
-else `quadG`. -/
-def quadJ : Prog isa := if lazyOk K then quadLazy K else quadG K
+else `quadG`, its doublings wrapped by `w`. -/
+def quadJ (w : Prog isa → Prog isa := id) : Prog isa := if lazyOk K then quadLazy K else quadG K w
 
 /-- The mask `rdx` of `[z] = 0` (all ones if it is), as `zeroMask`. -/
 def zmask (z : Nat) : List Instr :=
@@ -125,9 +133,9 @@ def entryC : Prog isa := .call "vg_p521_win_entry" (.block (((tc K).digit ++ sel
 /-- Iteration `j = rbx - 1` (with `rbx` counting down from `J`):
 `R = 16 R + [d_j]P` in Jacobian coordinates, but `R = 16 R` for `j = 0`
 (the counter is public), whose digit `stepLast` adds; then `ZF` of `rbx = 0`. -/
-def stepJ : Prog isa :=
+def stepJ (w : Prog isa → Prog isa := id) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
-  .seq (quadJ K) <|
+  .seq (quadJ K w) <|
   .seq (.block [.alu .test .rbx (.reg .rbx)]) <|
   .seq (.ite .e (.block []) (.seq (entryC K) (sumJ K))) <|
   .block [.alu .test .rbx (.reg .rbx)]
@@ -152,8 +160,8 @@ def stepLast (add : Prog isa := fprogB K.M (rcb3 K.S K.R K.E K.D)) : Prog isa :=
 complete additions of the table and of the last iteration (`build`,
 `stepLast`). -/
 def windowJ (inv : Prog isa) (addB : Prog isa := fprogB K.M (rcb3 K.S K.E K.P K.D))
-    (addL : Prog isa := fprogB K.M (rcb3 K.S K.R K.E K.D)) : Prog isa :=
-  .seq (build K addB) <| .seq (normTbl K inv) <| .seq (.block (init K)) <| .seq (.loop (stepJ K) .ne) (stepLast K addL)
+    (addL : Prog isa := fprogB K.M (rcb3 K.S K.R K.E K.D)) (w : Prog isa → Prog isa := id) : Prog isa :=
+  .seq (build K addB) <| .seq (normTbl K inv) <| .seq (.block (init K)) <| .seq (.loop (stepJ K w) .ne) (stepLast K addL)
 
 /-- `o = p + q` by the complete formulas (`rcb3`), its last 30 operations, which
 read only the temporaries and `o`, a call of the function `fn`: additions

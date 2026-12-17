@@ -301,7 +301,9 @@ def Instr.encode : Instr → Option (List Nat)
   | .addImm sz d n imm => (addSubImm 0x11000000 sz d.index n.index imm).map ([·])
   | .subImm sz d n imm => (addSubImm 0x51000000 sz d.index n.index imm).map ([·])
   | .addSp d imm => (addSubImm 0x11000000 .x d.index r31 imm).map ([·])
-  | .alloc bytes => (addSubImm 0x51000000 .x r31 r31 bytes).map ([·])
+  -- "SUB (immediate)" of `sp`, then the probe ("Probes" in `Print.lean`): "LDR
+  -- (immediate)", unsigned offset, of `xzr` (`Rt = 31`) at `[sp]` (`Rn = 31`).
+  | .alloc bytes => do return (← addSubImm 0x51000000 .x r31 r31 bytes) :: (← ldst 0xF9400000 8 r31 r31 0)
   | .free bytes => (addSubImm 0x11000000 .x r31 r31 bytes).map ([·])
   -- "AND (shifted register)", "ORR (shifted register)", "EOR (shifted
   -- register)": `sf opc 01010 shift N Rm imm6 Rn Rd`; ROR is `shift = 11`;

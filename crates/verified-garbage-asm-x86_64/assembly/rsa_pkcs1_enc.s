@@ -6,6 +6,7 @@
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -90,8 +91,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -117,6 +120,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -201,8 +205,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -228,6 +234,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -296,8 +303,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -322,6 +331,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -390,8 +400,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -416,6 +428,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -500,8 +513,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -527,6 +542,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -611,8 +627,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -638,6 +656,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -706,8 +725,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -732,6 +753,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -800,8 +822,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -826,6 +850,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 
 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -910,8 +935,10 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -937,6 +964,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 
 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -1021,8 +1049,10 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -1048,6 +1078,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 
 vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -1116,8 +1147,10 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -1142,6 +1175,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 
 vg_rsa_pkcs1_decrypt_precomputed:
 	sub rsp, 200
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -1210,8 +1244,10 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -1236,6 +1272,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 
 vg_rsa_pkcs1_encrypt_random_ifma:
 	sub rsp, 1160
+	test byte ptr [rsp], 0
 	mov rax, r8
 	sub rax, QWORD PTR [rsp+1184]
 	sub rax, 3
@@ -1397,8 +1434,10 @@ vg_rsa_pkcs1_encrypt_random_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2288
+	test byte ptr [rsp], 0
 	mov ecx, 2176
 216:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -1426,6 +1465,7 @@ vg_rsa_pkcs1_encrypt_random_ifma:
 
 vg_rsa_pkcs1_encrypt_random_adx:
 	sub rsp, 1160
+	test byte ptr [rsp], 0
 	mov rax, r8
 	sub rax, QWORD PTR [rsp+1184]
 	sub rax, 3
@@ -1571,8 +1611,10 @@ vg_rsa_pkcs1_encrypt_random_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2288
+	test byte ptr [rsp], 0
 	mov ecx, 2240
 216:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -1599,6 +1641,7 @@ vg_rsa_pkcs1_encrypt_random_adx:
 
 vg_rsa_pkcs1_encrypt_random:
 	sub rsp, 1160
+	test byte ptr [rsp], 0
 	mov rax, r8
 	sub rax, QWORD PTR [rsp+1184]
 	sub rax, 3
@@ -1744,8 +1787,10 @@ vg_rsa_pkcs1_encrypt_random:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2288
+	test byte ptr [rsp], 0
 	mov ecx, 2240
 216:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0

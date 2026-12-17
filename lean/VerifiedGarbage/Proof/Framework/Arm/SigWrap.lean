@@ -599,7 +599,7 @@ theorem setup_wp {k : Nat} {n : String} {s : State} {Q : State → Prop}
   · rw [RegUpd.rd_setReg, c₁rd, u₀.rd]; rfl
   · rw [RegUpd.wr_setReg, c₁wr, u₀.wr]
   · rw [RegUpd.syms_setReg, c₁sy, u₀.syms]; rfl
-  · rw [RegUpd.gpr_setReg_of_ne _ _ h10, c₁g r hlr, u₀.other r h12]; rfl
+  · rw [RegUpd.gpr_setReg_of_ne _ _ h10, c₁g r hlr, u₀.other r h12, allocated_gpr _ _ h12]; rfl
   · rw [RegUpd.gpr_setReg_self, c₁sy, u₀.syms]; rfl
   · rw [RegUpd.mem_setReg]
     exact (hpf.sub fun r hr => by

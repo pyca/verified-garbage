@@ -28,6 +28,7 @@ vg_ed25519_key_pair:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-628]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -571,6 +572,7 @@ vg_ed25519_sign_expanded:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-280]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -849,6 +851,7 @@ vg_ed25519_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-280]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

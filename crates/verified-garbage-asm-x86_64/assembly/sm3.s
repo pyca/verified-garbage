@@ -51,6 +51,7 @@ vg_sm3_init:
 
 vg_sm3_update:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+112], rbx
@@ -214,7 +215,9 @@ vg_sm3_update:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
@@ -235,6 +238,7 @@ vg_sm3_update:
 
 vg_sm3_finalize:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+112], rbx
@@ -400,7 +404,9 @@ vg_sm3_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0

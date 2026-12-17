@@ -10,6 +10,7 @@ vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3:
 	add x3, x4, #0
 	add x4, x5, #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	umov x16, v8.d[0]
 	str x16, [sp, #24]

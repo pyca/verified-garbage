@@ -201,6 +201,41 @@ def ladderCfg : LadderCfg where
 def powP : PowCfg := ⟨c.MP', c.sl ACC, c.sl PT, c.sl RZ, c.sl ONEP, bitsAt c.n 1, 64 * c.n⟩
 def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n 2, 64 * c.n⟩
 
+/-- Whether each inversion modulo `p` or `n` (`x^(p-2)`, `x^(n-2)`) is a call
+of the curve's `vg_<curve>_inv_mod_<p|n>` (`inv`, `invCall`), which the
+signature, the public key, ECDH and verification share, rather than the power
+inline: for every curve but P-256, whose code is kept as it is. -/
+def invFn : Bool := c.SP.curve != "p256"
+
+/-- Where `vg_<curve>_inv_mod_<p|n>` keeps its return address: the first word
+of `T5`, which no caller of an inversion holds anything in across it. -/
+def invSave : Nat := c.sl T5
+
+/-- `vg_<curve>_inv_mod_<p|n>`'s name (`S`'s), or with `umaal` its `_umaal`
+variant's. -/
+def invName (S : Impl.Weierstrass.Mont.Modulus) : String :=
+  S.fn "inv" ++ if c.umaal then "_umaal" else ""
+
+/-- `vg_<curve>_inv_mod_<p|n>`: `[acc] = [base]^e` (`pow P S`), from the
+working space at `r0`, its return address kept in `invSave` and the caller's
+`lr`, passed in `r10`, kept in `lr` (which `pow` keeps, as the calls of the
+field arithmetic do) and returned in `r10`, as `vg_<curve>_mul` does. -/
+def invFnOf (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
+  .seq (.block [.mov wb (.reg .r0)]) <| .seq (.block [.str .lr wb c.invSave]) <|
+  .seq (.block [.mov .lr (.reg .r10)]) <| .seq (pow P S c.umaal) <|
+  .seq (.block [.mov .r10 (.reg .lr)]) (.block [.ldr .lr wb c.invSave])
+
+/-- `pow P S` by a call of `vg_<curve>_inv_mod_<p|n>`: `lr` kept in `r10` and
+the working space passed in `r0`. -/
+def invCall (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
+  .seq (.call (c.invName S) (c.invFnOf P S)) (.block [.mov .lr (.reg .r10)])
+
+/-- An inversion, `pow P S`: by a call (`invCall`) if the curve has the
+functions (`invFn`), else inline. -/
+def inv (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
+  if c.invFn then c.invCall P S else pow P S c.umaal
+
 /-- The callee-saved registers, and where they are saved. -/
 def saved : List (Reg × Nat) :=
   [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
@@ -362,9 +397,9 @@ def scalar : Prog isa :=
 def signWith (generator : Prog isa) : Prog isa :=
   .seq (c.setupTables .sign) <|
   .seq generator <|
-  .seq (pow c.powP c.SP c.umaal) <|
+  .seq (c.inv c.powP c.SP) <|
   .seq c.middle <|
-  .seq (pow c.powN c.SN c.umaal) c.scalar
+  .seq (c.inv c.powN c.SN) c.scalar
 
 
 /-! ## `vg_<curve>_mul`

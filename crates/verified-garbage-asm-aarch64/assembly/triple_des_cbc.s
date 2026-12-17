@@ -6,6 +6,7 @@
 
 vg_triple_des_cbc_encrypt_chained:
 	sub sp, sp, #464
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x14, x0, #0
 	add x15, x4, #0
@@ -45,6 +46,7 @@ vg_triple_des_cbc_encrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #464
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #7, lsl #0
@@ -63,6 +65,7 @@ vg_triple_des_cbc_encrypt_chained:
 
 vg_triple_des_cbc_decrypt_chained:
 	sub sp, sp, #1120
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x13, x3, #5
 	lsr x13, x13, #4
@@ -199,6 +202,7 @@ vg_triple_des_cbc_decrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1120
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #17, lsl #0

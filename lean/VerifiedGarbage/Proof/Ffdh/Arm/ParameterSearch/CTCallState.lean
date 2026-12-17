@@ -26,6 +26,8 @@ def CallCT (q : SearchPoint) (s : State) : Prop :=
 
 theorem allocated_pins : Pins AllocatedCT [.r4] := by
   rintro q s t ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩ r hr
+  have h12 : r ≠ .r12 := by revert r; decide
+  rw [allocated_gpr _ _ h12, allocated_gpr _ _ h12]
   exact live_pins q a b ha.1 hb.1 r hr
 
 end VG.Proof.Ffdh.Arm.ParameterSearch

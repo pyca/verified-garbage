@@ -6,6 +6,7 @@
 
 vg_rc2_cbc_encrypt_chained:
 	lea esp, [esp-544]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+548]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+552]
@@ -59,6 +60,7 @@ vg_rc2_cbc_encrypt_chained:
 	lea esp, [esp+544]
 	pxor xmm0, xmm0
 	lea esp, [esp-560]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -111,6 +113,7 @@ vg_rc2_cbc_encrypt_chained:
 
 vg_rc2_cbc_decrypt_chained:
 	lea esp, [esp-544]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+548]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+552]
@@ -168,6 +171,7 @@ vg_rc2_cbc_decrypt_chained:
 	lea esp, [esp+544]
 	pxor xmm0, xmm0
 	lea esp, [esp-560]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

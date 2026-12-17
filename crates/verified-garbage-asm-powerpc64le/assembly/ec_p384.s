@@ -95,39 +95,6 @@ vg_ec_p384_public_key:
 	li %r4, 0
 	addi %r4, %r4, -1
 	std %r4, 2176(%r3)
-	li %r31, 48
-21:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 1552(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4096(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4097(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4098(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4099(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4100(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4101(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4102(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4103(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 21b
 	ld %r4, 1552(%r3)
 	std %r4, 1696(%r3)
 	ld %r4, 1560(%r3)
@@ -158,105 +125,7 @@ vg_ec_p384_public_key:
 	li %r5, 1888
 	li %r6, 256
 	bl {vg_p384_mul_mod_p}
-	li %r0, 0
-	ori %r0, %r0, 65535
-	oris %r0, %r0, 65535
-	li %r6, 1
-	lwz %r7, 1600(%r3)
-	lwz %r8, 112(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1604(%r3)
-	lwz %r8, 116(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1608(%r3)
-	lwz %r8, 120(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1612(%r3)
-	lwz %r8, 124(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1616(%r3)
-	lwz %r8, 128(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1620(%r3)
-	lwz %r8, 132(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1624(%r3)
-	lwz %r8, 136(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1628(%r3)
-	lwz %r8, 140(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1632(%r3)
-	lwz %r8, 144(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1636(%r3)
-	lwz %r8, 148(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1640(%r3)
-	lwz %r8, 152(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	lwz %r7, 1644(%r3)
-	lwz %r8, 156(%r3)
-	add %r7, %r7, %r0
-	subf %r7, %r8, %r7
-	add %r7, %r7, %r6
-	rldicl %r6, %r7, 32, 32
-	addi %r5, %r6, -1
-	or %r9, %r5, %r5
-	ld %r5, 1600(%r3)
-	ld %r4, 1608(%r3)
-	or %r5, %r5, %r4
-	ld %r4, 1616(%r3)
-	or %r5, %r5, %r4
-	ld %r4, 1624(%r3)
-	or %r5, %r5, %r4
-	ld %r4, 1632(%r3)
-	or %r5, %r5, %r4
-	ld %r4, 1640(%r3)
-	or %r5, %r5, %r4
-	li %r4, 0
-	subf %r4, %r5, %r4
-	or %r4, %r4, %r5
-	rldicl %r4, %r4, 1, 63
-	li %r5, 0
-	subf %r5, %r4, %r5
-	and %r5, %r5, %r9
-	ld %r4, 2176(%r3)
-	and %r4, %r4, %r5
-	std %r4, 2176(%r3)
+	bl {vg_ec6_check_d}
 	ld %r5, 832(%r3)
 	ld %r4, 840(%r3)
 	or %r5, %r5, %r4

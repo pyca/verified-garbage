@@ -6,6 +6,7 @@
 
 vg_triple_des_ofb:
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #464]
@@ -76,6 +77,7 @@ vg_triple_des_ofb:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0
@@ -96,6 +98,7 @@ vg_triple_des_ofb:
 
 vg_triple_des_ofb_final:
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #464]
@@ -181,6 +184,7 @@ vg_triple_des_ofb_final:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0

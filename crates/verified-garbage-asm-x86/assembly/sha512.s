@@ -198,6 +198,7 @@ vg_sha512_256_init:
 
 vg_sha512_update:
 	lea esp, [esp-1404]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1408]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1412]
@@ -329,6 +330,7 @@ vg_sha512_update:
 	lea esp, [esp+1404]
 	pxor xmm0, xmm0
 	lea esp, [esp-1424]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1408], xmm0
 	mov ecx, esp
 	add ecx, 1408
@@ -358,6 +360,7 @@ vg_sha512_update:
 
 vg_sha512_finalize:
 	lea esp, [esp-1400]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1404]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1408]
@@ -513,6 +516,7 @@ vg_sha512_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1420]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1408], ecx
 	mov DWORD PTR [esp+1412], ecx
 	mov DWORD PTR [esp+1416], ecx
@@ -544,6 +548,7 @@ vg_sha512_finalize:
 
 vg_sha384_finalize:
 	lea esp, [esp-1400]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1404]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1408]
@@ -687,6 +692,7 @@ vg_sha384_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1420]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1408], ecx
 	mov DWORD PTR [esp+1412], ecx
 	mov DWORD PTR [esp+1416], ecx
@@ -718,6 +724,7 @@ vg_sha384_finalize:
 
 vg_sha512_256_finalize:
 	lea esp, [esp-1400]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1404]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1408]
@@ -849,6 +856,7 @@ vg_sha512_256_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1420]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1408], ecx
 	mov DWORD PTR [esp+1412], ecx
 	mov DWORD PTR [esp+1416], ecx
@@ -880,6 +888,7 @@ vg_sha512_256_finalize:
 
 vg_sha512_224_finalize:
 	lea esp, [esp-1400]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1404]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1408]
@@ -1008,6 +1017,7 @@ vg_sha512_224_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1420]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1408], ecx
 	mov DWORD PTR [esp+1412], ecx
 	mov DWORD PTR [esp+1416], ecx
@@ -1039,6 +1049,7 @@ vg_sha512_224_finalize:
 
 vg_sha384_digest:
 	lea esp, [esp-564]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+568]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+572]
@@ -1148,6 +1159,7 @@ vg_sha384_digest:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1204,6 +1216,7 @@ vg_sha384_digest:
 
 vg_sha512_digest:
 	lea esp, [esp-564]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+568]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+572]
@@ -1313,6 +1326,7 @@ vg_sha512_digest:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1369,6 +1383,7 @@ vg_sha512_digest:
 
 vg_sha512_224_digest:
 	lea esp, [esp-564]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+568]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+572]
@@ -1478,6 +1493,7 @@ vg_sha512_224_digest:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1534,6 +1550,7 @@ vg_sha512_224_digest:
 
 vg_sha512_256_digest:
 	lea esp, [esp-564]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+568]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+572]
@@ -1643,6 +1660,7 @@ vg_sha512_256_digest:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

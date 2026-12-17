@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_sm4_ctr(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #1520
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -171,6 +173,8 @@ ldr r11, [r12, #1484]
 ldr lr, [r12, #1488]
 add sp, sp, #1520
 sub sp, sp, #1520
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #47
@@ -221,6 +225,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #64
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -281,6 +287,8 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 add sp, sp, #64
 sub sp, sp, #1584
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #49

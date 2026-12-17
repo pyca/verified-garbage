@@ -8,6 +8,7 @@ vg_hkdf_extract:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -480
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s0, 8(t0)
@@ -61,6 +62,7 @@ vg_hkdf_extract:
 	addi sp, sp, 480
 	addi t0, zero, 0
 	addi sp, sp, -992
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 15
 20:
@@ -103,6 +105,7 @@ vg_hkdf_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s6, 8(t0)
@@ -121,6 +124,7 @@ vg_hkdf_key:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 20:
@@ -161,6 +165,7 @@ vg_hkdf_expand:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -368
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s0, 8(t0)
@@ -277,6 +282,7 @@ vg_hkdf_expand:
 	addi sp, sp, 368
 	addi t0, zero, 0
 	addi sp, sp, -880
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 13
 28:

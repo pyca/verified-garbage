@@ -901,11 +901,11 @@ theorem mulAtPost_ok (hL : Law C) {px py : Nat} (hxy : (px = GX ∧ py = GY) ∨
 
 
 open VG.Proof.Ecdsa.PPC64LE (St₁ kv GeneratorPost) in
-/-- `R = [k]G` by `vg_p192_windows`, after the setup and the tables, meets
-`GeneratorPost`: for the signature and the public key (`Cfg.signWith`,
-`publicKeyWith`). -/
-theorem gen_ok (hL : Law C) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
-    (S : St₁ p192 A s₀ base F s) : WP isa genP192 s (GeneratorPost p192 base (kv p192 A s₀) (Spec.Weierstrass.G C) s) := by
+/-- `R = [k]G` by `vg_p192_windows`, after the setup and the table of `k`'s
+bits, meets `GeneratorPost`. -/
+theorem winGen_ok (hL : Law C) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
+    (S : St₁ p192 A s₀ base F s) :
+    WP isa (WindowP.Cfg.mulAt p192 GX GY) s (GeneratorPost p192 base (kv p192 A s₀) (Spec.Weierstrass.G C) s) := by
   have hp0 : 0 < C.p := WAll.p0 p192
   have F' := S.fixed
   refine mulAtPost_ok hL (.inl ⟨rfl, rfl⟩) S.ws F' ⟨?_, ?_, ?_, ?_⟩ p192_ok.onG (fun t ht => S.t₀ t ht)
@@ -920,6 +920,13 @@ theorem gen_ok (hL : Law C) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 
   · exact lt_of_eq_of_lt F'.gy (Nat.mod_lt _ hp0)
   · exact lt_of_eq_of_lt F'.onep (Nat.mod_lt _ hp0)
 
+open VG.Proof.Ecdsa.PPC64LE (St₀ kv GeneratorPost) in
+/-- `genP192`: the table of `k`'s bits, then `R = [k]G` by `vg_p192_windows`,
+after the setup, meets `GeneratorPost`: for the signature and the public key
+(`Cfg.signWith`, `publicKeyWith`). -/
+theorem gen_ok (hL : Law C) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
+    (S : St₀ p192 A s₀ base F s) : WP isa genP192 s (GeneratorPost p192 base (kv p192 A s₀) (Spec.Weierstrass.G C) s) :=
+  Proof.Ecdsa.PPC64LE.genBits_ok p192_ok S fun _ S' _ _ => winGen_ok hL S'
 open VG.Proof.Ecdh.PPC64LE (MulPowOk) in
 /-- `[d]P` by `vg_p192_windows`, then `Z^(p-2)`, meet ECDH's `MulPowOk`. -/
 theorem mulPowOk (hL : Law C) (s₀ : State) :

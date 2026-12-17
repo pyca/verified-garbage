@@ -108,9 +108,8 @@ def scalarFold : Prog isa :=
     .seq (scalarMulD SQ2 (SQ1 + 64) 9) <|
       .block (scalarSum ++ scalarTop ++ pass .r0 SR scalarLowSrc ++ scalarCondSub)
 
-/-- Read the complete 64-byte integer from r12. -/
-def scalarReduceEngine : Prog isa :=
-  .seq (.block (unpackField ACC 0 ++ unpackField (ACC + 64) 32)) scalarFold
+/-- The complete 64-byte integer from r12, as the 32 limbs at `ACC`. -/
+def scalarUnpackWide : List Instr := unpackField ACC 0 ++ unpackField (ACC + 64) 32
 
 /-- Exact 256-by-256 multiplication, before any modular reduction. -/
 def scalarWideMul (x y : Nat) : Prog isa :=

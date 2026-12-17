@@ -22,6 +22,8 @@ import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.NoSp
 import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Seeds
 import VerifiedGarbage.Proof.Sha3.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.CallFwd
+import VerifiedGarbage.Proof.MlDsa.MessageLocal
 meta import VerifiedGarbage.Impl.MlDsa.X86.Fn
 meta import VerifiedGarbage.Impl.MlDsa.X86.PkTr
 meta import VerifiedGarbage.Proof.Framework.AddrArith
@@ -412,6 +414,21 @@ theorem prepareSecretOut (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (sta
             have := Nat.mul_le_mul_left (4 * n) (show i + 1 ≤ p.ℓ + 2 * p.k by omega_using [hi])
             rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]) hw (h₂ i hi)
 
+theorem ofRaw_le (x : BitVec 64) : ((ArgWord.int X86.abi.ptrBits).ofRaw x).toNat ≤ x.toNat := by
+  simp only [ArgWord.ofRaw, BitVec.toNat_setWidth]
+  exact Nat.mod_le _ _
+
+theorem skLen_le (p : Params) : p.skLen ≤ preparedSecretKeyBytes p := by
+  simp only [preparedSecretKeyBytes]; omega_using []
+
+/-- A prepared private key, in memory that agrees on its bytes. -/
+theorem key_congr {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m m' : Mem} {q : Addr}
+    (hb : ∀ a, Region.Contains ⟨q, preparedSecretKeyBytes p⟩ a 1 → m a = m' a) (h : PreparedSecretKey p m q) :
+    PreparedSecretKey p m' q := by
+  have hN : preparedSecretKeyBytes p < 2 ^ 32 := by rcases hp3 with rfl | rfl | rfl <;> decide
+  exact PreparedKey.secret_congr h fun i hi =>
+    (hb _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi, hN]))).symm
+
 /-! ## The parameter sets -/
 
 /-- The parameter set `p` of the module `module`, which names the functions
@@ -430,6 +447,139 @@ theorem Inst.mem {module : String} (h : Inst p module) : p ∈ Message.params :=
 theorem inst44 : Inst mlDsa44 "mldsa44" := .inl ⟨rfl, rfl⟩
 theorem inst65 : Inst mlDsa65 "mldsa65" := .inr (.inl ⟨rfl, rfl⟩)
 theorem inst87 : Inst mlDsa87 "mldsa87" := .inr (.inr ⟨rfl, rfl⟩)
+
+/-! ### Signing a message, a call of the shared code -/
+
+/-- `signSat` meets `signMessageContract`'s precondition with 224 bytes of stack. -/
+theorem signMessage_sat224 (hp : p ∈ Message.params) : ∃ s, (signMessageContract p X86.abi 224).pre s := by
+  simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl
+  · exact ⟨Message.signSat mlDsa44, by sig_sat_check [signMessageContract, signMessageSig, X86.abi, X86.argSlots,
+      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS]⟩
+  · exact ⟨Message.signSat mlDsa65, by sig_sat_check [signMessageContract, signMessageSig, X86.abi, X86.argSlots,
+      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS]⟩
+  · exact ⟨Message.signSat mlDsa87, by sig_sat_check [signMessageContract, signMessageSig, X86.abi, X86.argSlots,
+      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS]⟩
+
+open VG.Proof.MlDsa.X86.PreparedKey (above above_eq above_readW) in
+/-- `preparedSignMessageContract`'s precondition can hold with 224 bytes of stack. -/
+theorem signPrepared_sat224 (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    ∃ s, (preparedSignMessageContract p X86.abi 224).pre s := by
+  obtain ⟨m, hm⟩ := PreparedKey.secret_at Verify.prims_ok hp3
+  have hk : PreparedSecretKey p (above Message.satMemSP m) 0x8000 := PreparedKey.secret_congr hm fun i hi => above_eq
+    (Nat.lt_of_lt_of_le hi (by rcases hp3 with rfl | rfl | rfl <;> decide))
+  refine ⟨Proof.MlKem.X86.satState (above Message.satMemSP m) [⟨0x8000, preparedSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
+    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
+  have a0 : ∀ τ : State, τ.mem = above Message.satMemSP m → τ.gpr .esp = 0x5000 →
+      arg τ 0 = 0x8000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
+        arg τ 6 = 0x6000 ∧ arg τ 7 = 0x10000 := by
+    intro τ e he
+    simp only [arg, argAddr, e, he]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [above_readW]
+    all_goals first | decide | kernel_rfl
+  obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (above Message.satMemSP m)
+    [⟨0x8000, preparedSecretKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, 32⟩]
+    [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
+  have ag : argAddr (Proof.MlKem.X86.satState (above Message.satMemSP m) [⟨0x8000, preparedSecretKeyBytes p⟩,
+    ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩])
+    0 = 0x5004 := rfl
+  sig_pre [preparedSignMessageContract, preparedSignMessageSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+  simp only [b0, b1, b2, b3, b4, b5, b6, b7, ag]
+  rcases hp3 with rfl | rfl | rfl
+  all_goals
+    and_intros
+    all_goals first
+      | exact hk
+      | exact Region.disjoint_of_sep (by decide +kernel)
+      | decide +kernel
+
+open VG.Proof.MlDsa.MessageLocal (post_entry post_out leak_local) in
+/-- The code of signing a message, verified with 176 bytes of stack, called
+with its arguments (`callFwd`), as the hedged function calls it: verified
+with 224. -/
+theorem msgFwd_verified (hp : p ∈ Message.params) {c : Prog isa}
+    (hv : Verified X86.target c (signMessageContract p X86.abi 176)) (hc : NoSp c) (hd : stackUse c ≤ 176)
+    (name : String) :
+    Verified X86.target (Impl.CallFwd.X86.callFwd 8 name c) (signMessageContract p X86.abi 224) := by
+  have e : slots (signMessageSig p) = 8 := rfl
+  have h := Verified.callFwd (sig := signMessageSig p) (name := name) hv rfl hc hd (by rw [e]; decide)
+    (fun vs _ _ hl _ _ => by
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _], _ => trivial)
+    (fun vs m₁ m₂ m' r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_entry p (bytesAt_of (Nat.le_refl _) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
+          (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (fun vs m m₁ m₂ r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_out p (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (by rw [e]; exact signMessage_sat224 hp)
+    (fun vs m₁ m₂ hl hb => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact leak_local p (bytesAt_of (Nat.le_refl _) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1))
+  rw [e] at h
+  exact h
+
+open VG.Proof.MlDsa.MessageLocal (post_entry post_out leak_local) in
+/-- `msgFwd_verified`, with a prepared key. -/
+theorem msgFwdPrepared_verified (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {c : Prog isa}
+    (hv : Verified X86.target c (preparedSignMessageContract p X86.abi 176)) (hc : NoSp c) (hd : stackUse c ≤ 176)
+    (name : String) :
+    Verified X86.target (Impl.CallFwd.X86.callFwd 8 name c) (preparedSignMessageContract p X86.abi 224) := by
+  have e : slots (preparedSignMessageSig p) = 8 := rfl
+  have h := Verified.callFwd (sig := preparedSignMessageSig p) (name := name) hv rfl hc hd (by rw [e]; decide)
+    (fun vs m₁ m₂ hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact key_congr hp3 hb.1 h)
+    (fun vs m₁ m₂ m' r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_entry p (bytesAt_of (skLen_le p) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
+          (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (fun vs m m₁ m₂ r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_out p (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (by rw [e]; exact signPrepared_sat224 hp3)
+    (fun vs m₁ m₂ hl hb => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact leak_local p (bytesAt_of (skLen_le p) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1))
+  rw [e] at h
+  exact h
+
+/-- What `verifiedScrubbedAll` needs of `callFwd`'s code, from its callee's. -/
+theorem fwd_side {c : Prog isa} {name : String} (h : scrubFSide c [] 176 = true) :
+    scrubFSide (Impl.CallFwd.X86.callFwd 8 name c) [] 224 = true := by
+  obtain ⟨hs, ht, hm, -, -⟩ := of_scrubFSide h
+  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by decide, by decide⟩
+  · rw [stackUse_callFwd]
+    exact Nat.add_le_add_right (Nat.add_le_add_right hs 4) _
+  · simpa [tablesCall, Impl.CallFwd.X86.callFwd, inames] using ht
+  · simp only [Impl.CallFwd.X86.callFwd, Code.allInstrs, hm, Bool.and_true]
+    decide
 
 section
 variable {module : String} (h : Inst p module)
@@ -739,24 +889,28 @@ theorem verifyPrepared_scrubbed (name : String) :
 
 /-- `vg_<module>_sign_message`. -/
 theorem signMessage_scrubbed (name : String) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signMessage p module) (signMessageContract p X86.abi 176) 32 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signMessage p module) (signMessageContract p X86.abi 224) 32 :=
   verifiedScrubbedAll (api := signMessageApi p module name)
-    { code := Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.entryName module)
-        (Impl.MlDsa.X86.Sign.signOf p module) p
-      verified := signMessage_verified h
-      spSafe := NoSp.spSafe (Message.signMessage_nosp p (signFn h).nosp) }
-    (by exact signMessageOut p _) (signMessage_side h)
+    { code := Impl.CallFwd.X86.callFwd 8 (Impl.MlDsa.X86.Fn.messageCoreName module)
+        (Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.entryName module)
+          (Impl.MlDsa.X86.Sign.signOf p module) p)
+      verified := msgFwd_verified (Inst.mem h) (signMessage_verified h) (Message.signMessage_nosp p (signFn h).nosp)
+        (of_scrubFSide (signMessage_side h)).1 _
+      spSafe := NoSp.spSafe (callFwd_noSp (Message.signMessage_nosp p (signFn h).nosp)) }
+    (by exact signMessageOut p _) (fwd_side (signMessage_side h))
 
 /-- `vg_<module>_sign_message_prepared`. -/
 theorem preparedSignMessage_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.preparedSignMessage p module)
-      (preparedSignMessageContract p X86.abi 176) 32 :=
+      (preparedSignMessageContract p X86.abi 224) 32 :=
   verifiedScrubbedAll (api := preparedSignMessageApi p module name)
-    { code := Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.preparedEntryName module)
-        (Impl.MlDsa.X86.Sign.signPreparedOf p module) p
-      verified := preparedSignMessage_verified h
-      spSafe := NoSp.spSafe (Message.signMessage_nosp p (signPreparedFn h).nosp) }
-    (by exact preparedSignMessageOut p _) (preparedSignMessage_side h)
+    { code := Impl.CallFwd.X86.callFwd 8 (Impl.MlDsa.X86.Fn.preparedMessageCoreName module)
+        (Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.preparedEntryName module)
+          (Impl.MlDsa.X86.Sign.signPreparedOf p module) p)
+      verified := msgFwdPrepared_verified h.params (preparedSignMessage_verified h)
+        (Message.signMessage_nosp p (signPreparedFn h).nosp) (of_scrubFSide (preparedSignMessage_side h)).1 _
+      spSafe := NoSp.spSafe (callFwd_noSp (Message.signMessage_nosp p (signPreparedFn h).nosp)) }
+    (by exact preparedSignMessageOut p _) (fwd_side (preparedSignMessage_side h))
 
 /-- `vg_<module>_verify_message_cached`. -/
 theorem verifyMessageCached_scrubbed (name : String) :
@@ -795,11 +949,11 @@ theorem verifyPrepared_spSafe : (Impl.MlDsa.X86.Fn.verifyPrepared p module).all 
   scrubAll_spSafe (NoSp.spSafe (verifyPreparedFn h).nosp)
 
 theorem signMessage_spSafe : (Impl.MlDsa.X86.Fn.signMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (Message.signMessage_nosp p (signFn h).nosp))
+  scrubAll_spSafe (NoSp.spSafe (callFwd_noSp (Message.signMessage_nosp p (signFn h).nosp)))
 
 theorem preparedSignMessage_spSafe :
     (Impl.MlDsa.X86.Fn.preparedSignMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (Message.signMessage_nosp p (signPreparedFn h).nosp))
+  scrubAll_spSafe (NoSp.spSafe (callFwd_noSp (Message.signMessage_nosp p (signPreparedFn h).nosp)))
 
 theorem verifyMessageCached_spSafe :
     (Impl.MlDsa.X86.Fn.verifyMessageCached p module).all (fun i => !isa.writesSp i) = true :=

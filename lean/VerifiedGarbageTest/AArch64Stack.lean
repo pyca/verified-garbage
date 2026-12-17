@@ -58,7 +58,8 @@ private def reserved := push (.alloc 256) initial
 #guard ((exec (.addSp .x3 16) { initial with sp := 0xfffffffffffffff0 }).map
   fun s => s.gpr .x3) == some 0
 
-#guard Instr.asm (.alloc 256) == ["sub sp, sp, #256"]
+#guard Instr.asm (.alloc 256) == ["sub sp, sp, #256", "ldr xzr, [sp]"]
+#guard Instr.encode (.alloc 256) == some [0xd10403ff, 0xf94003ff]
 #guard Instr.asm (.free 256) == ["add sp, sp, #256"]
 #guard Instr.asm (.addSp .x3 192) == ["add x3, sp, #192"]
 

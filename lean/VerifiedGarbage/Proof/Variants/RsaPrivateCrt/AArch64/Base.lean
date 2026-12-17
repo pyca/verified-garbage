@@ -127,9 +127,8 @@ theorem crtExp_lane : ∀ i ∈ instrs (VG.Impl.Rsa.AArch64.WindowFive.expBody c
     WindowVector.selector.code Mont.calledProductEight.mm), keepsLane .v26 1 i = true := by
   have e : VG.Impl.Rsa.AArch64.WindowFive.expBody called.code WindowVector.selector.code
       Mont.calledProductEight.mm = VG.Impl.Rsa.AArch64.WindowFive.crtExp := by kernel_rfl
-  have h : VG.Impl.Rsa.AArch64.WindowFive.crtExpAnon.allInstrs (keepsLane .v26 1) = true := by lit_decide
-  rw [Code.allInstrs_eq, List.all_eq_true, VG.Impl.Rsa.AArch64.WindowFive.crtExpAnon,
-    VG.Impl.Rsa.AArch64.WindowFive.instrs_eraseNames] at h
+  have h : VG.Impl.Rsa.AArch64.WindowFive.crtExp.allInstrs (keepsLane .v26 1) = true := by lit_decide
+  rw [Code.allInstrs_eq, List.all_eq_true] at h
   rw [e]
   exact fun i hi => h i hi
 
@@ -145,10 +144,9 @@ namespace VG.Proof.Variants.RsaPrivateCrt.AArch64.Base
 
 open VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64
 
-open VG.Impl.Rsa.AArch64.WindowFive (privAnon givenAnon precomputeAnon checkedAnon crtWindow crtSelect
-  noFrames_eraseNames all_eraseNames) in
+open VG.Impl.Rsa.AArch64.WindowFive (crtWindow crtSelect) in
 /-- What the kernel evaluates of the four functions: that none has a frame or touches DIT, of
-their literals without their calls' names (`CrtCallLit.lean`), which neither check reads. -/
+their literals (`CrtCallLit.lean`). -/
 theorem checks :
     ((WindowFive.code.noFrames = true ∧ WindowFive.code.all (fun i => !i.touchesDit) = true) ∧
       WindowFive.codeGiven.noFrames = true ∧ WindowFive.codeGiven.all (fun i => !i.touchesDit) = true) ∧
@@ -156,11 +154,6 @@ theorem checks :
       (Impl.Rsa.AArch64.Precompute.code Mont.base.mm).all (fun i => !i.touchesDit) = true) ∧
     (Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm).noFrames = true ∧
       (Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm).all (fun i => !i.touchesDit) = true := by
-  have h : ((privAnon.noFrames = true ∧ privAnon.all (fun i => !i.touchesDit) = true) ∧
-      givenAnon.noFrames = true ∧ givenAnon.all (fun i => !i.touchesDit) = true) ∧
-      (precomputeAnon.noFrames = true ∧ precomputeAnon.all (fun i => !i.touchesDit) = true) ∧
-      checkedAnon.noFrames = true ∧ checkedAnon.all (fun i => !i.touchesDit) = true := by
-    lit_decide
   have e : WindowFive.code = Impl.Rsa.AArch64.WindowFive.code crtWindow crtSelect
       Impl.Bignum.AArch64.MulFixedCall.mm := by kernel_rfl
   have eg : WindowFive.codeGiven = Impl.Rsa.AArch64.WindowFive.codeGiven crtWindow crtSelect
@@ -168,8 +161,7 @@ theorem checks :
   have eb : Mont.base.mm = Impl.Bignum.AArch64.SquareEightCall.mm := rfl
   have ep : Mont.calledProductEight.mm = Impl.Bignum.AArch64.MulFixedCall.mm := rfl
   rw [e, eg, eb, ep]
-  simpa only [privAnon, givenAnon, precomputeAnon, checkedAnon, noFrames_eraseNames, all_eraseNames]
-    using h
+  lit_decide
 
 def variant : Proof.Rsa.AArch64.CrtImpl where
   name := "vg_rsa_private_crt"

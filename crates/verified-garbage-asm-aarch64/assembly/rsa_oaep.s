@@ -7,6 +7,7 @@
 vg_rsa_oaep_decrypt_precomputed:
 	str x30, [sp, #-16]!
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x9, sp, #0
 	str x0, [x9, #152]
 	str x2, [x9, #216]
@@ -489,6 +490,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #3536
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #55, lsl #0
@@ -508,6 +510,7 @@ vg_rsa_oaep_decrypt_precomputed:
 vg_rsa_oaep_encrypt_precomputed:
 	str x30, [sp, #-16]!
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x9, sp, #0
 	str x0, [x9, #152]
 	str x2, [x9, #160]
@@ -879,6 +882,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #304
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0

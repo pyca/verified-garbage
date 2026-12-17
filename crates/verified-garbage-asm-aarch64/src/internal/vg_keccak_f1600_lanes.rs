@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_keccak_f1600_lanes() {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0x4e080fdb",
+        r".inst 0xd10083ff,0xf94003ff,0x4e080fdb",
         concat!("adrp x16, ", vg_sym_page!("{VG_KECCAK_RC}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{VG_KECCAK_RC}")),
         r".inst 0x4e080e1c,0xcac6b030,0xcacbce10,0xcad34a10,0xcad8fe10,0xcac59011,0xcaca2231,0xcacf1231

@@ -737,33 +737,33 @@ theorem sievedParameterSearchOut :
 
 open VG.Arm.FrameStack VG.Impl.Bignum.Arm VG.Proof.Bignum.Arm
 
-theorem checkPublicStub : CodeOk (Impl.Ffdh.Arm.SharedCheckPublic.code (MontCall.op "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
+theorem checkPublicStub : CodeOk (Impl.Ffdh.Arm.SharedCheckPublic.code (MontCall.op "" (holeStub 40)) (WindowCall.call "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
   lit_decide
 
 theorem checkPublicOk (b : MontBackend) : CodeOk (SharedCheckPublic.calledCode b) 176 :=
   b.callerOk _ _ ((show FillB _ (SharedCheckPublic.code b) by have := b.mulOk; have := b.dblOk; fill_holes).codeOk checkPublicStub)
 
 theorem checkDomainStub :
-    CodeOk (Impl.Ffdh.Arm.SharedCheckDomain.code (MontCall.op "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
+    CodeOk (Impl.Ffdh.Arm.SharedCheckDomain.code (MontCall.op "" (holeStub 40)) (WindowCall.call "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
   lit_decide
 
 theorem checkDomainOk (b : MontBackend) : CodeOk (SharedCheckDomain.calledCode b) 176 :=
   b.callerOk _ _ ((show FillB _ (SharedCheckDomain.code b) by have := b.mulOk; have := b.dblOk; fill_holes).codeOk checkDomainStub)
 
 theorem checkPrivateStub :
-    CodeOk (Impl.Ffdh.Arm.SharedCheckPrivate.code (MontCall.op "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
+    CodeOk (Impl.Ffdh.Arm.SharedCheckPrivate.code (MontCall.op "" (holeStub 40)) (WindowCall.call "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
   lit_decide
 
 theorem checkPrivateOk (b : MontBackend) : CodeOk (SharedCheckPrivate.calledCode b) 176 :=
   b.callerOk _ _ ((show FillB _ (SharedCheckPrivate.code b) by have := b.mulOk; have := b.dblOk; fill_holes).codeOk checkPrivateStub)
 
-theorem deriveStub : CodeOk (Impl.Ffdh.Arm.SharedDerive.code (MontCall.op "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
+theorem deriveStub : CodeOk (Impl.Ffdh.Arm.SharedDerive.code (MontCall.op "" (holeStub 40)) (WindowCall.call "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
   lit_decide
 
 theorem deriveOk (b : MontBackend) : CodeOk (SharedDerive.calledCode b) 176 :=
   b.callerOk _ _ ((show FillB _ (SharedDerive.code b) by have := b.mulOk; have := b.dblOk; fill_holes).codeOk deriveStub)
 
-theorem exchangeStub : CodeOk (Impl.Ffdh.Arm.SharedExchange.code (MontCall.op "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
+theorem exchangeStub : CodeOk (Impl.Ffdh.Arm.SharedExchange.code (MontCall.op "" (holeStub 40)) (WindowCall.call "" (holeStub 40)) (MontCall.op "" (holeStub 40) 4 7 4)) 176 := by
   lit_decide
 
 theorem exchangeOk (b : MontBackend) : CodeOk (SharedExchange.calledCode b) 176 :=

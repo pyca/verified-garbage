@@ -6,6 +6,7 @@
 
 vg_ffdh_prepare_public_wide:
 	lea esp, [esp-76]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+88]
@@ -557,6 +558,7 @@ vg_ffdh_prepare_public_wide:
 	mov esi, 6
 218:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

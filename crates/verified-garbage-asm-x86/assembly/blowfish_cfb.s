@@ -6,6 +6,7 @@
 
 vg_blowfish_cfb64_encrypt_ssse3:
 	lea esp, [esp-452]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+460]
@@ -110,6 +111,7 @@ vg_blowfish_cfb64_encrypt_ssse3:
 	mov DWORD PTR [esp+444], ecx
 	lea esp, [esp+452]
 	lea esp, [esp-460]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -136,6 +138,7 @@ vg_blowfish_cfb64_encrypt_ssse3:
 
 vg_blowfish_cfb64_encrypt:
 	lea esp, [esp-112]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -228,6 +231,7 @@ vg_blowfish_cfb64_encrypt:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -253,6 +257,7 @@ vg_blowfish_cfb64_encrypt:
 
 vg_blowfish_cfb64_decrypt_ssse3:
 	lea esp, [esp-916]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+920]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+924]
@@ -878,6 +883,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	mov DWORD PTR [esp+908], ecx
 	lea esp, [esp+916]
 	lea esp, [esp-924]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -904,6 +910,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 
 vg_blowfish_cfb64_decrypt:
 	lea esp, [esp-112]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -996,6 +1003,7 @@ vg_blowfish_cfb64_decrypt:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -1021,6 +1029,7 @@ vg_blowfish_cfb64_decrypt:
 
 vg_blowfish_cfb64_encrypt_final_ssse3:
 	lea esp, [esp-452]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+460]
@@ -1147,6 +1156,7 @@ vg_blowfish_cfb64_encrypt_final_ssse3:
 	mov DWORD PTR [esp+444], ecx
 	lea esp, [esp+452]
 	lea esp, [esp-460]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1173,6 +1183,7 @@ vg_blowfish_cfb64_encrypt_final_ssse3:
 
 vg_blowfish_cfb64_encrypt_final:
 	lea esp, [esp-112]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -1287,6 +1298,7 @@ vg_blowfish_cfb64_encrypt_final:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -1312,6 +1324,7 @@ vg_blowfish_cfb64_encrypt_final:
 
 vg_blowfish_cfb64_decrypt_final_ssse3:
 	lea esp, [esp-452]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+460]
@@ -1438,6 +1451,7 @@ vg_blowfish_cfb64_decrypt_final_ssse3:
 	mov DWORD PTR [esp+444], ecx
 	lea esp, [esp+452]
 	lea esp, [esp-460]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1464,6 +1478,7 @@ vg_blowfish_cfb64_decrypt_final_ssse3:
 
 vg_blowfish_cfb64_decrypt_final:
 	lea esp, [esp-112]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -1578,6 +1593,7 @@ vg_blowfish_cfb64_decrypt_final:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

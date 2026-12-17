@@ -25,6 +25,8 @@ adc r12, r12, #0
 cmp r12, #0
 bne 20f
 sub sp, sp, #864
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -152,6 +154,8 @@ ldr r11, [r11, #192]
 add sp, sp, #864
 21:
 sub sp, sp, #1664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #52
@@ -177,6 +181,8 @@ cmp r2, r2
 bx lr
 20:
 sub sp, sp, #1632
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -276,6 +282,8 @@ b 21b
 pub(crate) unsafe extern "C" fn vg_hmac_sha224_finalize(inner: *mut [u8; 96], outer: *const [u8; 96], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #864
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #864]
@@ -390,6 +398,8 @@ ldr lr, [r11, #188]
 ldr r11, [r11, #192]
 add sp, sp, #864
 sub sp, sp, #880
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #27

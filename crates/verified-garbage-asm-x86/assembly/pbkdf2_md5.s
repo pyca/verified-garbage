@@ -6,6 +6,7 @@
 
 vg_pbkdf2_hmac_md5:
 	lea esp, [esp-1060]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1064]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1068]
@@ -251,6 +252,7 @@ vg_pbkdf2_hmac_md5:
 	lea esp, [esp+1060]
 	pxor xmm0, xmm0
 	lea esp, [esp-1136]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1088], xmm0
 	movdqu XMMWORD PTR [esp+1104], xmm0
 	movdqu XMMWORD PTR [esp+1120], xmm0

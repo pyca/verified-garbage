@@ -20,7 +20,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7P3//4uEJBgCAACJRCQEi4QkHAIAAIlEJAiLhCQgAgAAiUQkDIngg8AUiUQkEItEJBCJmAABAACJsAQBAACJuAgBAACJqAwBAACJx4t0JASLbCQMi0wkCA=="
+        r#".base64 "jaQk7P3///YEJACLhCQYAgAAiUQkBIuEJBwCAACJRCQIi4QkIAIAAIlEJAyJ4IPAFIlEJBCLRCQQiZgAAQAAibAEAQAAibgIAQAAiagMAQAAiceLdCQEi2wkDItMJAg="
 20:
 .base64 "iwaJRQCDxgSDxQSD6QQ="
 jne 20b
@@ -77,7 +77,7 @@ pub const VG_AES_EXPAND_KEY_AESNI_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_expand_key_aesni(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7P3//4uEJBgCAACJRCQEi4QkHAIAAIlEJAiLhCQgAgAAiUQkDIngg8AUiUQkEItEJASLTCQIi1QkDIP5GA=="
+        r#".base64 "jaQk7P3///YEJACLhCQYAgAAiUQkBIuEJBwCAACJRCQIi4QkIAIAAIlEJAyJ4IPAFIlEJBCLRCQEi0wkCItUJAyD+Rg="
 je 20f
 .base64 "g/kg"
 je 22f

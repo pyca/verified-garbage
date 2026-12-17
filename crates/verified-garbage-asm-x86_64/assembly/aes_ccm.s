@@ -6,6 +6,7 @@
 
 vg_aes_ccm_seal_aesni:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -384,8 +385,10 @@ vg_aes_ccm_seal_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 224:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
@@ -413,6 +416,7 @@ vg_aes_ccm_seal_aesni:
 
 vg_aes_ccm_open_aesni:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -859,8 +863,10 @@ vg_aes_ccm_open_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 231:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
@@ -888,6 +894,7 @@ vg_aes_ccm_open_aesni:
 
 vg_aes_ccm_seal:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -1266,8 +1273,10 @@ vg_aes_ccm_seal:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 224:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
@@ -1295,6 +1304,7 @@ vg_aes_ccm_seal:
 
 vg_aes_ccm_open:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -1741,8 +1751,10 @@ vg_aes_ccm_open:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 231:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0

@@ -21,6 +21,8 @@
 pub(crate) unsafe extern "C" fn vg_cast5_ofb(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #328
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #328]
@@ -86,6 +88,8 @@ ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #328
 sub sp, sp, #336
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #10
@@ -136,6 +140,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_cast5_ofb_final(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #328
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #328]
@@ -217,6 +223,8 @@ ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #328
 sub sp, sp, #336
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #10

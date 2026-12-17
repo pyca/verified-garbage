@@ -66,7 +66,7 @@ pub const VG_DSA_SIGN_RANDOM_PREVALIDATED_ADX_FEATURES: verified_garbage_cpu::Fe
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_sign_random_prevalidated_adx(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAEiJfCQoSIl0JDBIiVQkOEiJTCRATIlEJEhMiUwkUEwByUiJjCSoAAAAMcBIiYQkkAAAAEjHwAgAAABIiYQkmAAAAEiLhCQAAQAASIlEJFhIi4QkCAEAAEiJRCRgSIuEJBABAABIiUQkaEiLhCQYAQAASIlEJHBIi4QkIAEAAEiJRCR4SIuEJCgBAABIiYQkgAAAAEiLhCQwAQAASImEJIgAAAAxwEiJhCTIAAAASImEJNAAAABIiYQk2AAAAEiJhCTgAAAATIuUJKgAAABMi1wkWEyJ1kyJ2UUxwEUxyQ=="
+        r#".base64 "SIHs+AAAAPYEJABIiXwkKEiJdCQwSIlUJDhIiUwkQEyJRCRITIlMJFBMAclIiYwkqAAAADHASImEJJAAAABIx8AIAAAASImEJJgAAABIi4QkAAEAAEiJRCRYSIuEJAgBAABIiUQkYEiLhCQQAQAASIlEJGhIi4QkGAEAAEiJRCRwSIuEJCABAABIiUQkeEiLhCQoAQAASImEJIAAAABIi4QkMAEAAEiJhCSIAAAAMcBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEyLlCSoAAAATItcJFhMidZMidlFMcBFMck="
 20:
 .base64 "D7YGTYXA"
 je 21f
@@ -151,7 +151,11 @@ jmp 226f
 .base64 "QYgCSYPCAUmD6wE="
 jne 227b
 226:
-.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgexAAQAA9gQkALlAAQAA"
+228:
+.base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
+jne 228b
+.base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_dsa_sign_prevalidated_adx = sym super::dsa::vg_dsa_sign_prevalidated_adx::vg_dsa_sign_prevalidated_adx,
     )
@@ -176,17 +180,16 @@ pub const VG_DSA_VALIDATE_PRIVATE_KEY_ADX_FEATURES: verified_garbage_cpu::Featur
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_private_key_adx(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGA=="
+        r#".base64 "SIPsGPYEJAA="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
+lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_private_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_validate_private_key_shared = sym super::dsa::vg_dsa_validate_private_key_shared::vg_dsa_validate_private_key_shared,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -209,17 +212,16 @@ pub const VG_DSA_VALIDATE_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Feature
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_public_key_adx(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGA=="
+        r#".base64 "SIPsGPYEJAA="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
+lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_public_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_validate_public_key_shared = sym super::dsa::vg_dsa_validate_public_key_shared::vg_dsa_validate_public_key_shared,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -246,17 +248,16 @@ pub const VG_DSA_VERIFY_PREVALIDATED_ADX_FEATURES: verified_garbage_cpu::Feature
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_verify_prevalidated_adx(key: *const u8, key_len: usize, p_len: usize, q_len: usize, signature: *const u8, signature_len: usize, digest: *const u8, digest_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAhIi0QkUEiJRCQQSItEJFhIiUQkGA=="
+        r#".base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
+lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJCg="
 call {vg_dsa_verify_prevalidated_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEQEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7ED2BCQA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_verify_prevalidated_shared = sym super::dsa::vg_dsa_verify_prevalidated_shared::vg_dsa_verify_prevalidated_shared,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -284,7 +285,7 @@ pub const VG_DSA_GENERATE_KEY_ADX_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_generate_key_adx(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAEiJfCQoSIl0JDBIiVQkOEiJTCRATIlEJEhMiUwkUEwByUiJjCSoAAAAMcBIiYQkkAAAAEiJhCTAAAAASIuEJAABAABIiUQkWEiLhCQIAQAASIlEJHBIi4QkEAEAAEiJRCR4SIuEJBgBAABIiYQkgAAAAEiLhCQgAQAASImEJIgAAABIi3wkQEiLdCRISItUJFBIi0wkWEyLhCSAAAAATIuMJIgAAAA="
+        r#".base64 "SIHs+AAAAPYEJABIiXwkKEiJdCQwSIlUJDhIiUwkQEyJRCRITIlMJFBMAclIiYwkqAAAADHASImEJJAAAABIiYQkwAAAAEiLhCQAAQAASIlEJFhIi4QkCAEAAEiJRCRwSIuEJBABAABIiUQkeEiLhCQYAQAASImEJIAAAABIi4QkIAEAAEiJhCSIAAAASIt8JEBIi3QkSEiLVCRQSItMJFhMi4QkgAAAAEyLjCSIAAAA"
 call {vg_dsa_check_parameters_adx}
 .base64 "icBIg/gA"
 je 20f
@@ -361,7 +362,11 @@ jmp 222f
 .base64 "QYgCSYPCAUmD6wE="
 jne 223b
 222:
-.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgexAAQAA9gQkALlAAQAA"
+224:
+.base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
+jne 224b
+.base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_dsa_check_parameters_adx = sym super::dsa::vg_dsa_check_parameters_adx::vg_dsa_check_parameters_adx,
         vg_dsa_derive_key_checked_adx = sym super::dsa::vg_dsa_derive_key_checked_adx::vg_dsa_derive_key_checked_adx,
@@ -390,17 +395,16 @@ pub const VG_DSA_DERIVE_KEY_ADX_FEATURES: verified_garbage_cpu::Features = verif
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_derive_key_adx(out: *mut u8, out_len: usize, params: *const u8, params_len: usize, p_len: usize, x: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsKEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
+        r#".base64 "SIPsKPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
+lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJCA="
 call {vg_dsa_derive_key_shared}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsMPMPf0QkIPMPf0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_derive_key_shared = sym super::dsa::vg_dsa_derive_key_shared::vg_dsa_derive_key_shared,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -426,7 +430,7 @@ call {vg_dsa_derive_key_shared}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAEiJfCQoSIl0JDBIiVQkOEiJTCRATIlEJEhMiUwkUEwByUiJjCSoAAAAMcBIiYQkkAAAAEjHwAgAAABIiYQkmAAAAEiLhCQAAQAASIlEJFhIi4QkCAEAAEiJRCRgSIuEJBABAABIiUQkaEiLhCQYAQAASIlEJHBIi4QkIAEAAEiJRCR4SIuEJCgBAABIiYQkgAAAAEiLhCQwAQAASImEJIgAAAAxwEiJhCTIAAAASImEJNAAAABIiYQk2AAAAEiJhCTgAAAATIuUJKgAAABMi1wkWEyJ1kyJ2UUxwEUxyQ=="
+        r#".base64 "SIHs+AAAAPYEJABIiXwkKEiJdCQwSIlUJDhIiUwkQEyJRCRITIlMJFBMAclIiYwkqAAAADHASImEJJAAAABIx8AIAAAASImEJJgAAABIi4QkAAEAAEiJRCRYSIuEJAgBAABIiUQkYEiLhCQQAQAASIlEJGhIi4QkGAEAAEiJRCRwSIuEJCABAABIiUQkeEiLhCQoAQAASImEJIAAAABIi4QkMAEAAEiJhCSIAAAAMcBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEyLlCSoAAAATItcJFhMidZMidlFMcBFMck="
 20:
 .base64 "D7YGTYXA"
 je 21f
@@ -511,7 +515,11 @@ jmp 226f
 .base64 "QYgCSYPCAUmD6wE="
 jne 227b
 226:
-.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgexAAQAA9gQkALlAAQAA"
+228:
+.base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
+jne 228b
+.base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
     )
@@ -532,17 +540,16 @@ jne 227b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_private_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGA=="
+        r#".base64 "SIPsGPYEJAA="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_rsa_lazy_mont_mul}]
+lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_private_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_validate_private_key_shared = sym super::dsa::vg_dsa_validate_private_key_shared::vg_dsa_validate_private_key_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -561,17 +568,16 @@ call {vg_dsa_validate_private_key_shared}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_public_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGA=="
+        r#".base64 "SIPsGPYEJAA="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_rsa_lazy_mont_mul}]
+lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_public_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_validate_public_key_shared = sym super::dsa::vg_dsa_validate_public_key_shared::vg_dsa_validate_public_key_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -594,17 +600,16 @@ call {vg_dsa_validate_public_key_shared}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_verify_prevalidated(key: *const u8, key_len: usize, p_len: usize, q_len: usize, signature: *const u8, signature_len: usize, digest: *const u8, digest_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAhIi0QkUEiJRCQQSItEJFhIiUQkGA=="
+        r#".base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_rsa_lazy_mont_mul}]
+lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJCg="
 call {vg_dsa_verify_prevalidated_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEQEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7ED2BCQA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_verify_prevalidated_shared = sym super::dsa::vg_dsa_verify_prevalidated_shared::vg_dsa_verify_prevalidated_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -628,7 +633,7 @@ call {vg_dsa_verify_prevalidated_shared}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_generate_key(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAEiJfCQoSIl0JDBIiVQkOEiJTCRATIlEJEhMiUwkUEwByUiJjCSoAAAAMcBIiYQkkAAAAEiJhCTAAAAASIuEJAABAABIiUQkWEiLhCQIAQAASIlEJHBIi4QkEAEAAEiJRCR4SIuEJBgBAABIiYQkgAAAAEiLhCQgAQAASImEJIgAAABIi3wkQEiLdCRISItUJFBIi0wkWEyLhCSAAAAATIuMJIgAAAA="
+        r#".base64 "SIHs+AAAAPYEJABIiXwkKEiJdCQwSIlUJDhIiUwkQEyJRCRITIlMJFBMAclIiYwkqAAAADHASImEJJAAAABIiYQkwAAAAEiLhCQAAQAASIlEJFhIi4QkCAEAAEiJRCRwSIuEJBABAABIiUQkeEiLhCQYAQAASImEJIAAAABIi4QkIAEAAEiJhCSIAAAASIt8JEBIi3QkSEiLVCRQSItMJFhMi4QkgAAAAEyLjCSIAAAA"
 call {vg_dsa_check_parameters}
 .base64 "icBIg/gA"
 je 20f
@@ -705,7 +710,11 @@ jmp 222f
 .base64 "QYgCSYPCAUmD6wE="
 jne 223b
 222:
-.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgexAAQAA9gQkALlAAQAA"
+224:
+.base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
+jne 224b
+.base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
@@ -730,17 +739,16 @@ jne 223b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_derive_key(out: *mut u8, out_len: usize, params: *const u8, params_len: usize, p_len: usize, x: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsKEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
+        r#".base64 "SIPsKPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_rsa_lazy_mont_mul}]
+lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJCA="
 call {vg_dsa_derive_key_shared}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsMPMPf0QkIPMPf0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_dsa_derive_key_shared = sym super::dsa::vg_dsa_derive_key_shared::vg_dsa_derive_key_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -775,7 +783,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_shani_sha256_s
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -783,9 +791,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCEyJHCRIgexwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADF/n+EJFACAADF/n+EJDACAADF/n+EJBACAADF/n+EJPABAADF/n+EJNABAADF/n+EJLABAADF/n+EJJABAADF/n+EJHABAADF/n+EJFABAADF/n+EJDABAADF/n+EJBABAADF/n+EJPAAAADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -793,7 +801,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch_shani}]
 lea r10, [rip + {vg_sha1_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -843,7 +851,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_shani_sha256_s
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -851,9 +859,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgexwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADzD3+EJGACAADzD3+EJFACAADzD3+EJEACAADzD3+EJDACAADzD3+EJCACAADzD3+EJBACAADzD3+EJAACAADzD3+EJPABAADzD3+EJOABAADzD3+EJNABAADzD3+EJMABAADzD3+EJLABAADzD3+EJKABAADzD3+EJJABAADzD3+EJIABAADzD3+EJHABAADzD3+EJGABAADzD3+EJFABAADzD3+EJEABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -861,7 +869,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch_shani}]
 lea r10, [rip + {vg_sha1_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -911,7 +919,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_shani_sha256_s
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -919,9 +927,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgexwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADzD3+EJGACAADzD3+EJFACAADzD3+EJEACAADzD3+EJDACAADzD3+EJCACAADzD3+EJBACAADzD3+EJAACAADzD3+EJPABAADzD3+EJOABAADzD3+EJNABAADzD3+EJMABAADzD3+EJLABAADzD3+EJKABAADzD3+EJJABAADzD3+EJIABAADzD3+EJHABAADzD3+EJGABAADzD3+EJFABAADzD3+EJEABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -929,7 +937,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch_shani}]
 lea r10, [rip + {vg_sha1_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -979,7 +987,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_avx_bmi_sha256
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -987,9 +995,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCEyJHCRIgexwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADF/n+EJFACAADF/n+EJDACAADF/n+EJBACAADF/n+EJPABAADF/n+EJNABAADF/n+EJLABAADF/n+EJJABAADF/n+EJHABAADF/n+EJFABAADF/n+EJDABAADF/n+EJBABAADF/n+EJPAAAADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -997,7 +1005,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch_avx_bmi}]
 lea r10, [rip + {vg_sha1_finalize_scratch_avx_bmi}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -1047,7 +1055,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_avx_bmi_sha256
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -1055,9 +1063,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgexwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADF/n+EJFACAADF/n+EJDACAADF/n+EJBACAADF/n+EJPABAADF/n+EJNABAADF/n+EJLABAADF/n+EJJABAADF/n+EJHABAADF/n+EJFABAADF/n+EJDABAADF/n+EJBABAADF/n+EJPAAAADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -1065,7 +1073,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch_avx_bmi}]
 lea r10, [rip + {vg_sha1_finalize_scratch_avx_bmi}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -1115,7 +1123,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_avx_bmi_sha256
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -1123,9 +1131,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgexwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADF/n+EJFACAADF/n+EJDACAADF/n+EJBACAADF/n+EJPABAADF/n+EJNABAADF/n+EJLABAADF/n+EJJABAADF/n+EJHABAADF/n+EJFABAADF/n+EJDABAADF/n+EJBABAADF/n+EJPAAAADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -1133,7 +1141,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch_avx_bmi}]
 lea r10, [rip + {vg_sha1_finalize_scratch_avx_bmi}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -1183,7 +1191,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_mr_ifma(out: *mut u
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -1191,9 +1199,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCEyJHCRIgexwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADF/n+EJFACAADF/n+EJDACAADF/n+EJBACAADF/n+EJPABAADF/n+EJNABAADF/n+EJLABAADF/n+EJJABAADF/n+EJHABAADF/n+EJFABAADF/n+EJDABAADF/n+EJBABAADF/n+EJPAAAADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -1201,7 +1209,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch}]
 lea r10, [rip + {vg_sha1_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
@@ -1251,7 +1259,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_mr_adx(out: *mut u8
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -1259,9 +1267,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgexwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADzD3+EJGACAADzD3+EJFACAADzD3+EJEACAADzD3+EJDACAADzD3+EJCACAADzD3+EJBACAADzD3+EJAACAADzD3+EJPABAADzD3+EJOABAADzD3+EJNABAADzD3+EJMABAADzD3+EJLABAADzD3+EJKABAADzD3+EJJABAADzD3+EJIABAADzD3+EJHABAADzD3+EJGABAADzD3+EJFABAADzD3+EJEABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -1269,7 +1277,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch}]
 lea r10, [rip + {vg_sha1_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
@@ -1315,7 +1323,7 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search(out: *mut u8, out_l
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -1323,9 +1331,9 @@ call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA=="
 23:
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgexwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHscAIAAPYEJADzD3+EJGACAADzD3+EJFACAADzD3+EJEACAADzD3+EJDACAADzD3+EJCACAADzD3+EJBACAADzD3+EJAACAADzD3+EJPABAADzD3+EJOABAADzD3+EJNABAADzD3+EJMABAADzD3+EJLABAADzD3+EJKABAADzD3+EJJABAADzD3+EJIABAADzD3+EJHABAADzD3+EJGABAADzD3+EJFABAADzD3+EJEABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxHACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 22:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime}]
@@ -1333,7 +1341,7 @@ call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA=="
 jmp 23b
 20:
-.base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAg="
+.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_sha1_update_scratch}]
 lea r10, [rip + {vg_sha1_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime}]

@@ -45,7 +45,7 @@ import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
 import VerifiedGarbage.Proof.Ffdh.Arm.PowerAtCT
 import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
 import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
-import VerifiedGarbage.Proof.Bignum.Arm.TwoExpSharedCT
+import VerifiedGarbage.Proof.Bignum.Arm.WindowCall
 import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
 import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomeryCT
 import VerifiedGarbage.Proof.Bignum.Octets
@@ -188,7 +188,7 @@ theorem match_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List 
     (scalar : Octets p.base p.privateValue p.len xb s) (positive : 0 < xb.length) (fits : xb.length < 2 ^ 32)
     (count : p.slotValue 44 = BitVec.ofNat 32 xb.length) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPrivate.matchPublic
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) s fun t =>
+      (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) s fun t =>
       t.gpr .r0 = privateMatchFlag p yb xb ∧
         Frame [⟨State.addr p.base, 8 * p.len⟩, belowA s.sp 48] s.mem t.mem := by
   have op1 : Operand 1 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -226,7 +226,7 @@ theorem tail_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (scalar : Octets p.base p.privateValue p.len xb s) (positive : 0 < xb.length) (fits : xb.length < 2 ^ 32)
     (count : p.slotValue 44 = BitVec.ofNat 32 xb.length) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPrivate.tail
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) s fun t =>
+      (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) s fun t =>
       t.gpr .r0 = privateTailFlag p yb xb ∧
         Frame [⟨State.addr p.base, 8 * p.len⟩, belowA s.sp 48] s.mem t.mem := by
   rw [VG.Impl.Ffdh.Arm.SharedCheckPrivate.tail, VG.Impl.Ffdh.Arm.Domain.withQ, WP.seq_iff]
@@ -295,7 +295,7 @@ theorem public_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List
     (scalar : Octets p.base p.privateValue p.len xb s) (positive : 0 < xb.length) (fits : xb.length < 2 ^ 32)
     (count : p.slotValue 44 = BitVec.ofNat 32 xb.length) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPrivate.publicCheck
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) s fun t =>
+      (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) s fun t =>
       t.gpr .r0 = privatePublicFlag p yb xb ∧
         Frame [⟨State.addr p.base, 8 * p.len⟩, belowA s.sp 48] s.mem t.mem := by
   have op0 : Operand 0 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -355,7 +355,7 @@ theorem main_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (valueStack : Region.Disjoint ⟨State.addr p.publicValue, yb.length⟩ ⟨State.addr s.sp, 72⟩)
     (scalarStack : Region.Disjoint ⟨State.addr p.privateValue, xb.length⟩ ⟨State.addr s.sp, 72⟩) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPrivate.main
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) s fun t =>
+      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s fun t =>
       t.gpr .r0 = privateMainFlag p yb xb ∧ Frame (domainPrepareWrites p s) s.mem t.mem := by
   have op0 : Operand 0 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
   have op4 : Operand 4 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -436,7 +436,7 @@ theorem body_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (scalarStack : Region.Disjoint ⟨State.addr p.privateValue, xb.length⟩ ⟨State.addr s.sp, 72⟩)
     (valueStack : Region.Disjoint ⟨State.addr p.publicValue, yb.length⟩ ⟨State.addr s.sp, 72⟩) :
     WP isa (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckPrivate.main
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl)) s fun t =>
+      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl)) s fun t =>
       t.gpr .r0 = checkedPrivateFlag p yb xb ∧ Frame (sharedPublicBodyWrites p s) s.mem t.mem := by
   unfold VG.Impl.Ffdh.Arm.Domain.head
   apply WP.assoc
@@ -499,7 +499,7 @@ theorem entered_ok (backend : MontBackend) (s : State) {p : Inputs} {yb xb : Lis
     (valueStack : Region.Disjoint ⟨State.addr p.publicValue, yb.length⟩ ⟨State.addr s.sp, 72⟩) :
     WP isa (.seq (.block VG.Impl.Ffdh.Arm.Domain.CheckPrivate.entry)
       (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckPrivate.main
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl))) s fun t =>
+        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl))) s fun t =>
       t.gpr .r0 = checkedPrivateFlag p yb xb ∧ Frame (sharedPublicBodyWrites p s) s.mem t.mem := by
   rw [WP.seq_iff]
   refine WP.mono (withAllRest (entry_ok s h incoming domain domainLength count publicValue)) ?_
@@ -549,7 +549,7 @@ structure FnInput (p : Inputs) (yb xb : List Byte) (s : State) : Prop where
 
 theorem fn_ok (backend : MontBackend) (s : State) {p : Inputs} {yb xb : List Byte} (h : FnInput p yb xb s) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPrivate.code
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) s fun t =>
+      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s fun t =>
       abiPreserved s t ∧ t.gpr .r0 = checkedPrivateFlag p yb xb := by
   unfold VG.Impl.Ffdh.Arm.SharedCheckPrivate.code
   refine framed_of_separate _ s h.input.stackFits (sharedPublicBodyWrites p (entered s))
@@ -741,7 +741,7 @@ theorem data (s : State) (pre : (Spec.Ffdh.checkPrivateContract abi 176).pre s) 
 
 /-- One imported-private-key check for every shared Montgomery product. -/
 def code (b : MontBackend) : Prog isa :=
-  VG.Impl.Ffdh.Arm.SharedCheckPrivate.code (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) b.dbl
+  VG.Impl.Ffdh.Arm.SharedCheckPrivate.code (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) (VG.Impl.Bignum.Arm.WindowCall.call b.name b.mul) b.dbl
 
 theorem correct (backend : MontBackend) (s : State) (pre : (Spec.Ffdh.checkPrivateContract abi 176).pre s) :
     ∃ tr t, Exec isa (code backend) s tr t ∧
@@ -799,17 +799,19 @@ theorem match_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1
     (count : p.slotValue 44 = BitVec.ofNat 32 xb1.length) (length : xb1.length = xb2.length) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => Ready p slots yb xb1 s ∧ Ready p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.SharedCheckPrivate.matchPublic
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) (fun _ _ => True) := by
   have powers : RelCT isa (fun s t => Ready p slots yb xb1 s ∧ Ready p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.SharedCheckPublic.powerAt
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) 56 40 44) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) 56 40 44) (fun _ _ => True) := by
     intro s t tr1 tr2 u v h e1 e2
     let correct := fun o a b ho ha hb z input => backend.correct z (base := p.base) (len := p.len) (w := p.w)
       (o := o) (a := a) (b := b) input ho ha hb
     let K := TwoExp.sharedMontgomery p.base s.sp p.len p.w backend.name backend.mul correct backend.stackOk
-    have timing : TwoExp.MontgomeryTiming K :=
-      TwoExp.sharedMontgomeryTiming p.base s.sp p.len p.w backend.name backend.mul correct backend.stackOk
-        (fun _ _ _ ho ha hb => backend.rawCT ho ha hb)
+    have timing : WindowCall.PhaseCT p.base p.len p.w (TwoExp.CallReady p.base s.sp p.len)
+        [⟨State.addr p.base, 8 * p.len⟩, FrameStack.belowA s.sp 48]
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) :=
+      WindowCall.call_phaseCT backend.name backend.mul correct backend.stackOk
+        (fun _ _ _ ho ha hb => backend.rawCT ho ha hb) p.width.2.2.1
     have separate : ∀ r ∈ [⟨State.addr p.base, 8 * p.len⟩, belowA s.sp 48],
         Region.Disjoint ⟨State.addr (p.slotValue 40), xb1.length⟩ r :=
       below_separate h.1.scalar h.1.calls.scalarBelow
@@ -827,7 +829,7 @@ theorem match_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1
   have wpPower (s : State) {xb : List Byte} (h : Ready p slots yb xb s)
       (positive : 0 < xb.length) (fits : xb.length < 2 ^ 32) (count : p.slotValue 44 = BitVec.ofNat 32 xb.length) :
       WP isa (VG.Impl.Ffdh.Arm.SharedCheckPublic.powerAt
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) 56 40 44) s (Ready p slots yb xb) := by
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) 56 40 44) s (Ready p slots yb xb) := by
     refine WP.mono (sharedCheckPublicPower_ok backend s 56 40 44 h.context h.calls.toDomainCallMemory stable
       h56 h40 h44 h32 h.ready h.modulus odd h.r2 h.context.gBytes p.gLength h.scalar positive fits count
       h.calls.scalarBelow) ?_
@@ -871,7 +873,7 @@ theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
     (count : p.slotValue 44 = BitVec.ofNat 32 xb1.length) (length : xb1.length = xb2.length) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => Ready p slots yb xb1 s ∧ Ready p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.SharedCheckPrivate.tail
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) (fun _ _ => True) := by
   let Q := fun (xb : List Byte) (s : State) => Ready p slots yb xb s ∧ s.z = !p.hasQ
   have tests := qTest_ct.mono
     (P' := fun (s t : State) => Ready p slots yb xb1 s ∧ Ready p slots yb xb2 t ∧ s.sp = t.sp)
@@ -884,11 +886,11 @@ theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
   have matchCT := match_ct backend stable h32 h36 h40 h44 h56 peerLength positive fits count length odd
   have branches : RelCT isa (fun s t => Q xb1 s ∧ Q xb2 t ∧ s.sp = t.sp)
       (.ite .ne (.seq (VG.Impl.Ffdh.Arm.SharedCheckPublic.subgroup
-          (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) 36)
+          (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) 36)
         (VG.Impl.Ffdh.Arm.Domain.ifFlag (VG.Impl.Ffdh.Arm.SharedCheckPrivate.matchPublic
-          (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 0)))
+          (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 0)))
         (VG.Impl.Ffdh.Arm.SharedCheckPrivate.matchPublic
-          (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul))) (fun _ _ => True) := by
+          (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul))) (fun _ _ => True) := by
     apply iteKnownPair_ct p.hasQ (fun s h => by simp only [eval, h.2, Bool.not_not])
       (fun s h => by simp only [eval, h.2, Bool.not_not])
     · intro hasQ
@@ -899,7 +901,7 @@ theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
           h.2.2⟩) (fun _ _ h => h)
       have wpSubgroup (s : State) {xb : List Byte} (h : Ready p slots yb xb s) :
           WP isa (VG.Impl.Ffdh.Arm.SharedCheckPublic.subgroup
-            (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) 36) s (Member p slots yb xb) := by
+            (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) 36) s (Member p slots yb xb) := by
         refine WP.mono (sharedCheckPublicSubgroup_ok backend s 36 h.context h.calls.toDomainCallMemory stable
           h36 h60 h32 hasQ h.ready h.modulus odd h.r2 h.value peerLength) ?_
         rintro u ⟨context, ready, flag, modulus, r2, frame, rest⟩
@@ -908,7 +910,7 @@ theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
           h.scalar.after_frame frame rest (below_separate h.scalar h.calls.scalarBelow), h.calls.after rest⟩, flag⟩
       have matched : RelCT isa (fun s t => Member p slots yb xb1 s ∧ Member p slots yb xb2 t ∧ s.sp = t.sp)
           (VG.Impl.Ffdh.Arm.Domain.ifFlag (VG.Impl.Ffdh.Arm.SharedCheckPrivate.matchPublic
-            (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 0))
+            (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 0))
           (fun _ _ => True) := by
         apply ifFlag_pair_ct (decide (Spec.Rsa.powMod (Spec.Rsa.os2ip yb) p.Q p.P = 1))
           (fun _ h => by simpa only [decide_eq_true_eq] using h.flag)
@@ -975,7 +977,7 @@ theorem public_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb
     (count : p.slotValue 44 = BitVec.ofNat 32 xb1.length) (length : xb1.length = xb2.length) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => Ready p slots yb xb1 s ∧ Ready p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.SharedCheckPrivate.publicCheck
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) (fun _ _ => True) := by
   have imports := (importAt_ct (p := p) (a := 1) (slot := 36) (k := p.k)
     stable h36 h32 rfl (by decide)).mono
     (P' := fun (s t : State) => Ready p slots yb xb1 s ∧ Ready p slots yb xb2 t ∧ s.sp = t.sp)
@@ -986,7 +988,7 @@ theorem public_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb
     (fun _ _ h => ⟨h.1.ready, h.2.1.ready, h.2.2⟩) (fun _ _ h => h)
   have branches : RelCT isa (fun s t => Ranged p slots yb xb1 s ∧ Ranged p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.Domain.ifFlag (VG.Impl.Ffdh.Arm.SharedCheckPrivate.tail
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 0))
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 0))
       (fun _ _ => True) := by
     apply ifFlag_pair_ct (decide (1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1))
       (fun _ h => by simpa only [decide_eq_true_eq] using h.flag)
@@ -1086,7 +1088,7 @@ theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
     (large : 1 < p.P) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => MainInput p slots yb xb1 s ∧ MainInput p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.SharedCheckPrivate.main
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) (fun _ _ => True) := by
   have prepare := (domainSharedPrepareAt24_ct backend stable h0 h24 h32 large odd).mono
     (P' := fun (s t : State) => MainInput p slots yb xb1 s ∧ MainInput p slots yb xb2 t ∧ s.sp = t.sp)
     (fun _ _ h => ⟨⟨h.1.context, h.1.calls.toDomainCallMemory⟩,
@@ -1101,7 +1103,7 @@ theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
     (fun _ _ h => h)
   have branches : RelCT isa (fun s t => ScalarRanged p slots yb xb1 s ∧ ScalarRanged p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.Domain.ifFlag (VG.Impl.Ffdh.Arm.SharedCheckPrivate.publicCheck
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 2))
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) (VG.Impl.Ffdh.Arm.Domain.ret 2))
       (fun _ _ => True) := by
     apply ifFlag_pair_ct (decide (0 < Spec.Rsa.os2ip xb1 ∧ Spec.Rsa.os2ip xb1 < scalarBound p))
       (fun _ h => by simpa only [scalarValidFlag, decide_eq_true_eq] using h.flag)
@@ -1137,7 +1139,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
       (0 < Spec.Rsa.os2ip xb2 ∧ Spec.Rsa.os2ip xb2 < scalarBound p)) :
     RelCT isa (fun s t => MainInput p slots yb xb1 s ∧ MainInput p slots yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckPrivate.main
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl)) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl)) (fun _ _ => True) := by
   let Q := fun (xb : List Byte) (s : State) => MainInput p (60 :: 56 :: slots) yb xb s ∧
     s.z = Spec.Rsa.modulusValid p.P p.k
   have head := (head_ct stable h0 h24 h32).mono
@@ -1160,7 +1162,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 
     rw [Bool.true_and, Bool.true_and, stable]
   have branches : RelCT isa (fun s t => Q xb1 s ∧ Q xb2 t ∧ s.sp = t.sp)
       (.ite .eq (VG.Impl.Ffdh.Arm.SharedCheckPrivate.main
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) (VG.Impl.Ffdh.Arm.Domain.ret 0))
+        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) (VG.Impl.Ffdh.Arm.Domain.ret 0))
       (fun _ _ => True) := by
     apply RelCT.ite (fun s t h => by change some s.z = some t.z; rw [h.1.2, h.2.1.2])
     · intro s t tr1 tr2 u v h e1 e2
@@ -1184,7 +1186,7 @@ theorem fn_ct (backend : MontBackend) {p : Inputs} {yb xb1 xb2 : List Byte} (len
       (0 < Spec.Rsa.os2ip xb2 ∧ Spec.Rsa.os2ip xb2 < scalarBound p)) :
     RelCT isa (fun s t => FnInput p yb xb1 s ∧ FnInput p yb xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.SharedCheckPrivate.code
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) (fun _ _ => True) := by
   let P := fun (xb : List Byte) (a : State) => ∃ s, FnInput p yb xb s ∧ a = entered s
   have entry := entry_ct.mono
     (P' := fun (s t : State) => P xb1 s ∧ P xb2 t ∧ s.sp = t.sp)

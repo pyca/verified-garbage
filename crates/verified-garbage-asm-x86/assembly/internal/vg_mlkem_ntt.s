@@ -12,6 +12,7 @@ vg_mlkem_ntt:
 	ldmxcsr DWORD PTR [esp]
 	lfence
 	lea esp, [esp-4]
+	test byte ptr [esp], 0
 	mov eax, 218172673
 	movd xmm7, eax
 	pshufd xmm7, xmm7, 0

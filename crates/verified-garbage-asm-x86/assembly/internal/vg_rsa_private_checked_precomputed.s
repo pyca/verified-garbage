@@ -10,6 +10,7 @@ vg_rsa_private_checked_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-3328]
+	test byte ptr [esp], 0
 	mov eax, esp
 	add eax, 128
 	mov DWORD PTR [esp], eax

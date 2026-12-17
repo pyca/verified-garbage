@@ -6,6 +6,7 @@
 
 vg_sm4_ctr_sm4:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -271,6 +272,7 @@ vg_sm4_ctr_sm4:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -293,6 +295,7 @@ vg_sm4_ctr_sm4:
 
 vg_sm4_ctr:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x13, x3, #2
 	lsr x13, x13, #3
@@ -621,6 +624,7 @@ vg_sm4_ctr:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0
@@ -638,6 +642,7 @@ vg_sm4_ctr:
 
 vg_sm4_ctr_final_sm4:
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #0]
 	str x20, [x4, #8]
@@ -726,6 +731,7 @@ vg_sm4_ctr_final_sm4:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0
@@ -744,6 +750,7 @@ vg_sm4_ctr_final_sm4:
 
 vg_sm4_ctr_final:
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #0]
 	str x20, [x4, #8]
@@ -841,6 +848,7 @@ vg_sm4_ctr_final:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0

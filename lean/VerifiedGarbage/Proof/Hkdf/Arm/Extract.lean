@@ -323,7 +323,8 @@ theorem pro_ok : WP isa (.block extractPro) (allocated xFr s) (XA s) := by
       Spill.saveMem s.mem (State.addr (fb s)) s.gpr xSaved := by
     rw [h12, u₁.mem]
     exact Spill.saveMem_congr _ _ _ fun p hp' => by
-      rw [u₁.other _ (by revert p; decide)]; rfl
+      have h : p.1 ≠ .r12 := by revert p; decide
+      rw [u₁.other _ h, allocated_gpr _ _ h]
   -- The stack arguments, apart from the save area.
   have hsa : ∀ (i : Nat), i < 3 → (Spill.saveMem s.mem (State.addr (fb s)) s.gpr xSaved).readW (stackArgAddr s i) 32 =
       stackArg s i := fun i hi => by
@@ -355,7 +356,7 @@ theorem pro_ok : WP isa (.block extractPro) (allocated xFr s) (XA s) := by
   have r12₈ : t₈.gpr .r12 = fb s := by
     rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide)]
     exact r12₄
-  have a0 : (allocated xFr s).gpr = s.gpr := rfl
+  have a0 : ∀ q, q ≠ .r12 → (allocated xFr s).gpr q = s.gpr q := fun _ h => allocated_gpr _ _ h
   refine ⟨⟨?_, ?_, ?_, sy, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rw [u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, rd₄]
   · rw [u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, wr₂, u₁.wr]; rfl

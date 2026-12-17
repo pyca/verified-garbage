@@ -33,7 +33,7 @@ open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86 VG.Impl.Mont.X86
 open VG.Impl.Dsa.X86 VG.Impl.Dsa.X86.Random
 
 /-- A supplied-nonce signer the randomized wrapper calls, for a frame of 20
-bytes: the fully checked `vg_dsa_sign` (`valid` always true), or
+bytes, using at most 112 bytes of stack below its own: as registered,
 `vg_dsa_sign_prevalidated` (`valid` is `validatePrivateKeyBytes`). It is
 verified against `signContract` under `valid` of the exact key bytes it is
 called with. -/
@@ -41,17 +41,17 @@ structure SignFn where
   name : String
   code : Prog isa
   valid : Nat → Nat → List Byte → Bool
-  verified : Verified X86.target code (signContractWith valid X86.abi 108)
+  verified : Verified X86.target code (signContractWith valid X86.abi 112)
   noSp : NoSp code
-  depth : stackUse code ≤ 108
+  depth : stackUse code ≤ 112
 
 /-- The signer's validity of the wrapper's key. -/
 def KeyValid (valid : Nat → Nat → List Byte → Bool) (s₀ : State) : Prop :=
   valid (rInput s₀).pLen (rInput s₀).qLen (rInput s₀).key = true
 
 theorem signWith_pre {valid : Nat → Nat → List Byte → Bool} {s : State}
-    (h : (signContractWith valid abi 108).pre s) :
-    (Spec.Dsa.signContract abi 108).pre s ∧
+    (h : (signContractWith valid abi 112).pre s) :
+    (Spec.Dsa.signContract abi 112).pre s ∧
       valid (X86.arg s 4).toNat (X86.arg s 6).toNat
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 2) (X86.arg s 3).toNat) = true := by
   sig_pre [signContractWith, Spec.Dsa.signSig, abi, argSlots, argVal, argBytes, stackBelow] at h
@@ -61,17 +61,17 @@ theorem signWith_pre {valid : Nat → Nat → List Byte → Bool} {s : State}
   sig_and_intros <;> with_reducible assumption
 
 theorem signWith_of_pre {valid : Nat → Nat → List Byte → Bool} {s : State}
-    (h : (Spec.Dsa.signContract abi 108).pre s)
+    (h : (Spec.Dsa.signContract abi 112).pre s)
     (hv : valid (X86.arg s 4).toNat (X86.arg s 6).toNat
       (Spec.Rsa.bytesAt s.mem (argumentPointer s 2) (X86.arg s 3).toNat) = true) :
-    (signContractWith valid abi 108).pre s := by
+    (signContractWith valid abi 112).pre s := by
   sig_pre [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argSlots, argVal, argBytes, stackBelow] at h
   sig_pre [signContractWith, Spec.Dsa.signSig, abi, argSlots, argVal, argBytes, stackBelow]
   sig_split h
   sig_and_intros <;> with_reducible assumption
 
 /-- Where the call may write. -/
-def callWrites (s₀ : State) : List Region := callWr s₀ ++ [⟨rCall s₀, 112⟩]
+def callWrites (s₀ : State) : List Region := callWr s₀ ++ [⟨rCall s₀, 116⟩]
 
 /-- What the signer returns, from the bytes of the state `t` it is called in. -/
 def callResult (s₀ t : State) : Option (List Byte) :=
@@ -144,7 +144,7 @@ theorem call_covers {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t)
 signer accepts. -/
 theorem call_pre_with {valid : Nat → Nat → List Byte → Bool} {s₀ t : State} (A : RandomSignABI s₀)
     (h : Ready s₀ t) (C : CallSlots s₀ t) (hv : KeyValid valid s₀) :
-    (signContractWith valid abi 108).pre (t.callEntry.withRegions (callRd s₀) (callWr s₀)) := by
+    (signContractWith valid abi 112).pre (t.callEntry.withRegions (callRd s₀) (callWr s₀)) := by
   refine signWith_of_pre (call_pre A h C) ?_
   have hql := rQBytes_le A
   have hqn := rQBytes_length A
@@ -177,7 +177,7 @@ theorem call_ok (F : SignFn) {s₀ t : State} (A : RandomSignABI s₀) (h : Read
     fun u hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ => ?_
   have hesp : u.gpr .esp = t.gpr .esp := hcs .esp (by simp [calleeSaved])
   -- Where the call wrote.
-  have hbelow : Region.Sub (below (t.gpr .esp) (stackUse F.code + 4)) ⟨rCall s₀, 112⟩ := by
+  have hbelow : Region.Sub (below (t.gpr .esp) (stackUse F.code + 4)) ⟨rCall s₀, 116⟩ := by
     show Region.Sub ⟨(t.gpr .esp - BitVec.ofNat 32 (stackUse F.code + 4)).setWidth 64, _⟩ _
     rw [Taint.sub_setWidth (by omega_using [he, hd, hlo, hrl]), h.rf.esp, rBase, rLow_off, Offset.add_ofNat_sub _ (by omega_using [hd])]
     exact Offset.sub_base _ (by omega_using [hd])
@@ -196,7 +196,7 @@ theorem call_ok (F : SignFn) {s₀ t : State} (A : RandomSignABI s₀) (h : Read
     · exact ⟨_, by simp [rWrites, rScratch], fun _ h => h⟩
     · exact ⟨rStack s₀, by simp [rWrites], stk_sub s₀ (by decide)⟩
     · refine ⟨rStack s₀, by simp [rWrites], ?_⟩
-      have := Offset.sub_base (rCall s₀) (d := 0) (n := 112) (k := 232) (by decide)
+      have := Offset.sub_base (rCall s₀) (d := 0) (n := 116) (k := 236) (by decide)
       rwa [BitVec.add_zero] at this
   refine ⟨hu, hf', hcs, ?_⟩
   -- The signer's postcondition.
@@ -290,7 +290,7 @@ theorem self_contains (x : Addr) : (⟨x, 1⟩ : Region).Contains x 1 := by
 theorem call_frame_byte {s₀ : State} (A : RandomSignABI s₀) {m m' : Mem} (hf : Frame (callWrites s₀) m m')
     {d : Nat} (h₁ : 44 ≤ d) (h₂ : d < 120) : m' (off (rBase s₀) d) = m (off (rBase s₀) d) := by
   rw [rBase_off, rLow_off]
-  have hs : (rStack s₀).Contains (off (rCall s₀) (88 + (24 + d))) 1 := Offset.contains_base _ (by omega_using [h₂]) (by omega_using [h₂])
+  have hs : (rStack s₀).Contains (off (rCall s₀) (92 + (24 + d))) 1 := Offset.contains_base _ (by omega_using [h₂]) (by omega_using [h₂])
   refine hf _ fun r hr => ?_
   simp only [callWrites, callWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
     or_false] at hr
@@ -298,9 +298,9 @@ theorem call_frame_byte {s₀ : State} (A : RandomSignABI s₀) {m m' : Mem} (hf
   · exact A.stackOutWide _ hs
   · exact A.stackScratchWide _ hs
   · rw [rLow_off]
-    exact (Offset.disjoint (rCall s₀) (d := 88 + (24 + d)) (n := 1) (e := 88 + 24) (k := 44) (by omega_using [h₁])
+    exact (Offset.disjoint (rCall s₀) (d := 92 + (24 + d)) (n := 1) (e := 92 + 24) (k := 44) (by omega_using [h₁])
       (by omega_using [h₂]) (by omega_using [])) _ (self_contains _)
-  · exact (Offset.disjoint_base (rCall s₀) (d := 88 + (24 + d)) (n := 1) (k := 112) (by omega_using []) (by omega_using [h₂])) _
+  · exact (Offset.disjoint_base (rCall s₀) (d := 92 + (24 + d)) (n := 1) (k := 116) (by omega_using []) (by omega_using [h₂])) _
       (self_contains _)
 
 theorem call_frame_slot {s₀ : State} (A : RandomSignABI s₀) {m m' : Mem} (hf : Frame (callWrites s₀) m m')

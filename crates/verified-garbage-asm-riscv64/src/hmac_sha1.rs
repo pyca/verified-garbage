@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha1_init(inner: *mut [u8; 84], outer: *
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "NXGKgiO0EgYjuHIHI7yCByOwkgkjtKIJI7iyCaqLFoyujDKNto0T03YAk/P2B5OD8wOT03MAHpM="
+.base64 "NXEDMAEAioIjtBIGI7hyByO8ggcjsJIJI7SiCSO4sgmqixaMrowyjbaNE9N2AJPz9geTg/MDk9NzAB6T"
 beqz t1, 20f
 .base64 "YoU="
 call {vg_sha1_init_core}
@@ -63,7 +63,7 @@ bnez t3, 28b
 27:
 .base64 "ZoWBRROGSwGTBgAE"
 call {vg_sha1_update_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGgzCMBoM7DAeDPAwIAz2MCIM9DAkDPIwHDWGBQmlxCoMKg4lD"
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGgzCMBoM7DAeDPAwIAz2MCIM9DAkDPIwHDWGBQmlxAzABAAqDCoOJQw=="
 29:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 29b
@@ -95,13 +95,13 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha1_finalize(inner: *mut [u8; 84], oute
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "XXGKgiO8EgAjsHIDI7SCAyO4kgMjvKIDI7CyBaqLFoyujDaNsoUWhg=="
+.base64 "XXEDMAEAioIjvBIAI7ByAyO0ggMjuJIDI7yiAyOwsgWqixaMrow2jbKFFoY="
 call {vg_sha1_finalize_core}
 .base64 "A8MMACOAawADwxwAo4BrAAPDLAAjgWsAA8M8AKOBawADw0wAI4JrAAPDXACjgmsAA8NsACODawADw3wAo4NrAAPDjAAjhGsAA8OcAKOEawADw6wAI4VrAAPDvACjhWsAA8PMACOGawADw9wAo4ZrAAPD7AAjh2sAA8P8AKOHawADwwwBI4hrAAPDHAGjiGsAA8MsASOJawADwzwBo4lrAF6FkwUABGKG0UY="
 call {vg_sha1_update_core}
 .base64 "XoWTBUAFaoY="
 call {vg_sha1_finalize_core}
-.base64 "gzCMAYM7DAKDPAwDAz2MA4M9DAQDPIwCYWGBQhVxCoONQw=="
+.base64 "gzCMAYM7DAKDPAwDAz2MA4M9DAQDPIwCYWGBQhVxAzABAAqDjUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b

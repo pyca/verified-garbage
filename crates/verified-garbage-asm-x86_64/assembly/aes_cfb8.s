@@ -68,6 +68,7 @@ vg_aes_cfb8_encrypt_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -145,6 +146,7 @@ vg_aes_cfb8_decrypt_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -222,6 +224,7 @@ vg_aes_cfb8_encrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -299,6 +302,7 @@ vg_aes_cfb8_decrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -376,6 +380,7 @@ vg_aes_cfb8_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -453,6 +458,7 @@ vg_aes_cfb8_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax

@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_encrypt_entry() {
     core::arch::naked_asm!(
         r"sub sp, sp, #256
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #0]
 str r5, [r3, #4]

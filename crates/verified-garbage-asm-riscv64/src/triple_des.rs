@@ -123,7 +123,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 
         r#".option push
 .option arch, +m, +c
 beqz a2, 20f
-.base64 "EwEBvoqCI7iSOiO8IjsjsDI9I7RCPSO4Uj0jvGI9I7ByPyO0gj8juJI/I7yiPyOwskEjtBJAI7iCQBaEqoOTAgQgwU4="
+.base64 "EwEBvgMwAQCKgiO4kjojvCI7I7AyPSO0Qj0juFI9I7xiPSOwcj8jtII/I7iSPyO8oj8jsLJBI7QSQCO4gkAWhKqDkwIEIMFO"
 21:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQOhAv0e"
 bnez t4, 21b
@@ -173,7 +173,7 @@ bnez a2, 24b
 bnez t4, 211b
 .base64 "gzQEOwM5hDuDOQQ8AzqEPIM6BD0DO4Q9gzsEPgM8hD6DPAQ/Az2EP4M9BECDMIRAAzQEQRMBAUI="
 20:
-.base64 "gUITAQG+CoPBQw=="
+.base64 "gUITAQG+AzABAAqDwUM="
 212:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 212b
@@ -203,7 +203,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 
         r#".option push
 .option arch, +m, +c
 beqz a2, 20f
-.base64 "EwEBvoqCI7iSOiO8IjsjsDI9I7RCPSO4Uj0jvGI9I7ByPyO0gj8juJI/I7yiPyOwskEjtBJAI7iCQBaEqoOTAoQ3wU4="
+.base64 "EwEBvgMwAQCKgiO4kjojvCI7I7AyPSO0Qj0juFI9I7xiPSOwcj8jtII/I7iSPyO8oj8jsLJBI7QSQCO4gkAWhKqDkwKEN8FO"
 21:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQPhEv0e"
 bnez t4, 21b
@@ -253,7 +253,7 @@ bnez a2, 24b
 bnez t4, 211b
 .base64 "gzQEOwM5hDuDOQQ8AzqEPIM6BD0DO4Q9gzsEPgM8hD6DPAQ/Az2EP4M9BECDMIRAAzQEQRMBAUI="
 20:
-.base64 "gUITAQG+CoPBQw=="
+.base64 "gUITAQG+AzABAAqDwUM="
 212:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 212b

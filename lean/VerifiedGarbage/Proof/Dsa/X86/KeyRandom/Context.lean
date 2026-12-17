@@ -103,9 +103,10 @@ open VG.Impl.Dsa.X86 VG.Impl.Dsa.X86.KeyRandom
 
 /-! ## A frame of stack -/
 
-/-- The state after reserving `bytes` bytes of stack. -/
+/-- The state after reserving `bytes` bytes of stack, whose probe leaves the
+flags undefined. -/
 def allocated (bytes : Nat) (s : State) : State :=
-  { s.setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
+  { (s.setFlags none none none none).setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
     wr := ⟨(s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64, bytes⟩ :: s.wr }
 
 /-- The state after releasing them. -/

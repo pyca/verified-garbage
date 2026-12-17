@@ -34,7 +34,7 @@ call {vg_aes_encrypt_blocks_aesni}
 .base64 "WFhYWFiLbCQYD7YGD7aNAAgAADHIiAaLXCQMi0sBi1MFi3sJi2sMiQuJUwSJewiJawuIQw+DxgGLRCQUA0QkEDnG"
 jne 21b
 20:
-.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78C5AAAAAI1kJOjzD38EJIlMJBCJTCQUjWQkGLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78C5AAAAAI1kJOj2BCQA8w9/BCSJTCQQiUwkFI1kJBi4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
     )
@@ -63,7 +63,7 @@ pub const VG_AES_CFB8_DECRYPT_AESNI_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb8_decrypt_aesni(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkxPv//4uEJEAEAACJRCQEi4QkRAQAAIlEJAiLhCRIBAAAiUQkDIuEJEwEAACJRCQQi4QkUAQAAIlEJBSLhCRUBAAAiUQkGIngg8AgiUQkHItEJByJmAAEAACJsAQEAACJuAgEAACJqAwEAACLdCQQi3wkFIX/"
+        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAiagMBAAAi3QkEIt8JBSF/w=="
 je 20f
 21:
 .base64 "u0AAAACD/0A="
@@ -85,7 +85,7 @@ jne 25b
 .base64 "Kd8="
 jne 21b
 20:
-.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///8w9/hCRABAAAiYwkUAQAAInhgcFABAAA"
+.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///9gQkAPMPf4QkQAQAAImMJFAEAACJ4YHBQAQAAA=="
 26:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 26b
@@ -126,7 +126,7 @@ call {vg_aes_encrypt_blocks_ssse3}
 .base64 "WFhYWFiLbCQYD7YGD7aNAAgAADHIiAaLXCQMi0sBi1MFi3sJi2sMiQuJUwSJewiJawuIQw+DxgGLRCQUA0QkEDnG"
 jne 21b
 20:
-.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78C5AAAAAI1kJOjzD38EJIlMJBCJTCQUjWQkGLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78C5AAAAAI1kJOj2BCQA8w9/BCSJTCQQiUwkFI1kJBi4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_aes_encrypt_blocks_ssse3 = sym super::aes::vg_aes_encrypt_blocks_ssse3::vg_aes_encrypt_blocks_ssse3,
     )
@@ -155,7 +155,7 @@ pub const VG_AES_CFB8_DECRYPT_SSSE3_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb8_decrypt_ssse3(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkxPv//4uEJEAEAACJRCQEi4QkRAQAAIlEJAiLhCRIBAAAiUQkDIuEJEwEAACJRCQQi4QkUAQAAIlEJBSLhCRUBAAAiUQkGIngg8AgiUQkHItEJByJmAAEAACJsAQEAACJuAgEAACJqAwEAACLdCQQi3wkFIX/"
+        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAiagMBAAAi3QkEIt8JBSF/w=="
 je 20f
 21:
 .base64 "u0AAAACD/0A="
@@ -177,7 +177,7 @@ jne 25b
 .base64 "Kd8="
 jne 21b
 20:
-.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///8w9/hCRABAAAiYwkUAQAAInhgcFABAAA"
+.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///9gQkAPMPf4QkQAQAAImMJFAEAACJ4YHBQAQAAA=="
 26:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 26b
@@ -214,7 +214,7 @@ call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLbCQYD7YGD7aNAAgAADHIiAaLXCQMi0sBi1MFi3sJi2sMiQuJUwSJewiJawuIQw+DxgGLRCQUA0QkEDnG"
 jne 21b
 20:
-.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78C5AAAAAI1kJOjzD38EJIlMJBCJTCQUjWQkGLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78C5AAAAAI1kJOj2BCQA8w9/BCSJTCQQiUwkFI1kJBi4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
@@ -239,7 +239,7 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb8_decrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkxPv//4uEJEAEAACJRCQEi4QkRAQAAIlEJAiLhCRIBAAAiUQkDIuEJEwEAACJRCQQi4QkUAQAAIlEJBSLhCRUBAAAiUQkGIngg8AgiUQkHItEJByJmAAEAACJsAQEAACJuAgEAACJqAwEAACLdCQQi3wkFIX/"
+        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAiagMBAAAi3QkEIt8JBSF/w=="
 je 20f
 21:
 .base64 "u0AAAACD/0A="
@@ -261,7 +261,7 @@ jne 25b
 .base64 "Kd8="
 jne 21b
 20:
-.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///8w9/hCRABAAAiYwkUAQAAInhgcFABAAA"
+.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///9gQkAPMPf4QkQAQAAImMJFAEAACJ4YHBQAQAAA=="
 26:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 26b

@@ -6,6 +6,7 @@
 
 vg_seed_expand_key:
 	lea esp, [esp-764]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+768]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+772]
@@ -433,6 +434,7 @@ vg_seed_expand_key:
 	movdqu XMMWORD PTR [esp+736], xmm0
 	lea esp, [esp+764]
 	lea esp, [esp-768]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -459,6 +461,7 @@ vg_seed_expand_key:
 
 vg_seed_ecb_encrypt_aesni:
 	lea esp, [esp-736]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+740]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+744]
@@ -1845,6 +1848,7 @@ vg_seed_ecb_encrypt_aesni:
 	mov DWORD PTR [esp+728], ecx
 	lea esp, [esp+736]
 	lea esp, [esp-740]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1869,6 +1873,7 @@ vg_seed_ecb_encrypt_aesni:
 
 vg_seed_ecb_encrypt:
 	lea esp, [esp-1856]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1860]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1864]
@@ -2529,6 +2534,7 @@ vg_seed_ecb_encrypt:
 	mov ecx, 0
 	lea esp, [esp+1856]
 	lea esp, [esp-1864]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -2555,6 +2561,7 @@ vg_seed_ecb_encrypt:
 
 vg_seed_ecb_decrypt_aesni:
 	lea esp, [esp-736]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+740]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+744]
@@ -2819,6 +2826,7 @@ vg_seed_ecb_decrypt_aesni:
 	mov DWORD PTR [esp+728], ecx
 	lea esp, [esp+736]
 	lea esp, [esp-740]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -2844,6 +2852,7 @@ vg_seed_ecb_decrypt_aesni:
 
 vg_seed_ecb_decrypt:
 	lea esp, [esp-1856]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1860]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1864]
@@ -3504,6 +3513,7 @@ vg_seed_ecb_decrypt:
 	mov ecx, 0
 	lea esp, [esp+1856]
 	lea esp, [esp-1864]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

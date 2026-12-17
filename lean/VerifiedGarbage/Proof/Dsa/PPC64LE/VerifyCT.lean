@@ -473,7 +473,21 @@ theorem t5 : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) (.seq (.seq (.block p
   two_taint _ (pins_fixR _) (by taint_decide)
 theorem t6 : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) elemOrder fun _ _ => True :=
   two_taintR _ (pins_fixR _) (by taint_decide_rel)
-theorem t8 : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) (.seq (.seq (.block ptrY) (loadArr 4)) elemRange)
+theorem tG : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) (.block ptrG) fun _ _ => True :=
+  two_taint _ (pins_fixR _) (by taint_decide)
+theorem tY : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) (.block ptrY) fun _ _ => True :=
+  two_taint _ (pins_fixR _) (by taint_decide)
+/-- `checkElem`'s load and range check, from the number's address and length. -/
+theorem tLR : RelCT isa (Two (FixR (coreRegs ++ envRegs' ++ ([.r12, .r6] : List Reg)))) (.seq (loadArr 4) elemRange)
+    fun _ _ => True :=
+  two_taint _ (pins_fixR _) (by taint_decide)
+/-- `elemFn`'s entry, from the number's address and length. -/
+theorem tEntry : RelCT isa (Two (FixR (coreRegs ++ ([.r3, .r6] : List Reg))))
+    (.seq (.seq (.block [.addi .r12 .r3 0]) (.block enterP))
+      (.block (lrSlot .r3 ++ ([.store .d .r25 .r3 0] : List Instr)))) fun _ _ => True :=
+  two_taint _ (pins_fixR _) (by taint_decide)
+/-- `elemFn`'s exit. -/
+theorem tExit : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) (.block (lrSlot .r3 ++ ([.load .d .r25 .r3 0] : List Instr)))
     fun _ _ => True :=
   two_taint _ (pins_fixR _) (by taint_decide)
 
@@ -722,19 +736,74 @@ theorem setupPCall_rel {Φ : VD → State → Prop} (hpin : Pins Φ (coreRegs ++
 
 /-! ## An element's check -/
 
+/-- Before an element's check: the number's address in `r12` and `p_len` in `r6`. -/
+def PA (K : VD → Prop) (o : Lay → Nat) (G : VD → Prop) (v : VD) (s : State) : Prop :=
+  (PP K v s ∧ G v) ∧ s.gpr .r12 = off v.key (o v.L) ∧ s.gpr .r6 = BitVec.ofNat 64 v.L.pl
+
+theorem pins_PA (K : VD → Prop) (o : Lay → Nat) (G : VD → Prop) :
+    Pins (PA K o G) (coreRegs ++ envRegs' ++ ([.r12, .r6] : List Reg)) := by
+  intro v s₁ s₂ h₁ h₂ r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact pins_PP K v s₁ s₂ h₁.1.1 h₂.1.1 r hr
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · rw [h₁.2.1, h₂.2.1]
+    · rw [h₁.2.2, h₂.2.2]
+
+/-- The state after the caller's `addi r3, r12, 0` and `mflr r25`, from `x`. -/
+def preElem (x : State) : State := (x.write .r3 (x.gpr .r12 + BitVec.ofNat 64 0)).write .r25 x.lr
+
+/-- Where the call of `elemFn` enters it, from `x`. -/
+def enterElem (x : State) : State := (preElem x).callEntry
+
+theorem enterElem_gpr (x : State) {r : Reg} (h : r ∉ ([.r0, .r3, .r11, .r12, .r25] : List Reg)) :
+    (enterElem x).gpr r = x.gpr r := by
+  rw [enterElem, State.callEntry_gpr _ fun h' => h ((by decide : ∀ y ∈ linkRegs,
+      y ∈ ([.r0, .r3, .r11, .r12, .r25] : List Reg)) r h'), preElem, VG.Proof.Bignum.PPC64LE.gpr_write,
+    VG.Proof.Bignum.PPC64LE.gpr_write, ite_eq_right_iff.mpr fun e => absurd e fun e => h (by rw [e]; decide),
+    ite_eq_right_iff.mpr fun e => absurd e fun e => h (by rw [e]; decide)]
+
+theorem enterElem_r3 (x : State) : (enterElem x).gpr .r3 = x.gpr .r12 + BitVec.ofNat 64 0 := by
+  rw [enterElem, State.callEntry_gpr _ (by decide), preElem, VG.Proof.Bignum.PPC64LE.gpr_write,
+    VG.Proof.Bignum.PPC64LE.gpr_write, ite_eq_right_iff.mpr fun e => absurd e (by decide),
+    ite_eq_left_iff.mpr fun e => absurd rfl e]
+
+theorem enterElem_mem (x : State) : (enterElem x).mem = x.mem := rfl
+
+theorem Base.enterElem {v : VD} {x : State} (B : Base v x) : Base v (enterElem x) :=
+  ⟨B.ok, ⟨(enterElem_gpr x (by decide)).trans B.regs.r21, (enterElem_gpr x (by decide)).trans B.regs.r27,
+      (enterElem_gpr x (by decide)).trans B.regs.r28, (enterElem_gpr x (by decide)).trans B.regs.r26,
+      by rw [enterElem_gpr x (by decide)]; exact B.regs.pl, by rw [enterElem_gpr x (by decide)]; exact B.regs.ql⟩,
+    B.scr.congr rfl, B.hk.keep rfl rfl, B.hsg.keep rfl rfl, B.hdg.keep rfl rfl, B.kb, B.hx.keep rfl rfl, B.hdr,
+    B.sgn, B.kn⟩
+
+/-- Where the call of `elemFn` enters it: from a state before an element's check. -/
+def EA (K : VD → Prop) (o : Lay → Nat) (G : VD → Prop) (v : VD) (a : State) : Prop :=
+  ∃ x, PA K o G v x ∧ a = enterElem x
+
+theorem pins_EA (K : VD → Prop) (o : Lay → Nat) (G : VD → Prop) :
+    Pins (EA K o G) (coreRegs ++ ([.r3, .r6] : List Reg)) := by
+  intro v a b ⟨x, hx, ea⟩ ⟨y, hy, eb⟩ r hr
+  subst ea eb
+  simp only [coreRegs, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals first
+    | rw [enterElem_r3, enterElem_r3, hx.2.1, hy.2.1]
+    | (rw [enterElem_gpr x (by decide), enterElem_gpr y (by decide)]
+       first
+        | exact pins_PP K v x y hx.1.1 hy.1.1 _ (by decide)
+        | rw [hx.2.2, hy.2.2])
+
 section Elem
 
-variable (ptr : List Instr) (o : Lay → Nat) {G : VD → Prop}
+variable (o : Lay → Nat) {G : VD → Prop}
   (ho : ∀ v s, Base v s → G v → o v.L + v.L.pl ≤ v.kn)
-  (hptr : ∀ {s : State} {L : Lay} {key sig dig : Addr}, Regs s L key sig dig →
-    WP isa (.block ptr) s fun t =>
-      (t.gpr .r12 = off key (o L) ∧ t.gpr .r6 = BitVec.ofNat 64 L.pl ∧ t.mem = s.mem) ∧ Keep [.r0, .r6, .r12] s t)
 
-include ho hptr in
-/-- The pointer, the load and the range check. -/
-theorem w_pre {K : VD → Prop} {v : VD} {s : State} (h : PP K v s) (hg : G v) :
-    WP isa (.seq (.seq (.block ptr) (loadArr 4)) elemRange) s (PE (ERange o) v) := by
-  obtain ⟨B, r2, -, ⟨ip, p0, ptop, -, -⟩, -⟩ := h
+include ho in
+/-- The load and the range check. -/
+theorem w_pre {K : VD → Prop} {v : VD} {s : State} (h : PA K o G v s) :
+    WP isa (.seq (loadArr 4) elemRange) s (PE (ERange o) v) := by
+  obtain ⟨⟨⟨B, r2, -, ⟨ip, p0, ptop, -, -⟩, -⟩, hg⟩, a12, a6⟩ := h
   have hL := B.ok
   have hw := hL.wp_ge
   have hw8 := hL.wp_eq
@@ -744,60 +813,148 @@ theorem w_pre {K : VD → Prop} {v : VD} {s : State} (h : PP K v s) (hg : G v) :
   have hov := ho v s B hg
   have e0 := Lay.slot_eq v.L.wp 0; have e3 := Lay.slot_eq v.L.wp 3; have e4 := Lay.slot_eq v.L.wp 4
   have e8 := Lay.slot_eq v.L.wp 8; have e28 := Lay.slot_eq v.L.wp 28
-  refine WP.seq (WP.seq (WP.mono (hptr B.regs) fun t ⟨⟨a12, a6, m1⟩, k1⟩ => ?_))
-  have B1 := B.step k1 (by rw [m1]; exact Outside.refl _ _ _ _)
-  have en1 := ip.env.keep k1 (by decide)
-  have he := B1.hk.sub (o := o v.L) (k := v.L.pl) hov
-  refine WP.mono (loadArr_ok en1 (j := 4) (by decide) a12 a6 (by omega_arith) (by omega_arith) he.rd
-    (fun i hi x hx => he.sep i hi x (by omega_arith))) fun u ⟨⟨v4, top4, o2, a10⟩, k2⟩ => ?_
-  have en2 := env_keep10 en1 k2 (by decide) a10
-  have B2 := B1.step k2 (o2.mono (by omega_arith) (by omega_arith))
+  have he := B.hk.sub (o := o v.L) (k := v.L.pl) hov
+  refine WP.seq (WP.mono (loadArr_ok ip.env (j := 4) (by decide) a12 a6 (by omega_arith) (by omega_arith) he.rd
+    (fun i hi x hx => he.sep i hi x (by omega_arith))) fun u ⟨⟨v4, top4, o2, a10⟩, k2⟩ => ?_)
+  have en2 := env_keep10 ip.env k2 (by decide) a10
+  have B2 := B.step k2 (o2.mono (by omega_arith) (by omega_arith))
   refine WP.mono (elemRange_ok en2 top4) fun w ⟨⟨r0, _, o3, en3⟩, k3⟩ => ?_
   have B3 := B2.step k3 (o3.mono (by omega_arith) (by omega_arith))
   have p1 : arr u.mem v.L.S v.L.wp 0 = v.p := by
-    rw [arr, Outside.val32 o2 (by omega_arith) (by omega_arith), m1]; exact p0
+    rw [arr, Outside.val32 o2 (by omega_arith) (by omega_arith)]; exact p0
   have x4 : arr u.mem v.L.S v.L.wp 4 = v.e (o v.L) := by
-    rw [arr, v4, m1, B.bytes hov]; rfl
+    rw [arr, v4, B.bytes hov]; rfl
   refine ⟨B3, ?_, ?_, ?_⟩
-  · rw [k3.gpr .r2 (by decide), k2.gpr .r2 (by decide), k1.gpr .r2 (by decide), r2]
+  · rw [k3.gpr .r2 (by decide), k2.gpr .r2 (by decide), r2]
   · simp only [FixL, envP, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, imp_true_iff, and_true]
-    exact ⟨en3.h10, en3.h11, en3.h29, en3.h31,
-      (k3.gpr .r23 (by decide)).trans ((k2.gpr .r23 (by decide)).trans ((k1.gpr .r23 (by decide)).trans ip.h23))⟩
+    exact ⟨en3.h10, en3.h11, en3.h29, en3.h31, (k3.gpr .r23 (by decide)).trans ((k2.gpr .r23 (by decide)).trans ip.h23)⟩
   · rw [r0, x4, p1]; rfl
 
-include ho hptr in
-/-- The pointer and `checkElem`. -/
+include ho in
+/-- `checkElem`, before which the number's address is in `r12`. -/
 theorem w_elem {K : VD → Prop} (hK : ∀ v, K v → 2 ≤ v.p ∧ v.p % 2 = 1) {v : VD} {s : State}
-    (h : PP K v s) (hg : G v) : WP isa (.seq (.block ptr) checkElem) s (CC K (EOk o) v) := by
-  obtain ⟨B, r2, -, ⟨ip, p0, ptop, p8, qf⟩, kv⟩ := h
+    (h : PA K o G v s) : WP isa checkElem s (CC K (EOk o) v) := by
+  obtain ⟨⟨⟨B, r2, -, ⟨ip, p0, ptop, p8, qf⟩, kv⟩, hg⟩, a12, a6⟩ := h
+  have hL := B.ok
+  have hov := ho v s B hg
+  have hqZ : v.L.qOff + 1600 ≤ v.L.Z := by have := hL.buf_end; simp only [Lay.bOff] at this; omega_arith
+  have hq28 : v.L.qOff = slot v.L.wp 28 := rfl
+  have e1 := Lay.slot_eq v.L.wp 1; have e24 := Lay.slot_eq v.L.wp 24; have e28 := Lay.slot_eq v.L.wp 28
+  obtain ⟨hp, hpo⟩ := hK v kv
+  refine WP.mono (checkElem_ok hL B.regs ip (B.hk.take B.kn) (B.hk.sub (o := o v.L) (k := v.L.pl) hov)
+      a12 a6 p0 ptop hp hpo p8)
+    fun u ⟨⟨ip', p0', ptop', p8', r0, ob⟩, k2⟩ => ?_
+  obtain pb : PBody v.L s.mem u.mem := ob.mono (by omega_arith) (by omega_arith)
+  refine ⟨B.step k2 (pb.body hL), ?_, envP_of ip', ⟨ip', p0', ptop', ?_,
+      (pb.arrQ hL 0 (by decide)).trans qf.1, (pb.qtop hL).trans qf.2⟩, kv, ?_⟩
+  · rw [k2.gpr .r2 (by decide), r2]
+  · rw [p8']; exact p8
+  · rw [r0, B.bytes hov, B.q, EOk, ERange, and_assoc]; rfl
+
+include ho in
+theorem elem_rel {K : VD → Prop} (hK : ∀ v, K v → 2 ≤ v.p ∧ v.p % 2 = 1) :
+    RelCT isa (Two (PA K o G)) checkElem (Two fun v s => CC K (EOk o) v s ∧ G v) := by
+  refine two_post ?_ fun _ _ h => (w_elem o ho hK h).mono fun _ x => ⟨x, h.1.2⟩
+  unfold checkElem andThen
+  exact RelCT.assoc (RelCT.seq (two_post (rel_pins (pins_PA K o G) tLR) fun _ _ h => w_pre o ho h)
+    (rel_ite_zero (zero_iff_agree (ERange o) fun _ _ h => h.2.2.2) (rel_weaken (rel_pins (pins_PE _) t6))
+      (rel_weaken (RelCT.block_nil fun _ _ _ => trivial))))
+
+/-- `elemFn`'s entry: the number's address into `r12`, the P space again, and
+`r25` into array 25. -/
+theorem w_entry {K : VD → Prop} {v : VD} {a : State} (h : EA K o G v a) :
+    WP isa (.seq (.seq (.block [.addi .r12 .r3 0]) (.block enterP)) (.block (lrSlot .r3 ++ ([.store .d .r25 .r3 0] : List Instr))))
+      a (PA K o G v) := by
+  obtain ⟨x, ⟨⟨⟨B, r2, -, ⟨-, p0, ptop, p8, qf⟩, kv⟩, hg⟩, a12, a6⟩, rfl⟩ := h
+  have Ba := B.enterElem
+  have hL := B.ok
+  have hw := hL.wp_ge
+  have hnw := hL.nowrap
+  have hqZ : v.L.qOff + 1600 ≤ v.L.Z := by have := hL.buf_end; simp only [Lay.bOff] at this; omega_arith
+  have hq28 : v.L.qOff = slot v.L.wp 28 := rfl
+  have e0 := Lay.slot_eq v.L.wp 0; have e24 := Lay.slot_eq v.L.wp 24; have e25 := Lay.slot_eq v.L.wp 25
+  have e28 := Lay.slot_eq v.L.wp 28
+  refine WP.seq (WP.seq (WP.mono (WP.keep [.r12] (Q := fun u => u.gpr .r12 = off v.key (o v.L) ∧ u.mem = x.mem)
+      (by prun [enterElem_r3, a12, enterElem_mem, BitVec.add_zero]) (by decide)) fun s₁ ⟨⟨b12, m1⟩, k1⟩ =>
+    WP.mono (enterP_ok hL (Ba.scr.congr k1.wr) (Ba.regs.keep k1)) fun s₂ ⟨⟨in2, m2⟩, k2⟩ => ?_))
+  refine WP.mono (WP.keep [.r3] (Q := fun u => u.gpr .r3 = off v.L.S (slot v.L.wp 25) ∧
+      u.mem = s₂.mem.writeW (off v.L.S (slot v.L.wp 25)) (s₂.gpr .r25)) ?_ (by decide))
+    fun s₃ ⟨⟨_, m3⟩, k3⟩ => ?_
+  · prun [lrSlot, List.cons_append, List.nil_append, in2.env.h29, in2.env.h10, exec_mul, lr_addr, BitVec.add_zero,
+      in2.env.hs.st (show slot v.L.wp 25 + 8 ≤ v.L.qOff by omega_arith)]
+  obtain W : Outside v.L.S (slot v.L.wp 25) 8 x.mem s₃.mem := by
+    rw [m3, m2, m1]; exact writeW_outside _ _ _ (by omega_arith)
+  obtain pb : PBody v.L x.mem s₃.mem := W.mono (by omega_arith) (by omega_arith)
+  obtain k := (k1.trans k2).trans k3
+  obtain in3 : InP s₃ v.L := in2.keep k3 (by decide)
+  refine ⟨⟨⟨Ba.step k (pb.body hL), ?_, envP_of in3, ⟨in3, ?_, ?_, ?_,
+      (pb.arrQ hL 0 (by decide)).trans qf.1, (pb.qtop hL).trans qf.2⟩, kv⟩, hg⟩,
+    (k3.gpr .r12 (by decide)).trans ((k2.gpr .r12 (by decide)).trans b12),
+    (k.gpr .r6 (by decide)).trans ((enterElem_gpr x (by decide)).trans a6)⟩
+  · rw [k.gpr .r2 (by decide), enterElem_gpr x (by decide), r2]
+  · show val32 s₃.mem v.L.S (slot v.L.wp 0) (2 * v.L.wp) = v.p
+    rw [Outside.val32 W (by omega_arith) (by omega_arith)]; exact p0
+  · rw [Outside.word W (by omega_arith) (by omega_arith)]; exact ptop
+  · show val32 s₃.mem v.L.S (slot v.L.wp 24) (2 * v.L.wp) = _
+    rw [Outside.val32 W (by omega_arith) (by omega_arith)]; exact p8
+
+include ho in
+/-- `elemFn`, from where its call enters it. -/
+theorem elemFn_rel {K : VD → Prop} (hK : ∀ v, K v → 2 ≤ v.p ∧ v.p % 2 = 1) :
+    RelCT isa (Two (EA K o G)) elemFn fun _ _ => True := by
+  unfold elemFn
+  refine RelCT.assoc (RelCT.assoc (RelCT.seq (two_post (rel_pins (pins_EA K o G) tEntry)
+    fun _ _ h => w_entry o h) (RelCT.seq (elem_rel o ho hK) ?_)))
+  exact rel_pins (pins_and (pins_fixL (X := fun v s => PF v s ∧ K v ∧ (s.gpr .r0 = 0 ↔ EOk o v)) _ _
+    fun _ => rfl)) tExit
+
+include ho in
+/-- The pointer and the call of `elemFn`. -/
+theorem w_elemCall {ptr : List Instr}
+    (hptr : ∀ {s : State} {L : Lay} {key sig dig : Addr}, Regs s L key sig dig →
+      WP isa (.block ptr) s fun t =>
+        (t.gpr .r12 = off key (o L) ∧ t.gpr .r6 = BitVec.ofNat 64 L.pl ∧ t.mem = s.mem) ∧ Keep [.r0, .r6, .r12] s t)
+    {K : VD → Prop} (hK : ∀ v, K v → 2 ≤ v.p ∧ v.p % 2 = 1) {v : VD} {s : State} (h : PP K v s ∧ G v) :
+    WP isa (elemCall ptr) s fun t => CC K (EOk o) v t ∧ G v := by
+  obtain ⟨⟨B, r2, -, ⟨-, p0, ptop, p8, qf⟩, kv⟩, hg⟩ := h
   have hL := B.ok
   have hov := ho v s B hg
   obtain ⟨hp, hpo⟩ := hK v kv
-  refine WP.seq (WP.mono (hptr B.regs) fun t ⟨⟨a12, a6, m1⟩, k1⟩ => ?_)
-  have B1 := B.step k1 (by rw [m1]; exact Outside.refl _ _ _ _)
-  refine WP.mono (checkElem_ok hL B1.regs (ip.keep k1 (by decide)) (B1.hk.take B1.kn) (B1.hk.sub (o := o v.L) (k := v.L.pl) hov)
-      a12 a6 (by rw [m1]; exact p0) (by rw [m1]; exact ptop) hp hpo (by rw [m1]; exact p8))
-    fun u ⟨⟨ip', p0', ptop', p8', r0, pb⟩, k2⟩ =>
-      ⟨B1.step k2 (pb.body hL), ?_, envP_of ip', ⟨ip', p0', ptop', ?_,
-        (pb.arrQ hL 0 (by decide)).trans (by rw [m1]; exact qf.1), (pb.qtop hL).trans (by rw [m1]; exact qf.2)⟩,
-        kv, ?_⟩
-  · rw [k2.gpr .r2 (by decide), k1.gpr .r2 (by decide), r2]
-  · rw [p8', m1]; exact p8
-  · rw [r0, B1.bytes hov, B1.q, EOk, ERange, and_assoc]; rfl
+  refine (elemCall_ok hL B.scr B.regs (B.hk.take B.kn) (B.hk.sub (o := o v.L) (k := v.L.pl) hov) (hptr B.regs)
+    p0 ptop hp hpo p8).mono fun u ⟨⟨ip', p0', ptop', p8', r0, pb⟩, k2⟩ => ⟨⟨B.step k2 (pb.body hL), ?_, envP_of ip',
+      ⟨ip', p0', ptop', ?_, (pb.arrQ hL 0 (by decide)).trans qf.1, (pb.qtop hL).trans qf.2⟩, kv, ?_⟩, hg⟩
+  · rw [k2.gpr .r2 (by decide), r2]
+  · rw [p8']; exact p8
+  · rw [r0, B.bytes hov, B.q, EOk, ERange, and_assoc]; rfl
 
-include ho hptr in
-theorem elem_rel
-    (hT : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) (.seq (.seq (.block ptr) (loadArr 4)) elemRange)
-      fun _ _ => True)
+include ho in
+theorem elemCall_rel {ptr : List Instr}
+    (hptr : ∀ {s : State} {L : Lay} {key sig dig : Addr}, Regs s L key sig dig →
+      WP isa (.block ptr) s fun t =>
+        (t.gpr .r12 = off key (o L) ∧ t.gpr .r6 = BitVec.ofNat 64 L.pl ∧ t.mem = s.mem) ∧ Keep [.r0, .r6, .r12] s t)
+    (hT : RelCT isa (Two (FixR (coreRegs ++ envRegs'))) (.block ptr) fun _ _ => True)
     {K : VD → Prop} (hK : ∀ v, K v → 2 ≤ v.p ∧ v.p % 2 = 1) :
-    RelCT isa (Two fun v s => PP K v s ∧ G v) (.seq (.block ptr) checkElem)
-      (Two fun v s => CC K (EOk o) v s ∧ G v) := by
-  refine two_post ?_ fun _ _ h => (w_elem ptr o ho hptr hK h.1 h.2).mono fun _ x => ⟨x, h.2⟩
-  unfold checkElem andThen
-  exact RelCT.assoc (RelCT.assoc (RelCT.seq (two_post (rel_pins (pins_and (pins_PP K)) hT)
-      fun _ _ h => w_pre ptr o ho hptr h.1 h.2)
-    (rel_ite_zero (zero_iff_agree (ERange o) fun _ _ h => h.2.2.2) (rel_weaken (rel_pins (pins_PE _) t6))
-      (rel_weaken (RelCT.block_nil fun _ _ _ => trivial)))))
+    RelCT isa (Two fun v s => PP K v s ∧ G v) (elemCall ptr) (Two fun v s => CC K (EOk o) v s ∧ G v) := by
+  refine two_post ?_ fun _ _ h => w_elemCall o ho hptr hK h
+  unfold elemCall
+  refine RelCT.seq (two_post (Ψ := PA K o G) (rel_pins (pins_and (pins_PP K)) hT) fun _ _ h => ?_) ?_
+  · obtain ⟨⟨B, r2, -, ⟨ip, p0, ptop, p8, qf⟩, kv⟩, hg⟩ := h
+    refine (hptr B.regs).mono fun t ⟨⟨a12, a6, m1⟩, k1⟩ => ?_
+    obtain ip1 : InP t _ := ip.keep k1 (by decide)
+    refine ⟨⟨⟨B.step k1 (by rw [m1]; exact Outside.refl _ _ _ _), ?_, envP_of ip1, ⟨ip1, ?_, ?_, ?_, ?_⟩, kv⟩, hg⟩,
+      a12, a6⟩
+    · rw [k1.gpr .r2 (by decide)]; exact r2
+    · rw [m1]; exact p0
+    · rw [m1]; exact ptop
+    · rw [m1]; exact p8
+    · rw [QF, m1]; exact qf
+  refine RelCT.seq (R := Two fun v a => ∃ x, PA K o G v x ∧ a = preElem x)
+    (rel_block_of fun x y ⟨v, hx, hy, hsp⟩ => ⟨_, _, [], rfl, rfl, v, ⟨x, hx, rfl⟩, ⟨y, hy, rfl⟩, hsp⟩) ?_
+  refine RelCT.seq (rel_callBody (R := Two (EA K o G)) (elemFn_rel o ho hK) ?_)
+    (rel_block_of fun x y _ => ⟨_, _, [], rfl, rfl, trivial⟩)
+  intro a b ⟨v, ⟨x, hx, ea⟩, ⟨y, hy, eb⟩, hsp⟩
+  subst ea eb
+  exact ⟨v, ⟨x, hx, rfl⟩, ⟨y, hy, rfl⟩, hsp⟩
 
 end Elem
 
@@ -812,10 +969,10 @@ abbrev K8 : VD → State → Prop := PP fun v => KM v ∧ EOk (fun L => L.pl + L
 theorem paramsTail_rel {rest fail : Prog isa} {Q : State → State → Prop} {G : VD → Prop}
     (hrest : RelCT isa (Two fun v s => K8 v s ∧ G v) rest Q)
     (hfail : ∀ Φ : VD → State → Prop, (∀ v s, Φ v s → Base v s ∧ G v) → RelCT isa (Two Φ) fail Q) :
-    RelCT isa (Two fun v s => S5 v s ∧ G v) (odds (andThen pModQ (.seq setupPCall (andThen (.seq (.block ptrG)
-      checkElem) rest fail)) fail) fail) Q := by
-  have hG := elem_rel ptrG (fun L => L.pl + L.ql) (G := G) (fun _ _ B _ => by have := B.kn; omega_using [this])
-    (fun h => ptrG_ok h) t5 (K := KM) (fun _ => KM_p)
+    RelCT isa (Two fun v s => S5 v s ∧ G v) (odds (andThen pModQ (.seq setupPCall (andThen (elemCall ptrG)
+      rest fail)) fail) fail) Q := by
+  have hG := elemCall_rel (fun L => L.pl + L.ql) (G := G) (fun _ _ B _ => by have := B.kn; omega_using [this])
+    (fun h => ptrG_ok h) tG (K := KM) (fun _ => KM_p)
   unfold odds andThen
   refine RelCT.seq (two_postG (rel_pins pins_S5' t1) fun _ _ h => w_O1 h)
     (rel_ite_zeroG (zero_iff_agree _ fun _ _ h => h.2.2.2.2) ?_ (hfail _ fun _ _ h => ⟨h.1.1.1, h.2⟩))
@@ -835,11 +992,11 @@ theorem oddsTail_rel {rest fail : Prog isa} {Q : State → State → Prop} {G : 
     (hy : ∀ v s, Base v s → G v → 3 * v.L.pl + v.L.ql ≤ v.kn)
     (hrest : RelCT isa (Two fun v s => K9 v s ∧ G v) rest Q)
     (hfail : ∀ Φ : VD → State → Prop, (∀ v s, Φ v s → Base v s ∧ G v) → RelCT isa (Two Φ) fail Q) :
-    RelCT isa (Two fun v s => S5 v s ∧ G v) (odds (andThen pModQ (.seq setupPCall (andThen (.seq (.block ptrG)
-      checkElem) (andThen (.seq (.block ptrY) checkElem) rest fail) fail)) fail) fail) Q := by
+    RelCT isa (Two fun v s => S5 v s ∧ G v) (odds (andThen pModQ (.seq setupPCall (andThen (elemCall ptrG)
+      (andThen (elemCall ptrY) rest fail) fail)) fail) fail) Q := by
   refine paramsTail_rel ?_ hfail
-  have hY := elem_rel ptrY (fun L => 2 * L.pl + L.ql) (G := G) (fun v s B g => by have := hy v s B g; omega_using [this])
-    (fun h => ptrY_ok h) t8 (K := fun v => KM v ∧ EOk (fun L => L.pl + L.ql) v) (fun _ h => KM_p h.1)
+  have hY := elemCall_rel (fun L => 2 * L.pl + L.ql) (G := G) (fun v s B g => by have := hy v s B g; omega_using [this])
+    (fun h => ptrY_ok h) tY (K := fun v => KM v ∧ EOk (fun L => L.pl + L.ql) v) (fun _ h => KM_p h.1)
   unfold andThen
   refine RelCT.seq hY
     (rel_ite_zeroG (zero_iff_agree _ fun _ _ h => h.2.2.2.2.2) ?_ (hfail _ fun _ _ h => ⟨h.1.1.1, h.2⟩))

@@ -252,12 +252,19 @@ def invFrom (j : Nat) : List (Prog isa) :=
 def gcdIsOne : List (Prog isa) :=
   constA 1 ++ eqMask aV aC ++ ([.block [ldh .x3 kOk, .logic .and .x .x15 .x15 .x3, sth .x15 kOk]] : List (Prog isa))
 
+/-- `invFrom aM`, called (`dOdd`, `dEven` and `qinvPart`), the link kept in the
+high half of `v30`, which nothing the piece runs uses. -/
+def invFromC : Prog isa := linked .v30 (.call "vg_rsa_keygen_inverse_start" (seqs (invFrom aM))) 1
+
+/-- `gcdIsOne`, called likewise. -/
+def gcdIsOneC : Prog isa := linked .v30 (.call "vg_rsa_keygen_gcd_is_one" (seqs gcdIsOne)) 1
+
 /-- `e` odd, at least 3: `L = e Q + R`, `x = R⁻¹ mod e`, `t = e − x` (in
 `x1`), then `d = Q t + c` with `c = (1 + R t) e⁻¹ mod 2⁶⁴` (in `x10`; `e⁻¹`
 is `minv`'s `x4`). -/
 def dOdd : List (Prog isa) :=
-  loadEv ++ [zeroA aQt, copyA aQt aL, divmod aQt aR aE aT, zeroA aU, copyA aU aR, copyA aM aE] ++ invFrom aM ++
-  [inverse aU aV aX₁ aX₂ aM aT] ++ lGe2 ++ gcdIsOne ++
+  loadEv ++ [zeroA aQt, copyA aQt aL, divmod aQt aR aE aT, zeroA aU, copyA aU aR, copyA aM aE] ++
+  [invFromC, inverse aU aV aX₁ aX₂ aM aT] ++ lGe2 ++ [gcdIsOneC] ++
   ([.block ([ldh .x3 kEv] ++ minv ++ ws ++ base aX₂ .x16 ++ base aR .x17 ++
       [ldh .x1 kEv, ld .x3 .x16, .sub .x .x1 .x1 .x3, ld .x3 .x17, .mul .x .x3 .x3 .x1, .addImm .x .x3 .x3 1,
         .mul .x .x10 .x3 .x4]),
@@ -279,8 +286,8 @@ def dEven : List (Prog isa) :=
   ([.block ([mov .x10 .x15] ++ evenMaskOf aL ++ ([.logic .orr .x .x15 .x15 .x10, mov .x10 .x15] : List Instr) ++
     notMask ++
       [sth .x15 kOk, mov .x15 .x10]),
-    zeroA aM, copyA aM aL] : List (Prog isa)) ++ selC aM ++ invFrom aM ++
-  [inverse aU aV aX₁ aX₂ aM aT] ++ gcdIsOne ++
+    zeroA aM, copyA aM aL] : List (Prog isa)) ++ selC aM ++
+  [invFromC, inverse aU aV aX₁ aX₂ aM aT, gcdIsOneC] ++
   [zeroA aDd, copyA aDd aX₂]
 
 /-- `d` and `kOk`, by `e`. -/
@@ -312,12 +319,17 @@ def qinvPart : List (Prog isa) :=
   [zeroA aU, copyA aU aQa] ++ constA 3 ++ ltA aPa aC ++
   ([.block ([mov .x10 .x15] ++ evenMaskOf aPa ++ ([.logic .orr .x .x15 .x15 .x10] : List Instr)), zeroA aM,
       copyA aM aPa] : List (Prog isa)) ++
-  selC aM ++ invFrom aM ++ [inverseAt halfW aU aV aX₁ aX₂ aM aT] ++ gcdIsOne
+  selC aM ++ [invFromC, inverseAt halfW aU aV aX₁ aX₂ aM aT, gcdIsOneC]
+
+/-- `[aV] := d mod [aM]`, called (both `dX` call it), the link kept as
+`invFromC` keeps it. -/
+def modDdC : Prog isa :=
+  linked .v30 (.call "vg_rsa_keygen_mod_d" (seqs [zeroA aU, copyA aU aDd, divmod aU aV aM aT])) 1
 
 /-- `dP` into `aX₁` and `dQ` into `aV`. -/
 def crtPart : List (Prog isa) :=
-  divisorOf aPm ++ [zeroA aU, copyA aU aDd, divmod aU aV aM aT, zeroA aX₁, copyA aX₁ aV] ++
-  divisorOf aQm ++ [zeroA aU, copyA aU aDd, divmod aU aV aM aT]
+  divisorOf aPm ++ [modDdC, zeroA aX₁, copyA aX₁ aV] ++
+  divisorOf aQm ++ [modDdC]
 
 /-- `n = p q` into `aQt`. -/
 def nPart : List (Prog isa) := mulTo aQt aPa aQa

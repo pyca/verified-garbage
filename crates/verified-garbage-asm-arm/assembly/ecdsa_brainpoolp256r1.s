@@ -6,6 +6,8 @@
 
 vg_ecdsa_brainpoolp256r1_verify:
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #96]
@@ -500,130 +502,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 	movw r3, #1408
 	bl {vg_brainpoolp256r1_sub_mod_p}
 	mov lr, r10
-	ldr r5, [r12, #1376]
-	ldr r4, [r12, #1380]
-	orr r5, r5, r4
-	ldr r4, [r12, #1384]
-	orr r5, r5, r4
-	ldr r4, [r12, #1388]
-	orr r5, r5, r4
-	ldr r4, [r12, #1392]
-	orr r5, r5, r4
-	ldr r4, [r12, #1396]
-	orr r5, r5, r4
-	ldr r4, [r12, #1400]
-	orr r5, r5, r4
-	ldr r4, [r12, #1404]
-	orr r5, r5, r4
-	mov r4, #0
-	sub r4, r4, r5
-	orr r4, r4, r5
-	lsr r4, r4, #31
-	mov r5, #0
-	sub r5, r5, r4
-	mov r4, #0
-	sub r5, r4, r5
-	sub r5, r5, #1
-	ldr r4, [r12, #1472]
-	and r4, r4, r5
-	str r4, [r12, #1472]
-	ldr r10, [r12, #1472]
-	ldr r4, [r12, #320]
-	ldr r5, [r12, #1152]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1280]
-	ldr r4, [r12, #324]
-	ldr r5, [r12, #1156]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1284]
-	ldr r4, [r12, #328]
-	ldr r5, [r12, #1160]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1288]
-	ldr r4, [r12, #332]
-	ldr r5, [r12, #1164]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1292]
-	ldr r4, [r12, #336]
-	ldr r5, [r12, #1168]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1296]
-	ldr r4, [r12, #340]
-	ldr r5, [r12, #1172]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1300]
-	ldr r4, [r12, #344]
-	ldr r5, [r12, #1176]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1304]
-	ldr r4, [r12, #348]
-	ldr r5, [r12, #1180]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1308]
-	ldr r4, [r12, #352]
-	ldr r5, [r12, #1184]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1440]
-	ldr r4, [r12, #356]
-	ldr r5, [r12, #1188]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1444]
-	ldr r4, [r12, #360]
-	ldr r5, [r12, #1192]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1448]
-	ldr r4, [r12, #364]
-	ldr r5, [r12, #1196]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1452]
-	ldr r4, [r12, #368]
-	ldr r5, [r12, #1200]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1456]
-	ldr r4, [r12, #372]
-	ldr r5, [r12, #1204]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1460]
-	ldr r4, [r12, #376]
-	ldr r5, [r12, #1208]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1464]
-	ldr r4, [r12, #380]
-	ldr r5, [r12, #1212]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1468]
+	mov r6, lr
+	mov r0, r12
+	bl {vg_ec256_select_on_curve}
+	mov lr, r6
 	mov r10, lr
 	mov r0, r12
 	bl {vg_ec256_check_range_k}
@@ -639,94 +521,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 	movw r3, #384
 	bl {vg_brainpoolp256r1_mul_mod_n}
 	mov lr, r10
-	ldr r4, [r12, #416]
-	str r4, [r12, #992]
-	ldr r4, [r12, #420]
-	str r4, [r12, #996]
-	ldr r4, [r12, #424]
-	str r4, [r12, #1000]
-	ldr r4, [r12, #428]
-	str r4, [r12, #1004]
-	ldr r4, [r12, #432]
-	str r4, [r12, #1008]
-	ldr r4, [r12, #436]
-	str r4, [r12, #1012]
-	ldr r4, [r12, #440]
-	str r4, [r12, #1016]
-	ldr r4, [r12, #444]
-	str r4, [r12, #1020]
-	mov r11, #256
-25:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #992
-	movw r2, #992
-	movw r3, #992
-	bl {vg_brainpoolp256r1_mul_mod_n}
+	bl {vg_brainpoolp256r1_inv_mod_n}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #1024
-	movw r2, #992
-	movw r3, #1248
-	bl {vg_brainpoolp256r1_mul_mod_n}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #512]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #992]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #992]
-	ldr r4, [r12, #996]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #996]
-	ldr r4, [r12, #1000]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1000]
-	ldr r4, [r12, #1004]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1004]
-	ldr r4, [r12, #1008]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1008]
-	ldr r4, [r12, #1012]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1012]
-	ldr r4, [r12, #1016]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1016]
-	ldr r4, [r12, #1020]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1020]
-	cmp r11, #0
-	bne 25b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1344
@@ -1289,94 +1087,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str r4, [r12, #600]
 	ldr r4, [r12, #700]
 	str r4, [r12, #604]
-	ldr r4, [r12, #224]
-	str r4, [r12, #992]
-	ldr r4, [r12, #228]
-	str r4, [r12, #996]
-	ldr r4, [r12, #232]
-	str r4, [r12, #1000]
-	ldr r4, [r12, #236]
-	str r4, [r12, #1004]
-	ldr r4, [r12, #240]
-	str r4, [r12, #1008]
-	ldr r4, [r12, #244]
-	str r4, [r12, #1012]
-	ldr r4, [r12, #248]
-	str r4, [r12, #1016]
-	ldr r4, [r12, #252]
-	str r4, [r12, #1020]
-	mov r11, #256
-26:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #992
-	movw r2, #992
-	movw r3, #992
-	bl {vg_brainpoolp256r1_mul_mod_p}
+	bl {vg_brainpoolp256r1_inv_mod_p}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #1024
-	movw r2, #992
-	movw r3, #576
-	bl {vg_brainpoolp256r1_mul_mod_p}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #256]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #992]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #992]
-	ldr r4, [r12, #996]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #996]
-	ldr r4, [r12, #1000]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1000]
-	ldr r4, [r12, #1004]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1004]
-	ldr r4, [r12, #1008]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1008]
-	ldr r4, [r12, #1012]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1012]
-	ldr r4, [r12, #1016]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1016]
-	ldr r4, [r12, #1020]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1020]
-	cmp r11, #0
-	bne 26b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1152
@@ -1469,10 +1183,12 @@ vg_ecdsa_brainpoolp256r1_verify:
 	ldr lr, [r12, #32]
 	add sp, sp, #96
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-27:
+25:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1483,7 +1199,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 27b
+	bne 25b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0
@@ -1495,6 +1211,8 @@ vg_ecdsa_brainpoolp256r1_verify:
 
 vg_ecdsa_brainpoolp256r1_verify_umaal:
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #96]
@@ -1989,130 +1707,10 @@ vg_ecdsa_brainpoolp256r1_verify_umaal:
 	movw r3, #1408
 	bl {vg_brainpoolp256r1_sub_mod_p_umaal}
 	mov lr, r10
-	ldr r5, [r12, #1376]
-	ldr r4, [r12, #1380]
-	orr r5, r5, r4
-	ldr r4, [r12, #1384]
-	orr r5, r5, r4
-	ldr r4, [r12, #1388]
-	orr r5, r5, r4
-	ldr r4, [r12, #1392]
-	orr r5, r5, r4
-	ldr r4, [r12, #1396]
-	orr r5, r5, r4
-	ldr r4, [r12, #1400]
-	orr r5, r5, r4
-	ldr r4, [r12, #1404]
-	orr r5, r5, r4
-	mov r4, #0
-	sub r4, r4, r5
-	orr r4, r4, r5
-	lsr r4, r4, #31
-	mov r5, #0
-	sub r5, r5, r4
-	mov r4, #0
-	sub r5, r4, r5
-	sub r5, r5, #1
-	ldr r4, [r12, #1472]
-	and r4, r4, r5
-	str r4, [r12, #1472]
-	ldr r10, [r12, #1472]
-	ldr r4, [r12, #320]
-	ldr r5, [r12, #1152]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1280]
-	ldr r4, [r12, #324]
-	ldr r5, [r12, #1156]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1284]
-	ldr r4, [r12, #328]
-	ldr r5, [r12, #1160]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1288]
-	ldr r4, [r12, #332]
-	ldr r5, [r12, #1164]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1292]
-	ldr r4, [r12, #336]
-	ldr r5, [r12, #1168]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1296]
-	ldr r4, [r12, #340]
-	ldr r5, [r12, #1172]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1300]
-	ldr r4, [r12, #344]
-	ldr r5, [r12, #1176]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1304]
-	ldr r4, [r12, #348]
-	ldr r5, [r12, #1180]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1308]
-	ldr r4, [r12, #352]
-	ldr r5, [r12, #1184]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1440]
-	ldr r4, [r12, #356]
-	ldr r5, [r12, #1188]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1444]
-	ldr r4, [r12, #360]
-	ldr r5, [r12, #1192]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1448]
-	ldr r4, [r12, #364]
-	ldr r5, [r12, #1196]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1452]
-	ldr r4, [r12, #368]
-	ldr r5, [r12, #1200]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1456]
-	ldr r4, [r12, #372]
-	ldr r5, [r12, #1204]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1460]
-	ldr r4, [r12, #376]
-	ldr r5, [r12, #1208]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1464]
-	ldr r4, [r12, #380]
-	ldr r5, [r12, #1212]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1468]
+	mov r6, lr
+	mov r0, r12
+	bl {vg_ec256_select_on_curve}
+	mov lr, r6
 	mov r10, lr
 	mov r0, r12
 	bl {vg_ec256_check_range_k}
@@ -2128,94 +1726,10 @@ vg_ecdsa_brainpoolp256r1_verify_umaal:
 	movw r3, #384
 	bl {vg_brainpoolp256r1_mul_mod_n_umaal}
 	mov lr, r10
-	ldr r4, [r12, #416]
-	str r4, [r12, #992]
-	ldr r4, [r12, #420]
-	str r4, [r12, #996]
-	ldr r4, [r12, #424]
-	str r4, [r12, #1000]
-	ldr r4, [r12, #428]
-	str r4, [r12, #1004]
-	ldr r4, [r12, #432]
-	str r4, [r12, #1008]
-	ldr r4, [r12, #436]
-	str r4, [r12, #1012]
-	ldr r4, [r12, #440]
-	str r4, [r12, #1016]
-	ldr r4, [r12, #444]
-	str r4, [r12, #1020]
-	mov r11, #256
-25:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #992
-	movw r2, #992
-	movw r3, #992
-	bl {vg_brainpoolp256r1_mul_mod_n_umaal}
+	bl {vg_brainpoolp256r1_inv_mod_n_umaal}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #1024
-	movw r2, #992
-	movw r3, #1248
-	bl {vg_brainpoolp256r1_mul_mod_n_umaal}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #512]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #992]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #992]
-	ldr r4, [r12, #996]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #996]
-	ldr r4, [r12, #1000]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1000]
-	ldr r4, [r12, #1004]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1004]
-	ldr r4, [r12, #1008]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1008]
-	ldr r4, [r12, #1012]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1012]
-	ldr r4, [r12, #1016]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1016]
-	ldr r4, [r12, #1020]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1020]
-	cmp r11, #0
-	bne 25b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1344
@@ -2778,94 +2292,10 @@ vg_ecdsa_brainpoolp256r1_verify_umaal:
 	str r4, [r12, #600]
 	ldr r4, [r12, #700]
 	str r4, [r12, #604]
-	ldr r4, [r12, #224]
-	str r4, [r12, #992]
-	ldr r4, [r12, #228]
-	str r4, [r12, #996]
-	ldr r4, [r12, #232]
-	str r4, [r12, #1000]
-	ldr r4, [r12, #236]
-	str r4, [r12, #1004]
-	ldr r4, [r12, #240]
-	str r4, [r12, #1008]
-	ldr r4, [r12, #244]
-	str r4, [r12, #1012]
-	ldr r4, [r12, #248]
-	str r4, [r12, #1016]
-	ldr r4, [r12, #252]
-	str r4, [r12, #1020]
-	mov r11, #256
-26:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #992
-	movw r2, #992
-	movw r3, #992
-	bl {vg_brainpoolp256r1_mul_mod_p_umaal}
+	bl {vg_brainpoolp256r1_inv_mod_p_umaal}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #1024
-	movw r2, #992
-	movw r3, #576
-	bl {vg_brainpoolp256r1_mul_mod_p_umaal}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #256]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #992]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #992]
-	ldr r4, [r12, #996]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #996]
-	ldr r4, [r12, #1000]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1000]
-	ldr r4, [r12, #1004]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1004]
-	ldr r4, [r12, #1008]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1008]
-	ldr r4, [r12, #1012]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1012]
-	ldr r4, [r12, #1016]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1016]
-	ldr r4, [r12, #1020]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1020]
-	cmp r11, #0
-	bne 26b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1152
@@ -2958,10 +2388,12 @@ vg_ecdsa_brainpoolp256r1_verify_umaal:
 	ldr lr, [r12, #32]
 	add sp, sp, #96
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-27:
+25:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2972,7 +2404,7 @@ vg_ecdsa_brainpoolp256r1_verify_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 27b
+	bne 25b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0
@@ -2997,6 +2429,8 @@ vg_ecdsa_brainpoolp256r1_sign:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #560
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #17
@@ -3040,6 +2474,8 @@ vg_ecdsa_brainpoolp256r1_sign_umaal:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #560
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #17

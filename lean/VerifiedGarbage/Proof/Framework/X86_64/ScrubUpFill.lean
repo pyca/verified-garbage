@@ -219,7 +219,7 @@ its tables), and at a higher level `v` from the same, which is more than
 `calleeSide` at `v`, but `calleeSide` of what fills its calls. The kernel
 evaluates the code of each of the tables' implementations once, and not at
 each call of each table. -/
-theorem verifiedScrubbedOrUpFill {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedOrUpFill {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {σ : String → Option (String × Prog isa)} {n : String → Nat} {m : Nat} {N : List String} {stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hf : TFill m N (fillCallsG σ a) r.code)
     (hN : ∀ f ∈ N, f ∈ tableFns r.tables)
@@ -228,14 +228,14 @@ theorem verifiedScrubbedOrUpFill {api : Api} (r : Unscrubbed api target) (v : Ve
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl)
     (ha : upStubT a n stack = true := by rw [upStubT]; lit_decide)
     (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll v rb stack r.code (lm := lm)) r.contract rb := by
   simp only [upStubT, Bool.and_eq_true, ble_depthGK, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hl1⟩, hup⟩ := ha
   have hic : tablesCall r.code r.tables = true := by
     unfold tablesCall
     exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
   have side (hv : 1 ≤ v.level) (hσ : ∀ f g d, σ f = some (g, d) → calleeSide (.call g d) v.level (n f) = true) :
-      VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+      VerifiedScrubbed target (scrubAll v rb stack r.code (lm := lm)) r.contract rb := by
     have hg : FillG v.level n a (fillCallsG σ a) := fillG_of hσ a
     rw [lvAll_eq] at hl1
     obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (hf.all (fun c h => by

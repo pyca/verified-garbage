@@ -41,14 +41,14 @@ def Loc.avoids (r : Reg) : Loc → Bool
   | .stack .. => false
 
 /-- An argument in registers that `s'` keeps has the same value in both. -/
-theorem Loc.val_avoids {r : Reg} {s s' : State} (hr : ∀ q, q ≠ r → s'.gpr q = s.gpr q) :
+theorem Loc.val_avoids {r : Reg} {s s' : State} (hr : ∀ q ∈ argRegs, q ≠ r → s'.gpr q = s.gpr q) :
     ∀ l : Loc, l.avoids r = true → l.val s' = l.val s
   | .reg q, h => by
     simp only [Loc.avoids, Bool.and_eq_true, decide_eq_true_eq] at h
-    simp only [Loc.val, hr q h.2]
+    simp only [Loc.val, hr q h.1 h.2]
   | .pair lo hi, h => by
     simp only [Loc.avoids, Bool.and_eq_true, decide_eq_true_eq] at h
-    simp only [Loc.val, hr lo h.1.1.2, hr hi h.2]
+    simp only [Loc.val, hr lo h.1.1.1 h.1.1.2, hr hi h.1.2 h.2]
   | .stack .., h => by simp [Loc.avoids] at h
 
 section
@@ -89,9 +89,9 @@ def narrowR (e : Elem) (n bytes : Nat) (r : Reg) (s : State) : State :=
 @[simp] theorem narrowR_sp (s : State) : (narrowR e n bytes r s).sp = s.sp - BitVec.ofNat 32 bytes :=
   rfl
 theorem narrowR_gpr (s : State) (q : Reg) :
-    (narrowR e n bytes r s).gpr q = if q = r then s.sp - BitVec.ofNat 32 bytes else s.gpr q := by
-  simp only [narrowR, regState, State.withRegions_gpr, State.setReg, allocState_sp, allocState_gpr,
-    BitVec.add_zero]
+    (narrowR e n bytes r s).gpr q =
+      if q = r then s.sp - BitVec.ofNat 32 bytes else if q = .r12 then 0 else s.gpr q := by
+  simp only [narrowR, regState, allocState, State.withRegions_gpr, State.setReg, BitVec.add_zero]
 
 theorem narrowR_armArgs (hcl : ScratchInReg sig r) (hloc : (locs sig).all (Loc.avoids r) = true)
     (s : State) :
@@ -99,8 +99,9 @@ theorem narrowR_armArgs (hcl : ScratchInReg sig r) (hloc : (locs sig).all (Loc.a
       armArgs sig s ++ [State.addr (s.sp - BitVec.ofNat 32 bytes)] := by
   rw [armArgs_withScratch_reg hcl]
   refine congr (congrArg HAppend.hAppend (List.map_congr_left fun l hl =>
-    Loc.val_avoids (fun q hq => ?_) l (List.all_eq_true.mp hloc l hl))) ?_
-  · rw [narrowR_gpr]; simp only [hq, ↓reduceIte]
+    Loc.val_avoids (fun q ha hq => ?_) l (List.all_eq_true.mp hloc l hl))) ?_
+  · have h12 : q ≠ .r12 := fun h => by subst h; simp [argRegs] at ha
+    rw [narrowR_gpr]; simp only [hq, h12, ↓reduceIte]
   · rw [narrowR_gpr]; simp only [↓reduceIte]; rfl
 
 /-- The sizes `withRegScratch` needs. -/
@@ -277,8 +278,9 @@ theorem withRegScratch_run {c : Prog isa} (hcl : ScratchInReg sig r) (hb : FitsR
   have hpa : ∀ q ∈ preserved, q ∉ argRegs := by decide
   have hqr : q ≠ r := fun h => hpa q hq (h ▸ hcl.1)
   show s₃.gpr q = s.gpr q
+  have h12 : q ≠ .r12 := fun h => by subst h; simp [preserved] at hq
   rw [ha.1 q hq, narrowR_gpr]
-  simp only [hqr, ↓reduceIte]
+  simp only [hqr, h12, ↓reduceIte]
 
 /-- Code verified for a function whose last argument, in a register `r`, is a
 scratch buffer of `n` elements `e`, with `stack` bytes of stack, is verified

@@ -21,8 +21,9 @@ ARM (`Impl/Ecdsa/Arm.lean`):
    are read big-endian into slots, and the constants (the moduli, `a`, `3b`,
    `G` and Montgomery's ones in Montgomery form, `R² mod n`, and the
    exponents `p - 2` and `n - 2`) are stored as immediates;
-2. the bits of `k` are expanded into a table (the inverses are addition
-   chains, which read no table of their exponent's bits);
+2. the generator, which for the windows and the ladder first expands the
+   bits of `k` into a table (a comb reads `k` itself; the inverses are
+   addition chains, which read no table of their exponent's bits);
 3. `R = [k]G` by the ladder from `R = O = (0 : 1 : 0)` (`ladderP`: by calls of
    the point functions for coordinates of at most 6 words), then
    `x = X Z^(p-2)` (Montgomery's form left by a multiplication by 1) and
@@ -104,6 +105,22 @@ def SS := 43
 def FLAG := 44
 /-- The number of slots. -/
 def nslots := 45
+
+/-- The number of words, as a name's digit (`Nat.repr` would not reduce where
+the code is evaluated as a literal), for the functions every curve of `n`
+words shares. -/
+def wordsTag : Nat → String
+  | 3 => "3" | 4 => "4" | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | 9 => "9" | _ => "n"
+
+/-- Whether the curve of `n` words keeps its checks inline and the tables of
+bits other curves drop: brainpoolP512r1, the one curve of eight words, whose
+rows were measured more than 1% slower with them, at the same addresses of
+every other function (Benchmarks runs 49299843128 and 49309533754). -/
+def keepInline (n : Nat) : Bool := n == 8
+
+/-- `body` as a call of `name`, but inline for `keepInline`. -/
+def shareCall (n : Nat) (name : String) (body : Prog isa) : Prog isa :=
+  if keepInline n then body else .call name body
 
 /-- The tables of bits, of `64 n` bytes each, after the field arithmetic's own
 working space: `k`'s (`j = 0`), and the tables other code keeps there (`j >
@@ -280,13 +297,19 @@ def checkRange (a : Nat) : List Instr :=
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
+/-- `checkRange` of slot `i` as a call of `vg_ec<n>_check_<nm>`, which depends
+only on the number of words, so that every curve of `n` words shares it
+(`shareCall`). -/
+def rangeCall (i : Nat) (nm : String) : Prog isa :=
+  shareCall c.n ("vg_ec" ++ wordsTag c.n ++ "_check_" ++ nm) (.block (c.checkRange (c.sl i)))
+
 /-- `x = X Z⁻¹`, `r = x mod n`, `k R mod n`, and the checks of `d`, `k`, `r`. -/
 def middle : Prog isa :=
   progs [mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC),
     mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     addCall c.SN (c.sl RR) (c.sl X) (c.sl ZERO),
     mulCall c.SN (c.sl KM) (c.sl K) (c.sl R2N),
-    .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
+    c.rangeCall D "d", c.rangeCall K "k", .block (c.checkNonzero (c.sl RR))]
 
 /-- The callee-saved registers and `lr` restored, through `r0`. -/
 def restore : List Instr :=
@@ -313,7 +336,6 @@ def scalar : Prog isa :=
 /-- `vg_ecdsa_<curve>_sign`. -/
 def signWith (generator : Prog isa) : Prog isa :=
   .seq c.setup <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq generator <|
   .seq c.invP <|
   .seq c.middle <|
@@ -384,8 +406,12 @@ def qMul (px py : Nat) : Prog isa :=
 /-- `R = [k]G`: `qMul` from `G`. -/
 def gen : Prog isa := c.qMul GX GY
 
+/-- `gen`, after the table of `k`'s bits that it reads (a comb reads `k`
+itself, so `signWith` writes no table). -/
+def genBits : Prog isa := .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gen
+
 /-- Signing with `gen`. -/
-def sign : Prog isa := c.signWith c.gen
+def sign : Prog isa := c.signWith c.genBits
 
 end Cfg
 

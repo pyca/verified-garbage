@@ -20,8 +20,7 @@ as the 64-bit targets do on 64 blocks (`Impl/TripleDes/RISCV64/Bitsliced.lean`).
 Everything lives in the working space, at `r3`, which no instruction writes:
 the circuits' spilled values (`spills` words), the 64 state words (`stOff`),
 the round key's two words (`kloOff`, `khiOff`), its pointer (`kpOff`), the
-count of pairs of rounds left (`cntOff`), the key pointer's step
-(`stepOff`), the function's arguments and the
+count of pairs of rounds left (`cntOff`), the function's arguments and the
 batch's count while every register is in use (`schedOff`, `dataOff`, `nOff`,
 `kOff`), and the callee-saved registers and `lr` (`savedOff`), which the
 code uses.
@@ -32,7 +31,7 @@ code uses.
   with 32-bit words); IP only renames words. The words of the other lanes
   hold whatever they held: their results are not stored.
 * A round copies its key's two words into the working space and steps the
-  key pointer by the word `stepOff` (8 or −8), which the pass sets. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
+  key pointer. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
   bit, isolated, subtracted from zero), XORed with the state word of `E`.
   Each S-box's circuit then runs in registers and `spills` words of the
   working space (`BitsliceAlloc`), and its four outputs are XORed into the
@@ -41,10 +40,9 @@ code uses.
   sixteen rounds, eight times both, ends by exchanging the halves, as DES's
   swap and the next pass's IP do.
 * The three passes are unrolled, each with its schedule component and key
-  direction, in a function of their own (`passesCall`). Each pass sets its
-  first key, the count and the key pointer's step, and its sixteen rounds
-  and exchange of halves are a call of one function (`roundsCall`), which
-  every pass of both directions shares.
+  direction, in a function of their own (`passesCall`). Each pass's sixteen
+  rounds and exchange of halves are a call of one function per direction
+  (`roundsCall`), which the passes of both directions share.
 * The state is transposed back (each transposition a call of one function,
   `transposeCall`) and the blocks copied out; the data pointer
   `r1` and the blocks left `r2` advance.
@@ -77,20 +75,18 @@ def khiOff : Nat := 292
 def kpOff : Nat := 296
 /-- The pairs of rounds left. -/
 def cntOff : Nat := 300
-/-- The key pointer's step, 8 or −8, which each pass sets and its rounds read. -/
-def stepOff : Nat := 304
 /-- The schedule, the data, the blocks left and the batch's blocks. -/
-def schedOff : Nat := 308
-def dataOff : Nat := 312
-def nOff : Nat := 316
-def kOff : Nat := 320
+def schedOff : Nat := 304
+def dataOff : Nat := 308
+def nOff : Nat := 312
+def kOff : Nat := 316
 /-- The saved registers. -/
-def savedOff : Nat := 324
+def savedOff : Nat := 320
 
 /-- The registers the code saves, and their offsets in the working space. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 324), (.r5, 328), (.r6, 332), (.r7, 336), (.r8, 340), (.r9, 344), (.r10, 348), (.r11, 352),
-   (.lr, 356)]
+  [(.r4, 320), (.r5, 324), (.r6, 328), (.r7, 332), (.r8, 336), (.r9, 340), (.r10, 344), (.r11, 348),
+   (.lr, 352)]
 
 /-! ## S-boxes -/
 
@@ -325,17 +321,16 @@ def sboxStep (ρ : Role) (j : Nat) : List Instr :=
 
 /-! ## Rounds and passes -/
 
-/-- Copy the round key's words into the working space and step its pointer
-by the word `stepOff`. -/
-def keyLoad : List Instr :=
+/-- Copy the round key's words into the working space and step its pointer. -/
+def keyLoad (d : Direction) : List Instr :=
   [.ldr .r0 base kpOff, .ldr .r1 .r0 0, .ldr .r2 .r0 4, .str .r1 base kloOff, .str .r2 base khiOff,
-   .ldr .r1 base stepOff, .dp .add .r0 .r0 (.reg .r1), .str .r0 base kpOff]
+   .dp (if d = .encrypt then .add else .sub) .r0 .r0 (.imm 8), .str .r0 base kpOff]
 
-def round (ρ : Role) : List Instr := keyLoad ++ (List.range 8).flatMap (sboxStep ρ)
+def round (d : Direction) (ρ : Role) : List Instr := keyLoad d ++ (List.range 8).flatMap (sboxStep ρ)
 
 /-- Two rounds, and the count of pairs left. -/
-def roundPair : List Instr :=
-  round .ba ++ round .ab ++
+def roundPair (d : Direction) : List Instr :=
+  round d .ba ++ round d .ab ++
     ([.ldr .r0 base cntOff, .subs .r0 .r0 (.imm 1), .str .r0 base cntOff] : List Instr)
 
 /-- Exchange the halves. -/
@@ -347,21 +342,13 @@ def swapHalves : List Instr :=
 /-- The offset in the schedule of a pass's first key. -/
 def keyOff (c : Nat) (d : Direction) : Nat := 128 * c + if d = .encrypt then 0 else 120
 
-/-- The key pointer's step in direction `d`, 8 or −8 (`~7`), from `r0`,
-which holds 8, to its word. -/
-def stepStore : Direction → List Instr
-  | .encrypt => [.str .r0 base stepOff]
-  | .decrypt => [.mvn .r0 (.imm 7), .str .r0 base stepOff]
-
-/-- The key pointer at the pass's first key, eight pairs of rounds to go,
-and the key pointer's step. -/
+/-- The key pointer at the pass's first key, and eight pairs of rounds to go. -/
 def passStart (c : Nat) (d : Direction) : List Instr :=
   [.ldr .r0 base schedOff, .dp .add .r0 .r0 (.imm (BitVec.ofNat 32 (keyOff c d))), .str .r0 base kpOff,
-   .mov .r0 (.imm 8), .str .r0 base cntOff] ++ stepStore d
+   .mov .r0 (.imm 8), .str .r0 base cntOff]
 
-/-- A pass's sixteen rounds, the key pointer stepping by the word `stepOff`,
-and the exchange of halves. -/
-def rounds : Prog isa := .seq (.loop (.block roundPair) .ne) (.block swapHalves)
+/-- A pass's sixteen rounds, in direction `d`, and the exchange of halves. -/
+def rounds (d : Direction) : Prog isa := .seq (.loop (.block (roundPair d)) .ne) (.block swapHalves)
 
 /-- The word of the working space that keeps the return address of the
 rounds as a function: word 7, a word of the spills that the circuits do not
@@ -369,21 +356,23 @@ use (`Proof/TripleDes/Arm/Bitsliced/Pass.lean`, `keepsW`, checks that no
 instruction of the rounds stores to it). -/
 def roundsLrOff : Nat := 28
 
-/-- `vg_triple_des_rounds`: a pass's rounds, which every pass of both
-directions calls, so that the passes hold no copy of them. The function
-starts on a 64-byte boundary (`align 6`), so that its loop does at a fixed
-offset. -/
-def roundsFn : Prog isa :=
+/-- `vg_triple_des_rounds_encrypt` and `vg_triple_des_rounds_decrypt`: a
+pass's rounds, which every pass of the direction calls, so that the passes of
+both directions hold no copy of them. The function starts on a 64-byte
+boundary (`align 6`), so that its loop does at a fixed offset. -/
+def roundsFn (d : Direction) : Prog isa :=
   .seq (.block [.align 6])
-    (.seq (.block [.str .lr base roundsLrOff]) (.seq rounds (.block [.ldr .lr base roundsLrOff])))
+    (.seq (.block [.str .lr base roundsLrOff]) (.seq (rounds d) (.block [.ldr .lr base roundsLrOff])))
 
-def roundsName : String := "vg_triple_des_rounds"
+def roundsName : Direction → String
+  | .encrypt => "vg_triple_des_rounds_encrypt"
+  | .decrypt => "vg_triple_des_rounds_decrypt"
 
 /-- A call of the rounds. -/
-def roundsCall : Prog isa := .call roundsName roundsFn
+def roundsCall (d : Direction) : Prog isa := .call (roundsName d) (roundsFn d)
 
 /-- A DES pass with schedule component `c`, in direction `d`. -/
-def pass (c : Nat) (d : Direction) : Prog isa := .seq (.block (passStart c d)) roundsCall
+def pass (c : Nat) (d : Direction) : Prog isa := .seq (.block (passStart c d)) (roundsCall d)
 
 /-- The three passes of the operation. -/
 def passes : Direction → Prog isa

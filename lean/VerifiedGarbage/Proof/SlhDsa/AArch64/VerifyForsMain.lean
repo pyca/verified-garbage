@@ -155,7 +155,9 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
     (hsv₃.sub (by decide)) fun s' hs => WP.block_nil ?_
   have hF₃ : Frame (changes p S ++ [below σ.sp t4Stack]) σ.mem t₃.mem :=
     hK₂.frame.trans (by rw [← hK₂.sp]; exact f₃.sub (pkW_changes hF S _))
-  have hE₃ : Env p t₃.mem S pk a := env_keep hK₂.env f₃ (fun k hk r hr => ⟨?_, ?_⟩) hn32
+  have hE₃ : Env p t₃.mem S pk a := env_keep hK₂.env f₃ (fun k hk r hr => ⟨?_, ?_⟩)
+    (pkW_disj hF S hK₂.stkS (o := tabOff) (l := tabLen) (by simp only [workUsed, tabOff]; omega)
+      (by simp only [tabOff, tabLen]; omega) (.inr (by simp only [tabOff]; omega))) hn32
   rotate_left
   · simp only [Fors.pkW, Wots4.t4ch, List.mem_append, List.mem_map, List.mem_range, List.mem_cons,
       List.not_mem_nil, or_false] at hr
@@ -186,7 +188,7 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
     · exact hs.gpr_of (.inl (by
         simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | decide | exact absurd rfl h28))
-  · rw [hs.mem, m₃, hK₂.x20, show Layout.laneB 0 + p.n + 32 = Layout.laneB 0 + p.n + 32 + 0 from rfl,
+  · rw [hs.mem, m₃ (hK₂.env.tabAt (o := Layout.oB) (.inr rfl)), hK₂.x20, show Layout.laneB 0 + p.n + 32 = Layout.laneB 0 + p.n + 32 + 0 from rfl,
       bytesAt_flat, show p.n + 16 = p.n + 16 from rfl, Fors.bytesAt_cat, hK₂.env.seedB 0 (by decide),
       hK₂.env.adrsB 0 (by decide)]
     refine congrArg ((famOf p).th pk · p.n) ?_

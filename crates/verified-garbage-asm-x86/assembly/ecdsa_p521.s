@@ -6,6 +6,7 @@
 
 vg_ecdsa_p521_verify:
 	lea esp, [esp-108]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+112]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+116]
@@ -1542,132 +1543,8 @@ vg_ecdsa_p521_verify:
 	and eax, edx
 	mov DWORD PTR [edi+3232], eax
 	call {vg_p521_check_key}
-	mov edx, DWORD PTR [edi+2296]
-	sub edx, DWORD PTR [edi+136]
-	mov edx, DWORD PTR [edi+2300]
-	sbb edx, DWORD PTR [edi+140]
-	mov edx, DWORD PTR [edi+2304]
-	sbb edx, DWORD PTR [edi+144]
-	mov edx, DWORD PTR [edi+2308]
-	sbb edx, DWORD PTR [edi+148]
-	mov edx, DWORD PTR [edi+2312]
-	sbb edx, DWORD PTR [edi+152]
-	mov edx, DWORD PTR [edi+2316]
-	sbb edx, DWORD PTR [edi+156]
-	mov edx, DWORD PTR [edi+2320]
-	sbb edx, DWORD PTR [edi+160]
-	mov edx, DWORD PTR [edi+2324]
-	sbb edx, DWORD PTR [edi+164]
-	mov edx, DWORD PTR [edi+2328]
-	sbb edx, DWORD PTR [edi+168]
-	mov edx, DWORD PTR [edi+2332]
-	sbb edx, DWORD PTR [edi+172]
-	mov edx, DWORD PTR [edi+2336]
-	sbb edx, DWORD PTR [edi+176]
-	mov edx, DWORD PTR [edi+2340]
-	sbb edx, DWORD PTR [edi+180]
-	mov edx, DWORD PTR [edi+2344]
-	sbb edx, DWORD PTR [edi+184]
-	mov edx, DWORD PTR [edi+2348]
-	sbb edx, DWORD PTR [edi+188]
-	mov edx, DWORD PTR [edi+2352]
-	sbb edx, DWORD PTR [edi+192]
-	mov edx, DWORD PTR [edi+2356]
-	sbb edx, DWORD PTR [edi+196]
-	mov edx, DWORD PTR [edi+2360]
-	sbb edx, DWORD PTR [edi+200]
-	mov edx, DWORD PTR [edi+2364]
-	sbb edx, DWORD PTR [edi+204]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+2296]
-	or edx, DWORD PTR [edi+2300]
-	or edx, DWORD PTR [edi+2304]
-	or edx, DWORD PTR [edi+2308]
-	or edx, DWORD PTR [edi+2312]
-	or edx, DWORD PTR [edi+2316]
-	or edx, DWORD PTR [edi+2320]
-	or edx, DWORD PTR [edi+2324]
-	or edx, DWORD PTR [edi+2328]
-	or edx, DWORD PTR [edi+2332]
-	or edx, DWORD PTR [edi+2336]
-	or edx, DWORD PTR [edi+2340]
-	or edx, DWORD PTR [edi+2344]
-	or edx, DWORD PTR [edi+2348]
-	or edx, DWORD PTR [edi+2352]
-	or edx, DWORD PTR [edi+2356]
-	or edx, DWORD PTR [edi+2360]
-	or edx, DWORD PTR [edi+2364]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+3232]
-	and eax, edx
-	mov DWORD PTR [edi+3232], eax
-	mov edx, DWORD PTR [edi+2224]
-	sub edx, DWORD PTR [edi+136]
-	mov edx, DWORD PTR [edi+2228]
-	sbb edx, DWORD PTR [edi+140]
-	mov edx, DWORD PTR [edi+2232]
-	sbb edx, DWORD PTR [edi+144]
-	mov edx, DWORD PTR [edi+2236]
-	sbb edx, DWORD PTR [edi+148]
-	mov edx, DWORD PTR [edi+2240]
-	sbb edx, DWORD PTR [edi+152]
-	mov edx, DWORD PTR [edi+2244]
-	sbb edx, DWORD PTR [edi+156]
-	mov edx, DWORD PTR [edi+2248]
-	sbb edx, DWORD PTR [edi+160]
-	mov edx, DWORD PTR [edi+2252]
-	sbb edx, DWORD PTR [edi+164]
-	mov edx, DWORD PTR [edi+2256]
-	sbb edx, DWORD PTR [edi+168]
-	mov edx, DWORD PTR [edi+2260]
-	sbb edx, DWORD PTR [edi+172]
-	mov edx, DWORD PTR [edi+2264]
-	sbb edx, DWORD PTR [edi+176]
-	mov edx, DWORD PTR [edi+2268]
-	sbb edx, DWORD PTR [edi+180]
-	mov edx, DWORD PTR [edi+2272]
-	sbb edx, DWORD PTR [edi+184]
-	mov edx, DWORD PTR [edi+2276]
-	sbb edx, DWORD PTR [edi+188]
-	mov edx, DWORD PTR [edi+2280]
-	sbb edx, DWORD PTR [edi+192]
-	mov edx, DWORD PTR [edi+2284]
-	sbb edx, DWORD PTR [edi+196]
-	mov edx, DWORD PTR [edi+2288]
-	sbb edx, DWORD PTR [edi+200]
-	mov edx, DWORD PTR [edi+2292]
-	sbb edx, DWORD PTR [edi+204]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+2224]
-	or edx, DWORD PTR [edi+2228]
-	or edx, DWORD PTR [edi+2232]
-	or edx, DWORD PTR [edi+2236]
-	or edx, DWORD PTR [edi+2240]
-	or edx, DWORD PTR [edi+2244]
-	or edx, DWORD PTR [edi+2248]
-	or edx, DWORD PTR [edi+2252]
-	or edx, DWORD PTR [edi+2256]
-	or edx, DWORD PTR [edi+2260]
-	or edx, DWORD PTR [edi+2264]
-	or edx, DWORD PTR [edi+2268]
-	or edx, DWORD PTR [edi+2272]
-	or edx, DWORD PTR [edi+2276]
-	or edx, DWORD PTR [edi+2280]
-	or edx, DWORD PTR [edi+2284]
-	or edx, DWORD PTR [edi+2288]
-	or edx, DWORD PTR [edi+2292]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+3232]
-	and eax, edx
-	mov DWORD PTR [edi+3232], eax
+	call {vg_ec9_check_k}
+	call {vg_ec9_check_pt}
 	mov eax, 784
 	mov ecx, 2224
 	mov edx, 2728
@@ -5366,6 +5243,7 @@ vg_ecdsa_p521_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-132]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -5391,6 +5269,7 @@ vg_ecdsa_p521_verify:
 
 vg_ecdsa_p521_sign:
 	lea esp, [esp-512]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+128], ebx
 	mov DWORD PTR [esp+132], esi
 	mov DWORD PTR [esp+136], edi
@@ -6949,6 +6828,7 @@ vg_ecdsa_p521_sign:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

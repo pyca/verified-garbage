@@ -6,6 +6,7 @@
 
 vg_sm4_ctr_core:
 	sub rsp, 3208
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8

@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Camellia.Arm.FbFinal
 public import VerifiedGarbage.Impl.Camellia.Arm.CtrFinal
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.CallFwd.Arm
 
 /-!
 # Camellia on ARMv7, as emitted
@@ -51,8 +52,11 @@ def cfbEncryptFinal : Prog isa := scrubAll 0 2912 (Impl.StackScratch.Arm.withSta
 /-- `vg_camellia_cfb128_decrypt_final`. -/
 def cfbDecryptFinal : Prog isa := scrubAll 0 2912 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbDecryptFinal)
 
-/-- `vg_camellia_ctr`. -/
-def ctr : Prog isa := scrubAll 0 3040 Impl.Camellia.Arm.ctrFramed
+/-- `vg_camellia_ctr`: a call, with its arguments (`callFwd`), of its code
+as `vg_camellia_ctr_final` calls it, `vg_camellia_ctr_entry`
+(`Impl.Camellia.Arm.ctrCall`), so that the code is in the crate once. -/
+def ctr : Prog isa :=
+  scrubAll 0 3072 (Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed)
 
 /-- `vg_camellia_ctr_final`. -/
 def ctrFinal : Prog isa := scrubAll 0 3120 (Impl.StackScratch.Arm.withStackScratch 72 1 Impl.Camellia.Arm.ctrFinal)

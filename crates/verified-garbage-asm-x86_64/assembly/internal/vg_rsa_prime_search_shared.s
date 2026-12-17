@@ -6,6 +6,7 @@
 
 vg_rsa_prime_search_shared:
 	sub rsp, 160
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+32], r12
 	mov r12, rsp
 	mov QWORD PTR [r12+40], rdi
@@ -41,6 +42,7 @@ vg_rsa_prime_search_shared:
 	test rax, rax
 	je 21f
 	sub rsp, 40
+	test byte ptr [rsp], 0
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+48]
 	mov rdx, QWORD PTR [r12+56]

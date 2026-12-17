@@ -111,15 +111,15 @@ def keyCtr : Contract isa where
   post := keyPost
   pub := keyPub
 
-/-- What a caller's proofs use of `vg_rsa_keygen_key`'s, whose calls nest two
+/-- What a caller's proofs use of `vg_rsa_keygen_key`'s, whose calls nest three
 deep: `keyCall_correct` and `keyCall_constantTime`, an instance in `Verified.lean`. A caller's proofs
 assume it, so that they need not import that proof, nor the algebra of its
 inverses, which the speed check keeps out of all but a few modules; only its
 registration file imports it. -/
 class KeyProof : Prop where
   correct : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.allInstrs (fun i => !loadsMxcsr i) = true →
-    ∀ s, (keyCtr.clearN 2).pre s → ∃ t s', Exec isa VG.Impl.RsaKeyGen.X86_64.Key.codeCall s t s' ∧
+    ∀ s, (keyCtr.clearN 3).pre s → ∃ t s', Exec isa VG.Impl.RsaKeyGen.X86_64.Key.codeCall s t s' ∧
       abiPreserved s s' ∧ keyCtr.post s s'
-  ct : ConstantTime isa (keyCtr.clearN 2).pre keyCtr.pub VG.Impl.RsaKeyGen.X86_64.Key.codeCall
+  ct : ConstantTime isa (keyCtr.clearN 3).pre keyCtr.pub VG.Impl.RsaKeyGen.X86_64.Key.codeCall
 
 end VG.Proof.RsaKeyGen.X86_64.Key

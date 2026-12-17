@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha512_init(inner: *mut [u8; 192], outer
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "aXGKgiOwEhAjtHIRI7iCESO8khEjsKITI7SyE6qLFoyujDKNto0T04YAk/P2D5OD8weT04MAHpM="
+.base64 "aXEDMAEAioIjsBIQI7RyESO4ghEjvJIRI7CiEyO0shOqixaMrowyjbaNE9OGAJPz9g+Tg/MHk9ODAB6T"
 beqz t1, 20f
 .base64 "YoU="
 call {vg_sha512_init_core}
@@ -63,7 +63,7 @@ bnez t3, 28b
 27:
 .base64 "ZoWBRROGCwSTBgAI"
 call {vg_sha512_update_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAojMGwMIzRsDCM4bAwjPGwMIzBsDiM0bA4jOGwOIzxsDoMwDBCDO4wQgzyMEQM9DBKDPYwSAzwMEVVhgUIBcQqDCoONQw=="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAojMGwMIzRsDCM4bAwjPGwMIzBsDiM0bA4jOGwOIzxsDoMwDBCDO4wQgzyMEQM9DBKDPYwSAzwMEVVhgUIBcQMwAQAKgwqDjUM="
 29:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 29b
@@ -95,13 +95,13 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha512_finalize(inner: *mut [u8; 192], o
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "WXGKgiOwEgQjtHIFI7iCBSO8kgUjsKIHI7SyB6qLFoyujDaNsoUWhg=="
+.base64 "WXEDMAEAioIjsBIEI7RyBSO4ggUjvJIFI7CiByO0sgeqixaMrow2jbKFFoY="
 call {vg_sha512_finalize_core}
 .base64 "A8MMACOAawADwxwAo4BrAAPDLAAjgWsAA8M8AKOBawADw0wAI4JrAAPDXACjgmsAA8NsACODawADw3wAo4NrAAPDjAAjhGsAA8OcAKOEawADw6wAI4VrAAPDvACjhWsAA8PMACOGawADw9wAo4ZrAAPD7AAjh2sAA8P8AKOHawADwwwBI4hrAAPDHAGjiGsAA8MsASOJawADwzwBo4lrAAPDTAEjimsAA8NcAaOKawADw2wBI4trAAPDfAGji2sAA8OMASOMawADw5wBo4xrAAPDrAEjjWsAA8O8AaONawADw8wBI45rAAPD3AGjjmsAA8PsASOPawADw/wBo49rAAPDDAIjgGsCA8McAqOAawIDwywCI4FrAgPDPAKjgWsCA8NMAiOCawIDw1wCo4JrAgPDbAIjg2sCA8N8AqODawIDw4wCI4RrAgPDnAKjhGsCA8OsAiOFawIDw7wCo4VrAgPDzAIjhmsCA8PcAqOGawIDw+wCI4drAgPD/AKjh2sCA8MMAyOIawIDwxwDo4hrAgPDLAMjiWsCA8M8A6OJawIDw0wDI4prAgPDXAOjimsCA8NsAyOLawIDw3wDo4trAgPDjAMjjGsCA8OcA6OMawIDw6wDI41rAgPDvAOjjWsCA8PMAyOOawIDw9wDo45rAgPD7AMjj2sCA8P8A6OPawJehZMFAAhihpMGAAQ="
 call {vg_sha512_update_core}
 .base64 "XoWTBQAMaoY="
 call {vg_sha512_finalize_core}
-.base64 "gzAMBIM7jASDPIwFAz0MBoM9jAYDPAwFZWGBQilxCoOVQw=="
+.base64 "gzAMBIM7jASDPIwFAz0MBoM9jAYDPAwFZWGBQilxAzABAAqDlUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b

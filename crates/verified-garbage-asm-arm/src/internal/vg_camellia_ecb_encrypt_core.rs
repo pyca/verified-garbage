@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_camellia_ecb_encrypt_core() {
     core::arch::naked_asm!(
         r"sub sp, sp, #2816
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8

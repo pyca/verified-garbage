@@ -591,7 +591,7 @@ include hH hF T hHh hHl hHv hG hGF TG hGh hGl hGv
 
 theorem main_done {t : State} (B : Before Hs.len s t) (sy : t.syms = s.syms) (h0 : s.mem (s.gpr .a0) ≠ 0)
     (hem : Hs.len + 2 ≤ kk s - loN s) (hfit : anyL s = 0 → (stackArg s 0).toNat + 1 ≤ kk s - loN s - Hs.len - 1) :
-    WP isa (verifyMain H M.be f g) t (Done Hs Gs s) := by
+    WP isa (verifyMain f g) t (Done Hs Gs s) := by
   refine WP.seq (WP.mono_syms (pubArgs_ok P B) fun t₁ a₁ y₁ =>
     WP.seq (WP.mono_syms (call_ok P a₁) fun t₂ c₂ y₂ => ?_))
   have L := lay_reE P hH hHl c₂.mem h0 hem
@@ -616,7 +616,7 @@ theorem main_done {t : State} (B : Before Hs.len s t) (sy : t.syms = s.syms) (h0
   · rw [ifn (fun h => hv (e.mp h)), ifn hv]; rfl
 
 theorem checks_done {t : State} (E : Entered Hs.len s t) (sy : t.syms = s.syms) :
-    WP isa (checks H M.be f g) t (Done Hs Gs s) := by
+    WP isa (checks f g) t (Done Hs Gs s) := by
   have hk1 : 64 ≤ kk s := P.k1
   have hD64 : Hs.len ≤ 64 := hHl ▸ hH.hD64
   refine WP.ite _ (eval_zero _ _) (fun hz => fail_ok P E.base (zero_false Hs Gs (by omega_using [hk1]) (n0_eq E hz)))
@@ -644,7 +644,7 @@ theorem checks_done {t : State} (E : Entered Hs.len s t) (sy : t.syms = s.syms) 
     hem hfit
 
 /-- The code for the hash function `H`, in its frame. -/
-theorem code_ok : WP isa (verifyFor H M.be f g) s (Post Hs Gs s) := by
+theorem code_ok : WP isa (verifyPrecomputed f g) s (Post Hs Gs s) := by
   refine WP.allocLe (by decide) (by have := P.sp1; unfold frameBytes; unfold stackBytes at this; omega_using [this]) ?_
   refine WP.seq (WP.mono_syms (entry_ok P) fun t₀ E₀ y₀ => WP.seq (WP.mono_syms (hlen_ok T hHl E₀) fun t E y =>
     WP.seq (WP.mono (checks_done P hH hF T hHh hHl hHv hG hGF TG hGh hGl hGv E (y.trans (y₀.trans rfl)))

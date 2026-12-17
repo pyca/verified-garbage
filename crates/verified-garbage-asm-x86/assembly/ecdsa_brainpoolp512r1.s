@@ -6,6 +6,7 @@
 
 vg_ecdsa_brainpoolp512r1_verify:
 	lea esp, [esp-108]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+112]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+116]
@@ -871,138 +872,6 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov DWORD PTR [edi+1148], eax
 	mov eax, -1
 	mov DWORD PTR [edi+2880], eax
-	mov esi, 64
-24:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+2048]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4096], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4097], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4098], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4099], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4100], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4101], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4102], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4103], dl
-	test esi, esi
-	jne 24b
-	mov esi, 64
-25:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+832]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4612], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4613], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4614], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4615], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4616], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4617], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4618], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4619], dl
-	test esi, esi
-	jne 25b
-	mov esi, 64
-26:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+896]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+5128], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+5129], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+5130], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+5131], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+5132], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+5133], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+5134], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+5135], dl
-	test esi, esi
-	jne 26b
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 64
 	mov eax, DWORD PTR [ebx+60]
@@ -1224,80 +1093,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov eax, DWORD PTR [edi+2880]
 	and eax, edx
 	mov DWORD PTR [edi+2880], eax
-	mov edx, DWORD PTR [edi+2176]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+2180]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+2184]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+2188]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+2192]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+2196]
-	sbb edx, DWORD PTR [edi+84]
-	mov edx, DWORD PTR [edi+2200]
-	sbb edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+2204]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+2208]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+2212]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+2216]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+2220]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+2224]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+2228]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+2232]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+2236]
-	sbb edx, DWORD PTR [edi+124]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+2880]
-	and eax, edx
-	mov DWORD PTR [edi+2880], eax
-	mov edx, DWORD PTR [edi+2368]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+2372]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+2376]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+2380]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+2384]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+2388]
-	sbb edx, DWORD PTR [edi+84]
-	mov edx, DWORD PTR [edi+2392]
-	sbb edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+2396]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+2400]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+2404]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+2408]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+2412]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+2416]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+2420]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+2424]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+2428]
-	sbb edx, DWORD PTR [edi+124]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+2880]
-	and eax, edx
-	mov DWORD PTR [edi+2880], eax
+	call {vg_ec8_check_peer}
 	mov eax, 2560
 	mov ecx, 2176
 	mov edx, 2240
@@ -1622,120 +1418,8 @@ vg_ecdsa_brainpoolp512r1_verify:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+2876], eax
-	mov edx, DWORD PTR [edi+2048]
-	sub edx, DWORD PTR [edi+128]
-	mov edx, DWORD PTR [edi+2052]
-	sbb edx, DWORD PTR [edi+132]
-	mov edx, DWORD PTR [edi+2056]
-	sbb edx, DWORD PTR [edi+136]
-	mov edx, DWORD PTR [edi+2060]
-	sbb edx, DWORD PTR [edi+140]
-	mov edx, DWORD PTR [edi+2064]
-	sbb edx, DWORD PTR [edi+144]
-	mov edx, DWORD PTR [edi+2068]
-	sbb edx, DWORD PTR [edi+148]
-	mov edx, DWORD PTR [edi+2072]
-	sbb edx, DWORD PTR [edi+152]
-	mov edx, DWORD PTR [edi+2076]
-	sbb edx, DWORD PTR [edi+156]
-	mov edx, DWORD PTR [edi+2080]
-	sbb edx, DWORD PTR [edi+160]
-	mov edx, DWORD PTR [edi+2084]
-	sbb edx, DWORD PTR [edi+164]
-	mov edx, DWORD PTR [edi+2088]
-	sbb edx, DWORD PTR [edi+168]
-	mov edx, DWORD PTR [edi+2092]
-	sbb edx, DWORD PTR [edi+172]
-	mov edx, DWORD PTR [edi+2096]
-	sbb edx, DWORD PTR [edi+176]
-	mov edx, DWORD PTR [edi+2100]
-	sbb edx, DWORD PTR [edi+180]
-	mov edx, DWORD PTR [edi+2104]
-	sbb edx, DWORD PTR [edi+184]
-	mov edx, DWORD PTR [edi+2108]
-	sbb edx, DWORD PTR [edi+188]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+2048]
-	or edx, DWORD PTR [edi+2052]
-	or edx, DWORD PTR [edi+2056]
-	or edx, DWORD PTR [edi+2060]
-	or edx, DWORD PTR [edi+2064]
-	or edx, DWORD PTR [edi+2068]
-	or edx, DWORD PTR [edi+2072]
-	or edx, DWORD PTR [edi+2076]
-	or edx, DWORD PTR [edi+2080]
-	or edx, DWORD PTR [edi+2084]
-	or edx, DWORD PTR [edi+2088]
-	or edx, DWORD PTR [edi+2092]
-	or edx, DWORD PTR [edi+2096]
-	or edx, DWORD PTR [edi+2100]
-	or edx, DWORD PTR [edi+2104]
-	or edx, DWORD PTR [edi+2108]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+2880]
-	and eax, edx
-	mov DWORD PTR [edi+2880], eax
-	mov edx, DWORD PTR [edi+1984]
-	sub edx, DWORD PTR [edi+128]
-	mov edx, DWORD PTR [edi+1988]
-	sbb edx, DWORD PTR [edi+132]
-	mov edx, DWORD PTR [edi+1992]
-	sbb edx, DWORD PTR [edi+136]
-	mov edx, DWORD PTR [edi+1996]
-	sbb edx, DWORD PTR [edi+140]
-	mov edx, DWORD PTR [edi+2000]
-	sbb edx, DWORD PTR [edi+144]
-	mov edx, DWORD PTR [edi+2004]
-	sbb edx, DWORD PTR [edi+148]
-	mov edx, DWORD PTR [edi+2008]
-	sbb edx, DWORD PTR [edi+152]
-	mov edx, DWORD PTR [edi+2012]
-	sbb edx, DWORD PTR [edi+156]
-	mov edx, DWORD PTR [edi+2016]
-	sbb edx, DWORD PTR [edi+160]
-	mov edx, DWORD PTR [edi+2020]
-	sbb edx, DWORD PTR [edi+164]
-	mov edx, DWORD PTR [edi+2024]
-	sbb edx, DWORD PTR [edi+168]
-	mov edx, DWORD PTR [edi+2028]
-	sbb edx, DWORD PTR [edi+172]
-	mov edx, DWORD PTR [edi+2032]
-	sbb edx, DWORD PTR [edi+176]
-	mov edx, DWORD PTR [edi+2036]
-	sbb edx, DWORD PTR [edi+180]
-	mov edx, DWORD PTR [edi+2040]
-	sbb edx, DWORD PTR [edi+184]
-	mov edx, DWORD PTR [edi+2044]
-	sbb edx, DWORD PTR [edi+188]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+1984]
-	or edx, DWORD PTR [edi+1988]
-	or edx, DWORD PTR [edi+1992]
-	or edx, DWORD PTR [edi+1996]
-	or edx, DWORD PTR [edi+2000]
-	or edx, DWORD PTR [edi+2004]
-	or edx, DWORD PTR [edi+2008]
-	or edx, DWORD PTR [edi+2012]
-	or edx, DWORD PTR [edi+2016]
-	or edx, DWORD PTR [edi+2020]
-	or edx, DWORD PTR [edi+2024]
-	or edx, DWORD PTR [edi+2028]
-	or edx, DWORD PTR [edi+2032]
-	or edx, DWORD PTR [edi+2036]
-	or edx, DWORD PTR [edi+2040]
-	or edx, DWORD PTR [edi+2044]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+2880]
-	and eax, edx
-	mov DWORD PTR [edi+2880], eax
+	call {vg_ec8_check_k}
+	call {vg_ec8_check_pt}
 	mov eax, 704
 	mov ecx, 1984
 	mov edx, 2432
@@ -1845,7 +1529,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov eax, DWORD PTR [edi+1980]
 	mov DWORD PTR [edi+892], eax
 	mov esi, 1
-27:
+24:
 	sub esi, 1
 	mov eax, 1920
 	mov ecx, 1920
@@ -1860,7 +1544,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	test esi, esi
-	jne 27b
+	jne 24b
 	mov eax, DWORD PTR [edi+1920]
 	mov DWORD PTR [edi+1152], eax
 	mov eax, DWORD PTR [edi+1924]
@@ -2234,6 +1918,93 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov eax, DWORD PTR [edi+892]
 	mov DWORD PTR [edi+1980], eax
 	mov esi, 4
+25:
+	sub esi, 1
+	mov eax, 1920
+	mov ecx, 1920
+	mov edx, 1920
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp512r1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 25b
+	mov eax, 1536
+	mov ecx, 1920
+	mov edx, 1920
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp512r1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov esi, 4
+26:
+	sub esi, 1
+	mov eax, 1920
+	mov ecx, 1920
+	mov edx, 1920
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp512r1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 26b
+	mov eax, 1536
+	mov ecx, 1920
+	mov edx, 1920
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp512r1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov esi, 4
+27:
+	sub esi, 1
+	mov eax, 1920
+	mov ecx, 1920
+	mov edx, 1920
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp512r1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 27b
+	mov eax, 1728
+	mov ecx, 1920
+	mov edx, 1920
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp512r1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov esi, 4
 28:
 	sub esi, 1
 	mov eax, 1920
@@ -2250,7 +2021,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 28b
-	mov eax, 1536
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2279,7 +2050,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 29b
-	mov eax, 1536
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2337,7 +2108,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 211b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2366,7 +2137,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 212b
-	mov eax, 896
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2453,7 +2224,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 215b
-	mov eax, 832
+	mov eax, 1792
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2465,7 +2236,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 216:
 	sub esi, 1
 	mov eax, 1920
@@ -2482,7 +2253,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 216b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2494,7 +2265,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 217:
 	sub esi, 1
 	mov eax, 1920
@@ -2511,7 +2282,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 217b
-	mov eax, 1600
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2523,7 +2294,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 218:
 	sub esi, 1
 	mov eax, 1920
@@ -2540,7 +2311,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 218b
-	mov eax, 1792
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2552,7 +2323,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 6
 219:
 	sub esi, 1
 	mov eax, 1920
@@ -2569,7 +2340,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 219b
-	mov eax, 1600
+	mov eax, 1856
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2581,7 +2352,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 220:
 	sub esi, 1
 	mov eax, 1920
@@ -2598,7 +2369,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 220b
-	mov eax, 1664
+	mov eax, 1856
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2610,7 +2381,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 221:
 	sub esi, 1
 	mov eax, 1920
@@ -2627,7 +2398,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 221b
-	mov eax, 1728
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2639,7 +2410,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 5
 222:
 	sub esi, 1
 	mov eax, 1920
@@ -2656,7 +2427,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 222b
-	mov eax, 1856
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2685,7 +2456,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 223b
-	mov eax, 1856
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2726,7 +2497,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 225:
 	sub esi, 1
 	mov eax, 1920
@@ -2755,7 +2526,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 226:
 	sub esi, 1
 	mov eax, 1920
@@ -2784,7 +2555,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 227:
 	sub esi, 1
 	mov eax, 1920
@@ -2801,7 +2572,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 227b
-	mov eax, 1536
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2830,7 +2601,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 228b
-	mov eax, 1600
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2859,7 +2630,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 229b
-	mov eax, 896
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2871,7 +2642,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 230:
 	sub esi, 1
 	mov eax, 1920
@@ -2888,7 +2659,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 230b
-	mov eax, 1600
+	mov eax, 1856
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2900,7 +2671,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 8
 231:
 	sub esi, 1
 	mov eax, 1920
@@ -2917,7 +2688,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 231b
-	mov eax, 1664
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2929,7 +2700,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 232:
 	sub esi, 1
 	mov eax, 1920
@@ -2946,7 +2717,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 232b
-	mov eax, 1600
+	mov eax, 1856
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2958,7 +2729,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 233:
 	sub esi, 1
 	mov eax, 1920
@@ -2975,7 +2746,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 233b
-	mov eax, 1856
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -2987,7 +2758,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 8
+	mov esi, 4
 234:
 	sub esi, 1
 	mov eax, 1920
@@ -3004,7 +2775,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 234b
-	mov eax, 832
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3016,7 +2787,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 235:
 	sub esi, 1
 	mov eax, 1920
@@ -3033,7 +2804,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 235b
-	mov eax, 1856
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3045,7 +2816,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 7
 236:
 	sub esi, 1
 	mov eax, 1920
@@ -3062,7 +2833,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 236b
-	mov eax, 1728
+	mov eax, 1792
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3091,7 +2862,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 237b
-	mov eax, 896
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3103,7 +2874,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 238:
 	sub esi, 1
 	mov eax, 1920
@@ -3120,7 +2891,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 238b
-	mov eax, 832
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3132,7 +2903,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 239:
 	sub esi, 1
 	mov eax, 1920
@@ -3149,7 +2920,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 239b
-	mov eax, 1792
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3161,7 +2932,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 240:
 	sub esi, 1
 	mov eax, 1920
@@ -3178,7 +2949,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 240b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3207,7 +2978,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 241b
-	mov eax, 896
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3219,7 +2990,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 242:
 	sub esi, 1
 	mov eax, 1920
@@ -3236,7 +3007,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 242b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3265,7 +3036,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 243b
-	mov eax, 1600
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3277,7 +3048,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 244:
 	sub esi, 1
 	mov eax, 1920
@@ -3294,7 +3065,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 244b
-	mov eax, 1664
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3306,7 +3077,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 245:
 	sub esi, 1
 	mov eax, 1920
@@ -3323,7 +3094,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 245b
-	mov eax, 1600
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3352,7 +3123,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 246b
-	mov eax, 1664
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3364,7 +3135,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 247:
 	sub esi, 1
 	mov eax, 1920
@@ -3393,7 +3164,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 248:
 	sub esi, 1
 	mov eax, 1920
@@ -3410,7 +3181,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 248b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3439,7 +3210,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 249b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3480,7 +3251,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 5
 251:
 	sub esi, 1
 	mov eax, 1920
@@ -3497,7 +3268,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 251b
-	mov eax, 1600
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3538,7 +3309,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 8
 253:
 	sub esi, 1
 	mov eax, 1920
@@ -3567,7 +3338,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 254:
 	sub esi, 1
 	mov eax, 1920
@@ -3584,7 +3355,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 254b
-	mov eax, 1536
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3613,7 +3384,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 255b
-	mov eax, 1600
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3625,7 +3396,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 8
+	mov esi, 7
 256:
 	sub esi, 1
 	mov eax, 1920
@@ -3642,7 +3413,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 256b
-	mov eax, 896
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3654,7 +3425,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 8
 257:
 	sub esi, 1
 	mov eax, 1920
@@ -3671,7 +3442,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 257b
-	mov eax, 896
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3683,7 +3454,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 258:
 	sub esi, 1
 	mov eax, 1920
@@ -3700,7 +3471,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 258b
-	mov eax, 832
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3712,7 +3483,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 6
 259:
 	sub esi, 1
 	mov eax, 1920
@@ -3729,7 +3500,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 259b
-	mov eax, 1600
+	mov eax, 1856
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3741,7 +3512,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 8
+	mov esi, 4
 260:
 	sub esi, 1
 	mov eax, 1920
@@ -3758,7 +3529,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 260b
-	mov eax, 1536
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3787,7 +3558,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 261b
-	mov eax, 1536
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3799,7 +3570,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 4
 262:
 	sub esi, 1
 	mov eax, 1920
@@ -3816,7 +3587,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 262b
-	mov eax, 1856
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3828,7 +3599,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 263:
 	sub esi, 1
 	mov eax, 1920
@@ -3845,7 +3616,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 263b
-	mov eax, 1664
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3857,7 +3628,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 264:
 	sub esi, 1
 	mov eax, 1920
@@ -3874,7 +3645,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 264b
-	mov eax, 1600
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3903,7 +3674,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 265b
-	mov eax, 832
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3915,7 +3686,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 4
 266:
 	sub esi, 1
 	mov eax, 1920
@@ -3932,7 +3703,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 266b
-	mov eax, 832
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -3944,7 +3715,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 6
 267:
 	sub esi, 1
 	mov eax, 1920
@@ -3990,7 +3761,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 268b
-	mov eax, 1664
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4002,7 +3773,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 269:
 	sub esi, 1
 	mov eax, 1920
@@ -4019,7 +3790,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 269b
-	mov eax, 1536
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4031,7 +3802,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 5
 270:
 	sub esi, 1
 	mov eax, 1920
@@ -4048,7 +3819,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 270b
-	mov eax, 1664
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4060,7 +3831,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 271:
 	sub esi, 1
 	mov eax, 1920
@@ -4118,7 +3889,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 273:
 	sub esi, 1
 	mov eax, 1920
@@ -4135,7 +3906,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 273b
-	mov eax, 1536
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4147,7 +3918,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 5
 274:
 	sub esi, 1
 	mov eax, 1920
@@ -4164,7 +3935,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 274b
-	mov eax, 896
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4176,7 +3947,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 4
 275:
 	sub esi, 1
 	mov eax, 1920
@@ -4193,7 +3964,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 275b
-	mov eax, 896
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4222,7 +3993,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 276b
-	mov eax, 896
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4251,7 +4022,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 277b
-	mov eax, 832
+	mov eax, 1856
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4280,7 +4051,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 278b
-	mov eax, 832
+	mov eax, 1856
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4292,7 +4063,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 279:
 	sub esi, 1
 	mov eax, 1920
@@ -4309,7 +4080,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 279b
-	mov eax, 1664
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4321,7 +4092,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 6
 280:
 	sub esi, 1
 	mov eax, 1920
@@ -4338,7 +4109,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 280b
-	mov eax, 1856
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4350,7 +4121,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 281:
 	sub esi, 1
 	mov eax, 1920
@@ -4367,7 +4138,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 281b
-	mov eax, 1856
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4379,7 +4150,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 6
 282:
 	sub esi, 1
 	mov eax, 1920
@@ -4396,7 +4167,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 282b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4408,7 +4179,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 4
 283:
 	sub esi, 1
 	mov eax, 1920
@@ -4437,7 +4208,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 4
 284:
 	sub esi, 1
 	mov eax, 1920
@@ -4454,7 +4225,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 284b
-	mov eax, 832
+	mov eax, 1792
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4466,7 +4237,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 4
 285:
 	sub esi, 1
 	mov eax, 1920
@@ -4483,7 +4254,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 285b
-	mov eax, 1600
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4553,7 +4324,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 288:
 	sub esi, 1
 	mov eax, 1920
@@ -4570,7 +4341,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 288b
-	mov eax, 1728
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4582,7 +4353,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 289:
 	sub esi, 1
 	mov eax, 1920
@@ -4611,7 +4382,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 290:
 	sub esi, 1
 	mov eax, 1920
@@ -4628,7 +4399,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 290b
-	mov eax, 1792
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4657,7 +4428,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 291b
-	mov eax, 1600
+	mov eax, 832
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4669,7 +4440,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 292:
 	sub esi, 1
 	mov eax, 1920
@@ -4686,7 +4457,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 292b
-	mov eax, 832
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4698,7 +4469,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 293:
 	sub esi, 1
 	mov eax, 1920
@@ -4715,7 +4486,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 293b
-	mov eax, 832
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4744,7 +4515,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 294b
-	mov eax, 832
+	mov eax, 1792
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4756,7 +4527,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 295:
 	sub esi, 1
 	mov eax, 1920
@@ -4773,7 +4544,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 295b
-	mov eax, 1600
+	mov eax, 1792
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4802,7 +4573,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 296b
-	mov eax, 1600
+	mov eax, 1792
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4814,7 +4585,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 297:
 	sub esi, 1
 	mov eax, 1920
@@ -4831,7 +4602,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 297b
-	mov eax, 1792
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4860,7 +4631,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 298b
-	mov eax, 1792
+	mov eax, 1728
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4872,7 +4643,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 299:
 	sub esi, 1
 	mov eax, 1920
@@ -4889,7 +4660,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 299b
-	mov eax, 1792
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4918,7 +4689,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2100b
-	mov eax, 1728
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4947,7 +4718,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2101b
-	mov eax, 1728
+	mov eax, 1792
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4959,7 +4730,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 8
 2102:
 	sub esi, 1
 	mov eax, 1920
@@ -4976,7 +4747,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2102b
-	mov eax, 1600
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -4988,7 +4759,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 2103:
 	sub esi, 1
 	mov eax, 1920
@@ -5005,7 +4776,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2103b
-	mov eax, 1664
+	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -5034,7 +4805,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2104b
-	mov eax, 1792
+	mov eax, 1536
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -5046,7 +4817,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 8
+	mov esi, 5
 2105:
 	sub esi, 1
 	mov eax, 1920
@@ -5063,7 +4834,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2105b
-	mov eax, 1536
+	mov eax, 1664
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -5075,7 +4846,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 11
 2106:
 	sub esi, 1
 	mov eax, 1920
@@ -5092,7 +4863,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2106b
-	mov eax, 1600
+	mov eax, 896
 	mov ecx, 1920
 	mov edx, 1920
 	push eax
@@ -5121,93 +4892,6 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	test esi, esi
 	jne 2107b
-	mov eax, 1536
-	mov ecx, 1920
-	mov edx, 1920
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 5
-2108:
-	sub esi, 1
-	mov eax, 1920
-	mov ecx, 1920
-	mov edx, 1920
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 2108b
-	mov eax, 1664
-	mov ecx, 1920
-	mov edx, 1920
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 11
-2109:
-	sub esi, 1
-	mov eax, 1920
-	mov ecx, 1920
-	mov edx, 1920
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 2109b
-	mov eax, 896
-	mov ecx, 1920
-	mov edx, 1920
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 5
-2110:
-	sub esi, 1
-	mov eax, 1920
-	mov ecx, 1920
-	mov edx, 1920
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 2110b
 	mov eax, 1600
 	mov ecx, 1920
 	mov edx, 1920
@@ -5293,7 +4977,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pop eax
 	pop eax
 	mov esi, 64
-2111:
+2108:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -5335,7 +5019,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 2111b
+	jne 2108b
 	call {vg_brainpoolp512r1_comb}
 	mov eax, DWORD PTR [edi+960]
 	mov DWORD PTR [edi+2688], eax
@@ -5530,7 +5214,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov eax, 0
 	mov DWORD PTR [edi+1148], eax
 	mov esi, 64
-2112:
+2109:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -5572,7 +5256,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 2112b
+	jne 2109b
 	call {vg_brainpoolp512r1_window}
 	mov eax, 960
 	mov ecx, 2688
@@ -6431,6 +6115,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -6457,6 +6142,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 
 vg_ecdsa_brainpoolp512r1_sign:
 	lea esp, [esp-512]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+128], ebx
 	mov DWORD PTR [esp+132], esi
 	mov DWORD PTR [esp+136], edi
@@ -7668,6 +7354,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

@@ -6,6 +6,7 @@
 
 vg_triple_des_cfb8_encrypt:
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #464]
@@ -89,6 +90,7 @@ vg_triple_des_cfb8_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0
@@ -109,6 +111,7 @@ vg_triple_des_cfb8_encrypt:
 
 vg_triple_des_cfb8_decrypt:
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #464]
@@ -192,6 +195,7 @@ vg_triple_des_cfb8_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #560
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0

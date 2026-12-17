@@ -2,6 +2,7 @@ module
 
 -- separate module: the entry and the invariant `XK`, which the later phases' proofs do not change
 
+public import VerifiedGarbage.Proof.SlhDsa.ChainOrder
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.XmssDigits
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.TreeBase
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.TopShared
@@ -17,11 +18,12 @@ import VerifiedGarbage.Proof.Framework.Omega
 `xmssPk(scratch = x0, idx = x1, sig = x2)` (`Impl/SlhDsa/AArch64/Verify.lean`)
 saves the caller's `x19`–`x26` and `x30` in frame 1 (`slotsX`), keeps
 `scratch`, `idx` and `sig` in `x19`–`x21` and computes the digits of the
-message at `oMsg` (`entry_ok`). Throughout (`XK`), it keeps those, the
+message at `oMsg` (`entry_ok`). From then on (`XK0`), it keeps those, the
 caller's `x27` and `x28`, the stack pointer, the permissions, the low halves
 of `v8`–`v15`, `Env` and the saved registers, and changes memory only in
 `changes p S` and the `t4Stack` bytes below the stack pointer, which are
-apart from `scratch`.
+apart from `scratch`; from the table of the chains in the order of their
+digits on (`XK`), that table too.
 -/
 
 @[expose] public section
@@ -57,9 +59,9 @@ theorem saved_keep {σ : State} {S : Addr} {m : Mem} (h : Spill.Saved S σ.gpr s
     have := slotsX_in q hq
     exact Offset.sub S this.1 (by omega))
 
-/-- What holds throughout `xmssPk`, from its entry state `σ`, with `scratch`
-at `S`, the signature at `sig`, and the digits `D`. -/
-structure XK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (t : State) : Prop where
+/-- What holds throughout `xmssPk` from the digits on, from its entry state
+`σ`, with `scratch` at `S`, the signature at `sig`, and the digits `D`. -/
+structure XK0 (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (t : State) : Prop where
   x19 : t.gpr .x19 = S
   x20 : t.gpr .x20 = σ.gpr .x1
   x21 : t.gpr .x21 = sig
@@ -75,6 +77,21 @@ structure XK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : Li
   sp_le : t4Stack ≤ σ.sp.toNat
   stk : (below σ.sp t4Stack).Disjoint ⟨S, 65536⟩
 
+/-- The chains in the order of the digits `D`. -/
+def permL (p : Params) (D : List Nat) : List Nat := sortedBelow p.len (fun c => D.getD c 0) 16
+
+/-- The table at `oPerm` holds `L` followed by a copy of its last byte. -/
+def PermOk (m : Mem) (S : Addr) (L : List Nat) : Prop :=
+  ∀ i ≤ L.length, m (at' S (Impl.SlhDsa.AArch64.Verify.oPerm + i)) =
+    BitVec.ofNat 8 (L.getD (min i (L.length - 1)) 0)
+
+/-- What holds throughout `xmssPk` from the table on: `XK0`, the table of the
+chains in the order of the digits, which are below 16. -/
+structure XK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (t : State) : Prop
+    extends XK0 p σ S sig pk a D t where
+  tbl : PermOk t.mem S (permL p D)
+  dlt : ∀ i < p.len, D.getD i 0 < 16
+
 theorem XK.spLe {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} (hx : XK p σ S sig pk a D t) :
     t4Stack ≤ t.sp.toNat := by rw [hx.sp]; exact hx.sp_le
 
@@ -86,7 +103,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
     (hR : Regions σ S [⟨σ.gpr .x2, p.xmssSigLen⟩] ⟨S, 0⟩) {pk a : List Byte} (hE : Env p σ.mem S pk a) :
     WP isa (.block (Impl.SlhDsa.AArch64.Verify.xpro ++ Impl.SlhDsa.AArch64.Xmss.digits ⟨p.n, p.len⟩ ++
       ([.movz .x .x22 0 0] : List Instr))) σ fun t =>
-      XK p σ S (σ.gpr .x2) pk a (wotsDigits p (bytesAt σ.mem (at' S Layout.oMsg) p.n)) t ∧
+      XK0 p σ S (σ.gpr .x2) pk a (wotsDigits p (bytesAt σ.mem (at' S Layout.oMsg) p.n)) t ∧
         t.gpr .x22 = BitVec.ofNat 64 0 := by
   have hn32 := hz.n32
   have hl := hz.len
@@ -147,7 +164,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
   · rw [e₅.rd, hrd₄, e₃.rd, e₂.rd, e₁.rd]
   · rw [e₅.wr, hwr₄, e₃.wr, e₂.wr, e₁.wr]
   · rw [e₅.v, hv₄, e₃.v, e₂.v, e₁.v]
-  · exact env_frame hn32 hE hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [eD, hl]; simp only [Layout.oA] at ho₁; omega,
+  · exact env_frame hn32 hE hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [eD, hl]; simp only [tabOff] at ho₁; omega,
       by simp only [Layout.oN] at ho₂; omega⟩)
   · rw [hm₅]
     exact saved_keep hsv hfd fun r hr => hd₂ (by rw [eD]; omega) (by omega) r hr

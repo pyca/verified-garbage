@@ -6,6 +6,8 @@
 
 vg_cast5_cfb64_encrypt:
 	sub sp, sp, #328
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #328]
@@ -75,6 +77,8 @@ vg_cast5_cfb64_encrypt:
 	ldr r8, [r8, #16]
 	add sp, sp, #328
 	sub sp, sp, #336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
@@ -106,6 +110,8 @@ vg_cast5_cfb64_encrypt:
 
 vg_cast5_cfb64_decrypt:
 	sub sp, sp, #328
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #328]
@@ -179,6 +185,8 @@ vg_cast5_cfb64_decrypt:
 	ldr r8, [r8, #16]
 	add sp, sp, #328
 	sub sp, sp, #336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
@@ -210,6 +218,8 @@ vg_cast5_cfb64_decrypt:
 
 vg_cast5_cfb64_encrypt_final:
 	sub sp, sp, #328
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #328]
@@ -295,6 +305,8 @@ vg_cast5_cfb64_encrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #328
 	sub sp, sp, #336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
@@ -326,6 +338,8 @@ vg_cast5_cfb64_encrypt_final:
 
 vg_cast5_cfb64_decrypt_final:
 	sub sp, sp, #328
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #328]
@@ -415,6 +429,8 @@ vg_cast5_cfb64_decrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #328
 	sub sp, sp, #336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10

@@ -6,6 +6,7 @@
 
 vg_chacha20_poly1305_seal_ifma:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_ifma}
@@ -28,8 +29,10 @@ vg_chacha20_poly1305_seal_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1760
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -60,6 +63,7 @@ vg_chacha20_poly1305_open_ifma:
 	cmp rax, 191
 	jb 20f
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -95,8 +99,10 @@ vg_chacha20_poly1305_open_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1776
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 22:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -122,6 +128,7 @@ vg_chacha20_poly1305_open_ifma:
 	ret
 20:
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -147,6 +154,7 @@ vg_chacha20_poly1305_open_to_ifma:
 	cmp rax, 191
 	jb 20f
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -187,8 +195,10 @@ vg_chacha20_poly1305_open_to_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1792
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 22:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
@@ -210,6 +220,7 @@ vg_chacha20_poly1305_open_to_ifma:
 	ret
 20:
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -512,8 +523,10 @@ vg_chacha20_poly1305_seal_gather_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1872
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 240:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -549,6 +562,7 @@ vg_chacha20_poly1305_seal_avx512vl:
 	cmp rax, 768
 	jb 20f
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -892,8 +906,10 @@ vg_chacha20_poly1305_seal_avx512vl:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1760
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 249:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -1007,6 +1023,7 @@ vg_chacha20_poly1305_seal_avx512vl:
 	jmp 243b
 20:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx512vl}
@@ -1025,6 +1042,7 @@ vg_chacha20_poly1305_open_avx512vl:
 	cmp rax, 768
 	jb 20f
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1060,8 +1078,10 @@ vg_chacha20_poly1305_open_avx512vl:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1776
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 22:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -1087,6 +1107,7 @@ vg_chacha20_poly1305_open_avx512vl:
 	ret
 20:
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1117,6 +1138,7 @@ vg_chacha20_poly1305_open_to_avx512vl:
 	cmp rax, 768
 	jb 20f
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -1157,8 +1179,10 @@ vg_chacha20_poly1305_open_to_avx512vl:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1792
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 22:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
@@ -1180,6 +1204,7 @@ vg_chacha20_poly1305_open_to_avx512vl:
 	ret
 20:
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -1464,8 +1489,10 @@ vg_chacha20_poly1305_seal_gather_avx512vl:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1872
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 236:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -1501,6 +1528,7 @@ vg_chacha20_poly1305_seal_avx512:
 	cmp rax, 640
 	jb 20f
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx512}
@@ -1524,8 +1552,10 @@ vg_chacha20_poly1305_seal_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1760
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 22:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -1550,6 +1580,7 @@ vg_chacha20_poly1305_seal_avx512:
 	ret
 20:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx2}
@@ -1568,6 +1599,7 @@ vg_chacha20_poly1305_open_avx512:
 	cmp rax, 640
 	jb 20f
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1603,8 +1635,10 @@ vg_chacha20_poly1305_open_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1776
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 22:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -1630,6 +1664,7 @@ vg_chacha20_poly1305_open_avx512:
 	ret
 20:
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1660,6 +1695,7 @@ vg_chacha20_poly1305_open_to_avx512:
 	cmp rax, 640
 	jb 20f
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -1700,8 +1736,10 @@ vg_chacha20_poly1305_open_to_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1792
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 22:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
@@ -1723,6 +1761,7 @@ vg_chacha20_poly1305_open_to_avx512:
 	ret
 20:
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -2007,8 +2046,10 @@ vg_chacha20_poly1305_seal_gather_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1872
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 236:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -2035,6 +2076,7 @@ vg_chacha20_poly1305_seal_gather_avx512:
 
 vg_chacha20_poly1305_seal_avx2:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx2}
@@ -2057,8 +2099,10 @@ vg_chacha20_poly1305_seal_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1760
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -2085,6 +2129,7 @@ vg_chacha20_poly1305_seal_avx2:
 
 vg_chacha20_poly1305_open_avx2:
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -2119,8 +2164,10 @@ vg_chacha20_poly1305_open_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1776
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -2148,6 +2195,7 @@ vg_chacha20_poly1305_open_avx2:
 
 vg_chacha20_poly1305_open_to_avx2:
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -2187,8 +2235,10 @@ vg_chacha20_poly1305_open_to_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1792
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
@@ -2337,8 +2387,10 @@ vg_chacha20_poly1305_seal_gather_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1872
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 216:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -2365,6 +2417,7 @@ vg_chacha20_poly1305_seal_gather_avx2:
 
 vg_chacha20_poly1305_seal_ssse3:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_ssse3}
@@ -2387,8 +2440,10 @@ vg_chacha20_poly1305_seal_ssse3:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1760
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -2414,6 +2469,7 @@ vg_chacha20_poly1305_seal_ssse3:
 
 vg_chacha20_poly1305_open_ssse3:
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -2448,8 +2504,10 @@ vg_chacha20_poly1305_open_ssse3:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1776
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -2476,6 +2534,7 @@ vg_chacha20_poly1305_open_ssse3:
 
 vg_chacha20_poly1305_open_to_ssse3:
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -2515,8 +2574,10 @@ vg_chacha20_poly1305_open_to_ssse3:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1792
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -2655,8 +2716,10 @@ vg_chacha20_poly1305_seal_gather_ssse3:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1872
+	test byte ptr [rsp], 0
 	mov ecx, 1856
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -2681,6 +2744,7 @@ vg_chacha20_poly1305_seal_gather_ssse3:
 
 vg_chacha20_poly1305_seal:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body}
@@ -2703,8 +2767,10 @@ vg_chacha20_poly1305_seal:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1760
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -2730,6 +2796,7 @@ vg_chacha20_poly1305_seal:
 
 vg_chacha20_poly1305_open:
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -2764,8 +2831,10 @@ vg_chacha20_poly1305_open:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1776
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -2792,6 +2861,7 @@ vg_chacha20_poly1305_open:
 
 vg_chacha20_poly1305_open_to:
 	sub rsp, 1744
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1760]
@@ -2831,8 +2901,10 @@ vg_chacha20_poly1305_open_to:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1792
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -2971,8 +3043,10 @@ vg_chacha20_poly1305_seal_gather:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1872
+	test byte ptr [rsp], 0
 	mov ecx, 1856
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

@@ -6,6 +6,7 @@
 
 vg_pbkdf2_hmac_md5:
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	add x7, sp, #0
 	add x10, x4, #0
 	add x4, x7, #0
@@ -151,6 +152,7 @@ vg_pbkdf2_hmac_md5:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1040
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0

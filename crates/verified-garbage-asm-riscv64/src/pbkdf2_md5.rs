@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_md5(password: *const u8, password
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "FXENcYqCI7ASACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgOWhDaJuok+isKKMosqhq6GE4UEBJOFBAk="
+.base64 "FXEDMAEADXEDMAEAioIjsBIAI7SSACO4IgEjvDIBI7BCAyO0UgMjuGIDI7xyA5aENom6iT6KwooyiyqGroYThQQEk4UECQ=="
 call {vg_hmac_md5_init_core}
 .base64 "hUs="
 beqz s5, 20f
@@ -46,7 +46,7 @@ bnez t2, 23b
 .base64 "cpqzispBhQs="
 bnez s5, 21b
 20:
-.base64 "g7AEAAO5BAGDuYQBA7oEAoO6hAIDuwQDg7uEA4RkNWEtYYFCEwEBygqDtUM="
+.base64 "g7AEAAO5BAGDuYQBA7oEAoO6hAIDuwQDg7uEA4RkNWEtYYFCEwEBygMwAQAKg7VD"
 24:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 24b

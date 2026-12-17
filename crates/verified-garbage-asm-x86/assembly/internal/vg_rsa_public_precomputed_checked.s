@@ -245,6 +245,7 @@ vg_rsa_public_precomputed_checked:
 	sub eax, ecx
 	mov DWORD PTR [edi+152], eax
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -301,6 +302,7 @@ vg_rsa_public_precomputed_checked:
 	jmp 219f
 218:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -335,6 +337,7 @@ vg_rsa_public_precomputed_checked:
 	cmp ecx, 0
 	je 222f
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -382,6 +385,7 @@ vg_rsa_public_precomputed_checked:
 	cmp eax, 0
 	je 223f
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -415,6 +419,7 @@ vg_rsa_public_precomputed_checked:
 223:
 	jne 221b
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

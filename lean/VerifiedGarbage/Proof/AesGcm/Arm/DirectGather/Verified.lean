@@ -545,7 +545,7 @@ theorem Prepared.one {o t : State} (p : Prepared o t) (h : gatherPre o) : onePre
   change arg _ 1=stackArg o 1 at a1
   change arg _ 2=Dst o at a2
   change arg _ 3=stackArg o 5 at a3
-  have g (r : Reg) (hr : r≠.r12) : (narrow o t).gpr r=o.gpr r := p.regs _ hr
+  have g (r : Reg) (hr : r≠.r12) : (narrow o t).gpr r=o.gpr r := (p.regs _ hr).trans (allocState_gpr _ _ hr)
   have eSp : (narrow o t).sp=sp o := p.sp
   have eBel : bel (narrow o t)=part o 24 8 := by change below (narrow o t).sp=_; rw [eSp,f.belowEq]
   obtain ⟨rd,wr,kd,kt,nd,nt,ad,at',dd,dt,ls,dt',da,ta,bk,bn,ba,bdsc,bs,bar,bd,bt,
@@ -970,7 +970,7 @@ theorem body_wp [VG.Proof.Gcm.Arm.GhashLaw] {o t : State} (h : gatherPre o) (p :
   have len : arg b 3=stackArg o 5 := p.word (i:=3) (by decide)
   have ad : arg b 0=Ad o := p.word (i:=0) (by decide)
   have al : arg b 1=stackArg o 1 := p.word (i:=1) (by decide)
-  have reg (r : Reg) (hr : r≠.r12) : b.gpr r=o.gpr r := p.regs _ hr
+  have reg (r : Reg) (hr : r≠.r12) : b.gpr r=o.gpr r := (p.regs _ hr).trans (allocState_gpr _ _ hr)
   have wk : (workR o).Sub (stkR o) := by rw [fit.workEq]; exact sub o (by decide)
   have orig := h
   obtain ⟨_,_,_,_,_,_,_,_,_,_,_,dt,_,_,bk,bn,ba,_,_,_,_,bt,_,_,_,_,_,_,ft,_,_,rounds,_⟩ := h
@@ -1047,7 +1047,8 @@ theorem direct_wp [VG.Proof.Gcm.Arm.GhashLaw] {o : State} (h : gatherPre o) :
   have mem (r : Region) (out : (stkR o).Disjoint r) (fit : r.len ≤ 2^64) :
       bytesAt m r.base r.len = bytesAt z.mem r.base r.len := bytesAt_frame fm
         (fun q hq => List.mem_singleton.mp hq ▸ (out.sub_left frSub).symm) fit
-  refine ⟨⟨fun r hr => (abi.1 r hr).trans (p.regs _ (by intro eq; subst eq; exact (by decide : Reg.r12 ∉ preserved) hr)),?_⟩,?_⟩
+  refine ⟨⟨fun r hr => (abi.1 r hr).trans
+    ((p.regs _ (ne_r12_of_preserved hr)).trans (allocState_gpr _ _ (ne_r12_of_preserved hr))),?_⟩,?_⟩
   · change z.sp+2608#32 = o.sp
     rw [abi.2]; change t.sp+2608#32=o.sp
     rw [p.sp]; exact BitVec.sub_add_cancel _ _
@@ -1070,7 +1071,9 @@ theorem one_public {o o' t t' : State} (p : Prepared o t) (p' : Prepared o' t') 
     onePub 8 (narrow o t) (narrow o' t') := by
   obtain ⟨r0,r1,r2,r3,spE,args,_⟩ := pub
   have reg (r : Reg) (ne : r≠.r12) (eq : o.gpr r=o'.gpr r) :
-      (narrow o t).gpr r=(narrow o' t').gpr r := (p.regs _ ne).trans (eq.trans (p'.regs _ ne).symm)
+      (narrow o t).gpr r=(narrow o' t').gpr r :=
+    ((p.regs _ ne).trans (allocState_gpr _ _ ne)).trans
+      (eq.trans ((p'.regs _ ne).trans (allocState_gpr _ _ ne)).symm)
   have ptr : sp o=sp o' := by unfold sp; rw [spE]
   refine ⟨p.sp.trans (ptr.trans p'.sp.symm),reg _ (by decide) r0,reg _ (by decide) r1,
     reg _ (by decide) r2,reg _ (by decide) r3,fun j hj => ?_⟩

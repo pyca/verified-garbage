@@ -18,6 +18,20 @@ assembler only copies the bytes. The branches (`jcc`, `jmp`), the call and
 the address of a static (`symPush`) are printed as text, for the assembler
 and linker to lay out.
 
+## Probes
+
+After it moves the stack pointer, `alloc` probes the stack it takes, `test byte
+ptr [esp], 0` (`probeAsm`, `probeBytes`), as x86-64's `subRsp` does, so that the
+stack is accessed as it is taken, and frames that nest, in one function or
+across calls, never reach past the guard page below the stack before an access
+faults in it (`Rust.checkProbes`). The model's `alloc` is both instructions (SDM
+Vol. 2, "TEST—Logical Compare"): `TEMP := SRC1 AND SRC2` only sets the flags,
+"The OF and CF flags are set to 0. The SF, ZF, and PF flags are set according
+to the result", and writes no register and no memory; the model leaves the
+flags undefined. Its address is `esp`'s, which is public, and in the frame. It
+is a load of one byte, not a read-modify-write: nothing waits for it, and any
+one store before it that wrote the byte forwards it.
+
 `align k` (`Isa.lean`) prints as `.p2align k`, which the assembler fills, in
 a code section, with NOPs (the GNU assembler's `.p2align`: "In a text
 section the fill is a no-op instruction"; on x86 the single-byte `NOP`, 90,
@@ -47,6 +61,9 @@ def Reg.name : Reg → String
 
 def Reg8.name : Reg8 → String
   | .al => "al" | .cl => "cl" | .dl => "dl" | .bl => "bl"
+
+/-- The probe after `lea esp, [esp - bytes]` (see "Probes" in the module docs). -/
+def probeAsm : String := "test byte ptr [esp], 0"
 
 /-- `[base+disp]` -/
 def MemOp.addr (m : MemOp) : String :=
@@ -142,7 +159,7 @@ def Instr.asm : Instr → List String
   | .store8 m r => [s!"mov {m.str8}, {r.name}"]
   | .push rs => rs.map fun r => s!"push {r.name}"
   | .pop r k => List.replicate k s!"pop {r.name}"
-  | .alloc bytes => [s!"lea esp, [esp-{bytes}]"]
+  | .alloc bytes => [s!"lea esp, [esp-{bytes}]", probeAsm]
   | .free bytes => [s!"lea esp, [esp+{bytes}]"]
   | .mul r => [s!"mul {r.name}"]
   | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
@@ -234,5 +251,8 @@ def emitter : Emitter isa where
     | .symPush .. => 4
     | .mcdtEnter _ => 12
     | _ => 0
+  frameAccess
+    | .push _ | .symPush .. | .mcdtEnter _ | .alloc _ => some 0
+    | _ => none
 
 end VG.X86

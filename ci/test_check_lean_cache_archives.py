@@ -218,13 +218,12 @@ class LeanArchiveTests(unittest.TestCase):
                     and lean_cache.KEPT not in p.relative_to(target).parents}
         expected = as_restored(original)
         for path in expected:
-            # The project's modules but the trusted base: a package's are its own.
-            if (path.name.endswith(".olean.private") and "build" == path.parts[1]
-                    and "TCB" not in path.parts):
+            # Packages keep their private data for the audit base.
+            if path.name.endswith(".olean.private") and path.parts[1] == "build":
                 expected[path] = b""
         self.assertEqual(restored, expected)
         lib = Path(".lake/build/lib/lean")
-        self.assertNotEqual(restored[lib / "VerifiedGarbage/TCB/Mem.olean.private"], b"")
+        self.assertEqual(restored[lib / "VerifiedGarbage/TCB/Mem.olean.private"], b"")
         self.assertEqual(restored[lib / "A/B.olean.private"], b"")
 
     def test_unpack_empty_private_keeps_archives_to_fill_from(self):
@@ -358,12 +357,11 @@ class LeanArchiveTests(unittest.TestCase):
                     for p in (target / ".lake/build").rglob("*") if p.is_file()}
         expected = as_restored(original)
         for path in expected:
-            if path.name.endswith(".olean.private") and "TCB" not in path.parts:
+            if path.name.endswith(".olean.private"):
                 expected[path] = b""
         self.assertEqual(restored, expected)
-        # The trusted base's private data is real; the others' are placeholders.
         lib = Path(".lake/build/lib/lean")
-        self.assertNotEqual(restored[lib / "VerifiedGarbage/TCB/Mem.olean.private"], b"")
+        self.assertEqual(restored[lib / "VerifiedGarbage/TCB/Mem.olean.private"], b"")
         self.assertEqual(restored[lib / "A/B.olean.private"], b"")
         # Nothing changed: the next store packs nothing.
         self.log.write_text("")

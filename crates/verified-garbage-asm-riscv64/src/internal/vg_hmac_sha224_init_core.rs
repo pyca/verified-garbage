@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha224_init_core() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "cXGKgiOwEggjtHIJI7iCCSO8kgkjsKILI7SyC6qLFoyujDKNto0T03YAk/P2B5OD8wOT03MAHpM="
+.base64 "cXEDMAEAioIjsBIII7RyCSO4ggkjvJIJI7CiCyO0sguqixaMrowyjbaNE9N2AJPz9geTg/MDk9NzAB6T"
 beqz t1, 20f
 .base64 "YoU="
 call {vg_sha224_init_core}

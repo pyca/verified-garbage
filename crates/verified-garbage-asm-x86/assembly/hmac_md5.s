@@ -9,6 +9,7 @@ vg_hmac_md5_init:
 	cmp eax, 65
 	jae 20f
 	lea esp, [esp-408]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+412]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+416]
@@ -149,6 +150,7 @@ vg_hmac_md5_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1124]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1088], xmm0
 	movdqu XMMWORD PTR [esp+1104], xmm0
 	mov DWORD PTR [esp+1120], ecx
@@ -178,6 +180,7 @@ vg_hmac_md5_init:
 	ret
 20:
 	lea esp, [esp-1048]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1052]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1056]
@@ -332,6 +335,7 @@ vg_hmac_md5_init:
 
 vg_hmac_md5_finalize:
 	lea esp, [esp-412]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+416]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+420]
@@ -439,6 +443,7 @@ vg_hmac_md5_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-460]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

@@ -31,14 +31,6 @@ mov eax, DWORD PTR [esp]
 20:
 .base64 "g+4BifgB8A+2gCAEAACJ8wHbAdsB2wH7icKD4gGIkwAQAACJwtHqg+IBiJMBEAAAicLB6gKD4gGIkwIQAACJwsHqA4PiAYiTAxAAAInCweoEg+IBiJMEEAAAicLB6gWD4gGIkwUQAACJwsHqBoPiAYiTBhAAAInCweoHg+IBiJMHEAAAhfY="
 jne 20b
-.base64 "viAAAAA="
-21:
-.base64 "g+4BifgB8A+2gMABAACJ8wHbAdsB2wH7icKD4gGIkwQRAACJwtHqg+IBiJMFEQAAicLB6gKD4gGIkwYRAACJwsHqA4PiAYiTBxEAAInCweoEg+IBiJMIEQAAicLB6gWD4gGIkwkRAACJwsHqBoPiAYiTChEAAInCweoHg+IBiJMLEQAAhfY="
-jne 21b
-.base64 "viAAAAA="
-22:
-.base64 "g+4BifgB8A+2gOABAACJ8wHbAdsB2wH7icKD4gGIkwgSAACJwtHqg+IBiJMJEgAAicLB6gKD4gGIkwoSAACJwsHqA4PiAYiTCxIAAInCweoEg+IBiJMMEgAAicLB6gWD4gGIkw0SAACJwsHqBoPiAYiTDhIAAInCweoHg+IBiJMPEgAAhfY="
-jne 22b
 call {vg_p256_comb}
 .base64 "uAEAAACJh0AHAAC4ABgAAImHRAcAALgACgAAiYdIBwAAuAD9//+Jh0wHAAC4/9///4mHUAcAALj/7f//iYdUBwAAuP/8//+Jh1gHAAC4/+3//4mHXAcAALj/GAAAiYdgBwAAuP/n//+Jh2QHAAC4//X//4mHaAcAALj/AgAAiYdsBwAAuAEgAACJh3AHAAC4ABIAAImHdAcAALgAAwAAiYd4BwAAuAESAACJh3wHAAC4/+b//4mHgAcAAA=="
 call {vg_inv256_mod_p}
@@ -52,11 +44,14 @@ call {vg_p256_mul_mod_p}
 call {vg_p256_mul_mod_p}
 .base64 "WFhYWLjAAAAAuQAFAAC6oAUAAFBRUlc="
 call {vg_p256_mul_mod_p}
-.base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEuAQAAAAhyIgDi4egBAAAIcgPyIlDHYuHpAQAACHID8iJQxmLh6gEAAAhyA/IiUMVi4esBAAAIcgPyIlDEYuHsAQAACHID8iJQw2Lh7QEAAAhyA/IiUMJi4e4BAAAIcgPyIlDBYuHvAQAACHID8iJQwGLh6AFAAAhyA/IiUM9i4ekBQAAIcgPyIlDOYuHqAUAACHID8iJQzWLh6wFAAAhyA/IiUMxi4ewBQAAIcgPyIlDLYuHtAUAACHID8iJQymLh7gFAAAhyA/IiUMli4e8BQAAIcgPyIlDIYnIg+ABifqLGotyBItqDIt6CGYP78C5AAAAAI1kJOjzD38EJIlMJBCJTCQUjWQkGLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "WFhYWA=="
+call {vg_ec4_check_d}
+.base64 "i5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEuAQAAAAhyIgDi4egBAAAIcgPyIlDHYuHpAQAACHID8iJQxmLh6gEAAAhyA/IiUMVi4esBAAAIcgPyIlDEYuHsAQAACHID8iJQw2Lh7QEAAAhyA/IiUMJi4e4BAAAIcgPyIlDBYuHvAQAACHID8iJQwGLh6AFAAAhyA/IiUM9i4ekBQAAIcgPyIlDOYuHqAUAACHID8iJQzWLh6wFAAAhyA/IiUMxi4ewBQAAIcgPyIlDLYuHtAUAACHID8iJQymLh7gFAAAhyA/IiUMli4e8BQAAIcgPyIlDIYnIg+ABifqLGotyBItqDIt6CGYP78C5AAAAAI1kJOj2BCQA8w9/BCSJTCQQiUwkFI1kJBi6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_p256_comb = sym super::ec_p256::vg_p256_comb::vg_p256_comb,
         vg_inv256_mod_p = sym super::ec_brainpoolp224r1::vg_inv256_mod_p::vg_inv256_mod_p,
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
+        vg_ec4_check_d = sym super::ec_brainpoolp224r1::vg_ec4_check_d::vg_ec4_check_d,
         VG_P256_COMB = sym super::consts::VG_P256_COMB,
     )
 }
@@ -76,3 +71,7 @@ pub(crate) mod vg_p256_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_p256_sub_mod_p.rs"]
 pub(crate) mod vg_p256_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h64.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h64;

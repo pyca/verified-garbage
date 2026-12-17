@@ -61,17 +61,17 @@ private def reserved := push (.subRsp 256) initial
 
 -- As Go's assembler encodes `ADJSP $n` and `ADJSP $-n`: an 8-bit immediate
 -- below 128, a 32-bit one from 136, and for 128 the 8-bit -128 of the
--- other operation.
-#guard Instr.encode (.subRsp 8) == some [[0x48, 0x83, 0xec, 0x08]]
+-- other operation; an allocation then accesses the quadword at the new `rsp`.
+#guard Instr.encode (.subRsp 8) == some [[0x48, 0x83, 0xec, 0x08], [0xf6, 0x04, 0x24, 0x00]]
 #guard Instr.encode (.addRsp 8) == some [[0x48, 0x83, 0xc4, 0x08]]
-#guard Instr.encode (.subRsp 120) == some [[0x48, 0x83, 0xec, 0x78]]
-#guard Instr.encode (.subRsp 128) == some [[0x48, 0x83, 0xc4, 0x80]]
+#guard Instr.encode (.subRsp 120) == some [[0x48, 0x83, 0xec, 0x78], [0xf6, 0x04, 0x24, 0x00]]
+#guard Instr.encode (.subRsp 128) == some [[0x48, 0x83, 0xc4, 0x80], [0xf6, 0x04, 0x24, 0x00]]
 #guard Instr.encode (.addRsp 128) == some [[0x48, 0x83, 0xec, 0x80]]
-#guard Instr.encode (.subRsp 136) == some [[0x48, 0x81, 0xec, 0x88, 0x00, 0x00, 0x00]]
+#guard Instr.encode (.subRsp 136) == some [[0x48, 0x81, 0xec, 0x88, 0x00, 0x00, 0x00], [0xf6, 0x04, 0x24, 0x00]]
 #guard Instr.encode (.addRsp 4088) == some [[0x48, 0x81, 0xc4, 0xf8, 0x0f, 0x00, 0x00]]
-#guard Instr.asm (.subRsp 256) == ["sub rsp, 256"]
+#guard Instr.asm (.subRsp 256) == ["sub rsp, 256", "test byte ptr [rsp], 0"]
 #guard Instr.asm (.addRsp 256) == ["add rsp, 256"]
-#guard Instr.asm (.subRsp 128) == ["add rsp, -128"]
+#guard Instr.asm (.subRsp 128) == ["add rsp, -128", "test byte ptr [rsp], 0"]
 #guard Instr.asm (.addRsp 128) == ["sub rsp, -128"]
 #guard ([Instr.subRsp 256, .addRsp 256].all (·.requires.isEmpty))
 #guard isa.writesSp (.subRsp 256) == false

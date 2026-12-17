@@ -1,9 +1,16 @@
 module
 
 public import VerifiedGarbage.Proof.Ed25519.X86_64.ScalarBasePrecomputedVerified
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Ed25519.X86_64.RecoverCTBlocks
 import VerifiedGarbage.Proof.X25519.X86_64.Base.Lit
+import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 import VerifiedGarbage.Proof.Ed25519.X86_64.Point64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
@@ -14,6 +21,7 @@ meta import VerifiedGarbage.Proof.Ed25519.X86_64.ScalarMemory
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Ed25519.X86_64.Point64.Lit
 meta import VerifiedGarbage.Proof.X25519.X86_64.Base.Lit
+meta import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 public import VerifiedGarbage.Spec.X25519.Contract
 import VerifiedGarbage.Proof.X25519.X86_64.Finish
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -664,6 +672,81 @@ theorem base_verified_of {c : Prog isa} (hc : c.InlineOk = true)
   Verified.of_inline hc hcor hct base_implies8 (fun _ h => Sig.clear_of_pre_consts h)
     (fun s b hv u hs hp => base_patch s b hv u (base_implies8.pre s hs) (Sig.clear_of_pre_consts hs) hp)
     (fun s₁ s₂ h₁ h₂ hp => (base_implies8.pub s₁ s₂ h₁ h₂ hp).1)
+
+/-- The shared contract's precondition with 16 bytes of stack, from its facts. -/
+theorem base_spec_pre16 {s : State}
+    (hrd : s.rd = [⟨s.gpr .rsi, 32⟩, ⟨s.syms combSym, 40448⟩])
+    (hw : s.wr = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rdx, 8192⟩])
+    (h1 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rsi, 32⟩)
+    (h2 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rdx, 8192⟩)
+    (h3 : Region.Disjoint ⟨s.gpr .rsi, 32⟩ ⟨s.gpr .rdx, 8192⟩)
+    (r1 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdi, 32⟩) (r2 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, 32⟩)
+    (r3 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdx, 8192⟩)
+    (q1 : Region.Disjoint ⟨s.gpr .rsp - 16#64, 16⟩ ⟨s.gpr .rdi, 32⟩)
+    (q2 : Region.Disjoint ⟨s.gpr .rsp - 16#64, 16⟩ ⟨s.gpr .rsi, 32⟩)
+    (q3 : Region.Disjoint ⟨s.gpr .rsp - 16#64, 16⟩ ⟨s.gpr .rdx, 8192⟩)
+    (f0 : (s.gpr .rdi).toNat + 32 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 32 ≤ 2 ^ 64)
+    (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64) (hsp : 16 ≤ (s.gpr .rsp).toNat)
+    (ht : CombHeld s [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
+    (hq : Region.Disjoint ⟨s.syms combSym, 40448⟩ ⟨s.gpr .rsp - 16#64, 16⟩)
+    (hal : (s.syms combSym).toNat % 64 = 0) :
+    (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16).pre s := by
+  sig_pre [Spec.X25519.x25519BaseContract, Spec.X25519.x25519BaseSig,
+    X86_64.abi, X86_64.argRegs, combConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
+    stackBelow, combWords_length]
+  obtain ⟨held, fit, hdw⟩ := ht
+  exact ⟨hsp, by rw [hrd]; rfl, held, fit, by rw [hw]; exact fun r hr => hdw r (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h <;> simp [h]),
+    hdw _ (by simp), hq, hal, by rw [hrd]; rfl, hw, h1, h2, h3, r1, r2, r3, q1, q2, q3, f0, f1, f2⟩
+
+theorem base_sat16 :
+    (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16).pre baseSatStateT := by
+  refine base_spec_pre16 rfl rfl (Region.disjoint_of_sep (by decide))
+    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
+    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
+    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
+    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide)) (by decide) (by decide)
+    (by decide) (by decide) ⟨combSatMem_held, by decide, ?_⟩ (Region.disjoint_of_sep (by decide))
+    (by decide)
+  simp only [List.mem_cons, List.not_mem_nil, or_false]
+  rintro r (rfl | rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
+
+/-- The contract with 16 bytes of stack, for the return addresses of calls two deep. -/
+theorem base_implies16 :
+    baseLocal.Implies (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=
+  base_implies.stack16 ⟨baseSatStateT, base_sat16⟩
+
+/-- The output is apart from the calls' return addresses. -/
+theorem base_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : baseLocal.pre s)
+    (hcl : Clear (holeN (s.gpr .rsp) 2) s) (hp : baseLocal.post s b) :
+    baseLocal.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hw, -⟩ := hs
+  have hb := Clear.wr_bytes hcl (p := s.gpr .rdi) (n := 32) (by rw [hw]; simp) (by decide)
+  exact (bytes_patch hb).trans hp
+
+/-- Fixed-base X25519 as emitted, `c`, with its inversion's divsteps called: verified
+with 16 bytes of stack if, inlined with the code of those calls in place, it is the
+code `old.inline` that the proofs run. -/
+theorem base_verifiedC_of {c old : Prog isa}
+    (hj : (c.joinCallsTo "vg_divsteps14").inlineAll = old.inline) (hc : c.InlineOkN 2 = true)
+    (hcor : ∀ s, baseLocal.pre s → ∃ t s', Exec isa old.inline s t s' ∧ abiPreserved s s' ∧ baseLocal.post s s')
+    (hct : ConstantTime isa baseLocal.pre baseLocal.pub old.inline) :
+    Verified X86_64.target c (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=
+  Verified.of_inlineAll hc (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := hcor s hs; ⟨t, s', SameRuns.of_joinCallsTo hj _ _ _ he, h⟩)
+    (ConstantTime.of_same (SameRuns.of_joinCallsTo hj)
+      (fun s hs => let ⟨t, s', he, _⟩ := hcor s hs; ⟨t, s', he⟩) hct) base_implies16
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h)
+    (fun s b hv u hs hp => base_patch16 s b hv u (base_implies16.pre s hs) (Sig.clearN_of_pre_consts (d := 1) hs) hp)
+    (fun s₁ s₂ h₁ h₂ hp => (base_implies16.pub s₁ s₂ h₁ h₂ hp).1)
+
+theorem x25519BaseC_join : ((x25519BaseC Impl.X25519.X86_64.baseline).joinCallsTo "vg_divsteps14").inlineAll =
+    (x25519Base Impl.X25519.X86_64.baseline).inline := by
+  kernel_rfl
+
+theorem x25519BaseC_verified [DivstepInv] : Verified X86_64.target (x25519BaseC Impl.X25519.X86_64.baseline)
+    (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=
+  base_verifiedC_of x25519BaseC_join (by lit_decide) x25519Base_ok (x25519Base_ct engine_public)
 
 theorem x25519Base_verified [DivstepInv] : Verified X86_64.target (x25519Base fld)
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 8) :=

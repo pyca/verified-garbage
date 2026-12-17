@@ -6,6 +6,7 @@
 
 vg_sm4_ofb_aesni:
 	lea esp, [esp-692]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+696]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+700]
@@ -369,6 +370,7 @@ vg_sm4_ofb_aesni:
 	mov DWORD PTR [esp+684], ecx
 	lea esp, [esp+692]
 	lea esp, [esp-696]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -394,6 +396,7 @@ vg_sm4_ofb_aesni:
 
 vg_sm4_ofb:
 	lea esp, [esp-1496]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -516,6 +519,7 @@ vg_sm4_ofb:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -545,6 +549,7 @@ vg_sm4_ofb:
 
 vg_sm4_ofb_final_aesni:
 	lea esp, [esp-692]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+696]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+700]
@@ -934,6 +939,7 @@ vg_sm4_ofb_final_aesni:
 	mov DWORD PTR [esp+684], ecx
 	lea esp, [esp+692]
 	lea esp, [esp-696]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -959,6 +965,7 @@ vg_sm4_ofb_final_aesni:
 
 vg_sm4_ofb_final:
 	lea esp, [esp-1496]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -1107,6 +1114,7 @@ vg_sm4_ofb_final:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

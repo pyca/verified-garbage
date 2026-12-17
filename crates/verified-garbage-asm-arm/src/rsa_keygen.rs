@@ -175,6 +175,8 @@ subs lr, lr, #1
 bne 21b
 22:
 sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add lr, sp, #0
 mov r12, #8
 str r12, [lr, #0]
@@ -217,6 +219,8 @@ ldr r12, [r9, #32]
 cmp r12, #0
 beq 29f
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add lr, sp, #0
 mov r0, r4
 lsl r1, r5, #1
@@ -378,6 +382,8 @@ ldr r11, [sp, #28]
 ldr lr, [sp, #36]
 ldr r4, [sp], #40
 sub sp, sp, #304
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #9
@@ -472,6 +478,8 @@ subs lr, lr, #1
 bne 21b
 22:
 sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add lr, sp, #0
 mov r12, #8
 str r12, [lr, #0]
@@ -514,6 +522,8 @@ ldr r12, [r9, #32]
 cmp r12, #0
 beq 29f
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add lr, sp, #0
 mov r0, r4
 lsl r1, r5, #1
@@ -675,6 +685,8 @@ ldr r11, [sp, #28]
 ldr lr, [sp, #36]
 ldr r4, [sp], #40
 sub sp, sp, #304
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #9

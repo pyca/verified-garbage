@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_blowfish_cfb64_encrypt(schedule: *const [u8; 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "cXETAQGBEwEBgYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8KI7AfAA=="
+.base64 "cXEDMAEAEwEBgQMwAQATAQGBAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8KI7AfAA=="
 call {vg_blowfish_modes_prepare}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAJNyOQA="
 beqz t0, 20f
@@ -46,15 +46,15 @@ bnez s3, 25b
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "EwEBfxMBAX9NYYFCEwEBgUERCoOTAwAC"
+.base64 "EwEBfxMBAX9NYYFCEwEBgUERAzABAAqDkwMAAg=="
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "EwEBgUERCoOTAwAC"
+.base64 "EwEBgUERAzABAAqDkwMAAg=="
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "dXEKg4lD"
+.base64 "dXEDMAEACoOJQw=="
 29:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 29b
@@ -84,7 +84,7 @@ pub(crate) unsafe extern "C" fn vg_blowfish_cfb64_decrypt(schedule: *const [u8; 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "bXETAQGBEwEBgYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8QI7AfAA=="
+.base64 "bXEDMAEAEwEBgQMwAQATAQGBAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8QI7AfAA=="
 call {vg_blowfish_modes_prepare2}
 .base64 "kw8Kf5OPD3+Tjw8Qg7APAJNyOQA="
 beqz t0, 20f
@@ -141,15 +141,15 @@ bnez s3, 213b
 214:
 .base64 "IzBTACED/RM="
 bnez t2, 214b
-.base64 "EwEBfxMBAX9RYYFCEwEBgUERCoOTAwAC"
+.base64 "EwEBfxMBAX9RYYFCEwEBgUERAzABAAqDkwMAAg=="
 215:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 215b
-.base64 "EwEBgUERCoOTAwAC"
+.base64 "EwEBgUERAzABAAqDkwMAAg=="
 216:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 216b
-.base64 "UXEKg41D"
+.base64 "UXEDMAEACoONQw=="
 217:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 217b
@@ -179,7 +179,7 @@ pub(crate) unsafe extern "C" fn vg_blowfish_cfb64_encrypt_final(schedule: *const
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "cXETAQGBEwEBgYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8KI7AfAA=="
+.base64 "cXEDMAEAEwEBgQMwAQATAQGBAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8KI7AfAA=="
 call {vg_blowfish_modes_prepare}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAJNyOQA="
 beqz t0, 20f
@@ -222,15 +222,15 @@ bnez s3, 28b
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBfxMBAX9NYYFCEwEBgUERCoOTAwAC"
+.base64 "EwEBfxMBAX9NYYFCEwEBgUERAzABAAqDkwMAAg=="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "EwEBgUERCoOTAwAC"
+.base64 "EwEBgUERAzABAAqDkwMAAg=="
 214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
-.base64 "dXEKg4lD"
+.base64 "dXEDMAEACoOJQw=="
 215:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 215b
@@ -260,7 +260,7 @@ pub(crate) unsafe extern "C" fn vg_blowfish_cfb64_decrypt_final(schedule: *const
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "cXETAQGBEwEBgYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8KI7AfAA=="
+.base64 "cXEDMAEAEwEBgQMwAQATAQGBAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD3+Tjw8KI7AfAA=="
 call {vg_blowfish_modes_prepare}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAJNyOQA="
 beqz t0, 20f
@@ -303,15 +303,15 @@ bnez s3, 28b
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBfxMBAX9NYYFCEwEBgUERCoOTAwAC"
+.base64 "EwEBfxMBAX9NYYFCEwEBgUERAzABAAqDkwMAAg=="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "EwEBgUERCoOTAwAC"
+.base64 "EwEBgUERAzABAAqDkwMAAg=="
 214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
-.base64 "dXEKg4lD"
+.base64 "dXEDMAEACoOJQw=="
 215:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 215b

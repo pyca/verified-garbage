@@ -1399,7 +1399,7 @@ jne 2426b
 jne 2427b
 .base64 "i4eEAAAA"
 21:
-.base64 "ix+LbwSLdwiLfwxmD+/AjWQkoPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQjWQkYLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "ix+LbwSLdwiLfwxmD+/AjWQkoPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUI1kJGC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_rsa_chain_sbb = sym super::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
         vg_rsa_chain_adc = sym super::rsa::vg_rsa_chain_adc::vg_rsa_chain_adc,
@@ -2108,7 +2108,7 @@ jmp 29f
 .base64 "uAAAAAA="
 29:
 21:
-.base64 "ix+LbwSLdwiLfwxmD+/AuQAAAACNZCTo8w9/BCSJTCQQiUwkFI1kJBi6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "ix+LbwSLdwiLfwxmD+/AuQAAAACNZCTo9gQkAPMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_rsa_chain_sbb = sym super::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
         vg_rsa_check_key_div = sym super::rsa::vg_rsa_check_key_div::vg_rsa_check_key_div,
@@ -2939,7 +2939,7 @@ jne 2245b
 jne 2246b
 .base64 "i4eEAAAA"
 21:
-.base64 "ix+LbwSLdwiLfwxmD+/AuQAAAACNZCTM8w9/BCTzD39EJBDzD39EJCCJTCQwjWQkNLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "ix+LbwSLdwiLfwxmD+/AuQAAAACNZCTM9gQkAPMPfwQk8w9/RCQQ8w9/RCQgiUwkMI1kJDS6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_rsa_chain_sbb = sym super::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
         vg_rsa_keygen_inverse = sym super::rsa_keygen::vg_rsa_keygen_inverse::vg_rsa_keygen_inverse,
@@ -3033,7 +3033,7 @@ jne 213b
 212:
 .base64 "vgIAAAA="
 217:
-.base64 "jWQk3ItUJCyDwgeD4viLRCQ8iUQkBIk8JInQwegDiUQkCLgAAQAAiUQkDLiYAAAAiUQkEGvCBQUAAQAAiUQkFGvCBAUAAQAAiUQkGGvCBAUAAQAAiUQkHGvCBAUAAQAAiUQkIA=="
+.base64 "jWQk3PYEJACLVCQsg8IHg+L4i0QkPIlEJASJPCSJ0MHoA4lEJAi4AAEAAIlEJAy4mAAAAIlEJBBrwgUFAAEAAIlEJBRrwgQFAAEAAIlEJBhrwgQFAAEAAIlEJBxrwgQFAAEAAIlEJCA="
 call {vg_rsa_mont_mul_at}
 .base64 "jWQkJIPuAQ=="
 jne 217b
@@ -3047,7 +3047,7 @@ jne 218b
 jne 219b
 .base64 "uAEAAAA="
 21:
-.base64 "ix+LbwSLdwiLfwxmD+/AjWQkoPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQjWQkYLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "ix+LbwSLdwiLfwxmD+/AjWQkoPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUI1kJGC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_rsa_mont_mul_at = sym super::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
     )
@@ -3079,7 +3079,7 @@ jne 219b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQkoItEJGSJBCSLRCRwg8AHwegDAcCJRCQEi0QkbIlEJAiLRCRwiUQkDIuEJIQAAACJRCQQi4QkiAAAAIlEJBQ="
+        r#".base64 "jWQkoPYEJACLRCRkiQQki0QkcIPAB8HoAwHAiUQkBItEJGyJRCQIi0QkcIlEJAyLhCSEAAAAiUQkEIuEJIgAAACJRCQU"
 call {vg_rsa_public_precompute_core}
 .base64 "iUQkUItEJGSJBCSLRCRwiUQkBItEJGyJRCQIi0QkcIlEJAyLRCRwiUQkFItEJHSJRCQYi0QkeIlEJByLRCR8iUQkIIuEJIAAAACJRCQki0QkdIlEJCiLRCR4iUQkLItEJHyJRCQwi4QkgAAAAIlEJDSLRCR0iUQkOItEJHiJRCQ8i4QkhAAAAIlEJECLhCSIAAAAiUQkRItEJHCDwAfB6AMBwAHAAcADRCRkiUQkEA=="
 call {vg_rsa_private_precompute_primes}
@@ -3095,7 +3095,7 @@ jne 21b
 22:
 .base64 "D7YCI0QkVIgCg8IBg+kBg/kA"
 jne 22b
-.base64 "i0QkUI1kJGBmD+/AuQAAAACNpCQ8////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAACJjCTAAAAAjaQkxAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkUI1kJGBmD+/AuQAAAACNpCQ8////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAI2kJMQAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_rsa_public_precompute_core = sym super::rsa::vg_rsa_public_precompute_core::vg_rsa_public_precompute_core,
         vg_rsa_private_precompute_primes = sym super::rsa::vg_rsa_private_precompute_primes::vg_rsa_private_precompute_primes,
@@ -3137,6 +3137,10 @@ pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani.rs"]
 pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_encode.rs"]
+pub(crate) mod vg_rsa_pkcs1_encode;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]

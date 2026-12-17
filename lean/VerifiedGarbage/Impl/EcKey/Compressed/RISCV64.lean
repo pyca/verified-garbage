@@ -99,11 +99,12 @@ def rootOps : List FOp :=
   [.mul (c.sl YSQ) (c.sl ACC) (c.sl ACC), .sub (c.sl DIF) (c.sl YSQ) (c.sl RHS),
     .mul (c.sl Y1) (c.sl ACC) (c.sl ONE), .sub (c.sl Y2) (c.sl ZERO) (c.sl Y1)]
 
-/-- `vg_ec_<curve>_decompress_public_key(out = a0, public = a1, scratch = a2)`. -/
-def decompressFn : Prog isa :=
-  .seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl CX) .a1 1 ++ parCode c .a1 ++ tagMask .a1 ++
-    sdAt .a7 wb (c.sl FLAG) ++ constCode c ++ setConst c.n (c.sl EXPS) ((c.C.p + 1) / 4) ++
-    ltMask c.n (c.sl CX) (c.sl MP) ++ andFlag c)) <|
+/-- `vg_ec_<curve>_decompress_public_key(out = a0, public = a1, scratch = a2)`,
+the constants by `constsP c call`. -/
+def decompressFn (call : Bool := true) : Prog isa :=
+  .seq (.seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl CX) .a1 1 ++ parCode c .a1 ++ tagMask .a1 ++
+    sdAt .a7 wb (c.sl FLAG))) (.seq (constsP c call) (.block (setConst c.n (c.sl EXPS) ((c.C.p + 1) / 4) ++
+    ltMask c.n (c.sl CX) (c.sl MP) ++ andFlag c)))) <|
   .seq (fprog c.FP (rhsOps c)) <|
   .seq (pow (sqrtP c) c.FP) <|
   .seq (fprog c.FP (rootOps c)) <|

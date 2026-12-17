@@ -101,7 +101,7 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "Zg/vwI1kJODzD38EJPMPf0QkEI1kJCC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "Zg/vwI1kJOD2BCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_chacha20_xor_ssse3 = sym super::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -161,7 +161,7 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "Zg/vwI1kJODzD38EJPMPf0QkEI1kJCC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "Zg/vwI1kJOD2BCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,

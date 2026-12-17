@@ -6,6 +6,7 @@
 
 vg_x448_exchange:
 	lea esp, [esp-16]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+24]
@@ -137,6 +138,7 @@ vg_x448_exchange:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-40]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	mov DWORD PTR [esp+32], ecx
@@ -2202,6 +2204,7 @@ vg_x448_base:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-20]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	lea esp, [esp+20]

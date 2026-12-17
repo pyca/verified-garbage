@@ -412,6 +412,8 @@ vg_idea_expand_key:
 
 vg_idea_invert_key:
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	add r2, sp, #0
 	str r4, [r2, #0]
 	str r5, [r2, #4]
@@ -1205,6 +1207,8 @@ vg_idea_invert_key:
 	ldr r9, [r2, #20]
 	add sp, sp, #24
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -1225,6 +1229,8 @@ vg_idea_invert_key:
 
 vg_idea_ecb:
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #0]
 	str r5, [r3, #4]
@@ -1879,6 +1885,8 @@ vg_idea_ecb:
 	ldr r11, [r3, #28]
 	add sp, sp, #32
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

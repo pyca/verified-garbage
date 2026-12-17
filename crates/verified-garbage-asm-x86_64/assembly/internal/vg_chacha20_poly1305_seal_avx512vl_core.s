@@ -15,6 +15,7 @@ vg_chacha20_poly1305_seal_avx512vl_core:
 	cmp rax, 768
 	jb 20f
 	sub rsp, 1728
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -432,6 +433,7 @@ vg_chacha20_poly1305_seal_avx512vl_core:
 	jmp 243b
 20:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx512vl}

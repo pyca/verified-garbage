@@ -42,7 +42,7 @@ lacks is absent, not empty.
 
 `phases` holds named phase wall times, null when a phase was absent or
 skipped (not zero). `emit_check_s` is the emitter's check of the generated
-Rust (`lake env lean --run Emit.lean --check`), a step of the assembly's
+Rust and Go output, a step of the assembly's
 composite action and so part of `assemble_s`: the API reports only the
 action as a whole, and this comes from the runner's `end-action` line for
 that step in the job's log. Metrics collected before it was recorded have

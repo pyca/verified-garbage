@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Dsa.X86.SignLayout
 public import VerifiedGarbage.Proof.Dsa.X86.ShapeCall
+public import VerifiedGarbage.Proof.Dsa.X86.DeepCall
 public import VerifiedGarbage.Proof.Mont.X86.DynamicTiming
 import VerifiedGarbage.Proof.Dsa.X86.LayoutAgreement
 import VerifiedGarbage.Proof.Dsa.X86.VerifySizedTiming
@@ -187,88 +188,39 @@ end
 end
 
 
-/-! # Complete arithmetic schedule of x86 DSA verification -/
+/-! # The stages of x86 DSA verification modulo q alone
+
+The body of `Prevalidated.scalars`: q−2, the signature's range checks, then
+`w = s⁻¹`, `u = z w` and `v = r w`. -/
 
 @[expose] public section
 namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
 
-theorem verifyArithmetic_ok {base : Addr} {size pLen qLen p q g y digestLen digest rv sv : Nat} {s0 : State}
+theorem scalarsBody_ok {base : Addr} {size pLen qLen p q digestLen digest rv sv : Nat} {s0 : State}
     (M : Moduli base size pLen qLen p q s0)
-    (G : CallerBuffer s0 base size (.input .g) pLen)
-    (Y : CallerBuffer s0 base size (.input .y) pLen)
     (R : CallerBuffer s0 base size (.input .signature) qLen)
     (S : CallerBuffer s0 base size .signatureS qLen)
     (D : CallerBuffer s0 base size (.input .digest) digestLen)
     (hd : digestLen ≤ 32)
     (hP : pointerValue base s0 (.input .digestPrefixLen) = BitVec.ofNat 32 digestLen)
-    (hg : operandValue s0 base (.input .g) pLen = g)
-    (hy : operandValue s0 base (.input .y) pLen = y)
-    (hr : operandValue s0 base (.input .signature) qLen = rv)
-    (hs : operandValue s0 base .signatureS qLen = sv)
-    (hD : operandValue s0 base (.input .digest) digestLen = digest)
-    (hq2 : operandValue s0 base (.local qMinusTwo) qLen = q - 2) :
-    WP isa (Core.verify pLen qLen) s0 fun sf =>
-      Moduli base size pLen qLen p q sf ∧
-      operandValue sf base (.local u) qLen =
-        (g ^ (digest % q * (sv ^ (q - 2) % q) % q) % p *
-          (y ^ (rv * (sv ^ (q - 2) % q) % q) % p) % p) % q ∧
-      Execution base s0 sf ∧
-      flagW base (Layout.field .mask) sf = flagW base (Layout.field .mask) s0 := by
-  unfold Core.verify
-  refine WP.seq (WP.mono (verifyScalars_ok M R S D hd hP hr hs hD hq2) fun s1 ⟨M1, U1, V1, E1, F1⟩ => ?_)
-  refine WP.mono (verifyPowers_ok M1 (E1.buffer G (by decide)) (E1.buffer Y (by decide))
-    ((E1.value G (by decide) M.extent).trans hg)
-    ((E1.value Y (by decide) M.extent).trans hy) U1 V1) ?_
-  intro sf H
-  exact ⟨H.1, H.2.1, E1.trans H.2.2.1, H.2.2.2.trans F1⟩
-
-end VG.Proof.Dsa.X86
-
-end
-
-end
-
-
-/-! # Functional correctness of i686 DSA verification for a validated public key
-
-The verifier's body with its checks of the domain and public value replaced
-by rebuilding q−2. Validation of the exact key bytes, the precondition, makes
-the replaced checks hold, so the result is still `verifyBytes`. -/
-
-@[expose] public section
-namespace VG.Proof.Dsa.X86
-open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
-open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
-
-theorem prevalidatedCompute_ok {base : Addr} {size pLen qLen p q g y digestLen digest rv sv : Nat}
-    {s0 : State}
-    (M : Moduli base size pLen qLen p q s0)
-    (G : CallerBuffer s0 base size (.input .g) pLen)
-    (Y : CallerBuffer s0 base size (.input .y) pLen)
-    (R : CallerBuffer s0 base size (.input .signature) qLen)
-    (S : CallerBuffer s0 base size .signatureS qLen)
-    (D : CallerBuffer s0 base size (.input .digest) digestLen)
-    (hd : digestLen ≤ 32)
-    (hP : pointerValue base s0 (.input .digestPrefixLen) = BitVec.ofNat 32 digestLen)
-    (hg : operandValue s0 base (.input .g) pLen = g)
-    (hy : operandValue s0 base (.input .y) pLen = y)
     (hr : operandValue s0 base (.input .signature) qLen = rv)
     (hs : operandValue s0 base .signatureS qLen = sv)
     (hD : operandValue s0 base (.input .digest) digestLen = digest) :
-    let computed := (g ^ (digest % q * (sv ^ (q - 2) % q) % q) % p *
-      (y ^ (rv * (sv ^ (q - 2) % q) % q) % p) % p) % q
-    WP isa (Prevalidated.compute pLen qLen) s0 fun sf =>
+    WP isa (Core.sequence [Validate.minus qLen .q 2 qMinusTwo,
+      .seq (Validate.range qLen .q (.input .signature)) (Validate.range qLen .q .signatureS),
+      Core.verifyScalars qLen]) s0 fun sf =>
       Moduli base size pLen qLen p q sf ∧
+      operandValue sf base (.local u) qLen = digest % q * (sv ^ (q - 2) % q) % q ∧
+      operandValue sf base (.local v) qLen = rv * (sv ^ (q - 2) % q) % q ∧
       flagW base (Layout.field .mask) sf = flagW base (Layout.field .mask) s0 &&&
-        mask32 ((0 < rv ∧ rv < q) ∧ (0 < sv ∧ sv < q) ∧ computed = rv) ∧
+        mask32 ((0 < rv ∧ rv < q) ∧ (0 < sv ∧ sv < q)) ∧
       Execution base s0 sf := by
-  dsimp only
   have L := M.lengths
   have A := M.aligned
   have nq : (qLen + 7) / 8 ≤ 48 := by omega_using [L]
-  unfold Prevalidated.compute Core.sequence
+  unfold Core.sequence
   dsimp only [List.foldr]
   refine WP.seq (WP.mono (stageMinusQ_ok M (by have := M.qLarge; omega_using [this])
     (by decide) (M.scalarFit (by decide))) fun s1 ⟨M1, R1⟩ => ?_)
@@ -288,19 +240,95 @@ theorem prevalidatedCompute_ok {base : Addr} {size pLen qLen p q g y digestLen d
   have E123 := E12.trans E3
   have Q3 : operandValue s3 base (.local qMinusTwo) qLen = q - 2 := by
     rw [A3.scalar_keep_mask M2 (by decide), A2.scalar_keep_mask M1 (by decide), Q1]
-  refine WP.seq (WP.mono (verifyArithmetic_ok M3 (E123.buffer G (by decide)) (E123.buffer Y (by decide))
-    (E123.buffer R (by decide)) (E123.buffer S (by decide)) (E123.buffer D (by decide)) hd (E123.prefixLen.trans hP)
-    ((E123.value G (by decide) M.extent).trans hg) ((E123.value Y (by decide) M.extent).trans hy)
+  refine WP.seq (WP.mono (verifyScalars_ok M3 (E123.buffer R (by decide)) (E123.buffer S (by decide))
+    (E123.buffer D (by decide)) hd (E123.prefixLen.trans hP)
     ((E123.value R (by decide) M.extent).trans hr) ((E123.value S (by decide) M.extent).trans hs)
-    ((E123.value D (by decide) M.extent).trans hD) Q3) fun s4 ⟨M4, U4, E4, F4⟩ => ?_)
-  have E1234 := E123.trans E4
-  have R4 := E1234.buffer R (by decide)
-  refine WP.seq (WP.mono (stageEqual_ok M4 (by omega_using [L]) (by omega_using [L]) (by omega_using [A]) (M4.scalarReady (by decide) nq)
-    (R4.ready (M4.context nq))) fun sf ⟨Mf, F5, A5⟩ => ?_)
-  refine WP.block_nil ⟨Mf, ?_, E1234.trans (A5.execution (.inr ⟨rfl, rfl⟩))⟩
-  rw [F5, F4, F3, F2, F1, U4, E1234.value R (by decide) M.extent,
-    E12.value S (by decide) M.extent, E1.value R (by decide) M.extent, hr, hs, M1.qValue, M2.qValue]
-  simp only [Bool.false_eq_true, ite_false, BitVec.and_assoc, mask32_and, and_assoc]
+    ((E123.value D (by decide) M.extent).trans hD) Q3) fun s4 ⟨M4, U4, V4, E4, F4⟩ => ?_)
+  refine WP.block_nil ⟨M4, U4, V4, ?_, E123.trans E4⟩
+  rw [F4, F3, F2, F1, E12.value S (by decide) M.extent, E1.value R (by decide) M.extent, hr, hs,
+    M1.qValue, M2.qValue]
+  simp only [Bool.false_eq_true, ite_false, BitVec.and_assoc, mask32_and]
+
+end VG.Proof.Dsa.X86
+
+end
+
+end
+
+
+/-! # Functional correctness of i686 DSA verification for a validated public key
+
+The verifier's body with its checks of the domain and public value replaced
+by rebuilding q−2. Validation of the exact key bytes, the precondition, makes
+the replaced checks hold, so the result is still `verifyBytes`. The stages
+modulo q alone run in a call (`Prevalidated.scalars`), whose body's helpers
+use the 112 bytes below `esp` (`Room4`, `DeepBuffer`). -/
+
+@[expose] public section
+namespace VG.Proof.Dsa.X86
+open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
+open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
+
+theorem prevalidatedCompute_ok {base : Addr} {size pLen qLen p q g y digestLen digest rv sv : Nat}
+    {s0 : State}
+    (M : Moduli base size pLen qLen p q s0)
+    (G : CallerBuffer s0 base size (.input .g) pLen)
+    (Y : CallerBuffer s0 base size (.input .y) pLen)
+    (R : CallerBuffer s0 base size (.input .signature) qLen)
+    (S : CallerBuffer s0 base size .signatureS qLen)
+    (D : CallerBuffer s0 base size (.input .digest) digestLen)
+    (room : Room4 (s0.gpr .esp) base size)
+    (Dp : DeepBuffer s0 base (.input .p) pLen) (Dq : DeepBuffer s0 base (.input .q) qLen)
+    (Dg : DeepBuffer s0 base (.input .g) pLen) (Dy : DeepBuffer s0 base (.input .y) pLen)
+    (Dr : DeepBuffer s0 base (.input .signature) qLen) (Ds : DeepBuffer s0 base .signatureS qLen)
+    (Dd : DeepBuffer s0 base (.input .digest) digestLen)
+    (hd : digestLen ≤ 32)
+    (hP : pointerValue base s0 (.input .digestPrefixLen) = BitVec.ofNat 32 digestLen)
+    (hg : operandValue s0 base (.input .g) pLen = g)
+    (hy : operandValue s0 base (.input .y) pLen = y)
+    (hr : operandValue s0 base (.input .signature) qLen = rv)
+    (hs : operandValue s0 base .signatureS qLen = sv)
+    (hD : operandValue s0 base (.input .digest) digestLen = digest) :
+    let computed := (g ^ (digest % q * (sv ^ (q - 2) % q) % q) % p *
+      (y ^ (rv * (sv ^ (q - 2) % q) % q) % p) % p) % q
+    WP isa (Prevalidated.compute pLen qLen) s0 fun sf =>
+      Moduli base size pLen qLen p q sf ∧
+      flagW base (Layout.field .mask) sf = flagW base (Layout.field .mask) s0 &&&
+        mask32 ((0 < rv ∧ rv < q) ∧ (0 < sv ∧ sv < q) ∧ computed = rv) ∧
+      Execution4 base s0 sf := by
+  dsimp only
+  have L := M.lengths
+  have A := M.aligned
+  have nq : (qLen + 7) / 8 ≤ 48 := by omega_using [L]
+  have nw := M.scr.nowrap
+  have hz : 8256 ≤ size := M.saved
+  have r4 := room.1
+  unfold Prevalidated.compute Core.sequence
+  dsimp only [List.foldr]
+  refine WP.seq (wp_callDeep room nw M.extent (WP.mono (scalarsBody_ok (M.callEntry room Dp Dq)
+    (R.callEntry room Dr nw hz) (S.callEntry room Ds nw hz) (D.callEntry room Dd nw hz) hd
+    ((shapeEntry_pointer room.room nw hz _).trans hP)
+    ((R.callEntry_value nw hz).trans hr) ((S.callEntry_value nw hz).trans hs)
+    ((D.callEntry_value nw hz).trans hD)) fun w ⟨_, Uw, Vw, Fw, Ew⟩ => ⟨Ew, fun E4 => ?_⟩))
+  have M1 := M.keep4 Dp Dq E4
+  have U1 : operandValue (w.setReg .esp (s0.gpr .esp)) base (.local u) qLen =
+      digest % q * (sv ^ (q - 2) % q) % q := by rw [operandValue_setEsp]; exact Uw
+  have V1 : operandValue (w.setReg .esp (s0.gpr .esp)) base (.local v) qLen =
+      rv * (sv ^ (q - 2) % q) % q := by rw [operandValue_setEsp]; exact Vw
+  have F1 : flagW base (Layout.field .mask) (w.setReg .esp (s0.gpr .esp)) =
+      flagW base (Layout.field .mask) s0 &&& mask32 ((0 < rv ∧ rv < q) ∧ (0 < sv ∧ sv < q)) := by
+    change flagW base (Layout.field .mask) w = _
+    rw [Fw, callEntry_flag M.scr room.room (by change 8248 ≤ size; omega_using [hz])]
+  refine WP.seq (WP.mono (verifyPowers_ok M1 (G.keep4 E4 (by decide)) (Y.keep4 E4 (by decide))
+    ((E4.value G Dg (by decide) M.extent).trans hg) ((E4.value Y Dy (by decide) M.extent).trans hy) U1 V1)
+    fun s2 ⟨M2, U2, E2, F2⟩ => ?_)
+  have R1 := R.keep4 E4 (by decide)
+  have R2 := E2.buffer R1 (by decide)
+  refine WP.seq (WP.mono (stageEqual_ok M2 (by omega_using [L]) (by omega_using [L]) (by omega_using [A])
+    (M2.scalarReady (by decide) nq) (R2.ready (M2.context nq))) fun sf ⟨Mf, F3, A3⟩ => ?_)
+  refine WP.block_nil ⟨Mf, ?_, (E4.then E2 r4).then (A3.execution (.inr ⟨rfl, rfl⟩)) r4⟩
+  rw [F3, F2, F1, U2, E2.value R1 (by decide) M.extent, E4.value R Dr (by decide) M.extent, hr]
+  simp only [BitVec.and_assoc, mask32_and, and_assoc]
 
 theorem prevalidatedBody_spec {base : Addr} {size pLen qLen p q g y digestLen rv sv n : Nat} {s0 : State}
     {key signature digest : List Byte}
@@ -310,6 +338,11 @@ theorem prevalidatedBody_spec {base : Addr} {size pLen qLen p q g y digestLen rv
     (R : CallerBuffer s0 base size (.input .signature) qLen)
     (S : CallerBuffer s0 base size .signatureS qLen)
     (D : CallerBuffer s0 base size (.input .digest) digestLen)
+    (room : Room4 (s0.gpr .esp) base size)
+    (Dp : DeepBuffer s0 base (.input .p) pLen) (Dq : DeepBuffer s0 base (.input .q) qLen)
+    (Dg : DeepBuffer s0 base (.input .g) pLen) (Dy : DeepBuffer s0 base (.input .y) pLen)
+    (Dr : DeepBuffer s0 base (.input .signature) qLen) (Ds : DeepBuffer s0 base .signatureS qLen)
+    (Dd : DeepBuffer s0 base (.input .digest) digestLen)
     (hd : digestLen ≤ 32)
     (hP : pointerValue base s0 (.input .digestPrefixLen) = BitVec.ofNat 32 digestLen)
     (hg : operandValue s0 base (.input .g) pLen = g)
@@ -326,10 +359,10 @@ theorem prevalidatedBody_spec {base : Addr} {size pLen qLen p q g y digestLen rv
     (qBits : Spec.Dsa.bitLength q = 8 * n) :
     WP isa (Prevalidated.body pLen qLen) s0 fun sf =>
       (sf.gpr .eax).toNat = (if Spec.Dsa.verifyBytes pLen qLen key signature digest then 1 else 0) ∧
-      Execution base s0 sf := by
+      Execution4 base s0 sf := by
   have spec := verifyBytes_compute M.widths shape keyLen sigLen keyValue rValue sValue qBits (digest := digest)
   unfold Prevalidated.body
-  refine WP.seq (WP.mono (prevalidatedCompute_ok M G Y R S D hd hP hg hy hr hs hD)
+  refine WP.seq (WP.mono (prevalidatedCompute_ok M G Y R S D room Dp Dq Dg Dy Dr Ds Dd hd hP hg hy hr hs hD)
     fun s1 ⟨M1, F1, E1⟩ => ?_)
   have mask1 := F1
   rw [hm, BitVec.allOnes_and] at mask1
@@ -349,6 +382,11 @@ theorem prevalidatedSized_spec {base : Addr} {size pLen qLen p q g y total rv sv
     (R : CallerBuffer s base size (.input .signature) qLen)
     (S : CallerBuffer s base size .signatureS qLen)
     (D : CallerBuffer s base size (.input .digest) total)
+    (room : Room4 (s.gpr .esp) base size)
+    (Dp : DeepBuffer s base (.input .p) pLen) (Dq : DeepBuffer s base (.input .q) qLen)
+    (Dg : DeepBuffer s base (.input .g) pLen) (Dy : DeepBuffer s base (.input .y) pLen)
+    (Dr : DeepBuffer s base (.input .signature) qLen) (Ds : DeepBuffer s base .signatureS qLen)
+    (Dd : DeepBuffer s base (.input .digest) total)
     (hp : operandValue s base (.input .p) pLen = p)
     (hq : operandValue s base (.input .q) qLen = q)
     (hg : operandValue s base (.input .g) pLen = g)
@@ -364,7 +402,7 @@ theorem prevalidatedSized_spec {base : Addr} {size pLen qLen p q g y total rv sv
     (valid : Spec.Dsa.validatePublicKeyBytes pLen qLen key = true) :
     WP isa (Prevalidated.sized pLen qLen) s fun sf =>
       (sf.gpr .eax).toNat = (if Spec.Dsa.verifyBytes pLen qLen key signature digest then 1 else 0) ∧
-      Keeps powerClob s sf ∧ StackOutside (s.gpr .esp) base usedBytes s.mem sf.mem ∧
+      Keeps powerClob s sf ∧ StackOutside4 (s.gpr .esp) base usedBytes s.mem sf.mem ∧
       ∀ regs, VG.X86.Spill.Saved s.mem (off base) regs Entry.savedRegisters →
         VG.X86.Spill.Saved sf.mem (off base) regs Entry.savedRegisters := by
   have bound : 8248 ≤ size := by have H : 15712 ≤ size := extent; omega_using [H]
@@ -376,11 +414,11 @@ theorem prevalidatedSized_spec {base : Addr} {size pLen qLen p q g y total rv sv
   by_cases shape : shapeValid p q
   · refine WP.ite false (by simp only [eval, Z, shape, decide_true, Bool.not_true])
       (fun h => Bool.noConfusion h) (fun _ => ?_)
-    obtain ⟨M, Dp⟩ := Mt shape
-    rw [hd] at Dp
+    obtain ⟨M, Dpre⟩ := Mt shape
+    rw [hd] at Dpre
     have hP : pointerValue base t (.input .digestPrefixLen) =
         BitVec.ofNat 32 (min total (Spec.Dsa.bitLength q / 8)) :=
-      BitVec.eq_of_toNat_eq (by rw [Dp, BitVec.toNat_ofNat]; have B := shape_digest_width shape; omega_using [hd])
+      BitVec.eq_of_toNat_eq (by rw [Dpre, BitVec.toNat_ofNat]; have B := shape_digest_width shape; omega_using [hd])
     have Dt := D.keep_shapeS O K (by decide) (by decide)
     have Db := D.bytes_keep_shapeS O K (by decide) (by decide) bound
     have digestValue : operandValue t base (.input .digest)
@@ -393,6 +431,11 @@ theorem prevalidatedSized_spec {base : Addr} {size pLen qLen p q g y total rv sv
       (R.keep_shapeS O K (by decide) (by decide))
       (S.keep_shapeS O K (by decide) (by decide))
       (Dt.prefix (Nat.min_le_left _ _))
+      (by rw [K.1 .esp (by decide)]; exact room)
+      (Dp.keep_shapeS O K (by decide) (by decide)) (Dq.keep_shapeS O K (by decide) (by decide))
+      (Dg.keep_shapeS O K (by decide) (by decide)) (Dy.keep_shapeS O K (by decide) (by decide))
+      (Dr.keep_shapeS O K (by decide) (by decide)) (Ds.keep_shapeS O K (by decide) (by decide))
+      ((Dd.keep_shapeS O K (by decide) (by decide)).prefix (Nat.min_le_left _ _))
       (by have B := shape_digest_width shape; omega_using [B]) hP
       ((G.value_keep_shapeS O K (by decide) (by decide) bound).trans hg)
       ((Y.value_keep_shapeS O K (by decide) (by decide) bound).trans hy)
@@ -402,12 +445,12 @@ theorem prevalidatedSized_spec {base : Addr} {size pLen qLen p q g y total rv sv
       keyLen sigLen keyValue rValue sValue (shape_digest_width shape).1)
       fun sf ⟨V, E⟩ => ?_
     exact ⟨V, (K.mono (by decide)).trans E.keeps,
-      (fun a ha hstack => ((execution_outside E) a ha (by rw [K.1 .esp (by decide)]; exact hstack)).trans
-        (shapeFrameS_outside O ha hstack)),
+      (fun a ha hstack => ((execution4_outside E) a ha (by rw [K.1 .esp (by decide)]; exact hstack)).trans
+        (shapeFrameS_outside O ha fun c => hstack (callStack_deep room.1 _ c))),
       fun regs saved => E.saved (shapeFrameS_saved O saved)⟩
   · exact absurd checks.1 shape
 
-theorem prevalidatedInstalled_spec {s t : State} (A : VerifyingABI s)
+theorem prevalidatedInstalled_spec {s t : State} (A : VerifyingABI s) (A4 : VerifyingDeep s)
     (I : Installed (argumentPointer s 8) ((arg s 9).toNat * 8) Entry.verifyArguments 0 2 3 s t)
     (valid : Spec.Dsa.validatePublicKeyBytes (arg s 2).toNat (arg s 3).toNat
       (Spec.Rsa.bytesAt s.mem (argumentPointer s 0) (arg s 1).toNat) = true) :
@@ -416,7 +459,7 @@ theorem prevalidatedInstalled_spec {s t : State} (A : VerifyingABI s)
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 0) (arg s 1).toNat)
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 4) (arg s 5).toNat)
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 6) (arg s 7).toNat) then 1 else 0) ∧
-      Keeps powerClob t sf ∧ StackOutside (t.gpr .esp) (argumentPointer s 8) usedBytes t.mem sf.mem ∧
+      Keeps powerClob t sf ∧ StackOutside4 (t.gpr .esp) (argumentPointer s 8) usedBytes t.mem sf.mem ∧
       ∀ regs, VG.X86.Spill.Saved t.mem (off (argumentPointer s 8)) regs Entry.savedRegisters →
         VG.X86.Spill.Saved sf.mem (off (argumentPointer s 8)) regs Entry.savedRegisters := by
   have L : 0 < (arg s 2).toNat ∧ 0 < (arg s 3).toNat := by
@@ -449,13 +492,19 @@ theorem prevalidatedInstalled_spec {s t : State} (A : VerifyingABI s)
   rw [SigBytes, List.take_of_length_le (by
     simp only [List.length_drop, Spec.Rsa.bytesAt, List.length_map, List.length_range]
     have := A.signatureLength; omega_using [this])] at Sbytes
-  apply prevalidatedSized_spec I.scr A.used A.lengths P Q G Y R S D rfl rfl rfl rfl rfl rfl
+  have deep := verifyingInstalled_deep A A4 I
+  apply prevalidatedSized_spec I.scr A.used A.lengths P Q G Y R S D
+    (by rw [I.keeps.1 .esp (by decide)]; exact A4.room A)
+    (deep (.input .p, _) (by simp [verifyInputs])) (deep (.input .q, _) (by simp [verifyInputs]))
+    (deep (.input .g, _) (by simp [verifyInputs])) (deep (.input .y, _) (by simp [verifyInputs]))
+    (deep (.input .signature, _) (by simp [verifyInputs])) (deep (.signatureS, _) (by simp [verifyInputs]))
+    (deep (.input .digest, _) (by simp [verifyInputs])) rfl rfl rfl rfl rfl rfl
     (congrArg BitVec.toNat (I.arguments (7, .digestLen) (by decide))) DigestBytes
     (by simpa only [Spec.Rsa.bytesAt, List.length_map, List.length_range] using A.keyLength)
     (by simpa only [Spec.Rsa.bytesAt, List.length_map, List.length_range] using A.signatureLength)
     KeyValue (congrArg Spec.Dsa.decodeBE Rbytes.symm) (congrArg Spec.Dsa.decodeBE Sbytes.symm) valid
 
-theorem prevalidatedOperation_spec {s : State} (A : VerifyingABI s)
+theorem prevalidatedOperation_spec {s : State} (A : VerifyingABI s) (A4 : VerifyingDeep s)
     (valid : Spec.Dsa.validatePublicKeyBytes (arg s 2).toNat (arg s 3).toNat
       (Spec.Rsa.bytesAt s.mem (argumentPointer s 0) (arg s 1).toNat) = true) :
     WP isa Prevalidated.verify s fun sf =>
@@ -464,7 +513,7 @@ theorem prevalidatedOperation_spec {s : State} (A : VerifyingABI s)
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 4) (arg s 5).toNat)
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 6) (arg s 7).toNat) then 1 else 0) ∧
       abiPreserved s sf ∧
-      StackOutside (s.gpr .esp) (argumentPointer s 8) ((arg s 9).toNat * 8) s.mem sf.mem ∧
+      StackOutside4 (s.gpr .esp) (argumentPointer s 8) ((arg s 9).toNat * 8) s.mem sf.mem ∧
       sf.rd = s.rd ∧ sf.wr = s.wr := by
   have sz : 8272 ≤ (arg s 9).toNat * 8 := by have H : 15712 ≤ (arg s 9).toNat * 8 := A.used; omega_using [H]
   unfold Prevalidated.verify Core.sequence
@@ -476,15 +525,15 @@ theorem prevalidatedOperation_spec {s : State} (A : VerifyingABI s)
     (congrArg BitVec.toNat (I.arguments (3, .qLen) (by decide))) ?_)
   intro u Ku Ou
   have J := I.compare Ku Ou
-  refine WP.mono (prevalidatedInstalled_spec A J valid) fun v ⟨Value, K, O, Saved⟩ => ?_
-  have Ov : StackOutside (s.gpr .esp) (argumentPointer s 8) ((arg s 9).toNat * 8) s.mem v.mem :=
+  refine WP.mono (prevalidatedInstalled_spec A A4 J valid) fun v ⟨Value, K, O, Saved⟩ => ?_
+  have Ov : StackOutside4 (s.gpr .esp) (argumentPointer s 8) ((arg s 9).toNat * 8) s.mem v.mem :=
     fun a ha hstack => (O a (by have := A.used; omega_using [ha, this])
       (by rw [J.keeps.1 .esp (by decide)]; exact hstack)).trans
         (J.outside a (.inr (by simpa only [Nat.zero_add] using ha)))
   have Esp : v.gpr .esp = s.gpr .esp := (K.1 _ (by decide)).trans (J.keeps.1 _ (by decide))
   refine WP.seq (WP.mono (entryRestore_ok (J.scr.of_keeps K (by decide)) sz (Saved s.gpr J.saved))
     fun sf R => WP.block_nil ?_)
-  refine ⟨?_, restored_abi R Esp (outside_return Ov A.retScratch A.stackLow), ?_, ?_, ?_⟩
+  refine ⟨?_, restored_abi R Esp (outside4_return Ov A.retScratch A4.stackLow), ?_, ?_, ?_⟩
   · rw [R.other .eax (by decide)]; exact Value
   · rw [R.mem]; exact Ov
   · rw [R.rd, K.2.1, J.keeps.2.1]
@@ -710,7 +759,36 @@ namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86
 
-theorem prevalidatedSized_relCT (L : CallLayout) (digestLen : Nat)
+/-- `Prevalidated.scalars`: its body runs from `CallPair L.inner`, and it keeps `CallPair L`. -/
+theorem callScalars_relCT (L : CallLayout) (LD : L.Deep)
+    (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)
+    (R : (.input .signature, L.qLen) ∈ L.inputs) (S : (.signatureS, L.qLen) ∈ L.inputs)
+    (D : ∃ full, (.input .digest, full) ∈ L.inputs ∧ L.digestPrefix ≤ full) (hd : L.digestPrefix ≤ 32) :
+    RelCT isa (CallPair L) (Prevalidated.scalars L.qLen) (CallPair L) := by
+  have W := L.lengths
+  have Qc : CallOperand L.inner (.input .q) L.qLen := .inl ⟨_, Q, Nat.le_refl _⟩
+  have Rc : CallOperand L.inner (.input .signature) L.qLen := .inl ⟨_, R, Nat.le_refl _⟩
+  have Sc : CallOperand L.inner .signatureS L.qLen := .inl ⟨_, S, Nat.le_refl _⟩
+  have Dc : CallOperand L.inner (.input .digest) L.digestPrefix := .inl D
+  unfold Prevalidated.scalars
+  refine callDeep_relCT L LD P Q ?_ ?_
+  · unfold Core.sequence
+    dsimp only [List.foldr]
+    exact (RelCT.seq (callMinusQ_relCT L.inner qMinusTwo Qc (by decide)
+        (by change 14912 + L.qLen ≤ 15712; omega_using [W]))
+      (RelCT.seq (RelCT.seq
+        (callRange_relCT L.inner L.qLen .q (.input .signature) false Qc Rc (by omega_using [W]) (by omega_using [W])
+          L.aligned.2)
+        (callRange_relCT L.inner L.qLen .q .signatureS false Qc Sc (by omega_using [W]) (by omega_using [W])
+          L.aligned.2))
+      (RelCT.seq (callVerifyScalars_relCT L.inner Qc Rc Sc Dc (by change L.digestPrefix < 2 ^ 32; omega_using [hd]))
+        (RelCT.block_nil (fun _ _ h => h))))).mono (fun _ _ h => h) (fun _ _ _ => trivial)
+  · intro w Rw
+    exact WP.mono (scalarsBody_ok Rw.moduli (Rw.buffers _ R) (Rw.buffers _ S)
+      ((Rw.buffers _ D.choose_spec.1).prefix D.choose_spec.2) hd Rw.prefixLen rfl rfl rfl)
+      fun _ H => H.2.2.2.2
+
+theorem prevalidatedSized_relCT (L : CallLayout) (LD : L.Deep) (digestLen : Nat)
     (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)
     (G : (.input .g, L.pLen) ∈ L.inputs) (Y : (.input .y, L.pLen) ∈ L.inputs)
     (R : (.input .signature, L.qLen) ∈ L.inputs) (S : (.signatureS, L.qLen) ∈ L.inputs)
@@ -731,27 +809,22 @@ theorem prevalidatedSized_relCT (L : CallLayout) (digestLen : Nat)
     have Gc : CallOperand L (.input .g) L.pLen := .inl ⟨_, G, Nat.le_refl _⟩
     have Yc : CallOperand L (.input .y) L.pLen := .inl ⟨_, Y, Nat.le_refl _⟩
     have Rc : CallOperand L (.input .signature) L.qLen := .inl ⟨_, R, Nat.le_refl _⟩
-    have Sc : CallOperand L .signatureS L.qLen := .inl ⟨_, S, Nat.le_refl _⟩
-    have Dc : CallOperand L (.input .digest) L.digestPrefix :=
-      .inl ⟨_, D, by rw [hd]; exact Nat.min_le_left _ _⟩
     have U := CallOperand.localBuffer L u L.qLen (by decide) (by change 14816 + L.qLen ≤ 15712; omega_using [W])
     have Compute : RelCT isa (CallPair L) (Prevalidated.compute L.pLen L.qLen) (CallPair L) := by
       unfold Prevalidated.compute Core.sequence
       dsimp only [List.foldr]
-      exact RelCT.seq (callMinusQ_relCT L qMinusTwo Qc (by decide) (by change 14912 + L.qLen ≤ 15712; omega_using [W]))
-        (RelCT.seq (RelCT.seq
-          (callRange_relCT L L.qLen .q (.input .signature) false Qc Rc (by omega_using [W]) (by omega_using [W]) L.aligned.2)
-          (callRange_relCT L L.qLen .q .signatureS false Qc Sc (by omega_using [W]) (by omega_using [W]) L.aligned.2))
-        (RelCT.seq (callVerify_relCT L Pc Qc Gc Yc Rc Sc Dc (by rw [hd]; omega_using [B]))
+      exact RelCT.seq (callScalars_relCT L LD P Q R S ⟨_, D, by rw [hd]; exact Nat.min_le_left _ _⟩
+          (by rw [hd]; omega_using [B]))
+        (RelCT.seq (callVerifyPowers_relCT L Pc Qc Gc Yc)
         (RelCT.seq (callEqual_relCT L L.qLen (.local u) (.input .signature) U Rc (by omega_using [W]) (by omega_using [W])
           L.aligned.2)
-        (RelCT.block_nil (fun _ _ h => h)))))
+        (RelCT.block_nil (fun _ _ h => h))))
     have CT := RelCT.seq Compute (result_relCT.mono (fun _ _ H => H.workspace) (fun _ _ h => h))
     exact CT.mono (fun _ _ H => ⟨(H.2 True.intro).1.ready, (H.2 True.intro).2.ready⟩) (fun _ _ h => h)
   · simp only [valid, decide_false, Bool.not_false, ite_true]
     exact verifyFailure_relCT.mono (fun _ _ H => H.1) (fun _ _ h => h)
 
-theorem prevalidatedOperation_agrees {s t : State} (A : VerifyingABI s) (B : VerifyingABI t)
+theorem prevalidatedOperation_agrees {s t : State} (A : VerifyingABI s) (A4 : VerifyingDeep s) (B : VerifyingABI t)
     (args : ∀ i < 10, arg s i = arg t i) (SP : s.gpr .esp = t.gpr .esp)
     (P : (verifyKey s).params.p = (verifyKey t).params.p)
     (Q : (verifyKey s).params.q = (verifyKey t).params.q)
@@ -783,7 +856,7 @@ theorem prevalidatedOperation_agrees {s t : State} (A : VerifyingABI s) (B : Ver
     refine ⟨congrArg BitVec.toNat (H.1.arguments (3, .qLen) (by decide)), ?_⟩
     simpa only [L, verifyLayout, Base, QL] using congrArg BitVec.toNat (H.2.arguments (3, .qLen) (by decide))
   have Sized : RelCT isa R (Prevalidated.sized L.pLen L.qLen) (VG.X86.Taint.Agree (workspaceTaint false)) := by
-    apply (prevalidatedSized_relCT L (arg s 7).toNat (by simp [L, verifyLayout, verifyInputs])
+    apply (prevalidatedSized_relCT L (verifyLayout_deep A A4) (arg s 7).toNat (by simp [L, verifyLayout, verifyInputs])
       (by simp [L, verifyLayout, verifyInputs]) (by simp [L, verifyLayout, verifyInputs])
       (by simp [L, verifyLayout, verifyInputs]) (by simp [L, verifyLayout, verifyInputs])
       (by simp [L, verifyLayout, verifyInputs]) (by simp [L, verifyLayout, verifyInputs])

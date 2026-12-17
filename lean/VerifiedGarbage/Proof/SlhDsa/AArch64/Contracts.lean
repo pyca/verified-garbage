@@ -51,12 +51,56 @@ def scratchLen : Nat := 65536
 abbrev at' (S : Addr) (o : Nat) : Addr := S + BitVec.ofNat 64 o
 
 /-- What the caller has set up in `scratch` at `S`, in the memory `m`: in
-each of the eight lanes `PK.seed` then the tree's 16 bytes `a16`. -/
+each of the eight lanes `PK.seed` then the tree's 16 bytes `a16`, and what
+`thash4` reads of `PK.seed` at `S + tabOff` (`Tab`: nothing for SHAKE, the
+hash value after `PK.seed`'s block for SHA2), which no internal function
+changes. -/
 structure Env (m : Mem) (S : Addr) (pkSeed a16 : List Byte) : Prop where
   seedA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k)) p.n = pkSeed
   seedB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k)) p.n = pkSeed
   adrsA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k + p.n)) 16 = a16
   adrsB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k + p.n)) 16 = a16
+  tab : (famOf p).Tab pkSeed m S
+
+/-- `Env` but `thash4`'s table: the lanes' `PK.seed` and `a16`. -/
+structure EnvL (m : Mem) (S : Addr) (pkSeed a16 : List Byte) : Prop where
+  seedA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k)) p.n = pkSeed
+  seedB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k)) p.n = pkSeed
+  adrsA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k + p.n)) 16 = a16
+  adrsB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k + p.n)) 16 = a16
+
+theorem EnvL.env {p : Params} {m : Mem} {S : Addr} {pk a : List Byte} (h : EnvL p m S pk a)
+    (ht : (famOf p).Tab pk m S) : Env p m S pk a :=
+  ⟨h.seedA, h.seedB, h.adrsA, h.adrsB, ht⟩
+
+/-- The table `thash4` reads, for the key in the first lane of `A` or `B`. -/
+theorem Env.tabAt {p : Params} {m : Mem} {S : Addr} {pk a : List Byte} (he : Env p m S pk a) {o : Nat}
+    (ho : o = 3136 ∨ o = 3648) : (famOf p).Tab (bytesAt m (at' S o) p.n) m S := by
+  rcases ho with rfl | rfl
+  · rw [show (3136 : Nat) = Layout.laneA 0 from rfl, he.seedA 0 (by decide)]; exact he.tab
+  · rw [show (3648 : Nat) = Layout.laneB 0 from rfl, he.seedB 0 (by decide)]; exact he.tab
+
+/-- A byte of a witness's memory apart from the table is zero. -/
+theorem tabMem_off (tab : Nat → Byte) (w : Addr) {o : Nat} (h : o < tabOff ∨ tabOff + tabLen ≤ o) (ho : o < 2 ^ 64) :
+    tabMem tab w (w + BitVec.ofNat 64 o) = 0 := by
+  rw [tabMem_at tab w ho, ite_eq_right (by simp only [tabOff, tabLen] at h ⊢; omega)]
+
+/-- `Env` in a witness's memory: zeros but the table, for the key of `n`
+zero bytes. -/
+theorem env_sat {p : Params} (hn : p.n ≤ 32) (S : Addr) :
+    Env p (tabMem ((famOf p).sat p.n) S) S (List.replicate p.n 0) (List.replicate 16 0) := by
+  have hA : ∀ k < 4, ∀ o l, o + l ≤ p.n + 16 →
+      bytesAt (tabMem ((famOf p).sat p.n) S) (at' S (Layout.laneA k + o)) l = List.replicate l 0 :=
+    fun k hk o l h => bytesAt_tabMem _ S (Or.inr (by simp only [Layout.laneA, Layout.oA, Layout.strideA, tabOff, tabLen]; omega))
+      (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega)
+  have hB : ∀ k < 4, ∀ o l, o + l ≤ p.n + 16 →
+      bytesAt (tabMem ((famOf p).sat p.n) S) (at' S (Layout.laneB k + o)) l = List.replicate l 0 :=
+    fun k hk o l h => bytesAt_tabMem _ S (Or.inr (by simp only [Layout.laneB, Layout.oB, Layout.strideB, tabOff, tabLen]; omega))
+      (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega)
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => hA k hk p.n 16 (by omega), fun k hk => hB k hk p.n 16 (by omega),
+    (famOf p).sat_tab p.n S⟩
+  · have := hA k hk 0 p.n (by omega); rwa [Nat.add_zero] at this
+  · have := hB k hk 0 p.n (by omega); rwa [Nat.add_zero] at this
 
 /-- `SK.seed` at its place. -/
 def SkAt (m : Mem) (S : Addr) (skSeed : List Byte) : Prop := bytesAt m (at' S Layout.oSkSeed) p.n = skSeed

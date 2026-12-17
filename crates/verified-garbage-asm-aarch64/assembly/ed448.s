@@ -6,6 +6,7 @@
 
 vg_ed448_public_key_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
@@ -24,6 +25,7 @@ vg_ed448_public_key_sha3:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #432
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -44,6 +46,7 @@ vg_ed448_public_key_sha3:
 
 vg_ed448_public_key:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -62,6 +65,7 @@ vg_ed448_public_key:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #432
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -82,6 +86,7 @@ vg_ed448_public_key:
 
 vg_ed448_sign_cached_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
@@ -100,6 +105,7 @@ vg_ed448_sign_cached_sha3:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #432
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -120,6 +126,7 @@ vg_ed448_sign_cached_sha3:
 
 vg_ed448_sign_cached:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -138,6 +145,7 @@ vg_ed448_sign_cached:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #432
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -158,6 +166,7 @@ vg_ed448_sign_cached:
 
 vg_ed448_verify_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
@@ -176,6 +185,7 @@ vg_ed448_verify_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #432
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -196,6 +206,7 @@ vg_ed448_verify_sha3:
 
 vg_ed448_verify:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -214,6 +225,7 @@ vg_ed448_verify:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #432
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0

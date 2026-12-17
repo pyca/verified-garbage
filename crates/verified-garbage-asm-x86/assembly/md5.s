@@ -30,6 +30,7 @@ vg_md5_init:
 
 vg_md5_update:
 	lea esp, [esp-140]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+144]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+148]
@@ -161,6 +162,7 @@ vg_md5_update:
 	lea esp, [esp+140]
 	pxor xmm0, xmm0
 	lea esp, [esp-160]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -188,6 +190,7 @@ vg_md5_update:
 
 vg_md5_finalize:
 	lea esp, [esp-136]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+140]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+144]
@@ -295,6 +298,7 @@ vg_md5_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-156]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

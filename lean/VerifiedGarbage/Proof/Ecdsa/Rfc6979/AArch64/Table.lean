@@ -116,11 +116,14 @@ theorem hmacK_okP (fresh : Bool) (len : Nat) : OkP (c.hmacK fresh len) := by
 
 include hT
 
-theorem rekeyFull_okP (b : Nat) (hb : b < 2) : OkP (c.rekeyFull b) := by
-  unfold Cfg.rekeyFull
-  obtain rfl | rfl : b = 0 ∨ b = 1 := by omega_using [hb]
-  · exact okP_seq rfl (okP_seq (by exact hT.iMsgF₀) (okP_seq (hmacK_okP hf _ _) (hmacVS_okP hf)))
-  · exact okP_seq rfl (okP_seq (by exact hT.iMsgF₁) (okP_seq (hmacK_okP hf _ _) (hmacVS_okP hf)))
+omit hT in
+theorem hmacKStep_okP : OkP c.hmacKStep :=
+  okP_seq (okP_seq rfl (okP_ite (by rfl) (initK_okP hf)))
+    (okP_seq (updV_okP hf) (okP_seq (updM_okP hf _) (fin_okP hf _ _)))
+
+theorem rekeySteps_okP : OkP c.rekeySteps :=
+  okP_seq rfl (okP_loop (okP_seq rfl (okP_seq (by exact hT.iMsgS) (okP_seq (hmacKStep_okP hf)
+    (okP_seq (hmacVS_okP hf) rfl)))))
 
 omit hT in
 theorem rekey_okP : OkP c.rekey :=
@@ -152,8 +155,7 @@ theorem prepH_okP : OkP c.prepH := by
 /-- The frame's body: no instruction writes a callee-saved SIMD register. -/
 theorem body_okP (hcore : OkP c.coreC) : OkP c.body :=
   okP_seq rfl (okP_seq (okP_seq (by exact hT.iXArgs) cpLoop_okP) (okP_seq (prepH_okP hT) (okP_seq rfl
-    (okP_seq (rekeyFull_okP hT hf 0 (by decide)) (okP_seq (rekeyFull_okP hT hf 1 (by decide)) (okP_seq rfl
-      (okP_loop (tryOne_okP hT hf hcore))))))))
+    (okP_seq (rekeySteps_okP hT hf) (okP_seq rfl (okP_loop (tryOne_okP hT hf hcore)))))))
 
 /-- The whole function: its entry, and the frames' pushes and pops. -/
 theorem sign_okP (hcore : OkP c.coreC) : OkP (signCode c) := by
@@ -451,7 +453,7 @@ theorem corew_disj (hL : L.Ok) {d n : Nat} (h₂ : d + n ≤ 256 + 8 * L.e) :
 /-- The regions the loop writes, which are apart from `core`'s digest. -/
 def DgApart {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E) (r : Region) : Prop :=
   r = L.SCR ∨ r = L.OUT ∨ r = ⟨L.B, 144⟩ ∨ r = ⟨L.B, 152⟩ ∨ r = ⟨L.B + BitVec.ofNat 64 192, 8⟩ ∨
-    r = ⟨L.B + BitVec.ofNat 64 (16 + fT), 136⟩ ∨ r = ⟨L.B + BitVec.ofNat 64 16, 128⟩
+    r = ⟨L.B + BitVec.ofNat 64 (16 + fT), 136⟩ ∨ r = ⟨L.B + BitVec.ofNat 64 16, 128⟩ ∨ r = StepR L
 
 theorem dg_apart (hL : L.Ok) {r : Region} (h : DgApart L r) : Region.Disjoint ⟨dgArg P L, P.Q⟩ r := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hQ66, -, -⟩ := P.sizes
@@ -459,13 +461,14 @@ theorem dg_apart (hL : L.Ok) {r : Region} (h : DgApart L r) : Region.Disjoint �
   have key : ∀ o, 200 ≤ o → o + P.Q ≤ 16 + fT → Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, P.Q⟩ r := by
     intro o h₁ h₂
     simp only [fT] at h₂
-    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hL.stk_SCR (by omega_arith)
     · exact hL.stk_OUT (by omega_arith)
     · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
     · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
     · exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)
     · exact Offset.disjoint _ (.inl (by simp only [fT]; omega_arith)) (by omega_arith) (by simp only [fT]; omega_arith)
+    · exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)
     · exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)
   simp only [dgArg]
   split
@@ -563,6 +566,10 @@ structure Mid (P : RfcHash) (L : Lay P.I.hashLen P.R.E) (m₀ : Mem) (i : Nat) (
 
 theorem kvw_apart : ∀ r ∈ KVW L, DgApart L r := by
   simp only [KVW, List.mem_cons, List.not_mem_nil, or_false]; rintro r (rfl | rfl) <;> simp [DgApart]
+
+theorem kvws_apart : ∀ r ∈ KVW L ++ [StepR L], DgApart L r := by
+  simp only [KVW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
+  rintro r (rfl | rfl | rfl) <;> simp [DgApart]
 
 theorem cw_apart : ∀ r ∈ CW L, DgApart L r := by
   simp only [CW, List.mem_cons, List.not_mem_nil, or_false]; rintro r (rfl | rfl | rfl) <;> simp [DgApart]
@@ -874,19 +881,68 @@ theorem stageB_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hq : QA P L m�
         exact .inr (.inr ⟨16, 128, rfl, by simp only [fH]; omega_using []⟩)).trans hq.h,
       hk₂ _ hD64, hv₂ _ hD64, hq.dg.frameOf hL hf₂ (by simp [DgApart])⟩⟩
 
-theorem stageC_ok (hL : L.Ok) (hk : HOk P L) {u : State} (hc : Ctx L g m₀ u) (hq : QB P L m₀ u) :
-    WP isa ((cfgOf P).rekeyFull 0) u fun u' => Ctx L g m₀ u' ∧ QC P L m₀ u' :=
-  WP.mono (rekeyFull_ok hL hk hc 0 fun h => absurd rfl h) fun u' ⟨hc', hf', hk', hv', hS'⟩ =>
-    ⟨(hOf_kvw hL hf').trans hq.h,
-      by rw [hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])],
-      by rw [hv', hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])], hq.dg.frameOf hL hf' kvw_apart, hS'⟩ |>
-    fun h => ⟨hc', h⟩
+theorem hOf_kvws (hL : L.Ok) {m m' : Mem} (hf : Frame (KVW L ++ [StepR L]) m m') : hOf P L m' = hOf P L m :=
+  hOf_frame hL hf fun r hr => by
+    simp only [KVW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact .inl rfl
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr ⟨152, 8, rfl, by simp only [fH]; omega_arith⟩)
 
-theorem stageD_ok (hL : L.Ok) (hk : HOk P L) {u : State} (hc : Ctx L g m₀ u) (hq : QC P L m₀ u) :
-    WP isa ((cfgOf P).rekeyFull 1) u fun u' => Ctx L g m₀ u' ∧ QD P L m₀ u' :=
-  WP.mono (rekeyFull_ok hL hk hc 1 fun _ => hq.saved) fun u' ⟨hc', hf', hk', hv', hS'⟩ =>
-    ⟨hc', by rw [kv0_eq', hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])],
-      by rw [kv0_eq', hv', hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])], hq.dg.frameOf hL hf' kvw_apart, hS'⟩
+/-- `b = 0` in the frame. -/
+theorem stageZ_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hq : QB P L m₀ u) :
+    WP isa (.block Cfg.stepZero) u fun u' => Ctx L g m₀ u' ∧ (rekeyB L u'.mem = BitVec.ofNat 64 0 ∧ QB P L m₀ u') := by
+  obtain ⟨-, -, -, -, -, -, -, hD64, -, -, -, -, -, -, -, -, -, -⟩ := P.sizes
+  refine WP.mono (stepZero_ok hL hc) fun u' ⟨hc', hf', hs'⟩ => ⟨hc', hs', ?_⟩
+  have hd : ∀ {o : Nat}, 16 ≤ o → o + P.H.D ≤ 152 → ∀ r ∈ [StepR L],
+      Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, P.H.D⟩ r := fun h₁ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact Offset.disjoint _ (.inl h₂) (by omega_arith) (by omega_arith)
+  exact ⟨(hOf_frame hL hf' fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact .inr (.inr ⟨152, 8, rfl, by simp only [fH]; omega_arith⟩)).trans hq.h,
+    (bytesAt_frame hf' (hd (by decide) (by omega_arith)) (by omega_arith)).trans hq.k,
+    (bytesAt_frame hf' (hd (by decide) (by omega_arith)) (by omega_arith)).trans hq.v,
+    hq.dg.frameOf hL hf' (by simp [DgApart])⟩
+
+/-- Steps d–e, `b = 0`. -/
+theorem stepC_ok (hL : L.Ok) (hk : HOk P L) {u : State} (hc : Ctx L g m₀ u)
+    (hs : rekeyB L u.mem = BitVec.ofNat 64 0) (hq : QB P L m₀ u) :
+    WP isa (cfgOf P).rekeyStep u fun u' => Ctx L g m₀ u' ∧
+      (rekeyB L u'.mem = BitVec.ofNat 64 1 ∧ QC P L m₀ u') ∧ isa.eval (.nonzero .x .x12) u' = some true :=
+  WP.mono (rekeyStep_ok hL hk hc (b := 0) (by decide) hs fun h => absurd rfl h)
+    fun u' ⟨hc', hf', hk', hv', hS', hs', he'⟩ =>
+    ⟨hc', ⟨hs', (hOf_kvws hL hf').trans hq.h,
+      by rw [hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])],
+      by rw [hv', hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])], hq.dg.frameOf hL hf' kvws_apart, hS'⟩, he'⟩
+
+/-- Steps f–g, `b = 1`. -/
+theorem stepD_ok (hL : L.Ok) (hk : HOk P L) {u : State} (hc : Ctx L g m₀ u)
+    (hs : rekeyB L u.mem = BitVec.ofNat 64 1) (hq : QC P L m₀ u) :
+    WP isa (cfgOf P).rekeyStep u fun u' => Ctx L g m₀ u' ∧ QD P L m₀ u' ∧
+      isa.eval (.nonzero .x .x12) u' = some false :=
+  WP.mono (rekeyStep_ok hL hk hc (b := 1) (by decide) hs fun _ => hq.saved)
+    fun u' ⟨hc', hf', hk', hv', hS', _, he'⟩ =>
+    ⟨hc', ⟨by rw [kv0_eq', hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])],
+      by rw [kv0_eq', hv', hk', hq.k, hq.v, hq.h, hc.dBytes hL (by rw [hk.1])], hq.dg.frameOf hL hf' kvws_apart, hS'⟩,
+      he'⟩
+
+/-- Steps d to g: the loop, for `b = 0` and then `b = 1`. -/
+theorem stageCD_ok (hL : L.Ok) (hk : HOk P L) {u : State} (hc : Ctx L g m₀ u)
+    (hq : rekeyB L u.mem = BitVec.ofNat 64 0 ∧ QB P L m₀ u) :
+    WP isa (.loop (cfgOf P).rekeyStep (.nonzero .x .x12)) u fun u' => Ctx L g m₀ u' ∧ QD P L m₀ u' := by
+  refine WP.loop (M := isa) (fun n (s : State) => Ctx L g m₀ s ∧
+    ((n = 2 ∧ rekeyB L s.mem = BitVec.ofNat 64 0 ∧ QB P L m₀ s) ∨
+      (n = 1 ∧ rekeyB L s.mem = BitVec.ofNat 64 1 ∧ QC P L m₀ s))) ?_ 2 u ⟨hc, .inl ⟨rfl, hq⟩⟩
+  rintro n s ⟨hcs, ⟨rfl, hs, hqs⟩ | ⟨rfl, hs, hqs⟩⟩
+  · exact WP.mono (stepC_ok hL hk hcs hs hqs) fun s' ⟨hc', hq', he'⟩ => .inr ⟨he', 1, by decide, hc', .inr ⟨rfl, hq'⟩⟩
+  · exact WP.mono (stepD_ok hL hk hcs hs hqs) fun s' ⟨hc', hq', he'⟩ => .inl ⟨he', hc', hq'⟩
+
+/-- Steps d to g. -/
+theorem stageZD_ok (hL : L.Ok) (hk : HOk P L) {u : State} (hc : Ctx L g m₀ u) (hq : QB P L m₀ u) :
+    WP isa (cfgOf P).rekeySteps u fun u' => Ctx L g m₀ u' ∧ QD P L m₀ u' := by
+  unfold Cfg.rekeySteps
+  exact WP.seq (WP.mono (stageZ_ok hL hc hq) fun _ ⟨h, q⟩ => stageCD_ok hL hk h q)
 
 theorem stageE_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hq : QD P L m₀ u) :
     WP isa (.block (cfgOf P).initCnt) u fun u' => Ctx L g m₀ u' ∧ LoopInv P L m₀ 0 u' :=
@@ -907,17 +963,15 @@ theorem stageE_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hq : QD P L m�
 
 /-- The frame's body after the pointers' stores. -/
 theorem rest_ok (hL : L.Ok) (hk : HOk P L) {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.seq (cfgOf P).prepX (.seq (cfgOf P).prepH (.seq (.block Cfg.initKV) (.seq ((cfgOf P).rekeyFull 0)
-      (.seq ((cfgOf P).rekeyFull 1) (.seq (.block (cfgOf P).initCnt)
-        (.loop (cfgOf P).tryOne (.nonzero .x .x12)))))))) t
+    WP isa (.seq (cfgOf P).prepX (.seq (cfgOf P).prepH (.seq (.block Cfg.initKV) (.seq (cfgOf P).rekeySteps
+      (.seq (.block (cfgOf P).initCnt) (.loop (cfgOf P).tryOne (.nonzero .x .x12))))))) t
       fun t' => Ctx L g m₀ t' ∧ ∃ i, Exit P L m₀ i t' :=
   WP.seq (WP.mono (stageX_ok hL hk hc) fun _ ⟨h₀, q₀⟩ =>
     WP.seq (WP.mono (stageH_ok hL hk h₀ q₀) fun _ ⟨h₁, q₁⟩ =>
     WP.seq (WP.mono (stageB_ok hL h₁ q₁) fun _ ⟨h₂, q₂⟩ =>
-      WP.seq (WP.mono (stageC_ok hL hk h₂ q₂) fun _ ⟨h₃, q₃⟩ =>
-        WP.seq (WP.mono (stageD_ok hL hk h₃ q₃) fun _ ⟨h₄, q₄⟩ =>
+      WP.seq (WP.mono (stageZD_ok hL hk h₂ q₂) fun _ ⟨h₄, q₄⟩ =>
           WP.seq (WP.mono (stageE_ok hL h₄ q₄) fun _ ⟨h₅, q₅⟩ =>
-            tries_ok hL hk h₅ q₅))))))
+            tries_ok hL hk h₅ q₅)))))
 
 /-! ## RFC 6979's result -/
 
@@ -1536,12 +1590,67 @@ theorem msg_piece {b : Nat} {full : Bool} (ht : TaintOk [.x9, .x10, .x15] ((cfgO
       · exact f₁.2.2.trans f₂.2.2.symm) ht
     fun _ _ _ _ hL hk hc hp => WP.mono (msg_ok hL hk.1 hc hp.1 hp.2.1 hp.2.2 b full) fun _ h => ⟨h.1, trivial⟩
 
-/-- `K = HMAC_K(V ‖ b ‖ d ‖ h)`, then `V = HMAC_K(V)`. -/
-theorem rekeyFull_piece {Φ : Pr P} (b : Nat) (ht : TaintOk [.x9, .x10, .x15] ((cfgOf P).msg b true)) :
-    Piece P Φ ((cfgOf P).rekeyFull b) (Tt P) := by
+/-- `b` in the frame. -/
+abbrev SB (P : RfcHash) (b : Nat) : Pr P := fun L _ t => rekeyB L t.mem = BitVec.ofNat 64 b
+
+/-- One of steps d–e and f–g, from `b` in the frame: its calls, blocks and branch leak the same in two runs. -/
+theorem rekeyStep_ct {b : Nat} (hb : b < 2) : RelCT isa (Two P (SB P b)) (cfgOf P).rekeyStep fun _ _ => True := by
   have hlen : 1 + 2 * (cfgOf P).len ≤ 256 := by show 1 + 2 * P.Q ≤ 256; anums
-  unfold Cfg.rekeyFull
-  exact msgPtrs_piece.seq ((msg_piece ht).seq ((hmacK_piece hlen (by exact (rT P).finM) _).seq hmacVS_piece))
+  have p₁ : Piece P (SB P b) (.block Cfg.msgPtrs) (fun L m₀ t => PtrsIn P L m₀ t ∧ SB P b L m₀ t) :=
+    Piece.blkS ⟨_, by taint_decide⟩ fun _ _ _ _ hL _ hc hs =>
+      WP.mono (ptrs_ok hL hc) fun _ ⟨c, m, d, s, f⟩ => ⟨c, ⟨d, s, f⟩, by show rekeyB _ _ = _; rw [m]; exact hs⟩
+  have p₂ : Piece P (fun L m₀ t => PtrsIn P L m₀ t ∧ SB P b L m₀ t) (.block (cfgOf P).msgStep) (SB P b) :=
+    Piece.blk [.x9, .x10, .x15] (fun _ _ _ _ _ _ _ _ _ f₁ f₂ r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact f₁.1.1.trans f₂.1.1.symm
+        · exact f₁.1.2.1.trans f₂.1.2.1.symm
+        · exact f₁.1.2.2.trans f₂.1.2.2.symm) (by exact (rT P).msgS)
+      fun L _ _ _ hL hk hc ⟨hp, hs⟩ =>
+        WP.mono (msgStep_ok hL hk.1 hc hp.1 hp.2.1 hp.2.2 (by omega_arith) hs) fun _ ⟨c, f, _⟩ =>
+          ⟨c, (rekeyB_frame f fun r hr => by
+            simp only [List.mem_singleton] at hr; subst hr; exact hL.stk_scr (by have := L.he; omega_arith)
+              (by anums)).trans hs⟩
+  have p₃ : Piece P (SB P b) (.block [.ldrSp .x12 fStep]) (fun _ _ t => t.gpr .x12 = BitVec.ofNat 64 b) :=
+    Piece.blkS ⟨_, by taint_decide⟩ fun L _ _ _ hL _ hc hs =>
+      WP.mono (ldF_ok hL hc (d := .x12) (by decide) (o := fStep) (by simp only [fStep]; have := L.he; omega_arith) rfl)
+        fun _ h => ⟨h.ctx, h.val.trans hs⟩
+  have hite : RelCT isa (Two P fun _ _ t => t.gpr .x12 = BitVec.ofNat 64 b)
+      (.ite (.nonzero .x .x12) Cfg.restore (cfgOf P).initK) (Two P (Tt P)) :=
+    VG.RelCT.ite (fun _ _ ⟨_, _, _, _, _, _, f₁, f₂⟩ => by rw [eval_nonzero, eval_nonzero, f₁, f₂])
+      (restore_piece.ct.mono (fun _ _ h => h.1) fun _ _ h => h)
+      (initK_piece.ct.mono (fun _ _ h => h.1) fun _ _ h => h)
+  have tail : Piece P (Tt P) (.seq (cfgOf P).updV (.seq ((cfgOf P).updM (1 + 2 * (cfgOf P).len))
+      ((cfgOf P).fin (1 + 2 * (cfgOf P).len) fK))) (Tt P) :=
+    updV_piece.seq ((updM_piece hlen).seq (fin_piece hlen (by simp only [fK]; anums) (by exact (rT P).finM)))
+  have p₅ : Piece P (Tt P) (.block Cfg.stepNext) (Tt P) :=
+    Piece.blkS ⟨_, by taint_decide⟩ fun _ _ _ _ hL _ hc _ => WP.mono (stepNext_ok hL hc) fun _ h => ⟨h.1, trivial⟩
+  unfold Cfg.rekeyStep Cfg.hmacKStep
+  exact (p₁.ct.seq (p₂.ct.seq (((p₃.ct.seq hite).seq tail.ct).seq (hmacVS_piece.ct.seq p₅.ct)))).mono
+    (fun _ _ h => h) fun _ _ _ => trivial
+
+/-- Steps d to g: the loop, in two runs. -/
+theorem rekeyLoop_ct :
+    RelCT isa (Two P fun L m₀ t => SB P 0 L m₀ t ∧ QB P L m₀ t) (.loop (cfgOf P).rekeyStep (.nonzero .x .x12))
+      (Two P (QD P)) := by
+  refine (VG.RelCT.loop (M := isa) (c := .nonzero .x .x12) (Q := Two P (QD P))
+    (fun n s₁ s₂ => (n = 2 ∧ Two P (fun L m₀ t => SB P 0 L m₀ t ∧ QB P L m₀ t) s₁ s₂) ∨
+      (n = 1 ∧ Two P (fun L m₀ t => SB P 1 L m₀ t ∧ QC P L m₀ t) s₁ s₂)) (fun n => ?_) 2).mono
+    (fun _ _ h => .inl ⟨rfl, h⟩) fun _ _ h => h
+  refine fun s₁ s₂ t₁ t₂ s₁' s₂' hI e₁ e₂ => ?_
+  rcases hI with ⟨rfl, hp⟩ | ⟨rfl, hp⟩
+  · obtain ⟨ht, e, hL, hk, hx, c₁, c₂, f₁, f₂⟩ := (two_wp (Ψ := fun L m₀ u =>
+        (SB P 1 L m₀ u ∧ QC P L m₀ u) ∧ isa.eval (.nonzero .x .x12) u = some true)
+      ((rekeyStep_ct (b := 0) (by decide)).mono (fun _ _ => Two.mono fun _ _ _ h => h.1) fun _ _ _ => trivial)
+      fun _ _ _ _ hL hk hc ⟨hs, hq⟩ => stepC_ok hL hk hc hs hq) s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+    exact ⟨ht, by rw [f₁.2, f₂.2], ⟨(fun h => by rw [f₁.2] at h; cases h), fun _ =>
+      ⟨1, by decide, .inr ⟨rfl, e, hL, hk, hx, c₁, c₂, f₁.1, f₂.1⟩⟩⟩⟩
+  · obtain ⟨ht, e, hL, hk, hx, c₁, c₂, f₁, f₂⟩ := (two_wp (Ψ := fun L m₀ u =>
+        QD P L m₀ u ∧ isa.eval (.nonzero .x .x12) u = some false)
+      ((rekeyStep_ct (b := 1) (by decide)).mono (fun _ _ => Two.mono fun _ _ _ h => h.1) fun _ _ _ => trivial)
+      fun _ _ _ _ hL hk hc ⟨hs, hq⟩ => stepD_ok hL hk hc hs hq) s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+    exact ⟨ht, by rw [f₁.2, f₂.2], ⟨fun _ => ⟨e, hL, hk, hx, c₁, c₂, f₁.1, f₂.1⟩,
+      fun h => by rw [f₁.2] at h; cases h⟩⟩
 
 theorem msgN_taint : TaintOk [.x9, .x10, .x15] ((cfgOf P).msg 0 false) := by
   rw [show (cfgOf P).msg 0 false = [.movz .x .x11 (BitVec.ofNat 16 0) 0, .strb .x11 .x9 sMsg] by
@@ -1841,16 +1950,15 @@ theorem prepH_ct : RelCT isa (Two P (QX P)) (cfgOf P).prepH (Two P (QA P)) := by
 /-- The frame's body, once the arguments are saved. -/
 theorem rest_ct :
     RelCT isa (Two P (Tt P)) (.seq (cfgOf P).prepX (.seq (cfgOf P).prepH (.seq (.block Cfg.initKV)
-      (.seq ((cfgOf P).rekeyFull 0) (.seq ((cfgOf P).rekeyFull 1) (.seq (.block (cfgOf P).initCnt)
-        (.loop (cfgOf P).tryOne (.nonzero .x .x12))))))))
+      (.seq (cfgOf P).rekeySteps (.seq (.block (cfgOf P).initCnt)
+        (.loop (cfgOf P).tryOne (.nonzero .x .x12)))))))
       (Two P fun L m₀ t => ∃ i, Exit P L m₀ i t) := by
   refine prepX_ct.seq (prepH_ct.seq ?_)
   refine (two_wp (Ψ := QB P) (two_blk [] spOnly ⟨_, by taint_decide⟩)
     fun _ _ _ _ hL _ hc h => stageB_ok hL hc h).seq ?_
-  refine (two_wp (Ψ := QC P) ((rekeyFull_piece 0 (by exact (rT P).msgF₀)).rel fun _ _ _ _ => trivial)
-    fun _ _ _ _ hL hk hc h => stageC_ok (P := P) hL hk hc h).seq ?_
-  refine (two_wp (Ψ := QD P) ((rekeyFull_piece 1 (by exact (rT P).msgF₁)).rel fun _ _ _ _ => trivial)
-    fun _ _ _ _ hL hk hc h => stageD_ok (P := P) hL hk hc h).seq ?_
+  unfold Cfg.rekeySteps
+  refine ((two_wp (Ψ := fun L m₀ t => SB P 0 L m₀ t ∧ QB P L m₀ t) (two_blk [] spOnly ⟨_, by taint_decide⟩)
+    fun _ _ _ _ hL _ hc h => stageZ_ok hL hc h).seq rekeyLoop_ct).seq ?_
   refine (two_wp (Ψ := fun L m₀ t => LoopInv P L m₀ 0 t) (two_blk [] spOnly (initCnt_taint _))
     fun _ _ _ _ hL _ hc h => stageE_ok (P := P) hL hc h).seq ?_
   exact tries_ct

@@ -162,8 +162,8 @@ theorem chain_eq {hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁} {hE₂
 theorem args_pre {hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁} (hz : Sz p)
     {o st len : Nat} (hl : Lanes o st) (hlp : 0 < len) (hlm : len % 8 = 0)
     (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {t u : State} (h : ArgsPost hE t u o st len) :
-    (thash4Contract (famOf p) p.n).pre (u.callEntry.withRegions [] (t4wr S o st)) ∧
-      Covers ([] ++ t4wr S o st) (u.rd ++ u.wr) ∧ Covers (t4wr S o st) u.wr := by
+    (thash4Contract (famOf p) p.n).pre (u.callEntry.withRegions ((famOf p).rds S) (t4wr S o st)) ∧
+      Covers ((famOf p).rds S ++ t4wr S o st) (u.rd ++ u.wr) ∧ Covers (t4wr S o st) u.wr := by
   have hn := hz.n32
   have hol : o + 4 * st ≤ 65536 := by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   exact ⟨t4pre hE.scr_fit (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide) hol h.x0 h.x1 h.x2 h.x3 h.x4
@@ -186,7 +186,7 @@ theorem tcall_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
         ⟨WP.mono (targs_ok hE₁ hz hl hll (hP a b h).1) fun u h' => ⟨a, h'⟩,
           WP.mono (targs_ok hE₂ hz hl hll (hP a b h).2) fun u h' => ⟨b, h'⟩⟩) (fun _ _ h => h)
       fun _ _ h => h.2) ?_
-  refine RelCT.call T.verified.1 T.verified.2.1 [] (t4wr S o st) fun a b ⟨⟨_, u₁⟩, ⟨_, u₂⟩⟩ => ?_
+  refine RelCT.call T.verified.1 T.verified.2.1 ((famOf p).rds S) (t4wr S o st) fun a b ⟨⟨_, u₁⟩, ⟨_, u₂⟩⟩ => ?_
   obtain ⟨p₁, c₁, w₁⟩ := args_pre hz hl hlp hlm hll hlo u₁
   obtain ⟨p₂, c₂, w₂⟩ := args_pre (hE := hE₂) hz hl hlp hlm hll hlo u₂
   refine ⟨p₁, p₂, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, c₁, w₁, c₂, w₂⟩
@@ -441,7 +441,7 @@ def wsat (p : Params) : State where
   gpr r := match r with
     | .x0 => satS | .x3 => satSig | _ => 0
   sp := BitVec.ofNat 64 0x200000
-  mem := fun _ => 0
+  mem := tabMem ((famOf p).sat p.n) satS
   rd := []
   wr := [⟨satS, scratchLen⟩, ⟨satSig, p.len * p.n⟩]
 
@@ -475,11 +475,15 @@ theorem wsat_pre {p : Params} (hz : Sz p) : (wots4Contract p).pre (wsat p) := by
       (by show satS.toNat + Layout.oSigTmp ≤ _; rw [hS]; decide),
     fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil, by show 32 ≤ (BitVec.ofNat 64 0x200000).toNat; decide, (wsat_stk hz).1,
     (wsat_stk hz).2, fun _ h => absurd h List.not_mem_nil⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0,
-      fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _,
-      fun k _ => bytesAt_zero _ _⟩,
+    ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn satS⟩,
     rfl, by show (0 + 4) * p.n ≤ 32 * Layout.nodeSlots; rw [nodeSlots_eq]; omega_using [hn],
-    by show (0 : BitVec 64).toNat < 2 ^ 32; decide, fun i _ => by show (0 : BitVec 8).toNat < 16; decide⟩
+    by show (0 : BitVec 64).toNat < 2 ^ 32; decide, fun i hi => by
+      have hl := hz.len
+      show (tabMem _ satS (at' satS (Layout.oDigits + i))).toNat < 16
+      rw [tabMem_off _ satS (Or.inl (by simp only [Layout.oDigits, tabOff]; rw [hl] at hi; rcases hz.nv with e | e | e <;>
+        rw [e] at hi <;> omega)) (by simp only [Layout.oDigits]; rw [hl] at hi; rcases hz.nv with e | e | e <;>
+        rw [e] at hi <;> omega)]
+      decide⟩
 
 /-! ## `Verified` -/
 

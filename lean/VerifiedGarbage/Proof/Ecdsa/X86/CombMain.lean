@@ -37,6 +37,7 @@ theorem Keep.tbls {s₀ s : State} {base : Addr} (hs : Keep c s₀ base s) {T : 
 /-- `[k]G`, then `Z^(p-2)`. -/
 theorem stage₂Comb (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     (hCo : ∀ d, c.comb = some d → CombOk c d) {s₀ : State} {base : Addr} {s : State} (hS : St₁ c A s₀ base s)
+    (hA : A.t₀ = true ∧ A.t₁ = true ∧ A.proj = false)
     (hTb : ∀ d, c.comb = some d → TblMem s₀ ((s₀.gpr .eax).setWidth 64) (c.combWords d) ∧
       (∀ i < (c.combWords d).length, ∀ b < 8,
         size ≤ ofs base ((s₀.gpr .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
@@ -53,7 +54,7 @@ theorem stage₂Comb (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
   have hp3 := hc.p_ge
   have F := hS.fixed
   refine WP.seq (hS.withSp hsp₁ (WP.mono (gMul_ok' hc hC hT hCo
-    hS.scr F (hS.k ▸ wordsVal_lt _ _ _ _) hS.rx hS.ry hS.rz hS.t₀ (fun d hd => by
+    hS.scr F (hS.k ▸ wordsVal_lt _ _ _ _) hS.rx hS.ry hS.rz (hS.t₀ hA.1) (fun d hd => by
       obtain ⟨ht, ho, hap⟩ := hTb d hd
       obtain ⟨ht', hap'⟩ := hS.toKeep.tbls ht hap
       exact ⟨ht', ho, hap'⟩)
@@ -65,10 +66,10 @@ theorem stage₂Comb (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
   have k₅ : Keep c s₀ base s₅ := hS.toKeep.gMul hc K₅ U₅ f₅
   refine WP.seq (k₅.withSp hsp₂ (WP.mono (pPow_ok hc hs₅ (k₅.stack24 hst) k₅.sp24 hsp₂.1 M₅
     (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))) F₅.onep
-    (fun t ht => by
+    (fun hr t ht => by
       show s₅.mem (off base (bitsAt c.n 1 + t)) = _
       rw [tbl_unch U₅ h7 (j := 1) (by decide) ht (tbl_apart_gW (Or.inl rfl) ht)]
-      exact hS.t₁ t ht)
+      exact hS.t₁ (tab₁_of hA.2.1 hA.2.2 hr) t ht)
     (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_using [this])) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ f₆ => h s₆ ?_))
   have e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] →
       i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] →
@@ -83,10 +84,10 @@ theorem stage₂Comb (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     by rw [e₆ (by decide) (by decide) (by decide), hS.e],
     by rw [flagW, flag_unch_pwW U₆ h7 h0 hn, flag_unch_gW U₅ h7 h0 hn, ← flagW, hS.flag],
     ?_, ?_, lt₆, ?_, ?_⟩
-  · intro t ht
+  · intro h t ht
     rw [tbl_unch U₆ h7 (j := 2) (by decide) ht (tbl_apart_pwW (by decide) ht),
       tbl_unch U₅ h7 (j := 2) (by decide) ht (tbl_apart_gW (Or.inr rfl) ht)]
-    exact hS.t₂ t ht
+    exact hS.t₂ h t ht
   · show Rep c.C (toM _ _ (sv c base s₆ RX)) (toM _ _ (sv c base s₆ RY)) (toM _ _ (sv c base s₆ RZ)) _
     rw [r₆ (i := RX) (by decide) (by decide), r₆ (i := RY) (by decide) (by decide),
       r₆ (i := RZ) (by decide) (by decide)]
@@ -117,8 +118,8 @@ theorem signCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     rw [scalar_split] at h
     exact (SpOk.split _ _ _ h).1
   WP.seq (WP.mono (prep_wp hc hp.setup hp.stk_wr hsp₀)
-    fun _ S₁ => stage₂Comb hc hC hT hCo S₁ hTb hp.stk_wr hsp₁ hsp.left fun _ S₂ =>
-      stage₃ hc S₂ hp.stk_wr h₂.left h₃.left fun _ S₃ => stage₄ hc hC hp rfl S₃ h₄)
+    fun _ S₁ => stage₂Comb hc hC hT hCo S₁ ⟨rfl, rfl, rfl⟩ hTb hp.stk_wr hsp₁ hsp.left fun _ S₂ =>
+      stage₃ hc S₂ rfl hp.stk_wr h₂.left h₃.left fun _ S₃ => stage₄ hc hC hp rfl S₃ h₄)
 
 
 end VG.Proof.Ecdsa.X86

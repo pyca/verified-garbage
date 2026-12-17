@@ -74,6 +74,8 @@ pub const VG_POLY1305_UPDATE_UMAAL_FEATURES: verified_garbage_cpu::Features = ve
 pub(crate) unsafe extern "C" fn vg_poly1305_update_umaal(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #144]
@@ -345,6 +347,8 @@ ldr r10, [r12, #24]
 ldr r11, [r12, #28]
 add sp, sp, #144
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -399,6 +403,8 @@ pub const VG_POLY1305_FINALIZE_UMAAL_FEATURES: verified_garbage_cpu::Features = 
 pub(crate) unsafe extern "C" fn vg_poly1305_finalize_umaal(state: *mut [u64; 16], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #144]
@@ -572,6 +578,8 @@ ldr r10, [r12, #24]
 ldr r11, [r12, #28]
 add sp, sp, #144
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -619,6 +627,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_poly1305_update(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #144]
@@ -1733,6 +1743,8 @@ ldr r10, [r12, #24]
 ldr r11, [r12, #28]
 add sp, sp, #144
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -1781,6 +1793,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_poly1305_finalize(state: *mut [u64; 16], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #144]
@@ -2479,6 +2493,8 @@ ldr r10, [r12, #24]
 ldr r11, [r12, #28]
 add sp, sp, #144
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4

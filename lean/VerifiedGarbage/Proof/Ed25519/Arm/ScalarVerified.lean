@@ -92,11 +92,6 @@ end
 namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
-theorem scalar_region_sub {b : BitVec 32} {r : Region} (h : r ∈ scalarRegions b) :
-    r.Sub ⟨State.addr b, 8192⟩ := by
-  simp only [scalarRegions, scalarFoldR, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl <;> exact Offset.sub_base _ (by decide)
-
 theorem scalarReduce_correct {s : State} (h : ScalarReducePre s) :
     WP isa scalarReduce s fun t => abiPreserved s t ∧ scalarReduceLocal.post s t := by
   have hR : SR = 256 := rfl
@@ -104,17 +99,23 @@ theorem scalarReduce_correct {s : State} (h : ScalarReducePre s) :
   unfold scalarReduce
   refine WP.seq (WP.mono (scalarReduceSetup_ok h) fun u ⟨hcu, pu, su, ou, ku, fu⟩ => ?_)
   have wide : (⟨State.addr (s.gpr .r1), 64⟩ : Region) ∈ s.rd ++ s.wr := by rw [h.rd]; simp
-  refine WP.seq (WP.mono (scalarReduceEngine_ok hcu pu h.f1
+  refine WP.seq (WP.mono (scalarUnpackWide_ok hcu pu h.f1
     (fun n hn => by rw [ku.rd, ku.wr]; exact in_base wide (by omega_using [hn]) (by omega_using [hn]))
-    (fun r hr => h.wide_ws.sub_right (scalar_region_sub hr))) fun v ⟨kv, lv, vv⟩ => ?_)
-  have sv : ScalarSaved (State.addr (s.gpr .r2)) s.gpr v.mem :=
-    su.frame kv.frame fun r hr i hi => by
-      simp only [scalarRegions, scalarFoldR, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;>
-        exact Offset.disjoint _ (.inl (by change _ ≤ _; omega_using [hi, hR, hA])) (by omega_using [hi]) (by decide)
-  refine WP.mono (scalarFinish_ok (kv.ctx hcu) lv ((kv.rest.gpr _ (by decide)).trans ou) h.f0
-    (by rw [kv.rest.wr, ku.wr, h.wr]; simp) h.out_ws sv) fun t ⟨gt, kt, _, bt⟩ => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kv.rest.sp, ku.sp]⟩, ?_⟩
+    (h.wide_ws.sub_right (Offset.sub_base _ (by decide)))) fun v ⟨kv, fv, lv, vv⟩ => ?_)
+  obtain hcv := hcu.of_rest kv (by decide)
+  refine WP.seq (WP.mono (scalarTailCall_ok hcv lv ((kv.gpr _ (by decide)).trans ou) h.f0
+    (by rw [kv.wr, ku.wr, h.wr]; simp) h.out_ws) fun w ⟨kw, lw, fw, bw⟩ => ?_)
+  have sw : ScalarSaved (State.addr (s.gpr .r2)) s.gpr w.mem :=
+    (su.frame fv fun r hr i hi => by
+      rw [List.mem_singleton.mp hr]
+      exact Offset.disjoint _ (.inl (by omega_using [hi, hA])) (by omega_using [hi]) (by decide)).frame
+      fw fun r hr i hi => by
+        simp only [scalarFoldR, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact Offset.disjoint _ (.inl (by omega_using [hi, hR])) (by omega_using [hi]) (by decide)
+        · exact (h.out_ws.sub_right (Offset.sub_base _ (by omega_using [hi]))).symm
+  refine WP.mono (scalarFinish_ok (hcv.of_rest kw (by decide)) sw) fun t ⟨gt, lt, kt, mt⟩ => ?_
+  refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kw.sp, kv.sp, ku.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact gt 0 (by decide)
@@ -125,9 +126,9 @@ theorem scalarReduce_correct {s : State} (h : ScalarReducePre s) :
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
     · exact gt 7 (by decide)
-    · rw [kt.gpr _ (by decide), kv.rest.gpr _ (by decide), ku.gpr _ (by decide)]
+    · rw [lt, lw, kv.gpr _ (by decide), ku.gpr _ (by decide)]
   · change Spec.Ed25519.bytesAt t.mem _ 32 = Spec.Ed25519.encodeLE 32 _
-    rw [bt, vv]
+    rw [mt, bw, vv]
     apply congrArg (Spec.Ed25519.encodeLE 32)
     apply congrArg (fun bs => Spec.Ed25519.decodeLE bs % Spec.Ed25519.L)
     unfold Spec.Ed25519.bytesAt

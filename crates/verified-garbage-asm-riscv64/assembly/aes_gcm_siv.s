@@ -9,6 +9,7 @@ vg_aes_gcm_siv_seal:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1824
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 8
 	sd t1, 0(t0)
@@ -737,6 +738,7 @@ vg_aes_gcm_siv_seal:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 233:
@@ -753,6 +755,7 @@ vg_aes_gcm_siv_seal:
 	bnez t2, 233b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 234:
@@ -768,6 +771,7 @@ vg_aes_gcm_siv_seal:
 	addi t2, t2, -1
 	bnez t2, 234b
 	addi sp, sp, -1808
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 28
 235:
@@ -813,6 +817,7 @@ vg_aes_gcm_siv_open:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1824
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 8
 	sd t1, 0(t0)
@@ -1568,6 +1573,7 @@ vg_aes_gcm_siv_open:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 235:
@@ -1584,6 +1590,7 @@ vg_aes_gcm_siv_open:
 	bnez t2, 235b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 236:
@@ -1599,6 +1606,7 @@ vg_aes_gcm_siv_open:
 	addi t2, t2, -1
 	bnez t2, 236b
 	addi sp, sp, -1808
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 28
 237:

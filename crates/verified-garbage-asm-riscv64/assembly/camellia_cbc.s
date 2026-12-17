@@ -15,6 +15,7 @@ vg_camellia_cbc_encrypt_chained:
 	beqz t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -283,6 +284,7 @@ vg_camellia_cbc_encrypt_chained:
 20:
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -551,6 +553,7 @@ vg_camellia_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 216:
@@ -566,6 +569,7 @@ vg_camellia_cbc_encrypt_chained:
 	addi t2, t2, -1
 	bnez t2, 216b
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 19
 217:
@@ -613,6 +617,7 @@ vg_camellia_cbc_decrypt_chained:
 	beqz t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1647,6 +1652,7 @@ vg_camellia_cbc_decrypt_chained:
 20:
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -2681,6 +2687,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 264:
@@ -2696,6 +2703,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t2, t2, -1
 	bnez t2, 264b
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 19
 265:

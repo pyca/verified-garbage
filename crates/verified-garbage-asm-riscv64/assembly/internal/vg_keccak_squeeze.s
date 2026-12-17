@@ -8,6 +8,7 @@ vg_keccak_squeeze:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -28,6 +29,7 @@ vg_keccak_squeeze:
 22:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}

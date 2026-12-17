@@ -1154,7 +1154,23 @@ theorem squeezes_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈
 
 /-! ## The whole hash -/
 
-theorem zeroState_ok {L : Lay} {s : State} (hc : Ctx L s) :
+theorem zeroStateL_ok {L : Lay} {s : State} (hc : Ctx L s) :
+    WP isa (zeroStateLoop .r7) s fun s' =>
+      Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
+  refine WP.mono (Sample.zeroStateLoop_ok (b := .r7) (by rw [hc.r7]; exact fit_le (by decide) hc.fit) fun k hk => by
+      rw [hc.r7]
+      exact hc.cs (o := 4 * k) (l := 4) (by omega_using [hk]) _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
+    fun s₂ ⟨k₂, rd, wr, sp, hf, hz⟩ => ?_
+  rw [hc.r7] at hf hz
+  refine ⟨⟨fun r hr hl => ?_, sp, rd, wr, ?_⟩, Sample.stateAt_zero hz⟩
+  · obtain ⟨n0, n1, -, -, n12⟩ := pres_ne hr hl
+    exact k₂ r n0 n1 n12
+  · refine hf.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
+    rw [List.mem_singleton] at hr; subst hr
+    show Region.Sub _ (L.R 0 0 200)
+    rw [← Lay.regA_zero]; exact fun _ h => h
+
+theorem zeroStateU_ok {L : Lay} {s : State} (hc : Ctx L s) :
     WP isa (.block (zeroState .r7)) s fun s' =>
       Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
   rw [zeroState, ← List.singleton_append, WP.block_append_iff]
@@ -1182,6 +1198,14 @@ theorem zeroState_ok {L : Lay} {s : State} (hc : Ctx L s) :
     show Region.Sub _ (L.R 0 0 200)
     rw [← Lay.regA_zero]; exact fun _ h => h
 
+/-- `zeroKeccak zl`: the state zeroed, either way. -/
+theorem zeroState_ok {L : Lay} {s : State} (hc : Ctx L s) (zl : Bool) :
+    WP isa (zeroKeccak zl) s fun s' =>
+      Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
+  cases zl
+  · exact zeroStateU_ok hc
+  · exact zeroStateL_ok hc
+
 theorem sfx8 {sfx : Nat} (h : sfx < 256) : (BitVec.ofNat 32 sfx).setWidth 8 = BitVec.ofNat 8 sfx := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h] : sfx < 2 ^ 32)]
@@ -1191,14 +1215,14 @@ theorem hash_ok {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
     (hre : encodable (BitVec.ofNat 32 rate) = true) (hse : encodable (BitVec.ofNat 32 sfx) = true)
     (hsfx : sfx < 256) {s₀ : State} (hc : Ctx L s₀) {ins outs : List Piece} (hne : ins ≠ [])
     (hin : ∀ p ∈ ins, PieceOk L idx s₀ false p) (hout : ∀ p ∈ outs, PieceOk L idx s₀ true p)
-    (hpw : outs.Pairwise (fun p q => sepB L.sizes (trip idx p) (trip idx q) = true)) :
-    WP isa (hash rate sfx ins outs) s₀ fun s' =>
+    (hpw : outs.Pairwise (fun p q => sepB L.sizes (trip idx p) (trip idx q) = true))
+    {zl : Bool} : WP isa (hash rate sfx ins outs zl) s₀ fun s' =>
       Kept (L.RL (kRegs ++ outs.map (trip idx))) s₀ s' ∧
       Outs L idx s'.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx) (ins.map (L.pb idx s₀.mem)).flatten)) 0
         outs := by
   have hL := hc.ok
   have rpos := rate_pos hrate
-  refine WP.seq (WP.mono (zeroState_ok hc) fun s₁ ⟨k₁, z₁⟩ => ?_)
+  refine WP.seq (WP.mono (zeroState_ok hc zl) fun s₁ ⟨k₁, z₁⟩ => ?_)
   refine WP.seq (WP.mono (absorbs_ok hrate hre hc ins true s₁ [] hin (k₁.monoL (by simp)) (repr_nil z₁)
     (by simp [Pos])) fun s₂ ⟨k₂, r₂, p₂⟩ => ?_)
   have hie : ins.isEmpty = false := by cases ins; exact absurd rfl hne; rfl
@@ -1330,6 +1354,13 @@ theorem taint_block {P : State → State → Prop} {is : List Instr} (rs : List 
     (hP : ∀ a b, P a b → ∀ r ∈ rs, a.gpr r = b.gpr r) {hc : VG.Taint.Hint VG.Arm.taint.T}
     (h : (VG.Arm.taint.check (Taint.ofRegs rs) (.block is) hc).isSome = true) :
     RelCT isa P (.block is) fun _ _ => True :=
+  RelCT.taint (A := VG.Arm.taint) (Taint.ofRegs rs) (fun a b hab => Taint.agree_ofRegs (hP a b hab)) h
+
+/-- `taint_block` for any code (the zeroing loop). -/
+theorem taint_code {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
+    (hP : ∀ a b, P a b → ∀ r ∈ rs, a.gpr r = b.gpr r) {hc : VG.Taint.Hint VG.Arm.taint.T}
+    (h : (VG.Arm.taint.check (Taint.ofRegs rs) c hc).isSome = true) :
+    RelCT isa P c fun _ _ => True :=
   RelCT.taint (A := VG.Arm.taint) (Taint.ofRegs rs) (fun a b hab => Taint.agree_ofRegs (hP a b hab)) h
 
 theorem relct_wp {c : Prog isa} {P : State → State → Prop} {F₁ F₂ : State → Prop}
@@ -1499,7 +1530,7 @@ theorem try_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
   have he3 : encodable (BitVec.ofNat 32 (3 * N)) = true := by rcases hN' with rfl | rfl <;> decide
   refine RelCT.seq (R := fun a b => E1 s₁ a ∧ E1 s₂ b) (relct_wp ?_ fun a b hab =>
     ⟨zero_ok hp₁ hab.1, zero_ok hp₂ hab.2⟩) ?_
-  · exact taint_block [.r6] (fun a b hab r hr => by
+  · exact taint_code [.r6] (fun a b hab r hr => by
       rw [List.mem_singleton] at hr; subst hr; rw [hab.1.r6, hab.2.r6, h.scr]) (by taint_decide)
   refine RelCT.seq (R := fun a b => E2 s₁ a ∧ E2 s₂ b) (relct_wp (absorbPhase_ct h) fun a b hab =>
     ⟨absorb_phase hp₁ hab.1.1 hab.1.2, absorb_phase hp₂ hab.2.1 hab.2.2⟩) ?_

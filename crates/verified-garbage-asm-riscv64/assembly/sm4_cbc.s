@@ -9,6 +9,7 @@ vg_sm4_cbc_encrypt_chained:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -276,6 +277,7 @@ vg_sm4_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 27:
@@ -291,6 +293,7 @@ vg_sm4_cbc_encrypt_chained:
 	addi t2, t2, -1
 	bnez t2, 27b
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 28:
@@ -338,6 +341,7 @@ vg_sm4_cbc_decrypt_chained:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1609,6 +1613,7 @@ vg_sm4_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 239:
@@ -1624,6 +1629,7 @@ vg_sm4_cbc_decrypt_chained:
 	addi t2, t2, -1
 	bnez t2, 239b
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 240:

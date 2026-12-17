@@ -41,7 +41,7 @@ def Y : Nat := SS
 
 /-- The public key's arguments: `(out, d, scratch)`, with `k` and the hash
 both `d`. -/
-abbrev Args.publicKey : Args := ⟨2, 1, 1, 1, none⟩
+abbrev Args.publicKey : Args := { sc := 2, k := 1, d := 1, e := 1, hs := none, t₂ := false }
 
 namespace Cfg
 
@@ -73,7 +73,7 @@ def middle : Prog isa :=
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     Mont.mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC),
     Mont.mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE),
-    .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.rangeCall "d" (c.sl D), .block (c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ec_<curve>_public_key`. -/
 def publicKey : Prog isa := .seq (upToPow c) (middle c)

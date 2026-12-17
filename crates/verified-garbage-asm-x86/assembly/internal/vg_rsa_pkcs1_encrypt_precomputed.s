@@ -10,6 +10,7 @@ vg_rsa_pkcs1_encrypt_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-1072]
+	test byte ptr [esp], 0
 	mov edi, esp
 	add edi, 48
 	mov esi, DWORD PTR [esp+1124]

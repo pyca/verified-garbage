@@ -636,7 +636,7 @@ def AdjPre (b sp : Addr) (x : Fe) (sg : Bool) (s : State) : Prop :=
 theorem recoverAdjust_ct (x : Fe) (sg : Bool) :
     RelCT isa (Both (AdjPre b sp x sg)) recoverAdjustSign fun _ _ => True := by
   unfold recoverAdjustSign
-  have h1 := ctBoth (ctRegs [.r6] (A := AdjPre b sp x sg) (c := .block (freeze 0 ++ recoverParity))
+  have h1 := ctBoth (ctRegs [.r6] (A := AdjPre b sp x sg) (c := .seq (freeze 0) (.block recoverParity))
     (fun _ _ h₁ h₂ => h₁.1.regs h₂.1) (by taint_decide))
     (B := fun t => Pin b sp t ∧ (t.gpr .r5 = 0 ↔ ((x.val % 2 == 1) == sg) = true)) fun s h =>
       WP.mono (adjParity_ok h.1.1 h.2.2) fun t ⟨k, _, e⟩ => ⟨h.1.of_rest k.rest (by decide), by rw [← h.2.1]; exact e⟩

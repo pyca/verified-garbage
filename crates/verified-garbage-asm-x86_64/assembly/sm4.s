@@ -6,6 +6,7 @@
 
 vg_sm4_expand_key:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	call {vg_sm4_expand_key_core}
 	add rsp, 8
 	pxor xmm0, xmm0
@@ -26,8 +27,10 @@ vg_sm4_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3160
+	test byte ptr [rsp], 0
 	mov ecx, 3136
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -53,6 +56,7 @@ vg_sm4_expand_key:
 
 vg_sm4_ecb_encrypt:
 	sub rsp, 3128
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -158,8 +162,10 @@ vg_sm4_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3136
+	test byte ptr [rsp], 0
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -183,6 +189,7 @@ vg_sm4_ecb_encrypt:
 
 vg_sm4_ecb_decrypt:
 	sub rsp, 3128
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -288,8 +295,10 @@ vg_sm4_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3136
+	test byte ptr [rsp], 0
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0

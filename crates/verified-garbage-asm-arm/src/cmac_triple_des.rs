@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_stream_init(state: *mut [u64; 52], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #640
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 mov r12, #0
 str r12, [r0, #400]
@@ -2317,6 +2319,8 @@ ldr lr, [r10, #80]
 ldr r10, [r10, #84]
 add sp, sp, #640
 sub sp, sp, #640
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -2361,6 +2365,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_absorb(state: *mut [u64; 52], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #704
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #704]
@@ -2573,6 +2579,8 @@ ldr r8, [r10, #652]
 ldr r10, [r10, #656]
 add sp, sp, #704
 sub sp, sp, #712
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #22
@@ -2620,6 +2628,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_finish(state: *mut [u64; 52], count: u64, out: *mut [u8; 8]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #656]
@@ -2717,6 +2727,8 @@ ldr r10, [r10, #84]
 ldr r12, [sp], #4
 add sp, sp, #656
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20

@@ -522,50 +522,6 @@ vg_ec_brainpoolp320r1_public_key:
 	mov BYTE PTR [ebx+4427], dl
 	test esi, esi
 	jne 21b
-	mov esi, 40
-22:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+584]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4744], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4745], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4746], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4747], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4748], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4749], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4750], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4751], dl
-	test esi, esi
-	jne 22b
 	call {vg_brainpoolp320r1_comb}
 	mov eax, DWORD PTR [edi+264]
 	mov DWORD PTR [edi+1224], eax
@@ -588,7 +544,7 @@ vg_ec_brainpoolp320r1_public_key:
 	mov eax, DWORD PTR [edi+300]
 	mov DWORD PTR [edi+1260], eax
 	mov esi, 320
-23:
+22:
 	sub esi, 1
 	mov eax, 1224
 	mov ecx, 1224
@@ -680,7 +636,7 @@ vg_ec_brainpoolp320r1_public_key:
 	xor eax, edx
 	mov DWORD PTR [edi+1260], eax
 	test esi, esi
-	jne 23b
+	jne 22b
 	mov eax, 1224
 	mov ecx, 624
 	mov edx, 1424
@@ -729,45 +685,7 @@ vg_ec_brainpoolp320r1_public_key:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, DWORD PTR [edi+1344]
-	sub edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+1348]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+1352]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+1356]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+1360]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+1364]
-	sbb edx, DWORD PTR [edi+124]
-	mov edx, DWORD PTR [edi+1368]
-	sbb edx, DWORD PTR [edi+128]
-	mov edx, DWORD PTR [edi+1372]
-	sbb edx, DWORD PTR [edi+132]
-	mov edx, DWORD PTR [edi+1376]
-	sbb edx, DWORD PTR [edi+136]
-	mov edx, DWORD PTR [edi+1380]
-	sbb edx, DWORD PTR [edi+140]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+1344]
-	or edx, DWORD PTR [edi+1348]
-	or edx, DWORD PTR [edi+1352]
-	or edx, DWORD PTR [edi+1356]
-	or edx, DWORD PTR [edi+1360]
-	or edx, DWORD PTR [edi+1364]
-	or edx, DWORD PTR [edi+1368]
-	or edx, DWORD PTR [edi+1372]
-	or edx, DWORD PTR [edi+1376]
-	or edx, DWORD PTR [edi+1380]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1824]
-	and eax, edx
-	mov DWORD PTR [edi+1824], eax
+	call {vg_ec5_check_d}
 	mov edx, DWORD PTR [edi+704]
 	or edx, DWORD PTR [edi+708]
 	or edx, DWORD PTR [edi+712]
@@ -879,6 +797,7 @@ vg_ec_brainpoolp320r1_public_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx

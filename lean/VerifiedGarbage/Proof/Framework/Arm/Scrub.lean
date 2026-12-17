@@ -1032,11 +1032,11 @@ theorem wipeBelow_run {n : Nat} (hn : FrameOk n) (w : State) (hsp : n ≤ w.sp.t
     simp only [isa, pop, h0, h1, h8, henc, vsp, vwr, a, allocated, List.head?_cons, and_self, ite_true]
   refine ⟨_, v, by simpa [addrs, wipeBelow, a, allocated] using Exec.frame ha hb hfr,
     ?_, ?_, ?_, fun r hr12 hr2 hr3 => ?_, ?_, hfr, by rw [vsp]; rfl, by rw [vun]; rfl, fun x hx => vz x ?_⟩
-  · simp [vrd, a, allocated]
+  · simp [vrd, a, allocated, State.setReg]
   · simp [vwr, a, allocated]
   · simp [vsp, a, allocated, BitVec.sub_add_cancel]
-  · simp [vreg r hr12 hr2 hr3, a, allocated]
-  · have hf' : Frame [belowA w.sp n] w.mem v.mem := by simpa [a, allocated] using vf
+  · simp [vreg r hr12 hr2 hr3, a, allocated, State.setReg, hr12]
+  · have hf' : Frame [belowA w.sp n] w.mem v.mem := by simpa [a, allocated, State.setReg] using vf
     rw [hR] at hf' ⊢
     rw [vsp]
     exact hf'.trans (lose_frame _ _ _ _)

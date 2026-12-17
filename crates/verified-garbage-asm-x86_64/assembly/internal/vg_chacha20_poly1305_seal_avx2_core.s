@@ -6,6 +6,7 @@
 
 vg_chacha20_poly1305_seal_avx2_core:
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx2}

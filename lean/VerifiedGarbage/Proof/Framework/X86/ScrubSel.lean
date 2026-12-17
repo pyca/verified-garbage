@@ -96,15 +96,15 @@ theorem wipeSel_run {n : Nat} (hn : 0 < n ∧ n < 4096 ∧ n % 4 = 0) (ws : List
     obtain ⟨h0, h1, h4⟩ := hn
     have hsub : (w.gpr .esp - BitVec.ofNat 32 n).toNat = (w.gpr .esp).toNat - n := RTaint.sub_toNat' hsp
     have hlt := (w.gpr .esp).isLt
-    let a : State := { w.setReg .esp (w.gpr .esp - BitVec.ofNat 32 n) with
+    let a : State := { (w.setFlags none none none none).setReg .esp (w.gpr .esp - BitVec.ofNat 32 n) with
       wr := ⟨(w.gpr .esp - BitVec.ofNat 32 n).setWidth 64, n⟩ :: w.wr }
     have ha : isa.push (.alloc n) w = some a := by
       simp only [isa, X86.push, h0, h1, h4, hsp, and_self, ite_true]; rfl
     let u₀ := a.setReg .ecx 0
-    have hesp : u₀.gpr .esp = w.gpr .esp - BitVec.ofNat 32 n := by simp [u₀, a, State.setReg]
+    have hesp : u₀.gpr .esp = w.gpr .esp - BitVec.ofNat 32 n := by simp [u₀, a, State.setReg, State.setFlags]
     have hset : execBlock isa [.mov .ecx (.imm 0)] a = some (u₀, []) := rfl
     obtain ⟨m', hw, hf⟩ := wipeWords_run (w.gpr .esp - BitVec.ofNat 32 n) n
-      (by rw [hsub]; omega_using [hsp, hlt]) (k :: ws) u₀ (by simp [u₀, a, State.setReg]) hesp hws
+      (by rw [hsub]; omega_using [hsp, hlt]) (k :: ws) u₀ (by simp [u₀, a, State.setReg, State.setFlags]) hesp hws
     have hblk : execBlock isa (.mov .ecx (.imm 0) :: wipeWords (k :: ws)) a =
         some ({ u₀ with mem := m' }, wipeWordsTr (w.gpr .esp - BitVec.ofNat 32 n) (k :: ws)) := by
       have e := execBlock_append (M := isa) [.mov .ecx (.imm 0)] (wipeWords (k :: ws)) a
@@ -118,17 +118,17 @@ theorem wipeSel_run {n : Nat} (hn : 0 < n ∧ n < 4096 ∧ n % 4 = 0) (ws : List
         RegUpd.wr_setReg, List.head?_cons, and_self, ite_true, RegUpd.gpr_setReg_self]
     refine ⟨_, by simpa [addrs, wipeSel, wipeSelTr] using Exec.frame ha (Exec.block hblk) hfr,
       ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp [v, u₀, a, State.setReg]
-    · simp [v, u₀, a, State.setReg]
+    · simp [v, u₀, a, State.setReg, State.setFlags]
+    · simp [v, u₀, a, State.setReg, State.setFlags]
     · by_cases hre : r = .esp
-      · subst hre; simp [v, u₀, a, State.setReg, BitVec.sub_add_cancel]
-      · simp [v, u₀, a, State.setReg, hr, hre]
-    · simp [v, u₀, a, State.setReg]
-    · simp [v, u₀, a, State.setReg]
-    · simp [v, u₀, a, State.setReg]
-    · simp [v, u₀, a, State.setReg]
-    · have hm : Frame [below (w.gpr .esp) n] w.mem m' := by simpa [u₀, a, State.setReg] using hf
-      exact hm.trans (by simpa [v, u₀, a, State.setReg] using lose_frame m' _ n _)
+      · subst hre; simp [v, u₀, a, State.setReg, State.setFlags, BitVec.sub_add_cancel]
+      · simp [v, u₀, a, State.setReg, State.setFlags, hr, hre]
+    · simp [v, u₀, a, State.setReg, State.setFlags]
+    · simp [v, u₀, a, State.setReg, State.setFlags]
+    · simp [v, u₀, a, State.setReg, State.setFlags]
+    · simp [v, u₀, a, State.setReg, State.setFlags]
+    · have hm : Frame [below (w.gpr .esp) n] w.mem m' := by simpa [u₀, a, State.setReg, State.setFlags] using hf
+      exact hm.trans (by simpa [v, u₀, a, State.setReg, State.setFlags] using lose_frame m' _ n _)
 
 /-- What a run of `scrubSel rb n ws c` leaves, after `c`'s run to `w`, from `s`. -/
 structure SelOk (rb n : Nat) (s w u : State) : Prop where

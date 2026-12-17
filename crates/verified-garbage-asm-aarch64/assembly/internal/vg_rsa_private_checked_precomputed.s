@@ -7,6 +7,7 @@
 vg_rsa_private_checked_precomputed:
 	str x30, [sp, #-16]!
 	sub sp, sp, #3232
+	ldr xzr, [sp]
 	add x15, sp, #0
 	str x0, [x15, #80]
 	str x2, [x15, #88]

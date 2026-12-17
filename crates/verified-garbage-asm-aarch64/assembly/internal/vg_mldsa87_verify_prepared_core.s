@@ -6,6 +6,7 @@
 
 vg_mldsa87_verify_prepared_core:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x4, x0, #2592
 	movz x5, #8192, lsl #0

@@ -16,12 +16,13 @@ interface `MdHash` (`Spec/MdHashTable.lean`), and MGF1's that of the table
 (`tcall`), with `vg_rsa_public_precomputed_checked`. The steps are those of
 PPC64LE (`Impl/RsaPss/PPC64LE.lean`).
 
-The index of `hash`'s hash function (its word 5) selects the code for that
-hash function's family (`byFam`), before the frame: its block, its hash value
-and whether its length field is big-endian (`ofIdx`, `beOf`) are all that
-code uses of it, every call of a hash function is through its table, and its
-digest length `hLen`, its word 6, is read once after the entry (`hlen`) into
-`dbLen`, from which the code computes it where it needs it (`dLen`).
+One body serves every hash function: every call of a hash function is
+through its table, and its digest length `hLen`, its word 6, is read once
+after the entry (`hlen`) into `dbLen`, from which the code computes it where
+it needs it (`dLen`). Only the hashing of `M'` depends on more of it, its
+block, its hash value and whether its length field is big-endian (`ofIdx`,
+`beOf`): there the index of `hash`'s hash function (its word 5) selects the
+code for that hash function's family (`byFam`, `hashFixedF`, `hashAnyF`).
 
 It runs in the frame of RSAES-OAEP encryption (`Impl/RsaOaep/RISCV64.lean`)
 and uses its MGF1 (`mgfXorT`) and its part of `scratch` (`oEm`, `oSt`, `oDig`,
@@ -111,10 +112,6 @@ structure MdFns where
   fin : List (String × Prog isa)
   comp : List (String × Prog isa)
   dig : List (String × Prog isa)
-
-/-- The word 5 of the table that is our stack argument `j`, the index of its
-hash function in `Spec.Mgf1.hashes`, into `t5`, before the frame. -/
-def idxLoad (j : Nat) : List Instr := [.addSp .t5 (8 * j), .load .d .t5 .t5 0, .load .d .t5 .t5 40]
 
 /-- The index of the hash function whose shape the code for index `i` takes:
 the code depends only on the shape's block size, hash value and byte order
@@ -393,6 +390,24 @@ def hashAny : Prog isa :=
 
 end Any
 
+/-! ### By the hash function's family
+
+The word 5 of the table that is our stack argument `j`, the index of its
+hash function in `Spec.Mgf1.hashes`, into `t5`, then the code for its
+family. -/
+
+section Fam
+variable (f : MdFns) (j : Nat)
+
+/-- `hashFixed` for the family of the table's hash function. -/
+def hashFixedF (dl : Reg → List Instr) : Prog isa :=
+  .seq (.block (tword .t5 j 5)) (byFam fun i => hashFixed (ofIdx i) dl (beOf i) f j)
+
+/-- `hashAny` for the family of the table's hash function. -/
+def hashAnyF : Prog isa := .seq (.block (tword .t5 j 5)) (byFam fun i => hashAny (ofIdx i) f j)
+
+end Fam
+
 /-! ## The result -/
 
 /-- The accumulator ORed with `H' ⊕ H` (`H'` at `scratch + o`), and 1 if it
@@ -407,39 +422,34 @@ def cmpH (o : Nat) : Prog isa :=
 
 `hash` is our stack argument 6, `mgf1` our stack argument 7. -/
 
-variable (be : Bool) (f : MdFns) (g : Fns)
+variable (f : MdFns) (g : Fns)
 
 /-- The salt's hash and the result: by the public salt-length mode. -/
 def finish : Prog isa :=
   .ite (.zero .s7)
-    (.seq (mPrefix [.li .t5 8]) (.seq copySalt (.seq (hashFixed H dLen be f 6) (cmpH oDig))))
+    (.seq (mPrefix [.li .t5 8]) (.seq copySalt (.seq (hashFixedF f 6 dLen) (cmpH oDig))))
     (.seq (mPrefix [.li .t5 1024, .shift .sll .d .t5 .t5 1]) (.seq copyDb (.seq shift
-      (.seq (hashAny H f 6) (cmpH oSel)))))
+      (.seq (hashAnyF f 6) (cmpH oSel)))))
 
 /-- After the checks. -/
 def verifyMain : Prog isa :=
   .seq (.block pubArgs) (.seq Impl.RsaPkcs1Sig.RISCV64.pubCall (.seq (.block acc0) (.seq (.block spill)
   (.seq (.block dbArgs) (.seq (mgfXorT g 7) (.seq (.block reload) (.seq (.block clearTop) (.seq scan
-  (.seq (.block posCheck) (.seq lenCheck (finish H be f)))))))))))
+  (.seq (.block posCheck) (.seq lenCheck (finish f)))))))))))
 
 /-- The checks, then `verifyMain`. -/
 def checks : Prog isa :=
   .ite (.zero .t1) fail
     (.seq (.block chkEm) (.ite (.nonzero .a0) fail
-      (.seq expLen (.seq (.block chkSalt) (.ite (.nonzero .a0) fail (verifyMain H be f g))))))
+      (.seq expLen (.seq (.block chkSalt) (.ite (.nonzero .a0) fail (verifyMain f g))))))
 
 /-- The frame's body. -/
 def body : Prog isa :=
-  .seq (.block (Impl.RsaOaep.RISCV64.save ++ prologue)) (.seq (.block hlen) (.seq (checks H be f g)
+  .seq (.block (Impl.RsaOaep.RISCV64.save ++ prologue)) (.seq (.block hlen) (.seq (checks f g)
     (.block Impl.RsaOaep.RISCV64.restore)))
 
-/-- The code for a hash function of the shape `H`, in its frame. -/
-def verifyFor : Prog isa :=
-  .frame (.alloc Impl.RsaOaep.RISCV64.frameBytes) (body H be f g) (.free Impl.RsaOaep.RISCV64.frameBytes)
-
-/-- `vg_rsa_pss_verify_precomputed`: the code for the family of the hash
-function of the table `hash`, by its index. -/
+/-- `vg_rsa_pss_verify_precomputed`, in its frame. -/
 def verifyPrecomputed : Prog isa :=
-  .seq (.block (idxLoad 6)) (byFam (fun i => verifyFor (ofIdx i) (beOf i) f g))
+  .frame (.alloc Impl.RsaOaep.RISCV64.frameBytes) (body f g) (.free Impl.RsaOaep.RISCV64.frameBytes)
 
 end VG.Impl.RsaPss.RISCV64

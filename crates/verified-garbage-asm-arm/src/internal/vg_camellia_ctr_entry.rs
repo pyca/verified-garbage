@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_entry() {
     core::arch::naked_asm!(
         r"sub sp, sp, #88
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #88]
@@ -45,6 +47,8 @@ ldr r9, [r5, #12]
 str r9, [r8, #52]
 cmp r7, #0
 sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 lsr r9, r7, #3
 cmp r9, #0
 beq 20f

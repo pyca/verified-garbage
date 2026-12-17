@@ -6,6 +6,8 @@
 
 vg_sm4_cbc_encrypt_chained:
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -130,6 +132,8 @@ vg_sm4_cbc_encrypt_chained:
 	ldr lr, [r12, #1488]
 	add sp, sp, #1520
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #47
@@ -161,6 +165,8 @@ vg_sm4_cbc_encrypt_chained:
 
 vg_sm4_cbc_decrypt_chained:
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -1333,6 +1339,8 @@ vg_sm4_cbc_decrypt_chained:
 	ldr lr, [r12, #1488]
 	add sp, sp, #1520
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #47

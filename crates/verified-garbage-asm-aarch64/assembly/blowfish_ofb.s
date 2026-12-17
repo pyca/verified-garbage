@@ -6,6 +6,7 @@
 
 vg_blowfish_ofb:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -118,6 +119,7 @@ vg_blowfish_ofb:
 
 vg_blowfish_ofb_final:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]

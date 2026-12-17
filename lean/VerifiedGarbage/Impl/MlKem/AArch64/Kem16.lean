@@ -15,7 +15,7 @@ The paired whole-KEM functions, with the hashing of `FixedHashCallers` and
 `z ‖ c`, copied to `scratch`, in decapsulation), with the matrix,
 the noise and the products stored with 16-bit coefficients, in the first half of each 1024-byte slot of `scratch`:
 the sampler and the CBD write halfwords (`w16`), the transforms are
-`Ntt16.Readonly.nttAtWithW` and `nttInvAtWithW`, the dot products `DotW.dotW`
+`Ntt16.Readonly.nttAtWithW` and `nttInvAtWithW`, the dot products `DotW.rowDot`
 and the sums `AddSubW.addW`, and keys are encoded and decoded by
 `Codec12W`. Compression still reads 32-bit coefficients: each row of `u` and
 `v` is widened (`Widen16.widen`) into `PP` first, and `v` adds the decoded
@@ -52,6 +52,11 @@ def MatAt.off (L : KemLay) : MatAt → Nat → Nat → Nat
   | .scratch, i, j => aOff L i j
   | .key, i, j => 384 * L.k + 96 + 512 * (L.k * i + j)
 
+/-- The bytes between `Â[j, i]` and `Â[j + 1, i]` in `M`. -/
+def MatAt.stride (L : KemLay) : MatAt → Nat
+  | .scratch => 1024 * L.k
+  | .key => 512 * L.k
+
 /-- What the names of functions that read `Â` from `M` end in. -/
 def MatAt.tag : MatAt → String
   | .scratch => ""
@@ -59,7 +64,8 @@ def MatAt.tag : MatAt → String
 
 /-- Row `i` of `u`: `NTT⁻¹(Σⱼ Âⱼᵢ ∘ ŷⱼ) + e₁[i]`, widened, compressed and encoded, `Â` read from `M`. -/
 def uRow (L : KemLay) (M : MatAt) (ct : Reg) (co i : Nat) : Prog isa :=
-  seqs [DotW.dotW .x27 M.base .x27 (TP L) ((List.range L.k).map fun j => (M.off L j i, yOff L j)),
+  seqs [DotW.rowDot .x27 M.base .x27 (TP L) (M.off L 0 i) (yOff L 0) L.k (M.stride L) 1024
+      ((List.range L.k).map fun j => (M.off L j i, yOff L j)),
     nttInvAtWithW (TP L) NS, addWAt (TP L) (noiseOff L i), widenAt (TP L) (PP L),
     L.ceLAt (PP L) L.du ct (co + 32 * L.du * i)]
 
@@ -81,7 +87,8 @@ def tailJ : List Instr := copy32 .x27 ST .x27 JB
 
 /-- Row `i` of `t̂ = Â ∘ ŝ + ê`, encoded into the public key. -/
 def kgRowFront (L : KemLay) (i : Nat) : Prog isa :=
-  seqs [dotAt (KG.TP L) ((List.range L.k).map fun j => (KG.aOff L i j, KG.sOff L j)),
+  seqs [DotW.rowDot .x27 .x27 .x27 (KG.TP L) (KG.aOff L i 0) (KG.sOff L 0) L.k 1024 1024
+      ((List.range L.k).map fun j => (KG.aOff L i j, KG.sOff L j)),
     addWAt (KG.TP L) (noiseOff L i), enc12WAt (KG.TP L) .x26 (384 * i)]
 
 /-- Row `i` of `t̂ = Â ∘ ŝ + ê`, encoded into the public and private keys. -/

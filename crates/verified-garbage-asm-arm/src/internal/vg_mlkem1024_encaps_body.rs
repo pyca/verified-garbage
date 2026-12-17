@@ -37,57 +37,18 @@ add r1, r1, #1
 subs r2, r2, #1
 bne 20b
 add r5, r7, #992
+mov r0, r7
 mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
+mov r1, #10
+21:
+str r12, [r0, #0]
+str r12, [r0, #4]
+str r12, [r0, #8]
+str r12, [r0, #12]
+str r12, [r0, #16]
+add r0, r0, #20
+subs r1, r1, #1
+bne 21b
 mov r2, #0
 mov r0, r7
 mov r1, #136
@@ -114,57 +75,18 @@ mov r12, #32
 push {{r12, lr}}
 bl {vg_keccak_squeeze_scratch}
 ldr r12, [sp], #8
+mov r0, r7
 mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
+mov r1, #10
+22:
+str r12, [r0, #0]
+str r12, [r0, #4]
+str r12, [r0, #8]
+str r12, [r0, #12]
+str r12, [r0, #16]
+add r0, r0, #20
+subs r1, r1, #1
+bne 22b
 mov r2, #0
 mov r0, r7
 mov r1, #72
@@ -203,25 +125,25 @@ ldr r12, [sp], #8
 add r0, r7, #888
 add r1, r6, #0
 mov r2, #32
-21:
+23:
 ldrb r3, [r0, #0]
 strb r3, [r1, #0]
 add r0, r0, #1
 add r1, r1, #1
 subs r2, r2, #1
-bne 21b
+bne 23b
 add r0, r4, #1536
 add r1, r7, #1216
 mov r2, #32
-22:
+24:
 ldrb r3, [r0, #0]
 strb r3, [r1, #0]
 add r0, r0, #1
 add r1, r1, #1
 subs r2, r2, #1
-bne 22b
+bne 24b
 mov r9, #0
-23:
+25:
 add r0, r4, r9, lsl #8
 add r0, r0, r9, lsl #7
 add r1, r7, r9, lsl #10
@@ -229,61 +151,22 @@ add r1, r1, #2048
 bl {vg_mlkem_decode12}
 add r9, r9, #1
 cmp r9, #4
-bne 23b
+bne 25b
 mov r9, #0
-24:
+26:
 strb r9, [r7, #952]
+mov r0, r7
 mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
+mov r1, #10
+27:
+str r12, [r0, #0]
+str r12, [r0, #4]
+str r12, [r0, #8]
+str r12, [r0, #12]
+str r12, [r0, #16]
+add r0, r0, #20
+subs r1, r1, #1
+bne 27b
 mov r2, #0
 mov r0, r7
 mov r1, #136
@@ -320,61 +203,22 @@ add r1, r7, #21504
 bl {vg_mlkem_ntt}
 add r9, r9, #1
 cmp r9, #4
-bne 24b
+bne 26b
 mov r9, #4
-25:
+28:
 strb r9, [r7, #952]
+mov r0, r7
 mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
+mov r1, #10
+29:
+str r12, [r0, #0]
+str r12, [r0, #4]
+str r12, [r0, #8]
+str r12, [r0, #12]
+str r12, [r0, #16]
+add r0, r0, #20
+subs r1, r1, #1
+bne 29b
 mov r2, #0
 mov r0, r7
 mov r1, #136
@@ -407,7 +251,7 @@ add r1, r1, #6144
 bl {vg_mlkem_cbd2}
 add r9, r9, #1
 cmp r9, #9
-bne 25b
+bne 28b
 mov r0, r5
 mov r1, #32
 mov r2, #1
@@ -415,17 +259,17 @@ add r3, r7, #15360
 bl {vg_mlkem_decode_decompress}
 mov r11, #1
 mov r9, #0
-26:
+210:
 add r0, r7, #16384
 mov r1, #0
 mov r2, #256
-27:
+211:
 str r1, [r0, #0]
 add r0, r0, #4
 subs r2, r2, #1
-bne 27b
+bne 211b
 mov r10, #0
-28:
+212:
 strb r9, [r7, #1248]
 strb r10, [r7, #1249]
 add r0, r7, #1216
@@ -434,13 +278,13 @@ add r2, r7, #19456
 bl {vg_mlkem_sample_ntt}
 and r11, r11, r0
 cmp r0, #0
-beq 29f
+beq 213f
 add r1, r7, #18432
-b 210f
-29:
+b 214f
+213:
 add r1, r7, r10, lsl #10
 add r1, r1, #6144
-210:
+214:
 add r0, r7, #16384
 add r2, r7, r10, lsl #10
 add r2, r2, #6144
@@ -448,7 +292,7 @@ add r3, r7, #21504
 bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #4
-bne 28b
+bne 212b
 add r0, r7, #16384
 add r1, r7, #21504
 bl {vg_mlkem_inv_ntt}
@@ -465,17 +309,17 @@ mov r3, #352
 bl {vg_mlkem1024_compress_encode}
 add r9, r9, #1
 cmp r9, #4
-bne 26b
+bne 210b
 add r0, r7, #16384
 mov r1, #0
 mov r2, #256
-211:
+215:
 str r1, [r0, #0]
 add r0, r0, #4
 subs r2, r2, #1
-bne 211b
+bne 215b
 mov r10, #0
-212:
+216:
 add r0, r7, #16384
 add r1, r7, r10, lsl #10
 add r1, r1, #2048
@@ -485,7 +329,7 @@ add r3, r7, #21504
 bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #4
-bne 212b
+bne 216b
 add r0, r7, #16384
 add r1, r7, #21504
 bl {vg_mlkem_inv_ntt}

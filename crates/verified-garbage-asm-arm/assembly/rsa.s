@@ -6250,6 +6250,8 @@ vg_rsa_recover_primes_det_umaal:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -12738,6 +12740,8 @@ vg_rsa_recover_primes_det:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -17446,6 +17450,8 @@ vg_rsa_private_precompute_umaal:
 233:
 241:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -17465,6 +17471,8 @@ vg_rsa_private_precompute_umaal:
 	str r1, [r0, #208]
 242:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -17620,6 +17628,8 @@ vg_rsa_private_precompute_umaal:
 	str r1, [r0, #208]
 252:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -17639,6 +17649,8 @@ vg_rsa_private_precompute_umaal:
 	str r1, [r0, #208]
 253:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -17733,6 +17745,8 @@ vg_rsa_private_precompute_umaal:
 	bne 259b
 	mov r0, r5
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #1
 	mov r3, #1
 	mov lr, #7
@@ -17745,6 +17759,8 @@ vg_rsa_private_precompute_umaal:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -17757,6 +17773,8 @@ vg_rsa_private_precompute_umaal:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -18120,6 +18138,8 @@ vg_rsa_private_precompute_umaal:
 	beq 284f
 285:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -18151,6 +18171,8 @@ vg_rsa_private_precompute_umaal:
 	str r1, [r0, #208]
 288:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -18327,6 +18349,8 @@ vg_rsa_private_precompute_umaal:
 	str r1, [r0, #208]
 299:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -18346,6 +18370,8 @@ vg_rsa_private_precompute_umaal:
 	str r1, [r0, #208]
 2100:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -18440,6 +18466,8 @@ vg_rsa_private_precompute_umaal:
 	bne 2106b
 	mov r0, r5
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #1
 	mov r3, #1
 	mov lr, #7
@@ -18452,6 +18480,8 @@ vg_rsa_private_precompute_umaal:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -18464,6 +18494,8 @@ vg_rsa_private_precompute_umaal:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -18827,6 +18859,8 @@ vg_rsa_private_precompute_umaal:
 	beq 2131f
 2132:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -18858,6 +18892,8 @@ vg_rsa_private_precompute_umaal:
 	str r1, [r0, #208]
 2135:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -18999,6 +19035,8 @@ vg_rsa_private_precompute_umaal:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #216
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #6
@@ -19693,6 +19731,8 @@ vg_rsa_private_precompute:
 233:
 241:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -19712,6 +19752,8 @@ vg_rsa_private_precompute:
 	str r1, [r0, #208]
 242:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -19867,6 +19909,8 @@ vg_rsa_private_precompute:
 	str r1, [r0, #208]
 252:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -19886,6 +19930,8 @@ vg_rsa_private_precompute:
 	str r1, [r0, #208]
 253:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -19980,6 +20026,8 @@ vg_rsa_private_precompute:
 	bne 259b
 	mov r0, r5
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #1
 	mov r3, #1
 	mov lr, #7
@@ -19992,6 +20040,8 @@ vg_rsa_private_precompute:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -20004,6 +20054,8 @@ vg_rsa_private_precompute:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -20418,6 +20470,8 @@ vg_rsa_private_precompute:
 	beq 284f
 285:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -20449,6 +20503,8 @@ vg_rsa_private_precompute:
 	str r1, [r0, #208]
 288:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -20625,6 +20681,8 @@ vg_rsa_private_precompute:
 	str r1, [r0, #208]
 299:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -20644,6 +20702,8 @@ vg_rsa_private_precompute:
 	str r1, [r0, #208]
 2100:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -20738,6 +20798,8 @@ vg_rsa_private_precompute:
 	bne 2106b
 	mov r0, r5
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #1
 	mov r3, #1
 	mov lr, #7
@@ -20750,6 +20812,8 @@ vg_rsa_private_precompute:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -20762,6 +20826,8 @@ vg_rsa_private_precompute:
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7
@@ -21176,6 +21242,8 @@ vg_rsa_private_precompute:
 	beq 2131f
 2132:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -21207,6 +21275,8 @@ vg_rsa_private_precompute:
 	str r1, [r0, #208]
 2135:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -21348,6 +21418,8 @@ vg_rsa_private_precompute:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #216
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #6
@@ -21567,6 +21639,8 @@ vg_rsa_public_precompute_umaal:
 29:
 217:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -21586,6 +21660,8 @@ vg_rsa_public_precompute_umaal:
 	str r1, [r0, #208]
 218:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -21648,6 +21724,8 @@ vg_rsa_public_precompute_umaal:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #104
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
@@ -21863,6 +21941,8 @@ vg_rsa_public_precompute:
 29:
 217:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #7
 	mov lr, #4
@@ -21882,6 +21962,8 @@ vg_rsa_public_precompute:
 	str r1, [r0, #208]
 218:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #4
 	mov r3, #4
 	mov lr, #4
@@ -21944,6 +22026,8 @@ vg_rsa_public_precompute:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #104
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3

@@ -66,7 +66,7 @@ def PY : Nat := SS
 
 /-- ECDH's arguments: `(out, d, peer, scratch)`, with `k` and the hash both
 `d` (the peer's `x` is read into the hash's slot after the setup). -/
-abbrev Args.ecdh : Args := ⟨3, 1, 1, 1, none⟩
+abbrev Args.ecdh : Args := { sc := 3, k := 1, d := 1, e := 1, hs := none, t₂ := false }
 
 namespace Cfg
 
@@ -137,17 +137,27 @@ def peerFront (i : Nat) : List Instr :=
   ([.alu .add .ebx (.imm (BitVec.ofNat 32 c.C.len))] : List Instr) ++ loadBytes c.C.len c.n (c.sl QY) .ebx ++
   checkLeadAt c i
 
+/-- `vg_ec<n>_check_peer`'s body: the checks of `x < p` and `y < p`, on the
+working space at `edi`, which depend only on the number of words, so that
+every curve of `n` words shares them. -/
+def peerChecks : List Instr := checkLtP c (c.sl E) ++ checkLtP c (c.sl QY)
+
+/-- `peerAt`, its checks of `x` and `y` by a call of `vg_ec<n>_check_peer`
+(`peerChecks`). -/
+def peerCall (i : Nat) : Prog isa :=
+  .seq (.block (peerFront c i)) (.call ("vg_ec" ++ wordsTag c.n ++ "_check_peer") (.block (peerChecks c)))
+
 /-- `vg_<curve>_check_key`'s body: the checks of `x < p` and `y < p`, then
 `validate`, on the working space at `edi`. -/
 def checkBody : Prog isa :=
   .seq (.block (checkLtP c (c.sl E) ++ checkLtP c (c.sl QY))) (validate c)
 
 /-- The checks of the key that argument `i` points to, and the point
-multiplied: `peerAt` and `validate`, or, where the curve calls them
+multiplied: `peerCall` and `validate`, or, where the curve calls them
 (`calls`), `peerFront` and a call of `vg_<curve>_check_key` (`checkBody`). -/
 def checkKey (i : Nat) : Prog isa :=
   if c.calls then .seq (.block (peerFront c i)) (.call s!"vg_{c.SP.curve}_check_key" (checkBody c))
-  else .seq (.block (peerAt c i)) (validate c)
+  else .seq (peerCall c i) (validate c)
 
 /-- The ladder of the signature, from the point at `PX`, `PY`, `ONEP`
 (verification's `[v]Q`). -/
@@ -164,7 +174,7 @@ of `d` and `Z`, and the result. -/
 def middle : Prog isa :=
   progs [Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC),
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
-    .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.rangeCall "d" (c.sl D), .block (c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ecdh_<curve>`. -/
 def exchange : Prog isa :=

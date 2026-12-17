@@ -13,6 +13,9 @@ import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Rc2.PiLit
 
 @[expose] public section
 
@@ -179,158 +182,90 @@ end
 
 section
 
-/-! # The descending effective-key reduction loop -/
+/-! # Forward expansion to 128 bytes, by a call of `vg_rc2_pi_loop` -/
 
 namespace VG.Proof.Rc2.Arm
 
 open VG VG.Arm VG.Impl.Rc2.Arm
 
-theorem descendLoop_ok (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 < 128)
+/-- The fill's operand `L[i - T]`: `q + d` for `q = L + i`, `d = L - (L + T)`. -/
+theorem fill_operand (L : BitVec 32) (t j : Nat) (ht : 1 ≤ t) :
+    L + BitVec.ofNat 32 (t - 1 + (j + 1)) + (L - (L + BitVec.ofNat 32 t)) = L + BitVec.ofNat 32 j := by
+  rw [show t - 1 + (j + 1) = t + j by omega_arith, BitVec.ofNat_add]
+  bv_omega
+
+/-- `a + b - c = a + (b - c)`. -/
+theorem add_sub_assoc32 (a b c : BitVec 32) : a + b - c = a + (b - c) := by bv_omega
+
+/-- `L + a - L = a`. -/
+theorem add_sub_self (L a : BitVec 32) : L + a - L = a := by bv_omega
+
+/-- `L + a - (L + b) = a - b`. -/
+theorem add_sub_add (L a b : BitVec 32) : L + a - (L + b) = a - b := by bv_omega
+
+theorem fillCall_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length < 128)
     {T : BitVec 32} (hT : PiAt T s) (sep : (⟨State.addr T, 256⟩ : Region).Disjoint ⟨State.addr (s.gpr .r6), 128⟩)
     (outFit : (s.gpr .r6).toNat + 128 ≤ 2 ^ 32)
-    (len : s.gpr .r1 = BitVec.ofNat 32 t8) (start : s.gpr .r0 = BitVec.ofNat 32 (128 - t8))
-    (writable : ∀ i < 128, InRegions s.wr (State.addr (s.gpr .r6) + BitVec.ofNat 64 i) 1)
-    (initialPrefix : BytesPrefix s.mem (State.addr (s.gpr .r6)) l 128) :
-    WP isa (.loop descendKey .ne) s (fun s' =>
-      s'.gpr .r0 = 0 ∧ KeyFrame s s' ∧
-      BytesPrefix s'.mem (State.addr (s.gpr .r6)) (descend l t8 (128 - t8)) 128) := by
-  let I (j : Nat) (s' : State) := s'.gpr .r0 = BitVec.ofNat 32 (128 - t8 - j) ∧ KeyFrame s s' ∧
-    BytesPrefix s'.mem (State.addr (s.gpr .r6)) (descend l t8 j) 128
-  have finish : I (128 - t8) = (fun s' => s'.gpr .r0 = 0 ∧ KeyFrame s s' ∧
-      BytesPrefix s'.mem (State.addr (s.gpr .r6)) (descend l t8 (128 - t8)) 128) := by
-    funext s'
-    simp only [I, Nat.sub_self]
-    rfl
-  rw [← finish]
-  apply forwardLoop descendKey I (128 - t8) _ 0 (by omega_arith) s
-    ⟨start, KeyFrame.refl s, initialPrefix⟩
-  intro j hj s₁ ⟨index₁, frame₁, prefix₁⟩
-  have outPtr := frame₁.reg .r6 (by decide)
-  have len₁ := (frame₁.reg .r1 (by decide)).trans len
-  have indexNew : s₁.gpr .r0 - 1 = BitVec.ofNat 32 (127 - t8 - j) := by
-    rw [index₁, counter_sub _ (show 1 ≤ 128 - t8 - j by omega_arith)]
-    congr 1; omega_arith
-  have loAddr : State.addr (s₁.gpr .r6 + (s₁.gpr .r0 - 1) + 1) =
-      State.addr (s.gpr .r6) + BitVec.ofNat 64 (127 - t8 - j + 1) := by
-    rw [outPtr, indexNew, BitVec.add_assoc, counter_add]
-    exact addr_add (by omega_arith)
-  have hiAddr : State.addr (s₁.gpr .r6 + (s₁.gpr .r0 - 1 + s₁.gpr .r1)) =
-      State.addr (s.gpr .r6) + BitVec.ofNat 64 (127 - t8 - j + t8) := by
-    rw [outPtr, indexNew, len₁, ← BitVec.ofNat_add]
-    exact addr_add (by omega_arith)
-  have read₁ (i : Nat) (hi : i < 128) :
-      InRegions (s₁.rd ++ s₁.wr) (State.addr (s.gpr .r6) + BitVec.ofNat 64 i) 1 := by
-    obtain ⟨r, hr, hc⟩ := writable i hi
-    rw [frame₁.wr]
-    exact ⟨r, List.mem_append_right _ hr, hc⟩
-  have write₁ : InRegions s₁.wr (State.addr (s₁.gpr .r6 + (s₁.gpr .r0 - 1))) 1 := by
-    rw [frame₁.wr, outPtr, indexNew, addr_add (by omega_arith)]
-    exact writable _ (by omega_arith)
-  have readLo : InRegions (s₁.rd ++ s₁.wr) (State.addr (s₁.gpr .r6 + (s₁.gpr .r0 - 1) + 1)) 1 := by
-    rw [loAddr]; exact read₁ _ (by omega_arith)
-  have readHi : InRegions (s₁.rd ++ s₁.wr) (State.addr (s₁.gpr .r6 + (s₁.gpr .r0 - 1 + s₁.gpr .r1))) 1 := by
-    rw [hiAddr]; exact read₁ _ (by omega_arith)
-  apply WP.mono_syms (descendKey_ok s₁ (hT.frame frame₁ sep) readLo readHi write₁)
-  intro s₂ h₂ sy₂
-  let b := Spec.Rc2.pi ((descend l t8 j).getD (127 - t8 - j + 1) 0 ^^^
-    (descend l t8 j).getD (127 - t8 - j + t8) 0)
-  have keep₂ : Keep keyTemps {s₁ with
-      mem := s₁.mem.writeW (State.addr (s.gpr .r6) + BitVec.ofNat 64 (127 - t8 - j)) b} s₂ := by
-    have h := h₂.2.2
-    rw [loAddr, hiAddr, prefix₁ _ (by omega_arith), prefix₁ _ (by omega_arith), outPtr, indexNew, addr_add (by omega_arith)] at h
-    exact h
-  constructor
-  · refine ⟨?_, frame₁.step (127 - t8 - j) (by omega_arith) b keep₂ sy₂, ?_⟩
-    · rw [h₂.1]
-      change s₁.gpr .r0 - 1 = _
-      rw [indexNew]
-      congr 1; omega_arith
-    · rw [keep₂.mem, descend_succ]
-      exact prefix₁.write (by decide) (by omega_arith) b
-  · rw [h₂.2.1]
-    change some ((s₁.gpr .r0 - 1) == 0#32) = _
-    rw [indexNew]
-    have he : 127 - t8 - j = 0 ↔ j + 1 = 128 - t8 := by omega_arith
-    have eqZero := counter_eq (127 - t8 - j) 0 (by omega_arith) (by decide)
-    simp only [BitVec.sub_zero] at eqZero
-    rw [eqZero]
-    simp only [he]
-
-end VG.Proof.Rc2.Arm
-
-end
-
-section
-
-section
-
-/-! # Forward expansion to 128 bytes -/
-
-namespace VG.Proof.Rc2.Arm
-
-open VG VG.Arm VG.Impl.Rc2.Arm
-
-theorem fillLoop_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length < 128)
-    {T : BitVec 32} (hT : PiAt T s) (sep : (⟨State.addr T, 256⟩ : Region).Disjoint ⟨State.addr (s.gpr .r6), 128⟩)
-    (outFit : (s.gpr .r6).toNat + 128 ≤ 2 ^ 32)
-    (len : s.gpr .r5 = BitVec.ofNat 32 key.length) (start : s.gpr .r0 = BitVec.ofNat 32 key.length)
+    (start : s.gpr .r0 = BitVec.ofNat 32 key.length)
     (writable : ∀ i < 128, InRegions s.wr (State.addr (s.gpr .r6) + BitVec.ofNat 64 i) 1)
     (initialPrefix : BytesPrefix s.mem (State.addr (s.gpr .r6)) (fill key 0) key.length) :
-    WP isa (.loop fillKey .ne) s (fun s' =>
-      s'.gpr .r0 = 128 ∧ KeyFrame s s' ∧
+    WP isa fillCall s (fun s' => KeyFrame s s' ∧
       BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill key (128 - key.length)) 128) := by
-  let I (j : Nat) (s' : State) := s'.gpr .r0 = BitVec.ofNat 32 (key.length + j) ∧ KeyFrame s s' ∧
-    BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill key j) (key.length + j)
-  have finish : I (128 - key.length) = (fun s' => s'.gpr .r0 = 128 ∧ KeyFrame s s' ∧
-      BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill key (128 - key.length)) 128) := by
-    funext s'
-    simp only [I, Nat.add_sub_of_le (Nat.le_of_lt ht')]
-    rfl
-  rw [← finish]
-  apply forwardLoop fillKey I (128 - key.length) _ 0 (by omega_arith) s
-    ⟨start, KeyFrame.refl s, initialPrefix⟩
-  intro j hj s₁ ⟨index₁, frame₁, prefix₁⟩
-  have outPtr := frame₁.reg .r6 (by decide)
-  have len₁ := (frame₁.reg .r5 (by decide)).trans len
-  have loAddr : State.addr (s₁.gpr .r6 + s₁.gpr .r0 - 1) =
-      State.addr (s.gpr .r6) + BitVec.ofNat 64 (key.length + j - 1) := by
-    rw [outPtr, index₁, BitVec.sub_eq_add_neg, BitVec.add_assoc, ← BitVec.sub_eq_add_neg, counter_sub _ (by omega_arith)]
-    exact addr_add (by omega_arith)
-  have hiAddr : State.addr (s₁.gpr .r6 + (s₁.gpr .r0 - s₁.gpr .r5)) =
-      State.addr (s.gpr .r6) + BitVec.ofNat 64 j := by
-    rw [outPtr, index₁, len₁, Offset.ofNat_sub_ofNat (by omega_arith), Nat.add_sub_cancel_left]
-    exact addr_add (by omega_arith)
-  have read₁ (i : Nat) (hi : i < 128) :
-      InRegions (s₁.rd ++ s₁.wr) (State.addr (s.gpr .r6) + BitVec.ofNat 64 i) 1 := by
+  obtain ⟨s₁, run₁, r0₁, r4₁, r1₁, r5₁, k₁⟩ := fillArgs_ok s
+  refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
+  obtain ⟨L, hL⟩ : ∃ L, s.gpr .r6 = L := ⟨_, rfl⟩
+  obtain ⟨t, htk⟩ : ∃ t, key.length = t := ⟨_, rfl⟩
+  rw [hL] at r0₁ r4₁ r5₁ sep outFit writable initialPrefix ⊢
+  rw [htk] at ht ht' start initialPrefix ⊢
+  rw [start] at r0₁ r4₁
+  have at_ (i : Nat) (hi : i < 128) : State.addr (L + BitVec.ofNat 32 i) = State.addr L + BitVec.ofNat 64 i :=
+    addr_add (by omega_arith)
+  have rd₁ (i : Nat) (hi : i < 128) : InRegions (s₁.rd ++ s₁.wr) (State.addr L + BitVec.ofNat 64 i) 1 := by
     obtain ⟨r, hr, hc⟩ := writable i hi
-    rw [frame₁.wr]
-    exact ⟨r, List.mem_append_right _ hr, hc⟩
-  have write₁ : InRegions s₁.wr (State.addr (s₁.gpr .r6 + s₁.gpr .r0)) 1 := by
-    rw [frame₁.wr, outPtr, index₁, addr_add (by omega_arith)]
-    exact writable _ (by omega_arith)
-  have readLo : InRegions (s₁.rd ++ s₁.wr) (State.addr (s₁.gpr .r6 + s₁.gpr .r0 - 1)) 1 := by
-    rw [loAddr]; exact read₁ _ (by omega_arith)
-  have readHi : InRegions (s₁.rd ++ s₁.wr) (State.addr (s₁.gpr .r6 + (s₁.gpr .r0 - s₁.gpr .r5))) 1 := by
-    rw [hiAddr]; exact read₁ _ (by omega_arith)
-  apply WP.mono_syms (fillKey_ok s₁ (hT.frame frame₁ sep) readLo readHi write₁)
-  intro s₂ h₂ sy₂
-  let b := Spec.Rc2.pi ((fill key j).getD (key.length + j - 1) 0 + (fill key j).getD j 0)
-  have keep₂ : Keep keyTemps {s₁ with
-      mem := s₁.mem.writeW (State.addr (s.gpr .r6) + BitVec.ofNat 64 (key.length + j)) b} s₂ := by
-    have h := h₂.2.2
-    rw [loAddr, hiAddr, prefix₁ _ (by omega_arith), prefix₁ _ (by omega_arith), outPtr, index₁, addr_add (by omega_arith)] at h
-    exact h
-  constructor
-  · refine ⟨?_, frame₁.step (key.length + j) (by omega_arith) b keep₂ sy₂, ?_⟩
-    · rw [h₂.1, index₁, counter_add, Nat.add_assoc]
-    · rw [keep₂.mem, fill_succ]
-      have h := prefix₁.extend (show key.length + j < 128 by omega_arith) b
-      simpa only [fillStep, Nat.add_sub_cancel_left, Nat.add_assoc] using h
-  · rw [h₂.2.1, index₁, counter_add]
-    have he : key.length + j + 1 = 128 ↔ j + 1 = 128 - key.length := by omega_arith
-    change some ((BitVec.ofNat 32 (key.length + j + 1) - BitVec.ofNat 32 128) == 0#32) = _
-    rw [counter_eq _ _ (by omega_arith) (by decide)]
-    simp only [he]
+    rw [k₁.wr]; exact ⟨r, List.mem_append_right _ hr, hc⟩
+  let tgt : Nat → BitVec 32 := fun j => L + BitVec.ofNat 32 (t - 1 + j)
+  let I : Nat → Mem → Prop := fun j m =>
+    Frame [⟨State.addr L, 128⟩] s.mem m ∧ BytesPrefix m (State.addr L) (fill key j) (t + j)
+  refine WP.mono_syms (piCall_ok s₁ (hT.run run₁ k₁) r1₁ r4₁ r5₁ (n := 128 - t) (by omega_arith) tgt
+    (by rw [r0₁]; show _ = L + BitVec.ofNat 32 (t - 1 + 0)
+        rw [Nat.add_zero, BitVec.sub_eq_add_neg, BitVec.add_assoc, ← BitVec.sub_eq_add_neg,
+          counter_sub _ ht])
+    (fun j _ => by show _ = _ + _ + 1; rw [BitVec.add_assoc, counter_add, Nat.add_assoc])
+    (fun j hj => by
+      show (L + BitVec.ofNat 32 (t - 1 + (j + 1)) - (L + 127) == 0) = _
+      rw [add_sub_add, show t - 1 + (j + 1) = t + j by omega_arith]
+      exact (counter_eq (t + j) 127 (by omega_arith) (by decide)).trans (decide_eq_decide.mpr (by omega_arith)))
+    (by show InRegions _ (State.addr (L + BitVec.ofNat 32 (t - 1 + 0))) 1
+        rw [at_ _ (by omega_arith)]; exact rd₁ _ (by omega_arith))
+    I ⟨by rw [k₁.mem]; exact Frame.refl _ _, by rw [k₁.mem, Nat.add_zero]; exact initialPrefix⟩
+    (fun j hj m ⟨F, P⟩ => ?_)) fun s' ⟨_, ⟨F, P⟩, k⟩ sy => ?_
+  · have hq : tgt (j + 1) = L + BitVec.ofNat 32 (t + j) := by
+      show L + BitVec.ofNat 32 (t - 1 + (j + 1)) = _; rw [show t - 1 + (j + 1) = t + j by omega_arith]
+    have hd : tgt (j + 1) + (L - (L + BitVec.ofNat 32 t)) = L + BitVec.ofNat 32 j := fill_operand L t j ht
+    have hp : tgt j = L + BitVec.ofNat 32 (t + j - 1) := by
+      show L + BitVec.ofNat 32 (t - 1 + j) = _; rw [show t - 1 + j = t + j - 1 by omega_arith]
+    rw [hd, hq, hp, at_ _ (by omega_arith), at_ _ (by omega_arith), at_ _ (by omega_arith),
+      show ((1 : BitVec 32) - 1 == 0) = true from rfl, P _ (by omega_arith), P _ (by omega_arith)]
+    refine ⟨fun i hi => ?_, by rw [k₁.wr]; exact writable _ (by omega_arith),
+      rd₁ _ (by omega_arith), ?_, ?_⟩
+    · rw [F.bytes (R := ⟨State.addr T, 256⟩) (by simpa using sep) (by simp) hi]
+      exact hT.held i hi
+    · exact F.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
+    · rw [fill_succ]
+      have h := P.extend (show t + j < 128 by omega_arith) (Spec.Rc2.pi (opB true
+        ((fill key j).getD (t + j - 1) 0) ((fill key j).getD j 0)))
+      simpa only [fillStep, htk, Nat.add_sub_cancel_left, Nat.add_assoc, opB, ite_true] using h
+  · refine ⟨⟨fun r hr => ?_, by rw [k.rd, k₁.rd], by rw [k.wr, k₁.wr], ?_, ?_⟩, ?_⟩
+    · have h1 : r ∉ piCallRegs := fun h => hr (by
+        simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with h | h | h | h | h | h | h | h <;> subst r <;> decide)
+      have h2 : r ∉ [Reg.r0, .r4, .r1, .r5] := fun h => hr (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with h | h | h | h <;> subst r <;> decide)
+      rw [k.reg r h1, k₁.reg r h2]
+    · rw [hL]; exact F
+    · rw [sy, runBlock_syms run₁]
+    · rw [show t + (128 - t) = 128 by omega_arith] at P; exact P
 
 end VG.Proof.Rc2.Arm
 
@@ -353,16 +288,18 @@ theorem copyLoop_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
     (sep : (Region.mk (State.addr (s.gpr .r4)) t).Disjoint ⟨State.addr (s.gpr .r6), 128⟩) :
     WP isa (.loop (.block copyKey) .ne) s (fun s' =>
       s'.gpr .r0 = BitVec.ofNat 32 t ∧ KeyFrame s s' ∧
-      BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill (Spec.Rc2.bytesAt s.mem (State.addr (s.gpr .r4)) t) 0) t) := by
+      BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill (Spec.Rc2.bytesAt s.mem (State.addr (s.gpr .r4)) t) 0) t ∧
+      s'.gpr .r5 = s.gpr .r5) := by
   let key := Spec.Rc2.bytesAt s.mem (State.addr (s.gpr .r4)) t
   let I (i : Nat) (s' : State) := s'.gpr .r0 = BitVec.ofNat 32 i ∧ KeyFrame s s' ∧
-    BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill key 0) i
-  apply forwardLoop (.block copyKey) I t _ 0 (by omega_arith) s
-    ⟨zero, KeyFrame.refl s, fun i hi => by omega_arith⟩
-  intro i hi s₁ ⟨index₁, frame₁, prefix₁⟩
-  have keyPtr := frame₁.reg .r4 (by decide)
+    BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill key 0) i ∧ s'.gpr .r5 = s.gpr .r5 ∧
+    s'.gpr .r4 = s.gpr .r4
+  refine WP.mono (forwardLoop (.block copyKey) I t ?_ 0 (by omega_arith) s
+    ⟨zero, KeyFrame.refl s, fun i hi => by omega_arith, rfl, rfl⟩) fun s' h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+  intro i hi s₁ ⟨index₁, frame₁, prefix₁, r5₁, r4₁⟩
+  have keyPtr := r4₁
   have outPtr := frame₁.reg .r6 (by decide)
-  have len₁ := (frame₁.reg .r5 (by decide)).trans len
+  have len₁ := r5₁.trans len
   have read₁ : InRegions (s₁.rd ++ s₁.wr) (State.addr (s₁.gpr .r4 + s₁.gpr .r0)) 1 := by
     rw [frame₁.rd, frame₁.wr, keyPtr, index₁, addr_add (by omega_arith)]
     exact readable i hi
@@ -379,7 +316,8 @@ theorem copyLoop_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
     simpa only [outPtr, index₁, addr_add (by omega_arith : (s.gpr .r6).toNat + i < 2 ^ 32)] using keep₂
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   constructor
-  · refine ⟨?_, frame₁.step i (by omega_arith) _ keep₂' (runBlock_syms run₂), ?_⟩
+  · refine ⟨?_, frame₁.step i (by omega_arith) _ (keep₂'.weaken (by decide)) (runBlock_syms run₂), ?_,
+      (keep₂'.reg .r5 (by decide)).trans r5₁, (keep₂'.reg .r4 (by decide)).trans r4₁⟩
     · rw [index₂, index₁, counter_add]
     · rw [keep₂'.mem]
       have prefix₂ := prefix₁.extend (show i < 128 by omega_arith) (key.getD i 0)
@@ -411,17 +349,17 @@ theorem cmp128_ok (s : State) :
 theorem maybeFill_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length ≤ 128)
     {T : BitVec 32} (hT : PiAt T s) (sep : (⟨State.addr T, 256⟩ : Region).Disjoint ⟨State.addr (s.gpr .r6), 128⟩)
     (outFit : (s.gpr .r6).toNat + 128 ≤ 2 ^ 32)
-    (len : s.gpr .r5 = BitVec.ofNat 32 key.length) (start : s.gpr .r0 = BitVec.ofNat 32 key.length)
+    (start : s.gpr .r0 = BitVec.ofNat 32 key.length)
     (writable : ∀ i < 128, InRegions s.wr (State.addr (s.gpr .r6) + BitVec.ofNat 64 i) 1)
     (initialPrefix : BytesPrefix s.mem (State.addr (s.gpr .r6)) (fill key 0) key.length) :
     WP isa (.seq (.block [.cmp .r0 (.imm 128)])
-      (.ite .ne (.loop fillKey .ne) (.block []))) s (fun s' =>
-        s'.gpr .r0 = 128 ∧ KeyFrame s s' ∧
+      (.ite .ne fillCall (.block []))) s (fun s' =>
+        KeyFrame s s' ∧
         BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill key (128 - key.length)) 128) := by
   apply WP.seq
   obtain ⟨s₁, run₁, flag₁, keep₁⟩ := cmp128_ok s
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  have frame₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps])) (runBlock_syms run₁)
+  have frame₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [frameTemps])) (runBlock_syms run₁)
   have flag : zeroFlag s₁ = some (decide (key.length = 128)) := by
     rw [flag₁, start]
     exact congrArg some (counter_eq _ _ (by omega_arith) (by decide))
@@ -431,99 +369,23 @@ theorem maybeFill_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' 
     · simp
     · intro _
       apply WP.block_nil
-      refine ⟨?_, frame₁, ?_⟩
-      · rw [keep₁.reg .r0 (by simp), start, he]; rfl
-      · rw [keep₁.mem]
-        simpa only [he, Nat.sub_self] using initialPrefix
+      refine ⟨frame₁, ?_⟩
+      rw [keep₁.mem]
+      simpa only [he, Nat.sub_self] using initialPrefix
   · apply WP.ite true (by simp only [eval_nonzero, flag, he, decide_false, Option.map_some, Bool.not_false])
     · intro _
       have writes : ∀ i < 128, InRegions s₁.wr (State.addr (s₁.gpr .r6) + BitVec.ofNat 64 i) 1 := by
         rw [keep₁.wr, ptr₁]; exact writable
       have initial : BytesPrefix s₁.mem (State.addr (s₁.gpr .r6)) (fill key 0) key.length := by
         rw [keep₁.mem, ptr₁]; exact initialPrefix
-      apply WP.mono (fillLoop_ok s₁ key ht (by omega_arith) (hT.run run₁ keep₁) (by rw [ptr₁]; exact sep)
-        (by rw [ptr₁]; exact outFit)
-        ((keep₁.reg .r5 (by simp)).trans len) ((keep₁.reg .r0 (by simp)).trans start) writes initial)
+      apply WP.mono (fillCall_ok s₁ key ht (by omega_arith) (hT.run run₁ keep₁) (by rw [ptr₁]; exact sep)
+        (by rw [ptr₁]; exact outFit) ((keep₁.reg .r0 (by simp)).trans start) writes initial)
       intro s₂ h₂
-      exact ⟨h₂.1, frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
-    · simp
-
-theorem setReduction_ok (s : State) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
-    (input : s.gpr .r7 = BitVec.ofNat 32 bits) :
-    ∃ s', runBlock isa reduceSetup s = some s' ∧
-      s'.gpr .r1 = BitVec.ofNat 32 ((bits + 7) / 8) ∧
-      s'.gpr .r0 = BitVec.ofNat 32 (128 - (bits + 7) / 8) ∧ Keep [.r1, .r0] s s' := by
-  refine ⟨_, by
-    simp (config := {decide := true}) only [reduceSetup, imm, runBlock_cons, runStep_some, runBlock_nil,
-      exec, Op2.eval, Option.map_some,
-      gpr_setReg, ite_true, ite_false]
-    rfl, ?_⟩
-  have t8 : (s.gpr .r7 + 7#32) >>> 3 = BitVec.ofNat 32 ((bits + 7) / 8) := by
-    rw [input]
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_ushiftRight, BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega_arith
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [gpr_setReg, reduceCtorEq, ite_true, ite_false]
-    exact t8
-  · simp only [gpr_setReg, reduceCtorEq, ite_true, ite_false]
-    change 128#32 - (s.gpr .r7 + 7#32) >>> 3 = _
-    rw [t8]
-    exact Offset.ofNat_sub_ofNat (by omega_arith)
-  · constructor
-    · intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [gpr_setReg, hr.1, hr.2, ite_false]
-    · simp only [mem_setReg]
-    · simp only [rd_setReg]
-    · simp only [wr_setReg]
-
-theorem maybeDescend_ok (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 ≤ 128)
-    {T : BitVec 32} (hT : PiAt T s) (sep : (⟨State.addr T, 256⟩ : Region).Disjoint ⟨State.addr (s.gpr .r6), 128⟩)
-    (outFit : (s.gpr .r6).toNat + 128 ≤ 2 ^ 32)
-    (len : s.gpr .r1 = BitVec.ofNat 32 t8) (start : s.gpr .r0 = BitVec.ofNat 32 (128 - t8))
-    (writable : ∀ i < 128, InRegions s.wr (State.addr (s.gpr .r6) + BitVec.ofNat 64 i) 1)
-    (initialPrefix : BytesPrefix s.mem (State.addr (s.gpr .r6)) l 128) :
-    WP isa (.seq (.block [.cmp .r0 (.imm 0)])
-      (.ite .ne (.loop descendKey .ne) (.block []))) s (fun s' =>
-        KeyFrame s s' ∧ BytesPrefix s'.mem (State.addr (s.gpr .r6)) (descend l t8 (128 - t8)) 128) := by
-  apply WP.seq
-  obtain ⟨s₁, run₁, flag₁, keep₁⟩ := cmpZero_ok s
-  refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  have frame₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps])) (runBlock_syms run₁)
-  have flag : zeroFlag s₁ = some (decide (t8 = 128)) := by
-    rw [flag₁, start]
-    have eqZero := counter_eq (128 - t8) 0 (by omega_arith) (by decide)
-    simp only [BitVec.sub_zero] at eqZero
-    change some (BitVec.ofNat 32 (128 - t8) == 0#32) = _
-    rw [eqZero]
-    have he : 128 - t8 = 0 ↔ t8 = 128 := by omega_arith
-    simp only [he]
-  have ptr₁ := keep₁.reg .r6 (by simp)
-  by_cases he : t8 = 128
-  · apply WP.ite false (by simp only [eval_nonzero, flag, he, decide_true, Option.map_some, Bool.not_true])
-    · simp
-    · intro _
-      apply WP.block_nil
-      refine ⟨frame₁, ?_⟩
-      rw [keep₁.mem, he]
-      exact initialPrefix
-  · apply WP.ite true (by simp only [eval_nonzero, flag, he, decide_false, Option.map_some, Bool.not_false])
-    · intro _
-      have writes : ∀ i < 128, InRegions s₁.wr (State.addr (s₁.gpr .r6) + BitVec.ofNat 64 i) 1 := by
-        rw [keep₁.wr, ptr₁]; exact writable
-      have initial : BytesPrefix s₁.mem (State.addr (s₁.gpr .r6)) l 128 := by
-        rw [keep₁.mem, ptr₁]; exact initialPrefix
-      apply WP.mono (descendLoop_ok s₁ l t8 ht (by omega_arith) (hT.run run₁ keep₁) (by rw [ptr₁]; exact sep)
-        (by rw [ptr₁]; exact outFit)
-        ((keep₁.reg .r1 (by simp)).trans len) ((keep₁.reg .r0 (by simp)).trans start) writes initial)
-      intro s₂ h₂
-      exact ⟨frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
+      exact ⟨frame₁.trans h₂.1, by rw [ptr₁] at h₂; exact h₂.2⟩
     · simp
 
 end VG.Proof.Rc2.Arm
 
-end
 
 section
 
@@ -547,7 +409,7 @@ theorem CoreFrame.of_keep {s s' : State} {rs : List Reg} (keep : Keep rs s s')
   rw [keep.mem]; exact Frame.refl _ _
 
 theorem CoreFrame.of_key {s s' : State} (h : KeyFrame s s') : CoreFrame s s' := by
-  have sep : ∀ r ∈ coreRegs, r ∉ keyTemps := by decide
+  have sep : ∀ r ∈ coreRegs, r ∉ frameTemps := by decide
   exact ⟨fun r hr => h.reg r (sep r hr), h.rd, h.wr, h.mem⟩
 
 theorem CoreFrame.trans {s₀ s₁ s₂ : State} (h₁ : CoreFrame s₀ s₁) (h₂ : CoreFrame s₁ s₂) :
@@ -580,47 +442,18 @@ theorem expandCopyFill_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
   apply WP.mono (maybeFill_ok s₁ (Spec.Rc2.bytesAt s.mem (State.addr (s.gpr .r4)) t)
     (by rw [length]; exact ht) (by rw [length]; exact ht') (hT.frame h₁.2.1 tsep) (by rw [ptr₁]; exact tsep)
     (by rw [ptr₁]; exact outFit)
-    (by rw [length]; exact (h₁.2.1.reg .r5 (by decide)).trans len)
-    (by rw [length]; exact h₁.1) writes (by rw [ptr₁, length]; exact h₁.2.2))
+    (by rw [length]; exact h₁.1) writes (by rw [ptr₁, length]; exact h₁.2.2.1))
   intro s₂ h₂
-  exact ⟨h₁.2.1.trans h₂.2.1, by rw [length, ptr₁] at h₂; exact h₂.2.2⟩
+  exact ⟨h₁.2.1.trans h₂.1, by rw [length, ptr₁] at h₂; exact h₂.2⟩
 
-theorem reduceDescend_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
-    {T : BitVec 32} (hT : PiAt T s) (sep : (⟨State.addr T, 256⟩ : Region).Disjoint ⟨State.addr (s.gpr .r6), 128⟩)
-    (outFit : (s.gpr .r6).toNat + 128 ≤ 2 ^ 32)
-    (len : s.gpr .r1 = BitVec.ofNat 32 ((bits + 7) / 8))
-    (index : s.gpr .r0 = BitVec.ofNat 32 (128 - (bits + 7) / 8))
-    (mask : (s.gpr .r2).setWidth 8 = BitVec.ofNat 8 (255 % 2 ^ (8 + bits - 8 * ((bits + 7) / 8))))
-    (writable : ∀ i < 128, InRegions s.wr (State.addr (s.gpr .r6) + BitVec.ofNat 64 i) 1)
-    (initialPrefix : BytesPrefix s.mem (State.addr (s.gpr .r6)) l 128) :
-    WP isa (.seq reduceKey (.seq (.block [.cmp .r0 (.imm 0)])
-      (.ite .ne (.loop descendKey .ne) (.block [])))) s (fun s' =>
-        KeyFrame s s' ∧ BytesPrefix s'.mem (State.addr (s.gpr .r6))
-          (descend (reduce l bits) ((bits + 7) / 8) (128 - (bits + 7) / 8)) 128) := by
-  have bound : 1 ≤ (bits + 7) / 8 ∧ (bits + 7) / 8 ≤ 128 := by omega_arith
-  have writes : InRegions s.wr (State.addr (s.gpr .r6 + s.gpr .r0)) 1 := by
-    rw [index, addr_add (by omega_arith)]; exact writable _ (by omega_arith)
-  have reads : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + s.gpr .r0)) 1 := by
-    obtain ⟨r, hr, hc⟩ := writes
-    exact ⟨r, List.mem_append_right _ hr, hc⟩
-  apply WP.seq
-  apply WP.mono_syms (reduceKey_ok s hT reads writes)
-  intro s₁ h₁ sy₁
-  have keep₁ := h₁.2
-  rw [index, addr_add (by omega_arith), initialPrefix _ (by omega_arith), mask] at keep₁
-  have frame₁ := (KeyFrame.refl s).step _ (by omega_arith) _ keep₁ sy₁
-  have ptr₁ := keep₁.reg .r6 (by decide)
-  have prefix₁ : BytesPrefix s₁.mem (State.addr (s.gpr .r6)) (reduce l bits) 128 := by
-    rw [keep₁.mem]
-    exact initialPrefix.write (by decide) (by omega_arith) _
-  have write₁ : ∀ i < 128, InRegions s₁.wr (State.addr (s₁.gpr .r6) + BitVec.ofNat 64 i) 1 := by
-    rw [keep₁.wr, ptr₁]; exact writable
-  apply WP.mono (maybeDescend_ok s₁ (reduce l bits) ((bits + 7) / 8) bound.1 bound.2 (hT.frame frame₁ sep)
-    (by rw [ptr₁]; exact sep) (by rw [ptr₁]; exact outFit)
-    ((keep₁.reg .r1 (by decide)).trans len) (h₁.1.trans index) write₁
-    (by rw [ptr₁]; exact prefix₁))
-  intro s₂ h₂
-  exact ⟨frame₁.trans h₂.1, by rw [ptr₁] at h₂; exact h₂.2⟩
+private theorem writeW8_writeW8 (m : Mem) (a : Addr) (x y : Byte) : (m.writeW a x).writeW a y = m.writeW a y := by
+  funext z
+  rw [WriteBytes.writeW8_apply, WriteBytes.writeW8_apply, WriteBytes.writeW8_apply]
+  split <;> rfl
+
+/-- The descending loop's next `q`: a step of `-1`. -/
+theorem desc_step (L : BitVec 32) (k : Nat) (hk : k < 128) :
+    L + BitVec.ofNat 32 k = L + BitVec.ofNat 32 (k + 1) + ~~~0 := by bv_omega
 
 theorem expandReduce_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
     {T : BitVec 32} (hT : PiAt T s) (sep : (⟨State.addr T, 256⟩ : Region).Disjoint ⟨State.addr (s.gpr .r6), 128⟩)
@@ -631,23 +464,180 @@ theorem expandReduce_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits
     WP isa expandReduce s (fun s' => CoreFrame s s' ∧ BytesPrefix s'.mem (State.addr (s.gpr .r6))
       (descend (reduce l bits) ((bits + 7) / 8) (128 - (bits + 7) / 8)) 128) := by
   rw [expandReduce]
+  obtain ⟨L, hL⟩ : ∃ L, s.gpr .r6 = L := ⟨_, rfl⟩
+  have r6eq := hL
+  rw [hL] at sep outFit writable initialPrefix ⊢
+  have bound : 1 ≤ (bits + 7) / 8 ∧ (bits + 7) / 8 ≤ 128 := by omega_arith
+  obtain ⟨t8, ht8⟩ : ∃ t8, (bits + 7) / 8 = t8 := ⟨_, rfl⟩
+  rw [ht8] at bound ⊢
+  have at_ (i : Nat) (hi : i < 128) : State.addr (L + BitVec.ofNat 32 i) = State.addr L + BitVec.ofNat 64 i :=
+    addr_add (by omega_arith)
+  have rdL (rd wr : List Region) (hw : wr = s.wr) (i : Nat) (hi : i < 128) :
+      InRegions (rd ++ wr) (State.addr L + BitVec.ofNat 64 i) 1 := by
+    obtain ⟨r, hr, hc⟩ := writable i hi
+    rw [hw]; exact ⟨r, List.mem_append_right _ hr, hc⟩
   apply WP.seq
-  obtain ⟨s₁, run₁, len₁, index₁, keep₁⟩ := setReduction_ok s bits hb hb' input
-  refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
+  refine WP.mono_syms (maskCode_ok s bits hb hb' input) fun s₂ ⟨mask₂, k₂⟩ sy₂ => ?_
   apply WP.seq
-  apply WP.mono_syms (maskCode_ok s₁ bits hb hb' ((keep₁.reg .r7 (by decide)).trans input))
-  intro s₂ h₂ sy₂
-  have hT₁ := hT.run run₁ keep₁
-  have hT₂ : PiAt T s₂ := ⟨hT₁.toPiTab.keep h₂.2, by rw [sy₂]; exact hT₁.syms⟩
-  have frame := (CoreFrame.of_keep keep₁ (by decide)).trans (CoreFrame.of_keep h₂.2 (by decide))
-  have ptr₂ := frame.reg .r6 (by decide)
-  have writes : ∀ i < 128, InRegions s₂.wr (State.addr (s₂.gpr .r6) + BitVec.ofNat 64 i) 1 := by
-    rw [frame.wr, ptr₂]; exact writable
-  apply WP.mono (reduceDescend_ok s₂ l bits hb hb' hT₂ (by rw [ptr₂]; exact sep) (by rw [ptr₂]; exact outFit)
-    ((h₂.2.reg .r1 (by decide)).trans len₁) ((h₂.2.reg .r0 (by decide)).trans index₁) h₂.1 writes
-    (by rw [ptr₂, h₂.2.mem, keep₁.mem]; exact initialPrefix))
-  intro s₃ h₃
-  exact ⟨frame.trans (CoreFrame.of_key h₃.1), by rw [ptr₂] at h₃; exact h₃.2⟩
+  rw [WP.block_append_iff, WP.block_append_iff]
+  obtain ⟨s₃, run₃, r7₃, r0₃, k₃⟩ := reduceSetup_ok s₂
+  have t8eq : (s₂.gpr .r7 + 7#32) >>> 3 = BitVec.ofNat 32 t8 := by
+    rw [k₂.reg .r7 (by decide), input, ← ht8]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ushiftRight, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega_arith
+  have p₃ : s₃.gpr .r0 = L + BitVec.ofNat 32 (128 - t8) := by
+    rw [r0₃, t8eq, k₂.reg .r6 (by decide), r6eq, add_sub_assoc32]
+    exact congrArg (L + ·) (Offset.ofNat_sub_ofNat (by omega_arith))
+  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
+  have w₃ : InRegions s₃.wr (State.addr (s₃.gpr .r0)) 1 := by
+    rw [k₃.wr, k₂.wr, p₃, at_ _ (by omega_arith)]; exact writable _ (by omega_arith)
+  obtain ⟨s₄, run₄, k₄⟩ := reduceMask_ok s₃ w₃
+  refine WP.of_runBlock ⟨s₄, run₄, ?_⟩
+  obtain ⟨s₅, run₅, r5₅, r1₅, r4₅, k₅⟩ := reduceArgs_ok s₄
+  refine WP.of_runBlock ⟨s₅, run₅, ?_⟩
+  have r0₄ : s₄.gpr .r0 = L + BitVec.ofNat 32 (128 - t8) := by rw [k₄.reg .r0 (by decide), p₃]
+  have mask₃ : (s₃.gpr .r2).setWidth 8 = BitVec.ofNat 8 (255 % 2 ^ (8 + bits - 8 * t8)) := by
+    rw [k₃.reg .r2 (by decide), mask₂, ht8]
+  obtain ⟨A, hA⟩ : ∃ A, State.addr L + BitVec.ofNat 64 (128 - t8) = A := ⟨_, rfl⟩
+  have m₅ : s₅.mem = s.mem.writeW A (s.mem A &&& BitVec.ofNat 8 (255 % 2 ^ (8 + bits - 8 * t8))) := by
+    rw [k₅.mem, k₄.mem]
+    show s₃.mem.writeW _ _ = _
+    rw [k₃.mem, k₂.mem, p₃, at_ _ (by omega_arith), mask₃, hA]
+  have F₅ : Frame [⟨State.addr L, 128⟩] s.mem s₅.mem := by
+    rw [m₅, ← hA]
+    exact (Frame.refl _ _).writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
+  have sy₅ : s₅.syms = s.syms := by rw [runBlock_syms run₅, runBlock_syms run₄, runBlock_syms run₃, sy₂]
+  have rd₅ : s₅.rd = s.rd := by rw [k₅.rd, k₄.rd, k₃.rd, k₂.rd]
+  have wr₅ : s₅.wr = s.wr := by rw [k₅.wr, k₄.wr, k₃.wr, k₂.wr]
+  have held (m : Mem) (F : Frame [⟨State.addr L, 128⟩] s.mem m) :
+      ∀ i < 256, m (State.addr T + BitVec.ofNat 64 i) = Spec.Rc2.piTable.getD i 0 := fun i hi => by
+    rw [F.bytes (R := ⟨State.addr T, 256⟩) (by simpa using sep) (by simp) hi]
+    exact hT.held i hi
+  have hT₅ : PiAt T s₅ := ⟨⟨hT.fit, by rw [rd₅]; exact hT.rd, held _ F₅⟩, by rw [sy₅]; exact hT.syms⟩
+  have z : s₅.mem (State.addr (T + BitVec.ofNat 32 209)) = 0#8 := by
+    rw [addr_add (by have := hT.fit; omega_arith), held _ F₅ 209 (by decide), VG.Rc2.piTable_getD]
+    lit_decide
+  have ed : L + BitVec.ofNat 32 (128 - t8) + (T + 209 - (L + BitVec.ofNat 32 (128 - t8))) =
+      T + BitVec.ofNat 32 209 := by
+    rw [BitVec.add_comm, BitVec.sub_add_cancel]; rfl
+  have mp : s₅.mem A = s.mem A &&& BitVec.ofNat 8 (255 % 2 ^ (8 + bits - 8 * t8)) := by
+    rw [m₅, WriteBytes.writeW8_apply, ite_eq_left rfl]
+  have r4₅' : s₅.gpr .r4 = T + 209 - (L + BitVec.ofNat 32 (128 - t8)) := by
+    rw [r4₅, runBlock_syms run₄, runBlock_syms run₃, sy₂, hT.syms, r0₄]
+  have core (u : State) (hr8 : u.gpr .r8 = s.gpr .r8) (hr6 : u.gpr .r6 = L) (hrd : u.rd = s.rd)
+      (hwr : u.wr = s.wr) (F : Frame [⟨State.addr L, 128⟩] s.mem u.mem) : CoreFrame s u :=
+    ⟨fun r hr => by
+      simp only [coreRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hr8
+      · rw [hr6, r6eq], hrd, hwr, by rw [r6eq]; exact F⟩
+  -- the reduction: one step, from `L[p]` and PITABLE's zero byte
+  apply WP.seq
+  refine WP.mono_syms (piCall_ok s₅ hT₅ r1₅ r4₅' r5₅ (n := 1) (by decide)
+    (fun _ => L + BitVec.ofNat 32 (128 - t8)) (by rw [k₅.reg .r0 (by decide), r0₄])
+    (fun _ _ => (BitVec.add_zero _).symm) (fun j hj => by rw [show j = 0 by omega_arith, r0₄]; simp)
+    (by rw [at_ _ (by omega_arith)]; exact rdL _ _ wr₅ _ (by omega_arith))
+    (fun j m => Frame [⟨State.addr L, 128⟩] s.mem m ∧ (j = 0 → m = s₅.mem) ∧
+      (j = 1 → BytesPrefix m (State.addr L) (reduce l bits) 128))
+    ⟨F₅, fun _ => rfl, fun h => absurd h (by decide)⟩ ?_) fun s₆ ⟨a₆, ⟨F₆, _, P₆⟩, k₆⟩ sy₆ => ?_
+  · intro j hj m ⟨F, h0, _⟩
+    obtain rfl : j = 0 := by omega_arith
+    obtain rfl := h0 rfl
+    rw [ed, z, at_ (128 - t8) (by omega_arith), hA, mp, show ((0 : BitVec 32) - 1 == 0) = false from rfl]
+    simp only [opB, Bool.false_eq_true, ↓reduceIte, BitVec.xor_zero]
+    refine ⟨held _ F,
+      by rw [wr₅, ← hA]; exact writable _ (by omega_arith), ?_, ?_, fun h => absurd h (by decide), fun _ => ?_⟩
+    · rw [rd₅, wr₅]
+      exact ⟨⟨State.addr T, 256⟩, List.mem_append_left _ hT.rd, by
+        rw [addr_add (by have := hT.fit; omega_arith)]
+        exact Offset.contains_base _ (by decide) (by have := hT.fit; omega_arith)⟩
+    · rw [← hA]
+      exact F₅.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
+    · rw [m₅, writeW8_writeW8, ← hA]
+      simp only [reduce, ht8]
+      rw [initialPrefix (128 - t8) (by omega_arith)]
+      exact initialPrefix.write (i := 128 - t8) (by decide) (by omega_arith) _
+  obtain P₆ := P₆ rfl
+  have r6₆ : s₆.gpr .r6 = L := by
+    rw [k₆.reg .r6 (by decide), k₅.reg .r6 (by decide), k₄.reg .r6 (by decide), k₃.reg .r6 (by decide),
+      k₂.reg .r6 (by decide), r6eq]
+  have r8₆ : s₆.gpr .r8 = s.gpr .r8 := by
+    rw [k₆.reg .r8 (by decide), k₅.reg .r8 (by decide), k₄.reg .r8 (by decide), k₃.reg .r8 (by decide),
+      k₂.reg .r8 (by decide)]
+  have rd₆ : s₆.rd = s.rd := by rw [k₆.rd, rd₅]
+  have wr₆ : s₆.wr = s.wr := by rw [k₆.wr, wr₅]
+  apply WP.seq
+  obtain ⟨s₇, run₇, z₇, k₇⟩ := cmpBase_ok s₆
+  refine WP.of_runBlock ⟨s₇, run₇, ?_⟩
+  have flag : zeroFlag s₇ = some (decide (t8 = 128)) := by
+    rw [z₇, a₆, r6₆, add_sub_self]
+    have eqZero := counter_eq (128 - t8) 0 (by omega_arith) (by decide)
+    simp only [BitVec.sub_zero] at eqZero
+    change some (BitVec.ofNat 32 (128 - t8) == 0#32) = _
+    rw [eqZero]
+    exact congrArg some (decide_eq_decide.mpr (by omega_arith))
+  by_cases he : t8 = 128
+  · apply WP.ite false (by simp only [eval_nonzero, flag, he, decide_true, Option.map_some, Bool.not_true])
+    · simp
+    · intro _
+      apply WP.block_nil
+      refine ⟨core s₇ (by rw [k₇.reg .r8 (by decide), r8₆]) (by rw [k₇.reg .r6 (by decide), r6₆])
+        (by rw [k₇.rd, rd₆]) (by rw [k₇.wr, wr₆]) (by rw [k₇.mem]; exact F₆), ?_⟩
+      rw [k₇.mem]
+      subst he
+      exact P₆
+  · apply WP.ite true (by simp only [eval_nonzero, flag, he, decide_false, Option.map_some, Bool.not_false])
+    · intro _
+      apply WP.seq
+      obtain ⟨s₈, run₈, r4₈, r1₈, r5₈, k₈⟩ := descendArgs_ok s₇
+      refine WP.of_runBlock ⟨s₈, run₈, ?_⟩
+      have r7₇ : s₇.gpr .r7 = BitVec.ofNat 32 t8 := by
+        rw [k₇.reg .r7 (by decide), k₆.reg .r7 (by decide), k₅.reg .r7 (by decide), k₄.reg .r7 (by decide),
+          r7₃, t8eq]
+      rw [r7₇] at r4₈
+      rw [k₇.reg .r6 (by decide), r6₆] at r5₈
+      have rd₈ : s₈.rd = s.rd := by rw [k₈.rd, k₇.rd, rd₆]
+      have wr₈ : s₈.wr = s.wr := by rw [k₈.wr, k₇.wr, wr₆]
+      have m₈ : s₈.mem = s₆.mem := by rw [k₈.mem, k₇.mem]
+      have sy₈ : s₈.syms = s.syms := by rw [runBlock_syms run₈, runBlock_syms run₇, sy₆, sy₅]
+      have hT₈ : PiAt T s₈ :=
+        ⟨⟨hT.fit, by rw [rd₈]; exact hT.rd, by rw [m₈]; exact held _ F₆⟩, by rw [sy₈]; exact hT.syms⟩
+      refine WP.mono_syms (piCall_ok s₈ hT₈ r1₈ r4₈ r5₈ (n := 128 - t8) (by omega_arith)
+        (fun j => L + BitVec.ofNat 32 (128 - t8 - j))
+        (by rw [k₈.reg .r0 (by decide), k₇.reg .r0 (by decide), a₆, Nat.sub_zero])
+        (fun j hj => by
+          rw [show 128 - t8 - j = 128 - t8 - (j + 1) + 1 by omega_arith]
+          exact desc_step L _ (by omega_arith))
+        (fun j hj => by
+          rw [add_sub_self]
+          have eqZero := counter_eq (128 - t8 - (j + 1)) 0 (by omega_arith) (by decide)
+          simp only [BitVec.sub_zero] at eqZero
+          change (BitVec.ofNat 32 (128 - t8 - (j + 1)) == 0#32) = _
+          rw [eqZero]
+          exact decide_eq_decide.mpr (by omega_arith))
+        (by rw [Nat.sub_zero, at_ (128 - t8) (by omega_arith)]; exact rdL _ _ wr₈ _ (by omega_arith))
+        (fun j m => Frame [⟨State.addr L, 128⟩] s.mem m ∧
+          BytesPrefix m (State.addr L) (descend (reduce l bits) t8 j) 128)
+        ⟨by rw [m₈]; exact F₆, by rw [m₈]; exact P₆⟩ ?_) fun s₉ ⟨_, ⟨F₉, P₉⟩, k₉⟩ _ => ?_
+      · intro j hj m ⟨F, P⟩
+        rw [show 128 - t8 - (j + 1) = 127 - t8 - j by omega_arith,
+          show 128 - t8 - j = 127 - t8 - j + 1 by omega_arith, BitVec.add_assoc, ← BitVec.ofNat_add,
+          at_ (127 - t8 - j) (by omega_arith), at_ (127 - t8 - j + t8) (by omega_arith),
+          at_ (127 - t8 - j + 1) (by omega_arith),
+          show ((~~~0 : BitVec 32) - 1 == 0) = false from rfl, P _ (by omega_arith), P _ (by omega_arith)]
+        refine ⟨held _ F,
+          by rw [wr₈]; exact writable _ (by omega_arith), rdL _ _ wr₈ _ (by omega_arith),
+          F.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_arith) (by omega_arith)), ?_⟩
+        rw [descend_succ]
+        have h := P.write (by decide) (show 127 - t8 - j < 128 by omega_arith)
+          (Spec.Rc2.pi ((descend (reduce l bits) t8 j).getD (127 - t8 - j + 1) 0 ^^^
+            (descend (reduce l bits) t8 j).getD (127 - t8 - j + t8) 0))
+        simpa only [descendStep, opB, Bool.false_eq_true, ↓reduceIte] using h
+      · refine ⟨core s₉ ?_ ?_ (by rw [k₉.rd, rd₈]) (by rw [k₉.wr, wr₈]) F₉, P₉⟩
+        · rw [k₉.reg .r8 (by decide), k₈.reg .r8 (by decide), k₇.reg .r8 (by decide), r8₆]
+        · rw [k₉.reg .r6 (by decide), k₈.reg .r6 (by decide), k₇.reg .r6 (by decide), r6₆]
+    · simp
 
 end VG.Proof.Rc2.Arm
 

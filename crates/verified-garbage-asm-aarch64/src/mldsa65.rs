@@ -26,7 +26,7 @@ pub const VG_MLDSA65_KEYGEN_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3_sha3}")),
         r".inst 0xf90003f0",
@@ -45,8 +45,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_sha3(seed: *const [u8; 32], pk
 bl {vg_mldsa65_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -81,7 +81,7 @@ pub const VG_MLDSA65_KEYGEN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_x2_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3_sha3}")),
         r".inst 0xf90003f0",
@@ -100,8 +100,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_x2_sha3(seed: *const [u8; 32],
 bl {vg_mldsa65_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -132,7 +132,7 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3}")),
         r".inst 0xf90003f0",
@@ -151,8 +151,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen(seed: *const [u8; 32], pk: *mu
 bl {vg_mldsa65_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -196,8 +196,8 @@ bl {vg_keccak_pad_scratch_sha3}
 bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0x91000300,0xf941b75e,0xf941a758,0xf941ab59,0xf941b35b,0xf941af5a,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd100c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0x3d80093f,0x9100c3ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd100c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x3d80093f
+.inst 0x9100c3ff,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
@@ -234,8 +234,8 @@ bl {vg_keccak_pad_scratch}
 bl {vg_keccak_squeeze_scratch}
 .inst 0x91000300,0xf941b75e,0xf941a758,0xf941ab59,0xf941b35b,0xf941af5a,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd100c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0x3d80093f,0x9100c3ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd100c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x3d80093f
+.inst 0x9100c3ff,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -261,8 +261,9 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_prepare_verifying_key(pk: *const [u8; 1952], prepared: *mut [u8; 8096], scratch: *mut [u64; 128]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003f9,0xd10043ff,0xf90003fa,0xd10043ff,0xf90003fb,0xd10043ff,0xf90003fe
-.inst 0x91000019,0x9100003a,0x9100005b,0x91000340,0x91000321,0xd2800f42
+        r".inst 0xd10043ff,0xf94003ff,0xf90003f9,0xd10043ff,0xf94003ff,0xf90003fa,0xd10043ff,0xf94003ff
+.inst 0xf90003fb,0xd10043ff,0xf94003ff,0xf90003fe,0x91000019,0x9100003a,0x9100005b,0x91000340
+.inst 0x91000321,0xd2800f42
 20:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
 cbnz x2, 20b
@@ -293,8 +294,8 @@ bl {vg_mldsa_ntt}
 .inst 0xf94003fe,0x910043ff,0xf94003fb,0x910043ff,0xf94003fa,0x910043ff,0xf94003f9,0x910043ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
-.inst 0x910143ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -320,8 +321,9 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_prepare_signing_key(sk: *const [u8; 4032], prepared: *mut [u8; 21440], scratch: *mut [u64; 128]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003f9,0xd10043ff,0xf90003fa,0xd10043ff,0xf90003fb,0xd10043ff,0xf90003fe
-.inst 0x91000019,0x9100003a,0x9100005b,0x91000340,0x91000321,0xd2801f82
+        r".inst 0xd10043ff,0xf94003ff,0xf90003f9,0xd10043ff,0xf94003ff,0xf90003fa,0xd10043ff,0xf94003ff
+.inst 0xf90003fb,0xd10043ff,0xf94003ff,0xf90003fe,0x91000019,0x9100003a,0x9100005b,0x91000340
+.inst 0x91000321,0xd2801f82
 20:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
 cbnz x2, 20b
@@ -396,8 +398,8 @@ bl {vg_mldsa_ntt}
 .inst 0xf94003fe,0x910043ff,0xf94003fb,0x910043ff,0xf94003fa,0x910043ff,0xf94003f9,0x910043ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
-.inst 0x910143ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -430,12 +432,12 @@ pub const VG_MLDSA65_SIGN_SHA3_FEATURES: verified_garbage_cpu::Features = verifi
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_sha3(sk: *const [u8; 4032], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003fe,0x91000005,0xd2800006
+        r".inst 0xd10043ff,0xf94003ff,0xf90003fe,0x91000005,0xd2800006
 bl {vg_mldsa65_sign_with_cache_sha3}
 .inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x910183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_sign_with_cache_sha3::vg_mldsa65_sign_with_cache_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -468,12 +470,12 @@ pub const VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared_sha3(sk: *const [u8; 21440], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003fe,0x913f0005,0xd2888006
+        r".inst 0xd10043ff,0xf94003ff,0xf90003fe,0x913f0005,0xd2888006
 bl {vg_mldsa65_sign_with_cache_sha3}
 .inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x910183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_sign_with_cache_sha3::vg_mldsa65_sign_with_cache_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -505,12 +507,12 @@ pub const VG_MLDSA65_SIGN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_x2_sha3(sk: *const [u8; 4032], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003fe,0x91000005,0xd2800006
+        r".inst 0xd10043ff,0xf94003ff,0xf90003fe,0x91000005,0xd2800006
 bl {vg_mldsa65_sign_with_cache_x2_sha3}
 .inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x910183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache_x2_sha3 = sym super::mldsa65::vg_mldsa65_sign_with_cache_x2_sha3::vg_mldsa65_sign_with_cache_x2_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -543,12 +545,12 @@ pub const VG_MLDSA65_SIGN_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Featu
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared_x2_sha3(sk: *const [u8; 21440], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003fe,0x913f0005,0xd2888006
+        r".inst 0xd10043ff,0xf94003ff,0xf90003fe,0x913f0005,0xd2888006
 bl {vg_mldsa65_sign_with_cache_x2_sha3}
 .inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x910183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache_x2_sha3 = sym super::mldsa65::vg_mldsa65_sign_with_cache_x2_sha3::vg_mldsa65_sign_with_cache_x2_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -576,12 +578,12 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign(sk: *const [u8; 4032], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003fe,0x91000005,0xd2800006
+        r".inst 0xd10043ff,0xf94003ff,0xf90003fe,0x91000005,0xd2800006
 bl {vg_mldsa65_sign_with_cache}
 .inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x910183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache = sym super::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -610,12 +612,12 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared(sk: *const [u8; 21440], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003fe,0x913f0005,0xd2888006
+        r".inst 0xd10043ff,0xf94003ff,0xf90003fe,0x913f0005,0xd2888006
 bl {vg_mldsa65_sign_with_cache}
 .inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x910183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0xad027d3f,0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache = sym super::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -648,7 +650,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES: verified_garbage_cpu::Features 
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_sha3(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
         r".inst 0xf90003f0",
@@ -664,8 +666,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_sha3(sk: *const [u8; 403
 bl {vg_mldsa65_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -703,7 +706,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_sha3(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
         r".inst 0xf90003f0",
@@ -719,8 +722,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_sha3(sk: *const
 bl {vg_mldsa65_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -757,7 +761,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_X2_SHA3_FEATURES: verified_garbage_cpu::Featur
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_x2_sha3(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -773,8 +777,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_x2_sha3(sk: *const [u8; 
 bl {vg_mldsa65_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -812,7 +817,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_cp
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_x2_sha3(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -828,8 +833,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_x2_sha3(sk: *co
 bl {vg_mldsa65_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -862,7 +868,7 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -878,8 +884,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message(sk: *const [u8; 4032], m
 bl {vg_mldsa65_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -913,7 +920,7 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -929,11 +936,349 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared(sk: *const [u8;
 bl {vg_mldsa65_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa65_sign_prepared = sym super::mldsa65::vg_mldsa65_sign_prepared,
+    )
+}
+
+/// The CPU features `vg_mldsa65_sign_message_deterministic_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-65 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa65_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.MlDsa.signMessageDeterministicContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signMessageLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 4032 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_deterministic_sha3(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_sign_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_sign_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa65_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
+.p2align 6",
+        vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa65_sign_sha3 = sym super::mldsa65::vg_mldsa65_sign_sha3,
+    )
+}
+
+/// The CPU features `vg_mldsa65_sign_message_prepared_deterministic_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-65 deterministic signing with a prepared private key: `vg_mldsa65_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 21440 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key` from a private key written by `vg_mldsa65_keygen`, and not changed since.
+/// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_deterministic_sha3(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_sign_prepared_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_sign_prepared_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa65_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
+.p2align 6",
+        vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa65_sign_prepared_sha3 = sym super::mldsa65::vg_mldsa65_sign_prepared_sha3,
+    )
+}
+
+/// The CPU features `vg_mldsa65_sign_message_deterministic_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-65 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa65_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.MlDsa.signMessageDeterministicContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signMessageLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 4032 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_deterministic_x2_sha3(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_sign_x2_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_sign_x2_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa65_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
+.p2align 6",
+        vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa65_sign_x2_sha3 = sym super::mldsa65::vg_mldsa65_sign_x2_sha3,
+    )
+}
+
+/// The CPU features `vg_mldsa65_sign_message_prepared_deterministic_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-65 deterministic signing with a prepared private key: `vg_mldsa65_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 21440 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key` from a private key written by `vg_mldsa65_keygen`, and not changed since.
+/// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_deterministic_x2_sha3(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_sign_prepared_x2_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_sign_prepared_x2_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa65_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
+.p2align 6",
+        vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa65_sign_prepared_x2_sha3 = sym super::mldsa65::vg_mldsa65_sign_prepared_x2_sha3,
+    )
+}
+
+/// ML-DSA-65 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa65_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.MlDsa.signMessageDeterministicContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signMessageLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 4032 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_deterministic(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_sign}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_sign}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa65_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
+.p2align 6",
+        vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa65_sign = sym super::mldsa65::vg_mldsa65_sign,
+    )
+}
+
+/// ML-DSA-65 deterministic signing with a prepared private key: `vg_mldsa65_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 21440 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key` from a private key written by `vg_mldsa65_keygen`, and not changed since.
+/// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_deterministic(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
+        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_sign_prepared}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_sign_prepared}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa65_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xd65f03c0
+.p2align 6",
+        vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -963,7 +1308,7 @@ pub const VG_MLDSA65_VERIFY_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball_sha3}")),
         r".inst 0xf90003f0",
@@ -982,9 +1327,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_sha3(pk: *const [u8; 1952], mu
 bl {vg_mldsa65_verify_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x910283ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_core = sym super::mldsa65::vg_mldsa65_verify_core::vg_mldsa65_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1019,7 +1364,7 @@ pub const VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Featur
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_sha3(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball_sha3}")),
         r".inst 0xf90003f0",
@@ -1038,9 +1383,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_sha3(pk: *const [u8; 
 bl {vg_mldsa65_verify_prepared_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x910283ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_prepared_core = sym super::mldsa65::vg_mldsa65_verify_prepared_core::vg_mldsa65_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1074,7 +1419,7 @@ pub const VG_MLDSA65_VERIFY_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_x2_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
         r".inst 0xf90003f0",
@@ -1093,9 +1438,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_x2_sha3(pk: *const [u8; 1952],
 bl {vg_mldsa65_verify_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x910283ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_core = sym super::mldsa65::vg_mldsa65_verify_core::vg_mldsa65_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1130,7 +1475,7 @@ pub const VG_MLDSA65_VERIFY_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_x2_sha3(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
         r".inst 0xf90003f0",
@@ -1149,9 +1494,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_x2_sha3(pk: *const [u
 bl {vg_mldsa65_verify_prepared_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x910283ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_prepared_core = sym super::mldsa65::vg_mldsa65_verify_prepared_core::vg_mldsa65_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1181,7 +1526,7 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
         r".inst 0xf90003f0",
@@ -1200,9 +1545,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify(pk: *const [u8; 1952], mu: *co
 bl {vg_mldsa65_verify_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x910283ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_core = sym super::mldsa65::vg_mldsa65_verify_core::vg_mldsa65_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1233,7 +1578,7 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
         r".inst 0xf90003f0",
@@ -1252,9 +1597,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared(pk: *const [u8; 8096]
 bl {vg_mldsa65_verify_prepared_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x910283ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_prepared_core = sym super::mldsa65::vg_mldsa65_verify_prepared_core::vg_mldsa65_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1291,7 +1636,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
         r".inst 0xf90003f0",
@@ -1313,9 +1658,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_sha3(pk: *const
 bl {vg_mldsa65_verify_message_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10383ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10383ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1354,7 +1699,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_sha3(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
         r".inst 0xf90003f0",
@@ -1376,9 +1721,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_sha3(pk: *con
 bl {vg_mldsa65_verify_message_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10383ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10383ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1416,7 +1761,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES: verified_garbage_cp
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_x2_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1438,9 +1783,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_x2_sha3(pk: *co
 bl {vg_mldsa65_verify_message_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10383ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10383ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1479,7 +1824,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_x2_sha3(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1501,9 +1846,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_x2_sha3(pk: *
 bl {vg_mldsa65_verify_message_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10383ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10383ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1537,7 +1882,7 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1559,9 +1904,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached(pk: *const [u8;
 bl {vg_mldsa65_verify_message_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10383ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10383ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1596,7 +1941,7 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf9001bfe",
+        r".inst 0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1618,9 +1963,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared(pk: *const [u
 bl {vg_mldsa65_verify_message_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10383ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10383ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,

@@ -365,8 +365,8 @@ def elemRegs : List Reg :=
 
 /-- `checkElem`, in the P space with p in array 0 and `R² mod p` in array 24:
 the `p_len` octets at `E` (`r12`, `p_len` in `r6`) into array 4, and `r0 = 0`
-exactly when their number `e` has `1 < e < p` and `e^q mod p = 1`. Arrays 0
-and 24 are kept. -/
+exactly when their number `e` has `1 < e < p` and `e^q mod p = 1`. Only
+arrays 1–23 change. -/
 theorem checkElem_ok {s : State} {L : Lay} {key sig dig E : Addr} {p : Nat} (hL : L.Ok)
     (hr : Regs s L key sig dig) (hin : InP s L) (hk : Src s L key (2 * L.pl + L.ql))
     (he : Src s L E L.pl) (h12 : s.gpr .r12 = E) (h6 : s.gpr .r6 = BitVec.ofNat 64 L.pl)
@@ -378,7 +378,7 @@ theorem checkElem_ok {s : State} {L : Lay} {key sig dig E : Addr} {p : Nat} (hL 
         (t.gpr .r0 = 0 ↔ (1 < Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem E L.pl) ∧
           Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem E L.pl) < p ∧
           Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem E L.pl) ^ qOf s.mem L key % p = 1)) ∧
-        PBody L s.mem t.mem) ∧
+        Outside L.S (slot L.wp 1) (23 * (8 * (L.wp + 2))) s.mem t.mem) ∧
         Keep elemRegs s t := by
   have hZ := hL.hdr
   have hw := hL.wp_ge
@@ -424,9 +424,10 @@ theorem checkElem_ok {s : State} {L : Lay} {key sig dig E : Addr} {p : Nat} (hL 
       obtain a4' : arrP s₂.mem L 4 = Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem E L.pl) := a4.trans x1
       rw [t0, a4', hq]
       exact ⟨fun h => ⟨hrg.1, hrg.2, h⟩, fun h => h.2.2⟩
-    · exact pb12.trans (o3.mono (by omega_arith) (by omega_arith))
+    · exact ((o1.mono (by omega_arith) (by omega_arith)).trans (o2.mono (by omega_arith) (by omega_arith))).trans o3
   · have h0 : s₂.gpr .r0 ≠ 0 := by simpa using hb
     exact WP.block_nil ⟨⟨in2, p2, z2, r2, ⟨fun h => absurd h h0, fun h => absurd (r0i.mpr ⟨h.1, h.2.1⟩) h0⟩,
-      pb12⟩, k12.mono (by decide)⟩
+      (o1.mono (by omega_arith) (by omega_arith)).trans (o2.mono (by omega_arith) (by omega_arith))⟩,
+      k12.mono (by decide)⟩
 
 end VG.Proof.Dsa.PPC64LE

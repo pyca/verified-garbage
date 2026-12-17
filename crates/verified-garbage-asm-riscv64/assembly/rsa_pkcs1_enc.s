@@ -8,6 +8,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 176
 	ld t1, 0(t1)
@@ -131,6 +132,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 25:
@@ -146,6 +148,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	addi t2, t2, -1
 	bnez t2, 25b
 	addi sp, sp, -1584
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 24
 26:
@@ -193,6 +196,7 @@ vg_rsa_pkcs1_encrypt_random:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -96
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 16(t0)
 	sd s2, 24(t0)
@@ -299,6 +303,7 @@ vg_rsa_pkcs1_encrypt_random:
 	ld t4, 40(t6)
 	ld t5, 48(t6)
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd t1, 0(t0)
 	sd s1, 8(t0)
@@ -331,6 +336,7 @@ vg_rsa_pkcs1_encrypt_random:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 218:
@@ -347,6 +353,7 @@ vg_rsa_pkcs1_encrypt_random:
 	bnez t2, 218b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 219:
@@ -362,6 +369,7 @@ vg_rsa_pkcs1_encrypt_random:
 	addi t2, t2, -1
 	bnez t2, 219b
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 220:

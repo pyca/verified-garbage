@@ -22,6 +22,7 @@ vg_rsa_prime_search:
 	cmp eax, DWORD PTR [esp+24]
 	jb 23f
 	lea esp, [esp-44]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+64]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+68]

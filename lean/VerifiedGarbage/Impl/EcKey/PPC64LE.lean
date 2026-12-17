@@ -11,7 +11,7 @@ signature (`Impl/Ecdsa/PPC64LE.lean`), as on 32-bit ARM
 (`Impl/EcKey/Arm.lean`):
 
 1. the signature's code up to `Z^(p-2)`, with its setup reading `k`, `d`
-   and the hash all from `d` (`Args.publicKey`): its table of bits,
+   and the hash all from `d` (`Args.publicKey`),
    `Q = [d]G` by its ladder, and its power;
 2. `x = X Z^(p-2)` and `y = Y Z^(p-2)`, each left Montgomery's form by a
    multiplication by 1;
@@ -51,12 +51,11 @@ variable (c : Impl.Ecdsa.PPC64LE.Cfg)
 and `R = [d]G` by `generator`. -/
 def upToPowWith (generator : Prog isa) : Prog isa :=
   .seq (c.setupWith Args.publicKey) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq generator <|
   .seq c.invP (.block [])
 
 /-- `upToPowWith` by `gen`. -/
-def upToPow : Prog isa := upToPowWith c c.gen
+def upToPow : Prog isa := upToPowWith c c.genBits
 
 /-- `04 ‖ x ‖ y` (or zeros), from the slots `x` and `y`, to `out` (in `r14`),
 the flag's low bit to `r3`, and the callee-saved registers restored. -/
@@ -75,13 +74,13 @@ def middle : Prog isa :=
     mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC),
     mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE),
-    .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.rangeCall D "d", .block (c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ec_<curve>_public_key`, with `R = [d]G` by `generator`. -/
 def publicKeyWith (generator : Prog isa) : Prog isa := .seq (upToPowWith c generator) (middle c)
 
 /-- `vg_ec_<curve>_public_key`. -/
-def publicKey : Prog isa := publicKeyWith c c.gen
+def publicKey : Prog isa := publicKeyWith c c.genBits
 
 end Cfg
 

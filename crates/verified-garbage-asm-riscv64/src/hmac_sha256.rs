@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha256_init(inner: *mut [u8; 96], outer:
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "cXGKgiOwEggjtHIJI7iCCSO8kgkjsKILI7SyC6qLFoyujDKNto0T03YAk/P2B5OD8wOT03MAHpM="
+.base64 "cXEDMAEAioIjsBIII7RyCSO4ggkjvJIJI7CiCyO0sguqixaMrowyjbaNE9N2AJPz9geTg/MDk9NzAB6T"
 beqz t1, 20f
 .base64 "YoU="
 call {vg_sha256_init_core}
@@ -63,7 +63,7 @@ bnez t3, 28b
 27:
 .base64 "ZoWBRROGCwKTBgAE"
 call {vg_sha256_update_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGgzAMCIM7jAiDPIwJAz0MCoM9jAoDPAwJTWGBQilxCoMKg4lD"
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGgzAMCIM7jAiDPIwJAz0MCoM9jAoDPAwJTWGBQilxAzABAAqDCoOJQw=="
 29:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 29b
@@ -95,13 +95,13 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha256_finalize(inner: *mut [u8; 96], ou
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "XXGKgiOwEgIjtHIDI7iCAyO8kgMjsKIFI7SyBaqLFoyujDaNsoUWhg=="
+.base64 "XXEDMAEAioIjsBICI7RyAyO4ggMjvJIDI7CiBSO0sgWqixaMrow2jbKFFoY="
 call {vg_sha256_finalize_core}
 .base64 "A8MMACOAawADwxwAo4BrAAPDLAAjgWsAA8M8AKOBawADw0wAI4JrAAPDXACjgmsAA8NsACODawADw3wAo4NrAAPDjAAjhGsAA8OcAKOEawADw6wAI4VrAAPDvACjhWsAA8PMACOGawADw9wAo4ZrAAPD7AAjh2sAA8P8AKOHawADwwwBI4hrAAPDHAGjiGsAA8MsASOJawADwzwBo4lrAAPDTAEjimsAA8NcAaOKawADw2wBI4trAAPDfAGji2sAA8OMASOMawADw5wBo4xrAAPDrAEjjWsAA8O8AaONawADw8wBI45rAAPD3AGjjmsAA8PsASOPawADw/wBo49rAF6FkwUABGKGkwYAAg=="
 call {vg_sha256_update_core}
 .base64 "XoWTBQAGaoY="
 call {vg_sha256_finalize_core}
-.base64 "gzAMAoM7jAKDPIwDAz0MBIM9jAQDPAwDYWGBQhVxCoONQw=="
+.base64 "gzAMAoM7jAKDPIwDAz0MBIM9jAQDPAwDYWGBQhVxAzABAAqDjUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b

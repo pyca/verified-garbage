@@ -6,6 +6,7 @@
 
 vg_sm4_cfb128_encrypt_aesni:
 	lea esp, [esp-692]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+696]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+700]
@@ -369,6 +370,7 @@ vg_sm4_cfb128_encrypt_aesni:
 	mov DWORD PTR [esp+684], ecx
 	lea esp, [esp+692]
 	lea esp, [esp-696]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -394,6 +396,7 @@ vg_sm4_cfb128_encrypt_aesni:
 
 vg_sm4_cfb128_encrypt:
 	lea esp, [esp-1496]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -516,6 +519,7 @@ vg_sm4_cfb128_encrypt:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -545,6 +549,7 @@ vg_sm4_cfb128_encrypt:
 
 vg_sm4_cfb128_decrypt_aesni:
 	lea esp, [esp-756]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+760]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+764]
@@ -921,6 +926,7 @@ vg_sm4_cfb128_decrypt_aesni:
 	mov DWORD PTR [esp+748], ecx
 	lea esp, [esp+756]
 	lea esp, [esp-760]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -947,6 +953,7 @@ vg_sm4_cfb128_decrypt_aesni:
 
 vg_sm4_cfb128_decrypt:
 	lea esp, [esp-1496]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -1538,6 +1545,7 @@ vg_sm4_cfb128_decrypt:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -1567,6 +1575,7 @@ vg_sm4_cfb128_decrypt:
 
 vg_sm4_cfb128_encrypt_final_aesni:
 	lea esp, [esp-692]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+696]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+700]
@@ -1956,6 +1965,7 @@ vg_sm4_cfb128_encrypt_final_aesni:
 	mov DWORD PTR [esp+684], ecx
 	lea esp, [esp+692]
 	lea esp, [esp-696]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1981,6 +1991,7 @@ vg_sm4_cfb128_encrypt_final_aesni:
 
 vg_sm4_cfb128_encrypt_final:
 	lea esp, [esp-1496]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -2129,6 +2140,7 @@ vg_sm4_cfb128_encrypt_final:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -2158,6 +2170,7 @@ vg_sm4_cfb128_encrypt_final:
 
 vg_sm4_cfb128_decrypt_final_aesni:
 	lea esp, [esp-692]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+696]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+700]
@@ -2547,6 +2560,7 @@ vg_sm4_cfb128_decrypt_final_aesni:
 	mov DWORD PTR [esp+684], ecx
 	lea esp, [esp+692]
 	lea esp, [esp-696]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -2572,6 +2586,7 @@ vg_sm4_cfb128_decrypt_final_aesni:
 
 vg_sm4_cfb128_decrypt_final:
 	lea esp, [esp-1496]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -2720,6 +2735,7 @@ vg_sm4_cfb128_decrypt_final:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

@@ -17,6 +17,21 @@ text in its assembly file (`Rust.template`, `Rust.assembly`), so the
 assembler only copies the bytes. The branches
 (`jcc`, `jmp`), the call and the address of a static (`symLines`) are
 printed as text, for the assembler and linker to lay out.
+
+## Probes
+
+After it moves the stack pointer, `subRsp` probes the stack it takes, `test
+byte ptr [rsp], 0` (`probeAsm`, `probeBytes`), so that the stack is accessed as
+it is taken, and frames that nest, in one function or across calls, never reach
+past the guard page below the stack before an access faults in it
+(`Rust.checkProbes`). The model has no such instruction, which it would not see
+(SDM Vol. 2, "TEST—Logical Compare"): `TEMP := SRC1 AND SRC2` only sets the
+flags, "The OF and CF flags are set to 0. The SF, ZF, and PF flags are set
+according to the result", and writes no register and no memory; the model, as
+after `sub rsp` (`push`), leaves the flags undefined. Its address is `rsp`'s,
+which is public, and in the frame. It is a load of one byte, not a
+read-modify-write: nothing waits for it, and any one store before it that
+wrote the byte forwards it.
 -/
 
 @[expose] public section
@@ -302,6 +317,9 @@ def ShiftxOp.name : ShiftxOp → String
 def Cond.name : Cond → String
   | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae"
 
+/-- The probe after `sub rsp, bytes` (see "Probes" in the module docs). -/
+def probeAsm : String := "test byte ptr [rsp], 0"
+
 def Instr.asm : Instr → List String
   | .mov d s => [s!"mov {d.name}, {s.str}"]
   | .store m r => [s!"mov {m.str}, {r.name}"]
@@ -396,7 +414,7 @@ def Instr.asm : Instr → List String
   | .cmov c d s => [s!"cmov{c.name} {d.name}, {s.str}"]
   | .push rs => rs.map fun r => s!"push {r.name}"
   | .pop r k => List.replicate k s!"pop {r.name}"
-  | .subRsp bytes => [if bytes = 128 then "add rsp, -128" else s!"sub rsp, {bytes}"]
+  | .subRsp bytes => [if bytes = 128 then "add rsp, -128" else s!"sub rsp, {bytes}", probeAsm]
   | .addRsp bytes => [if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}"]
 
 /-- Whether the displacement of `m` fits in the 32-bit field it is encoded
@@ -528,5 +546,8 @@ def emitter : Emitter isa where
     | .push rs => 8 * rs.length
     | .subRsp bytes => bytes
     | _ => 0
+  frameAccess
+    | .push _ | .subRsp _ => some 0
+    | _ => none
 
 end VG.X86_64

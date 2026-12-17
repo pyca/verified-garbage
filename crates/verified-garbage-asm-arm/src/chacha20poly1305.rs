@@ -28,6 +28,8 @@ pub const VG_CHACHA20_POLY1305_SEAL_UMAAL_FEATURES: verified_garbage_cpu::Featur
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #656]
@@ -223,6 +225,8 @@ ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 add sp, sp, #656
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -286,6 +290,8 @@ pub const VG_CHACHA20_POLY1305_OPEN_UMAAL_FEATURES: verified_garbage_cpu::Featur
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #656]
@@ -517,6 +523,8 @@ ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 add sp, sp, #656
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -582,6 +590,8 @@ pub const VG_CHACHA20_POLY1305_OPEN_TO_UMAAL_FEATURES: verified_garbage_cpu::Fea
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_to_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #24]
 ldr lr, [sp, #664]
@@ -817,6 +827,8 @@ ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 add sp, sp, #664
 sub sp, sp, #672
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #21
@@ -876,6 +888,8 @@ pub const VG_CHACHA20_POLY1305_SEAL_GATHER_UMAAL_FEATURES: verified_garbage_cpu:
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 str r0, [r12, #16]
@@ -933,6 +947,8 @@ add r12, sp, #0
 ldr lr, [r12, #12]
 add sp, sp, #32
 sub sp, sp, #696
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #21
@@ -986,6 +1002,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #656]
@@ -1181,6 +1199,8 @@ ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 add sp, sp, #656
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -1238,6 +1258,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #656]
@@ -1469,6 +1491,8 @@ ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 add sp, sp, #656
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -1528,6 +1552,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_to(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #24]
 ldr lr, [sp, #664]
@@ -1763,6 +1789,8 @@ ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 add sp, sp, #664
 sub sp, sp, #672
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #21
@@ -1816,6 +1844,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 str r0, [r12, #16]
@@ -1873,6 +1903,8 @@ add r12, sp, #0
 ldr lr, [r12, #12]
 add sp, sp, #32
 sub sp, sp, #696
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #21

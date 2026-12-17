@@ -11,6 +11,9 @@ public import VerifiedGarbage.Proof.MlDsa.Arm.Message.Verified
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Arm.CallFwd
+import VerifiedGarbage.Proof.MlDsa.MessageLocal
+import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Impl.MlDsa.Arm.Fn
 meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Inst
@@ -65,6 +68,10 @@ open VG.Impl.MlDsa.Arm.Message (signMessage verifyMessageCached muHash)
 
 /-- The `n` bytes at `q` read the memory only within a region at `q` of at
 least `n` bytes. -/
+theorem ofRaw_le (x : BitVec 64) : ((ArgWord.int Arm.abi.ptrBits).ofRaw x).toNat ≤ x.toNat := by
+  simp only [ArgWord.ofRaw, BitVec.toNat_setWidth]
+  exact Nat.mod_le _ _
+
 theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
     (h : ∀ a, Region.Contains ⟨q, N⟩ a 1 → m₁ a = m₂ a) :
     Spec.Sha3.bytesAt m₂ q n = Spec.Sha3.bytesAt m₁ q n := by
@@ -300,6 +307,11 @@ theorem signMessage_code {n : String} {c : Prog isa} (p : Params) (hc : CodeOk c
     List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero, and_true]
   omega_using [hm.1, hc.1]
 
+/-- `callFwd`'s frames are its own and its callee's. -/
+theorem fwd_code {n : String} {c : Prog isa} (hc : CodeOk c 56) : CodeOk (Impl.CallFwd.Arm.callFwd 4 n c) 88 :=
+  ⟨by rw [armStack_callFwd]; exact Nat.add_le_add_right (Nat.add_le_add_right hc.1 _) _,
+    by simp only [Impl.CallFwd.Arm.callFwd, noIcall, hc.2, Bool.and_self]⟩
+
 /-- `verify_message_cached`'s frames are those of its sponge and its callee's,
 and it makes no indirect call if its callee makes none. -/
 theorem verifyMessageCached_code {n : String} {c : Prog isa} (p : Params) (hc : CodeOk c 52) :
@@ -352,6 +364,107 @@ theorem preparedSignMessage_verified (n : String) :
       (preparedSignMessageContract p Arm.abi 56) :=
   Verified.stack_le (by decide) (Message.preparedSignMessage_verified (Message.signPreparedFn h3) (mem_params h3))
     (Message.preparedSignMessage_sat (mem_params h3))
+
+/-- `signSat` meets `signMessageContract`'s precondition with 88 bytes of stack. -/
+theorem signMessage_sat88 : ∃ s, (signMessageContract p Arm.abi 88).pre s := by
+  rcases h3 with rfl | rfl | rfl
+  · sig_implies_sat [signMessageContract, signMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+      [Message.signSat] using Message.signSat mlDsa44
+  · sig_implies_sat [signMessageContract, signMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+      [Message.signSat] using Message.signSat mlDsa65
+  · sig_implies_sat [signMessageContract, signMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+      [Message.signSat] using Message.signSat mlDsa87
+
+/-- `preparedSignSat` meets `preparedSignMessageContract`'s precondition with 88 bytes of stack. -/
+theorem preparedSignMessage_sat88 : ∃ s, (preparedSignMessageContract p Arm.abi 88).pre s := by
+  obtain ⟨m, hk⟩ := PreparedKey.prepared_secret_mem h3
+  have hk' : PreparedSecretKey p (Message.preparedSignSat p m).mem 0x200000 :=
+    PreparedKey.preparedSecretKey_of_bytes (Message.key_bytes (by rcases h3 with rfl | rfl | rfl <;> decide)) hk
+  have a0 := Message.preparedSignSat_arg (p := p) (m := m) (i := 0) (by decide)
+  have a1 := Message.preparedSignSat_arg (p := p) (m := m) (i := 1) (by decide)
+  have a2 := Message.preparedSignSat_arg (p := p) (m := m) (i := 2) (by decide)
+  have a3 := Message.preparedSignSat_arg (p := p) (m := m) (i := 3) (by decide)
+  have sa : stackArgAddr (Message.preparedSignSat p m) 0 = stackArgAddr (Message.preparedSignSat p (fun _ => 0)) 0 :=
+    rfl
+  refine ⟨Message.preparedSignSat p m, ?_⟩
+  rcases h3 with rfl | rfl | rfl <;>
+    sig_pre [preparedSignMessageContract, preparedSignMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] <;> simp only [a0, a1, a2, a3, sa] <;> sig_and_intros
+  all_goals first
+    | exact hk'
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
+open VG.Proof.MlDsa.MessageLocal (post_entry post_out leak_local) in
+/-- The code of signing a message, verified with 56 bytes of stack, called
+with its arguments (`callFwd`), as the hedged function calls it: verified
+with 88. -/
+theorem msgFwd_verified {c : Prog isa} (hv : Verified Arm.target c (signMessageContract p Arm.abi 56))
+    (hd : armStack c ≤ 56) (name : String) :
+    Verified Arm.target (Impl.CallFwd.Arm.callFwd 4 name c) (signMessageContract p Arm.abi 88) :=
+  Verified.callFwd (sig := signMessageSig p) (k := 4) hv rfl rfl rfl (by decide) hd
+    (fun vs _ _ hl _ _ => by
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _], _ => trivial)
+    (fun vs m₁ m₂ m' r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_entry p (bytesAt_of (Nat.le_refl _) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
+          (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (fun vs m m₁ m₂ r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_out p (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (signMessage_sat88 h3)
+    (fun vs m₁ m₂ hl hb => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact leak_local p (bytesAt_of (Nat.le_refl _) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1))
+
+open VG.Proof.MlDsa.MessageLocal (post_entry post_out leak_local) in
+/-- `msgFwd_verified`, with a prepared key. -/
+theorem msgFwdPrepared_verified {c : Prog isa}
+    (hv : Verified Arm.target c (preparedSignMessageContract p Arm.abi 56)) (hd : armStack c ≤ 56) (name : String) :
+    Verified Arm.target (Impl.CallFwd.Arm.callFwd 4 name c) (preparedSignMessageContract p Arm.abi 88) := by
+  have hkl : p.skLen ≤ preparedSecretKeyBytes p := by simp only [preparedSecretKeyBytes]; omega_using []
+  exact Verified.callFwd (sig := preparedSignMessageSig p) (k := 4) hv rfl rfl rfl (by decide) hd
+    (fun vs m₁ m₂ hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact VG.Proof.MlDsa.PreparedKey.preparedSecretKey_of_bytes (bytesAt_of (Nat.le_refl _) hb.1) h)
+    (fun vs m₁ m₂ m' r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_entry p (bytesAt_of hkl hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
+          (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (fun vs m m₁ m₂ r hl hb h => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact post_out p (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
+    (preparedSignMessage_sat88 h3)
+    (fun vs m₁ m₂ hl hb => by
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact leak_local p (bytesAt_of hkl hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
+          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1))
 
 theorem verifyMessageCached_verified (n : String) :
     Verified Arm.target (verifyMessageCached n (Impl.MlDsa.Arm.Verify.verify Impl.MlDsa.Arm.Verify.prims p) p)
@@ -439,18 +552,20 @@ theorem verifyPrepared : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.verifyPr
     (preparedVerifyOut p _) (scrubSideF_of ((verifyEntry_code h3 true).mono (by decide)) frameOk_56 _)
 
 /-- `vg_<module>_sign_message`. -/
-theorem signMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signMessage p module) (signMessageContract p Arm.abi 56) 32 :=
+theorem signMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signMessage p module) (signMessageContract p Arm.abi 88) 32 :=
   verifiedScrubbedAll (api := signMessageApi p module name)
-    { code := Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signEntryName module) (Impl.MlDsa.Arm.Sign.sign Sign.prims p) p
-      verified := signMessage_verified h3 _ }
-    (signMessageOut p _) (scrubSideF_of (signMessage_code p (signEntry_code h3 false)) frameOk_56 _)
+    { code := Impl.CallFwd.Arm.callFwd 4 (Impl.MlDsa.Arm.Fn.messageCoreName module)
+        (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signEntryName module) (Impl.MlDsa.Arm.Sign.sign Sign.prims p) p)
+      verified := msgFwd_verified h3 (signMessage_verified h3 _) (signMessage_code p (signEntry_code h3 false)).1 _ }
+    (signMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signEntry_code h3 false))) (by decide) _)
 
 /-- `vg_<module>_sign_message_prepared`. -/
-theorem preparedSignMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedSignMessage p module) (preparedSignMessageContract p Arm.abi 56) 32 :=
+theorem preparedSignMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedSignMessage p module) (preparedSignMessageContract p Arm.abi 88) 32 :=
   verifiedScrubbedAll (api := preparedSignMessageApi p module name)
-    { code := Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module) (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p
-      verified := preparedSignMessage_verified h3 _ }
-    (preparedSignMessageOut p _) (scrubSideF_of (signMessage_code p (signEntry_code h3 true)) frameOk_56 _)
+    { code := Impl.CallFwd.Arm.callFwd 4 (Impl.MlDsa.Arm.Fn.preparedMessageCoreName module)
+        (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module) (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p)
+      verified := msgFwdPrepared_verified h3 (preparedSignMessage_verified h3 _) (signMessage_code p (signEntry_code h3 true)).1 _ }
+    (preparedSignMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signEntry_code h3 true))) (by decide) _)
 
 /-- `vg_<module>_verify_message_cached`. -/
 theorem verifyMessageCached : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.verifyMessageCached p module) (verifyMessageCachedContract p Arm.abi 56) 32 :=

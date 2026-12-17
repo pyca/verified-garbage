@@ -6,9 +6,10 @@
 
 vg_dsa_check_parameters:
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_rsa_lazy_mont_mul}
+	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_check_parameters_shared}
 	add rsp, 56

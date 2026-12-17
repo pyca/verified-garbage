@@ -179,8 +179,9 @@ def restore456 : List Instr := [.load .d .s4 wb 40, .load .d .s5 wb 48, .load .d
 
 /-- Up to the digits: the setup, `rhs`, `w`, `r`, `t`, its powers and the last row. -/
 def front224 : Prog isa :=
-  .seq (.block (saveCode .a2 ++ loadNum4 3 (p224.sl CX) .a1 1 ++ parCode p224 .a1 ++ tagMask .a1 ++
-    sdAt .a7 wb (p224.sl FLAG) ++ constCode p224 ++ ltMask 4 (p224.sl CX) (p224.sl MP) ++ andFlag p224)) <|
+  .seq (.seq (.block (saveCode .a2 ++ loadNum4 3 (p224.sl CX) .a1 1 ++ parCode p224 .a1 ++ tagMask .a1 ++
+    sdAt .a7 wb (p224.sl FLAG))) (.seq (constsP p224 true) (.block (ltMask 4 (p224.sl CX) (p224.sl MP) ++
+    andFlag p224)))) <|
   .seq (fprog p224Field (rhsOps p224)) <|
   .seq (chainPow wChain (p224.sl ONEP) p224Field) <|
   .seq (fprog p224Field tonOps) <|

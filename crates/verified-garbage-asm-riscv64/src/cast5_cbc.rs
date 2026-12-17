@@ -24,7 +24,7 @@ pub(crate) unsafe extern "C" fn vg_cast5_cbc_encrypt_chained(schedule: *const [u
 .option arch, +m, +c
 .base64 "roKyhTaGuobREg=="
 beqz t0, 20f
-.base64 "dXGKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZNyOQA="
+.base64 "dXEDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCMomTcjkA"
 beqz t0, 22f
 beqz s3, 24f
 25:
@@ -50,7 +50,7 @@ bnez t2, 28b
 .base64 "SWE="
 j 21f
 20:
-.base64 "dXGKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZNyOQA="
+.base64 "dXEDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCMomTcjkA"
 beqz t0, 29f
 beqz s3, 211f
 212:
@@ -75,7 +75,7 @@ bnez s3, 214b
 bnez t2, 215b
 .base64 "SWE="
 21:
-.base64 "gUJ1cQqDiUM="
+.base64 "gUJ1cQMwAQAKg4lD"
 216:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 216b
@@ -107,7 +107,7 @@ pub(crate) unsafe extern "C" fn vg_cast5_cbc_decrypt_chained(schedule: *const [u
 .option arch, +m, +c
 .base64 "roKyhTaGuobREg=="
 beqz t0, 20f
-.base64 "dXGKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZNyOQA="
+.base64 "dXEDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCMomTcjkA"
 beqz t0, 22f
 beqz s3, 24f
 25:
@@ -133,7 +133,7 @@ bnez t2, 28b
 .base64 "SWE="
 j 21f
 20:
-.base64 "dXGKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZNyOQA="
+.base64 "dXEDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCMomTcjkA"
 beqz t0, 29f
 beqz s3, 211f
 212:
@@ -158,7 +158,7 @@ bnez s3, 214b
 bnez t2, 215b
 .base64 "SWE="
 21:
-.base64 "gUJ1cQqDiUM="
+.base64 "gUJ1cQMwAQAKg4lD"
 216:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 216b

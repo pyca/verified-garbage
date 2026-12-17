@@ -26,7 +26,7 @@ pub const VG_PBKDF2_HMAC_SHA256_SHANI_FEATURES: verified_garbage_cpu::Features =
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha256_shani(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQknPn//4uEJGgGAACJRCQEi4QkbAYAAIlEJAiLhCRwBgAAiUQkDIuEJHQGAACJRCQQi4QkeAYAAIlEJBSLhCR8BgAAiUQkGIuEJIAGAACJRCQcieCDwCSJRCQgi0QkIImYQAMAAImwRAMAAIm4SAMAAImoTAMAAInFi0wkCIP5QQ=="
+        r#".base64 "jaQknPn///YEJACLhCRoBgAAiUQkBIuEJGwGAACJRCQIi4QkcAYAAIlEJAyLhCR0BgAAiUQkEIuEJHgGAACJRCQUi4QkfAYAAIlEJBiLhCSABgAAiUQkHIngg8AkiUQkIItEJCCJmEADAACJsEQDAACJuEgDAACJqEwDAACJxYtMJAiD+UE="
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
@@ -75,7 +75,7 @@ jne 28b
 .base64 "AfOLhTAFAAAPyIPAAQ/IiYUwBQAAi0QkHDnD"
 jne 24b
 23:
-.base64 "ieiLmEADAACLsEQDAACLuEgDAACLqEwDAACNpCRkBgAAZg/vwI2kJFD5///zD3+EJIAGAADzD3+EJJAGAADzD3+EJKAGAACJ4YHBgAYAAA=="
+.base64 "ieiLmEADAACLsEQDAACLuEgDAACLqEwDAACNpCRkBgAAZg/vwI2kJFD5///2BCQA8w9/hCSABgAA8w9/hCSQBgAA8w9/hCSgBgAAieGBwYAGAAA="
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b
@@ -109,7 +109,7 @@ jne 29b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha256(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQknPn//4uEJGgGAACJRCQEi4QkbAYAAIlEJAiLhCRwBgAAiUQkDIuEJHQGAACJRCQQi4QkeAYAAIlEJBSLhCR8BgAAiUQkGIuEJIAGAACJRCQcieCDwCSJRCQgi0QkIImYQAMAAImwRAMAAIm4SAMAAImoTAMAAInFi0wkCIP5QQ=="
+        r#".base64 "jaQknPn///YEJACLhCRoBgAAiUQkBIuEJGwGAACJRCQIi4QkcAYAAIlEJAyLhCR0BgAAiUQkEIuEJHgGAACJRCQUi4QkfAYAAIlEJBiLhCSABgAAiUQkHIngg8AkiUQkIItEJCCJmEADAACJsEQDAACJuEgDAACJqEwDAACJxYtMJAiD+UE="
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
@@ -158,7 +158,7 @@ jne 28b
 .base64 "AfOLhTAFAAAPyIPAAQ/IiYUwBQAAi0QkHDnD"
 jne 24b
 23:
-.base64 "ieiLmEADAACLsEQDAACLuEgDAACLqEwDAACNpCRkBgAAZg/vwI2kJFD5///zD3+EJIAGAADzD3+EJJAGAADzD3+EJKAGAACJ4YHBgAYAAA=="
+.base64 "ieiLmEADAACLsEQDAACLuEgDAACLqEwDAACNpCRkBgAAZg/vwI2kJFD5///2BCQA8w9/hCSABgAA8w9/hCSQBgAA8w9/hCSgBgAAieGBwYAGAAA="
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b

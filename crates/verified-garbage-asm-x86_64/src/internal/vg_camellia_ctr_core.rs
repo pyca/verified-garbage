@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ctr_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAEmJ4UmDwQhNiclJiZmIDAAASYmpkAwAAE2JoZgMAABNiamgDAAATYmxqAwAAE2JubAMAABIiwJID8hIi1oISA/LSYmBuAwAAEmJmcAMAABMAcNIg9AASA/ISA/LSIlaCEiJAkiJyk2JwEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4S"
+        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAASIsCSA/ISItaCEgPy0mJgbgMAABJiZnADAAATAHDSIPQAEgPyEgPy0iJWghIiQJIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="

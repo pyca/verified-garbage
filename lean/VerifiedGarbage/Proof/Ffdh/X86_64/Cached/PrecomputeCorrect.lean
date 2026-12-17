@@ -123,50 +123,56 @@ private theorem satHeld (W : List (BitVec 64)) (length : W.length = 2218) (i : N
   rw [length] at hi
   omega_using [hi, hj]
 
-private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) :
-    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(tableSym, W)]) 8).pre s := by
-  refine ⟨satState W, pre_consts.mpr ⟨?_, ?_⟩⟩
-  · sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, Spec.Ffdh.pLenValid,
-      Spec.Ffdh.domainLenValid, Spec.Ffdh.generationPrecomputedWords, Spec.Rsa.FixedBaseComb.precomputedWords,
-      Spec.Rsa.modulusWords, Spec.Rsa.scratchWords, abi, argRegs, satArgs, satArg', satAddr']
-    repeat' apply And.intro
-    all_goals first
-      | rfl
-      | decide
-      | (apply Region.disjoint_of_sep; decide)
-      | (change Spec.Ffdh.domainValid 64 (Spec.Rsa.bytesAt (satMem W) 0x3000 128) = true
-         rw [satDomain W]; exact CachedSat.domain_valid)
-      | exact (by decide : (36864 : Nat) + 1056 * 8 ≤ 2 ^ 64)
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · simp only [satState, constRegs, Abi.constRegions, List.map_cons, List.map_nil, length]
-      rfl
-    · intro c hc i hi
-      obtain rfl := List.mem_singleton.mp hc
-      exact satHeld W length i hi
-    · intro r hr
-      simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
-      obtain ⟨c, rfl, rfl⟩ := hr
-      rw [length]
-      dsimp only [satState]
-      refine ⟨by decide, ?_, ?_⟩
-      · intro q hq
-        change q ∈ ([⟨0x100000, 2200⟩, ⟨0x9000, 8448⟩] : List Region) at hq
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl
-        all_goals exact Region.disjoint_of_sep (by decide)
-      · intro q hq
-        change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 8, 8⟩] : List Region) at hq
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl
-        all_goals exact Region.disjoint_of_sep (by decide)
-    · intro r hr
-      simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
-      obtain ⟨c, rfl, rfl⟩ := hr
-      exact (by decide : (0x200000 : BitVec 64).toNat % 64 = 0)
+private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(tableSym, W)]) n).pre s := by
+  rcases hn with rfl | rfl <;>
+  ( refine ⟨satState W, pre_consts.mpr ⟨?_, ?_⟩⟩
+    · sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, Spec.Ffdh.pLenValid,
+        Spec.Ffdh.domainLenValid, Spec.Ffdh.generationPrecomputedWords, Spec.Rsa.FixedBaseComb.precomputedWords,
+        Spec.Rsa.modulusWords, Spec.Rsa.scratchWords, abi, argRegs, satArgs, satArg', satAddr']
+      repeat' apply And.intro
+      all_goals first
+        | rfl
+        | decide
+        | (apply Region.disjoint_of_sep; decide)
+        | (change Spec.Ffdh.domainValid 64 (Spec.Rsa.bytesAt (satMem W) 0x3000 128) = true
+           rw [satDomain W]; exact CachedSat.domain_valid)
+        | exact (by decide : (36864 : Nat) + 1056 * 8 ≤ 2 ^ 64)
+    · refine ⟨?_, ?_, ?_, ?_⟩
+      · simp only [satState, constRegs, Abi.constRegions, List.map_cons, List.map_nil, length]
+        rfl
+      · intro c hc i hi
+        obtain rfl := List.mem_singleton.mp hc
+        exact satHeld W length i hi
+      · intro r hr
+        simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
+        obtain ⟨c, rfl, rfl⟩ := hr
+        rw [length]
+        dsimp only [satState]
+        refine ⟨by decide, ?_, ?_⟩
+        · intro q hq
+          change q ∈ ([⟨0x100000, 2200⟩, ⟨0x9000, 8448⟩] : List Region) at hq
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+          rcases hq with rfl | rfl
+          all_goals exact Region.disjoint_of_sep (by decide)
+        · intro q hq
+          change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 _, _⟩] : List Region) at hq
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+          rcases hq with rfl | rfl
+          all_goals exact Region.disjoint_of_sep (by decide)
+      · intro r hr
+        simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
+        obtain ⟨c, rfl, rfl⟩ := hr
+        exact (by decide : (0x200000 : BitVec 64).toNat % 64 = 0))
 
 theorem precompute_sat :
     ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 8).pre s :=
-  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inl rfl)
+
+/-- With 16 bytes of stack. -/
+theorem precompute_sat16 :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 16).pre s :=
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr rfl)
 
 end VG.Proof.Ffdh.X86_64.Cached
 

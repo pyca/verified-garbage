@@ -19,6 +19,8 @@
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_init(key: *const [u8; 16], ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #768
+ldr r12, [sp]
+mov r12, #0
 add r2, sp, #0
 str r4, [r2, #128]
 str r5, [r2, #132]
@@ -60,6 +62,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #768
 sub sp, sp, #2288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #71
@@ -114,6 +118,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #800
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #20]
 ldr lr, [sp, #800]
@@ -646,6 +652,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #800
 sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #72
@@ -700,6 +708,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_open(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #800
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #24]
 ldr lr, [sp, #800]
@@ -1293,6 +1303,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #800
 sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #72
@@ -1344,6 +1356,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #800
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #20]
 ldr lr, [sp, #800]
@@ -1574,6 +1588,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #800
 sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #72
@@ -1626,6 +1642,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #800
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #20]
 ldr lr, [sp, #800]
@@ -1856,6 +1874,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #800
 sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #72
@@ -1907,6 +1927,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #800
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #800]
@@ -2032,6 +2054,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #800
 sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #72
@@ -2083,6 +2107,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #800
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #20]
 ldr lr, [sp, #800]
@@ -2264,6 +2290,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #800
 sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #72

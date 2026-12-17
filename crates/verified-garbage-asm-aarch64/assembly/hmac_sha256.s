@@ -11,6 +11,7 @@ vg_hmac_sha256_init_sha2:
 	csel x9, x12, x3, hs
 	cbnz x9, 20f
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #160]
 	str x20, [x4, #168]
@@ -53,6 +54,7 @@ vg_hmac_sha256_init_sha2:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #240
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -75,6 +77,7 @@ vg_hmac_sha256_init_sha2:
 	ret
 20:
 	sub sp, sp, #1600
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #832]
 	str x20, [x4, #840]
@@ -134,6 +137,7 @@ vg_hmac_sha256_init_sha2:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1616
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #25, lsl #0
@@ -152,6 +156,7 @@ vg_hmac_sha256_init_sha2:
 
 vg_hmac_sha256_finalize_sha2:
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #160]
 	str x20, [x4, #168]
@@ -242,6 +247,7 @@ vg_hmac_sha256_finalize_sha2:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0
@@ -265,6 +271,7 @@ vg_hmac_sha256_init:
 	csel x9, x12, x3, hs
 	cbnz x9, 20f
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #160]
 	str x20, [x4, #168]
@@ -307,6 +314,7 @@ vg_hmac_sha256_init:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #240
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -329,6 +337,7 @@ vg_hmac_sha256_init:
 	ret
 20:
 	sub sp, sp, #1600
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #832]
 	str x20, [x4, #840]
@@ -388,6 +397,7 @@ vg_hmac_sha256_init:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1616
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #25, lsl #0
@@ -406,6 +416,7 @@ vg_hmac_sha256_init:
 
 vg_hmac_sha256_finalize:
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #160]
 	str x20, [x4, #168]
@@ -496,6 +507,7 @@ vg_hmac_sha256_finalize:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0

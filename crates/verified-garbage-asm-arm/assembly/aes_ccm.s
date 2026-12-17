@@ -6,6 +6,8 @@
 
 vg_aes_ccm_seal:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -345,6 +347,8 @@ vg_aes_ccm_seal:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -376,6 +380,8 @@ vg_aes_ccm_seal:
 
 vg_aes_ccm_open:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -773,6 +779,8 @@ vg_aes_ccm_open:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81

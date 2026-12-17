@@ -6,6 +6,7 @@
 
 vg_chacha20_poly1305_seal_ssse3:
 	lea esp, [esp-884]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+888]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+892]
@@ -324,6 +325,7 @@ vg_chacha20_poly1305_seal_ssse3:
 	lea esp, [esp+884]
 	pxor xmm0, xmm0
 	lea esp, [esp-1424]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1408], xmm0
 	mov ecx, esp
 	add ecx, 1408
@@ -353,6 +355,7 @@ vg_chacha20_poly1305_seal_ssse3:
 
 vg_chacha20_poly1305_open_ssse3:
 	lea esp, [esp-884]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+888]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+892]
@@ -702,6 +705,7 @@ vg_chacha20_poly1305_open_ssse3:
 	lea esp, [esp+884]
 	pxor xmm0, xmm0
 	lea esp, [esp-1424]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1408], xmm0
 	mov ecx, esp
 	add ecx, 1408
@@ -730,6 +734,7 @@ vg_chacha20_poly1305_open_ssse3:
 
 vg_chacha20_poly1305_open_to_ssse3:
 	lea esp, [esp-892]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+896]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+900]
@@ -1086,6 +1091,7 @@ vg_chacha20_poly1305_open_to_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1432]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1408], xmm0
 	mov DWORD PTR [esp+1424], ecx
 	mov DWORD PTR [esp+1428], ecx
@@ -1116,6 +1122,7 @@ vg_chacha20_poly1305_open_to_ssse3:
 
 vg_chacha20_poly1305_seal_gather_ssse3:
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+36], ebx
 	mov DWORD PTR [esp+40], esi
 	mov DWORD PTR [esp+44], edi
@@ -1187,6 +1194,7 @@ vg_chacha20_poly1305_seal_gather_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1476]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1472], ecx
 	mov ecx, esp
 	add ecx, 1472
@@ -1216,6 +1224,7 @@ vg_chacha20_poly1305_seal_gather_ssse3:
 
 vg_chacha20_poly1305_seal:
 	lea esp, [esp-884]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+888]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+892]
@@ -1534,6 +1543,7 @@ vg_chacha20_poly1305_seal:
 	lea esp, [esp+884]
 	pxor xmm0, xmm0
 	lea esp, [esp-1424]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1408], xmm0
 	mov ecx, esp
 	add ecx, 1408
@@ -1563,6 +1573,7 @@ vg_chacha20_poly1305_seal:
 
 vg_chacha20_poly1305_open:
 	lea esp, [esp-884]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+888]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+892]
@@ -1912,6 +1923,7 @@ vg_chacha20_poly1305_open:
 	lea esp, [esp+884]
 	pxor xmm0, xmm0
 	lea esp, [esp-1424]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1408], xmm0
 	mov ecx, esp
 	add ecx, 1408
@@ -1940,6 +1952,7 @@ vg_chacha20_poly1305_open:
 
 vg_chacha20_poly1305_open_to:
 	lea esp, [esp-892]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+896]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+900]
@@ -2296,6 +2309,7 @@ vg_chacha20_poly1305_open_to:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1432]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1408], xmm0
 	mov DWORD PTR [esp+1424], ecx
 	mov DWORD PTR [esp+1428], ecx
@@ -2326,6 +2340,7 @@ vg_chacha20_poly1305_open_to:
 
 vg_chacha20_poly1305_seal_gather:
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+36], ebx
 	mov DWORD PTR [esp+40], esi
 	mov DWORD PTR [esp+44], edi
@@ -2397,6 +2412,7 @@ vg_chacha20_poly1305_seal_gather:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1476]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1472], ecx
 	mov ecx, esp
 	add ecx, 1472

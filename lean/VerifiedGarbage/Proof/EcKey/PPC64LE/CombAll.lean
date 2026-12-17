@@ -27,7 +27,7 @@ variable {c : Cfg}
 the contract lists. -/
 theorem pk_okK (hc : CfgOk c) (h3 : 3 ≤ c.n) (hL : VG.Proof.Weierstrass.Law c.C) {tsym : String}
     {words : List (BitVec 64)} {generator : Prog isa}
-    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₁ c A s₀ base F s →
+    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₀ c A s₀ base F s →
       ∀ {T : Addr}, TableMem s T words → s.syms tsym = T →
       Region.Disjoint ⟨T, 8 * words.length⟩ ⟨base, 8192⟩ →
       WP isa generator s (GeneratorPost c base (kv c A s₀) (G c.C) s))
@@ -46,7 +46,7 @@ theorem pk_okK (hc : CfgOk c) (h3 : 3 ≤ c.n) (hL : VG.Proof.Weierstrass.Law c.
 /-- The public key with a generator that reads a table. -/
 theorem pk_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hL : VG.Proof.Weierstrass.Law c.C) {tsym : String}
     {words : List (BitVec 64)} {generator : Prog isa}
-    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₁ c A s₀ base F s →
+    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₀ c A s₀ base F s →
       ∀ {T : Addr}, TableMem s T words → s.syms tsym = T →
       Region.Disjoint ⟨T, 8 * words.length⟩ ⟨base, 8192⟩ →
       WP isa generator s (GeneratorPost c base (kv c A s₀) (G c.C) s))

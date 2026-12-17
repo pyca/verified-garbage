@@ -9,6 +9,7 @@ vg_aes_siv_init:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi t0, a3, 2047
 	addi t0, t0, 136
@@ -48,6 +49,7 @@ vg_aes_siv_init:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 20:
@@ -63,6 +65,7 @@ vg_aes_siv_init:
 	addi t2, t2, -1
 	bnez t2, 20b
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 21:
@@ -104,6 +107,7 @@ vg_aes_siv_encrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	sd s2, 136(a7)
 	sd s3, 144(a7)
@@ -723,6 +727,7 @@ vg_aes_siv_encrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 217:
@@ -738,6 +743,7 @@ vg_aes_siv_encrypt:
 	addi t2, t2, -1
 	bnez t2, 217b
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 218:
@@ -781,6 +787,7 @@ vg_aes_siv_decrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	sd s2, 136(a7)
 	sd s3, 144(a7)
@@ -1427,6 +1434,7 @@ vg_aes_siv_decrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 219:
@@ -1442,6 +1450,7 @@ vg_aes_siv_decrypt:
 	addi t2, t2, -1
 	bnez t2, 219b
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 220:

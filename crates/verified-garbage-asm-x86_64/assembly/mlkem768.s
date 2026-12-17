@@ -119,6 +119,7 @@ vg_mlkem768_check_ek_avx2:
 
 vg_mlkem768_encaps_h_vbmi2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -161,8 +162,10 @@ vg_mlkem768_encaps_h_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -181,6 +184,7 @@ vg_mlkem768_encaps_h_vbmi2:
 
 vg_mlkem768_encaps_vbmi2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -223,8 +227,10 @@ vg_mlkem768_encaps_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -243,6 +249,7 @@ vg_mlkem768_encaps_vbmi2:
 
 vg_mlkem768_keygen_matrix_vbmi2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -285,8 +292,10 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -305,6 +314,7 @@ vg_mlkem768_keygen_matrix_vbmi2:
 
 vg_mlkem768_decaps_matrix_vbmi2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -347,8 +357,10 @@ vg_mlkem768_decaps_matrix_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -367,6 +379,7 @@ vg_mlkem768_decaps_matrix_vbmi2:
 
 vg_mlkem768_encaps_h_avx512:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -409,8 +422,10 @@ vg_mlkem768_encaps_h_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -429,6 +444,7 @@ vg_mlkem768_encaps_h_avx512:
 
 vg_mlkem768_encaps_avx512:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -471,8 +487,10 @@ vg_mlkem768_encaps_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -491,6 +509,7 @@ vg_mlkem768_encaps_avx512:
 
 vg_mlkem768_keygen_matrix_avx512:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -533,8 +552,10 @@ vg_mlkem768_keygen_matrix_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -553,6 +574,7 @@ vg_mlkem768_keygen_matrix_avx512:
 
 vg_mlkem768_decaps_matrix_avx512:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -595,8 +617,10 @@ vg_mlkem768_decaps_matrix_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -615,6 +639,7 @@ vg_mlkem768_decaps_matrix_avx512:
 
 vg_mlkem768_encaps_h_avx2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -641,8 +666,10 @@ vg_mlkem768_encaps_h_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -660,6 +687,7 @@ vg_mlkem768_encaps_h_avx2:
 
 vg_mlkem768_encaps_avx2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -686,8 +714,10 @@ vg_mlkem768_encaps_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -705,6 +735,7 @@ vg_mlkem768_encaps_avx2:
 
 vg_mlkem768_keygen_matrix_avx2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -731,8 +762,10 @@ vg_mlkem768_keygen_matrix_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -750,6 +783,7 @@ vg_mlkem768_keygen_matrix_avx2:
 
 vg_mlkem768_decaps_matrix_avx2:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -776,8 +810,10 @@ vg_mlkem768_decaps_matrix_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -795,6 +831,7 @@ vg_mlkem768_decaps_matrix_avx2:
 
 vg_mlkem768_encaps_h_avx:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
@@ -821,8 +858,10 @@ vg_mlkem768_encaps_h_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -840,6 +879,7 @@ vg_mlkem768_encaps_h_avx:
 
 vg_mlkem768_encaps_avx:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
@@ -866,8 +906,10 @@ vg_mlkem768_encaps_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -885,6 +927,7 @@ vg_mlkem768_encaps_avx:
 
 vg_mlkem768_keygen_matrix_avx:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
@@ -911,8 +954,10 @@ vg_mlkem768_keygen_matrix_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -930,6 +975,7 @@ vg_mlkem768_keygen_matrix_avx:
 
 vg_mlkem768_decaps_matrix_avx:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
@@ -956,8 +1002,10 @@ vg_mlkem768_decaps_matrix_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
@@ -975,6 +1023,7 @@ vg_mlkem768_decaps_matrix_avx:
 
 vg_mlkem768_encaps_h:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
@@ -1001,8 +1050,10 @@ vg_mlkem768_encaps_h:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -1021,6 +1072,7 @@ vg_mlkem768_encaps_h:
 
 vg_mlkem768_encaps:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
@@ -1047,8 +1099,10 @@ vg_mlkem768_encaps:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -1067,6 +1121,7 @@ vg_mlkem768_encaps:
 
 vg_mlkem768_keygen_matrix:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
@@ -1093,8 +1148,10 @@ vg_mlkem768_keygen_matrix:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -1113,6 +1170,7 @@ vg_mlkem768_keygen_matrix:
 
 vg_mlkem768_decaps_matrix:
 	sub rsp, 16
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
@@ -1139,8 +1197,10 @@ vg_mlkem768_decaps_matrix:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0

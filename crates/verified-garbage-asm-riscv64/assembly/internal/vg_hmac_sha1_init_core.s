@@ -8,6 +8,7 @@ vg_hmac_sha1_init_core:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -160
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 104(t0)
 	sd s7, 112(t0)

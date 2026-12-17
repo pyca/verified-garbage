@@ -6,6 +6,7 @@
 
 vg_rsa_generate_shared:
 	sub rsp, 160
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+72], r12
 	mov r12, rsp
 	mov QWORD PTR [r12], rdi
@@ -68,6 +69,7 @@ vg_rsa_generate_shared:
 	jne 21b
 22:
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [r12+56]
 	mov r10, QWORD PTR [rax+32]
 	mov rsi, QWORD PTR [r12+8]
@@ -116,6 +118,7 @@ vg_rsa_generate_shared:
 	test rcx, rcx
 	je 29f
 	sub rsp, 96
+	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [r12+8]
 	mov rdi, QWORD PTR [r12]
 	mov rsi, r9

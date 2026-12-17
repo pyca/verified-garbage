@@ -6,6 +6,7 @@
 
 vg_sha3_224_update:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -18,6 +19,7 @@ vg_sha3_224_update:
 	add eax, 24
 	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [esp], eax
 	mov eax, 144
@@ -35,6 +37,7 @@ vg_sha3_224_update:
 	lea esp, [esp+664]
 	pxor xmm0, xmm0
 	lea esp, [esp-704]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -95,6 +98,7 @@ vg_sha3_224_update:
 
 vg_sha3_224_finalize:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp], eax
 	mov eax, 144
@@ -125,6 +129,7 @@ vg_sha3_224_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -186,6 +191,7 @@ vg_sha3_224_finalize:
 
 vg_sha3_256_update:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -198,6 +204,7 @@ vg_sha3_256_update:
 	add eax, 24
 	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [esp], eax
 	mov eax, 136
@@ -215,6 +222,7 @@ vg_sha3_256_update:
 	lea esp, [esp+664]
 	pxor xmm0, xmm0
 	lea esp, [esp-704]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -275,6 +283,7 @@ vg_sha3_256_update:
 
 vg_sha3_256_finalize:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp], eax
 	mov eax, 136
@@ -305,6 +314,7 @@ vg_sha3_256_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -366,6 +376,7 @@ vg_sha3_256_finalize:
 
 vg_sha3_384_update:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -378,6 +389,7 @@ vg_sha3_384_update:
 	add eax, 24
 	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [esp], eax
 	mov eax, 104
@@ -395,6 +407,7 @@ vg_sha3_384_update:
 	lea esp, [esp+664]
 	pxor xmm0, xmm0
 	lea esp, [esp-704]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -455,6 +468,7 @@ vg_sha3_384_update:
 
 vg_sha3_384_finalize:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp], eax
 	mov eax, 104
@@ -485,6 +499,7 @@ vg_sha3_384_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -546,6 +561,7 @@ vg_sha3_384_finalize:
 
 vg_sha3_512_update:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -558,6 +574,7 @@ vg_sha3_512_update:
 	add eax, 24
 	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [esp], eax
 	mov eax, 72
@@ -575,6 +592,7 @@ vg_sha3_512_update:
 	lea esp, [esp+664]
 	pxor xmm0, xmm0
 	lea esp, [esp-704]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -635,6 +653,7 @@ vg_sha3_512_update:
 
 vg_sha3_512_finalize:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp], eax
 	mov eax, 72
@@ -665,6 +684,7 @@ vg_sha3_512_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -726,6 +746,7 @@ vg_sha3_512_finalize:
 
 vg_shake128_update:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -738,6 +759,7 @@ vg_shake128_update:
 	add eax, 24
 	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [esp], eax
 	mov eax, 168
@@ -755,6 +777,7 @@ vg_shake128_update:
 	lea esp, [esp+664]
 	pxor xmm0, xmm0
 	lea esp, [esp-704]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -815,6 +838,7 @@ vg_shake128_update:
 
 vg_shake128_finalize:
 	lea esp, [esp-660]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+664]
 	mov DWORD PTR [esp], eax
 	mov eax, 168
@@ -831,6 +855,7 @@ vg_shake128_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-676]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -891,6 +916,7 @@ vg_shake128_finalize:
 
 vg_shake128_squeeze:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp], eax
 	mov eax, 168
@@ -909,6 +935,7 @@ vg_shake128_squeeze:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -969,6 +996,7 @@ vg_shake128_squeeze:
 
 vg_shake256_finalize:
 	lea esp, [esp-660]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+664]
 	mov DWORD PTR [esp], eax
 	mov eax, 136
@@ -985,6 +1013,7 @@ vg_shake256_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-676]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1045,6 +1074,7 @@ vg_shake256_finalize:
 
 vg_shake256_squeeze:
 	lea esp, [esp-664]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp], eax
 	mov eax, 136
@@ -1063,6 +1093,7 @@ vg_shake256_squeeze:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-680]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

@@ -42,9 +42,8 @@ sk + 2n`, the private key's `PK.seed` (`signDet_verified`). The callee runs
 with the permissions of its contract (`rdOf`, `wrOf`): the private key, the
 message, the context and `PK.seed` read only, the signature and the scratch
 writable. Its leak is its caller's, as `PK.seed` is the private key's bytes
-`2n` to `3n - 1` (`skPkSeed`). As emitted, the body is signing as emitted,
-and the whole, with the 64 bytes below the stack pointer zeroed, returns
-without secret residue (`signDet_scrubbed`).
+`2n` to `3n - 1` (`skPkSeed`). `Shared.lean` proves the SHAKE entry and its cleanup,
+and `ScrubSha2.lean` the direct call for SHA2.
 -/
 
 @[expose] public section
@@ -55,7 +54,7 @@ open VG VG.AArch64 VG.AArch64.Scrub
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.AArch64 (Only wp_addImm wp_nil)
-open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 Set7 fnsOf taintR)
+open VG.Proof.SlhDsa.AArch64.KeyGen (Set7 taintR)
 open VG.Proof.SlhDsa.AArch64.Sign (SG)
 open VG.Impl.SlhDsa.AArch64.Fn (signDetArgs signDetBody)
 
@@ -473,65 +472,5 @@ theorem signDetOk (p : Params) :
             (skPkSeed p (Spec.Sha3.bytesAt m sk p.skLen))
       rw [e]
       exact h
-
-/-- Signing as emitted has frames at most 48 bytes deep, and writes no PSTATE.DIT. -/
-theorem sign_emitted {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
-    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Fn.sign p (fnsOf p T set)) = true ∧
-      (Impl.SlhDsa.AArch64.Fn.sign p (fnsOf p T set)).aarch64Depth ≤ 3 := by
-  obtain ⟨hs, hd⟩ := Sign.sign_side hp T set
-  simp only [Impl.SlhDsa.AArch64.Fn.sign, Impl.Scrub.AArch64.scrubAll, Impl.Scrub.AArch64.withRet,
-    show ¬ (48 < 16) from by decide, ite_false, sideAll, Code.aarch64Depth, hs, Bool.true_and, Nat.max_le]
-  exact ⟨rfl, ⟨⟨⟨hd, Nat.zero_le _⟩, Nat.zero_le _⟩, Nat.le_of_eq rfl⟩⟩
-
-theorem signDet_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set sfx : String)
-    (hv : Verified AArch64.target (Impl.SlhDsa.AArch64.Fn.sign p (fnsOf p T set)) (signContract p AArch64.abi 48)) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.signDeterministic p (fnsOf p T set) set sfx)
-      (signDeterministicContract p AArch64.abi 64) 32 := by
-  obtain ⟨hs, hd⟩ := sign_emitted hp T set
-  exact verifiedScrubbedClearAll (signDet_verified (.inl hp) hv hd) (signDetOk p) ⟨by decide, by decide, by decide⟩
-    (by
-      simp only [signDetBody, Code.aarch64Depth, AArch64.Instr.frameUnits]
-      have := (Nat.max_le (a := 0)).mpr ⟨Nat.zero_le 3, hd⟩
-      omega)
-    (by simp only [signDetBody, sideAll, hs, Bool.and_true]; rfl) (.inr (.inl rfl))
-
-theorem signDet_spSafe (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (set sfx : String) :
-    (Impl.SlhDsa.AArch64.Fn.signDeterministic p f set sfx).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
-
-/-! The parameter sets, as their registrations name them. -/
-
-theorem signDet128s_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed AArch64.target
-      (Impl.SlhDsa.AArch64.Fn.signDeterministic shake_128s (fnsOf shake_128s T "128s") "128s" T.sfx)
-      (signDeterministicShake_128sApi.contract AArch64.abi 64) 32 :=
-  signDet_scrubbed (.inl rfl) T _ _ (Sign.sign128s_scrubbed T).verified
-
-theorem signDet128s_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.AArch64.Fn.signDeterministic shake_128s (fnsOf shake_128s T "128s") "128s" T.sfx).all
-      (fun i => !isa.writesSp i) = true :=
-  signDet_spSafe _ _ _ _
-
-theorem signDet128f_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed AArch64.target
-      (Impl.SlhDsa.AArch64.Fn.signDeterministic shake_128f (fnsOf shake_128f T "128f") "128f" T.sfx)
-      (signDeterministicShake_128fApi.contract AArch64.abi 64) 32 :=
-  signDet_scrubbed (.inr (.inl rfl)) T _ _ (Sign.sign128f_scrubbed T).verified
-
-theorem signDet128f_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.AArch64.Fn.signDeterministic shake_128f (fnsOf shake_128f T "128f") "128f" T.sfx).all
-      (fun i => !isa.writesSp i) = true :=
-  signDet_spSafe _ _ _ _
-
-theorem signDet256s_scrubbed (T : Thash4Impl .shake 32) :
-    VerifiedScrubbed AArch64.target
-      (Impl.SlhDsa.AArch64.Fn.signDeterministic shake_256s (fnsOf shake_256s T "256s") "256s" T.sfx)
-      (signDeterministicShake_256sApi.contract AArch64.abi 64) 32 :=
-  signDet_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ (Sign.sign256s_scrubbed T).verified
-
-theorem signDet256s_spSafe (T : Thash4Impl .shake 32) :
-    (Impl.SlhDsa.AArch64.Fn.signDeterministic shake_256s (fnsOf shake_256s T "256s") "256s" T.sfx).all
-      (fun i => !isa.writesSp i) = true :=
-  signDet_spSafe _ _ _ _
 
 end VG.Proof.SlhDsa.AArch64.SignDet

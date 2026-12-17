@@ -32,6 +32,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
 meta import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! ### `RsaKeyGen.X86_64.Generate.CTClassify`, which only this module used -/
 
@@ -628,7 +630,7 @@ def CallKCT (q : GenPoint) (u : State) : Prop :=
     Keep [.rax, .rdi, .rsi, .rdx, .rcx, .r8, .r9] (allocated 96 s) u
 
 theorem key_call_ct [Key.KeyProof] : RelCT isa (Two CallKCT) keyCall (fun _ _ => True) := by
-  refine RelCT.callEx (k := Key.keyCtr.clearN 2) (Key.KeyProof.correct keyCode_mx) Key.KeyProof.ct
+  refine RelCT.callEx (k := Key.keyCtr.clearN 3) (Key.KeyProof.correct keyCode_mx) Key.KeyProof.ct
     fun u₁ u₂ ⟨q, h₁, h₂⟩ => ?_
   obtain ⟨s₁, c₁, r₁, m₁, k₁⟩ := h₁
   obtain ⟨s₂, c₂, r₂, m₂, k₂⟩ := h₂
@@ -1127,8 +1129,8 @@ theorem genCode_sp (v : RoundImpl) : (genCode v).all (fun i => !isa.writesSp i) 
 theorem genCode_ctlC (v : RoundImpl) : ctlC (genCode v) = true :=
   code_ctlC _ _ (by decide +kernel) (ctlOk_of_ctlC (Search.searchCode_ctlC v)) (ctlOk_of_noLoad keyCode_mx)
 
-theorem keyCode_x86_64Depth : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.x86_64Depth = 16 := by
-  decide +kernel
+theorem keyCode_x86_64Depth : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.x86_64Depth = 24 := by
+  lit_decide
 
 theorem genCode_depth (v : RoundImpl) : (genCode v).x86_64Depth ≤ stackUse := by
   have hs := Search.searchCode_depth v

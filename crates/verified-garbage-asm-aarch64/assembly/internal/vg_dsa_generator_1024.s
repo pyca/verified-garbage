@@ -6,6 +6,7 @@
 
 vg_dsa_generator_1024:
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	str x19, [x0, #27840]
 	str x20, [x0, #27848]
 	str x21, [x0, #27856]

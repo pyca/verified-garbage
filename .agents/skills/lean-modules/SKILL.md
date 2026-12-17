@@ -85,9 +85,10 @@ and [the evidence and verification guide](../../../ci/IMPORT_NARROWING.md).
 ## Files that are not modules, and the audit records
 
 Every file under `VerifiedGarbage/` and `VerifiedGarbageTest/` is a module
-(`ci/check_lean_modules.py`); only Lake's scripts (`Emit.lean`,
-`EmitOne.lean`) and the check of the audit's base
-(`VerifiedGarbageAuditBase.lean`) are not.
+(`ci/check_lean_modules.py`). The emitters are modules too. Run them with
+`lake lean` from `lean/` as shown in `AGENTS.md` so Lake supplies their
+module setup. Only `VerifiedGarbageAuditBase.lean` remains a non-module
+so it can read the private data of Lean and its dependencies.
 
 A module sees the theorems it imports as axioms, without their proofs, so
 the audits (`#assert_standard_axioms`, `#assert_no_compiler_overrides`,
@@ -95,7 +96,9 @@ the audits (`#assert_standard_axioms`, `#assert_no_compiler_overrides`,
 of this project writes into its `.olean` when it is built
 (`TCB/AuditRecords.lean`, which every library loads as a plugin): the axioms
 and compiler overrides each of its constants depends on, and the `VG.Spec`
-names, `initialize` and `csimp` declarations it declares. A module built
+names it declares, and what it does that could change the compiled code of
+constants that do not mention it (`ModuleRec`: `initialize`, `export`,
+`csimp`, `wf_preprocess`, names of the compiler's own). A module built
 without the plugin has no records, and the audits reject what depends on
 it. For Lean's and Mathlib's constants they read `TCB/AuditBase.lean`,
 which `ci/audit_base.py generate` writes after a toolchain or Mathlib

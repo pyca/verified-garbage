@@ -1,4 +1,9 @@
-import VerifiedGarbage.TCB.Emit
+module
+
+public import VerifiedGarbage.TCB.Emit
+public meta import VerifiedGarbage.TCB.Emit
+
+public section
 
 /-!
 # The emitter
@@ -11,9 +16,9 @@ generated packages of the Go module (GODIR, by default `go` next to DIR;
 `internal/generated/` there). Run it
 from `lean/` after `lake build` (which checks every proof):
 
-* `lake env lean --run Emit.lean [DIR [GODIR]]` writes the files (and deletes stale
+* `lake lean Emit.lean -- --run Emit.lean [DIR [GODIR]]` writes the files (and deletes stale
   `.rs` files, and stale files of the Go module's generated packages).
-* `lake env lean --run Emit.lean --check [DIR [GODIR]]` writes nothing and fails if
+* `lake lean Emit.lean -- --run Emit.lean --check [DIR [GODIR]]` writes nothing and fails if
   the files on disk differ from what would be generated; CI runs this.
 
 It writes a program for each part, the target directories of `VG.Emit.parts` in four
@@ -34,8 +39,8 @@ by the project's sources and the dependencies' built files, not asked of Lake (`
 checks again, for each program, that everything it imports is built, as long as
 the programs then run): so this reads the build as it is, and is run after
 `lake build`, as CI runs it; nothing here checks that the build is current.
-This file itself, which is not a module, loads only the trusted base and its private
-data. The interpreter runs the trusted base, which
+Lake supplies this module's setup through `lake lean`, so it too reads
+the trusted base without its private data. The interpreter runs the trusted base, which
 does the printing and checking, as the compiled code of the `NativeTCB`
 libraries (`lakefile.toml`: one of what no target owns, and one per target),
 which `lake build` builds, and so an order of magnitude faster.

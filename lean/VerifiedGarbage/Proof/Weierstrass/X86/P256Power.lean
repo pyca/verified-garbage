@@ -369,7 +369,8 @@ theorem powField_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Add
     {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m)
     (hO : wordsVal s.mem base P.one P.M.n = 2 ^ (64 * P.M.n) % m)
-    (hbits : ∀ t < P.nbits, s.mem (off base (P.bits + t)) = if (m - 2).testBit t then 1 else 0)
+    (hbits : m ≠ p256Prime → m ≠ Mont.p521Prime →
+      ∀ t < P.nbits, s.mem (off base (P.bits + t)) = if (m - 2).testBit t then 1 else 0)
     (he : m - 2 < 2 ^ P.nbits) :
     WP isa (powField P F m) s fun u => Keeps powClob s u ∧ Unch base (powWx P wk) s.mem u.mem ∧
       wordsVal u.mem base P.acc P.M.n < m ∧
@@ -380,11 +381,11 @@ theorem powField_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Add
   next hp =>
     exact WP.mono (p256Power_ok hL hW hm hs hM hB) fun u ⟨K, U, L, V⟩ =>
       ⟨K, U, L, by rw [← hp] at V; exact V⟩
-  next _ =>
+  next h₁ =>
     split
     next hp =>
       exact WP.mono (chainPower_ok hL hW hm p521PowerOps p521Power_bound p521Power_exponent hs hM hB)
         fun u ⟨K, U, L, V⟩ => ⟨K, U, L, by rw [← hp] at V; exact V⟩
-    next _ => exact pow_ok hL hW hm hs hB hO hbits he
+    next h₂ => exact pow_ok hL hW hm hs hB hO (hbits h₁ h₂) he
 
 end VG.Proof.Weierstrass.X86

@@ -326,7 +326,8 @@ theorem candidateRun_ok (c : Cand) {p : SearchPublic} {o s : State} {used remain
       s.mem ml :=
     hcall.trans (hfl.mono fun r hr => by simp at hr; simp [hr])
   have hreg (r : Reg) (hr : r ∈ preserved) (hlr : r ≠ .lr) (hk : r ∉ [.r0, .r1, .r2, .r3, .r12, .lr]) :
-      t.gpr r = s.gpr r := (hpres r hr hlr).trans (ku.gpr r hk)
+      t.gpr r = s.gpr r :=
+    (hpres r hr hlr).trans ((ku.gpr r hk).trans (allocated_gpr_preserved _ _ hr))
   refine ⟨⟨⟨hi, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (congrFun hsy _).trans huSym⟩, h.used_le, h.remaining_le, ?_, ?_, ?_⟩, ?_⟩
   · exact hrd.trans (ku.rd.trans h.rd)
   · change t.wr.tail = _; rw [hwr, ku.wr]; exact h.wr

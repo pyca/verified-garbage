@@ -6,6 +6,7 @@
 
 vg_cast5_cfb64_encrypt:
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -65,8 +66,10 @@ vg_cast5_cfb64_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
@@ -97,6 +100,7 @@ vg_cast5_cfb64_encrypt:
 
 vg_cast5_cfb64_decrypt:
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -157,8 +161,10 @@ vg_cast5_cfb64_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
@@ -189,6 +195,7 @@ vg_cast5_cfb64_decrypt:
 
 vg_cast5_cfb64_encrypt_final:
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -264,8 +271,10 @@ vg_cast5_cfb64_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
@@ -296,6 +305,7 @@ vg_cast5_cfb64_encrypt_final:
 
 vg_cast5_cfb64_decrypt_final:
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -372,8 +382,10 @@ vg_cast5_cfb64_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 240
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0

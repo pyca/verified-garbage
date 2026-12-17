@@ -6,6 +6,7 @@
 
 vg_rsa_pkcs1_decrypt_precomputed_body:
 	sub rsp, 216
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rdx
 	mov QWORD PTR [rsp+128], rcx

@@ -6,6 +6,8 @@
 
 vg_chacha20_poly1305_seal_core:
 	sub sp, sp, #656
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #656]

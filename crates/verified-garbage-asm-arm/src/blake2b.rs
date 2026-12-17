@@ -141,6 +141,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_blake2b_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #256
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #256]
@@ -282,6 +284,8 @@ ldr r11, [r3, #228]
 ldr lr, [r3, #232]
 add sp, sp, #256
 sub sp, sp, #272
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -332,6 +336,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_blake2b_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #256
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #256]
@@ -429,6 +435,8 @@ ldr r11, [r3, #228]
 ldr lr, [r3, #232]
 add sp, sp, #256
 sub sp, sp, #272
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8

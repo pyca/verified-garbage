@@ -1097,7 +1097,7 @@ theorem entry_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
   rw [WP.block_append_iff]
   refine WP.mono (Proof.Weierstrass.Arm.strs_ok hs _ (fun p hp => by have := saved_off p hp; omega_arith)
     saved_pairwise) fun u₂ ⟨K₂, O₂, V₂⟩ => ?_
-  obtain g₂ : ∀ r, r ≠ .r12 → u₂.gpr r = s.gpr r := fun r hr => by rw [K₂.gpr r (by simp), v₁.other _ hr]; rfl
+  obtain g₂ : ∀ r, r ≠ .r12 → u₂.gpr r = s.gpr r := fun r hr => by rw [K₂.gpr r (by simp), v₁.other _ hr, allocated_gpr _ _ hr]
   obtain f₂ : Frame [(layOf P s).STK] s.mem u₂.mem := by
     rw [show s.mem = u₁.mem from v₁.mem.symm]
     refine (Outs.frame O₂ (n := 504) fun r hr => ?_).sub fun r hr => ?_
@@ -1183,7 +1183,7 @@ theorem entry_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
         exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide)]
     obtain h₂ := V₂ p hp
     rw [VG.Proof.Mont.off, Offset.add_add] at h₂
-    rw [h₂, v₁.other _ (saved_ne12 p hp)]; rfl
+    rw [h₂, v₁.other _ (saved_ne12 p hp), allocated_gpr _ _ (saved_ne12 p hp)]
   · rw [hm, m₅, show 24 + fDigest = 528 from rfl,
       ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)).readW
         (r := ⟨(layOf P s).B + BitVec.ofNat 64 528, 4⟩) (Region.contains_self _ _) (fun r hr => by

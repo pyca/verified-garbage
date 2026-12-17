@@ -56,12 +56,11 @@ def withStackScratchArgs (bytes m : Nat) (c : Prog isa) : Prog isa :=
   .frame (.alloc bytes) (.seq (.block (setArgs bytes m)) c) (.free bytes)
 
 /-- `wipe words` from `sp + off` rather than `sp`. -/
-def wipeFrom (off words : Nat) : List Instr :=
-  .addSp .t5 off :: .li .t6 0 :: wipeChunks (words / 256) words
+def wipeFrom (off words : Nat) : Prog isa := wipeAt off words
 
 /-- `withStackScratchArgs`, zeroing the first `words` doublewords of the
 buffer, at `sp + 8 + 8m`, after the code. -/
 def withStackScratchArgsWiped (bytes m words : Nat) (c : Prog isa) : Prog isa :=
-  withStackScratchArgs bytes m (.seq c (.block (wipeFrom (8 + 8 * m) words)))
+  withStackScratchArgs bytes m (.seq c (wipeFrom (8 + 8 * m) words))
 
 end VG.Impl.StackScratch.RISCV64

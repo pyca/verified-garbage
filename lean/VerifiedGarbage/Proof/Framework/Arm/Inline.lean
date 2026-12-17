@@ -42,12 +42,14 @@ def State.withRegions (s : State) (rd wr : List Region) : State := { s with rd :
     stackArgAddr (s.withRegions rd wr) i = stackArgAddr s i := rfl
 
 /-- The register an instruction writes, if any (a frame's pop writes its
-register); for `umaal`, which writes two (`dsts`), the low one. -/
+register, and an allocation's probe `r12`); for `umaal`, which writes two
+(`dsts`), the low one. -/
 def dstOf : Instr → Option Reg
   | .mov d _ | .mvn d _ | .dp _ d _ _ | .adds d _ _ | .adc d _ _ | .subs d _ _ | .movw d _ | .movt d _ | .rev d _
   | .addSp d _ | .mul d _ _ | .mla d _ _ _ | .ldr d _ _ | .ldrb d _ _ | .ldrSp d _ | .pop d _ | .adrSym d _
   | .umaal d _ _ _ => some d
-  | .cmp .. | .str .. | .strb .. | .push _ | .alloc _ | .free _ | .blx _ | .align _ => none
+  | .alloc _ => some .r12
+  | .cmp .. | .str .. | .strb .. | .push _ | .free _ | .blx _ | .align _ => none
 
 /-- The registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=
@@ -223,13 +225,18 @@ theorem call_eq {s s' : State} (h : isa.call s = some s') :
 theorem ret_eq {s₁ s₂ s' : State} (h : isa.ret s₁ s₂ = some s') : s' = s₂ := by
   simp only [isa, ret] at h; split at h <;> cases h; rfl
 
-/-- A frame's push adds its region at the head of `wr`, and changes no register. -/
+/-- A frame's push adds its region at the head of `wr`, and changes no register
+but the one it writes (`dstOf`: an allocation's probe zeroes `r12`). -/
 theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    ∃ n, s₁.rd = s.rd ∧ s₁.wr = ⟨State.addr s₁.sp, n⟩ :: s.wr ∧ s₁.gpr = s.gpr ∧
-      s₁.sp = s.sp - BitVec.ofNat 32 n := by
+    ∃ n, s₁.rd = s.rd ∧ s₁.wr = ⟨State.addr s₁.sp, n⟩ :: s.wr ∧
+      (∀ r, dstOf i ≠ some r → s₁.gpr r = s.gpr r) ∧ s₁.sp = s.sp - BitVec.ofNat 32 n := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  all_goals exact ⟨_, rfl, rfl, rfl, rfl⟩
+  case alloc =>
+    refine ⟨_, rfl, rfl, fun r hr => ?_, rfl⟩
+    have : r ≠ .r12 := fun e => hr (by rw [e]; rfl)
+    simp only [State.setReg, this, ite_false]
+  all_goals exact ⟨_, rfl, rfl, fun _ _ => rfl, rfl⟩
 
 /-- A frame's pop removes the region at the head of `wr`, and changes only
 its register. -/
@@ -334,10 +341,10 @@ theorem Exec.gpr {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, clobbers i r
     (hn : c.noCalls = true ∨ r ∉ linkRegs :=
       by first | exact .inr (by decide) | exact .inl (by decide +kernel)) :
     s'.gpr r = s.gpr r := by
-  refine Exec.keep (fun s : State => s.gpr r) exec_gpr (fun hj hp hq hb => ?_) hc
+  refine Exec.keepFrames (fun s : State => s.gpr r) exec_gpr (fun hi hj hp hq hb => ?_) hc
     (hn.imp id fun hl _ _ _ _ hc hr hb => ?_) h
   · obtain ⟨-, -, -, hg, -⟩ := push_eq hp
-    rw [(pop_eq hq).2.2.2.1 r (dstOf_ne_of_clobbers hj), hb, hg]
+    rw [(pop_eq hq).2.2.2.1 r (dstOf_ne_of_clobbers hj), hb, hg r (dstOf_ne_of_clobbers hi)]
   · rw [ret_eq hr, hb, (call_eq hc).2.2.2.2 r hl]
 
 /-- A register that no instruction writes keeps its value, as a

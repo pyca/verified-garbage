@@ -3168,7 +3168,9 @@ The tables are generated from the code by `ci/algorithms_table.py`.
   `hw.optional.arm.FEAT_DIT`), and restores it after (`src/dit.rs`, with
   the verified `vg_dit_enter` and `vg_dit_clear`; on Apple's targets with a
   speculation barrier after turning it on, `sb` or else `dsb sy; isb`, as
-  Apple's documentation asks, though Arm requires none). Operations on public
+  Apple's documentation asks, though Arm requires none: the model has no
+  speculation, so `ci/check_dit.py`, not a proof, checks that it is there).
+  Operations on public
   data alone (hashing without a key, verifying a signature) leave it as it
   is. A program making many short calls can set it once around them with
   `verified_garbage::dit::scope`. On CPUs without `FEAT_DIT`, Arm makes no
@@ -3254,7 +3256,7 @@ WYCHEPROOF_ROOT=$PWD/wycheproof cargo test   # without it, the Wycheproof tests 
 cd lean
 lake exe cache get                   # prebuilt Mathlib
 lake build --log-level=warning       # check all proofs (without each module's recorded profile)
-lake env lean --run Emit.lean        # regenerate the crates of crates/ after changing lean/VerifiedGarbage/Artifacts/
+lake lean Emit.lean -- --run Emit.lean  # regenerate the crates of crates/ after changing lean/VerifiedGarbage/Artifacts/
 ```
 
 To benchmark against OpenSSL (through rust-openssl; needs its headers) and

@@ -773,41 +773,46 @@ theorem validating_verified :
     Verified target Prevalidated.validate (Spec.Dsa.validatePublicKeyContract abi 108) :=
   ⟨validatingCorrect, validatingConstantTime, validatingSatisfiable⟩
 
-theorem prevalidatedABI_of {s : State} (h : (Spec.Dsa.verifyPrevalidatedContract abi 108).pre s) :
-    VerifyingABI s ∧ Spec.Dsa.validatePublicKeyBytes (arg s 2).toNat (arg s 3).toNat
+theorem prevalidatedABI_of {s : State} (h : (Spec.Dsa.verifyPrevalidatedContract abi 112).pre s) :
+    VerifyingABI s ∧ VerifyingDeep s ∧ Spec.Dsa.validatePublicKeyBytes (arg s 2).toNat (arg s 3).toNat
       (Spec.Rsa.bytesAt s.mem (argumentPointer s 0) (arg s 1).toNat) = true := by
   sig_pre [Spec.Dsa.verifyPrevalidatedContract, Spec.Dsa.verifySig, abi, argSlots, argVal, argBytes,
     stackBelow] at h
   sig_split h
-  exact ⟨by constructor <;> with_reducible assumption, by assumption⟩
+  have D : VerifyingDeep s := by constructor <;> with_reducible assumption
+  refine ⟨?_, D, by assumption⟩
+  refine ⟨by have := D.stackLow; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    below108_of D.stackLow D.belowScratch, below108_of D.stackLow D.belowKey,
+    below108_of D.stackLow D.belowSignature, below108_of D.stackLow D.belowDigest,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> with_reducible assumption
 
-theorem prevalidatedPre_of {s : State} (h : (Spec.Dsa.verifyContract abi 108).pre s)
+theorem prevalidatedPre_of {s : State} (h : (Spec.Dsa.verifyContract abi 112).pre s)
     (hv : Spec.Dsa.validatePublicKeyBytes (arg s 2).toNat (arg s 3).toNat
       (Spec.Rsa.bytesAt s.mem (argumentPointer s 0) (arg s 1).toNat) = true) :
-    (Spec.Dsa.verifyPrevalidatedContract abi 108).pre s := by
+    (Spec.Dsa.verifyPrevalidatedContract abi 112).pre s := by
   sig_pre [Spec.Dsa.verifyContract, Spec.Dsa.verifySig, abi, argSlots, argVal, argBytes, stackBelow] at h
   sig_pre [Spec.Dsa.verifyPrevalidatedContract, Spec.Dsa.verifySig, abi, argSlots, argVal, argBytes, stackBelow]
   sig_split h
   sig_and_intros <;> with_reducible assumption
 
-theorem prevalidatedCorrect (s : State) (h : (Spec.Dsa.verifyPrevalidatedContract abi 108).pre s) :
+theorem prevalidatedCorrect (s : State) (h : (Spec.Dsa.verifyPrevalidatedContract abi 112).pre s) :
     ∃ trace t, Exec isa Prevalidated.verify s trace t ∧ abiPreserved s t ∧
-      (Spec.Dsa.verifyPrevalidatedContract abi 108).post s t := by
-  obtain ⟨A, valid⟩ := prevalidatedABI_of h
-  obtain ⟨trace, t, E, V, ABI, _⟩ := prevalidatedOperation_spec A valid
+      (Spec.Dsa.verifyPrevalidatedContract abi 112).post s t := by
+  obtain ⟨A, A4, valid⟩ := prevalidatedABI_of h
+  obtain ⟨trace, t, E, V, ABI, _⟩ := prevalidatedOperation_spec A A4 valid
   refine ⟨trace, t, E, ABI, ?_⟩
   sig_post [Spec.Dsa.verifyPrevalidatedContract, Spec.Dsa.verifySig, abi, argSlots, argVal, argBytes]
   change ((t.gpr .edx ++ t.gpr .eax).setWidth 32).toNat = _
   rw [BitVec.setWidth_append_eq_right]
   exact V
 
-theorem prevalidatedConstantTime : ConstantTime isa (Spec.Dsa.verifyPrevalidatedContract abi 108).pre
-    (Spec.Dsa.verifyPrevalidatedContract abi 108).pub Prevalidated.verify := by
+theorem prevalidatedConstantTime : ConstantTime isa (Spec.Dsa.verifyPrevalidatedContract abi 112).pre
+    (Spec.Dsa.verifyPrevalidatedContract abi 112).pub Prevalidated.verify := by
   intro s t tr ur sf tf S T H E F
   change (Spec.Dsa.verifyContract abi 108).pub s t at H
   have Args := verifyingPublicArgs H
   have Domain := verifyingPublicDomain H
-  exact prevalidatedOperation_agrees (prevalidatedABI_of S).1 (prevalidatedABI_of T).1 Args.2 Args.1
+  exact prevalidatedOperation_agrees (prevalidatedABI_of S).1 (prevalidatedABI_of S).2.1 (prevalidatedABI_of T).1 Args.2 Args.1
     Domain.1 Domain.2 E F
 
 /-- `verifyingSatState` with `validKeyWitness` at `0x2000`. -/
@@ -836,7 +841,7 @@ theorem bytesAt_window {m : Mem} {base n : Nat} {l : List Byte} (hl : l.length =
     simp only [Spec.Rsa.bytesAt, List.getElem_map, List.getElem_range]
     rw [hm _ (by omega_using [e]) (by omega_using [hi, e]), e, Nat.add_sub_cancel_left, List.getElem?_eq_getElem h₂, Option.getD_some]
 
-theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 108).pre s := by
+theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 112).pre s := by
   have a0 : arg prevalidatedSatState 0 = 8192 := by decide
   have a1 : arg prevalidatedSatState 1 = 404 := by decide
   have a2 : arg prevalidatedSatState 2 = 128 := by decide
@@ -849,7 +854,7 @@ theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract ab
   have a9 : arg prevalidatedSatState 9 = 2048 := by decide
   have e : argAddr prevalidatedSatState 0 = 0x20004 := by decide
   have esp : prevalidatedSatState.gpr .esp = 0x20000 := rfl
-  have ho : ∃ s, (Spec.Dsa.verifyContract abi 108).pre s ∧ s = prevalidatedSatState := by
+  have ho : ∃ s, (Spec.Dsa.verifyContract abi 112).pre s ∧ s = prevalidatedSatState := by
     sig_implies_sat [Spec.Dsa.verifyContract, Spec.Dsa.verifySig, abi, argSlots, argVal, argBytes, stackBelow]
       [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, e, esp, prevalidatedSatState, verifyingSatState]
       using prevalidatedSatState
@@ -867,7 +872,7 @@ theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract ab
   exact VG.Proof.Dsa.validKeyWitness_valid
 
 theorem prevalidated_verified :
-    Verified target Prevalidated.verify (Spec.Dsa.verifyPrevalidatedContract abi 108) :=
+    Verified target Prevalidated.verify (Spec.Dsa.verifyPrevalidatedContract abi 112) :=
   ⟨prevalidatedCorrect, prevalidatedConstantTime, prevalidatedSatisfiable⟩
 
 end VG.Proof.Dsa.X86

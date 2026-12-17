@@ -11,6 +11,8 @@ vg_sm4_expand_key:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #1472
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #46
@@ -44,6 +46,8 @@ vg_sm4_ecb_encrypt:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #1488
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #46
@@ -81,6 +85,8 @@ vg_sm4_ecb_decrypt:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #1488
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #46

@@ -12,7 +12,7 @@ ECDSA's signature (`Impl/Ecdsa/PPC64LE.lean`) and of ECDH
 (`Impl/Ecdh/PPC64LE.lean`), whose layout of the working space it uses, as on
 32-bit ARM (`Impl/Ecdsa/Verify/Arm.lean`):
 
-1. the signature's setup and table of bits, with the setup reading the
+1. the signature's setup, with the setup reading the
    working space from `scratch` (`r6`), `k` from `sig` (so `r` is read into
    the slot of `k`) and `d` and the hash from `digest` (`Args.verify`), `d`
    shifted right by the bits of the digest that are not `e`'s, keeping
@@ -78,10 +78,14 @@ namespace Cfg
 variable (c : Impl.Ecdsa.PPC64LE.Cfg)
 
 /-- The signature's setup, with verification's arguments, keeping `sig` in
-`r12`, and the table of bits. -/
+`r12`; no table of bits, as the multiplications write those of `u` and `v`
+before they read one, but for `keepInline`'s curve, which keeps the table of
+`r`'s bits. -/
 def prefix' : Prog isa :=
-  .seq (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5])) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])
+  if keepInline c.n then
+    .seq (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5]))
+      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block []))
+  else .seq (c.setupWith Args.verify) (.block [mov .r12 .r5])
 
 /-- `s`, from `sig + len` through `r6`, into `PT`. -/
 def loadS : List Instr :=
@@ -89,7 +93,7 @@ def loadS : List Instr :=
 
 /-- The checks of `r` and `s`, and `s R mod n`. -/
 def scalars : Prog isa :=
-  .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
+  .seq (c.rangeCall K "k") <| .seq (c.rangeCall PT "s")
     (mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))
 
 /-- `u` and `v`, from `w R mod n` in `ACC`. -/
@@ -180,7 +184,7 @@ def backWith (pts : Prog isa) : Prog isa :=
 /-- `vg_ecdsa_<curve>_verify`, with `pts` for `[u]G + [v]Q`. -/
 def verifyWith (pts : Prog isa) : Prog isa :=
   .seq (prefix' c) <| .seq (.block (loadS c)) <|
-  .seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14)) <| .seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) (backWith c pts)
+  .seq (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14) <| .seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) (backWith c pts)
 
 /-- Everything after the checks of the key. -/
 def back : Prog isa := backWith c (points c)

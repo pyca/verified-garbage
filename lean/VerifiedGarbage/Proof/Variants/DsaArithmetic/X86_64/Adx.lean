@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.Variants.DsaArithmetic.X86_64.Checks
 public import VerifiedGarbage.Proof.Dsa.X86_64.Slots
 public import VerifiedGarbage.Proof.Dsa.X86_64.PrevalidatedSignVerified
 public import VerifiedGarbage.Proof.Dsa.X86_64.DeriveCheckedVerified
-public import VerifiedGarbage.Proof.Bignum.X86_64.MontSqFn
+public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont
 import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Dsa.X86_64.PublicKeyCT
@@ -59,18 +59,18 @@ open VG VG.X86_64 VG.Proof.Dsa.X86_64 VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
 /-- The tests of the entry points, which the kernel evaluates in one
 declaration (`Checks`). -/
-theorem checks : Checks MontS.fnLazyAdx.mm Mont.fnAdx.mm :=
+theorem checks : Checks Mont.fnAdx.toS.mm Mont.fnAdx.mm :=
   .of_eval (by decide +kernel)
 
 /-- What the kernel evaluates of the functions that call the variant through
 slots, and of the complete entry points that call three of them, in one
 declaration. -/
-theorem slotChecks : Slots.entriesOk Impl.Scrub.X86_64.VecLevel.sse.level "_adx" CallMont.adx.name "vg_rsa_lazy_mont_mul_adx" CallMont.adx.body
-    Impl.Bignum.X86_64.MontFn.mulAdxLazy = true := by
+theorem slotChecks : Slots.entriesOk Impl.Scrub.X86_64.VecLevel.sse.level "_adx" CallMont.adx.name CallMont.adx.name CallMont.adx.body
+    CallMont.adx.body = true := by
   decide +kernel
 
-theorem slotOk : Slots.EntriesOk Impl.Scrub.X86_64.VecLevel.sse.level "_adx" CallMont.adx.name "vg_rsa_lazy_mont_mul_adx" CallMont.adx.body
-    Impl.Bignum.X86_64.MontFn.mulAdxLazy :=
+theorem slotOk : Slots.EntriesOk Impl.Scrub.X86_64.VecLevel.sse.level "_adx" CallMont.adx.name CallMont.adx.name CallMont.adx.body
+    CallMont.adx.body :=
   .of_eval slotChecks
 
 def variant : Backend where
@@ -78,18 +78,18 @@ def variant : Backend where
   suffix := "_adx"
   features := ["bmi2", "adx"]
   nm := CallMont.adx.name
-  ns := "vg_rsa_lazy_mont_mul_adx"
+  ns := CallMont.adx.name
   bm := CallMont.adx.body
-  bs := Impl.Bignum.X86_64.MontFn.mulAdxLazy
-  parametersVerified := Slots.parameters_verified Mont.fnAdx MontS.fnLazyAdx slotOk.parameters rfl checks.parameters
+  bs := CallMont.adx.body
+  parametersVerified := Slots.parameters_verified Mont.fnAdx Mont.fnAdx.toS slotOk.parameters rfl checks.parameters
   parametersSp := forwardS_spSafe slotOk.parameters.sp
   parametersMx := slotOk.parameters.mx
   parametersDepth := slotOk.parameters.wdepth
-  prevalidatedSignVerified := Slots.signer_verified Mont.fnAdx MontS.fnLazyAdx slotOk.sign rfl checks.prevalidatedSign
+  prevalidatedSignVerified := Slots.signer_verified Mont.fnAdx Mont.fnAdx.toS slotOk.sign rfl checks.prevalidatedSign
   prevalidatedSignSp := forwardS_spSafe slotOk.sign.sp
   prevalidatedSignMx := slotOk.sign.mx
   prevalidatedSignDepth := slotOk.sign.wdepth
-  deriveCheckedVerified := Slots.deriveChecked_verified Mont.fnAdx MontS.fnLazyAdx slotOk.deriveChecked rfl checks.deriveChecked
+  deriveCheckedVerified := Slots.deriveChecked_verified Mont.fnAdx Mont.fnAdx.toS slotOk.deriveChecked rfl checks.deriveChecked
   deriveCheckedSp := forwardS_spSafe slotOk.deriveChecked.sp
   deriveCheckedMx := slotOk.deriveChecked.mx
   deriveCheckedDepth := slotOk.deriveChecked.wdepth
@@ -101,7 +101,7 @@ def variant : Backend where
 def slotVariant : Slots.SlotBackend where
   backend := variant
   M := Mont.fnAdx
-  Sq := MontS.fnLazyAdx
+  Sq := Mont.fnAdx.toS
   checks := slotChecks
   validateIn := rfl
   verifyIn := rfl

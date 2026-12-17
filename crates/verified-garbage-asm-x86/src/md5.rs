@@ -39,7 +39,7 @@ pub(crate) unsafe extern "C" fn vg_md5_init(state: *mut [u8; 80]) {
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_md5_update(state: *mut [u8; 80], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkdP///4uEJJAAAACJRCQEi4QklAAAAIlEJAiLhCSYAAAAiUQkDIuEJJwAAACJRCQQi4QkoAAAAIlEJBSJ4IPAHIlEJBiLRCQYiVhAiXBEiXhIiWhMi1wkBItsJBCLdCQUi3wkCIPnPw=="
+        r#".base64 "jaQkdP////YEJACLhCSQAAAAiUQkBIuEJJQAAACJRCQIi4QkmAAAAIlEJAyLhCScAAAAiUQkEIuEJKAAAACJRCQUieCDwByJRCQYi0QkGIlYQIlwRIl4SIloTItcJASLbCQQi3QkFIt8JAiD5z8="
 20:
 .base64 "hf8="
 je 21f
@@ -97,7 +97,7 @@ call {vg_md5_compress}
 .base64 "WFhYWLkBAAAAhck="
 218:
 jne 20b
-.base64 "i0QkGItYQItwRIt4SItoTI2kJIwAAABmD+/AjaQkYP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAAjaQkoAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGItYQItwRIt4SItoTI2kJIwAAABmD+/AjaQkYP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAI2kJKAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
     )
@@ -121,7 +121,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_md5_finalize(state: *mut [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkeP///4uEJIwAAACJRCQEi4QkkAAAAIlEJAiLhCSUAAAAiUQkDIuEJJgAAACJRCQQieCDwBiJRCQUi0QkFIlYQIlwRIl4SIloTInFi1wkBItMJAiJTVCLTCQMiU1Ui0wkEIlNWIt8JAiD5z+J2gH6uYAAAACIShCDxwG+AAAAAIP/OQ=="
+        r#".base64 "jaQkeP////YEJACLhCSMAAAAiUQkBIuEJJAAAACJRCQIi4QklAAAAIlEJAyLhCSYAAAAiUQkEIngg8AYiUQkFItEJBSJWECJcESJeEiJaEyJxYtcJASLTCQIiU1Qi0wkDIlNVItMJBCJTViLfCQIg+c/idoB+rmAAAAAiEoQg8cBvgAAAACD/zk="
 jae 20f
 jmp 21f
 20:
@@ -150,7 +150,7 @@ jmp 28f
 call {vg_md5_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0VYiwuJCItLBIlIBItLCIlICItLDIlIDItdQIt1RIt9SIttTI2kJIgAAABmD+/AuQAAAACNpCRk////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAACJjCSQAAAAiYwklAAAAImMJJgAAACNpCScAAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i0VYiwuJCItLBIlIBItLCIlICItLDIlIDItdQIt1RIt9SIttTI2kJIgAAABmD+/AuQAAAACNpCRk////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAAiYwkkAAAAImMJJQAAACJjCSYAAAAjaQknAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
     )

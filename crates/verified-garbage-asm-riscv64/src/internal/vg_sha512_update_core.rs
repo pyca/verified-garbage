@@ -26,7 +26,7 @@ bne a2, t4, 24b
 22:
 j 23b
 20:
-.base64 "VXGKgiO4EggjvJIII7AiCyO0MgsjuEILI7xSCyOwYg2qhBaJsok2ipP69Qc="
+.base64 "VXEDMAEAioIjuBIII7ySCCOwIgsjtDILI7hCCyO8UgsjsGINqoQWibKJNoqT+vUH"
 beqz s4, 25f
 26:
 .base64 "gUI="

@@ -112,6 +112,7 @@ vg_rsa_generate:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd s0, 72(t1)
 	addi s0, t1, 0
@@ -175,6 +176,7 @@ vg_rsa_generate:
 	bnez a2, 21b
 22:
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	ld t2, 56(s0)
 	ld a0, 32(s0)
 	ld a1, 64(s0)
@@ -217,6 +219,7 @@ vg_rsa_generate:
 	ld t1, 32(t2)
 	beqz t1, 29f
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	ld a0, 0(s0)
 	ld a1, 8(s0)
 	ld t2, 56(s0)
@@ -385,6 +388,7 @@ vg_rsa_generate:
 	addi sp, sp, 112
 	addi t0, zero, 0
 	addi sp, sp, -656
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 10
 220:

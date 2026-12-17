@@ -6,6 +6,8 @@
 
 vg_aes_expand_key:
 	sub sp, sp, #512
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #128]
 	str r5, [r3, #132]
@@ -436,6 +438,8 @@ vg_aes_expand_key:
 	ldr lr, [r12, #160]
 	add sp, sp, #512
 	sub sp, sp, #512
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #16

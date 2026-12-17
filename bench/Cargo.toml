@@ -28,9 +28,9 @@ foreign-types = { version = "0.3", optional = true }
 
 [features]
 # These need an OpenSSL newer than the runners' 3.0: the Benchmarks workflow
-# builds one (its `openssl_version`) on x86-64 and AArch64 and enables each
-# `openssl-*` feature there. On a supported host, use e.g.
-# `cargo bench --features openssl-argon2` and
+# builds one (its `openssl_version`) on every Linux runner, cross-compiled
+# for ARMv7 and Thumb, and enables each `openssl-*` feature there. On a
+# supported host, use e.g. `cargo bench --features openssl-argon2` and
 # `cargo test --features openssl-argon2 --test argon2` for the comparison.
 # OpenSSL 3.2+ supplies Argon2.
 openssl-argon2 = []

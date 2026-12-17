@@ -6,6 +6,7 @@
 
 vg_ecdsa_p192_verify:
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	add x5, sp, #0
 	lsr x10, x2, #7
 	movz x11, #127, lsl #0
@@ -1217,6 +1218,7 @@ vg_ecdsa_p192_verify:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -1231,6 +1233,7 @@ vg_ecdsa_p192_sign:
 	ldr x7, [x5, #40]
 	str x30, [sp, #-16]!
 	sub sp, sp, #608
+	ldr xzr, [sp]
 	add x15, sp, #0
 	str x0, [x15, #208]
 	str x1, [x15, #200]
@@ -1350,124 +1353,14 @@ vg_ecdsa_p192_sign:
 	str x10, [x15, #48]
 	str x9, [x15, #120]
 	str x10, [x15, #56]
-	ldr x9, [sp, #184]
-	ldr x10, [sp, #200]
+	movz x9, #0, lsl #0
 	add x15, sp, #0
-	movz x11, #0, lsl #0
-	strb w11, [x9, #16]
-	add x12, x9, #17
-	ldr x11, [x10, #0]
-	str x11, [x12, #0]
-	ldr x11, [x10, #8]
-	str x11, [x12, #8]
-	ldr x11, [x10, #16]
-	str x11, [x12, #16]
-	add x13, x15, #248
-	add x14, x12, #24
-	ldr x11, [x13, #0]
-	str x11, [x14, #0]
-	ldr x11, [x13, #8]
-	str x11, [x14, #8]
-	ldr x11, [x13, #16]
-	str x11, [x14, #16]
-	ldr x0, [sp, #184]
-	add x0, x0, #1216
-	ldr x1, [sp, #184]
-	add x1, x1, #1408
-	add x2, sp, #0
-	ldr x3, [sp, #216]
-	ldr x4, [sp, #184]
-	add x4, x4, #1600
-	ldr x16, [sp, #600]
-	ldr x16, [x16, #0]
-	blr x16
-	ldr x0, [sp, #184]
-	add x0, x0, #1216
-	ldr x1, [sp, #224]
-	add x2, sp, #64
-	ldr x3, [sp, #216]
-	ldr x4, [sp, #184]
-	add x4, x4, #1600
-	ldr x16, [sp, #600]
-	ldr x16, [x16, #8]
-	blr x16
-	ldr x0, [sp, #184]
-	add x0, x0, #1216
-	ldr x1, [sp, #224]
-	ldr x9, [sp, #216]
-	add x1, x1, x9
-	ldr x2, [sp, #184]
-	add x2, x2, #16
-	movz x3, #49, lsl #0
-	ldr x4, [sp, #184]
-	add x4, x4, #1600
-	ldr x16, [sp, #600]
-	ldr x16, [x16, #8]
-	blr x16
-	ldr x0, [sp, #184]
-	add x0, x0, #1216
-	ldr x1, [sp, #184]
-	add x1, x1, #1408
-	ldr x2, [sp, #224]
-	ldr x9, [sp, #216]
-	add x2, x2, x9
-	add x2, x2, #49
-	add x3, sp, #0
-	ldr x4, [sp, #184]
-	add x4, x4, #1600
-	ldr x16, [sp, #600]
-	ldr x16, [x16, #16]
-	blr x16
-	ldr x0, [sp, #184]
-	add x0, x0, #1216
-	ldr x1, [sp, #184]
-	add x1, x1, #1408
-	add x2, sp, #0
-	ldr x3, [sp, #216]
-	ldr x4, [sp, #184]
-	add x4, x4, #1600
-	ldr x16, [sp, #600]
-	ldr x16, [x16, #0]
-	blr x16
-	ldr x9, [sp, #184]
-	add x11, x9, #1216
-	add x12, x9, #832
-	movz x13, #384, lsl #0
+	str x9, [x15, #136]
 21:
-	ldrb w10, [x11, #0]
-	strb w10, [x12, #0]
-	add x11, x11, #1
-	add x12, x12, #1
-	sub x13, x13, #1
-	cbnz x13, 21b
-	ldr x0, [sp, #184]
-	add x0, x0, #1216
-	ldr x1, [sp, #224]
-	add x2, sp, #64
-	ldr x3, [sp, #216]
-	ldr x4, [sp, #184]
-	add x4, x4, #1600
-	ldr x16, [sp, #600]
-	ldr x16, [x16, #8]
-	blr x16
-	ldr x0, [sp, #184]
-	add x0, x0, #1216
-	ldr x1, [sp, #184]
-	add x1, x1, #1408
-	ldr x2, [sp, #224]
-	ldr x9, [sp, #216]
-	add x2, x2, x9
-	add x2, x2, #0
-	add x3, sp, #64
-	ldr x4, [sp, #184]
-	add x4, x4, #1600
-	ldr x16, [sp, #600]
-	ldr x16, [x16, #16]
-	blr x16
 	ldr x9, [sp, #184]
 	ldr x10, [sp, #200]
 	add x15, sp, #0
-	movz x11, #1, lsl #0
+	ldr x11, [sp, #136]
 	strb w11, [x9, #16]
 	add x12, x9, #17
 	ldr x11, [x10, #0]
@@ -1484,17 +1377,33 @@ vg_ecdsa_p192_sign:
 	str x11, [x14, #8]
 	ldr x11, [x13, #16]
 	str x11, [x14, #16]
+	ldr x12, [sp, #136]
+	cbnz x12, 22f
+	ldr x0, [sp, #184]
+	add x0, x0, #1216
+	ldr x1, [sp, #184]
+	add x1, x1, #1408
+	add x2, sp, #0
+	ldr x3, [sp, #216]
+	ldr x4, [sp, #184]
+	add x4, x4, #1600
+	ldr x16, [sp, #600]
+	ldr x16, [x16, #0]
+	blr x16
+	b 23f
+22:
 	ldr x9, [sp, #184]
 	add x11, x9, #832
 	add x12, x9, #1216
 	movz x13, #384, lsl #0
-22:
+24:
 	ldrb w10, [x11, #0]
 	strb w10, [x12, #0]
 	add x11, x11, #1
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 22b
+	cbnz x13, 24b
+23:
 	ldr x0, [sp, #184]
 	add x0, x0, #1216
 	ldr x1, [sp, #224]
@@ -1547,13 +1456,13 @@ vg_ecdsa_p192_sign:
 	add x11, x9, #1216
 	add x12, x9, #832
 	movz x13, #384, lsl #0
-23:
+25:
 	ldrb w10, [x11, #0]
 	strb w10, [x12, #0]
 	add x11, x11, #1
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 23b
+	cbnz x13, 25b
 	ldr x0, [sp, #184]
 	add x0, x0, #1216
 	ldr x1, [sp, #224]
@@ -1578,25 +1487,31 @@ vg_ecdsa_p192_sign:
 	ldr x16, [sp, #600]
 	ldr x16, [x16, #16]
 	blr x16
+	ldr x9, [sp, #136]
+	add x9, x9, #1
+	add x15, sp, #0
+	str x9, [x15, #136]
+	sub x12, x9, #2
+	cbnz x12, 21b
 	movz x9, #8, lsl #0
 	add x15, sp, #0
 	str x9, [x15, #176]
-24:
+26:
 	movz x9, #0, lsl #0
 	add x15, sp, #0
 	str x9, [x15, #128]
-25:
+27:
 	ldr x9, [sp, #184]
 	add x11, x9, #832
 	add x12, x9, #1216
 	movz x13, #384, lsl #0
-26:
+28:
 	ldrb w10, [x11, #0]
 	strb w10, [x12, #0]
 	add x11, x11, #1
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
+	cbnz x13, 28b
 	ldr x0, [sp, #184]
 	add x0, x0, #1216
 	ldr x1, [sp, #224]
@@ -1626,13 +1541,13 @@ vg_ecdsa_p192_sign:
 	ldr x9, [sp, #128]
 	add x12, x12, x9
 	ldr x13, [sp, #216]
-27:
+29:
 	ldrb w10, [x11, #0]
 	strb w10, [x12, #0]
 	add x11, x11, #1
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 27b
+	cbnz x13, 29b
 	ldr x9, [sp, #128]
 	ldr x10, [sp, #216]
 	add x9, x9, x10
@@ -1641,7 +1556,7 @@ vg_ecdsa_p192_sign:
 	movz x10, #24, lsl #0
 	subs x12, x9, x10
 	sbc x12, x12, x12
-	cbnz x12, 25b
+	cbnz x12, 27b
 	ldr x0, [sp, #208]
 	ldr x1, [sp, #200]
 	add x2, sp, #320
@@ -1657,10 +1572,10 @@ vg_ecdsa_p192_sign:
 	subs w16, w0, w10
 	sbc x11, x7, x7
 	and x12, x11, x9
-	cbnz x12, 28f
+	cbnz x12, 210f
 	movz x12, #0, lsl #0
-	b 29f
-28:
+	b 211f
+210:
 	ldr x9, [sp, #184]
 	ldr x10, [sp, #200]
 	add x15, sp, #0
@@ -1729,13 +1644,13 @@ vg_ecdsa_p192_sign:
 	add x11, x9, #1216
 	add x12, x9, #832
 	movz x13, #384, lsl #0
-210:
+212:
 	ldrb w10, [x11, #0]
 	strb w10, [x12, #0]
 	add x11, x11, #1
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 210b
+	cbnz x13, 212b
 	ldr x0, [sp, #184]
 	add x0, x0, #1216
 	ldr x1, [sp, #224]
@@ -1761,8 +1676,8 @@ vg_ecdsa_p192_sign:
 	ldr x16, [x16, #16]
 	blr x16
 	movz x12, #1, lsl #0
-29:
-	cbnz x12, 24b
+211:
+	cbnz x12, 26b
 	add sp, sp, #608
 	ldr x30, [sp], #16
 	add x9, x30, #0
@@ -1770,17 +1685,18 @@ vg_ecdsa_p192_sign:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
-211:
+213:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 211b
+	cbnz x10, 213b
 	add sp, sp, #640
 	ret
 	.p2align 6

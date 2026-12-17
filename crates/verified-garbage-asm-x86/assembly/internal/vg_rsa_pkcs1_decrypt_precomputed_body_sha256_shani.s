@@ -10,6 +10,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani:
 	push esi
 	push edi
 	lea esp, [esp-104]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+124]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+140]

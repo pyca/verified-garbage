@@ -34,7 +34,8 @@ artifacts remain readable; collection never requires a successful build.
 
   ci_metrics.py collect           the metrics of this run (GH_REPO,
                                   GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT,
-                                  BASE_REF), as JSON, with `gh`
+                                  BASE_REF, optional GITHUB_EVENT_NAME),
+                                  as JSON, with `gh`
   ci_metrics.py summary METRICS   Markdown summarizing METRICS
   ci_metrics.py fetch OUT [LIMIT] download the metrics of the last LIMIT
                                   (100) runs of ci.yml that have them into
@@ -495,14 +496,10 @@ def collect_this_run():
 
 def _collect_this_run():
     repo, run_id, attempt = os.environ["GH_REPO"], os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
-    run = json.loads(gh(f"repos/{repo}/actions/runs/{run_id}")) | {"base_ref": os.environ.get("BASE_REF") or None}
-    jobs = [json.loads(line) for line in gh(f"repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100",
-                                            "--paginate", "--jq", ".jobs[] | tojson").splitlines()]
-    # A skipped job has no log.
-    finished = [j for j in jobs
-                if (j["name"].startswith("Lean:")
-                    or (j["name"].startswith("Rust (") and run.get("event") != "push"))
-                and j["status"] == "completed" and j.get("conclusion") != "skipped"]
+    run_path = f"repos/{repo}/actions/runs/{run_id}"
+
+    def fetch_run():
+        return json.loads(gh(run_path)) | {"base_ref": os.environ.get("BASE_REF") or None}
 
     def log(j):
         path = f"repos/{repo}/actions/jobs/{j['id']}/logs"
@@ -523,11 +520,19 @@ def _collect_this_run():
             print(f"No log for {j['name']}: {e.stderr.decode(errors='replace').strip()}", file=sys.stderr)
             return None
 
-    # Reuse one bounded pool for Lean and Rust; requests share the deadline.
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    # Only the job list gates log downloads in Actions. All requests share the deadline.
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
+        run = pool.submit(fetch_run)
         planning = pool.submit(fetch_plan, repo, run_id, attempt)
+        jobs = [json.loads(line) for line in gh(f"{run_path}/attempts/{attempt}/jobs?per_page=100",
+                                                "--paginate", "--jq", ".jobs[] | tojson").splitlines()]
+        event = os.environ.get("GITHUB_EVENT_NAME") or run.result().get("event")
+        finished = [j for j in jobs
+                    if (j["name"].startswith("Lean:")
+                        or (j["name"].startswith("Rust (") and event != "push"))
+                    and j["status"] == "completed" and j.get("conclusion") != "skipped"]
         logs = {j["name"]: t for j, t in zip(finished, pool.map(log, finished)) if t is not None}
-    metrics = collect(run, jobs, logs, planning.result())
+    metrics = collect(run.result(), jobs, logs, planning.result())
     assembly = os.environ.get("CI_METRICS_ASSEMBLY_LOG")
     if assembly and pathlib.Path(assembly).is_file():
         metrics["lean"]["fallback_assembly"] = local_assembly(pathlib.Path(assembly))

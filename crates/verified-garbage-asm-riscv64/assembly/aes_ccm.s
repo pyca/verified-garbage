@@ -9,6 +9,7 @@ vg_aes_ccm_seal:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -560
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 560(t1)
@@ -515,6 +516,7 @@ vg_aes_ccm_seal:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 223:
@@ -530,6 +532,7 @@ vg_aes_ccm_seal:
 	addi t2, t2, -1
 	bnez t2, 223b
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 224:
@@ -575,6 +578,7 @@ vg_aes_ccm_open:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -560
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 560(t1)
@@ -1123,6 +1127,7 @@ vg_aes_ccm_open:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 226:
@@ -1138,6 +1143,7 @@ vg_aes_ccm_open:
 	addi t2, t2, -1
 	bnez t2, 226b
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 227:

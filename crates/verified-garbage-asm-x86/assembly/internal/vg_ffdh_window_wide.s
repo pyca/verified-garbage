@@ -6,6 +6,7 @@
 
 vg_ffdh_window_wide:
 	lea esp, [esp-76]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+88]
@@ -43,6 +44,7 @@ vg_ffdh_window_wide:
 	mov eax, DWORD PTR [esp+152]
 	mov DWORD PTR [esp+72], eax
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -73,6 +75,7 @@ vg_ffdh_window_wide:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -220,6 +223,7 @@ vg_ffdh_window_wide:
 	add esi, edx
 23:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -310,6 +314,7 @@ vg_ffdh_window_wide:
 	add esi, esi
 25:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -340,6 +345,7 @@ vg_ffdh_window_wide:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -370,6 +376,7 @@ vg_ffdh_window_wide:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -400,6 +407,7 @@ vg_ffdh_window_wide:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -568,6 +576,7 @@ vg_ffdh_window_wide:
 	cmp ebp, edx
 	jne 27b
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -600,6 +609,7 @@ vg_ffdh_window_wide:
 	sub esi, 1
 	jne 25b
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

@@ -442,6 +442,146 @@ theorem selectR_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : N
   selectWith_ok K hs hn hH htb hexy hy hz hxz hzero h0xy h0z hone h0 (selSetupR_ok K hs hptr hb hrow hT htb)
     h8 ha hreg hX hout
 
+/-- `m'` agrees with `m` but on the ranges `W` of the working space at `base` and in the
+regions `R`. -/
+def UnchR (base : Addr) (W : List (Nat × Nat)) (R : List Region) (m m' : Mem) : Prop :=
+  ∀ x, (∀ w ∈ W, ofs base x < w.1 ∨ w.1 + w.2 ≤ ofs base x) → (∀ r ∈ R, ¬ r.Contains x 1) → m' x = m x
+
+/-- In the working space, the regions of a scan's call do not matter. -/
+theorem OutsideR.unch {K : TCombCfg} {s : State} {base : Addr} {size dd o n : Nat} (hs : Scr s base size dd)
+    {m m' : Mem} (h : OutsideR base o n (selRegs K (s.gpr .esp)) m m') :
+    Unch base [(o, n), (size, 2 ^ 64 - size)] m m' := fun x hx => by
+  have h1 := hx _ (List.mem_cons_self ..)
+  have h2 := hx _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))
+  have hl := (x - base).isLt
+  have hnw := hs.nowrap
+  dsimp only at h1 h2
+  have hxs : ofs base x < size := by
+    simp only [ofs] at h2 ⊢
+    rcases h2 with h2 | h2
+    · exact h2
+    · omega
+  refine h x h1 fun r hr => ?_
+  unfold selRegs at hr
+  split at hr
+  · rw [List.mem_singleton.mp hr]; exact hs.not_below4 hxs
+  · cases hr
+
+/-- In the working space, the regions of a scan's call do not matter. -/
+theorem UnchR.unch {K : TCombCfg} {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd)
+    {W : List (Nat × Nat)} {m m' : Mem} (h : UnchR base W (selRegs K (s.gpr .esp)) m m') :
+    Unch base (W ++ [(size, 2 ^ 64 - size)]) m m' := fun x hx => by
+  have h2 := hx _ (List.mem_append_right _ (List.mem_singleton_self _))
+  have hl := (x - base).isLt
+  have hnw := hs.nowrap
+  dsimp only at h2
+  have hxs : ofs base x < size := by
+    simp only [ofs] at h2 ⊢
+    rcases h2 with h2 | h2
+    · exact h2
+    · omega
+  refine h x (fun w hw => hx w (List.mem_append_left _ hw)) fun r hr => ?_
+  unfold selRegs at hr
+  split at hr
+  · rw [List.mem_singleton.mp hr]; exact hs.not_below4 hxs
+  · cases hr
+
+/-- `SelPost`, but memory outside the working space may also change in the regions `R`. -/
+structure SelPostR (K : TCombCfg) (base : Addr) (s : State) (a : Nat) (X : Addr) (R : List Region)
+    (t : State) : Prop where
+  x : wordsVal t.mem base K.E.x K.M.n = if 1 ≤ a then wordsVal s.mem X (16 * K.M.n * (a - 1)) K.M.n else 0
+  y : wordsVal t.mem base K.E.y K.M.n =
+    if 1 ≤ a then wordsVal s.mem X (16 * K.M.n * (a - 1) + 8 * K.M.n) K.M.n else K.one
+  z : wordsVal t.mem base K.E.z K.M.n = if 1 ≤ a then K.one else 0
+  keep : Keeps [.eax, .ecx, .edx] s t
+  unch : UnchR base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n)] R s.mem t.mem
+
+/-- `selectR_ok` for `selectRP`: its scan inline, or a call whose return address (`selRegs`) the
+table is apart from. -/
+theorem selectRP_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
+    (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
+    (hptr : K.ptr + 4 ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
+    (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
+    (hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x)
+    (hzero : K.zero + 8 * K.M.n ≤ size)
+    (h0xy : K.zero + 8 * K.M.n ≤ K.E.x ∨ K.E.x + 16 * K.M.n ≤ K.zero)
+    (h0z : K.zero + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.zero)
+    (hone : K.one < 2 ^ (64 * K.M.n)) (h0 : wordsVal s.mem base K.zero K.M.n = 0)
+    {v j a : Nat} {T : BitVec 32} (hb : s.gpr .esi = BitVec.ofNat 32 v)
+    (hrow : (if K.rowR then v % 256 else v) * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32)
+    (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
+    (hT : s.mem.readW (off base K.ptr) 32 = T)
+    (hreg : InRegions (s.rd ++ s.wr) ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64) K.tblBytes)
+    (hX : ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64).toNat + K.tblBytes ≤ 2 ^ 32)
+    (hout : ∀ d < K.tblBytes, size ≤ ofs base ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64 + BitVec.ofNat 64 d))
+    (hstk : ∀ d < K.tblBytes, ∀ r ∈ selRegs K (s.gpr .esp),
+      ¬ r.Contains ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64 + BitVec.ofNat 64 d) 1) :
+    WP isa K.selectRP s
+      (SelPostR K base s a ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64) (selRegs K (s.gpr .esp))) := by
+  unfold TCombCfg.selectRP
+  cases hf : K.selFn
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact WP.mono (selectR_ok K hs hn hH htb hptr hexy hy hz hxz hzero h0xy h0z hone h0 hb hrow h8 ha hT hreg hX hout)
+      fun t P => ⟨P.x, P.y, P.z, P.keep, fun x hx _ => P.unch x hx⟩
+  simp only [↓reduceIte]
+  have hnw := hs.nowrap
+  have htbe : K.tblBytes = 16 * K.M.n * K.H := rfl
+  refine WP.seq (WP.mono (selSetupR_ok K hs hptr hb hrow hT htb) fun s₁ ⟨x₁, k₁⟩ => ?_)
+  have hs₁ := hs.of_keeps k₁.keeps (by decide)
+  have h8₁ : s₁.gpr .ebx = BitVec.ofNat 32 a := by rw [k₁.1 _ (by decide), h8]
+  have esp₁ : s₁.gpr .esp = s.gpr .esp := k₁.1 _ (by decide)
+  have hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s₁.rd ++ s₁.wr)
+      ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64 +
+        BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16 := by
+    intro e he c hc
+    rw [k₁.2.2.1, k₁.2.2.2]
+    refine VG.CallLay.inRegions_sub hreg ?_ (by omega_using [htb])
+    have := Nat.mul_le_mul_left (16 * K.M.n) (show e + 1 ≤ K.H by omega_using [he])
+    rw [Nat.mul_add, Nat.mul_one] at this; omega_using [hn, htb, hy, hz, hxz, hzero, h0xy, h0z, hX, htbe, he, hc, this]
+  refine WP.seq (WP.mono (selPassP_ok K hs₁ hn.2 hH (by omega_using [hH, ha]) h8₁ (congrArg (BitVec.setWidth 64) x₁)
+    hr hX (by omega_using [hexy, hy]) (fun _ => hout) (by rw [esp₁]; exact hstk)) fun s₂ ⟨a₂, O₂, k₂⟩ => ?_)
+  rw [esp₁] at O₂
+  have U₂ := O₂.unch hs
+  have hs₂ := hs₁.of_keeps k₂ (by decide)
+  have h8₂ : s₂.gpr .ebx = BitVec.ofNat 32 a := by rw [k₂.1 _ (by decide), h8₁]
+  have h0₂ : wordsVal s₂.mem base K.zero K.M.n = 0 := by
+    rw [U₂.wordsVal (fun w hw => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl <;> dsimp only <;> omega_arith) (by omega_using [hzero, hnw]),
+      k₁.2.1, h0]
+  refine WP.mono (selOne_ok K hs₂ (by omega_using [hH, ha]) h8₂ hy hz hzero (by omega_using [hexy, hxz])
+    (by omega_using [hexy, h0xy]) h0z hone h0₂) fun t ⟨ey, ez, k₃, U₃⟩ => ?_
+  have W := accVal_word a₂
+  rw [k₁.2.1] at W
+  have hxw : ∀ i < K.M.n, word t.mem base (K.E.x + 8 * i) = word s₂.mem base (K.E.x + 8 * i) := fun i hi =>
+    U₃.word (fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl <;> dsimp only <;> omega_arith) (by omega_using [hexy, hy, hnw, hi])
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · by_cases h1 : 1 ≤ a
+    · rw [ite_eq_left h1]
+      exact wordsVal_congr₂ _ _ _ fun i hi => by
+        rw [hxw i hi, W i (by omega_using [hi]), ite_eq_left ⟨h1, ha⟩]
+    · rw [ite_eq_right h1]
+      exact wordsVal_zeros fun i hi => by
+        rw [hxw i hi, W i (by omega_using [hi]), ite_eq_right (by omega_using [h1])]
+  · by_cases h1 : 1 ≤ a
+    · rw [ite_eq_left h1, ey, ite_eq_right (by omega_using [h1])]
+      exact wordsVal_congr₂ _ _ _ fun i hi => by
+        rw [hexy, show K.E.x + 8 * K.M.n + 8 * i = K.E.x + 8 * (K.M.n + i) by omega_using [],
+          W _ (by omega_using [hi]), ite_eq_left ⟨h1, ha⟩]
+        rw [show 16 * K.M.n * (a - 1) + 8 * (K.M.n + i) =
+          16 * K.M.n * (a - 1) + 8 * K.M.n + 8 * i by omega_using []]
+    · rw [ite_eq_right h1, ey, ite_eq_left (by omega_using [h1])]
+  · rw [ez]; split <;> split <;> omega
+  · exact (k₁.keeps.trans (k₂.mono (by decide))).trans k₃
+  · intro x hx hR
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hx
+    rw [U₃ x (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        exact ⟨hx.2.1, hx.2.2⟩),
+      O₂ x (by rw [hexy] at hx; omega_arith) hR, k₁.2.1]
+
 end VG.Proof.Weierstrass.X86
 
 end
@@ -539,6 +679,14 @@ theorem TCombFixed.tblAt {K : TCombCfg} {C : Curve} {base : Addr} {size : Nat} {
     (hrd : s'.rd ++ s'.wr = s.rd ++ s.wr) (hf : Frame (s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth K.F)]) s.mem s'.mem) :
     TblMem s' T ws :=
   h.of_frame hrd hf (by rw [hwr, hsp]; exact hF.apart)
+
+/-- The tables are apart from the four bytes below `esp`, which a scan's call
+(`TCombCfg.selPassAtP`) writes, in a state that keeps the `esp` of `s₀`. -/
+theorem TCombFixed.apart4 {K : TCombCfg} {C : Curve} {base : Addr} {size : Nat} {s₀ : State} {k : Nat}
+    {T : Addr} {ws : List (BitVec 64)} (hF : TCombFixed K C base size s₀ k T ws) {s : State}
+    (hsp : s.gpr .esp = s₀.gpr .esp) : Region.Disjoint ⟨T, 8 * ws.length⟩ (below (s.gpr .esp) 4) :=
+  (hF.apart _ (List.mem_append_right _ (List.mem_singleton_self _))).sub_right
+    (by rw [hsp]; exact below_sub (by omega_arith) hF.sp_lo)
 
 theorem tcombW_mo {K : TCombCfg} {size m : Nat} {mem : Mem} {base : Addr} (hL : TCombLay K size)
     (hM : ModOkW K.M size m mem base) : ∀ w ∈ tcombW K, K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo := by

@@ -9,6 +9,7 @@ vg_hmac_sha224_init_shani:
 	cmp eax, 65
 	jae 20f
 	lea esp, [esp-216]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+220]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+224]
@@ -161,6 +162,7 @@ vg_hmac_sha224_init_shani:
 	lea esp, [esp+216]
 21:
 	lea esp, [esp-1700]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+28], ecx
 	mov DWORD PTR [esp+32], ecx
@@ -206,6 +208,7 @@ vg_hmac_sha224_init_shani:
 	ret
 20:
 	lea esp, [esp-1624]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1628]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1632]
@@ -396,6 +399,7 @@ vg_hmac_sha224_init_shani:
 
 vg_hmac_sha224_finalize_shani:
 	lea esp, [esp-284]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+288]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+292]
@@ -542,6 +546,7 @@ vg_hmac_sha224_finalize_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-332]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -585,6 +590,7 @@ vg_hmac_sha224_init:
 	cmp eax, 65
 	jae 20f
 	lea esp, [esp-216]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+220]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+224]
@@ -737,6 +743,7 @@ vg_hmac_sha224_init:
 	lea esp, [esp+216]
 21:
 	lea esp, [esp-1700]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+28], ecx
 	mov DWORD PTR [esp+32], ecx
@@ -782,6 +789,7 @@ vg_hmac_sha224_init:
 	ret
 20:
 	lea esp, [esp-1624]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1628]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1632]
@@ -972,6 +980,7 @@ vg_hmac_sha224_init:
 
 vg_hmac_sha224_finalize:
 	lea esp, [esp-284]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+288]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+292]
@@ -1118,6 +1127,7 @@ vg_hmac_sha224_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-332]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

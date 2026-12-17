@@ -306,19 +306,20 @@ theorem ws_far {u t : State} (C : CtxW base bytes len args u) (hb : bytes < 2 ^ 
   obtain rfl := List.mem_singleton.mp hx
   exact (C.apart.symm.sub_left (Offset.sub_base _ hd)).sub_right (Offset.sub_base _ rf)
 
-/-- Slot `a`, entry `n`, to its row. -/
-theorem TS.store {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) (hn : n < 32) {a : Nat}
-    (ha : a ≤ 27) (hv : sv u.mem base len .wide a = entV len P G bits n) :
-    WP isa (storeRow (rowImm (n + 2)) a) u fun t => TS Ex base bytes len args P G bits s₀ (n + 1) t ∧
+/-- Slot `a`, entry `n`, to its row, at the index `idx` leaves. -/
+theorem TS.storeI {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) (hn : n < 32) {a : Nat}
+    (ha : a ≤ 27) (hv : sv u.mem base len .wide a = entV len P G bits n) {idx : List Instr}
+    (hidx : Idx idx u (n + 2)) :
+    WP isa (storeRow idx a) u fun t => TS Ex base bytes len args P G bits s₀ (n + 1) t ∧
       (∀ j, j ≤ 27 → sv t.mem base len .wide j = sv u.mem base len .wide j) ∧
-      w32 t.mem base rowsOff = w32 u.mem base rowsOff := by
+      ∀ {d : Nat}, d + 4 ≤ bytes → w32 t.mem base d = w32 u.mem base d := by
   have bl := S.inp.bytes_lt
   have nb : numBase = 3336 := rfl
   obtain bw := bc_eq_cwc len .wide
   have hn2 := S.le
   have nd := S.inp.need
   have en : CrtRt.need len = numBase + 28 * st len .wide := rfl
-  refine WP.mono (storeRow_ok S.inp S.cw (j := n + 2) (by omega_using [hn]) ha (rowImm_idx _)) fun t ⟨I, O, V, K⟩ => ?_
+  refine WP.mono (storeRow_ok S.inp S.cw (j := n + 2) (by omega_using [hn]) ha hidx) fun t ⟨I, O, V, K⟩ => ?_
   obtain W : ∀ {d N : Nat}, d + 4 * N ≤ bytes → val32 t.mem base d N = val32 u.mem base d N :=
     fun hd => ws_far S.cw bl (by omega_using [hn]) O hd
   obtain Wd : ∀ {d : Nat}, d + 4 ≤ bytes → w32 t.mem base d = w32 u.mem base d := fun {d} hd => by
@@ -336,7 +337,7 @@ theorem TS.store {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s
   obtain Fr : Frame [⟨off (ctxAddr args) (24 + bc len .wide * (n + 2)), bc len .wide⟩] u.mem t.mem :=
     Outside.frame_span O (by omega_using [rf, cw])
   refine ⟨⟨Ct, S.cw.keep K, by omega_using [hn], fun e he => ?_, by rw [Wd (by simp only [rowsOff]; omega_using [nb, nd, en])]; exact S.rows,
-    ?_, ?_, S.keeps.trans (K.mono (by decide))⟩, sl, Wd (by simp only [rowsOff]; omega_using [nb, nd, en])⟩
+    ?_, ?_, S.keeps.trans (K.mono (by decide))⟩, sl, Wd⟩
   · rcases Nat.lt_succ_iff_lt_or_eq.mp he with he | rfl
     · rw [← S.ents e he]
       refine O.val32 (.inl ?_) (by have := row_fit' (len := len) (r := 2 + e) (by omega_arith); omega_using [cw, this])
@@ -351,6 +352,33 @@ theorem TS.store {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s
   · exact S.frame.trans (Fr.sub fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
       exact ⟨ctxR args len, List.mem_cons_self .., Offset.sub_base _ rf⟩)
+
+/-- Slot `a`, entry `n`, to its row. -/
+theorem TS.store {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) (hn : n < 32) {a : Nat}
+    (ha : a ≤ 27) (hv : sv u.mem base len .wide a = entV len P G bits n) :
+    WP isa (storeRow (rowImm (n + 2)) a) u fun t => TS Ex base bytes len args P G bits s₀ (n + 1) t ∧
+      (∀ j, j ≤ 27 → sv t.mem base len .wide j = sv u.mem base len .wide j) ∧
+      w32 t.mem base rowsOff = w32 u.mem base rowsOff := by
+  have nb : numBase = 3336 := rfl
+  have nd := S.inp.need
+  have en : CrtRt.need len = numBase + 28 * st len .wide := rfl
+  exact WP.mono (S.storeI hn ha hv (rowImm_idx _)) fun t ⟨St, K, W⟩ =>
+    ⟨St, K, W (by simp only [rowsOff]; omega_using [nb, nd, en])⟩
+
+/-- `eax := k − c`, `c` the counter. -/
+theorem rowSub_idx {s : State} (h : In Ex base bytes len args s) {k c : Nat} (hI : w32 s.mem base iOff = c) (hc : c ≤ k)
+    (hk : k < 2 ^ 32) : Idx (rowSub k) s (k - c) := fun is Q k' => by
+  have nb : numBase = 3336 := rfl
+  simp only [rowSub, List.cons_append, List.nil_append]
+  refine wp_movS rfl fun s₁ U₁ _ => wp_subZ (readW_ok (h.regs U₁.keeps U₁.mem) (d := iOff) (v := c)
+    (by simp only [iOff]; omega_using [nb]) (by rw [U₁.mem]; exact hI) (by omega_using [hc, hk])) fun s₂ U₂ _ =>
+    k' s₂ ((U₁.keeps.mono (by decide)).widen U₂.keeps) (by rw [U₂.mem, U₁.mem]) ?_
+  rw [U₂.gpr, U₁.gpr]
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (show c < 2 ^ 32 by omega_using [hc, hk]), Nat.mod_eq_of_lt hk,
+    Nat.mod_eq_of_lt (show k - c < 2 ^ 32 by omega_using [hk])]
+  omega_using [hc, hk]
 
 /-- A write of slot `a` (3 to 27) keeps the table and the context. -/
 theorem TS.slot {n : Nat} {u t : State} (S : TS Ex base bytes len args P G bits s₀ n u) {a : Nat} (ha3 : 3 ≤ a)
@@ -372,15 +400,22 @@ theorem TS.slot {n : Nat} {u t : State} (S : TS Ex base bytes len args P G bits 
     (by intro p hp; obtain rfl := List.mem_singleton.mp hp; exact .inl (by dsimp only; omega_using [est, ea, this])))
     (O.w32 (.inl (by simp only [rowsOff]; omega_using [nb, ea])) (by simp only [rowsOff]; omega_using []))
 
+/-- Row `2 + e`, entry `e`, to slot `a`, at the index `idx` leaves. -/
+theorem TS.loadI {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) {e a : Nat} (he : e < n)
+    (ha3 : 3 ≤ a) (ha : a ≤ 27) {idx : List Instr} (hidx : Idx idx u (e + 2)) :
+    WP isa (loadRow idx a) u fun t => TS Ex base bytes len args P G bits s₀ n t ∧
+      sv t.mem base len .wide a = entV len P G bits e ∧ Outside base (lo len (.slot .wide a)) (bc len .wide) u.mem t.mem := by
+  have hn := S.le
+  refine WP.mono (loadRow_ok S.inp S.cw.rd (j := e + 2) (by omega_using [he, hn]) ha hidx) fun t ⟨_, O, V, K⟩ => ?_
+  refine ⟨S.slot ha3 ha O K, ?_, O⟩
+  rw [V, show e + 2 = 2 + e by omega_using []]; exact S.ents e he
+
 /-- Row `2 + e`, entry `e`, to slot `a`. -/
 theorem TS.load {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) {e a : Nat} (he : e < n)
     (ha3 : 3 ≤ a) (ha : a ≤ 27) :
     WP isa (loadRow (rowImm (e + 2)) a) u fun t => TS Ex base bytes len args P G bits s₀ n t ∧
-      sv t.mem base len .wide a = entV len P G bits e ∧ Outside base (lo len (.slot .wide a)) (bc len .wide) u.mem t.mem := by
-  have hn := S.le
-  refine WP.mono (loadRow_ok S.inp S.cw.rd (j := e + 2) (by omega_using [he, hn]) ha (rowImm_idx _)) fun t ⟨_, O, V, K⟩ => ?_
-  refine ⟨S.slot ha3 ha O K, ?_, O⟩
-  rw [V, show e + 2 = 2 + e by omega_using []]; exact S.ents e he
+      sv t.mem base len .wide a = entV len P G bits e ∧ Outside base (lo len (.slot .wide a)) (bc len .wide) u.mem t.mem :=
+  S.loadI he ha3 ha (rowImm_idx _)
 
 /-- Slot 10 copied to slot 5. -/
 theorem TS.copy {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) :
@@ -458,34 +493,59 @@ theorem squares_ok {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits
   · rw [W₂]; omega_using []
   · rw [z]; congr 1; exact decide_eq_decide.mpr (by omega_using [hj])
 
-/-- Entry `d + j`, entry `j` times entry `d` (in slot 7), for the tooth `d = 2^(k+1)`. -/
-theorem product_ok {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) {k d j : Nat}
-    (hk : k < 4) (hd : d = 2 ^ (k + 1)) (hj1 : 1 ≤ j) (hj : j < d) (hn : n = d + j)
-    (s7 : sv u.mem base len .wide 7 = entV len P G bits d) :
-    WP isa (product d j) u fun t => TS Ex base bytes len args P G bits s₀ (n + 1) t ∧
-      sv t.mem base len .wide 7 = entV len P G bits d := by
+/-- Entry `d + j`, entry `j` times entry `d` (in slot 7), for the tooth `d = 2^(k+1)` and
+`j = d − c`, `c` the counter; the counter counted down. -/
+theorem product_ok {n : Nat} {u : State} (S : TS Ex base bytes len args P G bits s₀ n u) {k d c : Nat}
+    (hk : k < 4) (hd : d = 2 ^ (k + 1)) (hc1 : 1 ≤ c) (hc : c < d) (hn : n = 2 * d - c)
+    (hI : w32 u.mem base iOff = c) (s7 : sv u.mem base len .wide 7 = entV len P G bits d) :
+    WP isa (product d) u fun t => TS Ex base bytes len args P G bits s₀ (n + 1) t ∧
+      sv t.mem base len .wide 7 = entV len P G bits d ∧ w32 t.mem base iOff = c - 1 ∧
+      t.zf = some (decide (c - 1 = 0)) := by
   subst hn
+  have nb : numBase = 3336 := rfl
+  have est : st len .wide = 2 * bc len .wide + 32 := rfl
+  have e5 : lo len (.slot .wide 5) = numBase + 5 * st len .wide := rfl
+  have e7 : lo len (.slot .wide 7) = numBase + 7 * st len .wide := rfl
   have P1 := S.ctx.gt
   have cp := S.ctx.coprime
+  have bl := S.inp.bytes_lt
+  have nd := S.inp.need
+  have en : CrtRt.need len = numBase + 28 * st len .wide := rfl
+  obtain bw := bc_eq_cwc len .wide
+  obtain f7 := S.inp.slot_fit .wide (j := 7) (by decide)
   obtain p16 : 2 ^ (k + 1) ≤ 16 := (Nat.pow_le_pow_right (show 0 < 2 by decide) (show k + 1 ≤ 4 by omega) : 2 ^ (k + 1) ≤ 2 ^ 4)
   unfold product
-  refine WP.seq (WP.mono (S.load (e := j) (a := 5) (by omega) (by decide) (by decide)) fun t₁ ⟨S₁, V₁, O₁⟩ => ?_)
+  obtain i₀ : Idx (rowSub (d + 2)) u (d - c + 2) := by
+    have := rowSub_idx S.inp hI (k := d + 2) (by omega) (by omega)
+    rwa [show d + 2 - c = d - c + 2 by omega] at this
+  refine WP.seq (WP.mono (S.loadI (e := d - c) (a := 5) (idx := rowSub (d + 2)) (by omega) (by decide) (by decide) i₀) fun t₁ ⟨S₁, V₁, O₁⟩ => ?_)
   obtain s7₁ : sv t₁.mem base len .wide 7 = entV len P G bits d := by
     rw [slotKeep S.inp (a := 5) (b := 7) (by decide) (by decide) O₁]; exact s7
+  obtain i₁ : w32 t₁.mem base iOff = c := by
+    rw [O₁.w32 (.inl (by simp only [iOff]; omega_using [nb, e5])) (by simp only [iOff]; omega_using [])]; exact hI
   refine WP.seq (WP.mono (S₁.mul (o := 8) (a := 5) (b := 7) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by rw [s7₁]; exact enc_lt (by omega))) fun t₂ ⟨S₂, L₂, V₂, K₂, _, _⟩ => ?_)
+    (by decide) (by decide) (by rw [s7₁]; exact enc_lt (by omega))) fun t₂ ⟨S₂, L₂, V₂, K₂, H₂, _⟩ => ?_)
   obtain v₂ := VG.Proof.Rsa.FixedBaseComb.mont_product_encoded cp L₂ V₁ s7₁ V₂
-  obtain ex : Spec.Rsa.FixedBaseComb.exponent bits j + Spec.Rsa.FixedBaseComb.exponent bits d =
-      Spec.Rsa.FixedBaseComb.exponent bits (d + j) := by
+  obtain ex : Spec.Rsa.FixedBaseComb.exponent bits (d - c) + Spec.Rsa.FixedBaseComb.exponent bits d =
+      Spec.Rsa.FixedBaseComb.exponent bits (2 * d - c) := by
     subst hd
-    rw [VG.Proof.Rsa.FixedBaseComb.exponent_tooth bits (k + 1) (by omega), Nat.add_comm (2 ^ (k + 1)) j,
-      show j + 2 ^ (k + 1) = 2 ^ (k + 1) + j by omega,
-      VG.Proof.Rsa.FixedBaseComb.exponent_add_tooth bits (k + 1) j (by omega) hj]
+    rw [VG.Proof.Rsa.FixedBaseComb.exponent_tooth bits (k + 1) (by omega),
+      show 2 * 2 ^ (k + 1) - c = 2 ^ (k + 1) + (2 ^ (k + 1) - c) by omega,
+      VG.Proof.Rsa.FixedBaseComb.exponent_add_tooth bits (k + 1) (2 ^ (k + 1) - c) (by omega) (by omega)]
   rw [ex] at v₂
   obtain s7₂ : sv t₂.mem base len .wide 7 = entV len P G bits d := by
     rw [K₂ 7 (by decide) (by decide) (by decide)]; exact s7₁
-  refine WP.mono (S₂.store (n := d + j) (by omega) (a := 8) (by decide) v₂) fun t ⟨St, Kt, _⟩ => ⟨St, ?_⟩
-  rw [Kt 7 (by decide)]; exact s7₂
+  obtain i₂ : w32 t₂.mem base iOff = c := by rw [H₂ iOff (by simp only [iOff]; omega_using [nb])]; exact i₁
+  obtain i₂' : Idx (rowSub (2 * d + 2)) t₂ (2 * d - c + 2) := by
+    have := rowSub_idx S₂.inp i₂ (k := 2 * d + 2) (by omega) (by omega)
+    rwa [show 2 * d + 2 - c = 2 * d - c + 2 by omega] at this
+  refine WP.seq (WP.mono (S₂.storeI (n := 2 * d - c) (by omega) (a := 8) (by decide) v₂ (idx := rowSub (2 * d + 2)) i₂') fun t₃ ⟨S₃, K₃, W₃⟩ => ?_)
+  obtain i₃ : w32 t₃.mem base iOff = c := by
+    rw [W₃ (by simp only [iOff]; omega_using [nb, nd, en])]; exact i₂
+  refine WP.mono (dec_ok S₃.inp hc1 (by omega) i₃) fun t ⟨I, O, W, K, z⟩ => ⟨S₃.iword I O K, ?_, W, z⟩
+  simp only [sv]; rw [O.val32 (.inr (by simp only [iOff]; omega_using [nb, e7])) (by omega_using [est, bl, bw, f7])]
+  show sv t₃.mem base len .wide 7 = _
+  rw [K₃ 7 (by decide)]; exact s7₂
 
 /-- The tooth `2^(k+1)`: its entry, from the last tooth's, and the entries it adds. -/
 theorem column_ok {u : State} {k : Nat} (hk : k < 4) (S : TS Ex base bytes len args P G bits s₀ (2 ^ (k + 1)) u)
@@ -493,6 +553,10 @@ theorem column_ok {u : State} {k : Nat} (hk : k < 4) (S : TS Ex base bytes len a
     (hR' : Spec.Rsa.FixedBaseComb.rows bits ≤ 1639) :
     WP isa (column k) u fun t => TS Ex base bytes len args P G bits s₀ (2 ^ (k + 2)) t ∧
       sv t.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)) := by
+  have nb : numBase = 3336 := rfl
+  have est : st len .wide = 2 * bc len .wide + 32 := rfl
+  have e7 : lo len (.slot .wide 7) = numBase + 7 * st len .wide := rfl
+  obtain bw := bc_eq_cwc len .wide
   obtain p16 : 2 ^ (k + 1) ≤ 16 := (Nat.pow_le_pow_right (show 0 < 2 by decide) (show k + 1 ≤ 4 by omega_using [hk]) : 2 ^ (k + 1) ≤ 2 ^ 4)
   have p1 : 1 ≤ 2 ^ k := Nat.one_le_two_pow
   obtain pk : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ]; omega_using []
@@ -506,12 +570,24 @@ theorem column_ok {u : State} {k : Nat} (hk : k < 4) (S : TS Ex base bytes len a
       VG.Proof.Rsa.FixedBaseComb.exponent_tooth bits (k + 1) (by omega_using [hk]), ← Nat.pow_add, Nat.succ_mul]
   refine WP.seq (WP.mono (S₁.store (n := 2 ^ (k + 1)) (by omega_using [p16]) (a := 7) (by decide) v₁) fun t₂ ⟨S₂, K₂, _⟩ => ?_)
   obtain v₂ : sv t₂.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)) := by rw [K₂ 7 (by decide)]; exact v₁
-  refine WP.mono (wp_seqs_range (fun j => product (2 ^ (k + 1)) (j + 1)) (fun j t =>
-      TS Ex base bytes len args P G bits s₀ (2 ^ (k + 1) + j + 1) t ∧
-        sv t.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1))) (2 ^ (k + 1) - 1)
-    (fun j hj t ⟨St, Vt⟩ => WP.mono (product_ok St hk rfl (by omega_using []) (by omega_using [hj]) (by omega_using []) Vt)
-      fun v hv => by rw [show 2 ^ (k + 1) + (j + 1) + 1 = 2 ^ (k + 1) + j + 1 + 1 by omega_using []]; exact hv)
-    ⟨S₂, v₂⟩) fun t ⟨St, Vt⟩ => ⟨?_, Vt⟩
+  have bl := S₂.inp.bytes_lt
+  obtain f7 := S₂.inp.slot_fit .wide (j := 7) (by decide)
+  refine WP.seq (wp_movS rfl fun s₃ U₃ _ => ?_)
+  refine WP.mono (counter_store (S₂.inp.regs U₃.keeps U₃.mem) (d := iOff) (.inr rfl) .eax) fun s₄ ⟨I₄, O₄, W₄, K₄, _⟩ => ?_
+  obtain S₄ := (S₂.step (Step.regs S₂.inp U₃.mem U₃.keeps) (S₂.ctx.regs U₃.keeps U₃.mem) (by rw [U₃.mem])).iword I₄ O₄ K₄
+  obtain v₄ : sv s₄.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)) := by
+    simp only [sv]; rw [O₄.val32 (.inr (by simp only [iOff]; omega_using [nb, e7])) (by omega_using [est, bl, bw, f7]), U₃.mem]
+    exact v₂
+  obtain i₄ : w32 s₄.mem base iOff = 2 ^ (k + 1) - 1 := by
+    rw [W₄, U₃.gpr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [p16])]
+  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.countLoop (N := 2 ^ (k + 1) - 1) (by omega_using [p1, pk])
+      (fun j t => TS Ex base bytes len args P G bits s₀ (2 ^ (k + 1) + j + 1) t ∧
+        sv t.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)) ∧ w32 t.mem base iOff = 2 ^ (k + 1) - 1 - j)
+      (fun j t hj ⟨St, Vt, Wt⟩ => WP.mono (product_ok St hk rfl (c := 2 ^ (k + 1) - 1 - j) (by omega_using [hj])
+          (by omega_using [p1, pk]) (by omega_using [hj]) Wt Vt) fun v ⟨Sv, Vv, Wv, zv⟩ =>
+        ⟨⟨by rw [show 2 ^ (k + 1) + (j + 1) + 1 = 2 ^ (k + 1) + j + 1 + 1 by omega_using []]; exact Sv, Vv,
+          by rw [Wv]; omega_using []⟩, by rw [zv]; congr 1; exact decide_eq_decide.mpr (by omega_using [hj])⟩)
+      ⟨by rw [Nat.add_zero]; exact S₄, v₄, by rw [i₄, Nat.sub_zero]⟩) fun t ⟨St, Vt, _⟩ => ⟨?_, Vt⟩
   rw [show 2 ^ (k + 2) = 2 ^ (k + 1) + (2 ^ (k + 1) - 1) + 1 by omega_using [p1, pk2]]; exact St
 
 /-- Entry 0, Montgomery one, and entry 1, `g R mod P`, from `R² mod P` in slot 4, one in slot 3 and

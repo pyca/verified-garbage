@@ -1025,12 +1025,12 @@ def PHashPublic.label (p : PHashPublic) : LQ :=
   ⟨p.plan.F, p.plan.S, p.ws, p.plan.wrapped, p.plan.len⟩
 
 theorem seedInputArgs_ready {n k j : Nat} {N : FnNames} {H : Spec.Mgf1.Hash} {p : PHashPublic} {s : State}
-    (hj : j < 2 ^ 31) (h : PHashBefore n N H k p s) :
-    WP isa (.block (Impl.Dsa.X86_64.Generation.seedInputArgs j)) s (PSeedReady n N H k j p) := by
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 j) (h : PHashBefore n N H k p s) :
+    WP isa (.block Impl.Dsa.X86_64.Generation.seedInputArgs) s (PSeedReady n N H k j p) := by
   obtain ⟨W, hw, h⟩ := h
   let q := p.plan.withWords W hw
   obtain ⟨V, R⟩ := h.1.rep
-  refine WP.mono_syms (seedInputArgs_ok hj h.1.layout R q.seed_slot q.wrapped_slot
+  refine WP.mono_syms (seedInputArgs_ok h12 h.1.layout R q.seed_slot q.wrapped_slot
     q.offset_slot) fun t ⟨hsi, hdi, hax, hm, hk⟩ ty => ?_
   refine ⟨⟨W, hw, ?_, h.2.1.congr (hk.gpr (by decide)) hk.2.2, h.2.2.congr ty⟩, hsi, hdi, hax⟩
   refine ⟨h.1.layout.congr (hk.gpr (by decide)) hk.2.2 (by rw [hm]),
@@ -1040,18 +1040,6 @@ theorem seedInputArgs_ready {n k j : Nat} {N : FnNames} {H : Spec.Mgf1.Hash} {p 
   · intro i hi; rw [hk.2.2]; exact h.1.outputWrite i hi
   · rw [hm]; exact h.1.seed
   · intro i hi; rw [hm]; exact h.1.hashes i hi
-
-theorem seedInputArgs_ct (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k j : Nat) (hj : j < 2 ^ 31) :
-    RelCT isa (Two (PHashBefore n N H k)) (.block (Impl.Dsa.X86_64.Generation.seedInputArgs j))
-      (Two (PSeedReady n N H k j)) := by
-  refine two_post (two_taint [.rsp] ?_ (hc := .block []) (by rfl))
-    (fun _ _ h => seedInputArgs_ready hj h)
-  intro p s t hs ht r hr
-  simp only [List.mem_singleton] at hr
-  subst r
-  obtain ⟨_, _, hs, _⟩ := hs
-  obtain ⟨_, _, ht, _⟩ := ht
-  exact hs.layout.rsp.trans ht.layout.rsp.symm
 
 /-- The label's public data, with the plan's addresses of `update` and `finalize`. -/
 def PHashPublic.labelI (p : PHashPublic) : LQ × Addr × Addr := (p.label, p.plan.W 29, p.plan.W 30)
@@ -1106,14 +1094,29 @@ def ContributionReady (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k len count 
     (p : PHashPublic) (s : State) : Prop :=
   PSeedReady n N H k j p s ∧ p.plan.len = len ∧ p.plan.count = count
 
-theorem contributionArgs_ct (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k len count j : Nat) (hj : j < 2 ^ 31) :
-    RelCT isa (Two (ContributionBefore n N H k len count))
-      (.block (Impl.Dsa.X86_64.Generation.seedInputArgs j))
-      (Two (ContributionReady n N H k len count j)) := by
-  refine two_post ((seedInputArgs_ct n N H k j hj).mono
-    (fun _ _ => two_mono fun _ _ h => h.1) (fun _ _ _ => True.intro)) ?_
+/-- The state before the contribution `k`, which `r12` counts. -/
+def Counted (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k len count : Nat) (p : PHashPublic) (s : State) : Prop :=
+  ContributionBefore n N H k len count p s ∧ s.gpr .r12 = BitVec.ofNat 64 k
+
+theorem ContributionBefore.rsp {n : Nat} {N : FnNames} {H : Spec.Mgf1.Hash} {k len count : Nat} {p : PHashPublic}
+    {s : State} (h : ContributionBefore n N H k len count p s) : s.gpr .rsp = p.plan.F := by
+  obtain ⟨⟨_, _, hs, _⟩, _⟩ := h
+  exact hs.layout.rsp
+
+theorem counted_pins (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k len count : Nat) :
+    Pins (Counted n N H k len count) [.rsp] := by
+  intro p s t hs ht r hr
+  simp only [List.mem_singleton] at hr
+  subst r
+  exact hs.1.rsp.trans ht.1.rsp.symm
+
+theorem contributionArgs_ct (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k len count : Nat) :
+    RelCT isa (Two (Counted n N H k len count))
+      (.block Impl.Dsa.X86_64.Generation.seedInputArgs)
+      (Two (ContributionReady n N H k len count k)) := by
+  refine two_post (two_taint [.rsp] (counted_pins n N H k len count) (hc := .block []) (by rfl)) ?_
   intro p s h
-  exact WP.mono (seedInputArgs_ready hj h.1) fun _ ht => ⟨ht, h.2⟩
+  exact WP.mono (seedInputArgs_ready h.2 h.1.1) fun _ ht => ⟨ht, h.1.2⟩
 
 theorem contributionWrap_ct (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k len count j : Nat)
     (hlen : len = 20 ∨ len = 32) (hj : j ≤ count) :
@@ -1139,12 +1142,11 @@ theorem contributionWrap_ct (n : Nat) (N : FnNames) (H : Spec.Mgf1.Hash) (k len 
 
 theorem pSeedHash_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (N : FnNames) (hN : N.upd = G.updN ∧ N.fin = G.finN)
-    (H : Spec.Mgf1.Hash) (k len count j : Nat)
-    (hlen : len = 20 ∨ len = 32) (hj : j ≤ count) (hj' : j < 2 ^ 31) :
-    RelCT isa (Two (ContributionBefore n N H k len count))
-      (Impl.Dsa.X86_64.Generation.pSeedHash G len j) (fun _ _ => True) := by
-  refine RelCT.seq (contributionArgs_ct n N H k len count j hj')
-    (RelCT.seq (contributionWrap_ct n N H k len count j hlen hj) ?_)
+    (H : Spec.Mgf1.Hash) (k len count : Nat) (hlen : len = 20 ∨ len = 32) (hk : k ≤ count) :
+    RelCT isa (Two (Counted n N H k len count))
+      (Impl.Dsa.X86_64.Generation.pSeedHash G len) (fun _ _ => True) := by
+  refine RelCT.seq (contributionArgs_ct n N H k len count)
+    (RelCT.seq (contributionWrap_ct n N H k len count k hlen hk) ?_)
   rw [hN.1, hN.2]
   exact two_map PHashPublic.labelI (fun _ _ h => h) (hashLabelI_ct hG n hn)
 

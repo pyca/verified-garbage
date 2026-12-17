@@ -306,14 +306,16 @@ structure WInv (wb : Nat) (c : Core) (S : CoreSpec c) (M : Mode) (s₀ : State) 
   sp : s.sp = Wp wb s₀
   wr : s.wr = wR wb s₀ :: s₀.wr
 
-theorem freed_allocated (wb : Nat) (s : State) : freed wb (allocated wb s) = s := by
+/-- The frame's probe zeroes `r12`, which the invariant does not name. -/
+theorem freed_allocated (wb : Nat) (s : State) : freed wb (allocated wb s) = s.setReg .r12 0 := by
   cases s
-  simp only [freed, allocated, BitVec.sub_add_cancel, List.tail_cons]
+  simp only [freed, allocated, State.setReg, BitVec.sub_add_cancel, List.tail_cons]
 
 /-- The invariant on entry to the buffer's frame. -/
 theorem LInv.toW {wb : Nat} {c : Core} {S : CoreSpec c} {M : Mode} {s₀ : State} {k : Nat} {s : State}
     (h : LInv c S M s₀ k s) : WInv wb c S M s₀ k (allocated wb s) :=
-  ⟨by rw [freed_allocated]; exact h, by show s.sp - _ = _; rw [h.sp],
+  ⟨by rw [freed_allocated]; exact ⟨h.r4, h.r5, h.r6, h.r7, h.r8, h.r11, h.sp, h.rd, h.wr, h.frame, h.data, h.o, h.t⟩,
+    by show s.sp - _ = _; rw [h.sp],
     by show _ :: s.wr = _; rw [h.sp, h.wr]⟩
 
 theorem LInv.congr {c : Core} {S : CoreSpec c} {M : Mode} {s₀ : State} {k : Nat} {s s' : State}

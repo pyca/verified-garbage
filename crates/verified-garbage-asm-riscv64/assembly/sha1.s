@@ -76,6 +76,7 @@ vg_sha1_update:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 80(t0)
 	sd s1, 88(t0)
@@ -185,6 +186,7 @@ vg_sha1_update:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 221:
@@ -225,6 +227,7 @@ vg_sha1_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 80(t0)
 	sd s1, 88(t0)
@@ -390,6 +393,7 @@ vg_sha1_finalize:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 27:
@@ -430,6 +434,7 @@ vg_sha1_digest:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 88(t0)
 	sd s7, 96(t0)
@@ -473,6 +478,7 @@ vg_sha1_digest:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -288
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2

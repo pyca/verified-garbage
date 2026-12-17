@@ -238,6 +238,8 @@ vg_sha512_256_init:
 
 vg_sha512_update:
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #288]
@@ -366,6 +368,8 @@ vg_sha512_update:
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
@@ -393,6 +397,8 @@ vg_sha512_update:
 
 vg_sha512_finalize:
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #288]
@@ -521,6 +527,8 @@ vg_sha512_finalize:
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
@@ -548,6 +556,8 @@ vg_sha512_finalize:
 
 vg_sha384_finalize:
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #288]
@@ -664,6 +674,8 @@ vg_sha384_finalize:
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
@@ -691,6 +703,8 @@ vg_sha384_finalize:
 
 vg_sha512_256_finalize:
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #288]
@@ -795,6 +809,8 @@ vg_sha512_256_finalize:
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
@@ -822,6 +838,8 @@ vg_sha512_256_finalize:
 
 vg_sha512_224_finalize:
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #288]
@@ -923,6 +941,8 @@ vg_sha512_224_finalize:
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
@@ -950,6 +970,8 @@ vg_sha512_224_finalize:
 
 vg_sha384_digest:
 	sub sp, sp, #568
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	mov r12, r3
 	str r4, [r12, #272]
@@ -1008,6 +1030,8 @@ vg_sha384_digest:
 	ldr r11, [r11, #304]
 	add sp, sp, #568
 	sub sp, sp, #584
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18
@@ -1037,6 +1061,8 @@ vg_sha384_digest:
 
 vg_sha512_digest:
 	sub sp, sp, #568
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	mov r12, r3
 	str r4, [r12, #272]
@@ -1095,6 +1121,8 @@ vg_sha512_digest:
 	ldr r11, [r11, #304]
 	add sp, sp, #568
 	sub sp, sp, #584
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18
@@ -1124,6 +1152,8 @@ vg_sha512_digest:
 
 vg_sha512_224_digest:
 	sub sp, sp, #568
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	mov r12, r3
 	str r4, [r12, #272]
@@ -1182,6 +1212,8 @@ vg_sha512_224_digest:
 	ldr r11, [r11, #304]
 	add sp, sp, #568
 	sub sp, sp, #584
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18
@@ -1211,6 +1243,8 @@ vg_sha512_224_digest:
 
 vg_sha512_256_digest:
 	sub sp, sp, #568
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	mov r12, r3
 	str r4, [r12, #272]
@@ -1269,6 +1303,8 @@ vg_sha512_256_digest:
 	ldr r11, [r11, #304]
 	add sp, sp, #568
 	sub sp, sp, #584
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18

@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.Arm.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.Arm.Message
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.CallFwd.Arm
 
 /-!
 # ML-DSA's functions on ARMv7, as emitted
@@ -21,7 +22,9 @@ model, of a multiple of 8 bytes:
 * `pk_tr`: 8 bytes, which its sponge uses.
 * Key generation: 40, and the preparations of keys: 48.
 * `sign` and `sign_prepared`: 48, and `verify` and `verify_prepared`: 56.
-* The message functions: 56.
+* `sign_message` and `sign_message_prepared`: 88, a call of their code (56) as
+  an internal function that the deterministic functions call too
+  (`messageCoreName`); the other message functions: 56.
 
 The message functions call the functions on `μ` (`vg_<module>_sign`, …) as
 they are verified, without the wipe, under names of their own
@@ -35,6 +38,7 @@ namespace VG.Impl.MlDsa.Arm.Fn
 
 open VG.Arm VG.Impl.Scrub.Arm
 open VG.Spec.MlDsa (Params)
+open VG.Impl.CallFwd.Arm (callFwd)
 
 /-- The names the message functions call `vg_<module>_sign`,
 `vg_<module>_sign_prepared`, `vg_<module>_verify` and
@@ -68,14 +72,24 @@ def verify (p : Params) : Prog isa := scrubAll 32 56 (Verify.verify Verify.prims
 /-- `vg_<module>_verify_prepared`. -/
 def verifyPrepared (p : Params) : Prog isa := scrubAll 32 56 (Verify.verifyPrepared Verify.prims p)
 
-/-- `vg_<module>_sign_message`, calling `sign` as `signEntryName module`. -/
+/-- The internal function the hedged and the deterministic `sign_message`
+call (`callFwd`, `Deterministic.signMessage`): `sign_message`'s code, calling
+`sign` as `signEntryName module`. -/
+def messageCoreName (module : String) : String := s!"vg_{module}_sign_message_core"
+
+/-- `messageCoreName`, with a prepared key. -/
+def preparedMessageCoreName (module : String) : String := s!"vg_{module}_sign_message_prepared_core"
+
+/-- `vg_<module>_sign_message`: a call of `messageCoreName module` (56 bytes
+of stack) with its arguments (`callFwd`, frames of 32 bytes). -/
 def signMessage (p : Params) (module : String) : Prog isa :=
-  scrubAll 32 56 (Message.signMessage (signEntryName module) (Sign.sign Sign.prims p) p)
+  scrubAll 32 88 (callFwd 4 (messageCoreName module) (Message.signMessage (signEntryName module) (Sign.sign Sign.prims p) p))
 
 /-- `vg_<module>_sign_message_prepared`, calling `sign_prepared` as
 `signPreparedEntryName module`. -/
 def preparedSignMessage (p : Params) (module : String) : Prog isa :=
-  scrubAll 32 56 (Message.signMessage (signPreparedEntryName module) (Sign.signPrepared Sign.prims p) p)
+  scrubAll 32 88 (callFwd 4 (preparedMessageCoreName module)
+    (Message.signMessage (signPreparedEntryName module) (Sign.signPrepared Sign.prims p) p))
 
 /-- `vg_<module>_verify_message_cached`, calling `verify` as
 `verifyEntryName module`. -/

@@ -18,7 +18,7 @@ import VerifiedGarbage.Proof.SlhDsa.Lemmas
 (`Proof/Variants/Sha256Compress/AArch64.lean`), from a state satisfying
 `Thash4Pre sha2Fam 16` ends with each output `sha2Th` of its message with
 the key lane 0's first 16 bytes, the calling convention's registers kept, and
-memory changed only in the outputs and `work`'s first `928` bytes
+memory changed only in the outputs and `work`'s first `936` bytes
 (`correct`). The proof follows the code: the prologue (`pro_ok`), a call of
 the compression function (`call_ok`, from its contract), the padding, each
 lane (`lane_ok`), and the epilogue.
@@ -103,7 +103,7 @@ theorem call_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
         (by omega) hc
     · exact not_contains_off (W σ) (a := oScr) (n := 112) (q := oSave + 8 * i + j) (by rw [oScr_eq]; omega)
         (by rw [oScr_eq]; omega) (by omega) (by rw [oScr_eq]; omega) hc
-  · refine hb.frame.trans (frame_changes (hf.sub fun r hr => ⟨⟨W σ, 928⟩, List.mem_singleton_self _, ?_⟩))
+  · refine hb.frame.trans (frame_changes (hf.sub fun r hr => ⟨⟨W σ, 936⟩, List.mem_singleton_self _, ?_⟩))
     simp only [wr, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact Offset.sub_base _ (by omega)
@@ -154,20 +154,19 @@ theorem nc_work_work (hp : Thash4Pre sha2Fam 16 σ) {a n q : Nat} (h : q < a ∨
 
 /-! ## A lane -/
 
-variable (σ) in
-/-- The hash value after the key's block. -/
-abbrev midHV : Spec.Sha256.HashValue :=
-  md.compressList Spec.Sha256.H0 (key σ 16 ++ Spec.SlhDsa.toByte 0 (64 - (key σ 16).length)) 1
+/-- The output of a lane's message `X` from the hash value `h` after the key's block. -/
+def thV (h : Spec.Sha256.HashValue) (X : List Byte) : List Byte :=
+  (md.digest (md.compressList h (tail X) (nbOf X.length))).take 16
 
 /-- What holds before lane `k`. -/
 structure LInv (σ : State) (k : Nat) (s : State) : Prop where
   base : Base σ s
   x20 : s.gpr .x20 = laneP σ k
-  mid : Cont s.mem (W σ + BitVec.ofNat 64 oMid) (hvB (midHV σ)) 32
+  mid : Cont s.mem (W σ + BitVec.ofNat 64 oMid) (hvB (tabHV σ)) 32
   pad : PadOk σ s.mem
   lanes : ∀ k', k ≤ k' → k' < 4 → ∀ j < str σ,
     s.mem (laneP σ k' + BitVec.ofNat 64 j) = σ.mem (laneP σ k' + BitVec.ofNat 64 j)
-  done : ∀ k' < k, Spec.Sha3.bytesAt s.mem (outAt σ k') 16 = sha2Th (key σ 16) (msg σ k') 16
+  done : ∀ k' < k, Spec.Sha3.bytesAt s.mem (outAt σ k') 16 = thV (tabHV σ) (msg σ k')
 
 theorem key_length : (key σ 16).length = 16 := by simp [key, Spec.Sha3.bytesAt]
 
@@ -175,7 +174,7 @@ theorem key_length : (key σ 16).length = 16 := by simp [key, Spec.Sha3.bytesAt]
 and the padding. -/
 theorem blocks_tail (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} {k : Nat}
     (hc : Cont m (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) (len σ - 26)) (hpad : PadOk σ m) :
-    md.compressBlocks (midHV σ) m (W σ + BitVec.ofNat 64 oBuf) (nb σ) = md.compressList (midHV σ) (tail (msg σ k)) (nb σ) := by
+    md.compressBlocks (tabHV σ) m (W σ + BitVec.ofNat 64 oBuf) (nb σ) = md.compressList (tabHV σ) (tail (msg σ k)) (nb σ) := by
   have hd := dims hp
   have hX := length_msg (σ := σ) k
   have hl0 := hd.len_lo
@@ -186,7 +185,7 @@ theorem blocks_tail (hp : Thash4Pre sha2Fam 16 σ) {m : Mem} {k : Nat}
   · rw [tb_padB hX (by omega) (by omega), ← hpad j (by omega) hj, add_ofNat]
 
 theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk4 : k < 4) {s : State}
-    (h : LInv σ k s) : WP isa (lane C.name C.code) s (LInv σ (k + 1)) := by
+    (h : LInv σ k s) : WP isa (lane C.name C.code) s (fun t => LInv σ (k + 1) t ∧ t.gpr .x24 = s.gpr .x24) := by
   have hd := dims hp
   have hW := hd.work_fit
   have hn := hd.nb_hi
@@ -200,10 +199,10 @@ theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
   have o₃ : oBuf = 0 := rfl
   unfold lane laneHead
   -- the hash value after the key's block, and `ADRSᶜ`
-  refine WP.seq (WP.block_append (WP.mono (midCopy_ok hp h.base h.mid 4 (Nat.le_refl _)) fun t₁ ⟨k₁, c₁, f₁⟩ => ?_))
+  refine WP.seq (WP.block_append (WP.mono (midCopy_ok hp h.base h.mid 2 (Nat.le_refl _)) fun t₁ ⟨k₁, c₁, f₁⟩ => ?_))
   have hl₁ : ∀ j < len σ, t₁.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) :=
     fun j hj => by rw [k₁.lane hp hk4 (by omega), h.lanes k (Nat.le_refl _) hk4 j (by omega)]
-  refine WP.mono (adrsC_ok hp k₁.base hk4 (by rw [k₁.x20, h.x20]) hl₁ 22 (Nat.le_refl _)) fun t₂ ⟨k₂, c₂, f₂⟩ => ?_
+  refine WP.mono (adrsC_ok hp k₁.base hk4 (by rw [k₁.x20, h.x20]) hl₁) fun t₂ ⟨k₂, c₂, f₂⟩ => ?_
   have hl₂ : ∀ j < len σ, t₂.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) :=
     fun j hj => by rw [k₂.lane hp hk4 (by omega), hl₁ j hj]
   -- `M`
@@ -224,7 +223,7 @@ theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
     rcases hr with rfl | rfl
     · exact nc_work_work hp (by omega) (by simp only [workLen]; omega) c
     · exact nc_work_work hp (by omega) (by simp only [workLen]; omega) c
-  have cst₃ : Cont t₃.mem (W σ + BitVec.ofNat 64 oSt) (hvB (midHV σ)) 32 := fun j hj => by
+  have cst₃ : Cont t₃.mem (W σ + BitVec.ofNat 64 oSt) (hvB (tabHV σ)) 32 := fun j hj => by
     rw [← c₁ j hj, add_ofNat, f₃ _ (fun r hr => ?_), f₂ _ (fun r hr => ?_)]
     all_goals
       simp only [List.mem_singleton] at hr; subst hr
@@ -244,8 +243,8 @@ theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
     (by rw [u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), k₃.base.x23])
     (by rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), h19₃]))
     fun t₈ ⟨b₈, g₈, e₈, f₈⟩ => ?_
-  have hst₈ : md.stateAt t₈.mem (W σ + BitVec.ofNat 64 oSt) = md.compressList (midHV σ) (tail (msg σ k)) (nb σ) := by
-    rw [e₈, hm₇, show md.stateAt t₃.mem (W σ + BitVec.ofNat 64 oSt) = midHV σ from stateAt_of_cont cst₃]
+  have hst₈ : md.stateAt t₈.mem (W σ + BitVec.ofNat 64 oSt) = md.compressList (tabHV σ) (tail (msg σ k)) (nb σ) := by
+    rw [e₈, hm₇, show md.stateAt t₃.mem (W σ + BitVec.ofNat 64 oSt) = tabHV σ from stateAt_of_cont cst₃]
     exact blocks_tail hp c₃ pad₃
   have x20₈ : t₈.gpr .x20 = laneP σ k := by
     rw [g₈ _ (by decide) (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
@@ -291,6 +290,9 @@ theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
     · simp only [List.mem_singleton] at hr; subst hr
       simp only [thash4Changes, List.mem_append, List.mem_map, List.mem_range]
       exact .inl ⟨k, hk4, by rw [outAt_eq hp]⟩
+  refine ⟨?_, by rw [u₁₀.other _ (by decide), g₉ _ (by decide), g₈ _ (by decide) (by decide),
+    u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
+    k₃.x24, k₂.x24, k₁.x24]⟩
   refine ⟨b₉.upd u₁₀ (by decide), ?_, fun j hj => ?_, fun j h₁ h₂ => ?_, fun k' hk' hk'4 j hj => ?_, fun k' hk' => ?_⟩
   · rw [u₁₀.gpr, g₉ _ (by decide), g₉ _ (by decide), x20₈, b₈.x21, laneP_succ]
   · rw [u₁₀.mem, add_ofNat (W σ) oMid j, w₉' (oMid + j) (by omega) (by omega) (by omega) (by simp only [workLen]; omega),
@@ -311,81 +313,47 @@ theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
     · have e : Spec.Sha3.bytesAt t₉.mem (outAt σ k') 16 = (List.range 16).map (outByte t₈.mem (W σ + BitVec.ofNat 64 oSt)) := by
         simp only [Spec.Sha3.bytesAt, outAt_eq hp]
         exact List.map_congr_left fun j hj => c₉ j (List.mem_range.mp hj)
-      rw [e, ← digest_take16, hst₈, sha2Th_blocks (key σ 16) (msg σ k') (by rw [hX]; omega), hX]
+      rw [e, ← digest_take16, hst₈, thV, hX]
 
-/-! ## The hash value after the key's block -/
+/-! ## The prologue and the padding -/
 
-theorem keyBlk_getD {j : Nat} (hj : j < 64) :
-    (key σ 16 ++ Spec.SlhDsa.toByte 0 (64 - (key σ 16).length)).getD j 0 = keyB σ j := by
-  have hk := key_length (σ := σ)
-  simp only [keyB]
-  by_cases c : j < 16
-  · rw [ite_eq_left c, List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega)]
-    simp [key, Spec.Sha3.bytesAt, c, laneP]
-  · rw [ite_eq_right c, List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), ← List.getD_eq_getElem?_getD,
-      Proof.SlhDsa.getD_toByte_zero]
-
-/-- The key's block compressed into SHA-256's initial hash value, and the
-padding: the invariant before lane 0. -/
-theorem start_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) {X : Prog isa}
+/-- The hash value after the key's block copied, and the padding: the
+invariant before lane 0. -/
+theorem start_ok (hp : Thash4Pre sha2Fam 16 σ) {X : Prog isa}
     {Q : State → Prop} (kk : ∀ t, LInv σ 0 t → WP isa X t Q) :
-    WP isa (.seq (.block (save ++ args ++ keyBlock)) (.seq (compressAt oMid oKey (.movz .x .x2 1 0) C.name C.code)
-      (.seq padding X))) σ Q := by
+    WP isa (.seq (.block (save ++ args ++ midCopy)) (.seq padding X)) σ Q := by
   have hd := dims hp
   have hW := hd.work_fit
   have o₂ : oMid = 736 := rfl
   have o₃ : oBuf = 0 := rfl
-  have o₅ : oScr = 768 := rfl
   refine WP.seq (WP.mono (pro_ok hp) fun t₀ hP => ?_)
-  unfold compressAt
-  refine WP.seq (WP.seq (wp_addImm (by decide) fun t₁ u₁ => wp_addImm (by decide) fun t₂ u₂ => wp_movz fun t₃ u₃ =>
-    wp_addImm (by decide) fun t₄ u₄ => WP.block_nil ?_))
-  have b₄ := (((hP.base.upd u₁ (by decide)).upd u₂ (by decide)).upd u₃ (by decide)).upd u₄ (by decide)
-  have hm₄ : t₄.mem = t₀.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have h19 := hP.base.x19
-  refine WP.mono (call_ok C hp b₄ (st := oMid) (buf := oKey) (n := 1) (by decide) (by decide) (by decide)
-    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h19])
-    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), h19])
-    (by rw [u₄.other _ (by decide), u₃.gpr]; rfl)
-    (by rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h19]))
-    fun t₅ ⟨b₅, g₅, e₅, f₅⟩ => ?_
-  have hmid : md.stateAt t₅.mem (W σ + BitVec.ofNat 64 oMid) = midHV σ := by
-    rw [e₅, hm₄, show md.stateAt t₀.mem (W σ + BitVec.ofNat 64 oMid) = Spec.Sha256.H0 from stateAt_of_cont hP.h0]
-    exact md.compressBlocks_eq fun j hj => by rw [hP.key j (by omega), keyBlk_getD (by omega)]
-  refine WP.seq (WP.mono (padding_ok hp b₅) fun t₆ ⟨b₆, x20₆, pad₆, f₆⟩ => kk t₆ ?_)
-  have F : Frame [⟨W σ, 928⟩] σ.mem t₆.mem := by
-    refine hP.frame.trans (Frame.trans (m₂ := t₅.mem) ?_ (f₆.sub fun r hr => ⟨⟨W σ, 928⟩, List.mem_singleton_self _, ?_⟩))
-    · rw [← hm₄]
-      exact f₅.sub fun r hr => ⟨⟨W σ, 928⟩, List.mem_singleton_self _, by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl <;> exact Offset.sub_base _ (by omega)⟩
-    · simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base _ (by omega)
+  refine WP.seq (WP.mono (padding_ok hp hP.base) fun t₆ ⟨b₆, x20₆, pad₆, f₆⟩ => kk t₆ ?_)
+  have F : Frame [⟨W σ, 936⟩] σ.mem t₆.mem :=
+    hP.frame.trans (f₆.sub fun r hr => ⟨⟨W σ, 936⟩, List.mem_singleton_self _, by
+      simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base _ (by omega)⟩)
   refine ⟨b₆, ?_, fun j hj => ?_, pad₆, fun k' _ hk' j hj => lane_work hp F hk' hj, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-  · rw [x20₆, g₅ _ (by decide) (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hP.x20]
+  · rw [x20₆, hP.x20]
   · rw [f₆ _ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [add_ofNat (W σ) oMid j]
       exact nc_work_work hp (by omega) (by simp only [workLen]; omega) (by simp only [workLen]; omega)]
-    exact cont_of_stateAt hmid j hj
+    exact hP.mid j hj
 
 /-! ## `thash4` -/
 
 theorem restore_eq : restore = [.ldr .x .x20 .x19 (oSave + 8 * 1), .ldr .x .x21 .x19 (oSave + 8 * 2),
     .ldr .x .x22 .x19 (oSave + 8 * 3), .ldr .x .x23 .x19 (oSave + 8 * 4), .ldr .x .x30 .x19 (oSave + 8 * 5),
-    .ldr .x .x19 .x19 oSave] := rfl
+    .ldr .x .x24 .x19 (oSave + 8 * 6), .ldr .x .x19 .x19 oSave] := rfl
 
-theorem correct (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) :
-    WP isa (thash4 C.name C.code) σ fun s' => abiPreserved σ s' ∧ (thash4Contract sha2Fam 16).post σ s' := by
+/-- The registers restored after `L` lanes: the outputs of the lanes below `L`. -/
+theorem finish_ok (hp : Thash4Pre sha2Fam 16 σ) {L : Nat} {t : State} (h : LInv σ L t) :
+    WP isa (.block restore) t fun s' => abiPreserved σ s' ∧
+      (sha2Fam.Tab (key σ 16) σ.mem (σ.gpr .x4) → ∀ k < L,
+        Spec.Sha3.bytesAt s'.mem (outAt σ k) 16 = sha2Fam.th (key σ 16) (msg σ k) 16) ∧
+      Frame (thash4Changes 16 σ) σ.mem s'.mem := by
   have hW := (dims hp).work_fit
   have o : oSave = 880 := rfl
-  unfold thash4
-  refine start_ok C hp fun t₀ h₀ => ?_
-  refine WP.seq (WP.mono (lane_ok C hp (k := 0) (by decide) h₀) fun t₁ h₁ => ?_)
-  refine WP.seq (WP.mono (lane_ok C hp (k := 1) (by decide) h₁) fun t₂ h₂ => ?_)
-  refine WP.seq (WP.mono (lane_ok C hp (k := 2) (by decide) h₂) fun t₃ h₃ => ?_)
-  refine WP.seq (WP.mono (lane_ok C hp (k := 3) (by decide) h₃) fun t₄ h₄ => ?_)
-  have hb := h₄.base
-  have hin : ∀ i < 6, InRegions (t₄.rd ++ t₄.wr) (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi => by
+  have hb := h.base
+  have hin : ∀ i < 7, InRegions (t.rd ++ t.wr) (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi => by
     rw [hb.rd, hb.wr]; exact rw_work hp rfl (by simp only [workLen]; omega)
   rw [restore_eq]
   refine wp_ldr ⟨by decide, by decide⟩ (by rw [hb.x19]) (hin 1 (by decide)) fun u₁ v₁ => ?_
@@ -398,32 +366,112 @@ theorem correct (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
   refine wp_ldr ⟨by decide, by decide⟩ (by rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.other _ (by decide),
       v₁.other _ (by decide), hb.x19])
     (by rw [v₄.rd, v₄.wr, v₃.rd, v₃.wr, v₂.rd, v₂.wr, v₁.rd, v₁.wr]; exact hin 5 (by decide)) fun u₅ v₅ => ?_
-  have hin0 : InRegions (t₄.rd ++ t₄.wr) (W σ + BitVec.ofNat 64 oSave) 8 := by
+  refine wp_ldr ⟨by decide, by decide⟩ (by rw [v₅.other _ (by decide), v₄.other _ (by decide),
+      v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), hb.x19])
+    (by rw [v₅.rd, v₅.wr, v₄.rd, v₄.wr, v₃.rd, v₃.wr, v₂.rd, v₂.wr, v₁.rd, v₁.wr]; exact hin 6 (by decide))
+    fun u₆ v₆ => ?_
+  have hin0 : InRegions (t.rd ++ t.wr) (W σ + BitVec.ofNat 64 oSave) 8 := by
     rw [hb.rd, hb.wr]; exact rw_work hp rfl (by simp only [workLen]; omega)
   refine wp_ldr (a := W σ + BitVec.ofNat 64 oSave) ⟨by decide, by decide⟩
-    (by rw [v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
+    (by rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
       v₂.other _ (by decide), v₁.other _ (by decide), hb.x19])
-    (by rw [v₅.rd, v₅.wr, v₄.rd, v₄.wr, v₃.rd, v₃.wr, v₂.rd, v₂.wr, v₁.rd, v₁.wr]; exact hin0)
-    fun u₆ v₆ => WP.block_nil ?_
-  have m₅ : u₅.mem = t₄.mem := by rw [v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
-  have m₆ : u₆.mem = t₄.mem := by rw [v₆.mem, m₅]
-  refine ⟨⟨fun r hr => ?_, by rw [v₆.sp, v₅.sp, v₄.sp, v₃.sp, v₂.sp, v₁.sp, hb.sp], fun r hr => by
-      rw [v₆.vec, v₅.vec, v₄.vec, v₃.vec, v₂.vec, v₁.vec, hb.vec r hr]⟩, fun k hk => ?_, by rw [m₆]; exact hb.frame⟩
+    (by rw [v₆.rd, v₆.wr, v₅.rd, v₅.wr, v₄.rd, v₄.wr, v₃.rd, v₃.wr, v₂.rd, v₂.wr, v₁.rd, v₁.wr]; exact hin0)
+    fun u₇ v₇ => WP.block_nil ?_
+  have m₅ : u₅.mem = t.mem := by rw [v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
+  have m₇ : u₇.mem = t.mem := by rw [v₇.mem, v₆.mem, m₅]
+  refine ⟨⟨fun r hr => ?_, by rw [v₇.sp, v₆.sp, v₅.sp, v₄.sp, v₃.sp, v₂.sp, v₁.sp, hb.sp], fun r hr => by
+      rw [v₇.vec, v₆.vec, v₅.vec, v₄.vec, v₃.vec, v₂.vec, v₁.vec, hb.vec r hr]⟩, fun ht k hk => ?_, by rw [m₇]; exact hb.frame⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [v₆.gpr, m₅, show W σ + BitVec.ofNat 64 oSave = W σ + BitVec.ofNat 64 (oSave + 8 * 0) from rfl,
+    · rw [v₇.gpr, v₆.mem, m₅, show W σ + BitVec.ofNat 64 oSave = W σ + BitVec.ofNat 64 (oSave + 8 * 0) from rfl,
         hb.saved 0 (by decide)]; rfl
-    · rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
+    · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
         v₂.other _ (by decide), v₁.gpr, hb.saved 1 (by decide)]; rfl
-    · rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr,
+    · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr,
         v₁.mem, hb.saved 2 (by decide)]; rfl
-    · rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.gpr, v₂.mem, v₁.mem,
+    · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.gpr, v₂.mem, v₁.mem,
         hb.saved 3 (by decide)]; rfl
-    · rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.gpr, v₃.mem, v₂.mem, v₁.mem, hb.saved 4 (by decide)]; rfl
+    · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.gpr, v₃.mem, v₂.mem, v₁.mem, hb.saved 4 (by decide)]; rfl
+    · rw [v₇.other _ (by decide), v₆.gpr, m₅, hb.saved 6 (by decide)]; rfl
     all_goals first
-      | (rw [v₆.other _ (by decide), v₅.gpr, v₄.mem, v₃.mem, v₂.mem, v₁.mem, hb.saved 5 (by decide)]; rfl)
-      | (rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
+      | (rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.gpr, v₄.mem, v₃.mem, v₂.mem, v₁.mem, hb.saved 5 (by decide)]; rfl)
+      | (rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
           v₂.other _ (by decide), v₁.other _ (by decide)]; exact hb.others _ (by decide))
-  · rw [m₆]; exact h₄.done k hk
+  · have e : tabHV σ = md.compressList Spec.Sha256.H0 (key σ 16 ++ Spec.SlhDsa.toByte 0 (64 - (key σ 16).length)) 1 := ht
+    rw [m₇, h.done k hk, e]
+    show _ = sha2Th (key σ 16) (msg σ k) 16
+    rw [sha2Th_blocks (key σ 16) (msg σ k) (by rw [length_msg]; have := (dims hp).len_lo; omega)]
+    rfl
+
+theorem LInv.counter {s t : State} {k : Nat} (h : LInv σ k s) {v : BitVec 64}
+    (u : Upd s t .x24 v) : LInv σ k t := by
+  have b := h.base
+  refine ⟨⟨by rw [u.rd, b.rd], by rw [u.wr, b.wr], by rw [u.sp, b.sp],
+    by rw [u.other _ (by decide), b.x19], by rw [u.other _ (by decide), b.x21],
+    by rw [u.other _ (by decide), b.x22], by rw [u.other _ (by decide), b.x23],
+    fun r hr => by rw [u.other _ (by revert r; decide), b.others r hr],
+    fun r hr => by rw [u.vec, b.vec r hr], by rw [u.mem]; exact b.saved, by rw [u.mem]; exact b.frame⟩,
+    by rw [u.other _ (by decide), h.x20], by rw [u.mem]; exact h.mid, by rw [u.mem]; exact h.pad,
+    by rw [u.mem]; exact h.lanes, by rw [u.mem]; exact h.done⟩
+
+theorem correct (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) :
+    WP isa (thash4 C.name C.code) σ fun s' => abiPreserved σ s' ∧ (thash4Contract sha2Fam 16).post σ s' := by
+  unfold thash4
+  refine start_ok hp fun t₀ h₀ => ?_
+  refine WP.seq (wp_movz fun t u => WP.block_nil ?_)
+  refine WP.seq (WP.mono (count_loop .x24 (N := 4) (by decide) (by decide) (P := LInv σ)
+    ?_ (h₀.counter u) (by rw [u.gpr]; rfl)) fun t₄ h₄ => ?_)
+  · intro i hi s h hx
+    refine WP.seq (WP.mono (lane_ok C hp hi h) fun s' ⟨h', e⟩ =>
+      wp_subImm (by decide) fun t' u' => WP.block_nil ⟨h'.counter u', ?_⟩)
+    rw [u'.gpr, e, hx, Proof.MdStream.AArch64.sub_ofNat (by omega)]
+    congr 1
+  exact WP.mono (finish_ok hp h₄) fun s' ⟨ha, ho, hf⟩ => ⟨ha, ho, hf⟩
+
+theorem correct1 (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) :
+    WP isa (thash1 C.name C.code) σ fun s' => abiPreserved σ s' ∧ (thash1Contract sha2Fam 16).post σ s' := by
+  unfold thash1
+  refine start_ok hp fun t₀ h₀ => ?_
+  refine WP.seq (WP.mono (lane_ok C hp (k := 0) (by decide) h₀) fun t₁ h₁ => ?_)
+  exact WP.mono (finish_ok hp h₁.1) fun s' ⟨ha, ho, hf⟩ => ⟨ha, fun ht => ho ht 0 (by decide), hf⟩
+
+/-- One output for arbitrary lengths, and the first two for F. -/
+def narrowPost (s t : State) : Prop :=
+  (thash1Contract sha2Fam 16).post s t ∧
+    (s.gpr .x2 = BitVec.ofNat 64 64 → (thash4Contract sha2Fam 16 2).post s t)
+
+theorem narrow_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) :
+    WP isa (narrow C.name C.code) σ fun t => abiPreserved σ t ∧ narrowPost σ t := by
+  unfold narrow
+  refine start_ok hp fun t₀ h₀ => ?_
+  refine WP.seq (wp_subImm (by decide) fun s u => WP.block_nil ?_)
+  let n := if σ.gpr .x2 = BitVec.ofNat 64 64 then 2 else 1
+  have hn : n = 1 ∨ n = 2 := by unfold n; split <;> simp
+  refine WP.seq (WP.mono (Q := fun (t : State) => LInv σ 0 t ∧ t.gpr .x24 = BitVec.ofNat 64 n)
+    (WP.ite _ (eval_nonzero s .x24) ?_ ?_) fun t ⟨h, cnt⟩ => ?_)
+  · intro he
+    refine wp_movz fun t v => WP.block_nil ⟨(h₀.counter u).counter v, ?_⟩
+    rw [u.gpr, h₀.base.x22] at he
+    have ne : σ.gpr .x2 ≠ BitVec.ofNat 64 64 := by intro e; rw [e] at he; contradiction
+    rw [v.gpr, show n = 1 by simp [n, ne]]; rfl
+  · intro he
+    refine wp_movz fun t v => WP.block_nil ⟨(h₀.counter u).counter v, ?_⟩
+    have eq : s.gpr .x24 = 0 := by simpa using he
+    rw [u.gpr, h₀.base.x22] at eq
+    have e : σ.gpr .x2 = BitVec.ofNat 64 64 := by
+      apply BitVec.eq_of_toNat_eq; have h := congrArg BitVec.toNat eq
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at h; rw [BitVec.toNat_ofNat]; omega
+    rw [v.gpr, show n = 2 by simp [n, e]]; rfl
+  refine WP.seq (WP.mono (count_loop .x24 (N := n) (by omega) (by omega) (P := LInv σ)
+    ?_ h cnt) fun t' h' => ?_)
+  · intro i hi s h hx
+    refine WP.seq (WP.mono (lane_ok C hp (by omega) h) fun s' ⟨h', e⟩ =>
+      wp_subImm (by decide) fun t' u' => WP.block_nil ⟨h'.counter u', ?_⟩)
+    rw [u'.gpr, e, hx, Proof.MdStream.AArch64.sub_ofNat (by omega)]
+    congr 1
+  refine WP.mono (finish_ok hp h') fun t' ⟨ha, ho, hf⟩ =>
+    ⟨ha, ⟨fun ht => ho ht 0 (by omega), hf⟩, fun he => ⟨?_, hf⟩⟩
+  rw [show n = 2 by simp [n, he]] at ho
+  exact ho
 
 end VG.Proof.SlhDsa.AArch64.Thash4Sha2

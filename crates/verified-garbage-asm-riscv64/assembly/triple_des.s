@@ -1610,6 +1610,7 @@ vg_triple_des_ecb_encrypt:
 	.option arch, +m, +c
 	beqz a2, 20f
 	addi sp, sp, -1056
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 944(t0)
 	sd s2, 952(t0)
@@ -1828,6 +1829,7 @@ vg_triple_des_ecb_encrypt:
 20:
 	addi t0, zero, 0
 	addi sp, sp, -1056
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 16
 212:
@@ -1871,6 +1873,7 @@ vg_triple_des_ecb_decrypt:
 	.option arch, +m, +c
 	beqz a2, 20f
 	addi sp, sp, -1056
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 944(t0)
 	sd s2, 952(t0)
@@ -2089,6 +2092,7 @@ vg_triple_des_ecb_decrypt:
 20:
 	addi t0, zero, 0
 	addi sp, sp, -1056
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 16
 212:

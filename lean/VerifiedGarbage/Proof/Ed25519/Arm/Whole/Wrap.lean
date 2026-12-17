@@ -154,6 +154,13 @@ theorem entered_sp (s : State) : (entered s).sp = base s := by
   simp only [BitVec.sub_sub]
   rfl
 
+/-- The frames' probes zero `r12`, and keep every other register. -/
+theorem entered_gpr (s : State) {q : Reg} (hq : q ≠ .r12) : (entered s).gpr q = s.gpr q := by
+  rw [allocated_gpr _ _ hq, allocated_gpr _ _ hq]; rfl
+
+theorem argReg_ne_r12 (j : Nat) : argReg j ≠ .r12 := by
+  unfold argReg; split <;> decide
+
 theorem base_args (s : State) : base s + 248#32 = s.sp - 4#32 - 4#32 - 24#32 := by
   simp only [base, BitVec.sub_sub]
   change s.sp - 280#32 + 248#32 = s.sp - 32#32
@@ -221,7 +228,8 @@ theorem saved_ctx {s p : State} {n : Nat} (hs : Saved (entered s) n p) :
     Ctx (base s) s.gpr p.mem (bodyRd s) s.wr (p.withRegions (bodyRd s) (bodyWr s)) := by
   refine ⟨rfl, rfl, hs.step.sp.trans (entered_sp s), ?_, Frame.refl _ _⟩
   intro r hr hlr
-  exact hs.step.regs r (by intro h; subst r; simp [preserved] at hr) hlr
+  exact (hs.step.regs r (by intro h; subst r; simp [preserved] at hr) hlr).trans
+    (entered_gpr s (ne_r12_of_preserved hr))
 
 theorem saved_frame {s p : State} {n : Nat} (h : 280 ≤ s.sp.toNat) (hs : Saved (entered s) n p) :
     Frame [stack s] s.mem p.mem := by
@@ -238,7 +246,7 @@ theorem input_entered {s : State} {j : Nat} (hs : 280 ≤ s.sp.toNat)
     inputWord (entered s) j = originalWord s j := by
   unfold inputWord originalWord
   split
-  · rfl
+  · exact entered_gpr s (argReg_ne_r12 j)
   · have e : (entered s).sp + BitVec.ofNat 32 (280 + 4 * (j - 4)) =
         s.sp + BitVec.ofNat 32 (4 * (j - 4)) := by
       rw [entered_sp, BitVec.ofNat_add, ← BitVec.add_assoc]

@@ -15,7 +15,8 @@ straight-line instruction as its machine code (`TCB/AArch64/Encode.lean`),
 the instruction's text (`Instr.asm`). Only what the assembler must see is
 printed as Go instructions:
 
-* the frames, `alloc n` and `free n`, as `SUB $n, RSP` and `ADD $n, RSP`,
+* the frames, `alloc n` and `free n`, as `SUB $n, RSP` (then its probe, as
+  its word: "Probes" in `TCB/AArch64/Print.lean`) and `ADD $n, RSP`,
   which the assembler records in the function's `pcsp` table (Go 1.27 and
   later; `cmd/internal/obj/arm64/obj7.go`, `preprocess`), so that the
   linker's `NOSPLIT` check adds up the stack of every chain of calls from a
@@ -90,7 +91,8 @@ encoding is its text, which the emitter refuses (`unencodable`), but
 def Instr.goCode (i : Instr) : List Line :=
   match i, i.encode with
   | .align k, _ => [.text s!"PCALIGN ${2 ^ k}"]
-  | .alloc n, some [w] => [.code s!"SUB ${n}, RSP" (wordBytes w)]
+  | .alloc n, some [w, p] =>
+    [.code s!"SUB ${n}, RSP" (wordBytes w), .code s!"WORD ${hex32 p}\t// ldr xzr, [sp]" (wordBytes p)]
   | .free n, some [w] => [.code s!"ADD ${n}, RSP" (wordBytes w)]
   | .blr n, some [w] => [.code s!"CALL ({n.go})" (wordBytes w)]
   | _, some ws =>
@@ -155,5 +157,6 @@ def emitter : Emitter isa where
     | .push _ => 16
     | .pushPair _ _ bytes | .alloc bytes => bytes
     | _ => 0
+  frameAccess := AArch64.emitter.frameAccess
 
 end VG.AArch64Go

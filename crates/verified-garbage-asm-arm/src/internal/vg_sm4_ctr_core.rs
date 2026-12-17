@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_core() {
     core::arch::naked_asm!(
         r"sub sp, sp, #1520
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8

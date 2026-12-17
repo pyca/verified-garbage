@@ -99,6 +99,7 @@ vg_rsa_generate_init:
 
 vg_rsa_generate_ifma:
 	sub rsp, 40
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -143,8 +144,10 @@ vg_rsa_generate_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 592
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
 	vmovdqu YMMWORD PTR [rsp+496], ymm0
@@ -180,6 +183,7 @@ vg_rsa_generate_ifma:
 
 vg_rsa_generate_adx:
 	sub rsp, 40
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -208,8 +212,10 @@ vg_rsa_generate_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 592
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+576], xmm0
 	movdqu XMMWORD PTR [rsp+560], xmm0
 	movdqu XMMWORD PTR [rsp+544], xmm0
@@ -262,6 +268,7 @@ vg_rsa_generate_adx:
 
 vg_rsa_generate:
 	sub rsp, 40
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -290,8 +297,10 @@ vg_rsa_generate:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 592
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+576], xmm0
 	movdqu XMMWORD PTR [rsp+560], xmm0
 	movdqu XMMWORD PTR [rsp+544], xmm0

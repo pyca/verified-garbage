@@ -71,5 +71,8 @@ def GenerationGeometry.qPrime (p : GenerationGeometry) (rand : GenerationTape p)
     exact Offset.contains_base _ (by omega_using [hi]) (by rcases p.qWidth with h | h <;> omega_using [hi, h])
   tapeBuffer := rand.part (by rcases p.lengths with ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ <;> rw [h1,h2] <;> decide)
   tapeStack := rand.stack.sub_right (below_sub (by decide) (by decide))
+  bufferStack := (p.stack_part (d := witness) (n := p.qLen)
+    (by rcases p.lengths with ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ <;> rw [h1,h2] <;> decide)).symm.sub_right
+      (below_sub (by decide) (by decide))
 
 end VG.Proof.Dsa.X86_64.Generation

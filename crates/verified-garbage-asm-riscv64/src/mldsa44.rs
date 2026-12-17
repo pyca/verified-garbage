@@ -300,7 +300,7 @@ call {vg_keccak_absorb}
 call {vg_keccak_pad}
 .base64 "AUZuhZMFgAiTBgwEEwcABA=="
 call {vg_keccak_squeeze}
-.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3CoPJQw=="
+.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3AzABAAqDyUM="
 229:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 229b
@@ -350,7 +350,7 @@ call {vg_keccak_absorb}
 call {vg_keccak_pad}
 .base64 "AUZuhZMFgAjihhMHAAQ="
 call {vg_keccak_squeeze}
-.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3CoPJQw=="
+.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3AzABAAqDyUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -382,7 +382,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key(pk: *const [u8;
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBvYqGI7CGQSO0lkEjuKZBI7y2QSOwFkIyjK6MKo22jTcFAAAqhWqVtwUAAK6F5pU3BgAAEwYGUg=="
+.base64 "EwEBvQMwAQCKhiOwhkEjtJZBI7imQSO8tkEjsBZCMoyujCqNto03BQAAKoVqlbcFAACuheaVNwYAABMGBlI="
 20:
 .base64 "g0YFACOA1QAFBYUFfRY="
 bnez a2, 20b
@@ -418,10 +418,14 @@ call {vg_mldsa_ntt}
 24:
 .base64 "g0YFACOA1QAFBYUFfRY="
 bnez a2, 24b
-.base64 "g7ANQgO8DUCDvI1AA70NQYO9jUEKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BSM4/wUjPP8FIzD/ByM0/wcjOP8HIzz/ByMw/wkjNP8JIzj/CSM8/wkjMP8LIzT/CyM4/wsjPP8LIzD/DSM0/w0jOP8NIzz/DSMw/w8jNP8PIzj/DyM8/w8jMP8RIzT/ESM4/xEjPP8RIzD/EyM0/xMjOP8TIzz/EyMw/xUjNP8VIzj/FSM8/xUjMP8XIzT/FyM4/xcjPP8XIzD/GSM0/xkjOP8ZIzz/GSMw/xsjNP8bIzj/GyM8/xsjMP8dIzT/HSM4/x0jPP8dIzD/HyM0/x8jOP8fIzz/HyMw/yEjNP8hIzj/ISM8/yEjMP8jIzT/IyM4/yMjPP8jIzD/JSM0/yUjOP8lIzz/JSMw/ycjNP8nIzj/JyM8/ycjMP8pIzT/KSM4/ykjPP8pIzD/KyM0/ysjOP8rIzz/KyMw/y0jNP8tIzj/LSM8/y0jMP8vIzT/LyM4/y8jPP8vIzD/MSM0/zEjOP8xIzz/MSMw/zMjNP8zIzj/MyM8/zMjMP81IzT/NSM4/zUjPP81IzD/NyM0/zcjOP83Izz/NyMw/zkjNP85Izj/OSM8/zkjMP87IzT/OyM4/zsjPP87IzD/PSM0/z0jOP89Izz/PSMw/z8jNP8/Izj/PyM8/z8jMP9BIzT/QSM4/0EjPP9BIzD/QyM0/0MTAQFDgUITAQG9CoPBQw=="
+.base64 "g7ANQgO8DUCDvI1AA70NQYO9jUEKj4FPkw4PQA=="
 25:
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
+bne t5, t4, 25b
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBQ4FCEwEBvQMwAQAKg8FD"
+26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 25b
+bnez t2, 26b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBQwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
@@ -450,7 +454,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key(sk: *const [u8; 2
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBvYqGI7CGQSO0lkEjuKZBI7y2QSOwFkIyjK6MKo22jTcFAAAqhWqVtwUAAK6F5pUFZhMGBqA="
+.base64 "EwEBvQMwAQCKhiOwhkEjtJZBI7imQSO8tkEjsBZCMoyujCqNto03BQAAKoVqlbcFAACuheaVBWYTBgag"
 20:
 .base64 "g0YFACOA1QAFBYUFfRY="
 bnez a2, 20b
@@ -550,10 +554,14 @@ call {vg_mldsa_ntt}
 212:
 .base64 "g0YFACOA1QAFBYUFfRY="
 bnez a2, 212b
-.base64 "g7ANQgO8DUCDvI1AA70NQYO9jUEKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BSM4/wUjPP8FIzD/ByM0/wcjOP8HIzz/ByMw/wkjNP8JIzj/CSM8/wkjMP8LIzT/CyM4/wsjPP8LIzD/DSM0/w0jOP8NIzz/DSMw/w8jNP8PIzj/DyM8/w8jMP8RIzT/ESM4/xEjPP8RIzD/EyM0/xMjOP8TIzz/EyMw/xUjNP8VIzj/FSM8/xUjMP8XIzT/FyM4/xcjPP8XIzD/GSM0/xkjOP8ZIzz/GSMw/xsjNP8bIzj/GyM8/xsjMP8dIzT/HSM4/x0jPP8dIzD/HyM0/x8jOP8fIzz/HyMw/yEjNP8hIzj/ISM8/yEjMP8jIzT/IyM4/yMjPP8jIzD/JSM0/yUjOP8lIzz/JSMw/ycjNP8nIzj/JyM8/ycjMP8pIzT/KSM4/ykjPP8pIzD/KyM0/ysjOP8rIzz/KyMw/y0jNP8tIzj/LSM8/y0jMP8vIzT/LyM4/y8jPP8vIzD/MSM0/zEjOP8xIzz/MSMw/zMjNP8zIzj/MyM8/zMjMP81IzT/NSM4/zUjPP81IzD/NyM0/zcjOP83Izz/NyMw/zkjNP85Izj/OSM8/zkjMP87IzT/OyM4/zsjPP87IzD/PSM0/z0jOP89Izz/PSMw/z8jNP8/Izj/PyM8/z8jMP9BIzT/QSM4/0EjPP9BIzD/QyM0/0MTAQFDgUITAQG9CoPBQw=="
+.base64 "g7ANQgO8DUCDvI1AA70NQYO9jUEKj4FPkw4PQA=="
 213:
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
+bne t5, t4, 213b
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBQ4FCEwEBvQMwAQAKg8FD"
+214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 213b
+bnez t2, 214b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBQwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
@@ -587,7 +595,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *cons
 .option arch, +m, +c
 .base64 "QREG5KqHAUg="
 call {vg_mldsa44_sign_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -624,7 +632,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared(sk: *const [u8; 14848],
 .option arch, +m, +c
 .base64 "QREG5IVnk4cHoKqXDWhCiA=="
 call {vg_mldsa44_sign_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -653,44 +661,22 @@ bnez t2, 20b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "E1OHAA=="
-beqz t1, 20f
-.base64 "CUU="
-j 21f
+.base64 "QREG5A=="
+call {vg_mldsa44_sign_message_core}
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
 20:
-.base64 "zWOeg8aTI7SDOCO4kzgjvCM5I7AzOyO0QzsjuFM7I7xjOyOwcz0jtIM9I7gTPCqEroQyibaJOoq+ikKLxosejIFCIwxcPKMMTD2BQiMwXAAjNFwAIzhcACM8XAAjMFwCIzRcAiM4XAIjPFwCIzBcBCM0XAQjOFwEIzxcBCMwXAYjNFwGIzhcBiM8XAYjMFwIIzRcCCM4XAgjPFwIIzBcCiM0XAojOFwKIzxcCiMwXAyTBgQEAUZihZMFgAgTBwAE"
-call {vg_keccak_absorb}
-.base64 "kwaMPSqGYoWTBYAICUc="
-call {vg_keccak_absorb}
-.base64 "zoYqhmKFkwWACFKH"
-call {vg_keccak_absorb}
-.base64 "poYqhmKFkwWACEqH"
-call {vg_keccak_absorb}
-.base64 "KoZihZMFgAj9Rg=="
-call {vg_keccak_pad}
-.base64 "YoWTBYAIAUaTBow0EwcABA=="
-call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobahl6H"
-call {vg_mldsa44_sign_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
-21:
-.base64 "gUITAQG2CoPJQw=="
-22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 22b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_mldsa44_sign_core = sym super::mldsa44::vg_mldsa44_sign_core::vg_mldsa44_sign_core,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
     )
 }
 
@@ -713,44 +699,99 @@ bnez t2, 22b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "E1OHAA=="
-beqz t1, 20f
-.base64 "CUU="
-j 21f
+.base64 "QREG5A=="
+call {vg_mldsa44_sign_message_prepared_core}
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
 20:
-.base64 "zWOeg8aTI7SDOCO4kzgjvCM5I7AzOyO0QzsjuFM7I7xjOyOwcz0jtIM9I7gTPCqEroQyibaJOoq+ikKLxosejIFCIwxcPKMMTD2BQiMwXAAjNFwAIzhcACM8XAAjMFwCIzRcAiM4XAIjPFwCIzBcBCM0XAQjOFwEIzxcBCMwXAYjNFwGIzhcBiM8XAYjMFwIIzRcCCM4XAgjPFwIIzBcCiM0XAojOFwKIzxcCiMwXAyTBgQEAUZihZMFgAgTBwAE"
-call {vg_keccak_absorb}
-.base64 "kwaMPSqGYoWTBYAICUc="
-call {vg_keccak_absorb}
-.base64 "zoYqhmKFkwWACFKH"
-call {vg_keccak_absorb}
-.base64 "poYqhmKFkwWACEqH"
-call {vg_keccak_absorb}
-.base64 "KoZihZMFgAj9Rg=="
-call {vg_keccak_pad}
-.base64 "YoWTBYAIAUaTBow0EwcABA=="
-call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobahl6H"
-call {vg_mldsa44_sign_prepared_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
-21:
-.base64 "gUITAQG2CoPJQw=="
-22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 22b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_mldsa44_sign_prepared_core = sym super::mldsa44::vg_mldsa44_sign_prepared_core::vg_mldsa44_sign_prepared_core,
+        vg_mldsa44_sign_message_prepared_core = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core::vg_mldsa44_sign_message_prepared_core,
+    )
+}
+
+/// ML-DSA-44 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa44_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.MlDsa.signMessageDeterministicContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signMessageLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 2560 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 2420 bytes.
+/// * `scratch` must be valid for reads and writes of 78848 bytes, and aligned for `u64`.
+/// * `sk` must have been written by `vg_mldsa44_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+    core::arch::naked_asm!(
+        r#".option push
+.option arch, +m, +c
+.base64 "wog+iA=="
+lla a5, {VG_MLDSA_ZERO_RND}
+.base64 "QREG5A=="
+call {vg_mldsa44_sign_message_core}
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
+.option pop"#,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+    )
+}
+
+/// ML-DSA-44 deterministic signing with a prepared private key: `vg_mldsa44_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 14848 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 2420 bytes.
+/// * `scratch` must be valid for reads and writes of 78848 bytes, and aligned for `u64`.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+    core::arch::naked_asm!(
+        r#".option push
+.option arch, +m, +c
+.base64 "wog+iA=="
+lla a5, {VG_MLDSA_ZERO_RND}
+.base64 "QREG5A=="
+call {vg_mldsa44_sign_message_prepared_core}
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
+.option pop"#,
+        vg_mldsa44_sign_message_prepared_core = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core::vg_mldsa44_sign_message_prepared_core,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
 
@@ -776,7 +817,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify(pk: *const [u8; 1312], mu: *co
 .option arch, +m, +c
 .base64 "QREG5CqHgUc="
 call {vg_mldsa44_verify_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -810,7 +851,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared(pk: *const [u8; 5408]
 .option arch, +m, +c
 .base64 "QREG5DcHAAATBwdSKpeFZ76H"
 call {vg_mldsa44_verify_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -865,7 +906,7 @@ call {vg_keccak_squeeze}
 call {vg_mldsa44_verify_core}
 .base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
 21:
-.base64 "gUITAQG2CoPJQw=="
+.base64 "gUITAQG2AzABAAqDyUM="
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
@@ -924,7 +965,7 @@ call {vg_keccak_squeeze}
 call {vg_mldsa44_verify_prepared_core}
 .base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
 21:
-.base64 "gUITAQG2CoPJQw=="
+.base64 "gUITAQG2AzABAAqDyUM="
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
@@ -941,6 +982,14 @@ bnez t2, 22b
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_core.rs"]
 pub(crate) mod vg_mldsa44_sign_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_core.rs"]
+pub(crate) mod vg_mldsa44_sign_message_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_prepared_core.rs"]
+pub(crate) mod vg_mldsa44_sign_message_prepared_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_prepared_core.rs"]

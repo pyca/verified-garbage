@@ -165,22 +165,22 @@ abbrev ofbFinalCode : Prog isa :=
   Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.ofbFinal
 
 /-- `vg_triple_des_ecb_encrypt_avx512`'s code. -/
-abbrev ecbEncryptAvx512Code : Prog isa := Batch.framed Impl.TripleDes.X86_64.EcbCall.avx512Encrypt
+abbrev ecbEncryptAvx512Code : Prog isa := Impl.StackScratch.X86_64.withStackScratch 1032 .rcx Impl.TripleDes.X86_64.EcbCall.avx512Encrypt
 
 /-- `vg_triple_des_ecb_encrypt_avx2`'s code. -/
-abbrev ecbEncryptAvx2Code : Prog isa := Batch.framed Impl.TripleDes.X86_64.EcbCall.avx2Encrypt
+abbrev ecbEncryptAvx2Code : Prog isa := Impl.StackScratch.X86_64.withStackScratch 1032 .rcx Impl.TripleDes.X86_64.EcbCall.avx2Encrypt
 
 /-- `vg_triple_des_ecb_encrypt`'s code. -/
-abbrev ecbEncryptSseCode : Prog isa := Batch.framed Impl.TripleDes.X86_64.EcbCall.sseEncrypt
+abbrev ecbEncryptSseCode : Prog isa := Impl.StackScratch.X86_64.withStackScratch 1032 .rcx Impl.TripleDes.X86_64.EcbCall.sseEncrypt
 
 /-- `vg_triple_des_ecb_decrypt_avx512`'s code. -/
-abbrev ecbDecryptAvx512Code : Prog isa := Batch.framed Impl.TripleDes.X86_64.EcbCall.avx512Decrypt
+abbrev ecbDecryptAvx512Code : Prog isa := Impl.StackScratch.X86_64.withStackScratch 1032 .rcx Impl.TripleDes.X86_64.EcbCall.avx512Decrypt
 
 /-- `vg_triple_des_ecb_decrypt_avx2`'s code. -/
-abbrev ecbDecryptAvx2Code : Prog isa := Batch.framed Impl.TripleDes.X86_64.EcbCall.avx2Decrypt
+abbrev ecbDecryptAvx2Code : Prog isa := Impl.StackScratch.X86_64.withStackScratch 1032 .rcx Impl.TripleDes.X86_64.EcbCall.avx2Decrypt
 
 /-- `vg_triple_des_ecb_decrypt`'s code. -/
-abbrev ecbDecryptSseCode : Prog isa := Batch.framed Impl.TripleDes.X86_64.EcbCall.sseDecrypt
+abbrev ecbDecryptSseCode : Prog isa := Impl.StackScratch.X86_64.withStackScratch 1032 .rcx Impl.TripleDes.X86_64.EcbCall.sseDecrypt
 
 /-! ## The functions as emitted -/
 
@@ -199,12 +199,12 @@ theorem residue :
     SelResidue Spec.TripleDes.cfb8DecryptApi.sig 984 [] [(0, 1)] cfb8DecryptCode ∧
     SelResidue Spec.TripleDes.ofbApi.sig 984 [] [(0, 1)] ofbCode ∧
     SelResidue Spec.TripleDes.ofbFinalApi.sig 984 [] [(0, 1)] ofbFinalCode ∧
-    SelResidue Spec.TripleDes.ecbEncryptApi.sig 1048 [] [(16, 1)] ecbEncryptAvx512Code ∧
-    SelResidue Spec.TripleDes.ecbEncryptApi.sig 1048 [] [(16, 1)] ecbEncryptAvx2Code ∧
-    SelResidue Spec.TripleDes.ecbEncryptApi.sig 1048 [] [(16, 1)] ecbEncryptSseCode ∧
-    SelResidue Spec.TripleDes.ecbDecryptApi.sig 1048 [] [(16, 1)] ecbDecryptAvx512Code ∧
-    SelResidue Spec.TripleDes.ecbDecryptApi.sig 1048 [] [(16, 1)] ecbDecryptAvx2Code ∧
-    SelResidue Spec.TripleDes.ecbDecryptApi.sig 1048 [] [(16, 1)] ecbDecryptSseCode := by
+    SelResidue Spec.TripleDes.ecbEncryptApi.sig 1048 [] [(16, 40), (672, 24)] ecbEncryptAvx512Code ∧
+    SelResidue Spec.TripleDes.ecbEncryptApi.sig 1048 [] [(16, 40), (672, 24)] ecbEncryptAvx2Code ∧
+    SelResidue Spec.TripleDes.ecbEncryptApi.sig 1048 [] [(16, 40), (672, 24)] ecbEncryptSseCode ∧
+    SelResidue Spec.TripleDes.ecbDecryptApi.sig 1048 [] [(16, 40), (672, 24)] ecbDecryptAvx512Code ∧
+    SelResidue Spec.TripleDes.ecbDecryptApi.sig 1048 [] [(16, 40), (672, 24)] ecbDecryptAvx2Code ∧
+    SelResidue Spec.TripleDes.ecbDecryptApi.sig 1048 [] [(16, 40), (672, 24)] ecbDecryptSseCode := by
   taint_decide_sels
 
 /-- `Spec.TripleDes.expandKeyApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.expandKey`) meets its contract in
@@ -364,13 +364,13 @@ theorem ecbEncryptAvx512_scrubbed :
   verifiedScrubbedSel (api := Spec.TripleDes.ecbEncryptApi)
     { code := ecbEncryptAvx512Code
       stack := 1048
-      verified := Batch.avx512.verified .encrypt
+      verified := Proof.TripleDes.X86_64.ecb_framedU (EcbCall.avx512_verified .encrypt) (Code.all_of_allInstrs (EcbCall.avx512_sp .encrypt)) (EcbCall.avx512_depth .encrypt)
       suffix := "_avx512"
-      spSafe := Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx512_sp .encrypt) }
-    .avx [(16, 1)] (ecbOut .encrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.1.choose_spec
+      spSafe := Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .encrypt) }
+    .avx [(16, 40), (672, 24)] (ecbOut .encrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.1.choose_spec
 
 theorem ecbEncryptAvx512_spSafe : Impl.TripleDes.X86_64.Fn.ecbEncryptAvx512.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx512_sp .encrypt))
+  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .encrypt))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbEncryptAvx2`) meets its contract in
 constant time and returns without secret residue. -/
@@ -379,13 +379,13 @@ theorem ecbEncryptAvx2_scrubbed :
   verifiedScrubbedSel (api := Spec.TripleDes.ecbEncryptApi)
     { code := ecbEncryptAvx2Code
       stack := 1048
-      verified := Batch.avx2.verified .encrypt
+      verified := Proof.TripleDes.X86_64.ecb_framedU (EcbCall.avx2_verified .encrypt) (Code.all_of_allInstrs (EcbCall.avx2_sp .encrypt)) (EcbCall.avx2_depth .encrypt)
       suffix := "_avx2"
-      spSafe := Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx2_sp .encrypt) }
-    .avx [(16, 1)] (ecbOut .encrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.1.choose_spec
+      spSafe := Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .encrypt) }
+    .avx [(16, 40), (672, 24)] (ecbOut .encrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.1.choose_spec
 
 theorem ecbEncryptAvx2_spSafe : Impl.TripleDes.X86_64.Fn.ecbEncryptAvx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx2_sp .encrypt))
+  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .encrypt))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbEncryptSse`) meets its contract in
 constant time and returns without secret residue. -/
@@ -394,13 +394,13 @@ theorem ecbEncryptSse_scrubbed :
   verifiedScrubbedSel (api := Spec.TripleDes.ecbEncryptApi)
     { code := ecbEncryptSseCode
       stack := 1048
-      verified := Batch.sse.verified .encrypt
+      verified := Proof.TripleDes.X86_64.ecb_framedU (EcbCall.sse_verified .encrypt) (Code.all_of_allInstrs (EcbCall.sse_sp .encrypt)) (EcbCall.sse_depth .encrypt)
       suffix := ""
-      spSafe := Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.sse_sp .encrypt) }
-    .sse [(16, 1)] (ecbOut .encrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.1.choose_spec
+      spSafe := Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .encrypt) }
+    .sse [(16, 40), (672, 24)] (ecbOut .encrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.1.choose_spec
 
 theorem ecbEncryptSse_spSafe : Impl.TripleDes.X86_64.Fn.ecbEncryptSse.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.sse_sp .encrypt))
+  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .encrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbDecryptAvx512`) meets its contract in
 constant time and returns without secret residue. -/
@@ -409,13 +409,13 @@ theorem ecbDecryptAvx512_scrubbed :
   verifiedScrubbedSel (api := Spec.TripleDes.ecbDecryptApi)
     { code := ecbDecryptAvx512Code
       stack := 1048
-      verified := Batch.avx512.verified .decrypt
+      verified := Proof.TripleDes.X86_64.ecb_framedU (EcbCall.avx512_verified .decrypt) (Code.all_of_allInstrs (EcbCall.avx512_sp .decrypt)) (EcbCall.avx512_depth .decrypt)
       suffix := "_avx512"
-      spSafe := Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx512_sp .decrypt) }
-    .avx [(16, 1)] (ecbOut .decrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.2.1.choose_spec
+      spSafe := Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .decrypt) }
+    .avx [(16, 40), (672, 24)] (ecbOut .decrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.2.1.choose_spec
 
 theorem ecbDecryptAvx512_spSafe : Impl.TripleDes.X86_64.Fn.ecbDecryptAvx512.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx512_sp .decrypt))
+  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .decrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbDecryptAvx2`) meets its contract in
 constant time and returns without secret residue. -/
@@ -424,13 +424,13 @@ theorem ecbDecryptAvx2_scrubbed :
   verifiedScrubbedSel (api := Spec.TripleDes.ecbDecryptApi)
     { code := ecbDecryptAvx2Code
       stack := 1048
-      verified := Batch.avx2.verified .decrypt
+      verified := Proof.TripleDes.X86_64.ecb_framedU (EcbCall.avx2_verified .decrypt) (Code.all_of_allInstrs (EcbCall.avx2_sp .decrypt)) (EcbCall.avx2_depth .decrypt)
       suffix := "_avx2"
-      spSafe := Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx2_sp .decrypt) }
-    .avx [(16, 1)] (ecbOut .decrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.2.2.1.choose_spec
+      spSafe := Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .decrypt) }
+    .avx [(16, 40), (672, 24)] (ecbOut .decrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.2.2.1.choose_spec
 
 theorem ecbDecryptAvx2_spSafe : Impl.TripleDes.X86_64.Fn.ecbDecryptAvx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.avx2_sp .decrypt))
+  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .decrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbDecryptSse`) meets its contract in
 constant time and returns without secret residue. -/
@@ -439,11 +439,11 @@ theorem ecbDecryptSse_scrubbed :
   verifiedScrubbedSel (api := Spec.TripleDes.ecbDecryptApi)
     { code := ecbDecryptSseCode
       stack := 1048
-      verified := Batch.sse.verified .decrypt
+      verified := Proof.TripleDes.X86_64.ecb_framedU (EcbCall.sse_verified .decrypt) (Code.all_of_allInstrs (EcbCall.sse_sp .decrypt)) (EcbCall.sse_depth .decrypt)
       suffix := ""
-      spSafe := Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.sse_sp .decrypt) }
-    .sse [(16, 1)] (ecbOut .decrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.2.2.2.choose_spec
+      spSafe := Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .decrypt) }
+    .sse [(16, 40), (672, 24)] (ecbOut .decrypt) (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.2.2.2.2.choose_spec
 
 theorem ecbDecryptSse_spSafe : Impl.TripleDes.X86_64.Fn.ecbDecryptSse.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafe (EcbCall.sse_sp .decrypt))
+  scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .decrypt))
 end VG.Proof.TripleDes.X86_64.Scrub

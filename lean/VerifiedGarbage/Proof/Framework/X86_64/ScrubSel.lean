@@ -28,7 +28,7 @@ open VG.X86_64 VG.Impl.Scrub.X86_64
 constant time and returns without secret residue, given `scrubSideG` and
 the residue analysis of the code (`hc`, by `taint_decide`), from its buffers'
 bytes `pubs` known public (`hpub`). -/
-theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) (v : VecLevel) (rs : List (Nat × Nat))
+theorem verifiedScrubbedSel {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) (rs : List (Nat × Nat))
     {code : Prog isa} {n rb : Nat} (hpost : PostOut r.contract (retBitsOf r)) {pubs : List (Nat × Nat × Nat)}
     (hpub : RScrub.PubOk r.contract pubs) {h : VG.Taint.Hint RTaint.FT}
     (hc : (VG.Taint.check RTaint.rtaint (RScrub.init api.sig n pubs) code h).any
@@ -38,7 +38,7 @@ theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) (v : VecLeve
       (try dsimp only [VG.X86_64.Scrub.retBitsOf]); lit_decide)
     (hfit : RScrub.pubsFit api.sig pubs = true := by decide)
     (hcode : r.code = code := by rfl) (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubSel v rb n rs code) r.contract rb := by
+    VerifiedScrubbed target (scrubSel v rb n rs code (lm := lm)) r.contract rb := by
   subst hcode hn
   obtain ⟨hcs, -⟩ := scrubSideG_cs hs
   have hres : ResOk r.code r.contract r.stack (runKs rs) (chunksA r.stack) := by
@@ -77,10 +77,10 @@ theorem SelScrub.ok_of {sig : Sig} {stack : Nat} {code : Prog isa} (runs : List 
 
 /-- `r`'s code followed by `scrubSel a.level rb n a.runs`, from what the
 implementation it calls proves of it (`a`). -/
-theorem SelScrub.scrubbed {api : Api} (r : Unscrubbed api target) {n rb : Nat}
+theorem SelScrub.scrubbed {lm : Nat} {api : Api} (r : Unscrubbed api target) {n rb : Nat}
     (a : SelScrub api.sig n rb r.code) (hpost : PostOut r.contract (retBitsOf r))
     (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) (ht : r.tables = [] := by rfl) :
-    VerifiedScrubbed target (scrubSel a.level rb n a.runs r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubSel a.level rb n a.runs r.code (lm := lm)) r.contract rb := by
   subst hn hb
   have hs := a.side
   rw [← ht] at hs

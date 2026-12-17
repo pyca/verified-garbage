@@ -6,6 +6,8 @@
 
 vg_aes_gcm_siv_seal:
 	sub sp, sp, #3792
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #20]
 	ldr lr, [sp, #3792]
@@ -500,6 +502,8 @@ vg_aes_gcm_siv_seal:
 	ldr r11, [r11, #156]
 	add sp, sp, #3792
 	sub sp, sp, #3808
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #119
@@ -527,6 +531,8 @@ vg_aes_gcm_siv_seal:
 
 vg_aes_gcm_siv_open:
 	sub sp, sp, #3792
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #20]
 	ldr lr, [sp, #3792]
@@ -1056,6 +1062,8 @@ vg_aes_gcm_siv_open:
 	ldr r11, [r11, #156]
 	add sp, sp, #3792
 	sub sp, sp, #3808
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #119

@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.Hmac.Stream.PPC64LE.Fn
 public import VerifiedGarbage.Proof.Hmac.Stream.PPC64LE.Instance
 public import VerifiedGarbage.Proof.Sha512.PPC64LE.Stream.Init
-public import VerifiedGarbage.Proof.Sha512.PPC64LE.Stream.Finalize
+public import VerifiedGarbage.Proof.Sha512.PPC64LE.Stream.Md
 public import VerifiedGarbage.Spec.Sha512.Contract
 public import VerifiedGarbage.Proof.Hmac.Stream.Reloc
 public import VerifiedGarbage.Proof.Hmac.Generic.Common
@@ -54,12 +54,10 @@ def ok (iv : HashValue) (D : Nat) (initN hmacInitN : String) (HF : Spec.Hmac.Has
   fh := Spec.Sha512.finalHash iv
   init s hs := Proof.Sha512.PPC64LE.Stream.init_verified iv |>.1 s ⟨hs.1, hs.2.1⟩
   upd s hs := by
-    obtain ⟨t, s', he, ha, h⟩ := Proof.Sha512.PPC64LE.Stream.Update.update_verified.1 s
-      ⟨hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1⟩
+    obtain ⟨t, s', he, ha, h⟩ := Proof.Sha512.PPC64LE.Stream.Update.update_verified.1 s hs
     exact ⟨t, s', he, ha, fun m hr hc => h iv m hr hc⟩
   fin s hs := by
-    obtain ⟨t, s', he, ha, h⟩ := Proof.Sha512.PPC64LE.Stream.Finalize.finalize_verified.1 s
-      ⟨hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1⟩
+    obtain ⟨t, s', he, ha, h⟩ := Proof.Sha512.PPC64LE.Stream.Finalize.finalize_verified.1 s hs
     exact ⟨t, s', he, ha, fun m hr hl hc => h iv m hr hl hc⟩
   initFd := Nat.zero_le _
   updFd := updFd

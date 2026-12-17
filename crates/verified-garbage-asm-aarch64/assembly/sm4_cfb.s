@@ -6,6 +6,7 @@
 
 vg_sm4_cfb128_encrypt_sm4:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #16]
@@ -104,6 +105,7 @@ vg_sm4_cfb128_encrypt_sm4:
 
 vg_sm4_cfb128_encrypt:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #3168]
@@ -169,6 +171,7 @@ vg_sm4_cfb128_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0
@@ -186,6 +189,7 @@ vg_sm4_cfb128_encrypt:
 
 vg_sm4_cfb128_decrypt_sm4:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -436,6 +440,7 @@ vg_sm4_cfb128_decrypt_sm4:
 
 vg_sm4_cfb128_decrypt:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	lsr x13, x3, #3
 	cbz x13, 20f
@@ -629,6 +634,7 @@ vg_sm4_cfb128_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0
@@ -646,6 +652,7 @@ vg_sm4_cfb128_decrypt:
 
 vg_sm4_cfb128_encrypt_final_sm4:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #16]
@@ -759,6 +766,7 @@ vg_sm4_cfb128_encrypt_final_sm4:
 
 vg_sm4_cfb128_encrypt_final:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #3168]
@@ -839,6 +847,7 @@ vg_sm4_cfb128_encrypt_final:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0
@@ -856,6 +865,7 @@ vg_sm4_cfb128_encrypt_final:
 
 vg_sm4_cfb128_decrypt_final_sm4:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #16]
@@ -973,6 +983,7 @@ vg_sm4_cfb128_decrypt_final_sm4:
 
 vg_sm4_cfb128_decrypt_final:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #3168]
@@ -1057,6 +1068,7 @@ vg_sm4_cfb128_decrypt_final:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0

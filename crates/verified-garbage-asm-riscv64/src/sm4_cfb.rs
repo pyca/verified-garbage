@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_cfb128_encrypt(schedule: *const [u8; 128]
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAbSKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PSyOwHwA="
+.base64 "EwEBgRMBAbQDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaAjKJkw8Kf5OPD0sjsB8A"
 call {vg_sm4_modes_prepare_encrypt}
 .base64 "kw8Kf5OPD0uDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -46,11 +46,11 @@ bnez s3, 25b
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "EwEBTBMBAX+BQhMBAYFBEQqDkwMAAg=="
+.base64 "EwEBTBMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "EwEBtQqDyUM="
+.base64 "EwEBtQMwAQAKg8lD"
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
@@ -80,7 +80,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_cfb128_decrypt(schedule: *const [u8; 128]
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAbSKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PSyOwHwA="
+.base64 "EwEBgRMBAbQDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaAjKJkw8Kf5OPD0sjsB8A"
 call {vg_sm4_modes_prepare_encrypt}
 .base64 "kw8Kf5OPD0uDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -233,11 +233,11 @@ bnez s3, 237b
 238:
 .base64 "IzBTACED/RM="
 bnez t2, 238b
-.base64 "EwEBTBMBAX+BQhMBAYFBEQqDkwMAAg=="
+.base64 "EwEBTBMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
 239:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 239b
-.base64 "EwEBtQqDyUM="
+.base64 "EwEBtQMwAQAKg8lD"
 240:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 240b
@@ -267,7 +267,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_cfb128_encrypt_final(schedule: *const [u8
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAbSKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PSyOwHwA="
+.base64 "EwEBgRMBAbQDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaAjKJkw8Kf5OPD0sjsB8A"
 call {vg_sm4_modes_prepare_encrypt}
 .base64 "kw8Kf5OPD0uDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -310,11 +310,11 @@ bnez s3, 28b
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBTBMBAX+BQhMBAYFBEQqDkwMAAg=="
+.base64 "EwEBTBMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "EwEBtQqDyUM="
+.base64 "EwEBtQMwAQAKg8lD"
 214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
@@ -344,7 +344,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_cfb128_decrypt_final(schedule: *const [u8
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAbSKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PSyOwHwA="
+.base64 "EwEBgRMBAbQDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaAjKJkw8Kf5OPD0sjsB8A"
 call {vg_sm4_modes_prepare_encrypt}
 .base64 "kw8Kf5OPD0uDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -387,11 +387,11 @@ bnez s3, 28b
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBTBMBAX+BQhMBAYFBEQqDkwMAAg=="
+.base64 "EwEBTBMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "EwEBtQqDyUM="
+.base64 "EwEBtQMwAQAKg8lD"
 214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b

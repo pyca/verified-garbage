@@ -17,7 +17,7 @@ WORKFLOW = CI.parent / ".github/workflows/ci.yml"
 ALL = ["aarch64", "arm", "powerpc64", "riscv64", "x86", "x86_64"]
 
 # The jobs that run or check the Rust tests.
-RUST_JOBS = ("rust-arches", "rust", "rust-thumb", "rust-lint", "cpu-features-times", "rust-cpu-features",
+RUST_JOBS = ("rust-arches", "rust", "rust-thumb", "rust-lint", "rust-cpu-features",
              "coverage", "rustls-provider")
 
 
@@ -297,6 +297,9 @@ class Workflow(unittest.TestCase):
                 self.assertIn(f"if: ${{{{ needs.rust-arches.outputs.{output} != '[]' }}}}", text)
                 self.assertIn(f"include: ${{{{ fromJSON(needs.rust-arches.outputs.{output}) }}}}", text)
                 self.assertIn("TESTS: ${{ matrix.tests }}", text)
+        # Missing timings silently fall back to an empty history in cpu_shards.py.
+        self.assertIn("times: ${{ steps.times.outputs.times }}", job("rust-arches"))
+        self.assertIn("TIMES: ${{ needs.rust-arches.outputs.times }}", job("rust-cpu-features"))
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ vg_sm4_ctr32:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)

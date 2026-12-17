@@ -96,6 +96,8 @@ vg_miller_rabin_round_umaal:
 23:
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #5
@@ -221,6 +223,8 @@ vg_miller_rabin_round_umaal:
 29:
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #6
@@ -798,6 +802,8 @@ vg_miller_rabin_round_umaal:
 	str r1, [r0, #4]
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #5
@@ -919,6 +925,8 @@ vg_miller_rabin_round_umaal:
 230:
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #6

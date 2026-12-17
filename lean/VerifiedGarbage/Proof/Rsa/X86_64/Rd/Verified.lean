@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
 public import VerifiedGarbage.Proof.Framework.Nf
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Rsa.X86_64.InvLaw
 public import VerifiedGarbage.Spec.Rsa.RecoverDet
@@ -2074,16 +2076,29 @@ theorem rd_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : rdContra
   · rw [← hpl]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
   · rw [← hql]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
 
-/-- Inlined, the code as emitted is the code as proven, up to how its sequences nest. -/
-theorem rd_nf : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.inlineAll.nf = RecoverDet.code.nf := by kernel_rfl
+/-- A run of `a` is one of `c` inlined, if `c` inlined with the code of its calls
+of `n` in place is `a` up to how its sequences nest. -/
+theorem exec_of_join_nf {c a : Prog isa} {n : String} (h : (c.joinCallsTo n).inlineAll.nf = a.nf) {s s' : State}
+    {t : List Leak} (e : Exec isa a s t s') : Exec isa c.inlineAll s t s' :=
+  SameRuns.joinCallsTo n c s t s' ((Exec.iff_of_nf_eq h).mpr e)
+
+theorem sameRuns_of_join_nf {c a : Prog isa} {n : String} (h : (c.joinCallsTo n).inlineAll.nf = a.nf) :
+    SameRuns a c.inlineAll :=
+  fun _ _ _ e => exec_of_join_nf h e
+
+/-- Inlined, with the code of its calls of `vg_divsteps14` in place, the code as
+emitted is the code as proven, up to how its sequences nest. -/
+theorem rd_nf : (Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.joinCallsTo "vg_divsteps14").inlineAll.nf =
+    RecoverDet.code.nf := by kernel_rfl
 
 /-- `vg_rsa_recover_primes_det`, given the checks of its code that the registration file evaluates. -/
 theorem rd_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.InlineOkN 2 = true)
     (hmx : RecoverDet.code.allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified target Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 16) :=
   Verified.of_inlineAll hc (by decide)
-    (fun s hs => let ⟨t, s', e, h⟩ := rdCode_correct hmx s hs; ⟨t, s', (Exec.iff_of_nf_eq rd_nf).mpr e, h⟩)
-    (ConstantTime.of_nf_eq rd_nf rdCode_constantTime) rd_implies
+    (fun s hs => let ⟨t, s', e, h⟩ := rdCode_correct hmx s hs; ⟨t, s', exec_of_join_nf rd_nf e, h⟩)
+    (ConstantTime.of_same (sameRuns_of_join_nf rd_nf)
+      (fun s hs => let ⟨t, s', e, _⟩ := rdCode_correct hmx s hs; ⟨t, s', e⟩) rdCode_constantTime) rd_implies
     (fun _ h => Sig.clearN_of_pre (d := 1) h)
     (fun s b hv u hs hp => rd_patch s b hv u (rd_implies.pre s hs) (Sig.clearN_of_pre (d := 1) hs) hp)
     (fun _ _ _ _ h => Sig.rsp_of_pub h)

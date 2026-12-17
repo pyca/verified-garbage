@@ -175,7 +175,7 @@ def forsPkSat (p : Params) : State where
   gpr r := match r with
     | .x0 => pS | .x1 => pSig | _ => 0
   sp := 0x400000
-  mem := fun _ => 0
+  mem := tabMem ((famOf p).sat p.n) pS
   rd := [⟨pSig, p.forsSigLen⟩]
   wr := [⟨pS, scratchLen⟩, ⟨pS, 0⟩]
 
@@ -191,8 +191,7 @@ theorem forsPkSat_pre (hz : Sz p) (hp : X86_64.ForsCT.P6 p) : (forsPkContract p)
     by show pS.toNat + 0 ≤ 2 ^ 64; rw [eS]; decide, fun x h _ => by simp [Region.Contains] at h,
     fun r hr => ?_, fun r hr => ?_, by show 32 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
     fun x _ h => by simp [Region.Contains] at h, fun r hr => ?_⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => Fors.bytes_zeroF _ _, fun k _ => Fors.bytes_zeroF _ _,
-      fun k _ => Fors.bytes_zeroF _ _, fun k _ => Fors.bytes_zeroF _ _⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
+    ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn32 pS⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
   · simp only [List.mem_singleton] at hr; subst hr
     show pSig.toNat + p.forsSigLen ≤ 2 ^ 64; rw [eG]; omega
   · simp only [List.mem_singleton] at hr; subst hr

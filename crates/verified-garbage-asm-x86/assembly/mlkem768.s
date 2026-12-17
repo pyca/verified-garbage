@@ -43,6 +43,7 @@ vg_mlkem768_check_ek:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-16]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	lea esp, [esp+16]
 	mov edx, 0
@@ -60,6 +61,7 @@ vg_mlkem768_check_ek:
 
 vg_mlkem768_encaps:
 	lea esp, [esp-28]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+36]
@@ -84,6 +86,7 @@ vg_mlkem768_encaps:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-120]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -109,6 +112,7 @@ vg_mlkem768_encaps:
 
 vg_mlkem768_encaps_h:
 	lea esp, [esp-44]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -135,6 +139,7 @@ vg_mlkem768_encaps_h:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -161,6 +166,7 @@ vg_mlkem768_encaps_h:
 
 vg_mlkem768_keygen_matrix:
 	lea esp, [esp-28]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+36]
@@ -183,6 +189,7 @@ vg_mlkem768_keygen_matrix:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-120]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -208,6 +215,7 @@ vg_mlkem768_keygen_matrix:
 
 vg_mlkem768_decaps_matrix:
 	lea esp, [esp-28]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+36]
@@ -230,6 +238,7 @@ vg_mlkem768_decaps_matrix:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-120]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

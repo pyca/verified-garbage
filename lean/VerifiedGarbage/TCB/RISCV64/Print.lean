@@ -20,6 +20,19 @@ registers written by their ABI names (`a0`, `sp`, `zero`); a frame of 2048
 bytes or more (`alloc`, `free`) is its two `addi`s (see `push` in
 `Isa.lean`).
 
+## Probes
+
+After it moves the stack pointer, an `alloc` loads the lowest doubleword of its
+frame into `zero` (`ld zero, 0(sp)`), so that the stack it takes is accessed as
+it takes it, and frames that nest, in one function or across calls, never reach
+past the guard page below the stack before an access faults in it
+(`Rust.checkProbes`). The model has no such load, which it would not see: it
+changes no memory, and no register, since `zero` discards it (RV32I, "Load and
+Store Instructions": "Loads with a destination of `x0` must still raise any
+exceptions and cause any other side effects even though the load value is
+discarded"; stack memory has no other side effects); its address is `sp`'s,
+which is public, and in the frame, which is writable.
+
 The branches (`beqz`, `bnez`, `beq`, `bne`, `bltu`, `bgeu`), the jump (`j`)
 and `call`, whose bytes depend on where their target is, are printed as
 text for the assembler and linker to lay out, as is `lla` (see `Isa.lean`),
@@ -96,8 +109,8 @@ def Instr.asm : Instr → List String
   | .push r => ["addi sp, sp, -16", s!"sd {r.name}, 8(sp)"]
   | .pop r => [s!"ld {r.name}, 8(sp)", "addi sp, sp, 16"]
   | .alloc bytes =>
-    if bytes < 2048 then [s!"addi sp, sp, -{bytes}"]
-    else ["addi sp, sp, -2032", s!"addi sp, sp, -{bytes - 2032}"]
+    (if bytes < 2048 then [s!"addi sp, sp, -{bytes}"]
+      else ["addi sp, sp, -2032", s!"addi sp, sp, -{bytes - 2032}"]) ++ ["ld zero, 0(sp)"]
   | .free bytes =>
     if bytes < 2048 then [s!"addi sp, sp, {bytes}"]
     else [s!"addi sp, sp, {bytes - 2032}", "addi sp, sp, 2032"]
@@ -167,5 +180,9 @@ def emitter : Emitter isa where
     | .push _ => 16
     | .alloc bytes => bytes
     | _ => 0
+  frameAccess
+    | .push _ => some 8
+    | .alloc _ => some 0
+    | _ => none
 
 end VG.RISCV64

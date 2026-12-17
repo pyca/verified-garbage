@@ -47,13 +47,13 @@ the deterministic signature's. -/
 def p384s : Cfg := { p384 with comb := none, gtab := some p384h4.d, hcomb := some p384h4 }
 
 /-- `vg_ecdsa_p384_sign`. -/
-def signP384 : Prog isa := p384s.sign
+def signP384 : Prog isa := p384s.divs.sign
 
 /-- P-384 multiplying modulo `p` and `n` with BMI2 and ADX (`Mod.adx`), and
 selecting the comb's entries with AVX2 (`Cfg.avx2`). -/
 def p384x : Cfg := { p384 with adx := true, avx2 := true }
 
 /-- `vg_ecdsa_p384_sign_adx`. -/
-def signP384Adx : Prog isa := p384x.sign
+def signP384Adx : Prog isa := p384x.divs.sign
 
 end VG.Impl.Ecdsa.X86_64

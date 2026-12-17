@@ -6,6 +6,7 @@
 
 vg_rsa_pss_sha512_224_encode:
 	sub rsp, 392
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12

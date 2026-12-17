@@ -6,6 +6,7 @@
 
 vg_hkdf_key:
 	lea esp, [esp-3424]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], ebx
 	mov DWORD PTR [esp+4], esi
 	mov DWORD PTR [esp+8], edi
@@ -39,6 +40,7 @@ vg_hkdf_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-3524]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+3520], ecx
 	mov ecx, esp
 	add ecx, 3520
@@ -68,6 +70,7 @@ vg_hkdf_key:
 
 vg_hkdf_extract:
 	lea esp, [esp-3812]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], ebx
 	mov DWORD PTR [esp+4], esi
 	mov DWORD PTR [esp+8], edi
@@ -152,6 +155,7 @@ vg_hkdf_extract:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-3912]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+3904], ecx
 	mov DWORD PTR [esp+3908], ecx
 	mov ecx, esp
@@ -182,6 +186,7 @@ vg_hkdf_extract:
 
 vg_hkdf_expand:
 	lea esp, [esp-2172]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], ebx
 	mov DWORD PTR [esp+4], esi
 	mov DWORD PTR [esp+8], edi
@@ -360,6 +365,7 @@ vg_hkdf_expand:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2248]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2240], ecx
 	mov DWORD PTR [esp+2244], ecx
 	mov ecx, esp

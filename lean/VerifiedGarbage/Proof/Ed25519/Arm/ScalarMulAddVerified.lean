@@ -228,9 +228,10 @@ theorem scalarMulAddEngine_ok {b : BitVec 32} {s : State} (hc : Ctx b s)
     (la : Lim s.mem (State.addr b) 192) :
     WP isa scalarMulAddEngine s fun t =>
       Rest scalarEngineClob s t ∧ Frame [scalarWork b] s.mem t.mem ∧
-      Lim t.mem (State.addr b) SR ∧ V t.mem (State.addr b) SR =
-        (V s.mem (State.addr b) 64 + V s.mem (State.addr b) 128 * V s.mem (State.addr b) 192) %
-          Spec.Ed25519.L ∧ t.gpr .r8 = s.gpr .r10 := by
+      (∀ k < 32, accw ACC t.mem (State.addr b) k < 65536) ∧
+      val16 (accw ACC t.mem (State.addr b)) 32 =
+        V s.mem (State.addr b) 64 + V s.mem (State.addr b) 128 * V s.mem (State.addr b) 192 ∧
+      t.gpr .r8 = s.gpr .r10 := by
   have hA : ACC = 1472 := rfl
   unfold scalarMulAddEngine
   refine WP.seq (WP.mono (scalarWideMul_ok (by decide) (by decide) hc lk la)
@@ -241,7 +242,6 @@ theorem scalarMulAddEngine_ok {b : BitVec 32} {s : State} (hc : Ctx b s)
       rw [List.mem_singleton.mp hz]; exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by decide)
   obtain lru : Lim u.mem (State.addr b) 64 := fun k hk => by rw [ur k hk]; exact lr k hk
   refine WP.seq (WP.mono (scalarWideAdd_ok (by decide) hcu lru lu) fun v ⟨kv, fv, lv, vv⟩ => ?_)
-  obtain hcv := hcu.of_rest kv (by decide)
   obtain vr : V u.mem (State.addr b) 64 = V s.mem (State.addr b) 64 := val16_congr ur
   obtain sum : val16 (accw ACC v.mem (State.addr b)) 32 =
       V s.mem (State.addr b) 128 * V s.mem (State.addr b) 192 + V s.mem (State.addr b) 64 := by
@@ -252,24 +252,16 @@ theorem scalarMulAddEngine_ok {b : BitVec 32} {s : State} (hc : Ctx b s)
       · exact hz
       · have := Nat.le_mul_of_pos_right (2 ^ 512) hp; omega_arith
     exact scalar_zero_carry vv zero
-  refine WP.seq ?_
-  refine wp_mov (op2_reg _ _) fun x hx => WP.block_nil ?_
-  obtain kr : Rest scalarEngineClob s x :=
-    (ku.mono (by decide)).trans ((kv.mono (by decide)).trans (hx.rest (by decide)))
-  obtain hcx := hc.of_rest kr (by decide)
-  refine WP.mono (scalarFold_ok hcx (hx.mem ▸ lv)) fun t ⟨kt, ft, lt, vt⟩ => ?_
-  refine ⟨kr.trans (kt.mono (by decide)), ?_, lt, ?_, ?_⟩
+  refine wp_mov (op2_reg _ _) fun t hx => WP.block_nil ?_
+  refine ⟨(ku.mono (by decide)).trans ((kv.mono (by decide)).trans (hx.rest (by decide))), ?_,
+    by rw [hx.mem]; exact lv, by rw [hx.mem, sum, Nat.add_comm], ?_⟩
   · have fu' : Frame [scalarWork b] s.mem u.mem := fu.sub fun z hz => ⟨_, List.mem_singleton_self _, by
       rw [List.mem_singleton.mp hz]; exact scalarWork_sub (by decide) (by decide)⟩
     obtain fv' : Frame [scalarWork b] u.mem v.mem := fv.sub fun z hz => ⟨_, List.mem_singleton_self _, by
       rw [List.mem_singleton.mp hz]; exact scalarWork_sub (by decide) (by decide)⟩
-    obtain ft' : Frame [scalarWork b] v.mem t.mem := by
-      rw [← hx.mem]
-      exact ft.sub fun z hz => ⟨_, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hz]; exact scalarWork_sub (by decide) (by decide)⟩
-    exact fu'.trans (fv'.trans ft')
-  · rw [vt, hx.mem, sum, Nat.add_comm]
-  · rw [kt.gpr _ (by decide), hx.gpr, kv.gpr _ (by decide), ku.gpr _ (by decide)]
+    rw [hx.mem]
+    exact fu'.trans fv'
+  · rw [hx.gpr, kv.gpr _ (by decide), ku.gpr _ (by decide)]
 
 end VG.Proof.Ed25519.Arm
 end
@@ -550,15 +542,22 @@ theorem scalarMulAdd_correct {s : State} (h : ScalarMulAddPre s) :
   obtain hcv := hcu.of_rest kv (by decide)
   refine WP.seq (WP.mono (scalarMulAddEngine_ok hcv (iv 0 (by decide)).1
     (iv 1 (by decide)).1 (iv 2 (by decide)).1) fun w ⟨kw, fw, lw, vw, ow⟩ => ?_)
-  obtain sw : ScalarSaved (State.addr b) s.gpr w.mem :=
-    (su.frame fv fun r hr i hi => by
+  obtain hcw := hcv.of_rest kw (by decide)
+  refine WP.seq (WP.mono (scalarTailCall_ok hcw lw (ow.trans ov) h.f0
+    (by rw [kw.wr, kv.wr, ku.wr, h.wr]; simp) h.out_ws) fun x ⟨kx, lx, fx, bx⟩ => ?_)
+  obtain sx : ScalarSaved (State.addr b) s.gpr x.mem :=
+    ((su.frame fv fun r hr i hi => by
       rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by decide)).frame
       fw fun r hr i hi => by
         rw [List.mem_singleton.mp hr]
-        exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by decide)
-  refine WP.mono (scalarFinish_ok (hcv.of_rest kw (by decide)) lw (ow.trans ov) h.f0
-    (by rw [kw.wr, kv.wr, ku.wr, h.wr]; simp) h.out_ws sw) fun t ⟨gt, kt, _, bt⟩ => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kw.sp, kv.sp, ku.sp]⟩, ?_⟩
+        exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by decide)).frame
+      fx fun r hr i hi => by
+        simp only [scalarFoldR, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact Offset.disjoint _ (.inl (by change 4 * i + 4 ≤ 256; omega_arith)) (by omega_arith) (by decide)
+        · exact (h.out_ws.sub_right (Offset.sub_base _ (by omega_arith))).symm
+  refine WP.mono (scalarFinish_ok (hcw.of_rest kx (by decide)) sx) fun t ⟨gt, lt, kt, mt⟩ => ?_
+  refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kx.sp, kw.sp, kv.sp, ku.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact gt 0 (by decide)
@@ -569,7 +568,7 @@ theorem scalarMulAdd_correct {s : State} (h : ScalarMulAddPre s) :
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
     · exact gt 7 (by decide)
-    · rw [kt.gpr _ (by decide), kw.gpr _ (by decide), kv.gpr _ (by decide), ku.gpr _ (by decide)]
+    · rw [lt, lx, kw.gpr _ (by decide), kv.gpr _ (by decide), ku.gpr _ (by decide)]
   · have inputs : ∀ i < 3, V v.mem (State.addr b) (64 + 64 * i) =
         Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (State.addr (ptr i)) 32) := by
       intro i hi
@@ -581,7 +580,7 @@ theorem scalarMulAdd_correct {s : State} (h : ScalarMulAddPre s) :
       rw [List.mem_singleton.mp hr]
       exact (h.input hi).2.2.sub_right (Region.sub_prefix (by decide))
     change Spec.Ed25519.bytesAt t.mem _ 32 = Spec.Ed25519.encodeLE 32 _
-    rw [bt, vw, inputs 0 (by decide), inputs 1 (by decide), inputs 2 (by decide)]
+    rw [mt, bx, vw, inputs 0 (by decide), inputs 1 (by decide), inputs 2 (by decide)]
     rfl
 
 end VG.Proof.Ed25519.Arm

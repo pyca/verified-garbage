@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_sha224_finalize_core() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXGKgiO4EgQjvJIEI7AiByO0MgcjuEIHI7xSByOwYgmqhBaJsokuipN6+gMTAwAIM45UASMAbgKFChOLegATW2sA"
+.base64 "dXEDMAEAioIjuBIEI7ySBCOwIgcjtDIHI7hCByO8UgcjsGIJqoQWibKJLoqTevoDEwMACDOOVAEjAG4ChQoTi3oAE1trAA=="
 20:
 .base64 "kwMABA=="
 beqz s6, 21f

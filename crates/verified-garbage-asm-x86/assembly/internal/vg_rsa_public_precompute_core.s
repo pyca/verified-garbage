@@ -542,6 +542,7 @@ vg_rsa_public_precompute_core:
 	mov esi, 2
 217:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

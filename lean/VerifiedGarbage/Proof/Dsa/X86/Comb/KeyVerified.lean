@@ -49,7 +49,7 @@ import VerifiedGarbage.Impl.Dsa.X86.Entry
 import VerifiedGarbage.Proof.Dsa.Encoding
 import VerifiedGarbage.Proof.Dsa.X86.ABIResources
 import VerifiedGarbage.Proof.Dsa.X86.CheckingVerified
-import VerifiedGarbage.Proof.Dsa.X86.Comb.PublicVerified
+public import VerifiedGarbage.Proof.Dsa.X86.Comb.PublicVerified
 import VerifiedGarbage.Proof.Dsa.X86.Comb.SelectTable
 import VerifiedGarbage.Proof.Dsa.X86.CoreStore
 import VerifiedGarbage.Proof.Dsa.X86.GenerateParameters
@@ -98,34 +98,6 @@ section
 
 section
 
-/-! ### `Dsa.X86.Comb.Stack`, which only this module used -/
-
-section
-
-/-! Both helpers use workspace scratch instead of a stack arena.
-These are structural bounds, separate from arithmetic and ABI preservation. -/
-
-@[expose] public section
-namespace VG.Proof.Dsa.X86.Comb
-open VG VG.X86 VG.Impl.Dsa.X86.Comb
-
-theorem body_noSp {n e : Nat} (h : Supported n e) (prepare : Bool) :
-    NoSp (body prepare n e) := by
-  apply NoSp.of_all
-  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    cases prepare <;> decide +kernel
-
-theorem body_stack {n e : Nat} (h : Supported n e) (prepare : Bool) :
-    stackUse (body prepare n e) = 0 := by
-  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    cases prepare <;> decide +kernel
-
-end VG.Proof.Dsa.X86.Comb
-
-end
-
-end
-
 /-! Both comb calls share the ordinary power helper's cdecl frame proof. -/
 
 @[expose] public section
@@ -156,7 +128,7 @@ theorem call_ok {n e m size : Nat} {base : Addr} {s : State}
   refine workspaceCall_ok (P := P) (Q := fun mem => wordsVal mem base (slot n 6) n=
       wordsVal s.mem base (slot n 5) n^val32 s.mem base (slot n 8) e%m ∧
       (prepare=true → canonical n e m (wordsVal s.mem base (slot n 5) n) base mem))
-    (bytes := (layout n e).size) (name := name prepare n e) hs room hused (body_noSp h prepare) (by rw [body_stack h prepare]; decide)
+    (bytes := (layout n e).size) (name := name prepare n e) hs room hused (body_noSp h prepare) (body_stack h prepare)
     (fun r hr => Nat.le_trans (scratch_fits h prepare r hr) hz) ?_ ?_ ?_
   · intro mem F
     have vals : ∀ d k, d+4*k≤size → val32 mem base d k=val32 s.mem base d k :=
@@ -170,9 +142,9 @@ theorem call_ok {n e m size : Nat} {base : Addr} {s : State}
       unfold canonical
       rw [wordsAt_canonical,wordsVal_eq_val32,vals _ _ (by omega_using [hz, bounds]),←wordsVal_eq_val32,←wordsAt_canonical]
       exact H hp
-  · intro v E _ ⟨M,G,X,C⟩
-    refine WP.mono (body_wide_ok h prepare E hz M hm odd (by rw [G]; exact C)) fun w ⟨V,Cw,O,R,Rd,Wr⟩ => ?_
-    exact ⟨⟨by rw [V,G,X],by rw [G] at Cw; exact Cw⟩,Pow.OutsS.of_outs O,R,Rd,Wr⟩
+  · intro v E Rv ⟨M,G,X,C⟩
+    refine WP.mono (body_wide_ok h prepare E Rv hz M hm odd (by rw [G]; exact C)) fun w ⟨V,Cw,O,R,Rd,Wr⟩ => ?_
+    exact ⟨⟨by rw [V,G,X],by rw [G] at Cw; exact Cw⟩,O,R,Rd,Wr⟩
   · intro mem mem' F ⟨h₁,h₂⟩
     have vals : ∀ d k, d+4*k≤size → val32 mem' base d k=val32 mem base d k :=
       fun _ _ hd => Pow.frame_val32 room hs.nowrap F hd
@@ -1133,12 +1105,31 @@ theorem workspaceCall_entry {s : State} {base : Addr} {size : Nat}
     have sep := room.2
     constructor <;> omega_arith
 
+theorem workspaceCall_room {s : State} {base : Addr} {size : Nat}
+    (S : Scr s base size) (room : Pow.Room (s.gpr .esp) base size) :
+    CallRoom ((pushed [Reg.eax,.edi] s).callEntry.gpr .esp) base size := by
+  have nw := S.nowrap
+  obtain ⟨h32,sep⟩ := room
+  have spBound := (s.gpr .esp).isLt
+  have fit : 4*[Reg.eax,.edi].length+4≤(s.gpr .esp).toNat := by simp; omega_using [h32]
+  have tEsp : (pushed [Reg.eax,.edi] s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 12 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [callEntry_espNat fit, VG.X86.sub_toNat (by omega_using [h32])]; rfl
+  have tsp : ((pushed [Reg.eax,.edi] s).callEntry.gpr .esp).toNat=(s.gpr .esp).toNat-12 := by
+    rw [callEntry_espNat fit]; rfl
+  refine ⟨by omega_using [tsp, h32], fun x h₁ h₂ => ?_⟩
+  rw [tEsp] at h₁
+  have h₁' := below_inner (sp := s.gpr .esp) (a := 96) (k := 12) (b := 108) (by decide) h32 x h₁
+  have := Pow.zone_ofs' ⟨h32, sep⟩ nw (k := 108) (by decide) h₁'
+  simp only [Region.Contains, ofs] at h₂ this
+  omega
+
 theorem workspaceCall_relCT {base : Addr} {size bytes : Nat} {P : Mem → Mem → Prop}
     {body : Prog isa} {name : String}
     (stable : ∀ {s t m n}, WorkspacePair base size P s t →
       Frame [below (s.gpr .esp) 12] s.mem m → Frame [below (t.gpr .esp) 12] t.mem n → P m n)
     (timing : RelCT isa (fun s t => Pow.Entry s base size ∧ Pow.Entry t base size ∧
-      s.gpr .esp=t.gpr .esp ∧ P s.mem t.mem) body (fun _ _ => True)) :
+      s.gpr .esp=t.gpr .esp ∧ CallRoom (s.gpr .esp) base size ∧ P s.mem t.mem) body (fun _ _ => True)) :
     RelCT isa (WorkspacePair base size P)
       (.seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (bytes/8)))])
         (.frame (.push [.eax,.edi]) (.call name body) (.pop .eax 2))) (fun _ _ => True) := by
@@ -1172,7 +1163,7 @@ theorem workspaceCall_relCT {base : Addr} {size bytes : Nat} {P : Mem → Mem �
         have fitS : 4*[Reg.eax,.edi].length+4≤(s.gpr .esp).toNat := by have := RS.1; simp; omega_using [this]
         have fitT : 4*[Reg.eax,.edi].length+4≤(t.gpr .esp).toNat := by have := RT.1; simp; omega_using [this]
         have trace := (timing _ _ _ _ _ _ ⟨workspaceCall_entry S RS,workspaceCall_entry T RT,
-          by rw [callEntry_esp',callEntry_esp',SP],
+          by rw [callEntry_esp',callEntry_esp',SP],workspaceCall_room S RS,
           stable H0 (callEntry_frame (rs := [Reg.eax,.edi]) (s := s) fitS (by decide)) (callEntry_frame (rs := [Reg.eax,.edi]) (s := t) fitT (by decide))⟩ E F).1
         have r := (ret_gpr R .esp).1
         have q := (ret_gpr Q .esp).1
@@ -1204,28 +1195,48 @@ theorem entry_arg_eq {s t : State} {base : Addr} {size : Nat}
   have H := congrArg (fun x : BitVec 64 => x.setWidth 32) (E.base_eq.trans F.base_eq.symm)
   simpa only [BitVec.setWidth_setWidth_of_le _ (by decide : 32≤64),BitVec.setWidth_eq] using H
 
-def PublicValues (n e m g x : Nat) (base : Addr) (mem : Mem) : Prop :=
-  wordsVal mem base (slot n 0) n=m ∧ wordsVal mem base (slot n 5) n=g ∧ val32 mem base (slot n 8) e=x
-
 theorem publicBodyWide_relCT {n e size : Nat} (h : Supported n e) (base : Addr) (m g x : Nat)
     (fits : (layout n e).size≤size) (hm : 1<m) (odd : m%2=1) :
     RelCT isa (fun s t => Pow.Entry s base size ∧ Pow.Entry t base size ∧ s.gpr .esp=t.gpr .esp ∧
-      PublicValues n e m g x base s.mem ∧ PublicValues n e m g x base t.mem)
+      CallRoom (s.gpr .esp) base size ∧ PublicValues n e m g x base s.mem ∧ PublicValues n e m g x base t.mem)
       (body true n e) (fun _ _ => True) := by
-  intro s t tr ur sf tf ⟨S,T,SP,A,B⟩ E F
-  obtain ⟨u,Eu⟩ := publicNarrowRun h S fits A.1 hm odd E
-  obtain ⟨v,Ev⟩ := publicNarrowRun h T fits B.1 hm odd F
+  intro s t tr ur sf tf ⟨S,T,SP,R,A,B⟩ E F
+  obtain ⟨u,Eu⟩ := narrowRun h true S R fits A.1 hm odd (fun e => Bool.noConfusion e) E
+  obtain ⟨v,Ev⟩ := narrowRun h true T (SP ▸ R) fits B.1 hm odd (fun e => Bool.noConfusion e) F
   have Sn := (narrowResources S fits).1
   have Tn := (narrowResources T fits).1
-  exact publicBody_relCT h base m g x hm odd _ _ _ _ _ _
-    ⟨⟨Sn,A.1,A.2.1,A.2.2⟩,⟨Tn,B.1,B.2.1,B.2.2⟩,SP,entry_arg_eq Sn Tn,
-      entry_readArg Sn,entry_readArg Tn⟩ Eu Ev
+  have Rn : CallRoom (s.gpr .esp) base (layout n e).size :=
+    ⟨R.low, fun x h₁ h₂ => R.apart x h₁ (by simp only [Region.Contains] at h₂ ⊢; omega_using [h₂, fits])⟩
+  exact publicBody_relCT h base (s.gpr .esp) Rn m g x hm odd (narrowState n e base s) (narrowState n e base t) _ _ _ _
+    ⟨⟨rfl,SP.symm,entry_arg_eq Sn Tn,entry_readArg Sn,entry_readArg Tn,Sn,Tn⟩,A,B⟩ Eu Ev
 
-theorem privateCall_relCT {n e : Nat} (h : Supported n e) (base : Addr) (size : Nat) :
-    RelCT isa (WorkspacePair base size (fun _ _ => True)) (call false n e) (fun _ _ => True) := by
-  apply workspaceCall_relCT (fun _ _ _ => trivial)
-  intro s t tr ur sf tf ⟨S,T,SP,_⟩ E F
-  exact private_body_relCT h _ _ _ _ _ _ ⟨SP,entry_arg_eq S T,entry_readArg S,entry_readArg T⟩ E F
+theorem privateBodyWide_relCT {n e size : Nat} (h : Supported n e) (base : Addr) (fits : (layout n e).size≤size) :
+    RelCT isa (fun s t => Pow.Entry s base size ∧ Pow.Entry t base size ∧ s.gpr .esp=t.gpr .esp ∧
+      CallRoom (s.gpr .esp) base size ∧ PrivIn n e base s.mem ∧ PrivIn n e base t.mem)
+      (body false n e) (fun _ _ => True) := by
+  intro s t tr ur sf tf ⟨S,T,SP,R,A,B⟩ E F
+  obtain ⟨_,hv,hm,odd,H⟩ := A
+  obtain ⟨_,hv',hm',odd',H'⟩ := B
+  obtain ⟨u,Eu⟩ := narrowRun h false S R fits hv hm odd (fun _ => H) E
+  obtain ⟨v,Ev⟩ := narrowRun h false T (SP ▸ R) fits hv' hm' odd' (fun _ => H') F
+  have Sn := (narrowResources S fits).1
+  have Tn := (narrowResources T fits).1
+  have Rn : CallRoom (s.gpr .esp) base (layout n e).size :=
+    ⟨R.low, fun x h₁ h₂ => R.apart x h₁ (by simp only [Region.Contains] at h₂ ⊢; omega_using [h₂, fits])⟩
+  exact private_body_relCT h base (s.gpr .esp) Rn (narrowState n e base s) (narrowState n e base t) _ _ _ _
+    ⟨⟨rfl,SP.symm,entry_arg_eq Sn Tn,entry_readArg Sn,entry_readArg Tn,Sn,Tn⟩,⟨_,hv,hm,odd,H⟩,⟨_,hv',hm',odd',H'⟩⟩ Eu Ev
+
+theorem privateCall_relCT {n e : Nat} (h : Supported n e) (base : Addr) (size : Nat) (fits : (layout n e).size≤size) :
+    RelCT isa (WorkspacePair base size (fun a b => PrivIn n e base a ∧ PrivIn n e base b)) (call false n e)
+      (fun _ _ => True) := by
+  apply workspaceCall_relCT (timing := privateBodyWide_relCT h base fits)
+  intro s t a b ⟨S,T,RS,RT,_,A,B⟩ Fa Fb
+  have keep {s : State} {mem : Mem} (S : Scr s base size) (R : Pow.Room (s.gpr .esp) base size)
+      (V : PrivIn n e base s.mem) (F : Frame [below (s.gpr .esp) 12] s.mem mem) : PrivIn n e base mem :=
+    privIn_save h (fun {d k} _ hk => by
+      rw [wordsVal_eq_val32,wordsVal_eq_val32]
+      exact Pow.frame_val32 R S.nowrap F (d := d) (k := 2*k) (by omega_using [hk, fits])) V
+  exact ⟨keep S RS A Fa,keep T RT B Fb⟩
 
 theorem publicCall_relCT {n e : Nat} (h : Supported n e) (base : Addr) (size m g x : Nat)
     (fits : (layout n e).size≤size) (hm : 1<m) (odd : m%2=1) :
@@ -1309,7 +1320,11 @@ theorem corePower_relCT (prepare : Bool) (base : Addr) (size len bl output : Nat
   rw [← Gt] at Pt
   have CallTrace := by
     cases prepare with
-    | false => exact (privateCall_relCT sup base size _ _ _ _ _ _ ⟨Ss,Ts,RSw,RTw,SPw,trivial⟩ Cs Ct).1
+    | false =>
+      have Ms' := Ms
+      have Mt' := Mt
+      exact (privateCall_relCT sup base size fits _ _ _ _ _ _ ⟨Ss,Ts,RSw,RTw,SPw,
+        ⟨_,Ms',S.large,S.odd,Ps rfl⟩,⟨_,Mt',T.large,T.odd,Pt rfl⟩⟩ Cs Ct).1
     | true =>
       obtain ⟨M,G,X⟩ := Pub rfl
       exact (publicCall_relCT sup base size (operandValue s base (.input modulus) len)

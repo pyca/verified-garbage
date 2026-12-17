@@ -11,16 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_check_parameters_adx() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOA=="
+        r#".base64 "SIPsOPYEJAA="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
+lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJAg="
 call {vg_dsa_check_parameters_shared}
 .base64 "SIPEOMM="
 .p2align 6"#,
         vg_dsa_check_parameters_shared = sym crate::dsa::vg_dsa_check_parameters_shared::vg_dsa_check_parameters_shared,
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym crate::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
     )
 }

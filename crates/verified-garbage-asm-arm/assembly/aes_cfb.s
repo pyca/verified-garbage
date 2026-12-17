@@ -85,6 +85,8 @@ vg_aes_cfb128_encrypt:
 	ldr lr, [r10, #2092]
 	ldr r10, [r10, #2088]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -472,6 +474,8 @@ vg_aes_cfb128_decrypt:
 	ldr lr, [r10, #2092]
 	ldr r10, [r10, #2088]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -488,6 +492,8 @@ vg_aes_cfb128_decrypt:
 
 vg_aes_cfb128_encrypt_final:
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #56]
@@ -554,6 +560,8 @@ vg_aes_cfb128_encrypt_final:
 	ldr lr, [r12, #32]
 	add sp, sp, #56
 	sub sp, sp, #72
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2
@@ -583,6 +591,8 @@ vg_aes_cfb128_encrypt_final:
 
 vg_aes_cfb128_decrypt_final:
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #56]
@@ -649,6 +659,8 @@ vg_aes_cfb128_decrypt_final:
 	ldr lr, [r12, #32]
 	add sp, sp, #56
 	sub sp, sp, #72
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2

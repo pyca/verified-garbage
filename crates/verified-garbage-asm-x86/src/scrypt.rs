@@ -40,7 +40,7 @@ call {vg_scrypt_romix}
 jne 20b
 .base64 "i0QkKIkEJItEJCyJRCQEi0QkPIlEJAiLRCRAwcgZiUQkDLgBAAAAiUQkEItEJFSJRCQUi0QkWIlEJBiLRCRMiUQkHA=="
 call {vg_pbkdf2_hmac_sha256_scratch_shani}
-.base64 "WFhYWFhYWFhYZg/vwLkAAAAAjWQkjPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRgiUwkcI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "WFhYWFhYWFhYZg/vwLkAAAAAjWQkjPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYIlMJHCNZCR0uAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_pbkdf2_hmac_sha256_scratch_shani = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_shani::vg_pbkdf2_hmac_sha256_scratch_shani,
         vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
@@ -80,7 +80,7 @@ call {vg_scrypt_romix}
 jne 20b
 .base64 "i0QkKIkEJItEJCyJRCQEi0QkPIlEJAiLRCRAwcgZiUQkDLgBAAAAiUQkEItEJFSJRCQUi0QkWIlEJBiLRCRMiUQkHA=="
 call {vg_pbkdf2_hmac_sha256_scratch}
-.base64 "WFhYWFhYWFhYZg/vwLkAAAAAjWQkjPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRgiUwkcI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "WFhYWFhYWFhYZg/vwLkAAAAAjWQkjPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYIlMJHCNZCR0uAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,
         vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,

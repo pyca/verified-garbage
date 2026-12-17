@@ -6,6 +6,8 @@
 
 vg_hmac_sha256_finalize_core:
 	sub sp, sp, #864
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #864]

@@ -439,7 +439,7 @@ open VG.Proof.Hmac.Stream.RISCV64 (HashOK)
 open VG.Proof.RsaOaep.RISCV64 (Base Fits SC off off_off view view_wb view_w8 sc_in sc_inR sc_inW offs hfits
   mgfXorT_ok MFit kR TabS)
 open VG.Proof.RsaOaep (mixV srcB range_ext map_range_getD')
-open VG.Proof.RsaPss.RISCV64 (hashFixedG_ok smB loB cmB MdL TabM wp_twordM)
+open VG.Proof.RsaPss.RISCV64 (hashFixedFG_ok smB loB cmB MdL TabM wp_twordM)
 open VG.Proof.RsaPkcs1Sig.RISCV64 (Only Kept MemTo wp_li wp_addi wp_subi wp_add wp_sub wp_mov wp_lbu wp_ld
   wp_srl wp_or wp_and wp_sb wp_nil)
 open VG.Proof.Mgf1 (ifp ifn)
@@ -531,7 +531,7 @@ theorem signEnc_ok {t : State} (E : Entered s t) (sy : t.syms = s.syms) (h0 : s.
     (hfit : Hs.len + (stackArg s 11).toNat + 2 ≤ kk s - loN s) {Q : State → Prop}
     (k : ∀ t', Base Ss vS s t' → Spilled s t'.mem → t'.syms = s.syms →
       Spec.Rsa.bytesAt t'.mem (off (Ss s) 0) (kk s) = encEm Hs Gs s → WP isa (priv pc) t' Q) :
-    WP isa (signMain H M.be f g pc) t Q := by
+    WP isa (signMain f g pc) t Q := by
   obtain F := fits P
   obtain hD0 : 0 < Hs.len := hHl ▸ hH.hD0
   obtain hD64 : Hs.len ≤ 64 := hHl ▸ hH.hD64
@@ -551,7 +551,7 @@ theorem signEnc_ok {t : State} (E : Entered s t) (sy : t.syms = s.syms) (h0 : s.
   -- `M'` and `H`.
   refine WP.seq (WP.mono_syms (mPrime_ok P L hD0 hD64 E.base (by omega_using [hfit, hk2])) fun t₁ ⟨b₁, m₁⟩ y₁ => ?_)
   refine WP.seq (WP.seq (WP.of_syms (wp_mov fun t₂ o₂ e₂ => wp_nil fun y₂ => ?_)))
-  refine WP.mono (hashFixedG_ok F hF T P.als hHl.symm (sl := (stackArg s 11).toNat)
+  refine WP.mono (hashFixedFG_ok F hF T P.als hHl.symm (sl := (stackArg s 11).toNat)
     (by rw [e₂, Base.ssl b₁, ofNat_toNat]) (b₁.only F o₂) (fun hb _ k => LH hb k) (y₂.trans (y₁.trans sy)) (by omega_using [hfit, hk2]))
     fun t₃ ⟨⟨b₃, _, s₃, d₃⟩, y₃⟩ => ?_
   obtain hM : Spec.Sha256.bytesAt t₂.mem (off (Ss s) oY) (8 + Hs.len + (stackArg s 11).toNat) =

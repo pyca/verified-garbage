@@ -30,7 +30,7 @@ jne 23b
 22:
 .base64 "idiD6AHB6B8="
 21:
-.base64 "W2YP78C5AAAAAI1kJPyJDCSNZCQEugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "W2YP78C5AAAAAI1kJPz2BCQAiQwkjWQkBLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
     )
 }

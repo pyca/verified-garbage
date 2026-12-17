@@ -6,6 +6,8 @@
 
 vg_blowfish_ecb_decrypt_entry:
 	sub sp, sp, #256
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #0]
 	str r5, [r3, #4]

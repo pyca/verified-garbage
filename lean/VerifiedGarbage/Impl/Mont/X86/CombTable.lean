@@ -1,10 +1,13 @@
 module
 
 public import VerifiedGarbage.Impl.Mont.X86.Window
-public import VerifiedGarbage.Impl.Mont.X86.ContextSquares
+public import VerifiedGarbage.Impl.Mont.X86.RepeatSquares
 public import VerifiedGarbage.Spec.Rsa.FixedBaseComb
 
-/-! Shared five-tooth comb table operations over the x86 Montgomery workspace. -/
+/-! Shared five-tooth comb table operations over the x86 Montgomery workspace.
+
+Each Montgomery product is `mul o a b`, `[slot o] = [slot a] [slot b] R⁻¹ mod m`
+for slots `o`, `a` and `b` from 4 to 7, which the caller chooses. -/
 
 @[expose] public section
 namespace VG.Impl.Mont.X86.Comb
@@ -57,21 +60,26 @@ def wordSelect (n tab dst : Nat) : Prog isa :=
 def copyToComb (n tab src : Nat) : Prog isa :=
   .seq (copySetup n tab (.reg .esi)) (copyLoop (at_ .ebp src) (at_ .ecx 0))
 
-def buildStart (n context : Nat) : Prog isa :=
+/-- One in slot 7; `R mod m` in slot 6, one in Montgomery form; the base in
+slot 5 encoded, from `R² mod m` in slot 4. -/
+def encode (mul : Nat → Nat → Nat → Prog isa) (n : Nat) : Prog isa :=
+  .seq (one n (slot n 7)) (.seq (mul 6 4 7) (mul 5 5 4))
+
+def buildStart (mul : Nat → Nat → Nat → Prog isa) (n context : Nat) : Prog isa :=
   let tab := context + 16*n
   seq [copyWords n (slot n 0) context, copyWords n (slot n 4) (context+8*n),
-    encodeBase n, copyWords n (slot n 6) tab, copyWords n (slot n 5) (entry n tab 1)]
+    encode mul n, copyWords n (slot n 6) tab, copyWords n (slot n 5) (entry n tab 1)]
 
 def columnAdvance : Prog isa :=
   .block [.mov .esi (.mem (sc 28)), .alu .add .esi (.reg .esi), .store (sc 28) .esi]
 
-def columnStep (n d tab : Nat) : Prog isa :=
-  seq [repeatSquares n 5 d, columnAdvance,
+def columnStep (mul : Nat → Nat → Nat → Prog isa) (n d tab : Nat) : Prog isa :=
+  seq [repeatSquaresWith (mul 5 5 5) d, columnAdvance,
     copyToComb n tab (slot n 5), .block [.alu .cmp .esi (imm 16)]]
 
-def buildColumns (n e context : Nat) : Prog isa :=
+def buildColumns (mul : Nat → Nat → Nat → Prog isa) (n e context : Nat) : Prog isa :=
   .seq (.block [.mov .eax (imm 1), .store (sc 28) .eax])
-    (.loop (columnStep n (VG.Spec.Rsa.FixedBaseComb.rows (32*e)) (context+16*n)) .ne)
+    (.loop (columnStep mul n (VG.Spec.Rsa.FixedBaseComb.rows (32*e)) (context+16*n)) .ne)
 
 def subsetIndices : Prog isa :=
   .block [.mov .eax (imm 0), .alu .sub .eax (.reg .esi), .alu .and .eax (.reg .esi),
@@ -80,16 +88,15 @@ def subsetIndices : Prog isa :=
 def subsetLow : Prog isa :=
   .block [.mov .eax (.mem (sc 28)), .store (sc windowOffset) .eax]
 
-def subsetStep (n tab : Nat) : Prog isa :=
+def subsetStep (mul : Nat → Nat → Nat → Prog isa) (n tab : Nat) : Prog isa :=
   seq [subsetIndices, publicSelect n tab (slot n 6), subsetLow,
-    publicSelect n tab (slot n 5),
-    Dynamic.mul (contextMod n) 0 (slot n 2) (slot n 7) (slot n 6) (slot n 5),
+    publicSelect n tab (slot n 5), mul 7 6 5,
     copyToComb n tab (slot n 7), .block [.alu .add .esi (imm 1), .alu .cmp .esi (imm 32)]]
 
-def buildSubsets (n context : Nat) : Prog isa :=
-  .seq (.block [.mov .esi (imm 1)]) (.loop (subsetStep n (context+16*n)) .ne)
+def buildSubsets (mul : Nat → Nat → Nat → Prog isa) (n context : Nat) : Prog isa :=
+  .seq (.block [.mov .esi (imm 1)]) (.loop (subsetStep mul n (context+16*n)) .ne)
 
-def combBuild (n e context : Nat) : Prog isa :=
-  seq [buildStart n context, buildColumns n e context, buildSubsets n context]
+def combBuild (mul : Nat → Nat → Nat → Prog isa) (n e context : Nat) : Prog isa :=
+  seq [buildStart mul n context, buildColumns mul n e context, buildSubsets mul n context]
 
 end VG.Impl.Mont.X86.Comb

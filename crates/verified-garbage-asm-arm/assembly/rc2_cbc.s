@@ -6,6 +6,8 @@
 
 vg_rc2_cbc_encrypt_chained:
 	sub sp, sp, #528
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -49,6 +51,8 @@ vg_rc2_cbc_encrypt_chained:
 	ldr lr, [r2, #280]
 	add sp, sp, #528
 	sub sp, sp, #528
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #16
@@ -80,6 +84,8 @@ vg_rc2_cbc_encrypt_chained:
 
 vg_rc2_cbc_decrypt_chained:
 	sub sp, sp, #528
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -127,6 +133,8 @@ vg_rc2_cbc_decrypt_chained:
 	ldr lr, [r2, #280]
 	add sp, sp, #528
 	sub sp, sp, #528
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #16

@@ -368,7 +368,9 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
     (hout : ∀ q < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length, ∀ b < 8,
       size ≤ ofs base (T + BitVec.ofNat 64 (8 * q) + BitVec.ofNat 64 b)) {z' : Int}
     (hQ : zmul z' P = if hTop B K.w st c i then ptN C (combAt tbl c (hIdx B K.w st c i))
-      else negPt (ptN C (combAt tbl c (hIdx B K.w st c i)))) :
+      else negPt (ptN C (combAt tbl c (hIdx B K.w st c i))))
+    (hstk : K.selFn = true →
+      Region.Disjoint ⟨T, 8 * (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length⟩ (below (s.gpr .esp) 4)) :
     WP isa (K.hentry st) s fun s' => EPost K C P base size z' s s' ∧
       tmv C K.M.n base s' K.E.z = 1 := by
   have hn := hs.nowrap
@@ -450,15 +452,33 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
     (K.E.y, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb])
   have h0z := combW_ro hL.comb (x := K.zero) (by simp [combRo, TCombCfg.toComb])
     (K.E.z, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb])
-  refine WP.seq (WP.mono (selectR_ok K hs₁ hnn (by omega_using [hHle]) (by have := hL.tbl; omega_using [this]) hL.ptr_le hexy hEy hEz
+  refine WP.seq (WP.mono (selectRP_ok K hs₁ hnn (by omega_using [hHle]) (by have := hL.tbl; omega_using [this]) hL.ptr_le hexy hEy hEz
     (by
       have := ap (x := K.E.x) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd)
       have := ap (x := K.E.y) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd); omega_arith) hzl (by dsimp only [TCombCfg.toComb] at h0x h0y; omega_using [hexy, h0x, h0y]) h0z (Nat.lt_trans hone_lt hpn)
     (by rw [k₁.2.1]; exact hz) hx₁ hrow m₁ hmag (T := s.mem.readW (off base K.ptr) 32)
     (by rw [k₁.2.1]) (by rw [haddr]; exact hreg) (by rw [haddr, haddrNat]; exact hbound)
-    (by rw [haddr]; exact tbl_out_at hout hbytes hc)) fun s₂ S₂ => ?_)
+    (by rw [haddr]; exact tbl_out_at hout hbytes hc) (fun d hd r hr => by
+      unfold selRegs at hr
+      split at hr
+      · next hf =>
+        rw [List.mem_singleton.mp hr, k₁.1 _ (by decide), haddr, Offset.add_add]
+        refine hstk hf _ ?_
+        simp only [Region.Contains]
+        rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
+        have h2 := Nat.mul_le_mul_right K.tblBytes (show c + 1 ≤ nc from hc)
+        rw [Nat.succ_mul] at h2
+        have ht := hTM.nowrap
+        rw [Nat.mod_eq_of_lt (by omega_using [h2, hd, ht, hbytes])]
+        omega_using [h2, hd, hbytes]
+      · cases hr)) fun s₂ S₂ => ?_)
   rw [haddr] at S₂
-  obtain ⟨ex₂, ey₂, ez₂, k₂, U₂⟩ := S₂
+  obtain ⟨ex₂, ey₂, ez₂, k₂, U₂'⟩ := S₂
+  have U₂ := (UnchR.unch hs₁ U₂').mono (W' := [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n),
+    Mont.outW]) fun w hw => by
+      rw [hsz] at hw
+      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_assoc, Mont.outW] at hw ⊢
+      exact hw
   rw [k₁.2.1] at ex₂ ey₂ U₂
   have h1 : 1 ≤ hIdx B K.w st c i + 1 := Nat.le_add_left 1 _
   rw [ite_eq_left h1, Nat.add_sub_cancel] at ex₂ ey₂
@@ -471,20 +491,24 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
   rw [hent.1] at ex₂
   rw [hent.2] at ey₂
   have hs₂ := hs₁.of_keeps k₂ (by decide)
-  have hmoE : ∀ w ∈ [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n)],
+  have hmoE : ∀ w ∈ [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n), Mont.outW],
       K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo := fun w hw => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl
+    rcases hw with rfl | rfl | rfl | rfl
     · have := hmo K.E.x (by tcomb_mem); dsimp only; omega_using [this]
     · have := hmo K.E.y (by tcomb_mem); dsimp only; omega_using [this]
     · have := hmo K.E.z (by tcomb_mem); dsimp only; omega_using [this]
+    · have := hM.mo; dsimp only [Mont.outW]; omega_using [this, hsz]
   have hM₂ : ModOkW K.M size C.p s₂.mem base := hM.unch U₂ hmoE (by omega_using [hn])
   have hz₂ : wordsVal s₂.mem base K.zero K.M.n = 0 := by
     have hzW := combW_ro hL.comb (x := K.zero) (by simp [combRo, TCombCfg.toComb])
     rw [U₂.wordsVal (fun w hw => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl | rfl <;>
-        exact hzW _ (by simp [combW, combWs, TCombCfg.toComb])) (by omega_using [hsz, hzl]), hz]
+      rcases hw with rfl | rfl | rfl | rfl
+      · exact hzW _ (by simp [combW, combWs, TCombCfg.toComb])
+      · exact hzW _ (by simp [combW, combWs, TCombCfg.toComb])
+      · exact hzW _ (by simp [combW, combWs, TCombCfg.toComb])
+      · dsimp only [Mont.outW]; omega_using [hsz, hzl]) (by omega_using [hsz, hzl]), hz]
   have hEy₂ : wordsVal s₂.mem base K.E.y K.M.n < C.p := by rw [ey₂]; exact Nat.mod_lt _ hp0
   refine WP.seq (WP.mono (subC_ok (hL.wkOk hfn).toCallCfg hs₂ (o := K.neg) (a := K.zero) (b := K.E.y)
     (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem))
@@ -512,13 +536,14 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
         · dsimp only [Mont.outW]; omega_using [hsz, hbits', ht']) (by omega_using [hsz, hbits', ht']),
       U₂.byte (fun w hw => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-        rcases hw with rfl | rfl | rfl
+        rcases hw with rfl | rfl | rfl | rfl
         · have := hbw (K.E.x, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb]); dsimp only at this ⊢
           omega_using [ht', this]
         · have := hbw (K.E.y, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb]); dsimp only at this ⊢
           omega_using [ht', this]
         · have := hbw (K.E.z, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb]); dsimp only at this ⊢
-          omega_using [ht', this]) (by omega_using [hsz, hbits', ht'])]
+          omega_using [ht', this]
+        · dsimp only [Mont.outW]; omega_using [hsz, hbits', ht']) (by omega_using [hsz, hbits', ht'])]
     exact hbits t ht'
   refine WP.seq (WP.mono (hsignMask_ok K hs₃ (B := B) (by omega_arith) hws hi hc hbN hc8 hi10 hx₃ hbits₃)
     fun s₄ ⟨x₄, k₄⟩ => ?_)
@@ -622,12 +647,14 @@ theorem hentry_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size B
     (hz : wordsVal s.mem base K.zero K.M.n = 0) (hTs : (s.mem.readW (off base K.ptr) 32).setWidth 64 = T)
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hout : ∀ q < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 (8 * q) + BitVec.ofNat 64 b)) :
+      size ≤ ofs base (T + BitVec.ofNat 64 (8 * q) + BitVec.ofNat 64 b))
+    (hstk : K.selFn = true →
+      Region.Disjoint ⟨T, 8 * (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length⟩ (below (s.gpr .esp) 4)) :
     WP isa (K.hentry st) s fun s' => EPost K C P base size (hDig B K.w st c i) s s' ∧
       tmv C K.M.n base s' K.E.z = 1 :=
   hentryT_ok hH.lay.elay hH.w2 (Nat.le_of_eq hH.kbytes.symm) hH.st10 hH.nc8 hC hV.hamb.len hV.hamb.lenH hV.hamb.lt
     hV.unit hV.one_lt hV.one hV.fn hpn hs hM hi hc hx (hctr_rowR (by have := hH.nc8; omega_arith) hH.rowWrap) hbits hz hTs hTM hout
-    (hDig_pt hV.hamb (by have := hH.w2; omega_arith) hc B i)
+    (hDig_pt hV.hamb (by have := hH.w2; omega_arith) hc B i) hstk
 
 theorem EPost.flags {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size : Nat} {z' : Int}
     {s s' t : State} (E : EPost K C P base size z' s s') (f : Fupd s' t) : EPost K C P base size z' s t :=
@@ -940,7 +967,8 @@ theorem stepH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st
   obtain I₁ : HPre K base size s₀ (TCombCfg.hctr c i) s₁ :=
     ⟨I.scr.of_keeps k₁ (by decide), e₁, I.keep.trans (k₁.mono hesi), by rw [m₁]; exact I.unch⟩
   refine WP.seq (WP.mono (hentry_ok hH hC hV hpn I₁.scr (I₁.mod hL hM) hi hc e₁ (I₁.bits hL hH.kJ hF)
-    (I₁.zero hL hF) (I₁.tsym hL hF) (tb.unch (by rw [k₁.2.1, k₁.2.2]) (fun _ _ _ _ => by rw [m₁])) hF.out)
+    (I₁.zero hL hF) (I₁.tsym hL hF) (tb.unch (by rw [k₁.2.1, k₁.2.2]) (fun _ _ _ _ => by rw [m₁])) hF.out
+    fun _ => hF.apart4 (I₁.keep.1 _ (by decide)))
     fun s₃ ⟨E₃, zE₃⟩ => ?_)
   obtain he₃ : s₃.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [E₃.keep.1 _ esi_not_clob, e₁]
   obtain hv32 : TCombCfg.hctr c i < 2 ^ 32 := by unfold TCombCfg.hctr; omega_arith

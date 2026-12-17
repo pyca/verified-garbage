@@ -8,6 +8,7 @@ vg_ed448_public_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -160
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s7, 120(a3)
 	sd s8, 128(a3)
@@ -99,6 +100,7 @@ vg_ed448_public_key:
 	addi sp, sp, 160
 	addi t0, zero, 0
 	addi sp, sp, -1328
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 20
 20:
@@ -143,6 +145,7 @@ vg_ed448_sign_cached:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 8
 	sd t1, 0(t0)
@@ -546,6 +549,7 @@ vg_ed448_sign_cached:
 	addi sp, sp, 528
 	addi t0, zero, 0
 	addi sp, sp, -1696
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 26
 20:
@@ -588,6 +592,7 @@ vg_ed448_verify:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -448
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	srli t0, a2, 8
 	beqz t0, 20f
@@ -1047,6 +1052,7 @@ vg_ed448_verify:
 	addi sp, sp, 448
 	addi t0, zero, 0
 	addi sp, sp, -1616
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 25
 22:

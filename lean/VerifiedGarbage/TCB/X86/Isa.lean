@@ -89,10 +89,15 @@ Modelling choices:
   and pop of a frame (see `push`), as a sequence of them.
 * A frame may instead allocate a buffer of `bytes` bytes on the stack
   (`alloc`, `lea esp, [esp - bytes]`), released by its pop (`free`, `lea
-  esp, [esp + bytes]`); `lea` writes only `esp`, so neither changes the
-  flags or memory. `bytes` is positive, a multiple of 4 and less than 4096,
-  as for the frames of the x86-64 and AArch64 models: less than a page, so
-  that the allocation does not move `esp` past a guard page below the stack.
+  esp, [esp + bytes]`); `lea` writes only `esp`, so neither changes memory,
+  nor does `free` change the flags. The printed `alloc` then reads the
+  byte at the new `esp` (`test byte ptr [esp], 0`), as x86-64's
+  `subRsp` does, so that frames that nest are each accessed as they are
+  taken (`Rust.checkProbes`): it writes the flags, which the model leaves
+  undefined (`none`), as after x86-64's. `bytes` is positive, a multiple of
+  4 and less than 4096, as for the frames of the x86-64 and AArch64 models:
+  less than a page, so that the allocation does not move `esp` past a guard
+  page below the stack.
 * MMX (`TCB/X86/Mmx.lean`): the eight 64-bit MMX registers alias the x87
   data registers, and every MMX instruction but EMMS makes the x87 tag word
   all valid (SDM Vol. 1 §9.5.1). The System V i386 ABI requires the x87
@@ -530,11 +535,14 @@ def mcdtSaved (n : Nat) (v : BitVec 32) : BitVec 32 := if n = 0 then v else 0x1F
 `wr`. Faults if `rs` is empty or contains `esp`, or if the frame would wrap
 around the address space.
 
-Or `lea esp, [esp - bytes]` (`alloc`): SDM Vol. 2, "LEA—Load Effective
-Address", with a 32-bit operand size and address size: `DEST :=
-EffectiveAddress(SRC)`, the address computed modulo 2³²; "Flags Affected:
-None". The `bytes` bytes below `esp` become a writable region, at the head
-of `wr`, which it does not write: they hold what memory held there, as the
+Or `lea esp, [esp - bytes]` then `test byte ptr [esp], 0` (`alloc`): SDM
+Vol. 2, "LEA—Load Effective Address", with a 32-bit operand size and address
+size: `DEST := EffectiveAddress(SRC)`, the address computed modulo 2³²;
+"Flags Affected: None"; then "TEST—Logical Compare", `TEMP := SRC1 AND
+SRC2`, which reads the byte at the new `esp` and writes no register and no
+memory: "The OF and CF flags are set to 0. The SF, ZF, and PF flags are set
+according to the result", which the model leaves undefined. The `bytes` bytes below `esp` become a writable region, at the
+head of `wr`, which it does not change: they hold what memory held there, as the
 bytes a call or a push stores below `esp` before it does: bytes in the stack
 below the caller's stack pointer, of which a contract says nothing
 (`Abi.reserved`), or those of a frame the function released, which are
@@ -585,7 +593,7 @@ def push : Instr → State → Option State
   | .alloc bytes, s =>
     if 0 < bytes ∧ bytes < 4096 ∧ bytes % 4 = 0 ∧ bytes ≤ (s.gpr .esp).toNat then
       let sp := s.gpr .esp - BitVec.ofNat 32 bytes
-      some { s.setReg .esp sp with wr := ⟨sp.setWidth 64, bytes⟩ :: s.wr }
+      some { (s.setFlags none none none none).setReg .esp sp with wr := ⟨sp.setWidth 64, bytes⟩ :: s.wr }
     else none
   | .push rs, s =>
     let n := 4 * rs.length

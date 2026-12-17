@@ -35,6 +35,7 @@ vg_ffdh_generate_key_search_cached_shared:
 	cmp rax, QWORD PTR [r12+16]
 	jb 25f
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+48]

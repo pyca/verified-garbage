@@ -6,6 +6,7 @@
 
 vg_sm4_ctr32_aesni:
 	lea esp, [esp-760]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+764]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+768]

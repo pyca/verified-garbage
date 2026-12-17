@@ -59,7 +59,7 @@ abbrev SEED : Region := ⟨L.seed, L.seedLen⟩
 abbrev PK : Region := ⟨L.pk, 32⟩
 abbrev MSG : Region := ⟨L.msg, L.len.toNat⟩
 abbrev SCR : Region := ⟨L.scr, 8192⟩
-abbrev STK : Region := ⟨L.B, 264⟩
+abbrev STK : Region := ⟨L.B - BitVec.ofNat 64 8, 272⟩
 abbrev FR : Region := ⟨L.B + BitVec.ofNat 64 16, 248⟩
 abbrev DATA : Region := ⟨L.B + BitVec.ofNat 64 16, 192⟩
 abbrev RET : Region := ⟨L.B + BitVec.ofNat 64 264, 8⟩
@@ -89,10 +89,10 @@ namespace Lay.Ok
 variable {L : Lay}
 theorem stk_scr (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 264) (h₂ : e + k ≤ 8192) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ h₂)
+  (h.kc.sub_left (PublicKey.sub_low _ (by omega_using [h₁]))).sub_right (Offset.sub_base _ h₂)
 theorem stk_input (h : L.Ok) {r : Region} (hr : r ∈ L.inputs) {d n : Nat} (hd : d + n ≤ 264) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ r :=
-  (h.ks r hr).sub_left (Offset.sub_base _ hd)
+  (h.ks r hr).sub_left (PublicKey.sub_low _ (by omega_using [hd]))
 end Lay.Ok
 
 structure Ctx (L : Lay) (g : Reg → BitVec 64) (mx : BitVec 32) (m₀ : Mem) (t : State) : Prop where
@@ -151,11 +151,11 @@ end Ctx
 theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
     {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hsp : NoSp c) (hd : c.depth ≤ 1) {t : State} (hc : Ctx L g mx m₀ t)
+    (hsp : NoSp c) (hd : c.depth ≤ 2) {t : State} (hc : Ctx L g mx m₀ t)
     {rd wr : List Region} (hpre : k.pre (t.callEntry.withRegions rd wr))
     (hsub : ∀ r ∈ rd ++ wr, ∃ R ∈ L.inputs ++ [L.FR, L.OUT, L.SCR], Within r R)
     (hwsub : ∀ r ∈ wr, Within r L.DATA ∨ Within r L.OUT ∨ Within r L.SCR) {Q : State → Prop}
-    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem →
+    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem s'.mem →
       (∀ r, (∀ i ∈ instrs c, Taint.clobbers i r = false) → s'.gpr r = t.gpr r) →
       (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
         k.post (t.callEntry.withRegions rd wr) s₂) → Q s') :
@@ -173,25 +173,25 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
     · exact ⟨L.OUT, by simp, h⟩
     · exact ⟨L.SCR, by simp, h⟩
   refine WP.of_syms (WP.call_mx hv hsp (by omega_using [hd]) hpre hcov hcovw fun s' hrd hwr hcs hf hg hpost hmx hsy => ?_)
-  have hf' : Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem := by
+  have hf' : Frame (wr ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem s'.mem := by
     refine Frame.sub hf fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
     · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
     · simp only [List.mem_singleton] at hr; subst hr
       refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
       rw [hc.rsp]
-      exact PublicKey.below_call_sub _ (by omega)
-  have hdisj : ∀ d, 216 ≤ d → d + 8 ≤ 264 → ∀ r ∈ wr ++ [⟨L.B, 16⟩],
+      exact PublicKey.below_call_sub24 _ (by omega)
+  have hdisj : ∀ d, 216 ≤ d → d + 8 ≤ 264 → ∀ r ∈ wr ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩],
       Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, 8⟩ r := by
     intro d h₁ h₂ r hr
     rcases List.mem_append.mp hr with hr | hr
     · rcases hwsub r hr with h | h | h
       · exact (Offset.disjoint L.B (d := d) (n := 8) (e := 16) (k := 192)
           (by omega_using [h₁]) (by omega_using [h₂]) (by omega_using [])).sub_right h.sub
-      · exact (hL.ko.sub_left (Offset.sub_base _ (by omega_using [h₂]))).sub_right h.sub
-      · exact (hL.kc.sub_left (Offset.sub_base _ (by omega_using [h₂]))).sub_right h.sub
+      · exact (hL.ko.sub_left (PublicKey.sub_low _ (by omega_using [h₂]))).sub_right h.sub
+      · exact (hL.kc.sub_left (PublicKey.sub_low _ (by omega_using [h₂]))).sub_right h.sub
     · simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.disjoint_base _ (by omega_using [h₁]) (by omega_using [h₂])
+      exact PublicKey.disj_low _ (by omega_using [h₁]) (by omega_using [h₂])
   have keep : ∀ d, 216 ≤ d → d + 8 ≤ 264 →
       s'.mem.readW (L.B + BitVec.ofNat 64 d) 64 = t.mem.readW (L.B + BitVec.ofNat 64 d) 64 :=
     fun d h₁ h₂ => hf'.readW (Region.contains_self _ _) (hdisj d h₁ h₂) (by decide)
@@ -204,13 +204,11 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
   · rw [hcs .rsp (by simp [calleeSaved]), hc.rsp]
   · rcases List.mem_append.mp hr with hr | hr
     · rcases hwsub r hr with h | h | h
-      · exact ⟨L.STK, by simp, fun a ha => Offset.sub_base L.B (by decide : 16 + 192 ≤ 264) a (h.sub a ha)⟩
+      · exact ⟨L.STK, by simp, fun a ha => PublicKey.sub_low L.B (by decide : 16 + 192 + 8 ≤ 272) a (h.sub a ha)⟩
       · exact ⟨L.OUT, by simp, h.sub⟩
       · exact ⟨L.SCR, by simp, h.sub⟩
     · simp only [List.mem_singleton] at hr; subst hr
-      refine ⟨L.STK, by simp, ?_⟩
-      have := Offset.sub_base L.B (d := 0) (n := 16) (k := 264) (by omega_using [])
-      simpa using this
+      exact ⟨L.STK, by simp, Region.sub_prefix (by omega_using [])⟩
 
 end VG.Proof.Ed25519.X86_64.SignCached
 
@@ -366,7 +364,7 @@ theorem Ctx.store {t t' : State} (hc : Ctx L g mx m₀ t) {d n : Nat}
     hc.frame.trans (Frame.sub hf ?_), by rw [hsy]; exact hc.sym, hc.held⟩
   intro r hr
   simp only [List.mem_singleton] at hr; subst hr
-  exact ⟨L.STK, by simp, Offset.sub_base _ (by omega_arith)⟩
+  exact ⟨L.STK, by simp, PublicKey.sub_low _ (by omega_arith)⟩
 
 abbrev dw (t : State) (L : Lay) (k : Nat) : BitVec 64 :=
   t.mem.readW (L.B + BitVec.ofNat 64 (144 + 8 * k)) 64
@@ -442,7 +440,7 @@ variable {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
 structure Input (L : Lay) (r : Region) : Prop where
   cover : ∃ R ∈ L.inputs ++ [L.FR, L.OUT, L.SCR], Within r R
   scratch : r.Disjoint L.SCR
-  below : (⟨L.B, 16⟩ : Region).Disjoint r
+  below : (⟨L.B - BitVec.ofNat 64 8, 24⟩ : Region).Disjoint r
 
 theorem Input.scr {r : Region} (hi : Input L r) {d n : Nat} (h : d + n ≤ 8192) :
     r.Disjoint ⟨L.scr + BitVec.ofNat 64 d, n⟩ :=
@@ -450,7 +448,7 @@ theorem Input.scr {r : Region} (hi : Input L r) {d n : Nat} (h : d + n ≤ 8192)
 
 theorem Input.stk {r : Region} (hi : Input L r) {d n : Nat} (h : d + n ≤ 16) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ r :=
-  hi.below.sub_left (Offset.sub_base _ h)
+  hi.below.sub_left (PublicKey.sub_low _ (by omega_using [h]))
 
 theorem Ctx.ce_bytes {t : State} (hc : Ctx L g mx m₀ t)
     {r : Region} (hi : Input L r) (hn : r.len ≤ 2 ^ 64) :
@@ -478,7 +476,7 @@ theorem init_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : InitArgs
 
 theorem init_call (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : InitArgs L t) :
     WP isa (.call "vg_sha512_init_core" (Impl.Sha512.X86_64.Stream.init Spec.Sha512.H0_512)) t
-      fun t' => Ctx L g mx m₀ t' ∧ Spec.Sha512.Repr Spec.Sha512.H0_512 t'.mem L.scr [] ∧ Frame (initWr L ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
+      fun t' => Ctx L g mx m₀ t' ∧ Spec.Sha512.Repr Spec.Sha512.H0_512 t'.mem L.scr [] ∧ Frame (initWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
   refine call_ok hL (Proof.Sha512.X86_64.Stream.init_verified _).1 (nosp_init _) (by decide) hc
     (init_pre hL hc ha) ?_ ?_ fun s' hc' hf _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_, hf⟩
   · rintro r hr
@@ -525,8 +523,8 @@ theorem upd_call (v : Compress) (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t)
     WP isa (.call ("vg_sha512_update_scratch" ++ v.suffix) (Impl.Sha512.X86_64.Stream.updateOwn v.callee)) t
       fun t' => Ctx L g mx m₀ t' ∧
         Spec.Sha512.Repr Spec.Sha512.H0_512 t'.mem L.scr (prev ++ Spec.Ed25519.bytesAt t.mem p n.toNat) ∧
-        Frame (updWr L ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
-  refine call_ok hL (upd_verified v).1 (upd_nosp v) (upd_depth v) hc (upd_pre hL hc ha hi) ?_ ?_
+        Frame (updWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
+  refine call_ok hL (upd_verified v).1 (upd_nosp v) (Nat.le_succ_of_le (upd_depth v)) hc (upd_pre hL hc ha hi) ?_ ?_
     fun s' hc' hf _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_, hf⟩
   · intro r hr
     simp only [updWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -576,8 +574,8 @@ theorem fin_call (v : Compress) (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t)
     (hr : Spec.Sha512.Repr Spec.Sha512.H0_512 t.mem L.scr message) :
     WP isa (.call ("vg_sha512_finalize_scratch" ++ v.suffix) (Impl.Sha512.X86_64.Stream.finalizeOwn v.callee)) t
       fun t' => Ctx L g mx m₀ t' ∧ Spec.Sha512.bytesAt t'.mem (L.B + BitVec.ofNat 64 144) 64 =
-        Spec.Sha512.sha512 message ∧ Frame (finWr L ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
-  refine call_ok hL (fin_verified v).1 (fin_nosp v) (fin_depth v) hc (fin_pre hL hc ha) ?_ ?_
+        Spec.Sha512.sha512 message ∧ Frame (finWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
+  refine call_ok hL (fin_verified v).1 (fin_nosp v) (Nat.le_succ_of_le (fin_depth v)) hc (fin_pre hL hc ha) ?_ ?_
     fun s' hc' hf _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_, hf⟩
   · intro r hr
     simp only [finWr, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -650,7 +648,7 @@ theorem mul_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : MulArgs L
     by simpa using hL.stk_scr (d := 80) (n := 32) (e := 0) (k := 8192) (by omega_arith) (by omega_arith),
     by simpa using hL.stk_scr (d := 112) (n := 32) (e := 0) (k := 8192) (by omega_arith) (by omega_arith),
     by simpa using hL.stk_scr (d := 16) (n := 32) (e := 0) (k := 8192) (by omega_arith) (by omega_arith),
-    (hL.ko.sub_left (Offset.sub_base L.B (d := 8) (n := 8) (by decide))).sub_right
+    (hL.ko.sub_left (PublicKey.sub_low L.B (d := 8) (n := 8) (by decide))).sub_right
       (Offset.sub_base L.out (d := 32) (n := 32) (by decide)),
     by simpa using hL.stk_scr (d := 8) (n := 8) (e := 0) (k := 8192) (by omega_arith) (by omega_arith), hL.nc,
     hL.oc.sub_left (Offset.sub_base L.out (d := 32) (n := 32) (by decide))⟩
@@ -661,7 +659,7 @@ theorem mul_call (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : MulArgs 
         (Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 80) 32)
         (Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 112) 32)
         (Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 16) 32) ∧
-      Frame (mulWr L ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
+      Frame (mulWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
   refine call_ok hL scalarMulAdd_ok (Proof.Pbkdf2.Md.X86_64.nosp_of (by lit_decide))
     (by lit_decide) hc (mul_pre hL hc ha) ?_ ?_
     fun s' hc' hf _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_, hf⟩
@@ -858,7 +856,7 @@ theorem reduce_call (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : Reduc
     {digest : List Byte} (hh : Spec.Sha512.bytesAt t.mem (L.B + BitVec.ofNat 64 144) 64 = digest) :
     WP isa (.call "vg_ed25519_scalar_reduce" scalarReduce) t fun t' => Ctx L g mx m₀ t' ∧
       Spec.Ed25519.bytesAt t'.mem (L.B + BitVec.ofNat 64 (16 + out)) 32 = Spec.Ed25519.scalarReduce digest ∧
-      Frame (reduceWr L out ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
+      Frame (reduceWr L out ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
   refine call_ok hL scalarReduce_ok (Proof.Pbkdf2.Md.X86_64.nosp_of (by lit_decide))
     (by lit_decide) hc (reduce_pre hL hc ha ho) ?_ ?_
     fun s' hc' hf _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_, hf⟩
@@ -920,7 +918,7 @@ theorem baseArgs_ok {t : State} (hc : Ctx L g mx m₀ t) :
 
 theorem base_nosp : NoSp bs := PublicKey.base_nosp
 
-theorem base_depth : bs.depth ≤ 1 := PublicKey.base_depth
+theorem base_depth : bs.depth ≤ 2 := PublicKey.base_depth
 
 abbrev baseRd (L : Lay) : List Region := [⟨L.B + BitVec.ofNat 64 80, 32⟩, L.TBL]
 abbrev baseWr (L : Lay) : List Region := [⟨L.out, 32⟩, L.SCR]
@@ -958,7 +956,7 @@ theorem base_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : BaseArgs
     hc.rsp, sub8, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem, hsy]
   refine ⟨trivial, trivial,
     by simpa using hL.stk_scr (d := 80) (n := 32) (e := 0) (k := 8192) (by omega_arith) (by omega_arith),
-    (hL.ko.sub_left (Offset.sub_base L.B (d := 8) (n := 8) (by decide))).sub_right
+    (hL.ko.sub_left (PublicKey.sub_low L.B (d := 8) (n := 8) (by decide))).sub_right
       (within_base L.out (by decide : 32 ≤ 64)).sub,
     by simpa using hL.stk_scr (d := 8) (n := 8) (e := 0) (k := 8192) (by omega_arith) (by omega_arith), hL.nc,
     fun i hi => ce_tbl hL hc hi, hL.nt, ?_⟩
@@ -984,15 +982,18 @@ theorem base_wsub : ∀ r ∈ baseWr L, Within r L.DATA ∨ Within r L.OUT ∨ W
 
 /-- The callee's buffers are apart from the 8 bytes below its `rsp`, the stack's lowest. -/
 theorem base_clear (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
-    Clear (hole ((t.callEntry.withRegions (baseRd L) (baseWr L)).gpr .rsp))
+    Clear (holeN ((t.callEntry.withRegions (baseRd L) (baseWr L)).gpr .rsp) 2)
       (t.callEntry.withRegions (baseRd L) (baseWr L)) := by
-  rw [rsp_ce, hc.rsp, sub8, Proof.Ed25519.X86_64.hole_add8]
-  have k8 : Region.Sub ⟨L.B, 8⟩ L.STK := Region.sub_prefix (by omega_arith)
+  rw [rsp_ce, hc.rsp, sub8]
+  have e : holeN (L.B + BitVec.ofNat 64 8) 2 = ⟨L.B - BitVec.ofNat 64 8, 16⟩ := by
+    simp only [holeN]; congr 1; bv_omega
+  rw [e]
+  have k8 : Region.Sub ⟨L.B - BitVec.ofNat 64 8, 16⟩ L.STK := Region.sub_prefix (by omega_arith)
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, List.cons_append, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
-  · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+  · exact (PublicKey.disj_low _ (by omega_arith) (by omega_arith)).sub_right (Region.sub_prefix (by omega_arith))
   · exact ((hL.ks _ (by simp [Lay.inputs])).sub_left k8).symm
   · exact ((hL.ko.sub_left k8).sub_right (within_base L.out (by decide : 32 ≤ 64)).sub).symm
   · exact (hL.kc.sub_left k8).symm
@@ -1001,13 +1002,13 @@ theorem base_ok (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : BaseArgs 
     (hs : Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 80) 32 = scalar) :
     WP isa (.call (scalarBaseName fs) bs) t fun t' => Ctx L g mx m₀ t' ∧
       Spec.Ed25519.bytesAt t'.mem L.out 32 =
-        Spec.Ed25519.scalarBase scalar ∧ Frame (baseWr L ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
+        Spec.Ed25519.scalarBase scalar ∧ Frame (baseWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
   refine call_ok hL (VG.Proof.Ed25519.X86_64.EdBase.ok (bs := bs)) base_nosp base_depth hc
     ⟨base_pre hL hc ha, base_clear hL hc⟩ base_sub base_wsub fun s' hc' hf _ ⟨s₂, hm, _, hpost⟩ =>
       ⟨hc', ?_, hf⟩
   obtain ⟨g1, g2, -⟩ := base_regs ha (baseRd L) (baseWr L)
   have h := hpost
-  simp only [Contract.clear, Proof.Ed25519.X86_64.scalarBaseLocal, g1, g2, State.withRegions_mem, hm] at h
+  simp only [Contract.clearN, Proof.Ed25519.X86_64.scalarBaseLocal, g1, g2, State.withRegions_mem, hm] at h
   have e : Spec.Ed25519.bytesAt t.callEntry.mem (L.B + BitVec.ofNat 64 80) 32 =
       Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 80) 32 := by
     simp only [Spec.Ed25519.bytesAt]
@@ -1033,10 +1034,10 @@ open VG.Impl.Ed25519.X86_64.SignCached
 open VG.Proof.Ed25519.X86_64.PublicKey (Within within_base within_off)
 variable {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
 
-abbrev hashWr (L : Lay) : List Region := [L.SCR, ⟨L.B + BitVec.ofNat 64 144, 64⟩, ⟨L.B, 16⟩]
+abbrev hashWr (L : Lay) : List Region := [L.SCR, ⟨L.B + BitVec.ofNat 64 144, 64⟩, ⟨L.B - BitVec.ofNat 64 8, 24⟩]
 abbrev HashFrame (L : Lay) (m m' : Mem) := Frame (hashWr L) m m'
 
-theorem init_frame {m m' : Mem} (hf : Frame (initWr L ++ [⟨L.B, 16⟩]) m m') :
+theorem init_frame {m m' : Mem} (hf : Frame (initWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) m m') :
     HashFrame L m m' := by
   refine hf.sub fun r hr => ?_
   simp only [initWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1044,7 +1045,7 @@ theorem init_frame {m m' : Mem} (hf : Frame (initWr L ++ [⟨L.B, 16⟩]) m m') 
   · exact ⟨L.SCR, by simp, (within_base _ (by decide : 192 ≤ 8192)).sub⟩
   · exact ⟨_, by simp, fun _ h => h⟩
 
-theorem upd_frame {m m' : Mem} (hf : Frame (updWr L ++ [⟨L.B, 16⟩]) m m') :
+theorem upd_frame {m m' : Mem} (hf : Frame (updWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) m m') :
     HashFrame L m m' := by
   refine hf.sub fun r hr => ?_
   simp only [updWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1053,7 +1054,7 @@ theorem upd_frame {m m' : Mem} (hf : Frame (updWr L ++ [⟨L.B, 16⟩]) m m') :
   · exact ⟨L.SCR, by simp, Offset.sub_base L.scr (d := 192) (n := 1376) (by decide)⟩
   · exact ⟨_, by simp, fun _ h => h⟩
 
-theorem fin_frame {m m' : Mem} (hf : Frame (finWr L ++ [⟨L.B, 16⟩]) m m') :
+theorem fin_frame {m m' : Mem} (hf : Frame (finWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) m m') :
     HashFrame L m m' := by
   refine hf.sub fun r hr => ?_
   simp only [finWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1080,20 +1081,20 @@ theorem Stable.bytes {r : Region} (hi : Stable L r) {m m' : Mem} (hf : HashFrame
 
 theorem stable_input (hL : L.Ok) {r : Region} (hr : r ∈ L.inputs) : Stable L r := by
   refine ⟨⟨⟨r, List.mem_append_left _ hr, within_base _ (by omega_arith)⟩, hL.sc r hr,
-    by simpa using hL.stk_input hr (d := 0) (n := 16) (by omega_arith)⟩,
+    (hL.ks r hr).sub_left (Region.sub_prefix (by omega_arith))⟩,
     (hL.stk_input hr (d := 144) (n := 64) (by omega_arith)).symm⟩
 
 theorem stable_out (hL : L.Ok) : Stable L ⟨L.out, 32⟩ := by
   have hs : Within (⟨L.out, 32⟩ : Region) L.OUT := within_base _ (by decide)
   exact ⟨⟨⟨L.OUT, by simp, hs⟩, hL.oc.sub_left hs.sub,
-    (hL.ko.sub_left ((within_base _ (by decide : 16 ≤ 264)).sub)).sub_right hs.sub⟩,
-    ((hL.ko.sub_left (Offset.sub_base L.B (d := 144) (n := 64) (by decide))).sub_right hs.sub).symm⟩
+    (hL.ko.sub_left ((Region.sub_prefix (by decide : 24 ≤ 272)))).sub_right hs.sub⟩,
+    ((hL.ko.sub_left (PublicKey.sub_low L.B (d := 144) (n := 64) (by decide))).sub_right hs.sub).symm⟩
 
 theorem stable_prefix (hL : L.Ok) : Stable L ⟨L.B + BitVec.ofNat 64 48, 32⟩ := by
   refine ⟨⟨⟨L.FR, by simp, 32, by rw [PublicKey.add_add], by show 32 + 32 ≤ 248; decide⟩,
     ?_, ?_⟩, ?_⟩
   · simpa using hL.stk_scr (d := 48) (n := 32) (e := 0) (k := 8192) (by omega_arith) (by omega_arith)
-  · exact Offset.base_disjoint _ (by decide) (by decide)
+  · exact (PublicKey.disj_low _ (by decide) (by decide)).symm
   · exact Offset.disjoint _ (by decide) (by decide) (by decide)
 
 end VG.Proof.Ed25519.X86_64.SignCached
@@ -1266,10 +1267,10 @@ theorem hash_stk_bytes (hL : L.Ok) {m m' : Mem} (hf : HashFrame L m m') {d n : N
   rcases hr with rfl | rfl | rfl
   · simpa using hL.stk_scr (d := d) (n := n) (e := 0) (k := 8192) (by omega_arith) (by omega_arith)
   · exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
-  · exact Offset.disjoint_base _ hd (by omega_arith)
+  · exact PublicKey.disj_low _ hd (by omega_arith)
 
 theorem reduce_stk_bytes (hL : L.Ok) {m m' : Mem} {out d n : Nat}
-    (hf : Frame (reduceWr L out ++ [⟨L.B, 16⟩]) m m')
+    (hf : Frame (reduceWr L out ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) m m')
     (hd : 16 ≤ d) (hn : d + n ≤ 264) (ho : out + 32 ≤ 128)
     (hsep : d + n ≤ 16 + out ∨ 16 + out + 32 ≤ d) :
     Spec.Ed25519.bytesAt m' (L.B + BitVec.ofNat 64 d) n =
@@ -1280,9 +1281,9 @@ theorem reduce_stk_bytes (hL : L.Ok) {m m' : Mem} {out d n : Nat}
   rcases hr with rfl | rfl | rfl
   · exact Offset.disjoint _ hsep (by omega_arith) (by omega_arith)
   · simpa using hL.stk_scr (d := d) (n := n) (e := 0) (k := 8192) (by omega_arith) (by omega_arith)
-  · exact Offset.disjoint_base _ hd (by omega_arith)
+  · exact PublicKey.disj_low _ hd (by omega_arith)
 
-theorem base_stk_bytes (hL : L.Ok) {m m' : Mem} (hf : Frame (baseWr L ++ [⟨L.B, 16⟩]) m m')
+theorem base_stk_bytes (hL : L.Ok) {m m' : Mem} (hf : Frame (baseWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) m m')
     {d n : Nat} (hd : 16 ≤ d) (hn : d + n ≤ 264) :
     Spec.Ed25519.bytesAt m' (L.B + BitVec.ofNat 64 d) n =
       Spec.Ed25519.bytesAt m (L.B + BitVec.ofNat 64 d) n := by
@@ -1290,23 +1291,23 @@ theorem base_stk_bytes (hL : L.Ok) {m m' : Mem} (hf : Frame (baseWr L ++ [⟨L.B
   intro r hr
   simp only [baseWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
-  · exact (hL.ko.sub_left (Offset.sub_base _ hn)).sub_right (within_base _ (by decide : 32 ≤ 64)).sub
+  · exact (hL.ko.sub_left (PublicKey.sub_low _ (by omega_arith))).sub_right (within_base _ (by decide : 32 ≤ 64)).sub
   · simpa using hL.stk_scr (d := d) (n := n) (e := 0) (k := 8192) (by omega_arith) (by omega_arith)
-  · exact Offset.disjoint_base _ hd (by omega_arith)
+  · exact PublicKey.disj_low _ hd (by omega_arith)
 
 theorem reduce_out_bytes (hL : L.Ok) {m m' : Mem} {out : Nat}
-    (hf : Frame (reduceWr L out ++ [⟨L.B, 16⟩]) m m') (ho : out + 32 ≤ 128) :
+    (hf : Frame (reduceWr L out ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) m m') (ho : out + 32 ≤ 128) :
     Spec.Ed25519.bytesAt m' L.out 32 = Spec.Ed25519.bytesAt m L.out 32 := by
   have hs := (within_base L.out (by decide : 32 ≤ 64)).sub
   refine frame_bytes hf ⟨L.out, 32⟩ ?_ (by decide : 32 ≤ 2 ^ 64)
   intro r hr
   simp only [reduceWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
-  · exact ((hL.ko.sub_left (Offset.sub_base _ (by omega_arith))).sub_right hs).symm
+  · exact ((hL.ko.sub_left (PublicKey.sub_low _ (by omega_arith))).sub_right hs).symm
   · exact hL.oc.sub_left hs
-  · exact ((hL.ko.sub_left (within_base _ (by decide : 16 ≤ 264)).sub).sub_right hs).symm
+  · exact ((hL.ko.sub_left (Region.sub_prefix (by decide : 24 ≤ 272))).sub_right hs).symm
 
-theorem mul_out_bytes (hL : L.Ok) {m m' : Mem} (hf : Frame (mulWr L ++ [⟨L.B, 16⟩]) m m') :
+theorem mul_out_bytes (hL : L.Ok) {m m' : Mem} (hf : Frame (mulWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) m m') :
     Spec.Ed25519.bytesAt m' L.out 32 = Spec.Ed25519.bytesAt m L.out 32 := by
   refine frame_bytes hf ⟨L.out, 32⟩ ?_ (by decide : 32 ≤ 2 ^ 64)
   intro r hr
@@ -1314,7 +1315,7 @@ theorem mul_out_bytes (hL : L.Ok) {m m' : Mem} (hf : Frame (mulWr L ++ [⟨L.B, 
   rcases hr with rfl | rfl | rfl
   · exact Offset.base_disjoint _ (by decide) (by decide)
   · exact hL.oc.sub_left (within_base _ (by decide : 32 ≤ 64)).sub
-  · exact ((hL.ko.sub_left (within_base _ (by decide : 16 ≤ 264)).sub).sub_right
+  · exact ((hL.ko.sub_left (Region.sub_prefix (by decide : 24 ≤ 272))).sub_right
       (within_base _ (by decide : 32 ≤ 64)).sub).symm
 
 end VG.Proof.Ed25519.X86_64.SignCached

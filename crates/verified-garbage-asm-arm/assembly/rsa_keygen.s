@@ -132,6 +132,8 @@ vg_rsa_generate_umaal:
 	bne 21b
 22:
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add lr, sp, #0
 	mov r12, #8
 	str r12, [lr, #0]
@@ -174,6 +176,8 @@ vg_rsa_generate_umaal:
 	cmp r12, #0
 	beq 29f
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add lr, sp, #0
 	mov r0, r4
 	lsl r1, r5, #1
@@ -335,6 +339,8 @@ vg_rsa_generate_umaal:
 	ldr lr, [sp, #36]
 	ldr r4, [sp], #40
 	sub sp, sp, #304
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
@@ -403,6 +409,8 @@ vg_rsa_generate:
 	bne 21b
 22:
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add lr, sp, #0
 	mov r12, #8
 	str r12, [lr, #0]
@@ -445,6 +453,8 @@ vg_rsa_generate:
 	cmp r12, #0
 	beq 29f
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add lr, sp, #0
 	mov r0, r4
 	lsl r1, r5, #1
@@ -606,6 +616,8 @@ vg_rsa_generate:
 	ldr lr, [sp, #36]
 	ldr r4, [sp], #40
 	sub sp, sp, #304
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9

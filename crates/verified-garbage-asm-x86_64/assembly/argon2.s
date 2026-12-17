@@ -6,6 +6,7 @@
 
 vg_argon2_blake2b_avx512_g_avx512:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -58,20 +59,18 @@ vg_argon2_blake2b_avx512_g_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	vmovdqu YMMWORD PTR [rsp+448], ymm0
-	vmovdqu YMMWORD PTR [rsp+416], ymm0
-	vmovdqu YMMWORD PTR [rsp+384], ymm0
-	vmovdqu YMMWORD PTR [rsp+352], ymm0
-	vmovdqu YMMWORD PTR [rsp+320], ymm0
-	vmovdqu YMMWORD PTR [rsp+288], ymm0
-	vmovdqu YMMWORD PTR [rsp+256], ymm0
-	vmovdqu YMMWORD PTR [rsp+224], ymm0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
+	test byte ptr [rsp], 0
+	mov ecx, 384
+20:
+	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
+	add ecx, -128
+	jne 20b
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
@@ -90,6 +89,7 @@ vg_argon2_blake2b_avx512_g_avx512:
 
 vg_argon2_blake2b_avx2_g_avx512:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -142,20 +142,18 @@ vg_argon2_blake2b_avx2_g_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	vmovdqu YMMWORD PTR [rsp+448], ymm0
-	vmovdqu YMMWORD PTR [rsp+416], ymm0
-	vmovdqu YMMWORD PTR [rsp+384], ymm0
-	vmovdqu YMMWORD PTR [rsp+352], ymm0
-	vmovdqu YMMWORD PTR [rsp+320], ymm0
-	vmovdqu YMMWORD PTR [rsp+288], ymm0
-	vmovdqu YMMWORD PTR [rsp+256], ymm0
-	vmovdqu YMMWORD PTR [rsp+224], ymm0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
+	test byte ptr [rsp], 0
+	mov ecx, 384
+20:
+	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
+	add ecx, -128
+	jne 20b
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
@@ -174,6 +172,7 @@ vg_argon2_blake2b_avx2_g_avx512:
 
 vg_argon2_blake2b_avx2_g_avx2:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -226,20 +225,18 @@ vg_argon2_blake2b_avx2_g_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	vmovdqu YMMWORD PTR [rsp+448], ymm0
-	vmovdqu YMMWORD PTR [rsp+416], ymm0
-	vmovdqu YMMWORD PTR [rsp+384], ymm0
-	vmovdqu YMMWORD PTR [rsp+352], ymm0
-	vmovdqu YMMWORD PTR [rsp+320], ymm0
-	vmovdqu YMMWORD PTR [rsp+288], ymm0
-	vmovdqu YMMWORD PTR [rsp+256], ymm0
-	vmovdqu YMMWORD PTR [rsp+224], ymm0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
+	test byte ptr [rsp], 0
+	mov ecx, 384
+20:
+	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
+	add ecx, -128
+	jne 20b
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
@@ -258,6 +255,7 @@ vg_argon2_blake2b_avx2_g_avx2:
 
 vg_argon2:
 	sub rsp, 136
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -310,36 +308,18 @@ vg_argon2:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	movdqu XMMWORD PTR [rsp+464], xmm0
-	movdqu XMMWORD PTR [rsp+448], xmm0
-	movdqu XMMWORD PTR [rsp+432], xmm0
-	movdqu XMMWORD PTR [rsp+416], xmm0
-	movdqu XMMWORD PTR [rsp+400], xmm0
-	movdqu XMMWORD PTR [rsp+384], xmm0
-	movdqu XMMWORD PTR [rsp+368], xmm0
-	movdqu XMMWORD PTR [rsp+352], xmm0
-	movdqu XMMWORD PTR [rsp+336], xmm0
-	movdqu XMMWORD PTR [rsp+320], xmm0
-	movdqu XMMWORD PTR [rsp+304], xmm0
-	movdqu XMMWORD PTR [rsp+288], xmm0
-	movdqu XMMWORD PTR [rsp+272], xmm0
-	movdqu XMMWORD PTR [rsp+256], xmm0
-	movdqu XMMWORD PTR [rsp+240], xmm0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
+	test byte ptr [rsp], 0
+	mov ecx, 448
+20:
+	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	sub ecx, 64
+	jne 20b
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 480

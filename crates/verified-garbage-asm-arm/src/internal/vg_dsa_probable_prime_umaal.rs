@@ -13,6 +13,8 @@
 pub(crate) unsafe extern "C" fn vg_dsa_probable_prime_umaal() {
     core::arch::naked_asm!(
         r"sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r2, [r12, #12]
 str r3, [r12, #16]
@@ -816,6 +818,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 233:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -835,6 +839,8 @@ mov r1, #6
 str r1, [r0, #208]
 234:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -889,6 +895,8 @@ subs lr, lr, #1
 bne 235b
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -1150,6 +1158,8 @@ subs lr, lr, #1
 bne 247b
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #1
 mov lr, #4

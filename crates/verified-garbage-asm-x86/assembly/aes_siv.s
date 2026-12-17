@@ -6,6 +6,7 @@
 
 vg_aes_siv_init_aesni:
 	lea esp, [esp-2580]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2584]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2588]
@@ -75,6 +76,7 @@ vg_aes_siv_init_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -105,6 +107,7 @@ vg_aes_siv_init_aesni:
 
 vg_aes_siv_encrypt_aesni:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -652,6 +655,7 @@ vg_aes_siv_encrypt_aesni:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2672]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	movdqu XMMWORD PTR [esp+2656], xmm0
@@ -683,6 +687,7 @@ vg_aes_siv_encrypt_aesni:
 
 vg_aes_siv_decrypt_aesni:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -1292,6 +1297,7 @@ vg_aes_siv_decrypt_aesni:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2672]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	movdqu XMMWORD PTR [esp+2656], xmm0
@@ -1322,6 +1328,7 @@ vg_aes_siv_decrypt_aesni:
 
 vg_aes_siv_init_ssse3:
 	lea esp, [esp-2580]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2584]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2588]
@@ -1391,6 +1398,7 @@ vg_aes_siv_init_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -1421,6 +1429,7 @@ vg_aes_siv_init_ssse3:
 
 vg_aes_siv_encrypt_ssse3:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -1968,6 +1977,7 @@ vg_aes_siv_encrypt_ssse3:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2672]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	movdqu XMMWORD PTR [esp+2656], xmm0
@@ -1999,6 +2009,7 @@ vg_aes_siv_encrypt_ssse3:
 
 vg_aes_siv_decrypt_ssse3:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -2608,6 +2619,7 @@ vg_aes_siv_decrypt_ssse3:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2672]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	movdqu XMMWORD PTR [esp+2656], xmm0
@@ -2638,6 +2650,7 @@ vg_aes_siv_decrypt_ssse3:
 
 vg_aes_siv_init:
 	lea esp, [esp-2580]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2584]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2588]
@@ -2707,6 +2720,7 @@ vg_aes_siv_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -2737,6 +2751,7 @@ vg_aes_siv_init:
 
 vg_aes_siv_encrypt:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -3284,6 +3299,7 @@ vg_aes_siv_encrypt:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2672]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	movdqu XMMWORD PTR [esp+2656], xmm0
@@ -3315,6 +3331,7 @@ vg_aes_siv_encrypt:
 
 vg_aes_siv_decrypt:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -3924,6 +3941,7 @@ vg_aes_siv_decrypt:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2672]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	movdqu XMMWORD PTR [esp+2656], xmm0

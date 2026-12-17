@@ -6,6 +6,7 @@
 
 vg_blowfish_cfb64_encrypt:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -120,6 +121,7 @@ vg_blowfish_cfb64_encrypt:
 
 vg_blowfish_cfb64_decrypt:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -236,6 +238,7 @@ vg_blowfish_cfb64_decrypt:
 
 vg_blowfish_cfb64_encrypt_final:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -365,6 +368,7 @@ vg_blowfish_cfb64_encrypt_final:
 
 vg_blowfish_cfb64_decrypt_final:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]

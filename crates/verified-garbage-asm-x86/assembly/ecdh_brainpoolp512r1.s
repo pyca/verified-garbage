@@ -760,50 +760,6 @@ vg_ecdh_brainpoolp512r1:
 	mov BYTE PTR [ebx+4619], dl
 	test esi, esi
 	jne 21b
-	mov esi, 64
-22:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+896]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+5128], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+5129], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+5130], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+5131], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+5132], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+5133], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+5134], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+5135], dl
-	test esi, esi
-	jne 22b
 	mov eax, 1633219077
 	mov DWORD PTR [edi+2560], eax
 	mov eax, 1236079690
@@ -975,80 +931,7 @@ vg_ecdh_brainpoolp512r1:
 	mov eax, DWORD PTR [edi+2880]
 	and eax, edx
 	mov DWORD PTR [edi+2880], eax
-	mov edx, DWORD PTR [edi+2176]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+2180]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+2184]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+2188]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+2192]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+2196]
-	sbb edx, DWORD PTR [edi+84]
-	mov edx, DWORD PTR [edi+2200]
-	sbb edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+2204]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+2208]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+2212]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+2216]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+2220]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+2224]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+2228]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+2232]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+2236]
-	sbb edx, DWORD PTR [edi+124]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+2880]
-	and eax, edx
-	mov DWORD PTR [edi+2880], eax
-	mov edx, DWORD PTR [edi+2368]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+2372]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+2376]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+2380]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+2384]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+2388]
-	sbb edx, DWORD PTR [edi+84]
-	mov edx, DWORD PTR [edi+2392]
-	sbb edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+2396]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+2400]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+2404]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+2408]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+2412]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+2416]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+2420]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+2424]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+2428]
-	sbb edx, DWORD PTR [edi+124]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+2880]
-	and eax, edx
-	mov DWORD PTR [edi+2880], eax
+	call {vg_ec8_check_peer}
 	mov eax, 2560
 	mov ecx, 2176
 	mov edx, 2240
@@ -1407,7 +1290,7 @@ vg_ecdh_brainpoolp512r1:
 	mov eax, DWORD PTR [edi+444]
 	mov DWORD PTR [edi+1980], eax
 	mov esi, 512
-23:
+22:
 	sub esi, 1
 	mov eax, 1920
 	mov ecx, 1920
@@ -1535,7 +1418,7 @@ vg_ecdh_brainpoolp512r1:
 	xor eax, edx
 	mov DWORD PTR [edi+1980], eax
 	test esi, esi
-	jne 23b
+	jne 22b
 	mov eax, 1920
 	mov ecx, 960
 	mov edx, 2240
@@ -1560,63 +1443,7 @@ vg_ecdh_brainpoolp512r1:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, DWORD PTR [edi+2112]
-	sub edx, DWORD PTR [edi+128]
-	mov edx, DWORD PTR [edi+2116]
-	sbb edx, DWORD PTR [edi+132]
-	mov edx, DWORD PTR [edi+2120]
-	sbb edx, DWORD PTR [edi+136]
-	mov edx, DWORD PTR [edi+2124]
-	sbb edx, DWORD PTR [edi+140]
-	mov edx, DWORD PTR [edi+2128]
-	sbb edx, DWORD PTR [edi+144]
-	mov edx, DWORD PTR [edi+2132]
-	sbb edx, DWORD PTR [edi+148]
-	mov edx, DWORD PTR [edi+2136]
-	sbb edx, DWORD PTR [edi+152]
-	mov edx, DWORD PTR [edi+2140]
-	sbb edx, DWORD PTR [edi+156]
-	mov edx, DWORD PTR [edi+2144]
-	sbb edx, DWORD PTR [edi+160]
-	mov edx, DWORD PTR [edi+2148]
-	sbb edx, DWORD PTR [edi+164]
-	mov edx, DWORD PTR [edi+2152]
-	sbb edx, DWORD PTR [edi+168]
-	mov edx, DWORD PTR [edi+2156]
-	sbb edx, DWORD PTR [edi+172]
-	mov edx, DWORD PTR [edi+2160]
-	sbb edx, DWORD PTR [edi+176]
-	mov edx, DWORD PTR [edi+2164]
-	sbb edx, DWORD PTR [edi+180]
-	mov edx, DWORD PTR [edi+2168]
-	sbb edx, DWORD PTR [edi+184]
-	mov edx, DWORD PTR [edi+2172]
-	sbb edx, DWORD PTR [edi+188]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+2112]
-	or edx, DWORD PTR [edi+2116]
-	or edx, DWORD PTR [edi+2120]
-	or edx, DWORD PTR [edi+2124]
-	or edx, DWORD PTR [edi+2128]
-	or edx, DWORD PTR [edi+2132]
-	or edx, DWORD PTR [edi+2136]
-	or edx, DWORD PTR [edi+2140]
-	or edx, DWORD PTR [edi+2144]
-	or edx, DWORD PTR [edi+2148]
-	or edx, DWORD PTR [edi+2152]
-	or edx, DWORD PTR [edi+2156]
-	or edx, DWORD PTR [edi+2160]
-	or edx, DWORD PTR [edi+2164]
-	or edx, DWORD PTR [edi+2168]
-	or edx, DWORD PTR [edi+2172]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+2880]
-	and eax, edx
-	mov DWORD PTR [edi+2880], eax
+	call {vg_ec8_check_d}
 	mov edx, DWORD PTR [edi+1088]
 	or edx, DWORD PTR [edi+1092]
 	or edx, DWORD PTR [edi+1096]
@@ -1715,6 +1542,7 @@ vg_ecdh_brainpoolp512r1:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-28]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx

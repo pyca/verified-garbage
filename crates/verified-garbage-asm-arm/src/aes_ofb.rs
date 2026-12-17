@@ -81,6 +81,8 @@ ldr r9, [r10, #2084]
 ldr lr, [r10, #2092]
 ldr r10, [r10, #2088]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -119,6 +121,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_aes_ofb_final(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #56]
@@ -185,6 +189,8 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 add sp, sp, #56
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #2

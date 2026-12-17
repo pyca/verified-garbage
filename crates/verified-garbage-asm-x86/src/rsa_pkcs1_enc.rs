@@ -36,7 +36,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_random(out: *mut u8, out_len: usize, tape: *mut [u64; 2], n: *const u8, n_len: usize, e: *const u8, e_len: usize, msg: *const u8, msg_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJMD7//+LlCRkBAAAi4QkdAQAACnCg+oDi7QkeAQAAIuMJHwEAACJ54PHQIP5AA=="
+        r#".base64 "U1VWV42kJMD7///2BCQAi5QkZAQAAIuEJHQEAAApwoPqA4u0JHgEAACLjCR8BAAAieeDx0CD+QA="
 jne 20f
 jmp 21f
 20:
@@ -90,7 +90,7 @@ call {vg_rsa_pkcs1_encrypt_precomputed}
 jne 216b
 .base64 "idg="
 27:
-.base64 "jaQkQAQAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJAj3///zD3+EJMAIAADzD3+EJNAIAADzD3+EJOAIAACJjCTwCAAAiYwk9AgAAInhgcHACAAA"
+.base64 "jaQkQAQAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJAj3///2BCQA8w9/hCTACAAA8w9/hCTQCAAA8w9/hCTgCAAAiYwk8AgAAImMJPQIAACJ4YHBwAgAAA=="
 217:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 217b
@@ -141,7 +141,7 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_FEATURES: verified_garba
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJHD///+LhCSkAAAAiQQki4QkqAAAAIlEJASLhCSsAAAAiUQkCIuEJLAAAACJRCQMi4QktAAAAIlEJBCLhCS4AAAAiUQkFIuEJLwAAACJRCQYi4QkwAAAAIlEJByLhCTEAAAAiUQkIIuEJMgAAACJRCQki4QkzAAAAIlEJCiLhCTQAAAAiUQkLIuEJNQAAACJRCQwi4Qk2AAAAIlEJDSLhCTcAAAAiUQkOIuEJOAAAACJRCQ8i4Qk5AAAAIlEJECLhCToAAAAiUQkRIuEJOwAAACJRCRIi4Qk8AAAAIlEJEyLhCT0AAAAiUQkUIuEJPgAAACJRCRUi4Qk/AAAAIlEJFiLhCQAAQAAiUQkXIuEJAQBAACJRCRg"
+        r#".base64 "U1VWV42kJHD////2BCQAi4QkpAAAAIkEJIuEJKgAAACJRCQEi4QkrAAAAIlEJAiLhCSwAAAAiUQkDIuEJLQAAACJRCQQi4QkuAAAAIlEJBSLhCS8AAAAiUQkGIuEJMAAAACJRCQci4QkxAAAAIlEJCCLhCTIAAAAiUQkJIuEJMwAAACJRCQoi4Qk0AAAAIlEJCyLhCTUAAAAiUQkMIuEJNgAAACJRCQ0i4Qk3AAAAIlEJDiLhCTgAAAAiUQkPIuEJOQAAACJRCRAi4Qk6AAAAIlEJESLhCTsAAAAiUQkSIuEJPAAAACJRCRMi4Qk9AAAAIlEJFCLhCT4AAAAiUQkVIuEJPwAAACJRCRYi4QkAAEAAIlEJFyLhCQEAQAAiUQkYA=="
 call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani}
 .base64 "iUQkZIusJPgAAACLjCS0AAAAie6BxgAIAAABzrgAAAAA"
 20:
@@ -163,7 +163,7 @@ jae 22b
 24:
 .base64 "D7YGiAODwwGDxgGD6QGD+QA="
 jne 24b
-.base64 "i0QkZI2kJJAAAACLPCSLdCQEi2wkCFtbW1tmD+/AuQAAAACNpCRs8f//8w9/hCSADgAAiYwkkA4AAInhgcGADgAA"
+.base64 "i0QkZI2kJJAAAACLPCSLdCQEi2wkCFtbW1tmD+/AuQAAAACNpCRs8f//9gQkAPMPf4QkgA4AAImMJJAOAACJ4YHBgA4AAA=="
 25:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 25b
@@ -210,7 +210,7 @@ jne 25b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJHD///+LhCSkAAAAiQQki4QkqAAAAIlEJASLhCSsAAAAiUQkCIuEJLAAAACJRCQMi4QktAAAAIlEJBCLhCS4AAAAiUQkFIuEJLwAAACJRCQYi4QkwAAAAIlEJByLhCTEAAAAiUQkIIuEJMgAAACJRCQki4QkzAAAAIlEJCiLhCTQAAAAiUQkLIuEJNQAAACJRCQwi4Qk2AAAAIlEJDSLhCTcAAAAiUQkOIuEJOAAAACJRCQ8i4Qk5AAAAIlEJECLhCToAAAAiUQkRIuEJOwAAACJRCRIi4Qk8AAAAIlEJEyLhCT0AAAAiUQkUIuEJPgAAACJRCRUi4Qk/AAAAIlEJFiLhCQAAQAAiUQkXIuEJAQBAACJRCRg"
+        r#".base64 "U1VWV42kJHD////2BCQAi4QkpAAAAIkEJIuEJKgAAACJRCQEi4QkrAAAAIlEJAiLhCSwAAAAiUQkDIuEJLQAAACJRCQQi4QkuAAAAIlEJBSLhCS8AAAAiUQkGIuEJMAAAACJRCQci4QkxAAAAIlEJCCLhCTIAAAAiUQkJIuEJMwAAACJRCQoi4Qk0AAAAIlEJCyLhCTUAAAAiUQkMIuEJNgAAACJRCQ0i4Qk3AAAAIlEJDiLhCTgAAAAiUQkPIuEJOQAAACJRCRAi4Qk6AAAAIlEJESLhCTsAAAAiUQkSIuEJPAAAACJRCRMi4Qk9AAAAIlEJFCLhCT4AAAAiUQkVIuEJPwAAACJRCRYi4QkAAEAAIlEJFyLhCQEAQAAiUQkYA=="
 call {vg_rsa_pkcs1_decrypt_precomputed_body}
 .base64 "iUQkZIusJPgAAACLjCS0AAAAie6BxgAIAAABzrgAAAAA"
 20:
@@ -232,7 +232,7 @@ jae 22b
 24:
 .base64 "D7YGiAODwwGDxgGD6QGD+QA="
 jne 24b
-.base64 "i0QkZI2kJJAAAACLPCSLdCQEi2wkCFtbW1tmD+/AuQAAAACNpCRs8f//8w9/hCSADgAAiYwkkA4AAInhgcGADgAA"
+.base64 "i0QkZI2kJJAAAACLPCSLdCQEi2wkCFtbW1tmD+/AuQAAAACNpCRs8f//9gQkAPMPf4QkgA4AAImMJJAOAACJ4YHBgA4AAA=="
 25:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 25b

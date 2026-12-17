@@ -6,6 +6,7 @@
 
 vg_sha512_digest_core:
 	lea esp, [esp-564]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+568]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+572]

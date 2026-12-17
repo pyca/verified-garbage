@@ -661,6 +661,7 @@ vg_triple_des_expand_key:
 
 vg_triple_des_ecb_encrypt:
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x13, x2, #5
 	lsr x13, x13, #4
@@ -747,6 +748,7 @@ vg_triple_des_ecb_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -764,6 +766,7 @@ vg_triple_des_ecb_encrypt:
 
 vg_triple_des_ecb_decrypt:
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x13, x2, #5
 	lsr x13, x13, #4
@@ -852,6 +855,7 @@ vg_triple_des_ecb_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0

@@ -8,6 +8,7 @@ vg_ghash_prepared:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 0(t0)
 	sd s1, 8(t0)

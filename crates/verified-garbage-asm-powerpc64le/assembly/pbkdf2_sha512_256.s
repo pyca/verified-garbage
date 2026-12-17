@@ -310,7 +310,7 @@ vg_pbkdf2_hmac_sha512_256:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 4064
 	stdu %r1, -4032(%r1)
-	stdu %r1, -1408(%r1)
+	stdu %r1, -1456(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -328,6 +328,8 @@ vg_pbkdf2_hmac_sha512_256:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
@@ -364,17 +366,7 @@ vg_pbkdf2_hmac_sha512_256:
 	std %r0, 120(%r12)
 	std %r0, 128(%r12)
 	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
-	std %r0, 208(%r12)
-	std %r0, 216(%r12)
-	addi %r1, %r1, 1408
+	addi %r1, %r1, 1456
 	addi %r1, %r1, 4032
 	li %r3, 0
 	li %r4, 0

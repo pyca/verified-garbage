@@ -48,6 +48,17 @@ def mpRanges (w : Nat) : List (Nat × Nat) :=
 def mpRegs : List Reg :=
   [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r22]
 
+/-- `Keep` without the link register, which the call of `montTail` changes. -/
+structure KeepN (rs : List Reg) (s s' : State) : Prop where
+  gpr : ∀ r, r ∉ rs → s'.gpr r = s.gpr r
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  sp : s'.sp = s.sp
+
+theorem KeepN.mono {rs rs' : List Reg} {s s' : State} (h : KeepN rs s s')
+    (hr : ∀ r ∈ rs, r ∈ rs' := by decide) : KeepN rs' s s' :=
+  ⟨fun r hn => h.gpr r fun h' => hn (hr r h'), h.rd, h.wr, h.sp⟩
+
 /-- Numbers of equal words at different offsets are equal. -/
 theorem wv_shift {m m' : Mem} {B : Addr} {d d' w : Nat}
     (h : ∀ i < w, VG.Proof.Bignum.word m' B (d' + 8 * i) = VG.Proof.Bignum.word m B (d + 8 * i)) :
@@ -85,7 +96,7 @@ theorem montPrepWith_ok {rs : List Reg} {r2c : Prog isa} {P : Nat → Nat → Pr
         arr t.mem B w 1 = 2 ^ (64 * w) * 2 ^ (64 * w) % N ∧ arr t.mem B w 9 = 2 ^ (64 * w) % N ∧
         arr t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ arr t.mem B w aE = mrE N ∧
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
-        Outs B (mpRanges w) s.mem t.mem) ∧ Keep (mpRegs ++ rs) s t := by
+        Outs B (mpRanges w) s.mem t.mem) ∧ KeepN (mpRegs ++ rs) s t := by
   have hnw := h.hs.nowrap
   have hZ := h.hZ
   have hw4 := h.hw
@@ -133,15 +144,40 @@ theorem montPrepWith_ok {rs : List Reg} {r2c : Prog isa} {P : Nat → Nat → Pr
     obtain h2 : w32 m B (slot w 0) < 2 ^ 32 := (m.readW (off B (slot w 0)) 32).isLt
     rw [word_eq_w32, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h2]
   refine WP.seq (WP.mono (hr2 e₄ (((k₃.trans k₄).gpr .r5 (by decide)).trans a5) ((k₄.gpr .r8 (by decide)).trans a8)
-    a9 (by rw [h12₄]; exact i12) (by rw [h12₄, hw32, wd₄]; exact iinv) hN4v hodd hN3 hP) fun s₅ ⟨r₅, o₅, k₅'⟩ => ?_)
-  obtain k₅ : Keep (Reg.r24 :: r2Regs) s₄ s₅ := k₅'.mono hrs
-  obtain e₅ : Env s₅ B Z w := e₄.keep k₅ (by decide)
+    a9 (by rw [h12₄]; exact i12) (by rw [h12₄, hw32, wd₄]; exact iinv) hN4v hodd hN3 hP) fun s₅₀ ⟨r₅₀, o₅₀, k₅'⟩ => ?_)
+  obtain k₅ : Keep (Reg.r24 :: r2Regs) s₄ s₅₀ := k₅'.mono hrs
+  obtain e₅₀ : Env s₅₀ B Z w := e₄.keep k₅ (by decide)
+  -- The call of `montTail`: `r11` and `r12` again.
+  refine Pub.WP.callRaw ?_
+  unfold montTail
+  simp only [List.append_assoc]
+  obtain c29 : s₅₀.callEntry.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)) :=
+    (State.callEntry_gpr s₅₀ (by decide)).trans e₅₀.h29
+  obtain c31 : s₅₀.callEntry.gpr .r31 = B := (State.callEntry_gpr s₅₀ (by decide)).trans e₅₀.h31
+  obtain hsc : Scr s₅₀.callEntry B Z := e₅₀.hs.congr (State.callEntry_wr s₅₀)
+  obtain rd56 : s₅₀.mem.readW (B + BitVec.ofNat 64 56) 64 = v := by
+    change word s₅₀.mem B 56 = v
+    rw [o₅₀.word (by simp only [es]; omega_arith) (by omega_arith), m14]
+    exact Mem.readW_writeW_self64 _ _ _
+  obtain e11 : BitVec.ofNat 64 (8 * (w + 2)) >>> 2 - BitVec.ofNat 64 4 = BitVec.ofNat 64 (2 * w) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_sub, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.shiftRight_eq_div_pow]
+    omega_arith
+  refine WP.seq (WP.mono (WP.keep [.r11, .r12] (Q := fun u => u.gpr .r11 = BitVec.ofNat 64 (2 * w) ∧
+      u.gpr .r12 = (v <<< 32) >>> 32 ∧ u.mem = s₅₀.mem) ?_ (by decide)) fun s₅ ⟨⟨u11, u12, um⟩, ku⟩ => ?_)
+  · simp only [minv32, ldh, hMinv]
+    prun [c29, c31, hsc.ld (d := 56) (n := 8) (by simp only [es] at hZ ⊢; omega_arith), rd56, e11, State.callEntry_mem]
+  obtain e₅ : Env s₅ B Z w := ⟨hsc.congr ku.wr,
+    (ku.gpr .r10 (by decide)).trans ((State.callEntry_gpr s₅₀ (by decide)).trans e₅₀.h10),
+    (ku.gpr .r29 (by decide)).trans c29, u11, (ku.gpr .r31 (by decide)).trans c31, hw4, hw128, hZ⟩
+  obtain o₅ : Outside B (slot w 1) (24 * (w + 2)) s₄.mem s₅.mem := by rw [um]; exact o₅₀
+  obtain r₅ : val32 s₅.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N := by rw [um]; exact r₅₀
   -- 1 in array 7.
   refine WP.seq (WP.mono (Pub.oneP_ok e₅.hs (by omega_arith) (by omega_arith) (by simp only [es]; omega_arith) e₅.h10 e₅.h29 e₅.h11)
     fun s₆ ⟨⟨r₆, o₆'⟩, k₆⟩ => ?_)
   have o₆ : Outside B (slot w 7) (8 * w) s₅.mem s₆.mem := o₆'
   obtain e₆ : Env s₆ B Z w := e₅.keep k₆ (by decide)
-  obtain k16 := (k14.trans k₅).trans k₆
   obtain n₆ : val32 s₆.mem B (slot w 0) (2 * w) = N := by
     rw [o₆.val32 (by simp only [es]; omega_arith) (by simp only [es]; omega_arith),
       o₅.val32 (by simp only [es]; omega_arith) (by simp only [es]; omega_arith)]
@@ -152,7 +188,7 @@ theorem montPrepWith_ok {rs : List Reg} {r2c : Prog isa} {P : Nat → Nat → Pr
   obtain r1₆ : val32 s₆.mem B (slot w 1) (2 * w) = 2 ^ (64 * w) * 2 ^ (64 * w) % N := by
     rw [o₆.val32 (by simp only [es]; omega_arith) (by simp only [es]; omega_arith), r₅, ← Nat.pow_add]
     congr 2; omega_arith
-  obtain h12₆ : s₆.gpr .r12 = (v <<< 32) >>> 32 := ((((k₂.trans k₃).trans k₄).trans k₅).trans k₆).gpr .r12 (by decide) |>.trans h12₁
+  obtain h12₆ : s₆.gpr .r12 = (v <<< 32) >>> 32 := (k₆.gpr .r12 (by decide)).trans u12
   -- `R mod N` in array 6, the product of `R² mod N` and 1.
   refine WP.seq (WP.mono (Pub.montOp_ok e₆.hs (o := 6) (a := 1) (b := 7) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by omega_arith) (by omega_arith) (by simp only [es]; omega_arith) e₆.h10 e₆.h29
@@ -268,7 +304,10 @@ theorem montPrepWith_ok {rs : List Reg} {r2c : Prog isa} {P : Nat → Nat → Pr
     ((((k₁₃.trans k₁₄).trans k₁₅).trans kE).gpr .r12 (by decide)).trans
       ((k₁₂.gpr .r12 (by decide)).trans ((k₁₁.gpr .r12 (by decide)).trans ((k810.gpr .r12 (by decide)).trans
         ((k₇.gpr .r12 (by decide)).trans h12₆))))
-  refine ⟨⟨e₁₅.keep kE (by decide), by show val32 _ _ _ _ = N; rw [tv 0 (by decide), n₁₅], by rw [w0, w56]; exact hv,
+  obtain kA : Keep mpRegs s s₄ := (((k₁.trans k₂).trans k₃).trans k₄).mono (by decide)
+  obtain kC : Keep mpRegs s₅ t :=
+    (((((k₆.trans k₇).trans k810).trans k₁₁).trans ((k₁₂.trans k₁₃).trans k₁₄)).trans (k₁₅.trans kE)).mono (by decide)
+  refine ⟨kC.lr.trans ku.lr, ⟨e₁₅.keep kE (by decide), by show val32 _ _ _ _ = N; rw [tv 0 (by decide), n₁₅], by rw [w0, w56]; exact hv,
     by rw [t12]; exact i12, by rw [t12, hw32, w0]; exact iinv,
     by show val32 _ _ _ _ = _; rw [tv 1 (by decide), o₁₅.val32 (sep15 1 (by decide)) (by simp only [es]; omega_arith),
       m1114, r1₁₁],
@@ -291,13 +330,18 @@ theorem montPrepWith_ok {rs : List Reg} {r2c : Prog isa} {P : Nat → Nat → Pr
     rw [← m1114]
     exact (hsq o₁₅ ⟨(slot w 9, 16 * (w + 2)), by simp [mpRanges], by omega_arith, by simp only [es]; omega_arith⟩).trans
       (hsq oE ⟨(slot w aE, 8 * (w + 2)), by simp [mpRanges], by omega_arith, by omega_arith⟩)
-  · obtain kA : Keep mpRegs s s₄ := (((k₁.trans k₂).trans k₃).trans k₄).mono (by decide)
-    obtain kC : Keep mpRegs s₅ t :=
-      (((((k₆.trans k₇).trans k810).trans k₁₁).trans ((k₁₂.trans k₁₃).trans k₁₄)).trans (k₁₅.trans kE)).mono (by decide)
-    refine ((kA.trans k₅').trans kC).mono fun r hr => ?_
-    simp only [List.mem_append] at hr ⊢
-    rcases hr with (hr | hr) | hr
-    exacts [Or.inl hr, Or.inr hr, Or.inl hr]
+  · obtain t11 : t.gpr .r11 = BitVec.ofNat 64 (2 * w) := (e₁₅.keep kE (by decide)).h11
+    refine ⟨fun r hr => ?_, kC.rd.trans (ku.rd.trans (k₅'.rd.trans kA.rd)),
+      kC.wr.trans (ku.wr.trans (k₅'.wr.trans kA.wr)), kC.sp.trans (ku.sp.trans (k₅'.sp.trans kA.sp))⟩
+    simp only [List.mem_append, not_or] at hr
+    by_cases r11 : r = .r11
+    · subst r11; rw [t11, h.h11]
+    obtain r12 : r ≠ .r12 := fun e => hr.1 (by rw [e]; decide)
+    obtain r0 : r ≠ .r0 := fun e => hr.1 (by rw [e]; decide)
+    rw [kC.gpr r hr.1, ku.gpr r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨r11, r12⟩),
+      State.callEntry_gpr s₅₀ (by simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨r0, r11, r12⟩),
+      k₅'.gpr r hr.2, kA.gpr r hr.1]
+
 
 /-- `Precompute.r2`: `128 w` doublings, for any `N ≥ 2`. -/
 theorem r2_r2Ok : R2Ok r2Regs Precompute.r2 fun _ _ => True := by
@@ -325,7 +369,7 @@ theorem montPrep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn :
         arr t.mem B w 1 = 2 ^ (64 * w) * 2 ^ (64 * w) % N ∧ arr t.mem B w 9 = 2 ^ (64 * w) % N ∧
         arr t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ arr t.mem B w aE = mrE N ∧
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
-        Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t :=
+        Outs B (mpRanges w) s.mem t.mem) ∧ KeepN mpRegs s t :=
   WP.mono (montPrepWith_ok (by decide) r2_r2Ok h hn hodd hN3 trivial) fun _ ⟨p, k⟩ => ⟨p, k.mono (by decide)⟩
 
 /-- `montPrep_ok` for `montPrepHi`, for `N` above `2^(64 (w − 1))`, with `r24`
@@ -339,7 +383,7 @@ theorem montPrepHi_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn
         arr t.mem B w 1 = 2 ^ (64 * w) * 2 ^ (64 * w) % N ∧ arr t.mem B w 9 = 2 ^ (64 * w) % N ∧
         arr t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ arr t.mem B w aE = mrE N ∧
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
-        Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t := by
+        Outs B (mpRanges w) s.mem t.mem) ∧ KeepN mpRegs s t := by
   obtain es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
   have hnw := h.hs.nowrap
   have hZ := h.hZ
@@ -358,7 +402,7 @@ theorem montPrepHi_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn
   refine ⟨⟨e.keep ku (by decide), by rw [mu]; exact n, by rw [mu]; exact inv, by rw [ku.gpr _ (by decide)]; exact i12,
     by rw [ku.gpr _ (by decide), mu]; exact iinv, by rw [mu]; exact r1, by rw [mu]; exact r9, by rw [mu]; exact r10,
     by rw [mu]; exact ee, by rw [mu]; exact l, by rw [mu]; exact o⟩,
-    ⟨fun r hr => ?_, ku.rd.trans k.rd, ku.wr.trans k.wr, ku.sp.trans k.sp, ku.lr.trans k.lr⟩⟩
+    ⟨fun r hr => ?_, ku.rd.trans k.rd, ku.wr.trans k.wr, ku.sp.trans k.sp⟩⟩
   by_cases h24 : r = .r24
   · subst h24; rw [a24, hkt, hk]
   · rw [ku.gpr _ (by simp only [List.mem_singleton]; exact h24), k.gpr _ fun hm => ?_]

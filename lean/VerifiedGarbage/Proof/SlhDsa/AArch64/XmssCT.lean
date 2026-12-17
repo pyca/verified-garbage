@@ -135,7 +135,7 @@ theorem hb1_ok (hz : Sz p) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {σ : State} {
     rcases hr with rfl | rfl
     · exact ((hsigd.sub_left (Offset.sub_base sig (by rw [hSL]))).sub_right
         (Offset.sub_base S (by rw [show Layout.oSigTmp = 30144 from rfl]; simp only [Layout.oN] at h₂; omega))).symm
-    · exact disj_scr S (by rw [var_eq]; simp only [Layout.oA] at h₁; omega) (by simp only [Layout.oN] at h₂; omega)
+    · exact disj_scr S (by rw [var_eq]; simp only [tabOff] at h₁; omega) (by simp only [Layout.oN] at h₂; omega)
         (by rw [var_eq]; omega)
   obtain ⟨hpre, hc, hw⟩ := levels_pre hz (by omega) hhp9 hR rfl hv (by rw [hv.x5, hI.x20]; exact hidx)
     (by rw [hv.keep.wr, hI.wr]) (by rw [hv.keep.sp, hI.sp]) hvenv
@@ -268,12 +268,9 @@ def xsat (p : Params) : State where
   gpr r := match r with
     | .x0 => xS | .x2 => xSig | _ => 0
   sp := 0x400000
-  mem := fun _ => 0
+  mem := tabMem ((famOf p).sat p.n) xS
   rd := []
   wr := [⟨xS, scratchLen⟩, ⟨xSig, p.xmssSigLen⟩]
-
-theorem bytes_zero (a : Addr) (n : Nat) : bytesAt (fun _ => 0) a n = List.replicate n 0 := by
-  simp [bytesAt, List.map_const']
 
 theorem xsat_pre (hz : Sz p) (hhp9 : p.hp ≤ 9) : (xmssContract p).pre (xsat p) := by
   have hn32 := hz.n32
@@ -285,8 +282,7 @@ theorem xsat_pre (hz : Sz p) (hhp9 : p.hp ≤ 9) : (xmssContract p).pre (xsat p)
     by show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega, ?_,
     fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil,
     by show 32 ≤ (0x400000 : BitVec 64).toNat; decide, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => bytes_zero _ _, fun k _ => bytes_zero _ _,
-      fun k _ => bytes_zero _ _, fun k _ => bytes_zero _ _⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
+    ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn32 xS⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
   · exact (Offset.disjoint_of_le (r₁ := ⟨xS, Layout.oSigTmp⟩) (r₂ := ⟨xSig, p.xmssSigLen⟩)
       (by show xS.toNat + Layout.oSigTmp ≤ xSig.toNat; rw [eS, eG]; decide)
       (by show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega)).symm

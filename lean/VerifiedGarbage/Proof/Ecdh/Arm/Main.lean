@@ -320,7 +320,7 @@ theorem peer_bytes (m : Mem) (p : Addr) (L : Nat) :
 theorem exchange_eq' (c : Cfg) : Impl.Ecdh.Arm.Cfg.exchange c =
     .seq (.seq (c.setupTables Args.ecdh) (.block []))
     (.seq (Impl.Ecdh.Arm.Cfg.peerAt c .r2) (.seq (Impl.Ecdh.Arm.Cfg.validate c)
-    (.seq (c.qMul PX PY) (.seq (pow c.powP c.SP c.umaal) (Impl.Ecdh.Arm.Cfg.middle c))))) :=
+    (.seq (c.qMul PX PY) (.seq (c.inv c.powP c.SP) (Impl.Ecdh.Arm.Cfg.middle c))))) :=
   rfl
 
 /-- `vg_ecdh_<curve>` computes the specification's shared secret and restores
@@ -384,9 +384,9 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List R
     (fun t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ t ht]) fun s₅ L => ?_
   have hs₅ := L.scr
   obtain F₅ := F₄.unch h7 hn (((fixedOk_slWkP h7 (by decide)).append (fixedOk_genX h7)).append
-    (fixedOk_slWk h7 (l := [ACC, PT, TMP]) (by decide))) L.unch
+    (fixedOk_slWk h7 (l := [ACC, PT, TMP, T5]) (by decide))) L.unch
   obtain e₅ : ∀ {i}, i < 45 → i ∉ [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5,
-      TX, TY, TZ, TMP] → i ∉ [ACC, PT, TMP] → sv c (ptr s₀ .r3) s₅ i = sv c (ptr s₀ .r3) s₄ i :=
+      TX, TY, TZ, TMP] → i ∉ [ACC, PT, TMP, T5] → sv c (ptr s₀ .r3) s₅ i = sv c (ptr s₀ .r3) s₄ i :=
     fun hi h₁ h₂ => sv_unch L.unch h7 hn hi (apart_append (apart_append (apart_slWkP h7 hi h₁)
       (apart_genX h7 hi fun h => h₂ (by simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; omega_using [h])))
       (apart_slWk h7 hi h₂))
@@ -394,11 +394,11 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List R
       sv c (ptr s₀ .r3) s₃ E < c.C.p) ∧ sv c (ptr s₀ .r3) s₃ QY < c.C.p)) := by
     obtain hFl := sl_le c h7 (i := FLAG) (by decide)
     obtain ap : ∀ w ∈ (slWkP c [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5,
-        TX, TY, TZ, TMP] ++ genX c) ++ slWk c [ACC, PT, TMP], c.sl FLAG + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG := by
+        TX, TY, TZ, TMP] ++ genX c) ++ slWk c [ACC, PT, TMP, T5], c.sl FLAG + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG := by
       intro w hw
       rcases apart_append (apart_append (apart_slWkP (c := c) h7 (i := FLAG) (by decide) (by decide))
         (apart_genX (c := c) h7 (i := FLAG) (by decide) (by decide)))
-        (apart_slWk (c := c) h7 (i := FLAG) (l := [ACC, PT, TMP]) (by decide) (by decide)) w hw with h | h
+        (apart_slWk (c := c) h7 (i := FLAG) (l := [ACC, PT, TMP, T5]) (by decide) (by decide)) w hw with h | h
       · exact Or.inl (by omega_arith)
       · exact Or.inr h
     rw [flagW, Unch.readW32 L.unch ap (by omega_arith), ← flagW]

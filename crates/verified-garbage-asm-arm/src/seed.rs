@@ -19,6 +19,8 @@
 pub(crate) unsafe extern "C" fn vg_seed_expand_key(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #752
+ldr r12, [sp]
+mov r12, #0
 add r2, sp, #0
 str r4, [r2, #704]
 str r5, [r2, #708]
@@ -391,6 +393,8 @@ ldr r11, [r12, #732]
 ldr lr, [r12, #736]
 add sp, sp, #752
 sub sp, sp, #752
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #23
@@ -444,6 +448,8 @@ bl {vg_seed_ecb_encrypt_core}
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #760
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #23
@@ -499,6 +505,8 @@ bl {vg_seed_ecb_decrypt_core}
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #760
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #23

@@ -263,6 +263,8 @@ bne 219b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #4
 mov lr, #7
@@ -275,6 +277,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #1
 mov lr, #4
@@ -294,6 +298,8 @@ mov r1, #8
 str r1, [r0, #192]
 221:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #6
 mov lr, #6
@@ -313,6 +319,8 @@ bne 222f
 b 223f
 222:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #6
 mov lr, #5
@@ -340,6 +348,8 @@ subs r1, r1, #1
 str r1, [r0, #132]
 bne 220b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #6
 mov lr, #7

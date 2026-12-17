@@ -34,7 +34,8 @@ updates the hash value at `state` with the `n` 128-byte blocks at `blocks`.
 
 The code may read `blocks` (`128 * n` bytes) and read and write `state`
 (64 bytes) and `scratch` (176 bytes, whose contents on exit are unspecified).
-These may not overlap each other. The pointers and `n` are public; the hash
+These may not overlap each other or the frame it pushes, the 48 bytes of
+stack below the stack pointer. The pointers and `n` are public; the hash
 value and the blocks are secret. -/
 def compressPPC64LE : Contract PPC64LE.isa where
   pre s :=
@@ -73,15 +74,18 @@ represents `m` followed by the `len` bytes at `data`, from the same one.
 
 The code may read `data` (`len` bytes) and read and write `state` (192
 bytes) and `scratch` (224 bytes, whose contents on exit are unspecified).
-These may not overlap each other. The pointers, `count` and `len` are public;
+These may not overlap each other or the frame it pushes, the 48 bytes of
+stack below the stack pointer. The pointers, `count` and `len` are public;
 the state and the data are secret. -/
 def updatePPC64LE : Contract PPC64LE.isa where
   pre s :=
     let state : Region := ⟨s.gpr .r3, 192⟩
     let data : Region := ⟨s.gpr .r5, (s.gpr .r6).toNat⟩
     let scratch : Region := ⟨s.gpr .r7, 224⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [data] ∧ s.wr = [state, scratch] ∧
-    state.Disjoint scratch ∧ data.Disjoint state ∧ data.Disjoint scratch
+    state.Disjoint scratch ∧ data.Disjoint state ∧ data.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint data ∧ stack.Disjoint scratch
   post s s' := ∀ iv m, Repr iv s.mem (s.gpr .r3) m → s.gpr .r4 = BitVec.ofNat 64 m.length →
     Repr iv s'.mem (s.gpr .r3) (m ++ bytesAt s.mem (s.gpr .r5) (s.gpr .r6).toNat)
   pub s₁ s₂ :=
@@ -99,15 +103,18 @@ bytes.
 
 The code may read and write `state` (192 bytes, whose contents on exit are
 unspecified), `out` (64 bytes) and `scratch` (224 bytes, whose contents on
-exit are unspecified). These may not overlap each other. The pointers and
+exit are unspecified). These may not overlap each other or the frame it pushes, the 48 bytes of
+stack below the stack pointer. The pointers and
 `count` are public; the state is secret. -/
 def finalizePPC64LE : Contract PPC64LE.isa where
   pre s :=
     let state : Region := ⟨s.gpr .r3, 192⟩
     let out : Region := ⟨s.gpr .r5, 64⟩
     let scratch : Region := ⟨s.gpr .r6, 224⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [] ∧ s.wr = [state, out, scratch] ∧
-    state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch
+    state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch
   post s s' := ∀ iv m, Repr iv s.mem (s.gpr .r3) m → m.length < 2 ^ 64 →
     s.gpr .r4 = BitVec.ofNat 64 m.length → bytesAt s'.mem (s.gpr .r5) 64 = finalHash iv m
   pub s₁ s₂ :=
@@ -123,8 +130,10 @@ def finalizeDPPC64LE (D : Nat) : Contract PPC64LE.isa where
     let state : Region := ⟨s.gpr .r3, 192⟩
     let out : Region := ⟨s.gpr .r5, D⟩
     let scratch : Region := ⟨s.gpr .r6, 224⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [] ∧ s.wr = [state, out, scratch] ∧
-    state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch
+    state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch
   post s s' := ∀ iv m, Repr iv s.mem (s.gpr .r3) m → m.length < 2 ^ 64 →
     s.gpr .r4 = BitVec.ofNat 64 m.length → bytesAt s'.mem (s.gpr .r5) D = (finalHash iv m).take D
   pub s₁ s₂ :=

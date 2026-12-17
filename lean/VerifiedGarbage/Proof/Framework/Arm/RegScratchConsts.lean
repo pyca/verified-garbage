@@ -125,8 +125,9 @@ theorem withRegScratchC_run {c : Prog isa} (hcl : ScratchInReg sig r) (hb : Fits
   have hpa : ∀ q ∈ preserved, q ∉ argRegs := by decide
   have hqr : q ≠ r := fun h => hpa q hq (h ▸ hcl.1)
   show s₃.gpr q = s.gpr q
+  have h12 : q ≠ .r12 := fun h => by subst h; simp [preserved] at hq
   rw [ha.1 q hq, narrowR_gpr]
-  simp only [hqr, ↓reduceIte]
+  simp only [hqr, h12, ↓reduceIte]
 
 /-- Code verified for a function whose last argument, in a register `r`, is a
 scratch buffer, and which reads the tables `c₀ :: cs`, is verified for the

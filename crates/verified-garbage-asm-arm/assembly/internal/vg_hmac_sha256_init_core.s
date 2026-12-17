@@ -11,6 +11,8 @@ vg_hmac_sha256_init_core:
 	cmp r12, #0
 	bne 20f
 	sub sp, sp, #864
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -140,6 +142,8 @@ vg_hmac_sha256_init_core:
 	bx lr
 20:
 	sub sp, sp, #1632
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8

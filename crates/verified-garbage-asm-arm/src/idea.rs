@@ -441,6 +441,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_idea_invert_key(schedule: *const [u8; 104], inverse: *mut [u8; 104]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 add r2, sp, #0
 str r4, [r2, #0]
 str r5, [r2, #4]
@@ -1234,6 +1236,8 @@ ldr r8, [r2, #16]
 ldr r9, [r2, #20]
 add sp, sp, #24
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -1270,6 +1274,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_idea_ecb(schedule: *const [u8; 104], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #0]
 str r5, [r3, #4]
@@ -1924,6 +1930,8 @@ ldr r10, [r3, #24]
 ldr r11, [r3, #28]
 add sp, sp, #32
 sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]

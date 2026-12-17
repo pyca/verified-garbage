@@ -113,7 +113,7 @@ theorem B_bytes {p : Params} {STK : Nat} {σ : State} {A' cc h R nz nc} {s : Sta
 
 theorem vhash_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ : State} {A' cc h R} {s : State}
     (hk5 : KC5 p STK σ A' cc h R p.ℓ true p.k s) :
-    WP isa (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩]) s (KF p STK σ) := by
+    WP isa (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩] false) s (KF p STK σ) := by
   have hk := hF.k
   have hs := hk5.vc.site
   obtain ⟨hin, hq⟩ := vhPieces hF hs
@@ -134,7 +134,7 @@ theorem vhash_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ : State} {A' cc h 
 
 theorem vhash_piece {p : Params} (hF : VFacts p) {STK : Nat} :
     VPiece p STK (KX p STK p.ℓ true p.k) (KF p STK)
-      (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩]) :=
+      (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩] false) :=
   ⟨fun _ _ _ ⟨_, _, _, _, h⟩ => vhash_ok hF h,
     rel_of (RelCT.exists_ fun σ => hashS_tr kmu (rate := 136) (sfx := 0x1f) (by decide) (by decide) (by decide)
       (by simp) (fun s hs => (vhPieces hF (σ := σ) hs).1) (fun s hs => (vhPieces hF hs).2) fun _ _ h => h)

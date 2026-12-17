@@ -6,6 +6,7 @@
 
 vg_idea_ofb:
 	lea esp, [esp-208]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+212]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+216]
@@ -140,6 +141,7 @@ vg_idea_ofb:
 	mov DWORD PTR [esp+204], ecx
 	lea esp, [esp+208]
 	lea esp, [esp-212]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -165,6 +167,7 @@ vg_idea_ofb:
 
 vg_idea_ofb_final:
 	lea esp, [esp-208]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+212]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+216]
@@ -321,6 +324,7 @@ vg_idea_ofb_final:
 	mov DWORD PTR [esp+204], ecx
 	lea esp, [esp+208]
 	lea esp, [esp-212]
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

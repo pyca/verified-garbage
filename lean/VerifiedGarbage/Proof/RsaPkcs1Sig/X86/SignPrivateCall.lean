@@ -376,19 +376,6 @@ theorem privateWrites_sub {g : Geometry} {bs : Fin 8 → List Byte} {s : State} 
   · exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩
   · exact ⟨_, by simp [bodyWrites], h.outgoingSub⟩
 
-theorem Context.callFrame {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
-    (h : Context g bs s) : Frame [g.calleeRegion] s.mem s.callEntry.mem := by
-  rw [State.callEntry_mem, h.sp]
-  exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
-    (VG.X86.below_top (by decide : 4 ≤ calleeBytes) h.valid.stackLow (by decide : 4 ≤ 4))
-
-theorem Context.callBytes {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
-    (h : Context g bs s) (i : Fin 8) :
-    Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources i)) (g.sourceLength i) = bs i := by
-  exact (VG.Proof.Rsa.rsa_bytes_frame h.callFrame (by have := (h.sources i).fits; omega_using [this])
-    (by intro r hr; obtain rfl := List.mem_singleton.mp hr
-        exact ((h.valid.stackSources i).sub_left h.valid.calleeSub).symm)).trans (h.sources i).bytes
-
 theorem Context.callTemporary {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
     (h : Context g bs s) :
     Spec.Rsa.bytesAt s.callEntry.mem (byteAddr g.temporary) g.length =

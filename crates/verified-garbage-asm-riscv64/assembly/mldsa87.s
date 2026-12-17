@@ -3507,6 +3507,7 @@ vg_mldsa87_keygen:
 	ld s11, 1352(s11)
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 276:
@@ -3622,6 +3623,7 @@ vg_mldsa87_pk_tr:
 	ld s11, 1352(s11)
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -3662,6 +3664,7 @@ vg_mldsa87_prepare_verifying_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s8, 1024(a3)
 	sd s9, 1032(a3)
@@ -3926,6 +3929,8 @@ vg_mldsa87_prepare_verifying_key:
 	ld s11, 1048(s11)
 	addi t5, sp, 0
 	addi t6, zero, 0
+	addi t4, t5, 1024
+29:
 	sd t6, 0(t5)
 	sd t6, 8(t5)
 	sd t6, 16(t5)
@@ -3934,138 +3939,21 @@ vg_mldsa87_prepare_verifying_key:
 	sd t6, 40(t5)
 	sd t6, 48(t5)
 	sd t6, 56(t5)
-	sd t6, 64(t5)
-	sd t6, 72(t5)
-	sd t6, 80(t5)
-	sd t6, 88(t5)
-	sd t6, 96(t5)
-	sd t6, 104(t5)
-	sd t6, 112(t5)
-	sd t6, 120(t5)
-	sd t6, 128(t5)
-	sd t6, 136(t5)
-	sd t6, 144(t5)
-	sd t6, 152(t5)
-	sd t6, 160(t5)
-	sd t6, 168(t5)
-	sd t6, 176(t5)
-	sd t6, 184(t5)
-	sd t6, 192(t5)
-	sd t6, 200(t5)
-	sd t6, 208(t5)
-	sd t6, 216(t5)
-	sd t6, 224(t5)
-	sd t6, 232(t5)
-	sd t6, 240(t5)
-	sd t6, 248(t5)
-	sd t6, 256(t5)
-	sd t6, 264(t5)
-	sd t6, 272(t5)
-	sd t6, 280(t5)
-	sd t6, 288(t5)
-	sd t6, 296(t5)
-	sd t6, 304(t5)
-	sd t6, 312(t5)
-	sd t6, 320(t5)
-	sd t6, 328(t5)
-	sd t6, 336(t5)
-	sd t6, 344(t5)
-	sd t6, 352(t5)
-	sd t6, 360(t5)
-	sd t6, 368(t5)
-	sd t6, 376(t5)
-	sd t6, 384(t5)
-	sd t6, 392(t5)
-	sd t6, 400(t5)
-	sd t6, 408(t5)
-	sd t6, 416(t5)
-	sd t6, 424(t5)
-	sd t6, 432(t5)
-	sd t6, 440(t5)
-	sd t6, 448(t5)
-	sd t6, 456(t5)
-	sd t6, 464(t5)
-	sd t6, 472(t5)
-	sd t6, 480(t5)
-	sd t6, 488(t5)
-	sd t6, 496(t5)
-	sd t6, 504(t5)
-	sd t6, 512(t5)
-	sd t6, 520(t5)
-	sd t6, 528(t5)
-	sd t6, 536(t5)
-	sd t6, 544(t5)
-	sd t6, 552(t5)
-	sd t6, 560(t5)
-	sd t6, 568(t5)
-	sd t6, 576(t5)
-	sd t6, 584(t5)
-	sd t6, 592(t5)
-	sd t6, 600(t5)
-	sd t6, 608(t5)
-	sd t6, 616(t5)
-	sd t6, 624(t5)
-	sd t6, 632(t5)
-	sd t6, 640(t5)
-	sd t6, 648(t5)
-	sd t6, 656(t5)
-	sd t6, 664(t5)
-	sd t6, 672(t5)
-	sd t6, 680(t5)
-	sd t6, 688(t5)
-	sd t6, 696(t5)
-	sd t6, 704(t5)
-	sd t6, 712(t5)
-	sd t6, 720(t5)
-	sd t6, 728(t5)
-	sd t6, 736(t5)
-	sd t6, 744(t5)
-	sd t6, 752(t5)
-	sd t6, 760(t5)
-	sd t6, 768(t5)
-	sd t6, 776(t5)
-	sd t6, 784(t5)
-	sd t6, 792(t5)
-	sd t6, 800(t5)
-	sd t6, 808(t5)
-	sd t6, 816(t5)
-	sd t6, 824(t5)
-	sd t6, 832(t5)
-	sd t6, 840(t5)
-	sd t6, 848(t5)
-	sd t6, 856(t5)
-	sd t6, 864(t5)
-	sd t6, 872(t5)
-	sd t6, 880(t5)
-	sd t6, 888(t5)
-	sd t6, 896(t5)
-	sd t6, 904(t5)
-	sd t6, 912(t5)
-	sd t6, 920(t5)
-	sd t6, 928(t5)
-	sd t6, 936(t5)
-	sd t6, 944(t5)
-	sd t6, 952(t5)
-	sd t6, 960(t5)
-	sd t6, 968(t5)
-	sd t6, 976(t5)
-	sd t6, 984(t5)
-	sd t6, 992(t5)
-	sd t6, 1000(t5)
-	sd t6, 1008(t5)
-	sd t6, 1016(t5)
-	sd t6, 1024(t5)
-	sd t6, 1032(t5)
-	sd t6, 1040(t5)
-	sd t6, 1048(t5)
-	sd t6, 1056(t5)
-	sd t6, 1064(t5)
+	addi t5, t5, 64
+	bne t5, t4, 29b
+	sd t6, 0(t5)
+	sd t6, 8(t5)
+	sd t6, 16(t5)
+	sd t6, 24(t5)
+	sd t6, 32(t5)
+	sd t6, 40(t5)
 	addi sp, sp, 1072
 	addi t0, zero, 0
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 16
-29:
+210:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -4076,7 +3964,7 @@ vg_mldsa87_prepare_verifying_key:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 29b
+	bnez t2, 210b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -4107,6 +3995,7 @@ vg_mldsa87_prepare_signing_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s8, 1024(a3)
 	sd s9, 1032(a3)
@@ -4944,6 +4833,8 @@ vg_mldsa87_prepare_signing_key:
 	ld s11, 1048(s11)
 	addi t5, sp, 0
 	addi t6, zero, 0
+	addi t4, t5, 1024
+224:
 	sd t6, 0(t5)
 	sd t6, 8(t5)
 	sd t6, 16(t5)
@@ -4952,138 +4843,21 @@ vg_mldsa87_prepare_signing_key:
 	sd t6, 40(t5)
 	sd t6, 48(t5)
 	sd t6, 56(t5)
-	sd t6, 64(t5)
-	sd t6, 72(t5)
-	sd t6, 80(t5)
-	sd t6, 88(t5)
-	sd t6, 96(t5)
-	sd t6, 104(t5)
-	sd t6, 112(t5)
-	sd t6, 120(t5)
-	sd t6, 128(t5)
-	sd t6, 136(t5)
-	sd t6, 144(t5)
-	sd t6, 152(t5)
-	sd t6, 160(t5)
-	sd t6, 168(t5)
-	sd t6, 176(t5)
-	sd t6, 184(t5)
-	sd t6, 192(t5)
-	sd t6, 200(t5)
-	sd t6, 208(t5)
-	sd t6, 216(t5)
-	sd t6, 224(t5)
-	sd t6, 232(t5)
-	sd t6, 240(t5)
-	sd t6, 248(t5)
-	sd t6, 256(t5)
-	sd t6, 264(t5)
-	sd t6, 272(t5)
-	sd t6, 280(t5)
-	sd t6, 288(t5)
-	sd t6, 296(t5)
-	sd t6, 304(t5)
-	sd t6, 312(t5)
-	sd t6, 320(t5)
-	sd t6, 328(t5)
-	sd t6, 336(t5)
-	sd t6, 344(t5)
-	sd t6, 352(t5)
-	sd t6, 360(t5)
-	sd t6, 368(t5)
-	sd t6, 376(t5)
-	sd t6, 384(t5)
-	sd t6, 392(t5)
-	sd t6, 400(t5)
-	sd t6, 408(t5)
-	sd t6, 416(t5)
-	sd t6, 424(t5)
-	sd t6, 432(t5)
-	sd t6, 440(t5)
-	sd t6, 448(t5)
-	sd t6, 456(t5)
-	sd t6, 464(t5)
-	sd t6, 472(t5)
-	sd t6, 480(t5)
-	sd t6, 488(t5)
-	sd t6, 496(t5)
-	sd t6, 504(t5)
-	sd t6, 512(t5)
-	sd t6, 520(t5)
-	sd t6, 528(t5)
-	sd t6, 536(t5)
-	sd t6, 544(t5)
-	sd t6, 552(t5)
-	sd t6, 560(t5)
-	sd t6, 568(t5)
-	sd t6, 576(t5)
-	sd t6, 584(t5)
-	sd t6, 592(t5)
-	sd t6, 600(t5)
-	sd t6, 608(t5)
-	sd t6, 616(t5)
-	sd t6, 624(t5)
-	sd t6, 632(t5)
-	sd t6, 640(t5)
-	sd t6, 648(t5)
-	sd t6, 656(t5)
-	sd t6, 664(t5)
-	sd t6, 672(t5)
-	sd t6, 680(t5)
-	sd t6, 688(t5)
-	sd t6, 696(t5)
-	sd t6, 704(t5)
-	sd t6, 712(t5)
-	sd t6, 720(t5)
-	sd t6, 728(t5)
-	sd t6, 736(t5)
-	sd t6, 744(t5)
-	sd t6, 752(t5)
-	sd t6, 760(t5)
-	sd t6, 768(t5)
-	sd t6, 776(t5)
-	sd t6, 784(t5)
-	sd t6, 792(t5)
-	sd t6, 800(t5)
-	sd t6, 808(t5)
-	sd t6, 816(t5)
-	sd t6, 824(t5)
-	sd t6, 832(t5)
-	sd t6, 840(t5)
-	sd t6, 848(t5)
-	sd t6, 856(t5)
-	sd t6, 864(t5)
-	sd t6, 872(t5)
-	sd t6, 880(t5)
-	sd t6, 888(t5)
-	sd t6, 896(t5)
-	sd t6, 904(t5)
-	sd t6, 912(t5)
-	sd t6, 920(t5)
-	sd t6, 928(t5)
-	sd t6, 936(t5)
-	sd t6, 944(t5)
-	sd t6, 952(t5)
-	sd t6, 960(t5)
-	sd t6, 968(t5)
-	sd t6, 976(t5)
-	sd t6, 984(t5)
-	sd t6, 992(t5)
-	sd t6, 1000(t5)
-	sd t6, 1008(t5)
-	sd t6, 1016(t5)
-	sd t6, 1024(t5)
-	sd t6, 1032(t5)
-	sd t6, 1040(t5)
-	sd t6, 1048(t5)
-	sd t6, 1056(t5)
-	sd t6, 1064(t5)
+	addi t5, t5, 64
+	bne t5, t4, 224b
+	sd t6, 0(t5)
+	sd t6, 8(t5)
+	sd t6, 16(t5)
+	sd t6, 24(t5)
+	sd t6, 32(t5)
+	sd t6, 40(t5)
 	addi sp, sp, 1072
 	addi t0, zero, 0
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 16
-224:
+225:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -5094,7 +4868,7 @@ vg_mldsa87_prepare_signing_key:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 224b
+	bnez t2, 225b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -5133,6 +4907,7 @@ vg_mldsa87_sign:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5186,6 +4961,7 @@ vg_mldsa87_sign_prepared:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5227,119 +5003,17 @@ vg_mldsa87_sign_prepared:
 vg_mldsa87_sign_message:
 	.option push
 	.option arch, +m, +c
-	srli t1, a4, 8
-	beqz t1, 20f
-	addi a0, zero, 2
-	j 21f
-20:
-	lui t2, 35
-	addi t2, t2, 1024
-	add t2, a7, t2
-	sd s0, 904(t2)
-	sd s1, 912(t2)
-	sd s2, 920(t2)
-	sd s3, 928(t2)
-	sd s4, 936(t2)
-	sd s5, 944(t2)
-	sd s6, 952(t2)
-	sd s7, 960(t2)
-	sd s8, 968(t2)
-	sd ra, 976(t2)
-	addi s0, a0, 0
-	addi s1, a1, 0
-	addi s2, a2, 0
-	addi s3, a3, 0
-	addi s4, a4, 0
-	addi s5, a5, 0
-	addi s6, a6, 0
-	addi s7, a7, 0
-	addi s8, t2, 0
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa87_sign_message_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	addi t0, zero, 0
-	sb t0, 984(s8)
-	sb s4, 985(s8)
-	addi t0, zero, 0
-	sd t0, 0(s8)
-	sd t0, 8(s8)
-	sd t0, 16(s8)
-	sd t0, 24(s8)
-	sd t0, 32(s8)
-	sd t0, 40(s8)
-	sd t0, 48(s8)
-	sd t0, 56(s8)
-	sd t0, 64(s8)
-	sd t0, 72(s8)
-	sd t0, 80(s8)
-	sd t0, 88(s8)
-	sd t0, 96(s8)
-	sd t0, 104(s8)
-	sd t0, 112(s8)
-	sd t0, 120(s8)
-	sd t0, 128(s8)
-	sd t0, 136(s8)
-	sd t0, 144(s8)
-	sd t0, 152(s8)
-	sd t0, 160(s8)
-	sd t0, 168(s8)
-	sd t0, 176(s8)
-	sd t0, 184(s8)
-	sd t0, 192(s8)
-	addi a3, s0, 64
-	addi a2, zero, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 64
-	call {vg_keccak_absorb}
-	addi a3, s8, 984
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 2
-	call {vg_keccak_absorb}
-	addi a3, s3, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s4, 0
-	call {vg_keccak_absorb}
-	addi a3, s1, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s2, 0
-	call {vg_keccak_absorb}
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a3, zero, 31
-	call {vg_keccak_pad}
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a2, zero, 0
-	addi a3, s8, 840
-	addi a4, zero, 64
-	call {vg_keccak_squeeze}
-	addi a0, s0, 0
-	addi a1, s8, 840
-	addi a2, s5, 0
-	addi a3, s6, 0
-	addi a4, s7, 0
-	call {vg_mldsa87_sign_core}
-	ld ra, 976(s8)
-	ld s0, 904(s8)
-	ld s1, 912(s8)
-	ld s2, 920(s8)
-	ld s3, 928(s8)
-	ld s4, 936(s8)
-	ld s5, 944(s8)
-	ld s6, 952(s8)
-	ld s7, 960(s8)
-	ld s8, 968(s8)
-21:
-	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
-22:
+20:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -5350,12 +5024,14 @@ vg_mldsa87_sign_message:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 22b
+	bnez t2, 20b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -5378,119 +5054,17 @@ vg_mldsa87_sign_message:
 vg_mldsa87_sign_message_prepared:
 	.option push
 	.option arch, +m, +c
-	srli t1, a4, 8
-	beqz t1, 20f
-	addi a0, zero, 2
-	j 21f
-20:
-	lui t2, 35
-	addi t2, t2, 1024
-	add t2, a7, t2
-	sd s0, 904(t2)
-	sd s1, 912(t2)
-	sd s2, 920(t2)
-	sd s3, 928(t2)
-	sd s4, 936(t2)
-	sd s5, 944(t2)
-	sd s6, 952(t2)
-	sd s7, 960(t2)
-	sd s8, 968(t2)
-	sd ra, 976(t2)
-	addi s0, a0, 0
-	addi s1, a1, 0
-	addi s2, a2, 0
-	addi s3, a3, 0
-	addi s4, a4, 0
-	addi s5, a5, 0
-	addi s6, a6, 0
-	addi s7, a7, 0
-	addi s8, t2, 0
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa87_sign_message_prepared_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	addi t0, zero, 0
-	sb t0, 984(s8)
-	sb s4, 985(s8)
-	addi t0, zero, 0
-	sd t0, 0(s8)
-	sd t0, 8(s8)
-	sd t0, 16(s8)
-	sd t0, 24(s8)
-	sd t0, 32(s8)
-	sd t0, 40(s8)
-	sd t0, 48(s8)
-	sd t0, 56(s8)
-	sd t0, 64(s8)
-	sd t0, 72(s8)
-	sd t0, 80(s8)
-	sd t0, 88(s8)
-	sd t0, 96(s8)
-	sd t0, 104(s8)
-	sd t0, 112(s8)
-	sd t0, 120(s8)
-	sd t0, 128(s8)
-	sd t0, 136(s8)
-	sd t0, 144(s8)
-	sd t0, 152(s8)
-	sd t0, 160(s8)
-	sd t0, 168(s8)
-	sd t0, 176(s8)
-	sd t0, 184(s8)
-	sd t0, 192(s8)
-	addi a3, s0, 64
-	addi a2, zero, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 64
-	call {vg_keccak_absorb}
-	addi a3, s8, 984
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 2
-	call {vg_keccak_absorb}
-	addi a3, s3, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s4, 0
-	call {vg_keccak_absorb}
-	addi a3, s1, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s2, 0
-	call {vg_keccak_absorb}
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a3, zero, 31
-	call {vg_keccak_pad}
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a2, zero, 0
-	addi a3, s8, 840
-	addi a4, zero, 64
-	call {vg_keccak_squeeze}
-	addi a0, s0, 0
-	addi a1, s8, 840
-	addi a2, s5, 0
-	addi a3, s6, 0
-	addi a4, s7, 0
-	call {vg_mldsa87_sign_prepared_core}
-	ld ra, 976(s8)
-	ld s0, 904(s8)
-	ld s1, 912(s8)
-	ld s2, 920(s8)
-	ld s3, 928(s8)
-	ld s4, 936(s8)
-	ld s5, 944(s8)
-	ld s6, 952(s8)
-	ld s7, 960(s8)
-	ld s8, 968(s8)
-21:
-	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
-22:
+20:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -5501,12 +5075,122 @@ vg_mldsa87_sign_message_prepared:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 22b
+	bnez t2, 20b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
+	addiw a0, a0, 0
+	addi a1, zero, 0
+	addi a2, zero, 0
+	addi a3, zero, 0
+	addi a4, zero, 0
+	addi a5, zero, 0
+	addi a6, zero, 0
+	addi a7, zero, 0
+	addi t0, zero, 0
+	addi t1, zero, 0
+	addi t2, zero, 0
+	addi t3, zero, 0
+	addi t4, zero, 0
+	addi t5, zero, 0
+	addi t6, zero, 0
+	ret
+	.p2align 6
+	.option pop
+
+vg_mldsa87_sign_message_deterministic:
+	.option push
+	.option arch, +m, +c
+	addi a7, a6, 0
+	addi a6, a5, 0
+	lla a5, {VG_MLDSA_ZERO_RND}
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa87_sign_message_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
+	addi t0, zero, 0
+	addi sp, sp, -1200
+	ld zero, 0(sp)
+	addi t1, sp, 0
+	addi t2, zero, 18
+20:
+	sd t0, 0(t1)
+	sd t0, 8(t1)
+	sd t0, 16(t1)
+	sd t0, 24(t1)
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	sd t0, 48(t1)
+	sd t0, 56(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 20b
+	sd t0, 0(t1)
+	sd t0, 8(t1)
+	sd t0, 16(t1)
+	sd t0, 24(t1)
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
+	addiw a0, a0, 0
+	addi a1, zero, 0
+	addi a2, zero, 0
+	addi a3, zero, 0
+	addi a4, zero, 0
+	addi a5, zero, 0
+	addi a6, zero, 0
+	addi a7, zero, 0
+	addi t0, zero, 0
+	addi t1, zero, 0
+	addi t2, zero, 0
+	addi t3, zero, 0
+	addi t4, zero, 0
+	addi t5, zero, 0
+	addi t6, zero, 0
+	ret
+	.p2align 6
+	.option pop
+
+vg_mldsa87_sign_message_prepared_deterministic:
+	.option push
+	.option arch, +m, +c
+	addi a7, a6, 0
+	addi a6, a5, 0
+	lla a5, {VG_MLDSA_ZERO_RND}
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa87_sign_message_prepared_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
+	addi t0, zero, 0
+	addi sp, sp, -1200
+	ld zero, 0(sp)
+	addi t1, sp, 0
+	addi t2, zero, 18
+20:
+	sd t0, 0(t1)
+	sd t0, 8(t1)
+	sd t0, 16(t1)
+	sd t0, 24(t1)
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	sd t0, 48(t1)
+	sd t0, 56(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 20b
+	sd t0, 0(t1)
+	sd t0, 8(t1)
+	sd t0, 16(t1)
+	sd t0, 24(t1)
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -5538,6 +5222,7 @@ vg_mldsa87_verify:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5591,6 +5276,7 @@ vg_mldsa87_verify_prepared:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5741,6 +5427,7 @@ vg_mldsa87_verify_message_cached:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 22:
@@ -5891,6 +5578,7 @@ vg_mldsa87_verify_message_prepared:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 22:

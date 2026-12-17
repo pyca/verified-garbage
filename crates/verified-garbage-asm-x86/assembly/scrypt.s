@@ -89,6 +89,7 @@ vg_scrypt_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -197,6 +198,7 @@ vg_scrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-116]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

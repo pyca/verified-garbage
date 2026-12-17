@@ -7,6 +7,8 @@
 vg_ffdh_generate_key_cached_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r0, [r12, #40]
 	str r2, [r12, #36]
@@ -393,6 +395,8 @@ vg_ffdh_generate_key_cached_umaal:
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #4
 	mov lr, #7
@@ -408,6 +412,8 @@ vg_ffdh_generate_key_cached_umaal:
 	str r1, [r0, #192]
 229:
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #6
@@ -599,6 +605,8 @@ vg_ffdh_generate_key_cached_umaal:
 	cmp r1, #32
 	bne 255b
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #1
@@ -615,6 +623,8 @@ vg_ffdh_generate_key_cached_umaal:
 	str r1, [r0, #192]
 	bne 229b
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	mov r2, #6
 	mov r3, #6
 	mov lr, #7

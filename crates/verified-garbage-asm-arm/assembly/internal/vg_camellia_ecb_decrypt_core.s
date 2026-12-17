@@ -6,6 +6,8 @@
 
 vg_camellia_ecb_decrypt_core:
 	sub sp, sp, #2816
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8

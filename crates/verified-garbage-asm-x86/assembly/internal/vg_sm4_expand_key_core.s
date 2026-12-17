@@ -6,6 +6,7 @@
 
 vg_sm4_expand_key_core:
 	lea esp, [esp-1444]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1448]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+1452]

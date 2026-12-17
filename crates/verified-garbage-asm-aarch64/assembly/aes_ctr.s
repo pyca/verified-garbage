@@ -109,6 +109,7 @@ vg_aes_ctr_aes:
 
 vg_aes_ctr_final_aes:
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	add x6, sp, #0
 	str x19, [x6, #0]
 	str x20, [x6, #8]
@@ -208,6 +209,7 @@ vg_aes_ctr_final_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -322,6 +324,7 @@ vg_aes_ctr:
 
 vg_aes_ctr_final:
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	add x6, sp, #0
 	str x19, [x6, #0]
 	str x20, [x6, #8]
@@ -421,6 +424,7 @@ vg_aes_ctr_final:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

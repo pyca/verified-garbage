@@ -8822,6 +8822,7 @@ vg_rsa_recover_primes_det:
 	mov edi, DWORD PTR [edi+12]
 	pxor xmm0, xmm0
 	lea esp, [esp-96]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -12037,6 +12038,7 @@ vg_rsa_check_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -17842,6 +17844,7 @@ vg_rsa_crt_values:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -18398,6 +18401,7 @@ vg_rsa_public_precompute:
 	mov esi, 2
 217:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -18463,6 +18467,7 @@ vg_rsa_public_precompute:
 	mov edi, DWORD PTR [edi+12]
 	pxor xmm0, xmm0
 	lea esp, [esp-96]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -18485,6 +18490,7 @@ vg_rsa_public_precompute:
 
 vg_rsa_private_precompute:
 	lea esp, [esp-96]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+100]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+112]
@@ -18688,6 +18694,7 @@ vg_rsa_private_precompute:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-196]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

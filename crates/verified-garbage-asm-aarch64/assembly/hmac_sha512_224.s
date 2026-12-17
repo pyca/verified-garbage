@@ -11,6 +11,7 @@ vg_hmac_sha512_224_init_sha512:
 	csel x9, x12, x3, hs
 	cbnz x9, 20f
 	sub sp, sp, #752
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #688]
 	str x20, [x4, #696]
@@ -53,6 +54,7 @@ vg_hmac_sha512_224_init_sha512:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #768
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #12, lsl #0
@@ -69,6 +71,7 @@ vg_hmac_sha512_224_init_sha512:
 	ret
 20:
 	sub sp, sp, #3408
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #1872]
 	str x20, [x4, #1880]
@@ -128,6 +131,7 @@ vg_hmac_sha512_224_init_sha512:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3424
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #53, lsl #0
@@ -147,6 +151,7 @@ vg_hmac_sha512_224_init_sha512:
 
 vg_hmac_sha512_224_finalize_sha512:
 	sub sp, sp, #816
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #688]
 	str x20, [x4, #696]
@@ -247,6 +252,7 @@ vg_hmac_sha512_224_finalize_sha512:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #832
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #13, lsl #0
@@ -269,6 +275,7 @@ vg_hmac_sha512_224_init:
 	csel x9, x12, x3, hs
 	cbnz x9, 20f
 	sub sp, sp, #752
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #688]
 	str x20, [x4, #696]
@@ -311,6 +318,7 @@ vg_hmac_sha512_224_init:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #768
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #12, lsl #0
@@ -327,6 +335,7 @@ vg_hmac_sha512_224_init:
 	ret
 20:
 	sub sp, sp, #3408
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #1872]
 	str x20, [x4, #1880]
@@ -386,6 +395,7 @@ vg_hmac_sha512_224_init:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3424
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #53, lsl #0
@@ -405,6 +415,7 @@ vg_hmac_sha512_224_init:
 
 vg_hmac_sha512_224_finalize:
 	sub sp, sp, #816
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #688]
 	str x20, [x4, #696]
@@ -505,6 +516,7 @@ vg_hmac_sha512_224_finalize:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #832
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #13, lsl #0

@@ -180,12 +180,13 @@ def Instr.encode : Instr → Option (List Nat)
     let a ← Enc.ld r.num Enc.sp 8
     let b ← Enc.addi Enc.sp Enc.sp 16
     return [a, b]
-  | .alloc bytes =>
-    if bytes < 2048 then (Enc.addi Enc.sp Enc.sp (-(bytes : Int))).map ([·])
-    else do
-      let a ← Enc.addi Enc.sp Enc.sp (-2032)
-      let b ← Enc.addi Enc.sp Enc.sp (-((bytes - 2032 : Nat) : Int))
-      return [a, b]
+  | .alloc bytes => do
+    let move ←
+      if bytes < 2048 then (Enc.addi Enc.sp Enc.sp (-(bytes : Int))).map ([·])
+      else
+        (Enc.addi Enc.sp Enc.sp (-2032)).bind fun a =>
+          (Enc.addi Enc.sp Enc.sp (-((bytes - 2032 : Nat) : Int))).map ([a, ·])
+    return move ++ [← Enc.ld Enc.zero Enc.sp 0]
   | .free bytes =>
     if bytes < 2048 then (Enc.addi Enc.sp Enc.sp bytes).map ([·])
     else do

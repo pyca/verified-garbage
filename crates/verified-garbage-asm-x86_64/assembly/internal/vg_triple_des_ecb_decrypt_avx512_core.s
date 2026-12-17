@@ -6,6 +6,7 @@
 
 vg_triple_des_ecb_decrypt_avx512_core:
 	sub rsp, 1032
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 512

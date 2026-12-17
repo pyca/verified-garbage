@@ -6,6 +6,8 @@
 
 vg_rc4_init:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	sub r12, r1, #1
 	lsr r12, r12, #8
@@ -606,6 +608,8 @@ vg_rc4_init:
 
 vg_rc4_apply:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	ldrb r12, [r0, #256]
 	cmp r2, #0

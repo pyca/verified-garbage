@@ -456,7 +456,7 @@ theorem pubL_withRegions {s₁ s₂ : State} (r₁ w₁ r₂ w₂ : List Region)
 scratch buffer, and which reads the tables `c₀ :: cs`, is verified for the
 function without it (`Verified.stackScratchWiped`, under
 `abi.withConsts (c₀ :: cs)`). -/
-theorem Verified.stackScratchWipedC {c : Prog isa} {lp : Bool}
+theorem Verified.stackScratchWipedC {c : Prog isa} {lp : Bool} {lm : Nat}
     (h : Verified target c (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak))
     (hb : 8 + 4 * slots sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 4 = 0)
     (hsp : c.allInstrs (fun i => !Taint.clobbers i .esp) = true) (hd : stackUse c ≤ stack)
@@ -475,7 +475,7 @@ theorem Verified.stackScratchWipedC {c : Prog isa} {lp : Bool}
     (hsat : ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)).pre s)
     (hl : Sig.noLists sig.params = true := by decide)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
-    Verified target (withStackScratchWiped bytes (slots sig) words c lp)
+    Verified target (withStackScratchWiped bytes (slots sig) words c lp lm)
       (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak) := by
   obtain ⟨hcor, hct, -⟩ := h
   have hpreL : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -486,12 +486,12 @@ theorem Verified.stackScratchWipedC {c : Prog isa} {lp : Bool}
   have hnsp : NoSp c := fun i hi => by
     rw [Code.allInstrs_eq, List.all_eq_true] at hsp
     simpa using hsp i hi
-  have hnsp' : NoSp (.seq c (wipeL (8 + 4 * slots sig) words lp) : Prog isa) := fun i hi => by
+  have hnsp' : NoSp (.seq c (wipeL (8 + 4 * slots sig) words lp lm) : Prog isa) := fun i hi => by
     simp only [instrs, List.mem_append] at hi
     rcases hi with hi | hi
     · exact hnsp i hi
     · exact Scrub.wipeL_noSp _ _ i hi
-  have hd' : stackUse (.seq c (wipeL (8 + 4 * slots sig) words lp) : Prog isa) ≤ stack := by
+  have hd' : stackUse (.seq c (wipeL (8 + 4 * slots sig) words lp lm) : Prog isa) ≤ stack := by
     simp only [stackUse, Scrub.wipeL_stackUse]; omega_using [hd]
   -- The buffer, in 64 bits, from the frame's base `E - bytes`.
   have hR : ∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pre s →
@@ -538,9 +538,9 @@ theorem Verified.stackScratchWipedC {c : Prog isa} {lp : Bool}
       Frame [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (bytes - (8 + 4 * slots sig)), n * e.size⟩]
         s₃.mem s₄.mem ∧
       s₃.gpr .esp = s.gpr .esp - BitVec.ofNat 32 bytes ∧
-      Exec isa (withStackScratchWiped bytes (slots sig) words c lp) s
+      Exec isa (withStackScratchWiped bytes (slots sig) words c lp lm) s
         (setArgsTrace bytes (s.gpr .esp - BitVec.ofNat 32 bytes) (slots sig) ++
-          (t ++ Scrub.wipeTraceL (s₃.gpr .esp) (8 + 4 * slots sig) words lp))
+          (t ++ Scrub.wipeTraceL (s₃.gpr .esp) (8 + 4 * slots sig) words lp lm))
         (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧
       Frame [below (s.gpr .esp) bytes] s₄.mem (popState bytes s s₄).mem ∧

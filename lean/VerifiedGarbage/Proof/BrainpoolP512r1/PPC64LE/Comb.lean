@@ -191,11 +191,26 @@ set_option exponentiation.threshold 1024 in
 /-- The comb as the generator of the stages after the setup and the
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.BrainpoolP512r1.curve) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64}
-    {s : State} (S : St₁ brainpoolp512r1 A s₀ base F s) {T : Addr} (ht : TableMem s T brainpoolp512r1CombWords)
+    {s : State} (S : St₀ brainpoolp512r1 A s₀ base F s) {T : Addr} (ht : TableMem s T brainpoolp512r1CombWords)
     (sym : s.syms brainpoolp512r1Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * brainpoolp512r1CombWords.length⟩ ⟨base, 8192⟩) :
     WP isa mulGeneratorBrainpoolP512r1 s (GeneratorPost brainpoolp512r1 base (kv brainpoolp512r1 A s₀) (G Spec.BrainpoolP512r1.curve) s) :=
   comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k
     (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
+
+set_option exponentiation.threshold 1024 in
+/-- `mulGeneratorBitsBrainpoolP512r1`: the table of `k`'s bits, then the
+comb, as the generator of the stages after the setup. -/
+theorem combBits_generator_ok (hC : Law Spec.BrainpoolP512r1.curve) {A : Args} {s₀ : State} {base : Addr}
+    {F : BitVec 64} {s : State} (S : St₀ brainpoolp512r1 A s₀ base F s) {T : Addr}
+    (ht : TableMem s T brainpoolp512r1CombWords) (sym : s.syms brainpoolp512r1Comb.tsym = T)
+    (hd : Region.Disjoint ⟨T, 8 * brainpoolp512r1CombWords.length⟩ ⟨base, 8192⟩) :
+    WP isa mulGeneratorBitsBrainpoolP512r1 s
+      (GeneratorPost brainpoolp512r1 base (kv brainpoolp512r1 A s₀) (G Spec.BrainpoolP512r1.curve) s) :=
+  Proof.Ecdsa.PPC64LE.genBits_ok brainpoolp512r1_ok S fun _ S' U sy =>
+    comb_gen_ok hC S'.ws S'.fixed
+      (ht.unch (by rw [S'.rk.rd, S'.rk.wr, S.rk.rd, S.rk.wr]) U (fun w hw => by
+        rw [List.mem_singleton.mp hw]; decide) hd) (by rw [sy]; exact sym) hd (by decide) (by decide) S'.k
+      (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
 
 /-- The memory of the witnesses with the table: the table at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

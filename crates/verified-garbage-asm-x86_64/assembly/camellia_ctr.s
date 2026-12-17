@@ -6,6 +6,7 @@
 
 vg_camellia_ctr:
 	sub rsp, 3280
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -179,8 +180,10 @@ vg_camellia_ctr:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3280
+	test byte ptr [rsp], 0
 	mov ecx, 3264
 27:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -205,6 +208,7 @@ vg_camellia_ctr:
 
 vg_camellia_ctr_final:
 	sub rsp, 72
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov rax, r9
@@ -276,8 +280,10 @@ vg_camellia_ctr_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3360
+	test byte ptr [rsp], 0
 	mov ecx, 3328
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0

@@ -6,6 +6,7 @@
 
 vg_sm4_gcm_seal_ctr32_sm4_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -21,6 +22,7 @@ vg_sm4_gcm_seal_ctr32_sm4_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1040
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -39,6 +41,7 @@ vg_sm4_gcm_seal_ctr32_sm4_ghash_aes:
 
 vg_sm4_gcm_open_ctr32_sm4_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #32]
 	str x17, [x16, #0]
@@ -98,6 +101,7 @@ vg_sm4_gcm_open_ctr32_sm4_ghash_aes:
 	mov v8.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1040
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -116,6 +120,7 @@ vg_sm4_gcm_open_ctr32_sm4_ghash_aes:
 
 vg_sm4_gcm_stream_encrypt_ctr32_sm4_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -131,6 +136,7 @@ vg_sm4_gcm_stream_encrypt_ctr32_sm4_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -148,6 +154,7 @@ vg_sm4_gcm_stream_encrypt_ctr32_sm4_ghash_aes:
 
 vg_sm4_gcm_stream_decrypt_ctr32_sm4_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -163,6 +170,7 @@ vg_sm4_gcm_stream_decrypt_ctr32_sm4_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -180,6 +188,7 @@ vg_sm4_gcm_stream_decrypt_ctr32_sm4_ghash_aes:
 
 vg_sm4_gcm_stream_finish_ctr32_sm4_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -195,6 +204,7 @@ vg_sm4_gcm_stream_finish_ctr32_sm4_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -212,6 +222,7 @@ vg_sm4_gcm_stream_finish_ctr32_sm4_ghash_aes:
 
 vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -227,6 +238,7 @@ vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -244,6 +256,7 @@ vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes:
 
 vg_sm4_gcm_init_ctr32_sm4:
 	sub sp, sp, #768
+	ldr xzr, [sp]
 	add x2, sp, #0
 	stp x20, x21, [x2, #136]
 	stp x22, x23, [x2, #152]
@@ -315,6 +328,7 @@ vg_sm4_gcm_init_ctr32_sm4:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #992
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #15, lsl #0
@@ -334,6 +348,7 @@ vg_sm4_gcm_init_ctr32_sm4:
 
 vg_sm4_gcm_seal_ctr32_sm4:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -349,6 +364,7 @@ vg_sm4_gcm_seal_ctr32_sm4:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1040
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -367,6 +383,7 @@ vg_sm4_gcm_seal_ctr32_sm4:
 
 vg_sm4_gcm_open_ctr32_sm4:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #32]
 	str x17, [x16, #0]
@@ -426,6 +443,7 @@ vg_sm4_gcm_open_ctr32_sm4:
 	mov v8.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1040
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -444,6 +462,7 @@ vg_sm4_gcm_open_ctr32_sm4:
 
 vg_sm4_gcm_stream_encrypt_ctr32_sm4:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -459,6 +478,7 @@ vg_sm4_gcm_stream_encrypt_ctr32_sm4:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -476,6 +496,7 @@ vg_sm4_gcm_stream_encrypt_ctr32_sm4:
 
 vg_sm4_gcm_stream_decrypt_ctr32_sm4:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -491,6 +512,7 @@ vg_sm4_gcm_stream_decrypt_ctr32_sm4:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -508,6 +530,7 @@ vg_sm4_gcm_stream_decrypt_ctr32_sm4:
 
 vg_sm4_gcm_stream_finish_ctr32_sm4:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -523,6 +546,7 @@ vg_sm4_gcm_stream_finish_ctr32_sm4:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -540,6 +564,7 @@ vg_sm4_gcm_stream_finish_ctr32_sm4:
 
 vg_sm4_gcm_stream_verify_ctr32_sm4:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -555,6 +580,7 @@ vg_sm4_gcm_stream_verify_ctr32_sm4:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -572,6 +598,7 @@ vg_sm4_gcm_stream_verify_ctr32_sm4:
 
 vg_sm4_gcm_seal_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -587,6 +614,7 @@ vg_sm4_gcm_seal_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4080
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -607,6 +635,7 @@ vg_sm4_gcm_seal_ghash_aes:
 
 vg_sm4_gcm_open_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #32]
 	str x17, [x16, #0]
@@ -666,6 +695,7 @@ vg_sm4_gcm_open_ghash_aes:
 	mov v8.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #4080
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -686,6 +716,7 @@ vg_sm4_gcm_open_ghash_aes:
 
 vg_sm4_gcm_stream_encrypt_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -701,6 +732,7 @@ vg_sm4_gcm_stream_encrypt_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -720,6 +752,7 @@ vg_sm4_gcm_stream_encrypt_ghash_aes:
 
 vg_sm4_gcm_stream_decrypt_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -735,6 +768,7 @@ vg_sm4_gcm_stream_decrypt_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -754,6 +788,7 @@ vg_sm4_gcm_stream_decrypt_ghash_aes:
 
 vg_sm4_gcm_stream_finish_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -769,6 +804,7 @@ vg_sm4_gcm_stream_finish_ghash_aes:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -788,6 +824,7 @@ vg_sm4_gcm_stream_finish_ghash_aes:
 
 vg_sm4_gcm_stream_verify_ghash_aes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_aes}
 	add x16, x16, {vg_ghash_aes}
@@ -803,6 +840,7 @@ vg_sm4_gcm_stream_verify_ghash_aes:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -822,6 +860,7 @@ vg_sm4_gcm_stream_verify_ghash_aes:
 
 vg_sm4_gcm_init:
 	sub sp, sp, #768
+	ldr xzr, [sp]
 	add x2, sp, #0
 	stp x20, x21, [x2, #136]
 	stp x22, x23, [x2, #152]
@@ -893,6 +932,7 @@ vg_sm4_gcm_init:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #4032
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -910,6 +950,7 @@ vg_sm4_gcm_init:
 
 vg_sm4_gcm_seal:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -925,6 +966,7 @@ vg_sm4_gcm_seal:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4080
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -945,6 +987,7 @@ vg_sm4_gcm_seal:
 
 vg_sm4_gcm_open:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #32]
 	str x17, [x16, #0]
@@ -1004,6 +1047,7 @@ vg_sm4_gcm_open:
 	mov v8.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #4080
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -1024,6 +1068,7 @@ vg_sm4_gcm_open:
 
 vg_sm4_gcm_stream_encrypt:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -1039,6 +1084,7 @@ vg_sm4_gcm_stream_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -1058,6 +1104,7 @@ vg_sm4_gcm_stream_encrypt:
 
 vg_sm4_gcm_stream_decrypt:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -1073,6 +1120,7 @@ vg_sm4_gcm_stream_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -1092,6 +1140,7 @@ vg_sm4_gcm_stream_decrypt:
 
 vg_sm4_gcm_stream_finish:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -1107,6 +1156,7 @@ vg_sm4_gcm_stream_finish:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0
@@ -1126,6 +1176,7 @@ vg_sm4_gcm_stream_finish:
 
 vg_sm4_gcm_stream_verify:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_ghash_neon}
 	add x16, x16, {vg_ghash_neon}
@@ -1141,6 +1192,7 @@ vg_sm4_gcm_stream_verify:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #4064
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #63, lsl #0

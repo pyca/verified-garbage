@@ -1341,38 +1341,29 @@ vg_rsa_keygen_key:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 281b
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_inverse_start}
+	umov x30, v30.d[1]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	movz x8, #3, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
+	lsr x3, x12, #21
+	cbz x3, 282f
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_inverse_bits}
+	umov x30, v30.d[1]
+	b 283f
 282:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 282b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #9, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #3, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-	add x14, x12, #0
+	mov v31.d[1], x30
+	bl {vg_rsa_keygen_inverse}
+	umov x30, v31.d[1]
+	movi v31.2d, #0
 283:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 283b
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_gcd_is_one}
+	umov x30, v30.d[1]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	movz x8, #6, lsl #0
+	movz x8, #13, lsl #0
 	madd x8, x8, x11, x0
 	add x8, x8, #256
 	movz x7, #0, lsl #0
@@ -1385,100 +1376,6 @@ vg_rsa_keygen_key:
 	cbnz x14, 284b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	movz x16, #6, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #7, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-285:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 285b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	lsr x3, x12, #21
-	cbz x3, 286f
-	mov v30.d[1], x30
-	bl {vg_rsa_keygen_inverse_bits}
-	umov x30, v30.d[1]
-	b 287f
-286:
-	mov v31.d[1], x30
-	bl {vg_rsa_keygen_inverse}
-	umov x30, v31.d[1]
-	movi v31.2d, #0
-287:
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #14, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-288:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 288b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #14, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x9, #0, lsl #0
-	add x14, x12, #0
-	movz x16, #3, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #14, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-289:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	eor x3, x3, x4
-	orr x9, x9, x3
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 289b
-	movz x7, #0, lsl #0
-	movz x4, #1, lsl #0
-	subs x3, x9, x4
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x3, [x0, #248]
-	and x15, x15, x3
-	str x15, [x0, #248]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #13, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-290:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 290b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
 	movz x16, #7, lsl #0
 	madd x16, x16, x11, x0
 	add x16, x16, #256
@@ -1486,13 +1383,13 @@ vg_rsa_keygen_key:
 	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
-291:
+285:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 291b
+	cbnz x14, 285b
 	b 261f
 260:
 	ldr x12, [x0, #48]
@@ -1503,11 +1400,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-292:
+286:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 292b
+	cbnz x14, 286b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #15, lsl #0
@@ -1523,11 +1420,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-293:
+287:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 293b
+	cbnz x14, 287b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #10, lsl #0
@@ -1537,13 +1434,13 @@ vg_rsa_keygen_key:
 	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
-294:
+288:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 294b
+	cbnz x14, 288b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #12, lsl #0
@@ -1552,37 +1449,37 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-295:
+289:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 295b
+	cbnz x14, 289b
 	lsl x6, x12, #6
-296:
+290:
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	adds x3, x7, x7
 	movz x16, #11, lsl #0
 	madd x16, x16, x11, x0
 	add x16, x16, #256
-297:
+291:
 	ldr x3, [x16, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 297b
+	cbnz x14, 291b
 	movz x16, #12, lsl #0
 	madd x16, x16, x11, x0
 	add x16, x16, #256
 	add x14, x12, #1
-298:
+292:
 	ldr x3, [x16, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 298b
+	cbnz x14, 292b
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	subs x3, x7, x7
@@ -1595,7 +1492,7 @@ vg_rsa_keygen_key:
 	movz x13, #8, lsl #0
 	madd x13, x13, x11, x0
 	add x13, x13, #256
-299:
+293:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -1604,7 +1501,7 @@ vg_rsa_keygen_key:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 299b
+	cbnz x14, 293b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	str x3, [x13, #0]
@@ -1619,7 +1516,7 @@ vg_rsa_keygen_key:
 	add x14, x12, #1
 	movz x3, #1, lsl #0
 	subs x3, x15, x3
-2100:
+294:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	csel x4, x3, x4, hs
@@ -1627,7 +1524,7 @@ vg_rsa_keygen_key:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2100b
+	cbnz x14, 294b
 	movz x16, #11, lsl #0
 	madd x16, x16, x11, x0
 	add x16, x16, #256
@@ -1637,7 +1534,7 @@ vg_rsa_keygen_key:
 	orr x3, x3, x4
 	str x3, [x16, #0]
 	sub x6, x6, #1
-	cbnz x6, 296b
+	cbnz x6, 290b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x0, #256
@@ -1646,11 +1543,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2101:
+295:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2101b
+	cbnz x14, 295b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #12, lsl #0
@@ -1660,13 +1557,13 @@ vg_rsa_keygen_key:
 	add x17, x17, x11
 	add x17, x17, x11
 	add x14, x12, #0
-2102:
+296:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2102b
+	cbnz x14, 296b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #15, lsl #0
@@ -1676,89 +1573,30 @@ vg_rsa_keygen_key:
 	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2103:
+297:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2103b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #3, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2104:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2104b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #9, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #3, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-	add x14, x12, #0
-2105:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2105b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #6, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2106:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2106b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #6, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #7, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2107:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2107b
+	cbnz x14, 297b
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_inverse_start}
+	umov x30, v30.d[1]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	lsr x3, x12, #21
-	cbz x3, 2108f
+	cbz x3, 298f
 	mov v30.d[1], x30
 	bl {vg_rsa_keygen_inverse_bits}
 	umov x30, v30.d[1]
-	b 2109f
-2108:
+	b 299f
+298:
 	mov v31.d[1], x30
 	bl {vg_rsa_keygen_inverse}
 	umov x30, v31.d[1]
 	movi v31.2d, #0
-2109:
+299:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #14, lsl #0
@@ -1767,11 +1605,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2110:
+2100:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2110b
+	cbnz x14, 2100b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #14, lsl #0
@@ -1790,64 +1628,20 @@ vg_rsa_keygen_key:
 	movz x17, #14, lsl #0
 	madd x17, x17, x11, x0
 	add x17, x17, #256
-2111:
+2101:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2111b
+	cbnz x14, 2101b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
 	str x15, [x0, #248]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #14, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2112:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2112b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #14, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x9, #0, lsl #0
-	add x14, x12, #0
-	movz x16, #3, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #14, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-2113:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	eor x3, x3, x4
-	orr x9, x9, x3
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2113b
-	movz x7, #0, lsl #0
-	movz x4, #1, lsl #0
-	subs x3, x9, x4
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x3, [x0, #248]
-	and x15, x15, x3
-	str x15, [x0, #248]
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_gcd_is_one}
+	umov x30, v30.d[1]
 	ldr x3, [x0, #240]
 	add x4, x3, #0
 	mul x5, x3, x4
@@ -1895,11 +1689,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2114:
+2102:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2114b
+	cbnz x14, 2102b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #13, lsl #0
@@ -1914,7 +1708,7 @@ vg_rsa_keygen_key:
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2115:
+2103:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -1926,7 +1720,7 @@ vg_rsa_keygen_key:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2115b
+	cbnz x14, 2103b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -1945,11 +1739,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2116:
+2104:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2116b
+	cbnz x14, 2104b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #14, lsl #0
@@ -1967,7 +1761,7 @@ vg_rsa_keygen_key:
 	movz x17, #14, lsl #0
 	madd x17, x17, x11, x0
 	add x17, x17, #256
-2117:
+2105:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -1975,7 +1769,7 @@ vg_rsa_keygen_key:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2117b
+	cbnz x14, 2105b
 	movz x7, #0, lsl #0
 	movz x4, #1, lsl #0
 	subs x3, x9, x4
@@ -1990,11 +1784,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2118:
+2106:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2118b
+	cbnz x14, 2106b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #13, lsl #0
@@ -2016,11 +1810,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2119:
+2107:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2119b
+	cbnz x14, 2107b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #14, lsl #0
@@ -2049,19 +1843,19 @@ vg_rsa_keygen_key:
 	movz x17, #14, lsl #0
 	madd x17, x17, x11, x0
 	add x17, x17, #256
-2120:
+2108:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2120b
+	cbnz x14, 2108b
 	sub x4, x7, #1
 	csel x15, x7, x4, hs
 	ldr x3, [x0, #248]
 	and x15, x15, x3
-	cbnz x15, 2121f
+	cbnz x15, 2109f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x0, #256
@@ -2070,11 +1864,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2123:
+2111:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2123b
+	cbnz x14, 2111b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x0, #256
@@ -2083,13 +1877,13 @@ vg_rsa_keygen_key:
 	add x17, x17, x11
 	add x17, x17, x11
 	add x14, x12, #0
-2124:
+2112:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2124b
+	cbnz x14, 2112b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #14, lsl #0
@@ -2098,11 +1892,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2125:
+2113:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2125b
+	cbnz x14, 2113b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #14, lsl #0
@@ -2119,14 +1913,14 @@ vg_rsa_keygen_key:
 	movz x17, #14, lsl #0
 	madd x17, x17, x11, x0
 	add x17, x17, #256
-2126:
+2114:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2126b
+	cbnz x14, 2114b
 	sub x4, x7, #1
 	csel x15, x7, x4, hs
 	add x10, x15, #0
@@ -2146,11 +1940,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2127:
+2115:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2127b
+	cbnz x14, 2115b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x0, #256
@@ -2158,13 +1952,13 @@ vg_rsa_keygen_key:
 	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2128:
+2116:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2128b
+	cbnz x14, 2116b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x14, x12, #0
@@ -2174,7 +1968,7 @@ vg_rsa_keygen_key:
 	movz x17, #9, lsl #0
 	madd x17, x17, x11, x0
 	add x17, x17, #256
-2129:
+2117:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -2184,69 +1978,10 @@ vg_rsa_keygen_key:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2129b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #3, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2130:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2130b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #9, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #3, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-	add x14, x12, #0
-2131:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2131b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #6, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2132:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2132b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #6, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #7, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2133:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2133b
+	cbnz x14, 2117b
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_inverse_start}
+	umov x30, v30.d[1]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	lsr x12, x12, #1
@@ -2267,11 +2002,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2134:
+2118:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2134b
+	cbnz x14, 2118b
 	add x12, x3, #0
 	movz x8, #7, lsl #0
 	madd x8, x8, x11, x0
@@ -2286,59 +2021,15 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2135:
+2119:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2135b
+	cbnz x14, 2119b
 	add x12, x3, #0
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #14, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2136:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2136b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #14, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x9, #0, lsl #0
-	add x14, x12, #0
-	movz x16, #3, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #14, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-2137:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	eor x3, x3, x4
-	orr x9, x9, x3
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2137b
-	movz x7, #0, lsl #0
-	movz x4, #1, lsl #0
-	subs x3, x9, x4
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x3, [x0, #248]
-	and x15, x15, x3
-	str x15, [x0, #248]
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_gcd_is_one}
+	umov x30, v30.d[1]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #9, lsl #0
@@ -2347,11 +2038,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2138:
+2120:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2138b
+	cbnz x14, 2120b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #4, lsl #0
@@ -2361,13 +2052,13 @@ vg_rsa_keygen_key:
 	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2139:
+2121:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2139b
+	cbnz x14, 2121b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #14, lsl #0
@@ -2376,11 +2067,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2140:
+2122:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2140b
+	cbnz x14, 2122b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #14, lsl #0
@@ -2398,7 +2089,7 @@ vg_rsa_keygen_key:
 	movz x17, #14, lsl #0
 	madd x17, x17, x11, x0
 	add x17, x17, #256
-2141:
+2123:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -2406,7 +2097,7 @@ vg_rsa_keygen_key:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2141b
+	cbnz x14, 2123b
 	movz x7, #0, lsl #0
 	movz x4, #1, lsl #0
 	subs x3, x9, x4
@@ -2422,129 +2113,9 @@ vg_rsa_keygen_key:
 	and x4, x15, x4
 	orr x3, x3, x4
 	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x0, #256
-	add x8, x8, x11
-	add x8, x8, x11
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2142:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2142b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #13, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	add x17, x0, #256
-	add x17, x17, x11
-	add x17, x17, x11
-	add x14, x12, #0
-2143:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2143b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #3, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2144:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2144b
-	lsl x6, x12, #6
-2145:
-	movz x7, #0, lsl #0
-	add x14, x12, #0
-	adds x3, x7, x7
-	add x16, x0, #256
-	add x16, x16, x11
-	add x16, x16, x11
-2146:
-	ldr x3, [x16, #0]
-	adcs x3, x3, x3
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2146b
-	movz x16, #3, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	add x14, x12, #1
-2147:
-	ldr x3, [x16, #0]
-	adcs x3, x3, x3
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2147b
-	movz x7, #0, lsl #0
-	add x14, x12, #0
-	subs x3, x7, x7
-	movz x16, #3, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #9, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-	movz x13, #8, lsl #0
-	madd x13, x13, x11, x0
-	add x13, x13, #256
-2148:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	sbcs x3, x3, x4
-	str x3, [x13, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	add x13, x13, #8
-	sub x14, x14, #1
-	cbnz x14, 2148b
-	ldr x3, [x16, #0]
-	sbcs x3, x3, x7
-	str x3, [x13, #0]
-	sub x4, x7, #1
-	csel x15, x4, x7, hs
-	movz x16, #8, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #3, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-	add x14, x12, #1
-	movz x3, #1, lsl #0
-	subs x3, x15, x3
-2149:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	csel x4, x3, x4, hs
-	str x4, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2149b
-	add x16, x0, #256
-	add x16, x16, x11
-	add x16, x16, x11
-	ldr x3, [x16, #0]
-	movz x4, #1, lsl #0
-	and x4, x4, x15
-	orr x3, x3, x4
-	str x3, [x16, #0]
-	sub x6, x6, #1
-	cbnz x6, 2145b
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_mod_d}
+	umov x30, v30.d[1]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #6, lsl #0
@@ -2553,11 +2124,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2150:
+2124:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2150b
+	cbnz x14, 2124b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #3, lsl #0
@@ -2567,13 +2138,13 @@ vg_rsa_keygen_key:
 	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2151:
+2125:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2151b
+	cbnz x14, 2125b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #9, lsl #0
@@ -2582,11 +2153,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2152:
+2126:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2152b
+	cbnz x14, 2126b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #5, lsl #0
@@ -2596,13 +2167,13 @@ vg_rsa_keygen_key:
 	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2153:
+2127:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2153b
+	cbnz x14, 2127b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #14, lsl #0
@@ -2611,11 +2182,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2154:
+2128:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2154b
+	cbnz x14, 2128b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #14, lsl #0
@@ -2633,7 +2204,7 @@ vg_rsa_keygen_key:
 	movz x17, #14, lsl #0
 	madd x17, x17, x11, x0
 	add x17, x17, #256
-2155:
+2129:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -2641,7 +2212,7 @@ vg_rsa_keygen_key:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2155b
+	cbnz x14, 2129b
 	movz x7, #0, lsl #0
 	movz x4, #1, lsl #0
 	subs x3, x9, x4
@@ -2657,129 +2228,9 @@ vg_rsa_keygen_key:
 	and x4, x15, x4
 	orr x3, x3, x4
 	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x0, #256
-	add x8, x8, x11
-	add x8, x8, x11
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2156:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2156b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x16, #13, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	add x17, x0, #256
-	add x17, x17, x11
-	add x17, x17, x11
-	add x14, x12, #0
-2157:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2157b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	movz x8, #3, lsl #0
-	madd x8, x8, x11, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2158:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2158b
-	lsl x6, x12, #6
-2159:
-	movz x7, #0, lsl #0
-	add x14, x12, #0
-	adds x3, x7, x7
-	add x16, x0, #256
-	add x16, x16, x11
-	add x16, x16, x11
-2160:
-	ldr x3, [x16, #0]
-	adcs x3, x3, x3
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2160b
-	movz x16, #3, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	add x14, x12, #1
-2161:
-	ldr x3, [x16, #0]
-	adcs x3, x3, x3
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2161b
-	movz x7, #0, lsl #0
-	add x14, x12, #0
-	subs x3, x7, x7
-	movz x16, #3, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #9, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-	movz x13, #8, lsl #0
-	madd x13, x13, x11, x0
-	add x13, x13, #256
-2162:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	sbcs x3, x3, x4
-	str x3, [x13, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	add x13, x13, #8
-	sub x14, x14, #1
-	cbnz x14, 2162b
-	ldr x3, [x16, #0]
-	sbcs x3, x3, x7
-	str x3, [x13, #0]
-	sub x4, x7, #1
-	csel x15, x4, x7, hs
-	movz x16, #8, lsl #0
-	madd x16, x16, x11, x0
-	add x16, x16, #256
-	movz x17, #3, lsl #0
-	madd x17, x17, x11, x0
-	add x17, x17, #256
-	add x14, x12, #1
-	movz x3, #1, lsl #0
-	subs x3, x15, x3
-2163:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	csel x4, x3, x4, hs
-	str x4, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2163b
-	add x16, x0, #256
-	add x16, x16, x11
-	add x16, x16, x11
-	ldr x3, [x16, #0]
-	movz x4, #1, lsl #0
-	and x4, x4, x15
-	orr x3, x3, x4
-	str x3, [x16, #0]
-	sub x6, x6, #1
-	cbnz x6, 2159b
+	mov v30.d[1], x30
+	bl {vg_rsa_keygen_mod_d}
+	umov x30, v30.d[1]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #11, lsl #0
@@ -2788,11 +2239,11 @@ vg_rsa_keygen_key:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2164:
+2130:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2164b
+	cbnz x14, 2130b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x9, x0, #256
@@ -2805,14 +2256,14 @@ vg_rsa_keygen_key:
 	lsr x12, x12, #1
 	add x13, x12, #0
 	movz x7, #0, lsl #0
-2165:
+2131:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2166:
+2132:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -2824,7 +2275,7 @@ vg_rsa_keygen_key:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2166b
+	cbnz x14, 2132b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -2834,7 +2285,7 @@ vg_rsa_keygen_key:
 	str x3, [x16, #8]
 	add x8, x8, #8
 	sub x13, x13, #1
-	cbnz x13, 2165b
+	cbnz x13, 2131b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x16, #11, lsl #0
@@ -2898,21 +2349,21 @@ vg_rsa_keygen_key:
 	ldr x15, [x0, #248]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2167:
+2133:
 	and x5, x2, x6
-	cbz x5, 2168f
-	b 2169f
-2168:
+	cbz x5, 2134f
+	b 2135f
+2134:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2169:
+2135:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2167b
+	cbnz x9, 2133b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #13, lsl #0
@@ -2924,21 +2375,21 @@ vg_rsa_keygen_key:
 	ldr x15, [x0, #248]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2170:
+2136:
 	and x5, x2, x6
-	cbz x5, 2171f
-	b 2172f
-2171:
+	cbz x5, 2137f
+	b 2138f
+2137:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2172:
+2138:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2170b
+	cbnz x9, 2136b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x0, #256
@@ -2948,21 +2399,21 @@ vg_rsa_keygen_key:
 	ldr x15, [x0, #248]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2173:
+2139:
 	and x5, x2, x6
-	cbz x5, 2174f
-	b 2175f
-2174:
+	cbz x5, 2140f
+	b 2141f
+2140:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2175:
+2141:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2173b
+	cbnz x9, 2139b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x0, #256
@@ -2973,21 +2424,21 @@ vg_rsa_keygen_key:
 	ldr x15, [x0, #248]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2176:
+2142:
 	and x5, x2, x6
-	cbz x5, 2177f
-	b 2178f
-2177:
+	cbz x5, 2143f
+	b 2144f
+2143:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2178:
+2144:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2176b
+	cbnz x9, 2142b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #6, lsl #0
@@ -2999,21 +2450,21 @@ vg_rsa_keygen_key:
 	ldr x15, [x0, #248]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2179:
+2145:
 	and x5, x2, x6
-	cbz x5, 2180f
-	b 2181f
-2180:
+	cbz x5, 2146f
+	b 2147f
+2146:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2181:
+2147:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2179b
+	cbnz x9, 2145b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #3, lsl #0
@@ -3025,21 +2476,21 @@ vg_rsa_keygen_key:
 	ldr x15, [x0, #248]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2182:
+2148:
 	and x5, x2, x6
-	cbz x5, 2183f
-	b 2184f
-2183:
+	cbz x5, 2149f
+	b 2150f
+2149:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2184:
+2150:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2182b
+	cbnz x9, 2148b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x8, #7, lsl #0
@@ -3051,83 +2502,83 @@ vg_rsa_keygen_key:
 	ldr x15, [x0, #248]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2185:
+2151:
 	and x5, x2, x6
-	cbz x5, 2186f
-	b 2187f
-2186:
+	cbz x5, 2152f
+	b 2153f
+2152:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2187:
+2153:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2185b
+	cbnz x9, 2151b
 	ldr x3, [x0, #248]
 	movz x4, #1, lsl #0
 	and x0, x3, x4
-	b 2122f
-2121:
+	b 2110f
+2109:
 	ldr x1, [x0, #128]
 	ldr x2, [x0, #144]
 	movz x3, #0, lsl #0
-2188:
+2154:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2188b
+	cbnz x2, 2154b
 	ldr x1, [x0, #136]
 	ldr x2, [x0, #144]
 	movz x3, #0, lsl #0
-2189:
+2155:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2189b
+	cbnz x2, 2155b
 	ldr x1, [x0, #168]
 	ldr x2, [x0, #184]
 	movz x3, #0, lsl #0
-2190:
+2156:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2190b
+	cbnz x2, 2156b
 	ldr x1, [x0, #192]
 	ldr x2, [x0, #184]
 	movz x3, #0, lsl #0
-2191:
+2157:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2191b
+	cbnz x2, 2157b
 	ldr x1, [x0, #200]
 	ldr x2, [x0, #184]
 	movz x3, #0, lsl #0
-2192:
+2158:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2192b
+	cbnz x2, 2158b
 	ldr x1, [x0, #208]
 	ldr x2, [x0, #184]
 	movz x3, #0, lsl #0
-2193:
+2159:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2193b
+	cbnz x2, 2159b
 	ldr x1, [x0, #216]
 	ldr x2, [x0, #184]
 	movz x3, #0, lsl #0
-2194:
+2160:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2194b
+	cbnz x2, 2160b
 	movz x0, #2, lsl #0
-2122:
+2110:
 	ret
 	.p2align 6

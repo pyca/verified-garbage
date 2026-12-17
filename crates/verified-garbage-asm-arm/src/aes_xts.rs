@@ -101,6 +101,8 @@ ldr r9, [r8, #2224]
 ldr lr, [r8, #2228]
 ldr r8, [r8, #2232]
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -274,6 +276,8 @@ ldr r9, [r8, #2224]
 ldr lr, [r8, #2228]
 ldr r8, [r8, #2232]
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]

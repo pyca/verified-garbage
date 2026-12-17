@@ -6,6 +6,7 @@
 
 vg_rc4_init_ssse3:
 	lea esp, [esp-88]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+92]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+96]
@@ -277,6 +278,7 @@ vg_rc4_init_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-92]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -301,6 +303,7 @@ vg_rc4_init_ssse3:
 
 vg_rc4_init:
 	lea esp, [esp-84]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+88]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+92]
@@ -1278,6 +1281,7 @@ vg_rc4_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-84]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1300,6 +1304,7 @@ vg_rc4_init:
 
 vg_rc4_apply_ssse3:
 	lea esp, [esp-88]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+92]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+96]
@@ -1693,6 +1698,7 @@ vg_rc4_apply_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-92]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1718,6 +1724,7 @@ vg_rc4_apply_ssse3:
 
 vg_rc4_apply:
 	lea esp, [esp-84]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+88]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+92]
@@ -3112,6 +3119,7 @@ vg_rc4_apply:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-84]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

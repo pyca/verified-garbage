@@ -6,6 +6,7 @@
 
 vg_rsa_pss_sign_precomputed:
 	sub sp, sp, #336
+	ldr xzr, [sp]
 	ldr x10, [sp, #448]
 	add x16, sp, #0
 	str x19, [x16, #96]
@@ -196,6 +197,7 @@ vg_rsa_pss_sign_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #3584
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #56, lsl #0
@@ -213,6 +215,7 @@ vg_rsa_pss_sign_precomputed:
 
 vg_rsa_pss_verify_precomputed:
 	sub sp, sp, #336
+	ldr xzr, [sp]
 	ldr x10, [sp, #384]
 	add x16, sp, #0
 	str x19, [x16, #96]
@@ -361,6 +364,7 @@ vg_rsa_pss_verify_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #960
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #15, lsl #0

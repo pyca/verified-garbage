@@ -6,6 +6,7 @@
 
 vg_camellia_ofb:
 	sub rsp, 3280
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -94,8 +95,10 @@ vg_camellia_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3280
+	test byte ptr [rsp], 0
 	mov ecx, 3264
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -120,6 +123,7 @@ vg_camellia_ofb:
 
 vg_camellia_ofb_final:
 	sub rsp, 3280
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -224,8 +228,10 @@ vg_camellia_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3280
+	test byte ptr [rsp], 0
 	mov ecx, 3264
 27:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

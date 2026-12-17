@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_keygen_candidate() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "MXGKgyOwgwAjtJMAI7gjASO8MwEjsEMDI7RTAyO4YwMjvHMDI7CDBSO0kwUjuKMFI7yzBSOwEwaejSO0rQYjuL0GI7zNBiOw3QgjtO0II7j9CCO8DQkjsB0LA74NDCO0zQsDu40MA74NDSO8zQsBTiO4zQsDvo0GA78NB4FD"
+.base64 "MXEDMAEAioMjsIMAI7STACO4IwEjvDMBI7BDAyO0UwMjuGMDI7xzAyOwgwUjtJMFI7ijBSO8swUjsBMGno0jtK0GI7i9BiO8zQYjsN0II7TtCCO4/QgjvA0JI7AdCwO+DQwjtM0LA7uNDAO+DQ0jvM0LAU4juM0LA76NBgO/DQeBQw=="
 20:
 .base64 "IwB+AAUOfR8="
 bnez t5, 20b

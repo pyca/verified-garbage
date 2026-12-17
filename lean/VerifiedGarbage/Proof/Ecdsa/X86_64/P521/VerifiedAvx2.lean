@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64.Avx2
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521HCombAvx2
@@ -127,16 +129,16 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     exact this
 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_avx2 : signP521Avx2NoAdx.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk_avx2 : signP521Avx2NoAdx.InlineOkN 3 = true := by lit_decide
 
-theorem sign_inlineAll_avx2 : signP521Avx2NoAdx.inlineAll = signP p521s mulBaseP521Avx2NoAdx.inline := by kernel_rfl
+theorem sign_inlineAll_avx2 : (signP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p521s mulBaseP521Avx2NoAdx.inline := by kernel_rfl
 
 theorem sign_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP521Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p521s_ok hI).toBaseCfgOk hL (mulBaseAvx2_gMul hI hL hO) (preS_of hs)
-  rw [← sign_inlineAll_avx2] at he
+  replace he := SameRuns.of_joinCallsTo sign_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_avx2
   have hmx : signP521Avx2NoAdx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
     exact Code.allInstrs_inlineAll (by lit_decide)
@@ -178,7 +180,7 @@ theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521
 
 /-- `sign_call_x86` with AVX2. -/
 theorem sign_call_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP521Avx2NoAdx s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) sign_inlineOk_avx2 (by decide) (sign_x86_avx2 hL hO hI)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩

@@ -498,6 +498,7 @@ vg_rsa_public_precompute:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	mov eax, eax
@@ -1333,6 +1334,7 @@ vg_rsa_public_precompute_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	mov eax, eax
@@ -1348,6 +1350,7 @@ vg_rsa_public_precompute_adx:
 
 vg_rsa_private_precompute:
 	sub rsp, 40
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -1378,8 +1381,10 @@ vg_rsa_private_precompute:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -1398,6 +1403,7 @@ vg_rsa_private_precompute:
 
 vg_rsa_private_precompute_adx:
 	sub rsp, 40
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -1428,8 +1434,10 @@ vg_rsa_private_precompute_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -2451,10 +2459,12 @@ vg_rsa_crt_values:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
+	sub rsp, 16
+	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 16
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -7005,8 +7015,10 @@ vg_rsa_recover_primes_det:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8
@@ -7554,8 +7566,10 @@ vg_rsa_check_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	add rsp, 8

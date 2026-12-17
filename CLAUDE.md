@@ -52,7 +52,7 @@ own changes are rebuilt either way, on top of the restored build.
   the Go targets' registration files, `Artifacts/Go/<Target>Go.lean`), by hand.
   Add an entry to a registration file,
   `lean/VerifiedGarbage/Artifacts/<Alg>/<Target>.lean`, and run
-  `lake env lean --run Emit.lean` in `lean/`, which writes each crate's
+  `lake lean Emit.lean -- --run Emit.lean` in `lean/`, which writes each crate's
   `src/` (whose printer emits each straight-line instruction as its machine
   code, `TCB/<ISA>/Encode.lean`, but ARM's, whose one crate serves both A32
   and Thumb, as text), and its assembly file, the text of that code,
@@ -219,9 +219,11 @@ own changes are rebuilt either way, on top of the restored build.
   register list or side condition in it (the `adding-a-primitive` skill).
 * The emitter runs compiled code, so it must be what the kernel checked:
   nothing the artifacts or the emitter use may carry `implemented_by`,
-  `extern` or `export`, and nothing in `lean/VerifiedGarbage/` may declare a
-  `csimp` theorem or an `initialize` (but `TCB/AuditRecords.lean`, which
-  registers the audit records). Only `Spec/` declares definitions in
+  `extern` or `export`, and nothing in `lean/VerifiedGarbage/` may use
+  `export`, `csimp` or `wf_preprocess` (`local` or not), declare a name of the
+  compiler's own (`f._boxed`, `f._unsafe_rec`: a component after the first
+  that starts with `_`) or an `initialize` (but `TCB/AuditRecords.lean`,
+  which registers the audit records). Only `Spec/` declares definitions in
   the namespace `VG.Spec`. The emitter refuses both (`TCB/Audit.lean`),
   from the records every module writes when it is built (the
   `lean-modules` skill): never build a module without the lakefile's
@@ -230,21 +232,21 @@ own changes are rebuilt either way, on top of the restored build.
   model.
 * On x86-64, `pmuludq`, `pmuldq`, `pmullw`, `pmulhw`, `pmaddwd`, `pmulhrsw`,
   their VEX forms, `vpmadd52luq` and `vpmadd52huq` may only take secret operands
-  between Intel's MXCSR prologue and epilogue (`stmxcsr`, `ldmxcsr` of
-  `0x1FBF`, `lfence`, … `lfence`, `ldmxcsr` of the saved value), which the
-  proofs do not check: see "MCDT" in
+  while MXCSR holds `0x1FBF`, which the proofs do not check: see "MCDT" in
   `lean/VerifiedGarbage/TCB/X86_64/Isa.lean`. `ci/check_mcdt.py` checks the
-  generated code instead: every instruction on Intel's MCDT list must be
-  inside that exact sequence in its function, entered only through the
-  prologue, or on x86-64 in a function that only runs under `vg_mcdt_enter`
-  (`Spec/Mcdt.lean`): the dispatcher of every function whose code has such
-  an instruction runs it first (`Printer.mcdt`, "Dispatchers" in
-  `TCB/Rust.lean`), so a new x86-64 function needs no sequence of its own.
+  generated code instead: every instruction on Intel's MCDT list must be in a
+  function that only runs under `vg_mcdt_enter` (`Spec/Mcdt.lean`), and no
+  other function may load MXCSR (`ldmxcsr`). The dispatcher of every function
+  whose code has such an instruction runs it first (`Printer.mcdt`,
+  "Dispatchers" in `TCB/Rust.lean`), so a new x86-64 function does nothing for
+  it.
   Code that reaches such instructions only on some paths (large inputs) may
   call `vg_mcdt_enter` itself on those paths instead, and run them only
   where it returned 1 (`Rust.mcdtOpen`: the `else` of an `ite .e` right
   after the call and `test eax, eax`, and the functions called there); its
   dispatcher then does not, and the other paths pay nothing.
+  On x86 they run between Intel's MXCSR prologue and epilogue, an MCDT
+  frame, outside which the model faults.
 * `TCB/` holds definitions only and imports only Lean core; lemmas go in
   `Proof/`. `Spec/` and `Impl/` never import `Proof/`. Nothing in
   `lean/VerifiedGarbage/` imports the project's other libraries
@@ -538,14 +540,18 @@ see the `lean-profiling` skill):
 lake build --log-level=warning +VerifiedGarbage.Proof.Rc2.AArch64.Cipher
 ```
 
+Run both emitters from `lean/` with `lake lean`. Give the filename twice so
+Lake supplies the module setup and Lean runs the entry point. Plain
+`lake env lean --run` fails on caches restored with `--empty-private`.
+
 To check the artifact and regenerate its code, run `EmitOne.lean` on its
 registration file: it builds only that file and what it imports, runs the
 emitter's audits on its artifacts, and writes (or, with `--check`, compares)
 only its files under `crates/`, in seconds once the proofs are built:
 
 ```sh
-lake env lean --run EmitOne.lean Rc2.AArch64
-lake env lean --run EmitOne.lean --check Rc2.AArch64
+lake lean EmitOne.lean -- --run EmitOne.lean Rc2.AArch64
+lake lean EmitOne.lean -- --run EmitOne.lean --check Rc2.AArch64
 ```
 
 When the files it would write might differ from what the full emitter
@@ -569,7 +575,8 @@ list there, not a copy of it here; locally, give
 merge commit with its first parent). Then, as a change needs them:
 
 ```sh
-(cd lean && lake build --log-level=warning && lake env lean --run Emit.lean --check)
+(cd lean && lake build --log-level=warning && lake lean Emit.lean -- --run Emit.lean --check)
+python3 ci/check_lean_headers.py && python3 ci/audit_base.py check   # after changing imports
 git diff --name-only origin/main -- lean/VerifiedGarbage | sed -n 's#^lean/\(.*\)\.lean$#\1#p' | tr / . \
   | xargs -r python3 ci/check_lean_public_imports.py --base origin/main -m   # after building them; --fix applies it
 cargo fmt --check && cargo clippy --all-targets -- -D warnings

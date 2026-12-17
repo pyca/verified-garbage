@@ -21,7 +21,7 @@ open VG VG.AArch64
 def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 
 #guard go (.add .x .x0 .x1 .x2) = ["WORD $0x8b020020\t// add x0, x1, x2"]
-#guard go (.alloc 64) = ["SUB $64, RSP"]
+#guard go (.alloc 64) = ["SUB $64, RSP", "WORD $0xf94003ff\t// ldr xzr, [sp]"]
 #guard go (.free 64) = ["ADD $64, RSP"]
 #guard go (.align 6) = ["PCALIGN $64"]
 

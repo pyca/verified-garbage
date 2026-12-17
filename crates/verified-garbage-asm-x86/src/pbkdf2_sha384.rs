@@ -22,7 +22,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha384(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkjPL//4uEJHgNAACJRCQEi4QkfA0AAIlEJAiLhCSADQAAiUQkDIuEJIQNAACJRCQQi4QkiA0AAIlEJBSLhCSMDQAAiUQkGIuEJJANAACJRCQcieCDwCSJRCQgi0QkIImYUAcAAImwVAcAAIm4WAcAAImoXAcAAInFi0wkCIH5gQAAAA=="
+        r#".base64 "jaQkjPL///YEJACLhCR4DQAAiUQkBIuEJHwNAACJRCQIi4QkgA0AAIlEJAyLhCSEDQAAiUQkEIuEJIgNAACJRCQUi4QkjA0AAIlEJBiLhCSQDQAAiUQkHIngg8AkiUQkIItEJCCJmFAHAACJsFQHAACJuFgHAACJqFwHAACJxYtMJAiB+YEAAAA="
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
@@ -71,7 +71,7 @@ jne 28b
 .base64 "AfOLhQALAAAPyIPAAQ/IiYUACwAAi0QkHDnD"
 jne 24b
 23:
-.base64 "ieiLmFAHAACLsFQHAACLuFgHAACLqFwHAACNpCR0DQAAZg/vwI2kJEDy//+J4YHBwA0AAA=="
+.base64 "ieiLmFAHAACLsFQHAACLuFgHAACLqFwHAACNpCR0DQAAZg/vwI2kJEDy///2BCQAieGBwcANAAA="
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b

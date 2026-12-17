@@ -107,6 +107,10 @@ mod vg_mldsa_secret_tables;
 pub use vg_mldsa_secret_tables::VG_MLDSA_SECRET_TABLES;
 
 #[rustfmt::skip]
+mod vg_mldsa_zero_rnd;
+pub use vg_mldsa_zero_rnd::VG_MLDSA_ZERO_RND;
+
+#[rustfmt::skip]
 mod vg_mlkem16_intt_zetas;
 pub use vg_mlkem16_intt_zetas::VG_MLKEM16_INTT_ZETAS;
 
@@ -165,6 +169,10 @@ pub use vg_sha256_k::VG_SHA256_K;
 #[rustfmt::skip]
 mod vg_sha512_k;
 pub use vg_sha512_k::VG_SHA512_K;
+
+#[rustfmt::skip]
+mod vg_slhdsa_sha2_f;
+pub use vg_slhdsa_sha2_f::VG_SLHDSA_SHA2_F;
 
 #[rustfmt::skip]
 mod vg_sm4_fk_ck;

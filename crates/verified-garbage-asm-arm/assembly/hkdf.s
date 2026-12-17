@@ -6,6 +6,8 @@
 
 vg_hkdf_key:
 	sub sp, sp, #3424
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #3408]
 	ldr lr, [r3, #0]
@@ -21,6 +23,8 @@ vg_hkdf_key:
 	ldr lr, [r12, #3408]
 	add sp, sp, #3424
 	sub sp, sp, #3456
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #108
@@ -48,6 +52,8 @@ vg_hkdf_key:
 
 vg_hkdf_extract:
 	sub sp, sp, #3824
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -99,6 +105,8 @@ vg_hkdf_extract:
 	ldr lr, [r12, #20]
 	add sp, sp, #3824
 	sub sp, sp, #3856
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #120
@@ -130,6 +138,8 @@ vg_hkdf_extract:
 
 vg_hkdf_expand:
 	sub sp, sp, #2176
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -258,6 +268,8 @@ vg_hkdf_expand:
 	ldr lr, [r12, #32]
 	add sp, sp, #2176
 	sub sp, sp, #2208
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #69

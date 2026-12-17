@@ -388,94 +388,6 @@ vg_ecdh_secp256k1:
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
 	jne 20b
-	mov esi, 32
-21:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+448]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4356], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4357], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4358], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4359], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4360], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4361], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4362], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4363], dl
-	test esi, esi
-	jne 21b
-	mov esi, 32
-22:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+480]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4616], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4617], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4618], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4619], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4620], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4621], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4622], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4623], dl
-	test esi, esi
-	jne 22b
 	mov eax, 954529
 	mov DWORD PTR [edi+1312], eax
 	mov eax, 1954
@@ -567,48 +479,7 @@ vg_ecdh_secp256k1:
 	mov eax, DWORD PTR [edi+1472]
 	and eax, edx
 	mov DWORD PTR [edi+1472], eax
-	mov edx, DWORD PTR [edi+1120]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+1124]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+1128]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+1132]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+1136]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+1140]
-	sbb edx, DWORD PTR [edi+84]
-	mov edx, DWORD PTR [edi+1144]
-	sbb edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+1148]
-	sbb edx, DWORD PTR [edi+92]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+1472]
-	and eax, edx
-	mov DWORD PTR [edi+1472], eax
-	mov edx, DWORD PTR [edi+1216]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+1220]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+1224]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+1228]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+1232]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+1236]
-	sbb edx, DWORD PTR [edi+84]
-	mov edx, DWORD PTR [edi+1240]
-	sbb edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+1244]
-	sbb edx, DWORD PTR [edi+92]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+1472]
-	and eax, edx
-	mov DWORD PTR [edi+1472], eax
+	call {vg_ec4_check_peer}
 	mov eax, 1312
 	mov ecx, 1120
 	mov edx, 1152
@@ -901,39 +772,7 @@ vg_ecdh_secp256k1:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, DWORD PTR [edi+1088]
-	sub edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+1092]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+1096]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+1100]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+1104]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+1108]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+1112]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+1116]
-	sbb edx, DWORD PTR [edi+124]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+1088]
-	or edx, DWORD PTR [edi+1092]
-	or edx, DWORD PTR [edi+1096]
-	or edx, DWORD PTR [edi+1100]
-	or edx, DWORD PTR [edi+1104]
-	or edx, DWORD PTR [edi+1108]
-	or edx, DWORD PTR [edi+1112]
-	or edx, DWORD PTR [edi+1116]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1472]
-	and eax, edx
-	mov DWORD PTR [edi+1472], eax
+	call {vg_ec4_check_d}
 	mov edx, DWORD PTR [edi+576]
 	or edx, DWORD PTR [edi+580]
 	or edx, DWORD PTR [edi+584]
@@ -992,6 +831,7 @@ vg_ecdh_secp256k1:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-28]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx

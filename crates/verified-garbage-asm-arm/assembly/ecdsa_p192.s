@@ -6,6 +6,8 @@
 
 vg_ecdsa_p192_verify:
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #96]
@@ -432,102 +434,10 @@ vg_ecdsa_p192_verify:
 	movw r3, #1072
 	bl {vg_p192_sub_mod_p}
 	mov lr, r10
-	ldr r5, [r12, #1048]
-	ldr r4, [r12, #1052]
-	orr r5, r5, r4
-	ldr r4, [r12, #1056]
-	orr r5, r5, r4
-	ldr r4, [r12, #1060]
-	orr r5, r5, r4
-	ldr r4, [r12, #1064]
-	orr r5, r5, r4
-	ldr r4, [r12, #1068]
-	orr r5, r5, r4
-	mov r4, #0
-	sub r4, r4, r5
-	orr r4, r4, r5
-	lsr r4, r4, #31
-	mov r5, #0
-	sub r5, r5, r4
-	mov r4, #0
-	sub r5, r4, r5
-	sub r5, r5, #1
-	ldr r4, [r12, #1120]
-	and r4, r4, r5
-	str r4, [r12, #1120]
-	ldr r10, [r12, #1120]
-	ldr r4, [r12, #256]
-	ldr r5, [r12, #880]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #976]
-	ldr r4, [r12, #260]
-	ldr r5, [r12, #884]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #980]
-	ldr r4, [r12, #264]
-	ldr r5, [r12, #888]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #984]
-	ldr r4, [r12, #268]
-	ldr r5, [r12, #892]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #988]
-	ldr r4, [r12, #272]
-	ldr r5, [r12, #896]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #992]
-	ldr r4, [r12, #276]
-	ldr r5, [r12, #900]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #996]
-	ldr r4, [r12, #280]
-	ldr r5, [r12, #904]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1096]
-	ldr r4, [r12, #284]
-	ldr r5, [r12, #908]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1100]
-	ldr r4, [r12, #288]
-	ldr r5, [r12, #912]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1104]
-	ldr r4, [r12, #292]
-	ldr r5, [r12, #916]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1108]
-	ldr r4, [r12, #296]
-	ldr r5, [r12, #920]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1112]
-	ldr r4, [r12, #300]
-	ldr r5, [r12, #924]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1116]
+	mov r6, lr
+	mov r0, r12
+	bl {vg_ec192_select_on_curve}
+	mov lr, r6
 	mov r10, lr
 	mov r0, r12
 	bl {vg_ec192_check_range_k}
@@ -543,78 +453,10 @@ vg_ecdsa_p192_verify:
 	movw r3, #304
 	bl {vg_p192_mul_mod_n}
 	mov lr, r10
-	ldr r4, [r12, #328]
-	str r4, [r12, #760]
-	ldr r4, [r12, #332]
-	str r4, [r12, #764]
-	ldr r4, [r12, #336]
-	str r4, [r12, #768]
-	ldr r4, [r12, #340]
-	str r4, [r12, #772]
-	ldr r4, [r12, #344]
-	str r4, [r12, #776]
-	ldr r4, [r12, #348]
-	str r4, [r12, #780]
-	mov r11, #192
-25:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #760
-	movw r2, #760
-	movw r3, #760
-	bl {vg_p192_mul_mod_n}
+	bl {vg_p192_inv_mod_n}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #784
-	movw r2, #760
-	movw r3, #952
-	bl {vg_p192_mul_mod_n}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #384]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #784]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #788]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #792]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #796]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #800]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #804]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	cmp r11, #0
-	bne 25b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1024
@@ -1119,78 +961,10 @@ vg_ecdsa_p192_verify:
 	str r4, [r12, #464]
 	ldr r4, [r12, #540]
 	str r4, [r12, #468]
-	ldr r4, [r12, #184]
-	str r4, [r12, #760]
-	ldr r4, [r12, #188]
-	str r4, [r12, #764]
-	ldr r4, [r12, #192]
-	str r4, [r12, #768]
-	ldr r4, [r12, #196]
-	str r4, [r12, #772]
-	ldr r4, [r12, #200]
-	str r4, [r12, #776]
-	ldr r4, [r12, #204]
-	str r4, [r12, #780]
-	mov r11, #192
-26:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #760
-	movw r2, #760
-	movw r3, #760
-	bl {vg_p192_mul_mod_p}
+	bl {vg_p192_inv_mod_p}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #784
-	movw r2, #760
-	movw r3, #448
-	bl {vg_p192_mul_mod_p}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #192]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #784]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #788]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #792]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #796]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #800]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #804]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	cmp r11, #0
-	bne 26b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #880
@@ -1275,10 +1049,12 @@ vg_ecdsa_p192_verify:
 	ldr lr, [r12, #32]
 	add sp, sp, #96
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-27:
+25:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1289,7 +1065,7 @@ vg_ecdsa_p192_verify:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 27b
+	bne 25b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0
@@ -1301,6 +1077,8 @@ vg_ecdsa_p192_verify:
 
 vg_ecdsa_p192_verify_umaal:
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #96]
@@ -1727,102 +1505,10 @@ vg_ecdsa_p192_verify_umaal:
 	movw r3, #1072
 	bl {vg_p192_sub_mod_p_umaal}
 	mov lr, r10
-	ldr r5, [r12, #1048]
-	ldr r4, [r12, #1052]
-	orr r5, r5, r4
-	ldr r4, [r12, #1056]
-	orr r5, r5, r4
-	ldr r4, [r12, #1060]
-	orr r5, r5, r4
-	ldr r4, [r12, #1064]
-	orr r5, r5, r4
-	ldr r4, [r12, #1068]
-	orr r5, r5, r4
-	mov r4, #0
-	sub r4, r4, r5
-	orr r4, r4, r5
-	lsr r4, r4, #31
-	mov r5, #0
-	sub r5, r5, r4
-	mov r4, #0
-	sub r5, r4, r5
-	sub r5, r5, #1
-	ldr r4, [r12, #1120]
-	and r4, r4, r5
-	str r4, [r12, #1120]
-	ldr r10, [r12, #1120]
-	ldr r4, [r12, #256]
-	ldr r5, [r12, #880]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #976]
-	ldr r4, [r12, #260]
-	ldr r5, [r12, #884]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #980]
-	ldr r4, [r12, #264]
-	ldr r5, [r12, #888]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #984]
-	ldr r4, [r12, #268]
-	ldr r5, [r12, #892]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #988]
-	ldr r4, [r12, #272]
-	ldr r5, [r12, #896]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #992]
-	ldr r4, [r12, #276]
-	ldr r5, [r12, #900]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #996]
-	ldr r4, [r12, #280]
-	ldr r5, [r12, #904]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1096]
-	ldr r4, [r12, #284]
-	ldr r5, [r12, #908]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1100]
-	ldr r4, [r12, #288]
-	ldr r5, [r12, #912]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1104]
-	ldr r4, [r12, #292]
-	ldr r5, [r12, #916]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1108]
-	ldr r4, [r12, #296]
-	ldr r5, [r12, #920]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1112]
-	ldr r4, [r12, #300]
-	ldr r5, [r12, #924]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #1116]
+	mov r6, lr
+	mov r0, r12
+	bl {vg_ec192_select_on_curve}
+	mov lr, r6
 	mov r10, lr
 	mov r0, r12
 	bl {vg_ec192_check_range_k}
@@ -1838,78 +1524,10 @@ vg_ecdsa_p192_verify_umaal:
 	movw r3, #304
 	bl {vg_p192_mul_mod_n_umaal}
 	mov lr, r10
-	ldr r4, [r12, #328]
-	str r4, [r12, #760]
-	ldr r4, [r12, #332]
-	str r4, [r12, #764]
-	ldr r4, [r12, #336]
-	str r4, [r12, #768]
-	ldr r4, [r12, #340]
-	str r4, [r12, #772]
-	ldr r4, [r12, #344]
-	str r4, [r12, #776]
-	ldr r4, [r12, #348]
-	str r4, [r12, #780]
-	mov r11, #192
-25:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #760
-	movw r2, #760
-	movw r3, #760
-	bl {vg_p192_mul_mod_n_umaal}
+	bl {vg_p192_inv_mod_n_umaal}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #784
-	movw r2, #760
-	movw r3, #952
-	bl {vg_p192_mul_mod_n_umaal}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #384]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #784]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #788]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #792]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #796]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #800]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #804]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	cmp r11, #0
-	bne 25b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1024
@@ -2414,78 +2032,10 @@ vg_ecdsa_p192_verify_umaal:
 	str r4, [r12, #464]
 	ldr r4, [r12, #540]
 	str r4, [r12, #468]
-	ldr r4, [r12, #184]
-	str r4, [r12, #760]
-	ldr r4, [r12, #188]
-	str r4, [r12, #764]
-	ldr r4, [r12, #192]
-	str r4, [r12, #768]
-	ldr r4, [r12, #196]
-	str r4, [r12, #772]
-	ldr r4, [r12, #200]
-	str r4, [r12, #776]
-	ldr r4, [r12, #204]
-	str r4, [r12, #780]
-	mov r11, #192
-26:
-	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
-	movw r1, #760
-	movw r2, #760
-	movw r3, #760
-	bl {vg_p192_mul_mod_p_umaal}
+	bl {vg_p192_inv_mod_p_umaal}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	movw r1, #784
-	movw r2, #760
-	movw r3, #448
-	bl {vg_p192_mul_mod_p_umaal}
-	mov lr, r10
-	add r4, r12, r11
-	add r4, r4, #4096
-	ldrb r4, [r4, #192]
-	mov r5, #0
-	sub r10, r5, r4
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #784]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #788]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #792]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #796]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #800]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #804]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	cmp r11, #0
-	bne 26b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #880
@@ -2570,10 +2120,12 @@ vg_ecdsa_p192_verify_umaal:
 	ldr lr, [r12, #32]
 	add sp, sp, #96
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-27:
+25:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2584,7 +2136,7 @@ vg_ecdsa_p192_verify_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 27b
+	bne 25b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0
@@ -2609,6 +2161,8 @@ vg_ecdsa_p192_sign:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #560
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #17
@@ -2652,6 +2206,8 @@ vg_ecdsa_p192_sign_umaal:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #560
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #17

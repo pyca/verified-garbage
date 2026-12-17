@@ -213,6 +213,7 @@ vg_chacha20_apply_ssse3:
 21:
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -343,6 +344,7 @@ vg_chacha20_apply:
 21:
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]

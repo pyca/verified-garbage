@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_ecdsa_p224_sign_rfc6979() {
     core::arch::naked_asm!(
         r"sub sp, sp, #512
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #468]
 str r5, [r12, #472]

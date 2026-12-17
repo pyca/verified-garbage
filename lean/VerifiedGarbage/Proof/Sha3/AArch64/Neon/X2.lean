@@ -54,13 +54,13 @@ theorem body_ok : Sha3.Vector.BodyOk body := fun hp hc => by
 private theorem readable {o t : State} (h1 : t.wr = o.wr) {a : Addr} {n : Nat} : InRegions o.wr a n → InRegions (t.rd ++ t.wr) a n :=
   fun ⟨R, hR, hc⟩ => ⟨R, List.mem_append_right _ (by rw [h1]; exact hR), hc⟩
 
-theorem vector_ok (s : State) (hp : x2K.pre s) : WP isa vector s fun t => abiPreserved s t ∧ x2K.post s t := by
+theorem vector_ok {rounds : List Instr} (h : Sha3.Vector.BodyOk rounds) (s : State) (hp : x2K.pre s) : WP isa (vectorWith rounds) s fun t => abiPreserved s t ∧ x2K.post s t := by
   obtain ⟨hrd, hwr, hdis, -⟩ := hp
   have inS : ∀ k n, k + n ≤ 400 → InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 k) n := fun k n h =>
     ⟨pairR (s.gpr .x0), by simp [hwr], Offset.contains_base _ h (by omega)⟩
   have inW : ∀ k n, k + n ≤ 128 → InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 k) n := fun k n h =>
     ⟨scrR (s.gpr .x1), by simp [hwr], Offset.contains_base _ h (by omega)⟩
-  unfold vector
+  unfold vectorWith
   refine WP.seq ?_
   rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (Sha3.Vector.save_ok (by decide) (by decide) (q := s.gpr .x1) (by simp) fun i hi => inW _ _ (by omega))
@@ -79,7 +79,7 @@ theorem vector_ok (s : State) (hp : x2K.pre s) : WP isa vector s fun t => abiPre
   have k : Sha3.Vector.CoreKeep t₃ t₅ := (Sha3.Vector.CoreKeep.upd d₄ (.inl rfl)).trans (.upd d₅ (.inr rfl))
   have p₅ : Pairs t₅ _ _ := fun i hi => by
     rw [d₅.vec, d₄.vec, w₃ _ fun e => by have := (vreg_inj i (by omega) 31 (by omega)).mp e; omega]; exact p₂ i hi
-  refine WP.seq (WP.mono (Sha3.Vector.loop_ok body_ok p₅ (T₃.core k)
+  refine WP.seq (WP.mono (Sha3.Vector.loop_ok h p₅ (T₃.core k)
     (by rw [d₅.other _ (by decide), d₄.gpr, g₃ _ (by decide), c₂.gpr, c₁.gpr]; simp) (by rw [d₅.gpr]; rfl)) fun t₆ ⟨k₆, p₆⟩ => ?_)
   have kk := k.trans k₆
   have wr₆ : t₆.wr = s.wr := kk.wr.trans (wr₃.trans (c₂.wr.trans c₁.wr))
@@ -186,7 +186,7 @@ theorem code_ok (sha3 : Bool) (s : State) (hp : x2K.pre s) :
     WP isa (code sha3) s fun t => abiPreserved s t ∧ x2K.post s t := by
   cases sha3
   · exact scalar_ok s hp
-  · exact vector_ok s hp
+  · exact vector_ok body_ok s hp
 
 theorem code_taint (sha3 : Bool) :
     ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0, .x1]) (code sha3) h).isSome = true := by

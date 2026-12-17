@@ -60,6 +60,7 @@ vg_aes_ofb_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -75,6 +76,7 @@ vg_aes_ofb_vaes:
 
 vg_aes_ofb_final_vaes:
 	sub rsp, 64
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -141,8 +143,10 @@ vg_aes_ofb_final_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
@@ -215,6 +219,7 @@ vg_aes_ofb_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -230,6 +235,7 @@ vg_aes_ofb_aesni:
 
 vg_aes_ofb_final_aesni:
 	sub rsp, 64
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -296,8 +302,10 @@ vg_aes_ofb_final_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
@@ -372,6 +380,7 @@ vg_aes_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -387,6 +396,7 @@ vg_aes_ofb:
 
 vg_aes_ofb_final:
 	sub rsp, 64
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -453,8 +463,10 @@ vg_aes_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0

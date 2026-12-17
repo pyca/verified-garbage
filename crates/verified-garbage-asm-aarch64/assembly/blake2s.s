@@ -73,6 +73,7 @@ vg_blake2s_init:
 
 vg_blake2s_update:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x4, #56]
@@ -195,6 +196,7 @@ vg_blake2s_update:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -211,6 +213,7 @@ vg_blake2s_update:
 
 vg_blake2s_finalize:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #56]
@@ -286,6 +289,7 @@ vg_blake2s_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

@@ -54,4 +54,24 @@ def dotW (bo bf bg : Reg) (out : Nat) (terms : List (Nat × Nat)) : Prog isa :=
  [.adrSym .x3 "VG_MLKEM_GAMMA",.movz .x .x11 16 0,.movz .x .x12 0 0]))
  (.loop (.block (bodyW bf bg terms)) (.nonzero .x .x11))
 
+/-- The terms of a row of `k` products: the first factors `sf` bytes apart, the second `sg`. -/
+def rowTerms (k sf sg : Nat) : List (Nat × Nat) := (List.range k).map fun j => (sf * j, sg * j)
+
+/-- The name of the function of `rowCall k sf sg`. -/
+def rowName (k sf sg : Nat) : String := s!"vg_mlkem_dot{k}_{sf}_{sg}"
+
+/-- `dotW` of a row as a function: the first factors at `x13`, the second at `x14`, the result at `x15`.
+It calls nothing and leaves `x30` alone, so it returns by `x30`. -/
+def rowCall (k sf sg : Nat) : Prog isa := .call (rowName k sf sg) (dotW .x15 .x13 .x14 0 (rowTerms k sf sg))
+
+/-- A row of `k` products by `rowCall`: the first factors at `bf + f0`, the second at `bg + g0`, the result at
+`bo + out`. -/
+def dotRow (bo bf bg : Reg) (out f0 g0 k sf sg : Nat) : Prog isa :=
+  .seq (.block (ptrTo .x13 bf f0 ++ ptrTo .x14 bg g0 ++ ptrTo .x15 bo out)) (rowCall k sf sg)
+
+/-- A row of `k` products, `terms`: inline (`dotW`) for `k = 3`, by `dotRow` otherwise. ML-KEM-768 keeps
+the inline products, which measured faster on Apple's cores. -/
+def rowDot (bo bf bg : Reg) (out f0 g0 k sf sg : Nat) (terms : List (Nat × Nat)) : Prog isa :=
+  if k = 3 then dotW bo bf bg out terms else dotRow bo bf bg out f0 g0 k sf sg
+
 end VG.Impl.MlKem.AArch64.DotW

@@ -19,12 +19,11 @@ private def initial : State where
 
 private def reserved := push (.alloc 256) initial
 
--- Allocation moves only `esp`, leaves the flags and memory unchanged, and
--- makes the whole buffer one writable region.
+-- Allocation moves only `esp`, leaves memory unchanged and the flags undefined
+-- (its probe writes them), and makes the whole buffer one writable region.
 #guard (reserved.map fun s =>
   (s.gpr .esp, s.wr, s.rd, s.gpr .eax, s.cf, s.zf, s.sf, s.of, s.mem 0xf00)) ==
-    some (0xf00, [⟨0xf00, 256⟩, ⟨0x9000, 64⟩], initial.rd, 42, some true, some false, none,
-      some false, 0xa5)
+    some (0xf00, [⟨0xf00, 256⟩, ⟨0x9000, 64⟩], initial.rd, 42, none, none, none, none, 0xa5)
 #guard (reserved.bind fun s => s.store32 0xf00 0).isSome
 #guard (reserved.bind fun s => s.store32 0xffc 0).isSome
 #guard (reserved.bind fun s => s.store32 0xffe 0).isNone
@@ -34,7 +33,7 @@ private def reserved := push (.alloc 256) initial
 -- allocation left; it restores `esp` and removes the region.
 #guard (reserved.bind fun s => (pop (.free 256) s s).map fun t =>
   (t.gpr .esp, t.wr, t.rd, t.gpr .eax, t.cf, t.mem 0xf00)) ==
-    some (0x1000, initial.wr, initial.rd, 42, some true, 0xa5)
+    some (0x1000, initial.wr, initial.rd, 42, none, 0xa5)
 #guard (reserved.bind fun s => pop (.free 128) s s).isNone
 #guard (reserved.bind fun s => pop (.free 256) s (s.setReg .esp (s.gpr .esp + 4))).isNone
 #guard (reserved.bind fun s => pop (.free 256) s { s with wr := s.wr.tail }).isNone
@@ -55,8 +54,10 @@ private def reserved := push (.alloc 256) initial
 #guard addrs (.alloc 256) initial == []
 #guard addrs (.free 256) initial == []
 
-#guard Instr.asm (.alloc 256) == ["lea esp, [esp-256]"]
+#guard Instr.asm (.alloc 256) == ["lea esp, [esp-256]", "test byte ptr [esp], 0"]
 #guard Instr.asm (.free 256) == ["lea esp, [esp+256]"]
+#guard Instr.encode (.alloc 256) == some [[0x8d, 0xa4, 0x24, 0x00, 0xff, 0xff, 0xff], [0xf6, 0x04, 0x24, 0x00]]
+#guard Instr.encode (.alloc 8) == some [[0x8d, 0x64, 0x24, 0xf8], [0xf6, 0x04, 0x24, 0x00]]
 #guard ([Instr.alloc 256, .free 256].all (·.requires.isEmpty))
 #guard isa.writesSp (.alloc 256) == false
 #guard isa.writesSp (.free 256) == false

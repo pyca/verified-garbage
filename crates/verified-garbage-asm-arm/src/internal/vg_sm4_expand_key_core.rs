@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_sm4_expand_key_core() {
     core::arch::naked_asm!(
         r"sub sp, sp, #1456
+ldr r12, [sp]
+mov r12, #0
 add r2, sp, #0
 str r4, [r2, #1408]
 str r5, [r2, #1412]

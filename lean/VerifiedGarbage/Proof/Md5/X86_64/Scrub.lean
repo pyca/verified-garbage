@@ -58,11 +58,13 @@ theorem finalizeOut (stack : Nat) : PostOut (finalizeContract X86_64.abi stack) 
 
 /-- `vg_md5_update`'s code. -/
 abbrev updateCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratch 56 .r8 Impl.Md5.X86_64.Stream.update
+  Impl.StackScratch.X86_64.withStackScratch 56 .r8
+    (.call "vg_md5_update_scratch" Impl.Md5.X86_64.Stream.update)
 
 /-- `vg_md5_finalize`'s code. -/
 abbrev finalizeCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratch 56 .rcx Impl.Md5.X86_64.Stream.finalize
+  Impl.StackScratch.X86_64.withStackScratch 56 .rcx
+    (.call "vg_md5_finalize_scratch" Impl.Md5.X86_64.Stream.finalize)
 
 /-! ## The functions as emitted -/
 
@@ -82,16 +84,17 @@ theorem init_scrubbed :
 theorem init_spSafe : Impl.Md5.X86_64.Fn.init.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe init_codeSp
 
-theorem update_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .r8 Impl.Md5.X86_64.Stream.update).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem update_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .r8
+    (.call "vg_md5_update_scratch" Impl.Md5.X86_64.Stream.update)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Md5.updateApi`'s function as emitted (`Impl.Md5.X86_64.Fn.update`) meets its contract in
 constant time and returns without secret residue. -/
 theorem update_scrubbed :
-    VerifiedScrubbed target Impl.Md5.X86_64.Fn.update (Spec.Md5.updateApi.contract X86_64.abi 64) 0 :=
+    VerifiedScrubbed target Impl.Md5.X86_64.Fn.update (Spec.Md5.updateApi.contract X86_64.abi 72) 0 :=
   verifiedScrubbedSel (api := Spec.Md5.updateApi)
     { code := updateCode
-      stack := 8 + 56
+      stack := 8 + 8 + 56
       verified := Shared.update
       spSafe := update_codeSp }
     .sse [] (updateOut _) (RScrub.pubOk_nil _) (by taint_decide)
@@ -99,16 +102,17 @@ theorem update_scrubbed :
 theorem update_spSafe : Impl.Md5.X86_64.Fn.update.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe update_codeSp
 
-theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .rcx Impl.Md5.X86_64.Stream.finalize).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .rcx
+    (.call "vg_md5_finalize_scratch" Impl.Md5.X86_64.Stream.finalize)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Md5.finalizeApi`'s function as emitted (`Impl.Md5.X86_64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Md5.X86_64.Fn.finalize (Spec.Md5.finalizeApi.contract X86_64.abi 64) 0 :=
+    VerifiedScrubbed target Impl.Md5.X86_64.Fn.finalize (Spec.Md5.finalizeApi.contract X86_64.abi 72) 0 :=
   verifiedScrubbedSel (api := Spec.Md5.finalizeApi)
     { code := finalizeCode
-      stack := 8 + 56
+      stack := 8 + 8 + 56
       verified := Shared.finalize
       spSafe := finalize_codeSp }
     .sse [] (finalizeOut _) (RScrub.pubOk_nil _) (by taint_decide)

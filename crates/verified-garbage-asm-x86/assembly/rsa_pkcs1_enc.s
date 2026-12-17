@@ -10,6 +10,7 @@ vg_rsa_pkcs1_encrypt_random:
 	push esi
 	push edi
 	lea esp, [esp-1088]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+1124]
 	mov eax, DWORD PTR [esp+1140]
 	sub edx, eax
@@ -168,6 +169,7 @@ vg_rsa_pkcs1_encrypt_random:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2296]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2240], xmm0
 	movdqu XMMWORD PTR [esp+2256], xmm0
 	movdqu XMMWORD PTR [esp+2272], xmm0
@@ -204,6 +206,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	push esi
 	push edi
 	lea esp, [esp-144]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+168]
@@ -340,6 +343,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-3732]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+3712], xmm0
 	mov DWORD PTR [esp+3728], ecx
 	mov ecx, esp
@@ -373,6 +377,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-144]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+168]
@@ -509,6 +514,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-3732]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+3712], xmm0
 	mov DWORD PTR [esp+3728], ecx
 	mov ecx, esp

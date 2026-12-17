@@ -205,7 +205,7 @@ theorem argHead_ok {p : SearchPublic} {o s : State} {used remaining : Nat}
       t.gpr .lr = p.S2 ∧ t.mem = (allocated 32 s).mem) ?_ (by rfl) (by rfl)) fun u0 ⟨⟨h0, h1, h2, h3, hlr, hm⟩, k0⟩ =>
     ⟨⟨⟨hi, hlr, (k0.gpr .r8 (by decide)).trans h.r8, k0.sp.trans hS2, k0.rd.trans h.rd, k0.wr.trans hw, hw,
       hargs, hm⟩, h0, h1, h2, h3⟩, k0⟩
-  have ag : (allocated 32 s).gpr = s.gpr := rfl
+  have ag : ∀ q, q ≠ .r12 → (allocated 32 s).gpr q = s.gpr q := fun _ h => allocated_gpr _ _ h
   unfold argHead
   ffrun [hS2, ag, h.r4, h.r5, h.r6, h.r7, BitVec.add_zero]
 

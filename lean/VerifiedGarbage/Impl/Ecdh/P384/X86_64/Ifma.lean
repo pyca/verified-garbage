@@ -24,11 +24,11 @@ def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
     (.block (Cfg.fixSign c))
 
 /-- `vg_ecdh_p384_ifma`. -/
-def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma))
+def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x.divs (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma) p384x.divs)
 
 /-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=
-  Cfg.exchangeWith p384xNoAdx (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx)
+  Cfg.exchangeWith p384xNoAdx.divs (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx.divs)
 
 end VG.Impl.Ecdh.X86_64
 

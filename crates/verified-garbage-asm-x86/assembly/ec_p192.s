@@ -358,50 +358,6 @@ vg_ec_p192_public_key:
 	mov BYTE PTR [ebx+4299], dl
 	test esi, esi
 	jne 21b
-	mov esi, 24
-22:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+376]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4488], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4489], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4490], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4491], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4492], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4493], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4494], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4495], dl
-	test esi, esi
-	jne 22b
 	call {vg_p192_comb}
 	mov eax, DWORD PTR [edi+184]
 	mov DWORD PTR [edi+760], eax
@@ -416,7 +372,7 @@ vg_ec_p192_public_key:
 	mov eax, DWORD PTR [edi+204]
 	mov DWORD PTR [edi+780], eax
 	mov esi, 192
-23:
+22:
 	sub esi, 1
 	mov eax, 760
 	mov ecx, 760
@@ -484,7 +440,7 @@ vg_ec_p192_public_key:
 	xor eax, edx
 	mov DWORD PTR [edi+780], eax
 	test esi, esi
-	jne 23b
+	jne 22b
 	mov eax, 760
 	mov ecx, 400
 	mov edx, 880
@@ -533,33 +489,7 @@ vg_ec_p192_public_key:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, DWORD PTR [edi+832]
-	sub edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+836]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+840]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+844]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+848]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+852]
-	sbb edx, DWORD PTR [edi+108]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+832]
-	or edx, DWORD PTR [edi+836]
-	or edx, DWORD PTR [edi+840]
-	or edx, DWORD PTR [edi+844]
-	or edx, DWORD PTR [edi+848]
-	or edx, DWORD PTR [edi+852]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
+	call {vg_ec3_check_d}
 	mov edx, DWORD PTR [edi+448]
 	or edx, DWORD PTR [edi+452]
 	or edx, DWORD PTR [edi+456]
@@ -635,6 +565,7 @@ vg_ec_p192_public_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx

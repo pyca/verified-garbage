@@ -8,6 +8,7 @@ vg_scrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -256
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s3, 8(t0)
@@ -85,6 +86,7 @@ vg_scrypt:
 	addi sp, sp, 256
 	addi t0, zero, 0
 	addi sp, sp, -1248
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 19
 24:

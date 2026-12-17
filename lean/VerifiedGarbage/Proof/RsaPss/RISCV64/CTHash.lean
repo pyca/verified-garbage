@@ -253,6 +253,20 @@ theorem hashFixedG_ct (hal : ∀ {s}, Pre s → (S s).toNat % 8 = 0) (sl : State
         by rw [o₂.get .a0, e₁, bt_s0 X h], by rw [e₂, o₁.get .s0, bt_s0 X h]⟩)) ?_
   exact digM_two X A (an := id) fun _ _ h => h
 
+include X A cH hF in
+/-- `hashFixedF`: `hashFixed` for the family of the table's hash function,
+in both runs. -/
+theorem hashFixedFG_ct (hal : ∀ {s}, Pre s → (S s).toNat % 8 = 0) (sl : State → BitVec 64)
+    {dl : Reg → List Instr} (hdl : ∀ {s : State}, Pre s → ∀ t, DL dl H.D S vf s t)
+    (hdlct : ∀ {Φ : State → State → Prop}, (∀ a t, Φ a t → BT S vf Pre Pub a t) →
+      RelCT isa (Two Φ) (.block (dl .t1)) fun _ _ => True) :
+    RelCT isa (Two fun a t => BT S vf Pre Pub a t ∧ t.gpr .s6 = sl a ∧ (sl a).toNat + 8 + H.D ≤ 1880)
+      (hashFixedF f j dl) fun _ _ => True :=
+  famSel_two X A (an := id) (fun _ _ h => h.1) (fun I _ eb _ ebe => by rw [ebe]; exact hashFixed_shape eb.symm _ _ _ _)
+    ((hashFixedG_ct X A cH hF hal sl hdl hdlct).mono (fun _ _ ⟨a, ⟨t₁, h₁, o₁, y₁⟩, ⟨t₂, h₂, o₂, y₂⟩⟩ =>
+      ⟨a, ⟨bt_only X h₁.1 o₁ y₁, by rw [o₁.get .s6]; exact h₁.2.1, h₁.2.2⟩,
+        ⟨bt_only X h₂.1 o₂ y₂, by rw [o₂.get .s6]; exact h₂.2.1, h₂.2.2⟩⟩) fun _ _ h => h)
+
 end
 
 /-! ## Verification's runs -/
@@ -374,9 +388,9 @@ include cH hF hD in
 /-- `H' = Hash(M')` for a given salt length, in both runs. -/
 theorem hashFixed_ct :
     RelCT isa (Two fun a t => BL D W a t ∧ t.gpr .s6 = stackArg a 0 ∧ (stackArg a 0).toNat + 8 + D ≤ 1880)
-      (hashFixed W.H dLen W.M.be W.f 6) fun _ _ => True := by
+      (hashFixedF W.f 6 dLen) fun _ _ => True := by
   subst hD
-  exact hashFixedG_ct (lOk W.H.D W).s (vTab W.H.D W) cH hF (fun P => P.1.al) (fun a => stackArg a 0) (dl := dLen)
+  exact hashFixedFG_ct (lOk W.H.D W).s (vTab W.H.D W) cH hF (fun P => P.1.al) (fun a => stackArg a 0) (dl := dLen)
     (fun _ t => dl_vP t)
     fun h => dLen_taint .t1 rfl (bt_pins (lOk W.H.D W).s (an := id) h)
 
@@ -529,7 +543,7 @@ theorem S11.keep {t t' : State} (h : S11 t) (e : t'.gpr .s11 = t.gpr .s11) : S11
 
 include cH hF hD in
 /-- `H'` for every length, in both runs. -/
-theorem hashAny_ct : RelCT isa (Two fun a t => BL D W a t ∧ S11 t) (hashAny W.H W.f 6) fun _ _ => True := by
+theorem hashAnyH_ct : RelCT isa (Two fun a t => BL D W a t ∧ S11 t) (hashAny W.H W.f 6) fun _ _ => True := by
   have F := hfits W.hH
   obtain ⟨hE, hSt, hDg, hCt, hR⟩ := offs
   have hD64 := W.hH.hD64
@@ -575,6 +589,16 @@ theorem hashAny_ct : RelCT isa (Two fun a t => BL D W a t ∧ S11 t) (hashAny W.
         by rw [x9, v4, Nat.sub_zero]; exact (ofNat_toNat _).symm, show 0 < (dbLen W.H.D a).toNat by omega_using [hb]⟩
   exact (RelCT.exists_ (P := fun n => Two (LoopN W.H.D W n)) fun n => RelCT.loop _ (round_two cH hF rfl) n).mono
     (fun u₁ u₂ ⟨a, h₁, h₂⟩ => ⟨_, (a, 0), ⟨h₁, rfl⟩, ⟨h₂, rfl⟩⟩) fun _ _ h => h
+include cH hF hD in
+/-- `hashAnyF`: `hashAny` for the family of the table's hash function, in
+both runs. -/
+theorem hashAny_ct : RelCT isa (Two fun a t => BL D W a t ∧ S11 t) (hashAnyF W.f 6) fun _ _ => True :=
+  famSel_two (lOk D W).s (vTab D W) (an := id) (fun _ _ h => h.1)
+    (fun I _ eb eN _ => hashAny_shape eb.symm eN.symm _ _)
+    ((hashAnyH_ct cH hF hD).mono (fun _ _ ⟨a, ⟨t₁, h₁, o₁, y₁⟩, ⟨t₂, h₂, o₂, y₂⟩⟩ =>
+      ⟨a, ⟨bt_only (lOk D W).s h₁.1 o₁ y₁, h₁.2.keep (o₁.get .s11)⟩,
+        ⟨bt_only (lOk D W).s h₂.1 o₂ y₂, h₂.2.keep (o₂.get .s11)⟩⟩) fun _ _ h => h)
+
 end
 
 end VG.Proof.RsaPss.RISCV64

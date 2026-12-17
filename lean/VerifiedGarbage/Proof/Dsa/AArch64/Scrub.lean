@@ -872,14 +872,9 @@ private theorem via_label1 : Via (addrsV G1 G256) 480 (hashAt G1 false addr1) (h
 private theorem via_label256 : Via (addrsV G1 G256) 480 (hashAt G256 false addr256) (hashAt G256 true addr256) :=
   .seq .refl (.seq (via_call 3 rfl rfl) (.seq .refl (.seq (via_call 4 rfl rfl) (.seq .refl (via_call 5 rfl rfl)))))
 
-private theorem via_prefix {G : Hash} {a : Nat} (h : Via (addrsV G1 G256) 480 (hashAt G false 0) (hashAt G true a))
-    (len count : Nat) : ∀ k, Via (addrsV G1 G256) 480 (pHashPrefix G len count k) (pHashPrefix G len count k true a)
-  | 0 => .refl
-  | k + 1 => .seq (via_prefix h len count k) (.seq (.seq .refl (.seq .refl h)) .refl)
-
 private theorem via_hashes {G : Hash} {a : Nat} (h : Via (addrsV G1 G256) 480 (hashAt G false 0) (hashAt G true a))
     (pLen qLen : Nat) : Via (addrsV G1 G256) 480 (pConstruct G pLen qLen) (pConstruct G pLen qLen true a) :=
-  .seq (.seq (via_prefix h _ _ _) .refl) .refl
+  .seq (.seq (.seq .refl (.loop (.seq (.seq (.seq .refl (.seq .refl h)) .refl) .refl))) .refl) .refl
 
 private theorem via_attempt (pLen qLen : Nat) :
     Via (addrsV G1 G256) 480 (pAttempt G1 G256 prime pLen qLen) (pAttempt G1 G256 prime pLen qLen true) := by

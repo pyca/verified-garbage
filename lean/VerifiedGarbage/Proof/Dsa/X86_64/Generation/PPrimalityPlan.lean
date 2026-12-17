@@ -155,6 +155,9 @@ def PPrimalityPlan.prime (p : PPrimalityPlan) (h : VG.Proof.Dsa.Generation.PDoma
   bufferOutside := p.bufferOutside
   tapeBuffer := p.tapeBuffer
   tapeStack := p.tapeStack.sub_right (below_sub (by decide) (by decide))
+  bufferStack := (p.arenaStack.sub_left (Offset.sub_base _
+    (by rcases p.construct.width with hh | hh | hh <;> rw [hh] <;> decide))).sub_right
+      (below_sub (by decide) (by decide))
 
 def PPrimalityPlan.call (p : PPrimalityPlan) (h : VG.Proof.Dsa.Generation.PDomain p.construct.len p.construct.value) : PrimeCallPlan where
   prime := p.prime h

@@ -1017,7 +1017,7 @@ theorem alloc_sound {τ τ' : T} {b : Nat} {s₁ s₂ s₁' s₂' : State} (ha :
       refine hmem x (fun g hg hcx => ?_) (fun _ => hs)
       exact hout g hg x hcx hwin)
     (fun _ _ _ h => h)
-  exact this
+  exact this.setR .r12 (fun _ => rfl) (fun _ h => nomatch h) (fun _ h => nomatch h)
 
 /-- A `push` of the registers `rs`: a frame of their words, public if they all are. -/
 theorem pushRegs_sound {τ τ' : T} {rs : List Reg} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ s₁ s₂)

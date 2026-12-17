@@ -6,6 +6,7 @@
 
 vg_hkdf_key:
 	sub rsp, 3104
+	test byte ptr [rsp], 0
 	mov r11, rcx
 	mov rcx, rsi
 	mov rsi, rdx
@@ -35,8 +36,10 @@ vg_hkdf_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3128
+	test byte ptr [rsp], 0
 	mov ecx, 3072
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
@@ -64,6 +67,7 @@ vg_hkdf_key:
 
 vg_hkdf_extract:
 	sub rsp, 3520
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -125,8 +129,10 @@ vg_hkdf_extract:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3544
+	test byte ptr [rsp], 0
 	mov ecx, 3520
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -152,6 +158,7 @@ vg_hkdf_extract:
 
 vg_hkdf_expand:
 	sub rsp, 2200
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -280,8 +287,10 @@ vg_hkdf_expand:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2224
+	test byte ptr [rsp], 0
 	mov ecx, 2176
 26:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0

@@ -74,7 +74,7 @@ end
 /-- `Env` with the lanes' addresses rewritten. -/
 theorem env_adrs {p : Params} (hn : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a' : List Byte}
     (hsA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k)) p.n = pk) (hsB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k)) p.n = pk)
-    (hf : Frame (adrsRegions p.n S) m m')
+    (ht : (famOf p).Tab pk m S) (hf : Frame (adrsRegions p.n S) m m')
     (ha : ∀ j < 4, ∀ b < 2, bytesAt m' (at' S (laneAdrs p.n j b)) 16 = a') : Env p m' S pk a' := by
   have hsd : ∀ {k b : Nat}, k < 4 → b < 2 → ∀ r ∈ adrsRegions p.n S,
       Region.Disjoint ⟨at' S (if b = 0 then Layout.laneA k else Layout.laneB k), p.n⟩ r := fun {k b} hk hb r hr => by
@@ -85,7 +85,14 @@ theorem env_adrs {p : Params} (hn : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a' :
     refine Offset.disjoint S ?_ (by split <;> simp only [laneA_eq, laneB_eq] <;> omega) (by omega)
     simp only [laneAdrs] at h1 h2 ⊢
     split <;> split <;> simp only [laneA_eq, laneB_eq] at * <;> omega
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, (famOf p).tab_frame ht hf fun r hr => ?_⟩
+  rotate_left 4
+  · simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
+    obtain ⟨k', hk', b', hb', rfl⟩ := hr
+    have h1 := laneAdrs_lt (n := p.n) hn hk' hb'
+    refine Offset.disjoint S ?_ (by simp only [tabOff, tabLen]; omega) (by omega)
+    simp only [laneAdrs] at h1 ⊢
+    split <;> simp only [laneA_eq, laneB_eq, tabOff, tabLen] at * <;> omega
   · have := hsd (b := 0) hk (by decide); simp only [ite_true] at this
     rw [bytesAt_frame hf this (by omega)]; exact hsA k hk
   · have := hsd (b := 1) hk (by decide); simp only [show (1 : Nat) ≠ 0 by decide, ite_false] at this
@@ -145,7 +152,7 @@ theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : SG p σ) (hc : C
   refine k u₄ ?_ ?_ (fun r hr => k₄.get r (by simpa using hr)) ?_ ?_ ?_ (by rw [hm]; exact f₁)
   · exact hc.of_frame hz.n32 hK k₄.rd k₄.wr k₄.sp (k₄.get .x19) (fun r hr => k₄.get r (by revert r; decide)) k₄.vcs
       (by rw [hm]; exact f₁) (adrs_free hz.n32 σ)
-  · rw [hm]; exact env_adrs hz.n32 he.seedA he.seedB f₁ a₁
+  · rw [hm]; exact env_adrs hz.n32 he.seedA he.seedB he.tab f₁ a₁
   · rw [o₄.get .x0, o₃.get .x0, e₂, BitVec.add_zero, k₁.get .x19, hc.x19]
   · rw [o₄.get .x1, e₃, BitVec.add_zero, o₂.get .x23, k₁.get .x23]
   · rw [e₄, BitVec.add_zero, o₃.get .x20, o₂.get .x20, k₁.get .x20]

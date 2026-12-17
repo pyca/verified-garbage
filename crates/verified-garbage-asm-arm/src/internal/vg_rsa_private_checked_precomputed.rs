@@ -13,6 +13,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_private_checked_precomputed() {
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #3328
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #64]
 str r2, [r12, #68]

@@ -6,6 +6,7 @@
 
 vg_pbkdf2_hmac_md5:
 	sub rsp, 792
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+800]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -171,8 +172,10 @@ vg_pbkdf2_hmac_md5:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 808
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+792], xmm0
 	movdqu XMMWORD PTR [rsp+776], xmm0
 	movdqu XMMWORD PTR [rsp+760], xmm0

@@ -180,7 +180,7 @@ theorem sha384_init_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha384I.initAnyKeyApi) {
       code := initCode sha384Hash Spec.Hmac.sha384I 7
       verified := Sha384.initAny }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha384I Proof.Hmac.sha384_local (by decide) _)
@@ -194,7 +194,7 @@ theorem sha384_finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha384I.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (hmacFrame Spec.Hmac.sha384I) .r7 sha384Hash.finalize
       verified := Sha384.finalize }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha384I (by decide) _)
@@ -208,7 +208,7 @@ theorem sha512_init_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512I.initAnyKeyApi) {
       code := initCode sha512Hash Spec.Hmac.sha512I 7
       verified := Sha512.initAny }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha512I Proof.Hmac.sha512_local (by decide) _)
@@ -222,7 +222,7 @@ theorem sha512_finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512I.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (hmacFrame Spec.Hmac.sha512I) .r7 sha512Hash.finalize
       verified := Sha512.finalize }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha512I (by decide) _)
@@ -236,7 +236,7 @@ theorem sha512_224_init_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.initAnyKeyApi) {
       code := initCode sha512_224Hash Spec.Hmac.sha512_224I 7
       verified := Sha512_224.initAny }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha512_224I Proof.Hmac.sha512_224_local (by decide) _)
@@ -250,7 +250,7 @@ theorem sha512_224_finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (hmacFrame Spec.Hmac.sha512_224I) .r7 sha512_224Hash.finalize
       verified := Sha512_224.finalize }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha512_224I (by decide) _)
@@ -264,7 +264,7 @@ theorem sha512_256_init_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.initAnyKeyApi) {
       code := initCode sha512_256Hash Spec.Hmac.sha512_256I 7
       verified := Sha512_256.initAny }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha512_256I Proof.Hmac.sha512_256_local (by decide) _)
@@ -278,7 +278,7 @@ theorem sha512_256_finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (hmacFrame Spec.Hmac.sha512_256I) .r7 sha512_256Hash.finalize
       verified := Sha512_256.finalize }
-    1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    2000 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha512_256I (by decide) _)

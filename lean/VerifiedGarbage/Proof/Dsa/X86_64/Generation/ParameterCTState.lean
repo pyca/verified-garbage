@@ -293,27 +293,27 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64
 open VG.Proof.Pbkdf2.Md.X86_64
 
-def PHashCopyBefore (len count : Nat) (p : PHashPublic) (s : State) : Prop :=
+def PHashCopyBefore (len count j : Nat) (p : PHashPublic) (s : State) : Prop :=
+  s.gpr .r12 = BitVec.ofNat 64 j ∧
   Lay s p.plan.F p.plan.S ∧ (∃ V W, Rep s.mem p.plan.F p.plan.S V W ∧ W 4 = p.plan.output) ∧
     p.plan.len = len ∧ p.plan.count = count
 
 def PHashCopyReady (len count j : Nat) (p : PHashPublic) (s : State) : Prop :=
   s.gpr .rsi = off p.plan.S oDig ∧ s.gpr .rdi = off p.plan.output ((count - j) * len) ∧
-    s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len)
+    s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len) ∧ s.gpr .rsp = p.plan.F
 
 theorem pSeedHash_copyReady {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     {H : Spec.Mgf1.Hash} (hmatch : ∀ x, H.hash x = hG.SH.H.hash x)
     (hsize : ∀ x, (H.hash x).length = G.D)
-    {n k len count j : Nat} {N : FnNames} (hN : N.upd = G.updN ∧ N.fin = G.finN) {p : PHashPublic} {s : State}
-    (hj : j ≤ count) (h : ContributionBefore n N H k len count p s) :
-    WP isa (Impl.Dsa.X86_64.Generation.pSeedHash G len j) s (PHashCopyBefore len count p) := by
-  obtain ⟨⟨W, hw, hs, _, hps⟩, hlenEq, hcountEq⟩ := h
+    {n len count j : Nat} {N : FnNames} (hN : N.upd = G.updN ∧ N.fin = G.finN) {p : PHashPublic} {s : State}
+    (hj : j ≤ count) (h : Counted n N H j len count p s) :
+    WP isa (Impl.Dsa.X86_64.Generation.pSeedHash G len) s (PHashCopyBefore len count j p) := by
+  obtain ⟨⟨⟨W, hw, hs, _, hps⟩, hlenEq, hcountEq⟩, h12⟩ := h
   let q := p.plan.withWords W hw
   have hlen := p.plan.size.2.1
   have hjp : j ≤ p.plan.count := by rw [hcountEq]; exact hj
-  have hj' : j < 2 ^ 31 := by omega_using [p.plan.count_le, hjp]
   obtain ⟨V, R⟩ := hs.rep
-  have hs := pSeedHash_ok hG hmatch hsize (show p.plan.len < 2 ^ 31 by omega) hj'
+  have hs := pSeedHash_ok hG hmatch hsize (show p.plan.len < 2 ^ 31 by omega) h12
     (show p.plan.offset + j < 2 ^ 32 by omega_using [p.plan.carry, hjp])
     hs.layout R hs.hashArgs q.seed_slot q.wrapped_slot q.offset_slot
     hs.seedRead hs.wrappedWrite (by
@@ -325,41 +325,46 @@ theorem pSeedHash_copyReady {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.Strea
       exact p.plan.seed_wrap _ (he ▸ a) b) p.plan.wrapped_sep
     ⟨hps.1.upd.trans (by rw [hN.1]), hps.1.fin.trans (by rw [hN.2])⟩
   rw [hlenEq] at hs
-  exact WP.mono hs fun _ ⟨L, _, _, _, _, ⟨V, R'⟩, _⟩ =>
-    ⟨L, ⟨V, W, R', q.output_slot⟩, hlenEq, hcountEq⟩
+  exact WP.mono hs fun _ ⟨L, _, _, cs, _, ⟨V, R'⟩, _⟩ =>
+    ⟨(cs .r12 (by decide)).trans h12, L, ⟨V, W, R', q.output_slot⟩, hlenEq, hcountEq⟩
 
-theorem hashCopyArgs_ct (len count j : Nat) (hlen : len = 20 ∨ len = 32) (hc : count ≤ 11) :
-    RelCT isa (Two (PHashCopyBefore len count))
-      (.block (Impl.Dsa.X86_64.Generation.hashCopyArgs len count j))
+private theorem hashCopyArgs_check : ∀ len ∈ [20, 32], ∀ count < 12,
+    (taint.check (Taint.ofRegs [.rsp]) (.block (Impl.Dsa.X86_64.Generation.hashCopyArgs len count))
+      (.block [])).isSome = true := by decide
+
+theorem hashCopyArgs_ct (len count j : Nat) (hlen : len = 20 ∨ len = 32) (hc : count ≤ 11) (hj : j ≤ count) :
+    RelCT isa (Two (PHashCopyBefore len count j))
+      (.block (Impl.Dsa.X86_64.Generation.hashCopyArgs len count))
       (Two (PHashCopyReady len count j)) := by
-  refine two_post (two_taint [.rsp] ?_ (hc := .block []) (by rfl)) ?_
+  refine two_post (two_taint [.rsp] ?_ (hc := .block []) (hashCopyArgs_check len (by simpa using hlen) count (by omega))) ?_
   · intro p s t hs ht r hr
     simp only [List.mem_singleton] at hr
     subst r
-    exact hs.1.rsp.trans ht.1.rsp.symm
+    exact hs.2.1.rsp.trans ht.2.1.rsp.symm
   · intro p s h
-    obtain ⟨V, W, R, hout⟩ := h.2.1
-    exact WP.mono (hashCopyArgs_ok (j := j) hlen hc h.1 R hout)
-      fun _ ⟨a, b, c, d, _, _⟩ => ⟨a, b, c, d⟩
+    obtain ⟨V, W, R, hout⟩ := h.2.2.1
+    exact WP.mono (hashCopyArgs_ok hlen hc hj h.1 h.2.1 R hout)
+      fun _ ⟨a, b, c, d, _, k⟩ => ⟨a, b, c, d, (k.gpr (by decide)).trans h.2.1.rsp⟩
 
 theorem pHashOne_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (H : Spec.Mgf1.Hash)
     (hmatch : ∀ x, H.hash x = hG.SH.H.hash x) (hsize : ∀ x, (H.hash x).length = G.D)
-    (k len count j : Nat) (hlen : len = 20 ∨ len = 32) (hc : count ≤ 11) (hj : j ≤ count)
+    (len count j : Nat) (hlen : len = 20 ∨ len = 32) (hc : count ≤ 11) (hj : j ≤ count)
     (N : FnNames) (hN : N.upd = G.updN ∧ N.fin = G.finN) :
-    RelCT isa (Two (ContributionBefore n N H k len count))
-      (Impl.Dsa.X86_64.Generation.pHashOne G len count j) (fun _ _ => True) := by
-  refine RelCT.seq (two_post (pSeedHash_ct hG n hn N hN H k len count j hlen hj (by omega))
+    RelCT isa (Two (Counted n N H j len count))
+      (Impl.Dsa.X86_64.Generation.pHashOne G len count) (fun _ _ => True) := by
+  refine RelCT.seq (two_post (pSeedHash_ct hG n hn N hN H j len count hlen hj)
     (fun _ _ h => pSeedHash_copyReady hG hmatch hsize hN hj h))
-    (RelCT.seq (hashCopyArgs_ct len count j hlen hc) ?_)
+    (RelCT.seq (hashCopyArgs_ct len count j hlen hc hj) ?_)
   apply VG.Proof.Ffdh.X86_64.ParameterCandidate.witnessCut_ct
   intro p s t hs ht r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact hs.2.1.trans ht.2.1.symm
   · exact hs.1.trans ht.1.symm
   · exact hs.2.2.1.trans ht.2.2.1.symm
-  · exact hs.2.2.2.trans ht.2.2.2.symm
+  · exact hs.2.2.2.1.trans ht.2.2.2.1.symm
+  · exact hs.2.2.2.2.trans ht.2.2.2.2.symm
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -374,40 +379,43 @@ section
 section
 namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum.X86_64
-open VG.Proof.Pbkdf2.Md.X86_64
+open VG.Proof.Pbkdf2.Md.X86_64 VG.Proof.RsaOaep.X86_64
 
-theorem hashStep_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
+/-- What counts as `Counted` after a contribution, or before the first. -/
+theorem counted_of {n : Nat} {N : FnNames} {H : Spec.Mgf1.Hash} {j k len count : Nat} {p : PHashPublic}
+    {W : Nat → BitVec 64} (hw : ∀ i < 5, W i = p.plan.W i) (he : p.plan.len = len ∧ p.plan.count = count) {s t : State}
+    (hs : HashState (p.plan.withWords W hw) H j s) (hf : FrV n p.plan.F p.ws s) (hps : PlanSlots N p.plan.W W s)
+    (h : Hashed (p.plan.withWords W hw) H k s t) (ty : t.syms = s.syms) : Counted n N H k len count p t :=
+  ⟨⟨⟨W, hw, h.state, hf.congr (h.state.layout.rsp.trans hs.layout.rsp.symm) h.wr, hps.congr ty⟩, he⟩, h.count⟩
+
+theorem hashIter_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (H : Spec.Mgf1.Hash)
     (hmatch : ∀ x, H.hash x = hG.SH.H.hash x) (hsize : ∀ x, (H.hash x).length = G.D)
     (len count k : Nat) (hlen : len = 20 ∨ len = 32) (hd : G.D = len)
     (hc : count ≤ 11) (hk : k ≤ count) (N : FnNames) (hN : N.upd = G.updN ∧ N.fin = G.finN) :
-    RelCT isa (Two (ContributionBefore n N H k len count))
-      (Impl.Dsa.X86_64.Generation.pHashOne G len count k)
-      (Two (ContributionBefore n N H (k + 1) len count)) := by
-  refine two_post (pHashOne_ct hG n hn H hmatch hsize k len count k hlen hc hk N hN) ?_
-  intro p s h
-  obtain ⟨⟨W, hw, hs, hf, hps⟩, he⟩ := h
-  have hd' : G.D = p.plan.len := hd.trans he.1.symm
-  have hk' : k ≤ p.plan.count := by rw [he.2]; exact hk
-  have step := hashStep_ok (p := p.plan.withWords W hw) hG hmatch hsize hd' hk' hs
+    RelCT isa (Two (Counted n N H k len count))
+      (.seq (Impl.Dsa.X86_64.Generation.pHashOne G len count)
+        (.block (Impl.Dsa.X86_64.Generation.pHashNext count)))
+      (Two fun p t => Counted n N H (k + 1) len count p t ∧ t.zf = some (decide (k + 1 = count + 1))) := by
+  have slots {p : PHashPublic} {W : Nat → BitVec 64} {s : State} (hps : PlanSlots N p.plan.W W s) : HashSlots G W s :=
     ⟨hps.1.upd.trans (by rw [hN.1]), hps.1.fin.trans (by rw [hN.2])⟩
-  rw [show (p.plan.withWords W _).len = len from he.1,
-    show (p.plan.withWords W _).count = count from he.2] at step
-  exact WP.mono_syms step fun t ⟨ht, _, wr, _, _⟩ ty =>
-    ⟨⟨W, hw, ht, hf.congr (ht.layout.rsp.trans hs.layout.rsp.symm) wr, hps.congr ty⟩, he⟩
-
-theorem hashPrefix_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
-    (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (H : Spec.Mgf1.Hash)
-    (hmatch : ∀ x, H.hash x = hG.SH.H.hash x) (hsize : ∀ x, (H.hash x).length = G.D)
-    (len count k : Nat) (hlen : len = 20 ∨ len = 32) (hd : G.D = len)
-    (hc : count ≤ 11) (hk : k ≤ count + 1) (N : FnNames) (hN : N.upd = G.updN ∧ N.fin = G.finN) :
-    RelCT isa (Two (ContributionBefore n N H 0 len count))
-      (Impl.Dsa.X86_64.Generation.pHashPrefix G len count k)
-      (Two (ContributionBefore n N H k len count)) := by
-  induction k with
-  | zero => exact RelCT.block_nil (fun _ _ h => h)
-  | succ k ih =>
-    exact RelCT.seq (ih (by omega)) (hashStep_ct hG n hn H hmatch hsize len count k hlen hd hc (by omega) N hN)
+  refine two_post (RelCT.seq (Q := fun _ _ => True) (two_post (Ψ := fun _ _ => True)
+    (pHashOne_ct hG n hn H hmatch hsize len count k hlen hc hk N hN) ?_)
+    (two_taint [] (by intro _ _ _ _ _ _ h; cases h) (hc := .block []) (by rfl))) ?_
+  · intro p s h
+    obtain ⟨⟨⟨W, hw, hs, _, hps⟩, he⟩, h12⟩ := h
+    have step := hashStep_ok (p := p.plan.withWords W hw) hG hmatch hsize (hd.trans he.1.symm)
+      (by rw [show (p.plan.withWords W hw).count = count from he.2]; exact hk) hs h12 (slots hps)
+    rw [show (p.plan.withWords W _).len = len from he.1,
+      show (p.plan.withWords W _).count = count from he.2] at step
+    exact WP.mono step fun _ _ => True.intro
+  · intro p s h
+    obtain ⟨⟨⟨W, hw, hs, hf, hps⟩, he⟩, h12⟩ := h
+    have step := hashIter_ok (p := p.plan.withWords W hw) hG hmatch hsize (hd.trans he.1.symm)
+      (by rw [show (p.plan.withWords W hw).count = count from he.2]; exact hk) hs h12 (slots hps)
+    rw [show (p.plan.withWords W _).len = len from he.1,
+      show (p.plan.withWords W _).count = count from he.2] at step
+    exact WP.mono_syms step fun t ⟨ht, hz⟩ ty => ⟨counted_of hw he hs hf hps ht ty, hz⟩
 
 theorem pHashes_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (H : Spec.Mgf1.Hash)
@@ -416,8 +424,22 @@ theorem pHashes_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     (N : FnNames) (hN : N.upd = G.updN ∧ N.fin = G.finN) :
     RelCT isa (Two (ContributionBefore n N H 0 len count))
       (Impl.Dsa.X86_64.Generation.pHashes G len count)
-      (Two (ContributionBefore n N H (count + 1) len count)) :=
-  hashPrefix_ct hG n hn H hmatch hsize len count (count + 1) hlen hd hc (Nat.le_refl _) N hN
+      (Two (ContributionBefore n N H (count + 1) len count)) := by
+  refine RelCT.seq (R := Two (Counted n N H 0 len count)) (two_post
+    (two_taint [] (by intro _ _ _ _ _ _ h; cases h) (hc := .block []) (by rfl))
+    fun p s ⟨⟨W, hw, hs, hf, hps⟩, he⟩ => WP.mono_syms (hashStart_ok hs) fun _ ht ty => counted_of hw he hs hf hps ht ty) ?_
+  refine RelCT.loop (M := isa)
+    (fun m s t => ∃ k, m = count - k ∧ k ≤ count ∧ Two (Counted n N H k len count) s t)
+    (fun m => ?_) count |>.mono (fun _ _ h => ⟨0, rfl, Nat.zero_le _, h⟩) fun _ _ h => h
+  rintro s t tr ur s' t' ⟨k, rfl, hk, h⟩ es et
+  obtain ⟨htr, p, ⟨hs, ns⟩, ⟨ht, nt⟩⟩ := hashIter_ct hG n hn H hmatch hsize len count k hlen hd hc hk N hN
+    s t tr ur s' t' h es et
+  refine ⟨htr, by rw [eval_ne_count ns, eval_ne_count nt], fun h => ?_, fun h => ?_⟩
+  · rw [eval_ne_count ns, Option.some.injEq, decide_eq_false_iff_not, Decidable.not_not] at h
+    rw [h] at hs ht
+    exact ⟨p, hs.1, ht.1⟩
+  · rw [eval_ne_count ns, Option.some.injEq, decide_eq_true_eq] at h
+    exact ⟨count - (k + 1), by omega, k + 1, rfl, by omega, p, hs, ht⟩
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -537,8 +559,8 @@ theorem pBuild_value {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
       (Impl.Dsa.X86_64.Generation.pShape p.len p.count plen)) s fun t =>
       Spec.Rsa.bytesAt t.mem op plen = Spec.Dsa.encodeBE plen (p.shapedValue H plen) := by
   refine WP.seq (WP.mono (pHashes_ok hG hmatch hsize hd hs hh)
-    fun u ⟨hu, _, wr, _, _⟩ => ?_)
-  exact pShape_value hu hl hlmax hroom hop (fun i hi => wr ▸ hout i hi) hsep
+    fun u st => ?_)
+  exact pShape_value st.state hl hlmax hroom hop (fun i hi => st.wr ▸ hout i hi) hsep
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -577,7 +599,7 @@ theorem pConstruct_ready {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK
   change WP isa (.seq (Impl.Dsa.X86_64.Generation.pHashes G p.plan.hash.len p.plan.hash.count)
     (Impl.Dsa.X86_64.Generation.pShape p.plan.hash.len p.plan.hash.count p.plan.len)) s _ at step
   rw [p.plan.hashCount, hp, hq] at step
-  refine WP.mono step fun t ⟨bt, _, _, L, ⟨V, R⟩, rd, wr, _, ff⟩ => ?_
+  refine WP.mono step fun t ⟨bt, _, _, L, ⟨V, R⟩, rd, wr, ff⟩ => ?_
   have bt' : Spec.Rsa.bytesAt t.mem (off (p.plan.hash.W 5) shaped) p.plan.len =
       Spec.Dsa.encodeBE p.plan.len (p.plan.hash.shapedValue H p.plan.len) := by
     simpa only [PConstructPublic.workspace, q, PConstructPlan.withWords, HashPlan.withWords, hw 5 (by decide), HashPlan.shapedValue,
@@ -1796,7 +1818,7 @@ def PackBefore (p : PackPublic) (s : State) : Prop :=
 
 def PackReady (src dst len : Nat) (p : PackPublic) (s : State) : Prop :=
   s.gpr .rsi = off p.B src ∧ s.gpr .rdi = off p.B dst ∧
-  s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len)
+  s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len) ∧ s.gpr .rsp = p.F
 
 theorem packPart_ct (src dst len : Nat) (hs : src < 2 ^ 31) (hd : dst < 2 ^ 31) (hl : len ≤ 1024)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
@@ -1808,16 +1830,17 @@ theorem packPart_ct (src dst len : Nat) (hs : src < 2 ^ 31) (hd : dst < 2 ^ 31) 
     obtain rfl := List.mem_singleton.mp hr
     exact hs.1.rsp.trans ht.1.rsp.symm
   · intro p s ⟨L, V, W, R, hb⟩
-    exact WP.mono (packArgs_ok L R hs hd hl) fun t ⟨hsi, hdi, hcx, hdx, _, _⟩ =>
-      ⟨hb ▸ hsi, hb ▸ hdi, hcx, hdx⟩
+    exact WP.mono (packArgs_ok L R hs hd hl) fun t ⟨hsi, hdi, hcx, hdx, _, k⟩ =>
+      ⟨hb ▸ hsi, hb ▸ hdi, hcx, hdx, (k.gpr (by decide)).trans L.rsp⟩
   · apply VG.Proof.Ffdh.X86_64.ParameterCandidate.witnessCut_ct
     intro p s t hs ht r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact hs.2.1.trans ht.2.1.symm
     · exact hs.1.trans ht.1.symm
     · exact hs.2.2.1.trans ht.2.2.1.symm
-    · exact hs.2.2.2.trans ht.2.2.2.symm
+    · exact hs.2.2.2.1.trans ht.2.2.2.1.symm
+    · exact hs.2.2.2.2.trans ht.2.2.2.2.symm
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -1878,13 +1901,19 @@ theorem packPart_memory {p : GenerationContext} {s : State} (h : GenerationMemor
     (by simpa only [bl, GenerationGeometry.part] using p.geo.frame_part dstBound)
     (by simpa only [bl, GenerationGeometry.part, GenerationGeometry.hash] using
       p.geo.parts_disjoint hashBound dstBound (Or.inl (by unfold VG.Impl.Dsa.Generation.Layout.hash oRsa packed at *; omega_using [hdst])))
+    (by simpa only [bl, GenerationGeometry.part] using
+      (p.geo.stack_part srcBound).sub_left (below_sub (a := 16) (by decide) (by decide)))
+    (by simpa only [bl, GenerationGeometry.part] using
+      (p.geo.stack_part dstBound).sub_left (below_sub (a := 16) (by decide) (by decide)))
   rw [bl] at run
   refine WP.mono run fun t ⟨_, Lt, Rt, ft, kt⟩ => ?_
   have ff : Frame p.changed s.mem t.mem := by
     apply GenerationContext.frame_parts ft
     intro r hr
-    rcases List.mem_singleton.mp hr with rfl
-    exact ⟨⟨p.geo.B, usedBytes p.geo.pLen⟩, by simp [GenerationContext.changed], p.geo.part_sub dstBound⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨⟨p.geo.B, usedBytes p.geo.pLen⟩, by simp [GenerationContext.changed], p.geo.part_sub dstBound⟩
+    · exact ⟨below p.geo.F 192, by simp [GenerationContext.changed], below_sub (by decide) (by decide)⟩
   exact ⟨W, h.frame Lt ⟨V, Rt⟩ (fun _ _ => rfl) ff kt.2.1 kt.2.2⟩
 
 end VG.Proof.Dsa.X86_64.Generation

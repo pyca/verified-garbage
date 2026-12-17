@@ -93,6 +93,7 @@ vg_aes_cbc_encrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -113,6 +114,7 @@ vg_aes_cbc_encrypt_aesni:
 
 vg_aes_cbc_decrypt_aesni:
 	lea esp, [esp-44]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -139,6 +141,7 @@ vg_aes_cbc_decrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -162,6 +165,7 @@ vg_aes_cbc_decrypt_aesni:
 
 vg_aes_cbc_encrypt_ssse3:
 	lea esp, [esp-44]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -188,6 +192,7 @@ vg_aes_cbc_encrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -211,6 +216,7 @@ vg_aes_cbc_encrypt_ssse3:
 
 vg_aes_cbc_decrypt_ssse3:
 	lea esp, [esp-44]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -237,6 +243,7 @@ vg_aes_cbc_decrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1156]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1152], ecx
 	mov ecx, esp
 	add ecx, 1152
@@ -266,6 +273,7 @@ vg_aes_cbc_decrypt_ssse3:
 
 vg_aes_cbc_encrypt:
 	lea esp, [esp-44]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -292,6 +300,7 @@ vg_aes_cbc_encrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-72]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -315,6 +324,7 @@ vg_aes_cbc_encrypt:
 
 vg_aes_cbc_decrypt:
 	lea esp, [esp-44]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -341,6 +351,7 @@ vg_aes_cbc_decrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1156]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1152], ecx
 	mov ecx, esp
 	add ecx, 1152

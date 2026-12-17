@@ -54,7 +54,7 @@ bits in place if `big` (`candTop`).
 
 The return address `x30` is pushed (the calls replace it), then a frame of
 608 bytes is allocated: from `sp`, `K` and `V` (64 bytes each, of which the
-first `D` are used), the length of `T`, 40 bytes unused, the number of
+first `D` are used), the length of `T`, the byte `b` of steps d to g (`fStep`), 32 bytes unused, the number of
 candidates left, then the pointers `scratch`, `digest`, `d` and `out`;
 above them, `D`, `B`, a word below `h` (`reduce` stores the zero bytes of a
 short top word there), `h`, `X` and `core`'s digest if `big` (72 bytes
@@ -98,6 +98,8 @@ def fV : Nat := 64
 /-- The length of `T`. -/
 def fTlen : Nat := 128
 def fCnt : Nat := 176
+/-- During steps d to g, their byte `b` (0, then 1), in the unused words. -/
+def fStep : Nat := 136
 def fScratch : Nat := 184
 def fDigest : Nat := 192
 def fD : Nat := 200
@@ -286,11 +288,32 @@ def msg (b : Nat) (full : Bool) : List Instr :=
         ([.addImm .x .x13 .x15 c.fHo, .addImm .x .x14 .x12 c.len] : List Instr) ++ copyBytes c.len .x13 .x14
     else [])
 
-/-- `K = HMAC_K(V ‖ b ‖ d ‖ h)`, then `V = HMAC_K(V)` (steps d–e, f–g), the
-states for the new `K` saved; for `b = 1` (step f), the states for `K` are
-the copy step e saved. -/
-def rekeyFull (b : Nat) : Prog isa :=
-  .seq (.block msgPtrs) (.seq (.block (c.msg b true)) (.seq (c.hmacK (b = 0) (1 + 2 * c.len)) c.hmacVS))
+/-- The message `b ‖ d ‖ h` of steps d and f, `b` from the frame (`fStep`). -/
+def msgStep : List Instr :=
+  ([.ldrSp .x11 fStep, .strb .x11 .x9 sMsg] : List Instr) ++
+    (.addImm .x .x12 .x9 (sMsg + 1) :: copyBytes c.len .x10 .x12 ++
+      ([.addImm .x .x13 .x15 c.fHo, .addImm .x .x14 .x12 c.len] : List Instr) ++ copyBytes c.len .x13 .x14)
+
+/-- `K = HMAC_K(V ‖ b ‖ d ‖ h)` from the states for `K` by `init` for `b = 0`, or
+restored for `b = 1` (the copy step e saved). -/
+def hmacKStep : Prog isa :=
+  .seq (.seq (.block [.ldrSp .x12 fStep]) (.ite (.nonzero .x .x12) restore c.initK))
+    (.seq c.updV (.seq (c.updM (1 + 2 * c.len)) (c.fin (1 + 2 * c.len) fK)))
+
+/-- `b + 1` to the frame, and `x12 = b + 1 - 2`, nonzero iff `b + 1` is below 2. -/
+def stepNext : List Instr :=
+  [.ldrSp .x9 fStep, .addImm .x .x9 .x9 1, .addSp .x15 0, .str .x .x9 .x15 fStep, .subImm .x .x12 .x9 2]
+
+/-- One of steps d–e and f–g: `K = HMAC_K(V ‖ b ‖ d ‖ h)`, then `V = HMAC_K(V)`,
+the states for the new `K` saved, then the next `b`. -/
+def rekeyStep : Prog isa :=
+  .seq (.block msgPtrs) (.seq (.block c.msgStep) (.seq c.hmacKStep (.seq c.hmacVS (.block stepNext))))
+
+/-- `b = 0` in the frame. -/
+def stepZero : List Instr := [.movz .x .x9 0 0, .addSp .x15 0, .str .x .x9 .x15 fStep]
+
+/-- Steps d to g: `rekeyStep` for `b = 0`, then for `b = 1`. -/
+def rekeySteps : Prog isa := .seq (.block stepZero) (.loop c.rekeyStep (.nonzero .x .x12))
 
 /-- `K = HMAC_K(V ‖ 0x00)`, then `V = HMAC_K(V)` (step h.3). -/
 def rekey : Prog isa :=
@@ -453,10 +476,9 @@ def body : Prog isa :=
   (.seq c.prepX
   (.seq c.prepH
   (.seq (.block initKV)
-  (.seq (c.rekeyFull 0)
-  (.seq (c.rekeyFull 1)
+  (.seq c.rekeySteps
   (.seq (.block c.initCnt)
-  (.loop c.tryOne (.nonzero .x .x12))))))))
+  (.loop c.tryOne (.nonzero .x .x12)))))))
 
 /-- The frame. -/
 def sign : Prog isa :=

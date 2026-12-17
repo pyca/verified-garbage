@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ofb(schedule: *const [u8; 384], iv
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBxIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD7wjsB8A"
+.base64 "EwEBxAMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZMPCn+Tjw+8I7AfAA=="
 call {vg_triple_des_prepare}
 .base64 "kw8Kf5OPD7yDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -46,7 +46,7 @@ bnez s3, 25b
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "EwEBPIFCEwEBxAqDvUM="
+.base64 "EwEBPIFCEwEBxAMwAQAKg71D"
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
@@ -76,7 +76,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ofb_final(schedule: *const [u8; 38
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBxIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD7wjsB8A"
+.base64 "EwEBxAMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZMPCn+Tjw+8I7AfAA=="
 call {vg_triple_des_prepare}
 .base64 "kw8Kf5OPD7yDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -119,7 +119,7 @@ bnez s3, 28b
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBPIFCEwEBxAqDvUM="
+.base64 "EwEBPIFCEwEBxAMwAQAKg71D"
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b

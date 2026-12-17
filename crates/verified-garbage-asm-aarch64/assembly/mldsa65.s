@@ -6,6 +6,7 @@
 
 vg_mldsa65_keygen_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_mask3_sha3}
 	add x16, x16, {vg_mldsa_mask3_sha3}
@@ -30,6 +31,7 @@ vg_mldsa65_keygen_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -42,6 +44,7 @@ vg_mldsa65_keygen_sha3:
 
 vg_mldsa65_keygen_x2_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_mask3_sha3}
 	add x16, x16, {vg_mldsa_mask3_sha3}
@@ -66,6 +69,7 @@ vg_mldsa65_keygen_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -78,6 +82,7 @@ vg_mldsa65_keygen_x2_sha3:
 
 vg_mldsa65_keygen:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_mask3}
 	add x16, x16, {vg_mldsa_mask3}
@@ -102,6 +107,7 @@ vg_mldsa65_keygen:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -170,6 +176,7 @@ vg_mldsa65_pk_tr_sha3:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -236,6 +243,7 @@ vg_mldsa65_pk_tr:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -246,12 +254,16 @@ vg_mldsa65_pk_tr:
 
 vg_mldsa65_prepare_verifying_key:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x25, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x26, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x27, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x25, x0, #0
 	add x26, x1, #0
@@ -321,6 +333,7 @@ vg_mldsa65_prepare_verifying_key:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -332,12 +345,16 @@ vg_mldsa65_prepare_verifying_key:
 
 vg_mldsa65_prepare_signing_key:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x25, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x26, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x27, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x25, x0, #0
 	add x26, x1, #0
@@ -550,6 +567,7 @@ vg_mldsa65_prepare_signing_key:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -561,6 +579,7 @@ vg_mldsa65_prepare_signing_key:
 
 vg_mldsa65_sign_sha3:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x5, x0, #0
 	movz x6, #0, lsl #0
@@ -572,6 +591,7 @@ vg_mldsa65_sign_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -583,6 +603,7 @@ vg_mldsa65_sign_sha3:
 
 vg_mldsa65_sign_prepared_sha3:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x5, x0, #4032
 	movz x6, #17408, lsl #0
@@ -594,6 +615,7 @@ vg_mldsa65_sign_prepared_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -605,6 +627,7 @@ vg_mldsa65_sign_prepared_sha3:
 
 vg_mldsa65_sign_x2_sha3:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x5, x0, #0
 	movz x6, #0, lsl #0
@@ -616,6 +639,7 @@ vg_mldsa65_sign_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -627,6 +651,7 @@ vg_mldsa65_sign_x2_sha3:
 
 vg_mldsa65_sign_prepared_x2_sha3:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x5, x0, #4032
 	movz x6, #17408, lsl #0
@@ -638,6 +663,7 @@ vg_mldsa65_sign_prepared_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -649,6 +675,7 @@ vg_mldsa65_sign_prepared_x2_sha3:
 
 vg_mldsa65_sign:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x5, x0, #0
 	movz x6, #0, lsl #0
@@ -660,6 +687,7 @@ vg_mldsa65_sign:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -671,6 +699,7 @@ vg_mldsa65_sign:
 
 vg_mldsa65_sign_prepared:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x5, x0, #4032
 	movz x6, #17408, lsl #0
@@ -682,6 +711,7 @@ vg_mldsa65_sign_prepared:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -693,6 +723,7 @@ vg_mldsa65_sign_prepared:
 
 vg_mldsa65_sign_message_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
@@ -714,6 +745,7 @@ vg_mldsa65_sign_message_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -731,6 +763,7 @@ vg_mldsa65_sign_message_sha3:
 
 vg_mldsa65_sign_message_prepared_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
@@ -752,6 +785,7 @@ vg_mldsa65_sign_message_prepared_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -769,6 +803,7 @@ vg_mldsa65_sign_message_prepared_sha3:
 
 vg_mldsa65_sign_message_x2_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -790,6 +825,7 @@ vg_mldsa65_sign_message_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -807,6 +843,7 @@ vg_mldsa65_sign_message_x2_sha3:
 
 vg_mldsa65_sign_message_prepared_x2_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -828,6 +865,7 @@ vg_mldsa65_sign_message_prepared_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -845,6 +883,7 @@ vg_mldsa65_sign_message_prepared_x2_sha3:
 
 vg_mldsa65_sign_message:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -866,6 +905,7 @@ vg_mldsa65_sign_message:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -883,6 +923,7 @@ vg_mldsa65_sign_message:
 
 vg_mldsa65_sign_message_prepared:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -904,6 +945,271 @@ vg_mldsa65_sign_message_prepared:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa65_sign_message_deterministic_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch_sha3}
+	add x16, x16, {vg_keccak_absorb_scratch_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch_sha3}
+	add x16, x16, {vg_keccak_pad_scratch_sha3}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch_sha3}
+	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa65_sign_sha3}
+	add x16, x16, {vg_mldsa65_sign_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa65_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa65_sign_message_prepared_deterministic_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch_sha3}
+	add x16, x16, {vg_keccak_absorb_scratch_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch_sha3}
+	add x16, x16, {vg_keccak_pad_scratch_sha3}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch_sha3}
+	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa65_sign_prepared_sha3}
+	add x16, x16, {vg_mldsa65_sign_prepared_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa65_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa65_sign_message_deterministic_x2_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa65_sign_x2_sha3}
+	add x16, x16, {vg_mldsa65_sign_x2_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa65_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa65_sign_message_prepared_deterministic_x2_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa65_sign_prepared_x2_sha3}
+	add x16, x16, {vg_mldsa65_sign_prepared_x2_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa65_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa65_sign_message_deterministic:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa65_sign}
+	add x16, x16, {vg_mldsa65_sign}
+	str x16, [sp, #24]
+	bl {vg_mldsa65_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa65_sign_message_prepared_deterministic:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa65_sign_prepared}
+	add x16, x16, {vg_mldsa65_sign_prepared}
+	str x16, [sp, #24]
+	bl {vg_mldsa65_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -921,6 +1227,7 @@ vg_mldsa65_sign_message_prepared:
 
 vg_mldsa65_verify_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_sample_in_ball_sha3}
 	add x16, x16, {vg_mldsa_sample_in_ball_sha3}
@@ -945,6 +1252,7 @@ vg_mldsa65_verify_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -963,6 +1271,7 @@ vg_mldsa65_verify_sha3:
 
 vg_mldsa65_verify_prepared_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_sample_in_ball_sha3}
 	add x16, x16, {vg_mldsa_sample_in_ball_sha3}
@@ -987,6 +1296,7 @@ vg_mldsa65_verify_prepared_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1005,6 +1315,7 @@ vg_mldsa65_verify_prepared_sha3:
 
 vg_mldsa65_verify_x2_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_sample_in_ball}
 	add x16, x16, {vg_mldsa_sample_in_ball}
@@ -1029,6 +1340,7 @@ vg_mldsa65_verify_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1047,6 +1359,7 @@ vg_mldsa65_verify_x2_sha3:
 
 vg_mldsa65_verify_prepared_x2_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_sample_in_ball}
 	add x16, x16, {vg_mldsa_sample_in_ball}
@@ -1071,6 +1384,7 @@ vg_mldsa65_verify_prepared_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1089,6 +1403,7 @@ vg_mldsa65_verify_prepared_x2_sha3:
 
 vg_mldsa65_verify:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_sample_in_ball}
 	add x16, x16, {vg_mldsa_sample_in_ball}
@@ -1113,6 +1428,7 @@ vg_mldsa65_verify:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1131,6 +1447,7 @@ vg_mldsa65_verify:
 
 vg_mldsa65_verify_prepared:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_mldsa_sample_in_ball}
 	add x16, x16, {vg_mldsa_sample_in_ball}
@@ -1155,6 +1472,7 @@ vg_mldsa65_verify_prepared:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1173,6 +1491,7 @@ vg_mldsa65_verify_prepared:
 
 vg_mldsa65_verify_message_cached_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
@@ -1200,6 +1519,7 @@ vg_mldsa65_verify_message_cached_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1222,6 +1542,7 @@ vg_mldsa65_verify_message_cached_sha3:
 
 vg_mldsa65_verify_message_prepared_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
@@ -1249,6 +1570,7 @@ vg_mldsa65_verify_message_prepared_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1271,6 +1593,7 @@ vg_mldsa65_verify_message_prepared_sha3:
 
 vg_mldsa65_verify_message_cached_x2_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -1298,6 +1621,7 @@ vg_mldsa65_verify_message_cached_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1320,6 +1644,7 @@ vg_mldsa65_verify_message_cached_x2_sha3:
 
 vg_mldsa65_verify_message_prepared_x2_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -1347,6 +1672,7 @@ vg_mldsa65_verify_message_prepared_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1369,6 +1695,7 @@ vg_mldsa65_verify_message_prepared_x2_sha3:
 
 vg_mldsa65_verify_message_cached:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -1396,6 +1723,7 @@ vg_mldsa65_verify_message_cached:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1418,6 +1746,7 @@ vg_mldsa65_verify_message_cached:
 
 vg_mldsa65_verify_message_prepared:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
@@ -1445,6 +1774,7 @@ vg_mldsa65_verify_message_prepared:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

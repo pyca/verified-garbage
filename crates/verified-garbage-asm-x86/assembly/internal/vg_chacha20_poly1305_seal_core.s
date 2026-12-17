@@ -6,6 +6,7 @@
 
 vg_chacha20_poly1305_seal_core:
 	lea esp, [esp-884]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+888]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+892]

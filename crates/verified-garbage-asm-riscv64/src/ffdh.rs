@@ -1361,7 +1361,7 @@ beqz t0, 21f
 beqz t0, 23f
 .base64 "gzIEBQMzBAE="
 bltu t0, t1, 25f
-.base64 "eXETDoEGgz4OAAM/jgAIdAxoEHgUaBh8PGADOAQBgziEBIMyBAYDM4QGioMjsLMAI7RTACO4YwAjvNMBI7DjAw=="
+.base64 "eXEDMAEAEw6BBoM+DgADP44ACHQMaBB4FGgYfDxgAzgEAYM4hASDMgQGAzOEBoqDI7CzACO0UwAjuGMAI7zTASOw4wM="
 call {vg_ffdh_generate_key_cached}
 .base64 "RWGTEgUCk9ICAgMzBAGDM4QEAz4EBYM+hAWakzMObkCaniM0dAQjOMQFIzzUBROD8v8="
 beqz t1, 27f
@@ -1424,7 +1424,7 @@ bnez t1, 220b
 22:
 .base64 "gzIEB/ES"
 beqz t0, 20b
-.base64 "omBBAYMyhAcDM4QFKHgjsGIAAHCBQjlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "omBBAYMyhAcDM4QFKHgjsGIAAHCBQjlxAzABAAqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIhYQElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
@@ -1457,7 +1457,7 @@ pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_le
 20:
 .base64 "gzIEAA=="
 beqz t0, 21f
-.base64 "QREIdAx4EHw0YDhkPGgDOIQFgziEBoMyhAcKgyMwUwA="
+.base64 "QREDMAEACHQMeBB8NGA4ZDxoAziEBYM4hAaDMoQHCoMjMFMA"
 call {vg_ffdh_parameter_candidate_sieved}
 .base64 "QQGTEgUCk9ICAoMzhAODswMAE4Py/w=="
 beqz t1, 23f
@@ -1490,7 +1490,7 @@ bnez t1, 210b
 22:
 .base64 "gzIEB/ES"
 beqz t0, 20b
-.base64 "omBBAYMyhAMDMwQGKHgjsGIAAHCBQhlxCoOJQw=="
+.base64 "omBBAYMyhAMDMwQGKHgjsGIAAHCBQhlxAzABAAqDiUM="
 211:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 211b

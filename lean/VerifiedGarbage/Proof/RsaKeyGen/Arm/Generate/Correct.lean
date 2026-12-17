@@ -1180,7 +1180,7 @@ theorem searchArgs_ok (h : GenFrame p o used st s) :
   obtain hwr : (allocated 32 s).wr = ⟨State.addr p.S2, 32⟩ :: ⟨State.addr p.S1, 40⟩ :: o.wr := by
     change ⟨State.addr (s.sp - BitVec.ofNat 32 32), 32⟩ :: s.wr = _
     rw [← h.alloc_sp, h.wr]; rfl
-  have ag : (allocated 32 s).gpr = s.gpr := rfl
+  have ag : ∀ q, q ≠ .r12 → (allocated 32 s).gpr q = s.gpr q := fun _ h => allocated_gpr _ _ h
   have am : (allocated 32 s).mem = s.mem := rfl
   have hrd : (allocated 32 s).rd = o.rd := h.rd
   unfold searchArgs
@@ -1188,7 +1188,9 @@ theorem searchArgs_ok (h : GenFrame p o used st s) :
   refine WP.block_append (WP.mono (withRest_all [.lr] (c := .block [.addSp .lr 0])
     (Q := fun t => t.gpr .lr = p.S2 ∧ t.mem = s.mem) (by ffrun [hsp, am, BitVec.add_zero]) (by rfl) (by rfl))
     fun u0 ⟨⟨hlr, hm0⟩, k0⟩ => ?_)
-  have g (r : Reg) (hr : r ≠ .lr) : u0.gpr r = s.gpr r := (k0.gpr r (by simp [hr])).trans (ag ▸ rfl)
+  have g (r : Reg) (hr : r ∉ [Reg.lr, .r12]) : u0.gpr r = s.gpr r := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    exact (k0.gpr r (by simp [hr.1])).trans (ag r hr.2)
   obtain hargs : ∀ j < 4, u0.mem.readW (stackArgAddr o j) 32 = stackArg o j := fun j hj => by
     rw [hm0, h.arg_value hj]
   refine WP.block_append (WP.mono (h.searchStack_ok hlr ((g .r7 (by decide)).trans h.r7) ((g .r8 (by decide)).trans h.r8)
@@ -1205,7 +1207,7 @@ theorem searchArgs_ok (h : GenFrame p o used st s) :
         exact (h.S2_state.sub_right (Offset.sub_base _ (by decide))).symm) (by decide)]
     exact low_half h.state.phase
   have g1 (r : Reg) (h0 : r ≠ .r0) (h12 : r ≠ .r12) (hlr : r ≠ .lr) : u1.gpr r = s.gpr r := by
-    rw [k1.gpr r (by simp [h0, h12]), g r hlr]
+    rw [k1.gpr r (by simp [h0, h12]), g r (by simp [hlr, h12])]
   refine WP.mono (h.searchRegs_ok ((k1.gpr .lr (by decide)).trans hlr) ((g1 .r4 (by decide) (by decide) (by decide)).trans h.r4)
     ((g1 .r5 (by decide) (by decide) (by decide)).trans h.r5) ((g1 .r6 (by decide) (by decide) (by decide)).trans h.r6) ((g1 .r9 (by decide) (by decide) (by decide)).trans h.r9)
     (k1.rd.trans (k0.rd.trans hrd)) (k1.wr.trans (k0.wr.trans hwr)) hph) fun t ⟨⟨hr, hmt⟩, k2⟩ =>
@@ -1871,7 +1873,8 @@ theorem search_run (name : String) (c : Search.Cand) (h : GenFrame p o used st s
     (f0.trans f1).trans (hfl.mono fun r hr => by
       obtain rfl := List.mem_singleton.mp hr; simp [callChanges])
   obtain hreg : ∀ r, r ∉ [Reg.r0, .r1, .r2, .r3, .r12, .lr] → t.gpr r = s.gpr r := fun r hr' =>
-    (hpres r (callRegs r hr').1 (callRegs r hr').2).trans (ku.gpr r hr')
+    (hpres r (callRegs r hr').1 (callRegs r hr').2).trans
+      ((ku.gpr r hr').trans (allocated_gpr_preserved _ _ (callRegs r hr').1))
   obtain k : Rest [.r0, .r1, .r2, .r3, .r12, .lr] s ({ freed 32 t with mem := ml, unknowns := ul } : State) :=
     ⟨hreg, htr.trans (ku.rd.trans rfl), show t.wr.tail = s.wr by rw [htw, ku.wr]; rfl,
       show t.sp + BitVec.ofNat 32 32 = s.sp by rw [htsp, ku.sp]; exact BitVec.sub_add_cancel _ _⟩
@@ -2000,7 +2003,7 @@ theorem keyArgs_ok (h : GenFrame p o used st s) :
   obtain hwr : (allocated 56 s).wr = ⟨State.addr p.S3, 56⟩ :: ⟨State.addr p.S1, 40⟩ :: o.wr := by
     change ⟨State.addr (s.sp - BitVec.ofNat 32 56), 56⟩ :: s.wr = _
     rw [← h.alloc56_sp, h.wr]; rfl
-  have ag : (allocated 56 s).gpr = s.gpr := rfl
+  have ag : ∀ q, q ≠ .r12 → (allocated 56 s).gpr q = s.gpr q := fun _ h => allocated_gpr _ _ h
   have am : (allocated 56 s).mem = s.mem := rfl
   have hrd : (allocated 56 s).rd = o.rd := h.rd
   obtain a1 := h.S3_arg 1
@@ -2023,8 +2026,8 @@ theorem keyArgs_ok (h : GenFrame p o used st s) :
   · unfold keyRegs
     ffrun [List.cons_append, List.nil_append, hsp, ag, am, h.r4, h.r5, BitVec.add_zero, shl32 p.L 1 (by omega_using [hv]), kadd,
       show p.L * 2 ^ 1 = 2 * p.L by omega_using [], show 2 * p.L + 2 * p.L = 4 * p.L by omega_using []]
-  obtain u5 : u1.gpr .r5 = BitVec.ofNat 32 p.L := (k1.gpr .r5 (by decide)).trans (ag ▸ h.r5)
-  obtain u9 : u1.gpr .r9 = p.stp := (k1.gpr .r9 (by decide)).trans (ag ▸ h.r9)
+  obtain u5 : u1.gpr .r5 = BitVec.ofNat 32 p.L := (k1.gpr .r5 (by decide)).trans ((ag _ (by decide)).trans h.r5)
+  obtain u9 : u1.gpr .r9 = p.stp := (k1.gpr .r9 (by decide)).trans ((ag _ (by decide)).trans h.r9)
   obtain usp : u1.sp = p.S3 := k1.sp.trans hsp
   obtain urd : u1.rd = o.rd := k1.rd.trans hrd
   obtain uwr : u1.wr = _ := k1.wr.trans hwr
@@ -2516,7 +2519,8 @@ theorem key_run (name : String) {kc : Prog isa} (hv : Verified target kc (Proof.
     exact bytes_kept hfl (fun r hr => by
       obtain rfl := List.mem_singleton.mp hr; exact (sK.sub_left h.a3Stack).symm.sub_left sub.1) sub.2
   obtain hreg : ∀ r, r ∉ [Reg.r0, .r1, .r2, .r3, .r12, .lr] → t.gpr r = s.gpr r := fun r hr' =>
-    (hpres r (callRegs r hr').1 (callRegs r hr').2).trans (ku.gpr r hr')
+    (hpres r (callRegs r hr').1 (callRegs r hr').2).trans
+      ((ku.gpr r hr').trans (allocated_gpr_preserved _ _ (callRegs r hr').1))
   obtain k : Rest [.r0, .r1, .r2, .r3, .r12, .lr] s ({ freed 56 t with mem := ml, unknowns := ul } : State) :=
     ⟨hreg, htr.trans (ku.rd.trans rfl), show t.wr.tail = s.wr by rw [htw, ku.wr]; rfl,
       show t.sp + BitVec.ofNat 32 56 = s.sp by rw [htsp, ku.sp]; exact BitVec.sub_add_cancel _ _⟩

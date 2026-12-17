@@ -29,9 +29,9 @@ def compressP192 : Prog isa :=
 
 /-- `vg_ec_p192_decompress_public_key`. -/
 def decompressP192 : Prog isa :=
-  .seq (.block (saveCode .a2 ++ loadNum0 3 (p192.sl CX) .a1 1 ++ parCode p192 .a1 ++ tagMask .a1 ++
-    sdAt .a7 wb (p192.sl FLAG) ++ constCode p192 ++ setConst 4 (p192.sl EXPS) ((p192.C.p + 1) / 4) ++
-    ltMask 4 (p192.sl CX) (p192.sl MP) ++ andFlag p192)) <|
+  .seq (.seq (.block (saveCode .a2 ++ loadNum0 3 (p192.sl CX) .a1 1 ++ parCode p192 .a1 ++ tagMask .a1 ++
+    sdAt .a7 wb (p192.sl FLAG))) (.seq (constsP p192 true) (.block (setConst 4 (p192.sl EXPS) ((p192.C.p + 1) / 4) ++
+    ltMask 4 (p192.sl CX) (p192.sl MP) ++ andFlag p192)))) <|
   .seq (fprog p192Field (rhsOps p192)) <|
   .seq (pow (sqrtP p192) p192Field) <|
   .seq (fprog p192Field (rootOps p192)) <|

@@ -51,6 +51,7 @@ vg_dsa_probable_prime_3072:
 	sub eax, 1
 	mov DWORD PTR [edi+2256], eax
 	lea esp, [esp-20]
+	test byte ptr [esp], 0
 	add edi, 256
 	mov DWORD PTR [esp], edi
 	mov eax, edi
@@ -114,6 +115,7 @@ vg_dsa_probable_prime_3072:
 	jne 24f
 	mov edx, DWORD PTR [edi+40]
 	lea esp, [esp-28]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+24], edx
 	mov edx, 0
 	mov eax, 48

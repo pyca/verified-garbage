@@ -33,6 +33,8 @@ adc r12, r12, #0
 cmp r12, #0
 beq 23f
 sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 mov r0, r4
 mov r1, r5
 mov r2, r6

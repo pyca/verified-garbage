@@ -7,6 +7,8 @@
 vg_rsa_oaep_decrypt_precomputed_umaal:
 	push {r10, lr}
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #104]
 	str lr, [r12, #0]
@@ -64,6 +66,8 @@ vg_rsa_oaep_decrypt_precomputed_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #3776
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #118
@@ -91,6 +95,8 @@ vg_rsa_oaep_decrypt_precomputed_umaal:
 vg_rsa_oaep_encrypt_precomputed_umaal:
 	push {r10, lr}
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #64]
 	str lr, [r12, #0]
@@ -130,6 +136,8 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #352
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #11
@@ -157,6 +165,8 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 vg_rsa_oaep_decrypt_precomputed:
 	push {r10, lr}
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #104]
 	str lr, [r12, #0]
@@ -214,6 +224,8 @@ vg_rsa_oaep_decrypt_precomputed:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #3776
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #118
@@ -241,6 +253,8 @@ vg_rsa_oaep_decrypt_precomputed:
 vg_rsa_oaep_encrypt_precomputed:
 	push {r10, lr}
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #64]
 	str lr, [r12, #0]
@@ -280,6 +294,8 @@ vg_rsa_oaep_encrypt_precomputed:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #352
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #11

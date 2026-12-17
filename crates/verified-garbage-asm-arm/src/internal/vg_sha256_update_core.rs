@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_sha256_update_core() {
     core::arch::naked_asm!(
         r"sub sp, sp, #624
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #624]

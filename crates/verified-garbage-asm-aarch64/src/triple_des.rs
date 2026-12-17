@@ -126,7 +126,7 @@ b 21f
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11003ff,0x910003e3,0x9100144d,0xd344fdad
+        r".inst 0xd11003ff,0xf94003ff,0x910003e3,0x9100144d,0xd344fdad
 cbz x13, 20f
 cbz x2, 22f
 23:
@@ -174,7 +174,7 @@ cbnz x2, 211b
 21:
 .inst 0x911003ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
+.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
 212:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 212b
@@ -202,7 +202,7 @@ cbnz x10, 212b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11003ff,0x910003e3,0x9100144d,0xd344fdad
+        r".inst 0xd11003ff,0xf94003ff,0x910003e3,0x9100144d,0xd344fdad
 cbz x13, 20f
 cbz x2, 22f
 23:
@@ -250,7 +250,7 @@ cbnz x2, 211b
 21:
 .inst 0x911003ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
+.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
 212:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 212b

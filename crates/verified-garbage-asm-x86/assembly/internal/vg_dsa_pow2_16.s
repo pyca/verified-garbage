@@ -197,6 +197,7 @@ vg_dsa_pow2_16:
 	jne 29b
 22:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -217,6 +218,7 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -237,6 +239,7 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -257,6 +260,7 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -277,6 +281,7 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -297,6 +302,7 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -317,6 +323,7 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -337,6 +344,7 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -368,6 +376,7 @@ vg_dsa_pow2_16:
 	mov eax, 1
 	mov DWORD PTR [edi+1648], eax
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -402,6 +411,7 @@ vg_dsa_pow2_16:
 	cmp ebp, edx
 	jne 214b
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -455,6 +465,7 @@ vg_dsa_pow2_16:
 	add esi, esi
 217:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -555,6 +566,7 @@ vg_dsa_pow2_16:
 	cmp ebp, edx
 	jne 221b
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -619,6 +631,7 @@ vg_dsa_pow2_16:
 	mov eax, 1
 	mov DWORD PTR [edi+1912], eax
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax

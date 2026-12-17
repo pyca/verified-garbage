@@ -21,11 +21,7 @@ addi %r4, %r4, ({VG_P224_FRAME_CONSTS} - 2b)@l
 20:
 .base64 "////OwAAZOlAAGn5CABk6UgAafkQAGTpUABp+RgAZOlYAGn5IACEOCAAKTkAAD8o"
 bne %cr0, 20b
-.base64 "AACAOP//hDjABYP4IADgOw=="
-21:
-.base64 "////OxT6g3wgBISIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
-bne %cr0, 21b
-.base64 "IASD6GACg/goBIPoaAKD+DAEg+hwAoP4OASD6HgCg/g="
+.base64 "AACAOP//hDjABYP4IASD6GACg/goBIPoaAKD+DAEg+hwAoP4OASD6HgCg/g="
 bl {vg_p224_mul_g}
 bl {vg_p224_inv_mod_p}
 .base64 "gASAOAACoDjgA8A4"
@@ -36,7 +32,9 @@ bl {vg_p224_mul_mod_p}
 bl {vg_p224_add_mod_n}
 .base64 "4ASAOCAEoDiAAcA4"
 bl {vg_p224_mul_mod_n}
-.base64 "AAAAOP//AGD//wBkAQDAOEAE44BgAAOBFALnfFA46HwUMud8IgDmeEQE44BkAAOBFALnfFA46HwUMud8IgDmeEgE44BoAAOBFALnfFA46HwUMud8IgDmeEwE44BsAAOBFALnfFA46HwUMud8IgDmeFAE44BwAAOBFALnfFA46HwUMud8IgDmeFQE44B0AAOBFALnfFA46HwUMud8IgDmeFgE44B4AAOBFALnfFA46HwUMud8IgDmeFwE44B8AAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QASj6EgEg+h4I6V8UASD6HgjpXxYBIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfDhIpXzABYPoOCiEfMAFg/gAAAA4//8AYP//AGQBAMA4IATjgGAAA4EUAud8UDjofBQy53wiAOZ4JATjgGQAA4EUAud8UDjofBQy53wiAOZ4KATjgGgAA4EUAud8UDjofBQy53wiAOZ4LATjgGwAA4EUAud8UDjofBQy53wiAOZ4MATjgHAAA4EUAud8UDjofBQy53wiAOZ4NATjgHQAA4EUAud8UDjofBQy53wiAOZ4OATjgHgAA4EUAud8UDjofBQy53wiAOZ4PATjgHwAA4EUAud8UDjofBQy53wiAOZ4//+mOHgrqXwgBKPoKASD6HgjpXwwBIPoeCOlfDgEg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8OEilfMAFg+g4KIR8wAWD+MAEo+jIBIPoeCOlfNAEg+h4I6V82ASD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHzABYPoOCiEfMAFg/g="
+bl {vg_ec4_check_d}
+bl {vg_ec4_check_k}
+.base64 "wASj6MgEg+h4I6V80ASD6HgjpXzYBIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+A=="
 bl {vg_p224_inv_mod_n}
 .base64 "AAWAOMAEoDiAAcA4"
 bl {vg_p224_mul_mod_n}
@@ -58,6 +56,8 @@ bl {vg_p224_mul_mod_n}
         vg_p224_mul_mod_p = sym crate::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
         vg_p224_add_mod_n = sym crate::ecdsa_p224::vg_p224_add_mod_n::vg_p224_add_mod_n,
         vg_p224_mul_mod_n = sym crate::ecdsa_p224::vg_p224_mul_mod_n::vg_p224_mul_mod_n,
+        vg_ec4_check_d = sym crate::ec_brainpoolp224r1::vg_ec4_check_d::vg_ec4_check_d,
+        vg_ec4_check_k = sym crate::ecdsa_brainpoolp224r1::vg_ec4_check_k::vg_ec4_check_k,
         vg_p224_inv_mod_n = sym crate::ecdsa_p224::vg_p224_inv_mod_n::vg_p224_inv_mod_n,
         VG_P224_FRAME_CONSTS = sym crate::consts::VG_P224_FRAME_CONSTS,
     )

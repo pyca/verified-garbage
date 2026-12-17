@@ -8,6 +8,7 @@ vg_rsa_keygen_candidate:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -192
+	ld zero, 0(sp)
 	addi t2, sp, 0
 	sd s0, 0(t2)
 	sd s1, 8(t2)

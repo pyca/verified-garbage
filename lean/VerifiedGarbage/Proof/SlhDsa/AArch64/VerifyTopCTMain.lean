@@ -334,21 +334,21 @@ structure LC (p : Params) (σ : State) (j : Nat) (w : State) : Prop where
   x21 : w.gpr .x21 = BitVec.ofNat 64 j
 
 theorem xmss_wp {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (fn : String)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) (fn : String)
     {σ u : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen) {j : Nat} (hj : j < p.d) (hu : LB p σ j u) :
     WP isa (.call fn (Impl.SlhDsa.AArch64.Verify.xmssPk p f)) u (LC p σ j) := by
   obtain ⟨q, c, w⟩ := xmss_pre hp hK hsl hj hu
-  exact XmssPk.xmssPkcall_ok (Sz.of_vpar hp) hh T ht fn q c w fun s' _ _ hsp _ hpres _ _ =>
+  exact XmssPk.xmssPkcall_ok (Sz.of_vpar hp) hh T ht ht1 fn q c w fun s' _ _ hsp _ hpres _ _ =>
     ⟨by rw [hsp, hu.ctx.sp], by rw [hpres .x20 (by decide) (by decide), hu.x20],
       by rw [hpres .x21 (by decide) (by decide), hu.x21]⟩
 
 /-- Two runs' calls of `xmssPk` leak the same. -/
 theorem xmss_ct {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (fn : String)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) (fn : String)
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) {j : Nat} (hj : j < p.d) :
     RelCT isa (fun a b => LB p σ₁ j a ∧ LB p σ₂ j b) (.call fn (Impl.SlhDsa.AArch64.Verify.xmssPk p f))
       fun _ _ => True := by
-  have hv := XmssPk.xmssPk_verified (Sz.of_vpar hp) hh T ht
+  have hv := XmssPk.xmssPk_verified (Sz.of_vpar hp) hh T ht ht1
   have hsl₁ := hS.sl
   have hsl₂ : (σ₂.gpr .x6).toNat = p.sigLen := by rw [← hS.x6]; exact hsl₁
   refine RelCT.call hv.1 hv.2.1
@@ -371,7 +371,7 @@ theorem xmss_ct {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp 
 /-! ## The layers -/
 
 theorem layer_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂)
     {j : Nat} (hj : j < p.d) :
     RelCT isa (fun a b => LI p σ₁ j a ∧ LI p σ₂ j b) (Impl.SlhDsa.AArch64.Verify.layerBody p f g)
@@ -386,8 +386,8 @@ theorem layer_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨ p.
     · rw [hx.ctx.x19, hy.ctx.x19, hS.x7]
     · rw [hx.x20, hy.x20, hS.x5]
     · rw [hx.x21, hy.x21]
-  refine relSeq (xmss_ct hp hh T ht g.xmssPkName hK₁ hK₂ hS hj)
-    (fun a ha => xmss_wp hp hh T ht _ hK₁ hsl₁ hj ha) (fun b hb => xmss_wp hp hh T ht _ hK₂ hsl₂ hj hb)
+  refine relSeq (xmss_ct hp hh T ht ht1 g.xmssPkName hK₁ hK₂ hS hj)
+    (fun a ha => xmss_wp hp hh T ht ht1 _ hK₁ hsl₁ hj ha) (fun b hb => xmss_wp hp hh T ht ht1 _ hK₂ hsl₂ hj hb)
     (ct_next hS6 fun x y ⟨hx, hy⟩ => ⟨by rw [hx.sp, hy.sp, hS.sp], fun r hr => ?_⟩)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
@@ -395,7 +395,7 @@ theorem layer_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨ p.
   · rw [hx.x21, hy.x21]
 
 theorem loop_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) :
     RelCT isa (fun a b => LI p σ₁ 0 a ∧ LI p σ₂ 0 b)
       (.loop (Impl.SlhDsa.AArch64.Verify.layerBody p f g) (.nonzero .x .x9)) fun _ _ => True := by
@@ -408,10 +408,10 @@ theorem loop_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨ p.h
     (fun a b ⟨h₁, h₂⟩ => ⟨0, by omega, by omega, h₁, h₂⟩) fun _ _ h => h
   by_cases hjn : j < p.d ∧ n = p.d - j
   · obtain ⟨hj, hn⟩ := hjn
-    refine RelCT.mono (RelCT.wp (layer_ct hS6 hp hh T ht g hK₁ hK₂ hS hj) (F₁ := fun (w : State) =>
+    refine RelCT.mono (RelCT.wp (layer_ct hS6 hp hh T ht ht1 g hK₁ hK₂ hS hj) (F₁ := fun (w : State) =>
         LI p σ₁ (j + 1) w ∧ w.gpr .x9 = BitVec.ofNat 64 (j + 1) - BitVec.ofNat 64 p.d)
       (F₂ := fun (w : State) => LI p σ₂ (j + 1) w ∧ w.gpr .x9 = BitVec.ofNat 64 (j + 1) - BitVec.ofNat 64 p.d)
-      fun a b ⟨ha, hb⟩ => ⟨layer_ok hp hh T ht g hK₁ hsl₁ hj ha, layer_ok hp hh T ht g hK₂ hsl₂ hj hb⟩)
+      fun a b ⟨ha, hb⟩ => ⟨layer_ok hp hh T ht ht1 g hK₁ hsl₁ hj ha, layer_ok hp hh T ht ht1 g hK₂ hsl₂ hj hb⟩)
       (fun a b h => ⟨h.2.2.1, h.2.2.2⟩) fun a b ⟨_, ⟨ha, h9a⟩, ⟨hb, h9b⟩⟩ => ?_
     rw [MlKem.AArch64.eval_nonzero, MlKem.AArch64.eval_nonzero, h9a, h9b]
     refine ⟨rfl, fun _ => trivial, fun h => ⟨p.d - (j + 1), ?_, j + 1, ?_, rfl, ha, hb⟩⟩ <;>
@@ -428,12 +428,13 @@ theorem notx910 : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7], r ∉ [
 the same public data, leak the same, given the hash's two runs. -/
 theorem bodyWith_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) (g : Impl.SlhDsa.AArch64.Verify.VFns)
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) (h4 : (σ₁.gpr .x4).toNat < 256)
     {hD : Prog isa}
     (hDok : ∀ σ t, VG p σ → (σ.gpr .x4).toNat < 256 → (σ.gpr .x6).toNat = p.sigLen → Ctx p σ t → HRegs σ t →
       WP isa hD t fun t' => Ctx p σ t' ∧ bytesAt t'.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ)
-    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True) :
+    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True)
+    (hprep : TreeBase.PrepOk p f.prep) (hpct : TreeBase.PrepCT f.prep) :
     RelCT isa (fun a b => Only [.x9, .x10] σ₁ a ∧ Only [.x9, .x10] σ₂ b)
       (Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g hD) fun _ _ => True := by
   have hz := Sz.of_vpar hp
@@ -451,13 +452,21 @@ theorem bodyWith_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨
   -- the digest
   have h4₂ : (σ₂.gpr .x4).toNat < 256 := by rw [← hS.x4]; exact h4
   refine relSeq hDct (fun a ⟨ca, ra⟩ => hDok σ₁ a hK₁ h4 hsl₁ ca ra) (fun b ⟨cb, rb⟩ => hDok σ₂ b hK₂ h4₂ hsl₂ cb rb) ?_
+  -- `thash4`'s table
+  have hfit : (σ₁.gpr .x7).toNat + 65536 ≤ 2 ^ 64 := by have := hK₁.f_scr; simpa [scratchLen] using this
+  refine relSeq (hpct (S := σ₁.gpr .x7) (sp := σ₁.sp) hfit
+      (fun a ⟨ca, _⟩ => ⟨ca.x19, ca.sp, by rw [ca.wr, hK₁.wr]; simp [scratchLen]⟩)
+      (fun b ⟨cb, _⟩ => ⟨by rw [cb.x19, hS.x7], by rw [cb.sp, hS.sp],
+        by rw [cb.wr, hK₂.wr, ← hS.x7]; simp [scratchLen]⟩))
+    (fun a ⟨ca, da⟩ => prep_step hz.n32 hprep hK₁ ca da hp.m64)
+    (fun b ⟨cb, db⟩ => prep_step hz.n32 hprep hK₂ cb db hp.m64) ?_
   -- the indices and the lanes
   refine relSeq (ct_fblock hS6 fun x y ⟨⟨cx, _⟩, ⟨cy, _⟩⟩ => ⟨by rw [cx.sp, cy.sp, hS.sp], fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [cx.x19, cy.x19, hS.x7]
       · rw [cx.x24, cy.x24, hS.x5]⟩)
-    (fun a ⟨ca, da⟩ => fblock_ok hp hK₁ ca da) (fun b ⟨cb, db⟩ => fblock_ok hp hK₂ cb db) ?_
+    (fun a ⟨ca, da, ta⟩ => fblock_ok hp hK₁ ca da ta) (fun b ⟨cb, db, tb⟩ => fblock_ok hp hK₂ cb db tb) ?_
   -- FORS
   refine relSeq (fors_ct hp T ht g.forsPkName hK₁ hK₂ hS)
     (fun a ha => fors_ok hp T ht _ hK₁ hsl₁ ha) (fun b hb => fors_ok hp T ht _ hK₂ hsl₂ hb) ?_
@@ -465,8 +474,8 @@ theorem bodyWith_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨
   refine relSeq (ct_init hS6 fun x y ⟨hx, hy⟩ => ⟨by rw [hx.ctx.sp, hy.ctx.sp, hS.sp], fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [hx.ctx.x24, hy.ctx.x24, hS.x5]⟩)
     (fun a ha => init_wp hp hK₁ ha) (fun b hb => init_wp hp hK₂ hb) ?_
-  refine relSeq (loop_ct hS6 hp hh T ht g hK₁ hK₂ hS)
-    (fun a ha => loop_ok hp hh T ht g hK₁ hsl₁ ha) (fun b hb => loop_ok hp hh T ht g hK₂ hsl₂ hb) ?_
+  refine relSeq (loop_ct hS6 hp hh T ht ht1 g hK₁ hK₂ hS)
+    (fun a ha => loop_ok hp hh T ht ht1 g hK₁ hsl₁ ha) (fun b hb => loop_ok hp hh T ht ht1 g hK₂ hsl₂ hb) ?_
   exact ct_tail hS6 fun x y ⟨hx, hy⟩ => ⟨by rw [hx.ctx.sp, hy.ctx.sp, hS.sp], fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [hx.ctx.x19, hy.ctx.x19, hS.x7]⟩
 
@@ -474,7 +483,8 @@ theorem bodyWith_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hh : p.hp = 3 ∨
 theorem body_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hsh : p.family = .shake)
     (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
-    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    (hpr : f.prep = .block [])
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) (g : Impl.SlhDsa.AArch64.Verify.VFns)
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) (h4 : (σ₁.gpr .x4).toNat < 256) :
     RelCT isa (fun a b => Only [.x9, .x10] σ₁ a ∧ Only [.x9, .x10] σ₂ b)
       (Impl.SlhDsa.AArch64.Verify.verifyBody p f g) fun _ _ => True := by
@@ -482,7 +492,8 @@ theorem body_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hsh : p.family = .sha
   have hn := hz.n32
   have hsl₁ := hS.sl
   have hsl₂ : (σ₂.gpr .x6).toNat = p.sigLen := by rw [← hS.x6]; exact hsl₁
-  refine bodyWith_ct hS6 hp hh T ht g hK₁ hK₂ hS h4 (fun _ _ hK _ hsl c r => hash_ok hz hsh hp.m64 v hv hK hsl c r) ?_
+  refine bodyWith_ct hS6 hp hh T ht ht1 g hK₁ hK₂ hS h4 (fun _ _ hK _ hsl c r => hash_ok hz hsh hp.m64 v hv hK hsl c r) ?_
+    (by rw [hpr]; exact TreeBase.prepOk_shake hsh) (by rw [hpr]; exact KeyGen.prepCT_shake)
   refine hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
       ⟨hashIn hz hp.m64 hK₁ hsl₁ ca ra, by rw [hS.x7]; exact hashIn hz hp.m64 hK₂ hsl₂ cb rb,
         ⟨by rw [ca.sp, cb.sp, hS.sp], by rw [ra.x20, rb.x20, hS.x1], by rw [ra.x21, rb.x21, hS.x2],
@@ -499,8 +510,9 @@ the pointers, the lengths and the bytes of its inputs. -/
 theorem verify_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hsh : p.family = .shake)
     (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
-    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
+    (hpr : f.prep = .block [])
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
     ConstantTime isa (vgK p).pre (vgK p).pub (Impl.SlhDsa.AArch64.Verify.verify p f g) :=
-  verifyWith_ct_of hS6 fun hK₁ hK₂ hS h4 => body_ct hS6 hp hsh hh v hv T ht g hK₁ hK₂ hS h4
+  verifyWith_ct_of hS6 fun hK₁ hK₂ hS h4 => body_ct hS6 hp hsh hh v hv hpr T ht ht1 g hK₁ hK₂ hS h4
 
 end VG.Proof.SlhDsa.AArch64.VerifyTop

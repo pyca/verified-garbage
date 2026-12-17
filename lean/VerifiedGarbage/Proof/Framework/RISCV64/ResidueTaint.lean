@@ -755,4 +755,53 @@ theorem meetK_eq (τ σ : T) : meetK τ σ = meet τ σ := by
   obtain ⟨ok, W, pub, lo, sp, nf, wp, bp, sec⟩ := τ
   exact (forceTS_eq _ _ id).trans (forceT_eq _ id)
 
+/-! ## Loops that zero a buffer
+
+A loop that zeroes a buffer on the stack (`Impl.StackScratch.RISCV64.wipeAt`:
+stores through `p`, then `p` moved past them, while `p` is not `q`) stores
+where the analysis cannot place it from an invariant: at the loop's head `p`
+is at a different offset into the window each pass, which no invariant holds.
+The analysis analyses such a loop whole (`loopK`, `TaintCT.loop`) when it
+enters it with `p` and `q` at known offsets into the window: it follows its
+passes (`loopGo`), each the analysis of the body, until the pass that leaves
+`p` at `q`'s offset, after which both runs leave the loop (and after any other
+pass, both go round again: two offsets within the window are two addresses). -/
+
+/-- The analysis of a block, step by step (`stepK`). -/
+def stepsK : T → List Instr → Option T
+  | τ, [] => some τ
+  | τ, i :: is => (stepK τ i).bind (stepsK · is)
+
+/-- The body of such a loop: stores through `p`, then `addi p, p, imm`, with
+`imm` positive. -/
+def wipeShape (p : Reg) : List Instr → Bool
+  | [.addi d n imm] => regEq d p && regEq n p && decide (0 < imm)
+  | .store _ _ n _ :: is => regEq n p && wipeShape p is
+  | _ => false
+
+/-- The passes of a loop of the block `is` while `p` is not `q`, from `τ`, at
+most `fuel` of them: the analysis of the body; then, with `p` and `q` at known
+offsets within the window, the analysis after the loop if they are the same
+offset, else that of the next passes. -/
+def loopGo (is : List Instr) (p q : Reg) : Nat → T → Option T
+  | 0, _ => none
+  | fuel + 1, τ =>
+    match stepsK τ is with
+    | none => none
+    | some σ =>
+      match getK σ.wp p, getK σ.wp q with
+      | some a, some b =>
+        if (σ.ok && Nat.ble a σ.W && Nat.ble b σ.W) = true then
+          if Nat.beq a b = true then some σ else loopGo is p q fuel σ
+        else none
+      | _, _ => none
+
+/-- The analysis of a loop that zeroes a buffer (`wipeShape`, with its
+condition `ne p q`), entered with `p` and `q` at known offsets into the
+window: its passes (`loopGo`). Of any other loop, none. -/
+def loopK (τ : T) (body : Prog isa) (c : Cond) : Option T :=
+  match body, c with
+  | .block is, .ne p q => if wipeShape p is = true then loopGo is p q (τ.W + 1) τ else none
+  | _, _ => none
+
 end VG.RISCV64.RTaint

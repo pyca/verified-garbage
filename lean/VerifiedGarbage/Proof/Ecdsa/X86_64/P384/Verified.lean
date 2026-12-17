@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.X86_64.TaintBound
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintBound
@@ -443,7 +445,7 @@ products), checked once for every theorem that needs it. -/
 theorem sign_inlineOk : signP384.InlineOkN 2 = true := by lit_decide
 
 /-- The signature inlined at every depth is the code the proofs run. -/
-theorem sign_inlineAll : signP384.inlineAll = signI p384s := by kernel_rfl
+theorem sign_inlineAll : (signP384.joinCallsTo "vg_divsteps14").inlineAll = signI p384s := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.P384.curve)
     (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) (s : State)
@@ -451,7 +453,7 @@ theorem sign_x86 (hL : Law Spec.P384.curve)
     ∃ t s', Exec isa signP384.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p384s) (p384s_ok hI).toBaseCfgOk hL
     (p384s_tbls hL hO) (preS_of hs) (p384s_mulBase hL hO hI)
-  rw [← sign_inlineAll] at he
+  replace he := SameRuns.of_joinCallsTo sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP384.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
     exact Code.allInstrs_inlineAll (by lit_decide)

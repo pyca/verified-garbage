@@ -8,6 +8,7 @@ vg_seed_cfb128_encrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -309,6 +310,7 @@ vg_seed_cfb128_encrypt:
 	addi sp, sp, 1120
 	addi t0, zero, 0
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 17
 27:
@@ -351,6 +353,7 @@ vg_seed_cfb128_decrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1360
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1540,6 +1543,7 @@ vg_seed_cfb128_decrypt:
 	addi sp, sp, 1360
 	addi t0, zero, 0
 	addi sp, sp, -1360
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 21
 239:
@@ -1580,6 +1584,7 @@ vg_seed_cfb128_encrypt_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1927,6 +1932,7 @@ vg_seed_cfb128_encrypt_final:
 	addi sp, sp, 1120
 	addi t0, zero, 0
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 17
 213:
@@ -1969,6 +1975,7 @@ vg_seed_cfb128_decrypt_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -2316,6 +2323,7 @@ vg_seed_cfb128_decrypt_final:
 	addi sp, sp, 1120
 	addi t0, zero, 0
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 17
 213:

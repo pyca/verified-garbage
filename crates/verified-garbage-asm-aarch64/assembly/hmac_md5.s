@@ -11,6 +11,7 @@ vg_hmac_md5_init:
 	csel x9, x12, x3, hs
 	cbnz x9, 20f
 	sub sp, sp, #176
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #112]
 	str x20, [x4, #120]
@@ -67,6 +68,7 @@ vg_hmac_md5_init:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -86,6 +88,7 @@ vg_hmac_md5_init:
 	ret
 20:
 	sub sp, sp, #1024
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #384]
 	str x20, [x4, #392]
@@ -145,6 +148,7 @@ vg_hmac_md5_init:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1040
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
@@ -163,6 +167,7 @@ vg_hmac_md5_init:
 
 vg_hmac_md5_finalize:
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #112]
 	str x20, [x4, #120]
@@ -255,6 +260,7 @@ vg_hmac_md5_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #208
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

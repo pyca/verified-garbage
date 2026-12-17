@@ -14,6 +14,7 @@ vg_cast5_cfb64_encrypt:
 	addi t0, t0, -12
 	beqz t0, 20f
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -193,6 +194,7 @@ vg_cast5_cfb64_encrypt:
 	j 21f
 20:
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -372,6 +374,7 @@ vg_cast5_cfb64_encrypt:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 216:
@@ -418,6 +421,7 @@ vg_cast5_cfb64_decrypt:
 	addi t0, t0, -12
 	beqz t0, 20f
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -597,6 +601,7 @@ vg_cast5_cfb64_decrypt:
 	j 21f
 20:
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -776,6 +781,7 @@ vg_cast5_cfb64_decrypt:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 216:
@@ -822,6 +828,7 @@ vg_cast5_cfb64_encrypt_final:
 	addi t0, t0, -12
 	beqz t0, 20f
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1039,6 +1046,7 @@ vg_cast5_cfb64_encrypt_final:
 	j 21f
 20:
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1256,6 +1264,7 @@ vg_cast5_cfb64_encrypt_final:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 228:
@@ -1302,6 +1311,7 @@ vg_cast5_cfb64_decrypt_final:
 	addi t0, t0, -12
 	beqz t0, 20f
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1519,6 +1529,7 @@ vg_cast5_cfb64_decrypt_final:
 	j 21f
 20:
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1736,6 +1747,7 @@ vg_cast5_cfb64_decrypt_final:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 228:

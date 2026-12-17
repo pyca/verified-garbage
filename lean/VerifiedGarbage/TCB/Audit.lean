@@ -19,10 +19,17 @@ imports, besides the axiom audit (`TCB/Axioms.lean`):
   definition (or give one to a constant the kernel knows nothing of); what
   Lean and Mathlib implement so is trusted, as Lean is. And no module of this
   project (any that wrote audit records, or is named as one of this project's
-  libraries, `AuditRecords.isProjectModule`) may declare a `csimp`
-  theorem (or axiom), which the compiler rewrites by in whatever it compiles
-  later, or an `init`/`builtin_init` (`initialize`), which runs when the
-  emitter imports its module. Any of these could make the emitter write code
+  libraries, `AuditRecords.isProjectModule`) may do what changes the compiled code
+  of constants that do not mention it, used or not:
+  * have the compiler rewrite what it compiles by a `csimp` theorem (or axiom), or
+    the elaborator rewrite what only the kernel checks by a `wf_preprocess` one,
+    even in one section (`local`);
+  * declare a name that the compiler gives to what it makes of a constant, and
+    runs in its place (`f._boxed`, `f._unsafe_rec`: `AuditRecords.reservedName`);
+  * `export` a definition, whose symbol may be another's in a precompiled module;
+  * declare an `init`/`builtin_init` (`initialize`), which runs when the
+    emitter imports its module.
+  Any of these could make the emitter write code
   other than the code that was proven, with every proof intact. Code the
   emitter does not run may use them: e.g. a tactic's `unsafe` term, whose
   results the kernel checks.
@@ -67,7 +74,7 @@ open Lean Elab Command
 /-- What makes the compiled code of the constants `roots` depend on in `env`
 differ from what the kernel checked (see the module docs): one line each. -/
 def compilerOverrides (env : Environment) (roots : List Name) : List String :=
-  let (_, inits, csimps, _) := AuditRecords.moduleRecordIn env
+  let r := AuditRecords.moduleRecordIn env
   ((AuditRecords.overridesIn env roots).map fun (_, n) =>
     -- The attribute, if `env` has the constant's (an imported record of a module it
     -- did not load names it alone).
@@ -75,8 +82,10 @@ def compilerOverrides (env : Environment) (roots : List Name) : List String :=
     else if isExtern env n then s!"@[extern] on {n}"
     else if (getExportNameFor? env n).isSome then s!"@[export] on {n}"
     else s!"@[implemented_by], @[extern] or @[export] on {n}") ++
-  (inits.toList.map fun n => s!"@[init] on {n}") ++
-  (csimps.toList.map fun n => s!"@[csimp] {n}") ++
+  (r.inits.toList.map fun n => s!"@[init] on {n}") ++
+  (r.exports.toList.map fun n => s!"@[export] on {n}") ++
+  (r.reserved.toList.map fun n => s!"{n}: a name of the compiler's own") ++
+  (r.rewrites.toList.map fun (attr, n) => s!"@[{attr}] {n}") ++
   AuditRecords.unrecordedIn env
 
 elab "#assert_no_compiler_overrides " ids:ident* : command => do
@@ -91,9 +100,8 @@ elab "#assert_no_compiler_overrides " ids:ident* : command => do
 `Spec/`, in `env` or a module of this project it loaded or what they import: one
 line each, with the modules built without the records. -/
 def specOutsideSpec (env : Environment) : List String :=
-  let (specs, _, _, _) := AuditRecords.moduleRecordIn env
   let names := env.header.moduleNames
-  (specs.toList.map fun n =>
+  ((AuditRecords.moduleRecordIn env).specs.toList.map fun n =>
     let m := match env.getModuleIdxFor? n with
       | none => if (env.find? n).isSome then env.mainModule else `«a module not loaded»
       | some i => names[i.toNat]!

@@ -13,6 +13,7 @@ public import VerifiedGarbage.Impl.Rc2.Arm.ExpandKey
 public import VerifiedGarbage.Proof.Rc2.Arm.Lookup
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Rc2.PiLit
+import VerifiedGarbage.Proof.Framework.WriteBytes
 
 /-! ### `Rc2.Arm.PiScan`, which this module and modules that import it used -/
 
@@ -55,9 +56,12 @@ theorem PiTab.keep {T : BitVec 32} {rs : List Reg} {s s' : State} (h : PiTab T s
 /-- The registers a lookup writes. -/
 def piRegs : List Reg := [.r3, .r12, .r2, .r9, .r10, .r11]
 
-/-- The registers a call of the lookup writes: those the call leaves unknown
+/-- The registers `vg_rc2_pi_loop` writes. -/
+def loopRegs : List Reg := [.r0, .r3, .r12, .r2, .r9, .r10, .r11]
+
+/-- The registers a call of the loop writes: those the call leaves unknown
 too. -/
-def piCallRegs : List Reg := [.r3, .r12, .r2, .r9, .r10, .r11, .lr]
+def piCallRegs : List Reg := [.r0, .r3, .r12, .r2, .r9, .r10, .r11, .lr]
 
 /-- The registers the rows of a lookup write. -/
 def piRowRegs : List Reg := [.r12, .r9, .r10, .r11]
@@ -223,31 +227,6 @@ theorem piLookup_ok (s : State) {T : BitVec 32} (hT : PiAt T s) :
     obtain ⟨h3, h12, _, h9, h10, _⟩ := hr
     simp only [gpr_setReg, h12, h3, h9, h10, ite_false]
 
-/-- A call of the lookup, `vg_rc2_pi_lookup`: `r3 := PITABLE[r3 & 255]`; only
-`piCallRegs` are written. The lookup keeps `lr`, the return address the call
-left. -/
-theorem piCall_ok (s : State) {T : BitVec 32} (hT : PiAt T s) :
-    WP isa piCall s (fun s' =>
-      s'.gpr .r3 = (Spec.Rc2.pi ((s.gpr .r3).setWidth 8)).setWidth 32 ∧ Keep piCallRegs s s') := by
-  obtain ⟨t, s', he, h3, k⟩ := piLookup_ok s.callEntry (T := T)
-    ⟨⟨hT.fit, by rw [State.callEntry_rd]; exact hT.rd, by rw [State.callEntry_mem]; exact hT.held⟩,
-      hT.syms⟩
-  refine ⟨_, s', .call (call_callEntry s) he (by
-    show (if _ then _ else _) = _; rw [ite_eq_left (k.reg .lr (by decide))]), ?_, ?_⟩
-  · rw [h3, State.callEntry_gpr s (by decide)]
-  · refine ⟨fun r hr => ?_, by rw [k.mem, State.callEntry_mem], by rw [k.rd, State.callEntry_rd],
-      by rw [k.wr, State.callEntry_wr]⟩
-    simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h3, h12, h2, h9, h10, h11, hl⟩ := hr
-    have hp : r ∉ piRegs := by
-      simp only [piRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨h3, h12, h2, h9, h10, h11⟩
-    have hk : r ∉ linkRegs := by
-      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨h12, hl⟩
-    rw [k.reg r hp]
-    exact State.callEntry_gpr s hk
-
 end VG.Proof.Rc2.Arm
 
 end
@@ -277,135 +256,6 @@ theorem runBlock_syms {is : List Instr} {s s' : State} (h : runBlock isa is s = 
 theorem PiAt.run {T : BitVec 32} {rs : List Reg} {is : List Instr} {s s' : State} (h : PiAt T s)
     (run : runBlock isa is s = some s') (k : Keep rs s s') : PiAt T s' :=
   ⟨h.toPiTab.keep k, by rw [runBlock_syms run]; exact h.syms⟩
-
-theorem fillKey_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
-    (readLo : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + s.gpr .r0 - 1)) 1)
-    (readHi : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + (s.gpr .r0 - s.gpr .r5))) 1)
-    (writable : InRegions s.wr (State.addr (s.gpr .r6 + s.gpr .r0)) 1) :
-    WP isa fillKey s (fun s' =>
-      s'.gpr .r0 = s.gpr .r0 + 1 ∧
-      zeroFlag s' = some ((s.gpr .r0 + 1 - 128) == 0) ∧
-      Keep keyTemps {s with
-        mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0))
-          (Spec.Rc2.pi (s.mem (State.addr (s.gpr .r6 + s.gpr .r0 - 1)) +
-          s.mem (State.addr (s.gpr .r6 + (s.gpr .r0 - s.gpr .r5)))))} s') := by
-  rw [fillKey]
-  obtain ⟨s₁, run₁, out₁, keep₁⟩ := fillInput_ok s readLo readHi
-  refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  apply WP.seq
-  apply WP.mono (piCall_ok s₁ (hT.run run₁ keep₁))
-  intro s₂ h₂
-  have k₁ : Keep keyTemps s s₁ := keep₁.weaken (by
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with h | h | h | h <;> subst r <;> decide)
-  have k₂ : Keep keyTemps s₁ s₂ := h₂.2.weaken (by
-    intro r hr
-    simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with h | h | h | h | h | h | h <;> subst r <;> decide)
-  have keep := k₁.trans k₂
-  have ptr := keep.reg .r6 (by decide)
-  have index := (keep₁.reg .r0 (by decide)).trans rfl
-  have index₂ : s₂.gpr .r0 = s.gpr .r0 := (h₂.2.reg .r0 (by decide)).trans index
-  have write₂ : InRegions s₂.wr (State.addr (s₂.gpr .r6 + s₂.gpr .r0)) 1 := by
-    rw [keep.wr, ptr, index₂]; exact writable
-  obtain ⟨s₃, run₃, out₃, flag₃, keep₃⟩ := fillOutput_ok s₂ write₂
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
-  refine ⟨by rw [out₃, index₂], by rw [flag₃, index₂], ?_⟩
-  constructor
-  · intro r hr
-    exact (keep₃.reg r hr).trans (keep.reg r hr)
-  · rw [keep₃.mem, keep.mem, ptr, index₂, h₂.1, out₁]
-    simp [BitVec.setWidth_add]
-  · exact keep₃.rd.trans keep.rd
-  · exact keep₃.wr.trans keep.wr
-
-theorem piStore_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
-    (writable : InRegions s.wr (State.addr (s.gpr .r6 + s.gpr .r0)) 1) :
-    WP isa (.seq piCall (.block storeKey)) s (fun s' =>
-      s'.gpr .r0 = s.gpr .r0 ∧
-      Keep keyTemps {s with
-        mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0)) (Spec.Rc2.pi ((s.gpr .r3).setWidth 8))} s') := by
-  apply WP.seq
-  apply WP.mono (piCall_ok s hT)
-  intro s₁ h₁
-  have ptr := h₁.2.reg .r6 (by decide)
-  have index := h₁.2.reg .r0 (by decide)
-  have valid : InRegions s₁.wr (State.addr (s₁.gpr .r6 + s₁.gpr .r0)) 1 := by
-    rw [h₁.2.wr, ptr, index]; exact writable
-  obtain ⟨s₂, run₂, index₂, keep₂⟩ := storeByte_ok s₁ valid
-  refine WP.of_runBlock ⟨s₂, run₂, index₂.trans index, ?_⟩
-  constructor
-  · intro r hr
-    rw [keep₂.reg r (by intro hm; simp only [List.mem_singleton] at hm; subst r; exact hr (by decide))]
-    exact h₁.2.reg r (fun hm => hr (by
-      simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with h | h | h | h | h | h | h <;> subst r <;> decide))
-  · rw [keep₂.mem, h₁.2.mem, ptr, index, h₁.1]
-    simp
-  · exact keep₂.rd.trans h₁.2.rd
-  · exact keep₂.wr.trans h₁.2.wr
-
-theorem reduceKey_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
-    (readable : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + s.gpr .r0)) 1)
-    (writable : InRegions s.wr (State.addr (s.gpr .r6 + s.gpr .r0)) 1) :
-    WP isa reduceKey s (fun s' => s'.gpr .r0 = s.gpr .r0 ∧
-      Keep keyTemps {s with
-        mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0))
-          (Spec.Rc2.pi (s.mem (State.addr (s.gpr .r6 + s.gpr .r0)) &&& (s.gpr .r2).setWidth 8))} s') := by
-  rw [reduceKey]
-  obtain ⟨s₁, run₁, out₁, keep₁⟩ := reduceInput_ok s readable
-  refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  have ptr := keep₁.reg .r6 (by decide)
-  have index := keep₁.reg .r0 (by decide)
-  have valid : InRegions s₁.wr (State.addr (s₁.gpr .r6 + s₁.gpr .r0)) 1 := by
-    rw [keep₁.wr, ptr, index]; exact writable
-  apply WP.mono (piStore_ok s₁ (hT.run run₁ keep₁) valid)
-  intro s₂ h₂
-  refine ⟨h₂.1.trans index, ?_⟩
-  constructor
-  · intro r hr
-    exact (h₂.2.reg r hr).trans (keep₁.reg r (by
-      intro hm
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with h | h | h <;> subst r <;> exact hr (by decide)))
-  · rw [h₂.2.mem, keep₁.mem, ptr, index, out₁]
-    simp
-  · exact h₂.2.rd.trans keep₁.rd
-  · exact h₂.2.wr.trans keep₁.wr
-
-theorem descendKey_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
-    (readLo : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + (s.gpr .r0 - 1) + 1)) 1)
-    (readHi : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + (s.gpr .r0 - 1 + s.gpr .r1))) 1)
-    (writable : InRegions s.wr (State.addr (s.gpr .r6 + (s.gpr .r0 - 1))) 1) :
-    WP isa descendKey s (fun s' =>
-      s'.gpr .r0 = s.gpr .r0 - 1 ∧ zeroFlag s' = some ((s.gpr .r0 - 1) == 0) ∧
-      Keep keyTemps {s with
-        mem := s.mem.writeW (State.addr (s.gpr .r6 + (s.gpr .r0 - 1)))
-          (Spec.Rc2.pi (s.mem (State.addr (s.gpr .r6 + (s.gpr .r0 - 1) + 1)) ^^^
-            s.mem (State.addr (s.gpr .r6 + (s.gpr .r0 - 1 + s.gpr .r1)))))} s') := by
-  rw [descendKey]
-  obtain ⟨s₁, run₁, index₁, out₁, keep₁⟩ := descendInput_ok s readLo readHi
-  refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  have ptr := keep₁.reg .r6 (by decide)
-  have valid : InRegions s₁.wr (State.addr (s₁.gpr .r6 + s₁.gpr .r0)) 1 := by
-    rw [keep₁.wr, ptr, index₁]; exact writable
-  refine WP.seq (WP.mono (WP.seq_iff.mp (piStore_ok s₁ (hT.run run₁ keep₁) valid)) fun t ht => ?_)
-  rw [WP.block_append_iff]
-  refine WP.mono ht fun s₂ h₂ => ?_
-  obtain ⟨s₃, run₃, flag₃, keep₃⟩ := cmpZero_ok s₂
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
-  have index₂ := h₂.1.trans index₁
-  refine ⟨(keep₃.reg .r0 (by decide)).trans index₂, by rw [flag₃, index₂], ?_⟩
-  constructor
-  · intro r hr
-    exact ((keep₃.reg r (by simp)).trans (h₂.2.reg r hr)).trans (keep₁.reg r (fun hm => hr (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with h | h | h | h | h <;> subst r <;> decide)))
-  · rw [keep₃.mem, h₂.2.mem, keep₁.mem, ptr, index₁, out₁]
-    simp
-  · exact keep₃.rd.trans (h₂.2.rd.trans keep₁.rd)
-  · exact keep₃.wr.trans (h₂.2.wr.trans keep₁.wr)
 
 
 end VG.Proof.Rc2.Arm
@@ -439,10 +289,13 @@ theorem forwardLoop (body : Prog isa) (I : Nat → State → Prop) (stop : Nat)
     · simp only [eval_nonzero, h'.2, he, decide_false, Option.map_some, Bool.not_false]
     · exact ⟨stop - (j + 1), by omega_using [hj, hn], j + 1, by omega_using [hj, he], rfl, h'.1⟩
 
-/-- Across a key-expansion loop only the six temporaries and the schedule
-buffer change. The key, scratch saves, and return address are separate. -/
+/-- The registers key expansion's loops and calls may change. -/
+def frameTemps : List Reg := [.r12, .r0, .r1, .r2, .r3, .r4, .r5, .r9, .r10, .r11, .lr]
+
+/-- Across a key-expansion loop only the temporaries and the schedule
+buffer change. The scratch saves, and return address are separate. -/
 structure KeyFrame (s₀ s : State) : Prop where
-  reg : ∀ r, r ∉ keyTemps → s.gpr r = s₀.gpr r
+  reg : ∀ r, r ∉ frameTemps → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   mem : Frame [⟨State.addr (s₀.gpr .r6), 128⟩] s₀.mem s.mem
@@ -460,14 +313,14 @@ theorem KeyFrame.trans {s₀ s₁ s₂ : State} (h₁ : KeyFrame s₀ s₁) (h�
   exact h₁.mem.trans frame₂
 
 theorem KeyFrame.step {s₀ s s' : State} (h : KeyFrame s₀ s) (i : Nat) (hi : i < 128)
-    (b : Byte) (keep : Keep keyTemps {s with mem := s.mem.writeW (State.addr (s₀.gpr .r6) + BitVec.ofNat 64 i) b} s')
+    (b : Byte) (keep : Keep frameTemps {s with mem := s.mem.writeW (State.addr (s₀.gpr .r6) + BitVec.ofNat 64 i) b} s')
     (hsy : s'.syms = s.syms) : KeyFrame s₀ s' := by
   refine ⟨fun r hr => (keep.reg r hr).trans (h.reg r hr), keep.rd.trans h.rd,
     keep.wr.trans h.wr, ?_, hsy.trans h.syms⟩
   rw [keep.mem]
   exact h.mem.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi]))
 
-theorem KeyFrame.keep {s₀ s s' : State} (h : KeyFrame s₀ s) (keep : Keep keyTemps s s')
+theorem KeyFrame.keep {s₀ s s' : State} (h : KeyFrame s₀ s) (keep : Keep frameTemps s s')
     (hsy : s'.syms = s.syms) : KeyFrame s₀ s' := by
   refine ⟨fun r hr => (keep.reg r hr).trans (h.reg r hr), keep.rd.trans h.rd,
     keep.wr.trans h.wr, ?_, hsy.trans h.syms⟩
@@ -493,5 +346,187 @@ theorem counter_eq (i n : Nat) (hi : i < 2 ^ 32) (hn : n < 2 ^ 32) :
 theorem counter_sub (i : Nat) (hi : 1 ≤ i) :
     BitVec.ofNat 32 i - 1 = BitVec.ofNat 32 (i - 1) :=
   Offset.ofNat_sub_ofNat hi
+
+end VG.Proof.Rc2.Arm
+
+/-! # `vg_rc2_pi_loop` -/
+
+namespace VG.Proof.Rc2.Arm
+
+open VG VG.Arm VG.Impl.Rc2.Arm
+
+/-- The operation of a step of `vg_rc2_pi_loop`: the sum if the step is 1,
+else XOR. -/
+def opB (x : Bool) (a b : Byte) : Byte := if x then a + b else a ^^^ b
+
+/-- Code that writes only the registers `rs` and keeps the regions; memory
+may change. -/
+structure KeepR (rs : List Reg) (s t : State) : Prop where
+  reg : ∀ r, r ∉ rs → t.gpr r = s.gpr r
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+
+theorem lo8_add (p q : Byte) : (p.setWidth 32 + q.setWidth 32).setWidth 8 = p + q := by
+  bv_omega
+
+theorem lo8_xor (p q : Byte) : (p.setWidth 32 ^^^ q.setWidth 32).setWidth 8 = p ^^^ q := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_xor]
+  simp only [show i < 32 by omega_arith, hi, decide_true, Bool.true_and]
+
+theorem lo8_setWidth (p : Byte) : (p.setWidth 32).setWidth 8 = p := by
+  rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
+
+/-- The table, after code that keeps memory and regions and the statics. -/
+theorem PiAt.keepSyms {T : BitVec 32} {rs : List Reg} {s s' : State} (h : PiAt T s) (k : Keep rs s s')
+    (sy : s'.syms = s.syms) : PiAt T s' :=
+  ⟨h.toPiTab.keep k, by rw [sy]; exact h.syms⟩
+
+/-- The choice of the operation, by the flags of `s - 1`. -/
+theorem piOp_ok (s : State) {p q : Byte} (h3 : s.gpr .r3 = p.setWidth 32) (h12 : s.gpr .r12 = q.setWidth 32)
+    {x : Bool} (hz : zeroFlag s = some x) :
+    WP isa piOp s (fun s' => (s'.gpr .r3).setWidth 8 = opB x p q ∧ Keep [.r3] s s') := by
+  unfold piOp
+  refine WP.ite x (by rw [show isa.eval .eq s = zeroFlag s from rfl, hz]) (fun hx => ?_) (fun hx => ?_)
+  · obtain ⟨s', run, r3, k⟩ := piAdd_ok s
+    refine WP.of_runBlock ⟨s', run, ?_, k⟩
+    rw [r3, h3, h12, opB, hx]
+    simp only [↓reduceIte]
+    rw [lo8_add]
+  · obtain ⟨s', run, r3, k⟩ := piEor_ok s
+    refine WP.of_runBlock ⟨s', run, ?_, k⟩
+    rw [r3, h3, h12, opB, hx]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [lo8_xor]
+
+/-- One step of `vg_rc2_pi_loop`, from `q` (`r0`), with `prev` (`r3`) the
+byte `p`: `q + s := PITABLE[p op L[q + s + d]]`, the result in `r3`, and
+the flags of `q + s - e`. -/
+theorem piBody_ok (u : State) {T : BitVec 32} (hT : PiAt T u) {p : Byte} (h3 : u.gpr .r3 = p.setWidth 32)
+    (readable : InRegions (u.rd ++ u.wr) (State.addr (u.gpr .r0 + u.gpr .r1 + u.gpr .r4)) 1)
+    (writable : InRegions u.wr (State.addr (u.gpr .r0 + u.gpr .r1)) 1) :
+    WP isa piBody u (fun v =>
+      v.gpr .r0 = u.gpr .r0 + u.gpr .r1 ∧
+      v.gpr .r3 = (Spec.Rc2.pi (opB (u.gpr .r1 - 1 == 0) p
+        (u.mem (State.addr (u.gpr .r0 + u.gpr .r1 + u.gpr .r4))))).setWidth 32 ∧
+      zeroFlag v = some ((u.gpr .r0 + u.gpr .r1 - u.gpr .r5) == 0) ∧
+      v.mem = u.mem.writeW (State.addr (u.gpr .r0 + u.gpr .r1))
+        (Spec.Rc2.pi (opB (u.gpr .r1 - 1 == 0) p (u.mem (State.addr (u.gpr .r0 + u.gpr .r1 + u.gpr .r4))))) ∧
+      KeepR loopRegs u v) := by
+  unfold piBody
+  obtain ⟨u₁, run₁, r0₁, r12₁, z₁, k₁⟩ := piStep_ok u readable
+  refine WP.seq (WP.of_runBlock ⟨u₁, run₁, ?_⟩)
+  refine WP.seq (WP.mono_syms (piOp_ok u₁ (p := p) (by rw [k₁.reg .r3 (by decide)]; exact h3) r12₁ z₁)
+    fun u₂ ⟨o₂, k₂⟩ sy₂ => ?_)
+  have hT₂ : PiAt T u₂ := (hT.run run₁ k₁).keepSyms k₂ sy₂
+  refine WP.seq (WP.mono_syms (piLookup_ok u₂ hT₂) fun u₃ ⟨r3₃, k₃⟩ _ => ?_)
+  have r0₃ : u₃.gpr .r0 = u.gpr .r0 + u.gpr .r1 := by
+    rw [k₃.reg .r0 (by decide), k₂.reg .r0 (by decide), r0₁]
+  have w₃ : InRegions u₃.wr (State.addr (u₃.gpr .r0)) 1 := by
+    rw [k₃.wr, k₂.wr, k₁.wr, r0₃]; exact writable
+  obtain ⟨u₄, run₄, z₄, k₄⟩ := piStoreCmp_ok u₃ w₃
+  refine WP.of_runBlock ⟨u₄, run₄, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [k₄.reg .r0 (by decide), r0₃]
+  · rw [k₄.reg .r3 (by decide), r3₃, o₂]
+  · rw [z₄, r0₃, k₃.reg .r5 (by decide), k₂.reg .r5 (by decide), k₁.reg .r5 (by decide)]
+  · rw [k₄.mem]
+    show u₃.mem.writeW _ _ = _
+    rw [k₃.mem, k₂.mem, k₁.mem, r0₃, r3₃, o₂, lo8_setWidth]
+  · refine ⟨fun r hr => ?_, ?_, ?_⟩
+    · have n3 : r ∉ piRegs := fun h => hr (by
+        simp only [piRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with h | h | h | h | h | h <;> subst r <;> decide)
+      have n2 : r ∉ [Reg.r3] := fun h => hr (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst r; decide)
+      have n1 : r ∉ [Reg.r0, .r12] := fun h => hr (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with h | h <;> subst r <;> decide)
+      rw [k₄.reg r (by simp), k₃.reg r n3, k₂.reg r n2, k₁.reg r n1]
+    · rw [k₄.rd, k₃.rd, k₂.rd, k₁.rd]
+    · rw [k₄.wr, k₃.wr, k₂.wr, k₁.wr]
+
+/-- `vg_rc2_pi_loop`: `prev := L[q]`, then `n` steps, through `q`'s targets
+`tgt j`, for any invariant `I` of memory that each step keeps (its
+obligations, given `I j`). -/
+theorem piLoop_ok (s : State) {T : BitVec 32} (hT : PiAt T s) {sv d e : BitVec 32}
+    (h1 : s.gpr .r1 = sv) (h4 : s.gpr .r4 = d) (h5 : s.gpr .r5 = e)
+    {n : Nat} (hn : 0 < n) (tgt : Nat → BitVec 32) (h0 : s.gpr .r0 = tgt 0)
+    (hs : ∀ j < n, tgt (j + 1) = tgt j + sv)
+    (he : ∀ j < n, (tgt (j + 1) - e == 0) = decide (j + 1 = n))
+    (hr0 : InRegions (s.rd ++ s.wr) (State.addr (tgt 0)) 1) (I : Nat → Mem → Prop) (I0 : I 0 s.mem)
+    (step : ∀ j < n, ∀ m, I j m →
+      (∀ i < 256, m (State.addr T + BitVec.ofNat 64 i) = Spec.Rc2.piTable.getD i 0) ∧
+      InRegions s.wr (State.addr (tgt (j + 1))) 1 ∧
+      InRegions (s.rd ++ s.wr) (State.addr (tgt (j + 1) + d)) 1 ∧
+      I (j + 1) (m.writeW (State.addr (tgt (j + 1)))
+        (Spec.Rc2.pi (opB (sv - 1 == 0) (m (State.addr (tgt j))) (m (State.addr (tgt (j + 1) + d))))))) :
+    WP isa piLoop s fun t => t.gpr .r0 = tgt n ∧ I n t.mem ∧ KeepR loopRegs s t := by
+  unfold piLoop
+  obtain ⟨s₀, run₀, r3₀, k₀⟩ := piLoad_ok s (by rw [h0]; exact hr0)
+  refine WP.seq (WP.of_runBlock ⟨s₀, run₀, ?_⟩)
+  let Inv (j : Nat) (u : State) : Prop := u.gpr .r0 = tgt j ∧
+    u.gpr .r3 = (u.mem (State.addr (tgt j))).setWidth 32 ∧ I j u.mem ∧ KeepR loopRegs s u ∧ u.syms = s.syms
+  refine WP.mono (forwardLoop piBody Inv n (fun j hj u ⟨g0, g3, hI, ku, sy⟩ => ?_) 0 hn s₀
+    ⟨by rw [k₀.reg .r0 (by decide), h0], by rw [r3₀, k₀.mem, h0], by rw [k₀.mem]; exact I0,
+      ⟨fun r hr => k₀.reg r (fun h => hr (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst r; decide)), k₀.rd, k₀.wr⟩,
+      runBlock_syms run₀⟩) fun t ⟨g0, _, hI, kt, _⟩ => ⟨g0, hI, kt⟩
+  obtain ⟨hP, hw, hr, hI'⟩ := step j hj u.mem hI
+  obtain u1 : u.gpr .r1 = sv := by rw [ku.reg .r1 (by decide), h1]
+  obtain u4 : u.gpr .r4 = d := by rw [ku.reg .r4 (by decide), h4]
+  obtain u5 : u.gpr .r5 = e := by rw [ku.reg .r5 (by decide), h5]
+  obtain et : u.gpr .r0 + u.gpr .r1 = tgt (j + 1) := by rw [g0, u1, hs j hj]
+  obtain hTu : PiAt T u := ⟨⟨hT.fit, by rw [ku.rd]; exact hT.rd, hP⟩, by rw [sy]; exact hT.syms⟩
+  refine WP.mono_syms (piBody_ok u hTu g3 (by rw [et, u4, ku.rd, ku.wr]; exact hr)
+    (by rw [et, ku.wr]; exact hw)) fun v ⟨a, b, z, mv, kv⟩ syv => ?_
+  rw [et] at a z
+  rw [et, u4, u1] at b mv
+  refine ⟨⟨a, ?_, by rw [mv]; exact hI', ⟨fun r hr => (kv.reg r hr).trans (ku.reg r hr),
+    by rw [kv.rd, ku.rd], by rw [kv.wr, ku.wr]⟩, syv.trans sy⟩, ?_⟩
+  · rw [b, mv, WriteBytes.writeW8_apply, ite_eq_left rfl]
+  · rw [z, u5, he j hj]
+
+/-- A call of the loop, `vg_rc2_pi_loop`: the loop runs from the state the
+call leaves (`State.callEntry`) and keeps `lr`, so it returns; only
+`piCallRegs` are written. -/
+theorem piCall_ok (s : State) {T : BitVec 32} (hT : PiAt T s) {sv d e : BitVec 32}
+    (h1 : s.gpr .r1 = sv) (h4 : s.gpr .r4 = d) (h5 : s.gpr .r5 = e)
+    {n : Nat} (hn : 0 < n) (tgt : Nat → BitVec 32) (h0 : s.gpr .r0 = tgt 0)
+    (hs : ∀ j < n, tgt (j + 1) = tgt j + sv)
+    (he : ∀ j < n, (tgt (j + 1) - e == 0) = decide (j + 1 = n))
+    (hr0 : InRegions (s.rd ++ s.wr) (State.addr (tgt 0)) 1) (I : Nat → Mem → Prop) (I0 : I 0 s.mem)
+    (step : ∀ j < n, ∀ m, I j m →
+      (∀ i < 256, m (State.addr T + BitVec.ofNat 64 i) = Spec.Rc2.piTable.getD i 0) ∧
+      InRegions s.wr (State.addr (tgt (j + 1))) 1 ∧
+      InRegions (s.rd ++ s.wr) (State.addr (tgt (j + 1) + d)) 1 ∧
+      I (j + 1) (m.writeW (State.addr (tgt (j + 1)))
+        (Spec.Rc2.pi (opB (sv - 1 == 0) (m (State.addr (tgt j))) (m (State.addr (tgt (j + 1) + d))))))) :
+    WP isa piCall s fun t => t.gpr .r0 = tgt n ∧ I n t.mem ∧ KeepR piCallRegs s t := by
+  have g (r : Reg) (hr : r ∉ linkRegs) : s.callEntry.gpr r = s.gpr r := State.callEntry_gpr s hr
+  have g1 : s.callEntry.gpr .r1 = sv := by rw [g _ (by decide)]; exact h1
+  have g4 : s.callEntry.gpr .r4 = d := by rw [g _ (by decide)]; exact h4
+  have g5 : s.callEntry.gpr .r5 = e := by rw [g _ (by decide)]; exact h5
+  have g0 : s.callEntry.gpr .r0 = tgt 0 := by rw [g _ (by decide)]; exact h0
+  have hT' : PiAt T s.callEntry :=
+    ⟨⟨hT.fit, by rw [State.callEntry_rd]; exact hT.rd, by rw [State.callEntry_mem]; exact hT.held⟩, hT.syms⟩
+  have hr0' : InRegions (s.callEntry.rd ++ s.callEntry.wr) (State.addr (tgt 0)) 1 := by
+    rw [State.callEntry_rd, State.callEntry_wr]; exact hr0
+  have I0' : I 0 s.callEntry.mem := by rw [State.callEntry_mem]; exact I0
+  obtain ⟨t, s', he', a, hI, k⟩ := piLoop_ok s.callEntry hT' g1 g4 g5 hn tgt g0 hs he hr0' I I0'
+    (by rw [State.callEntry_rd, State.callEntry_wr]; exact step)
+  refine ⟨_, s', .call (call_callEntry s) he' (by
+    show (if _ then _ else _) = _; rw [ite_eq_left (k.reg .lr (by decide))]), a, hI, ?_⟩
+  refine ⟨fun r hr => ?_, by rw [k.rd, State.callEntry_rd], by rw [k.wr, State.callEntry_wr]⟩
+  simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨h0, h3, h12, h2, h9, h10, h11, hl⟩ := hr
+  have nl : r ∉ loopRegs := by
+    simp only [loopRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨h0, h3, h12, h2, h9, h10, h11⟩
+  have nk : r ∉ linkRegs := by
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨h12, hl⟩
+  rw [k.reg r nl]
+  exact g r nk
 
 end VG.Proof.Rc2.Arm

@@ -25,7 +25,7 @@ pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "BXGKgiOwEgAjtIIAI7iSACO8IgEjsDIDI7RCAyO4UgMjvGIDI7ByBSO0ggUjuJIFI7yiBZaEsok2ijqJQouDOwsCAzyLAiqGroYThQQGk4UEEgMzCwDnAAMAE4UEBuKFTobShgMziwDnAAMAE4UEBpOFBBIzBkwByoYDMwsB5wADAIOwBACAZAO5hAGDuQQCA7qEAoO6BAMDu4QDg7sEBAO8hASDvAQFA72EBYRoPWGBQhMBAcIKg71D"
+.base64 "BXEDMAEAioIjsBIAI7SCACO4kgAjvCIBI7AyAyO0QgMjuFIDI7xiAyOwcgUjtIIFI7iSBSO8ogWWhLKJNoo6iUKLgzsLAgM8iwIqhq6GE4UEBpOFBBIDMwsA5wADABOFBAbihU6G0oYDM4sA5wADABOFBAaThQQSMwZMAcqGAzMLAecAAwCDsAQAgGQDuYQBg7kEAgO6hAKDugQDA7uEA4O7BAQDvIQEg7wEBQO9hAWEaD1hgUITAQHCAzABAAqDvUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -56,7 +56,7 @@ pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key:
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QRGKgiOwEgAjtGIBNouqgy6OMoWTBQYMHobyhgMzCwDnAAMAioKDsAIAA7uCAEEBgUITAQHfCoOhQw=="
+.base64 "QREDMAEAioIjsBIAI7RiATaLqoMujjKFkwUGDB6G8oYDMwsA5wADAIqCg7ACAAO7ggBBAYFCEwEB3wMwAQAKg6FD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -89,7 +89,7 @@ pub(crate) unsafe extern "C" fn vg_hkdf_expand(key: *const [u8; 384], info: *con
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "SXGKgiOwEgAjtIIAI7iSACO8IgEjsDIDI7RCAyO4UgMjvGIDI7ByBSO0ggUjuJIFI7yiBZaEKo2uiTKKNom6ij6LgzsLAgM8iwKBTAVE"
+.base64 "SXEDMAEAioIjsBIAI7SCACO4kgAjvCIBI7AyAyO0QgMjuFIDI7xiAyOwcgUjtIIFI7iSBSO8ogWWhCqNrokyijaJuoo+i4M7CwIDPIsCgUwFRA=="
 bnez s5, 20f
 j 21f
 20:
@@ -113,7 +113,7 @@ bnez a6, 27b
 .base64 "PonejAUE"
 bnez s5, 22b
 21:
-.base64 "g7AEAIBkA7mEAYO5BAIDuoQCg7oEAwO7hAODuwQEA7yEBIO8BAUDvYQFhGh1YYFCEwEByQqDtUM="
+.base64 "g7AEAIBkA7mEAYO5BAIDuoQCg7oEAwO7hAODuwQEA7yEBIO8BAUDvYQFhGh1YYFCEwEByQMwAQAKg7VD"
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b

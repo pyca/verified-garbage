@@ -6,6 +6,7 @@
 
 vg_pbkdf2_hmac_sha224_shani:
 	lea esp, [esp-1636]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1640]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1644]
@@ -251,6 +252,7 @@ vg_pbkdf2_hmac_sha224_shani:
 	lea esp, [esp+1636]
 	pxor xmm0, xmm0
 	lea esp, [esp-1712]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1664], xmm0
 	movdqu XMMWORD PTR [esp+1680], xmm0
 	movdqu XMMWORD PTR [esp+1696], xmm0
@@ -282,6 +284,7 @@ vg_pbkdf2_hmac_sha224_shani:
 
 vg_pbkdf2_hmac_sha224:
 	lea esp, [esp-1636]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1640]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1644]
@@ -527,6 +530,7 @@ vg_pbkdf2_hmac_sha224:
 	lea esp, [esp+1636]
 	pxor xmm0, xmm0
 	lea esp, [esp-1712]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1664], xmm0
 	movdqu XMMWORD PTR [esp+1680], xmm0
 	movdqu XMMWORD PTR [esp+1696], xmm0

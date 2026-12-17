@@ -21,11 +21,14 @@ namespace VG.Proof.SlhDsa.AArch64.Thash4Lit
 
 open VG.AArch64
 
-materialize_code scalar16 := Impl.SlhDsa.AArch64.Thash4.thash4 16 false
-materialize_code scalar24 := Impl.SlhDsa.AArch64.Thash4.thash4 24 false
-materialize_code scalar32 := Impl.SlhDsa.AArch64.Thash4.thash4 32 false
-materialize_code sha3_16 := Impl.SlhDsa.AArch64.Thash4.thash4 16 true
-materialize_code sha3_24 := Impl.SlhDsa.AArch64.Thash4.thash4 24 true
-materialize_code sha3_32 := Impl.SlhDsa.AArch64.Thash4.thash4 32 true
+materialize_code scalar16 := Impl.SlhDsa.AArch64.Thash4.thash4 16 false false
+materialize_code scalar24 := Impl.SlhDsa.AArch64.Thash4.thash4 24 false false
+materialize_code scalar32 := Impl.SlhDsa.AArch64.Thash4.thash4 32 false false
+materialize_code sha3_16 := Impl.SlhDsa.AArch64.Thash4.thash4 16 true false
+materialize_code apple16 := Impl.SlhDsa.AArch64.Thash4.thash4 16 true true
+materialize_code sha3_24 := Impl.SlhDsa.AArch64.Thash4.thash4 24 true false
+materialize_code apple24 := Impl.SlhDsa.AArch64.Thash4.thash4 24 true true
+materialize_code sha3_32 := Impl.SlhDsa.AArch64.Thash4.thash4 32 true false
+materialize_code apple32 := Impl.SlhDsa.AArch64.Thash4.thash4 32 true true
 
 end VG.Proof.SlhDsa.AArch64.Thash4Lit

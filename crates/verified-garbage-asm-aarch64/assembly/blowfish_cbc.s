@@ -6,6 +6,7 @@
 
 vg_blowfish_cbc_encrypt_chained:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -128,6 +129,7 @@ vg_blowfish_cbc_encrypt_chained:
 
 vg_blowfish_cbc_decrypt_chained:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]

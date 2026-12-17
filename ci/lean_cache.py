@@ -75,8 +75,9 @@ Lake writes only for people to read. The messages, with the profile
 `ci/lean_profile.py` reads, are written only with `--logs`: one file,
 `.lake/ltar/logs.json.gz`.
 
-`restore --empty-private` and `unpack --empty-private` write each module's
-`.olean.private` (but the trusted base's) as an empty file, half of what
+`restore --empty-private` and `unpack --empty-private` write each project module's
+`.olean.private` as an empty file. Dependencies retain their private data
+for `VerifiedGarbageAuditBase.lean`. This saves about half of what
 unpacking writes: nothing that imports a module as a module reads it (the
 toolchain's `leantar` has no such option). `unpack` keeps the archives of the
 project's modules (`KEPT`), from which `fill-private` writes the private parts
@@ -402,12 +403,6 @@ def store(lean, roots, jobs, level, tool, archive_dir=LTAR, reuse=None):
                     "--null", "-T", "-"], input="\0".join(paths).encode(), check=True)
 
 
-# The modules of this project whose private data (`.olean.private`)
-# `--empty-private` unpacks all the same: the trusted base, which `Emit.lean`
-# and `EmitOne.lean` load as files that are not modules. The packages' (Mathlib's)
-# are unpacked too: `VerifiedGarbageAuditBase.lean` reads them.
-KEEP_PRIVATE = ("VerifiedGarbage.TCB.",)
-
 # Where `unpack --empty-private` keeps the archives of the project's modules,
 # from which `fill_private` writes their private parts when a tool needs them
 # (`.lake/ltar`, where CI keeps them, is read too). Laid out as `.lake/ltar`.
@@ -507,7 +502,7 @@ def restore(lean, jobs, tool, archive_dir=LTAR, modules=None, others=None, empty
     `modules` left out, and not `files.tar` again: a build in between may
     have changed its `.hash` files.
 
-    With `empty_private`, each module's `.olean.private` but `KEEP_PRIVATE`'s is
+    With `empty_private`, each project module's `.olean.private` is
     an empty file (`leantar --empty-private`), half of the data, which nothing
     that imports a module as a module reads: Lake only checks that it is there,
     and the emitter's audits read the audit records (`TCB/AuditRecords.lean`)."""
@@ -529,7 +524,7 @@ def restore(lean, jobs, tool, archive_dir=LTAR, modules=None, others=None, empty
             placeholder(lean, rel)
             records.append(({"file": str(ltar.relative_to(lean)),
                              "base": [str(build / "lib/lean"), str(build / "ir")]},
-                            empty_private and m is not None and not m.startswith(KEEP_PRIVATE)))
+                            empty_private and m is not None))
         for empty in (False, True):
             batch = [r for r, e in records if e == empty]
             if batch:
@@ -648,7 +643,7 @@ def unpack(lean, jobs, tmp, batch, tool, stream, logs=False, empty_private=False
                 build = build_of(rel.relative_to(LTAR))
                 placeholder(lean, rel.relative_to(LTAR))
                 records.append(({"file": str(file), "base": [str(build / "lib/lean"), str(build / "ir")]},
-                                empty_private and m is not None and not m.startswith(KEEP_PRIVATE)))
+                                empty_private and m is not None))
                 size += member.size
                 if size >= batch:
                     wait()
@@ -699,7 +694,7 @@ def main(argv=None):
     only.add_argument("--except", dest="others", type=Path,
                       help="a file of modules: unpack only the other archives, without files.tar")
     r.add_argument("--empty-private", action="store_true",
-                   help="write the modules' .olean.private as empty files, the trusted base's aside")
+                   help="write empty .olean.private files for all project modules")
     fp = sub.add_parser("fill-private", help="write the private parts --empty-private left empty, "
                         "of modules and all they import")
     fp.add_argument("lean", type=Path, help="the Lean project (lean/)")

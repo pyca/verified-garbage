@@ -48,7 +48,7 @@ theorem middle_eq (c : Cfg) : Impl.EcKey.PPC64LE.Cfg.middle c =
     (.seq (mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE))
     (.seq (mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC))
     (.seq (mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE))
-    (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.EcKey.PPC64LE.Cfg.finish c))))) := rfl
+    (.seq (c.rangeCall D "d") (.block (c.checkNonzero (c.sl RZ) ++ Impl.EcKey.PPC64LE.Cfg.finish c)))))) := rfl
 
 /-- What `middle`'s field operations leave. -/
 structure OpsPost (c : Cfg) (s₀ : State) (base : Addr) (s s' : State) : Prop extends Keep c s₀ base s' where
@@ -146,11 +146,10 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K : K
   obtain hfl : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   rw [middle_eq]
   refine pkOps_ok hc K hacc fun s₄ Op => ?_
-  rw [List.append_assoc]
-  refine wp_append (WP.mono (checkRange_ok c Op.ws.ws Op.ws.at3 (sl_al c D) h0
+  refine WP.seq (WP.mono (rangeCall_ok c Op.ws.ws Op.ws.at3 "d" (sl_al c D) h0
     (by have := sl_le c h7 (i := D) (by decide); omega_arith) (by have := sl_le c h7 (i := MN) (by decide); omega_arith) hfl)
     fun s₅ ⟨f₅, k₅, O₅⟩ => ?_)
-  obtain K₅ := Op.toKeep.step h7 (k₅.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₅.unch) (hW := fixedOk_flag) (hWs := by
+  obtain K₅ := Op.toKeep.step h7 k₅ (hU := O₅.unch) (hW := fixedOk_flag) (hWs := by
     intro w hw; rw [List.mem_singleton.mp hw]; exact hfl)
   refine wp_append (WP.mono (checkNonzero_ok c K₅.ws.ws K₅.ws.at3 (sl_al c RZ) h0
     (by have := sl_le c h7 (i := RZ) (by decide); omega_arith) hfl) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_)
@@ -274,11 +273,10 @@ theorem pk_tail (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Regio
 public key and restores the callee-saved registers and `lr`. -/
 theorem publicKeyWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
     {extra : List Region} (hp : PkPre c s₀ extra) {generator : Prog isa}
-    (hMul : ∀ s, St₁ c Args.publicKey s₀ (s₀.gpr .r5) (BitVec.allOnes 64) s → s.syms = s₀.syms →
+    (hMul : ∀ s, St₀ c Args.publicKey s₀ (s₀.gpr .r5) (BitVec.allOnes 64) s → s.syms = s₀.syms →
       WP isa generator s (GeneratorPost c (s₀.gpr .r5) (kv c Args.publicKey s₀) (G c.C) s)) :
     WP isa (Impl.EcKey.PPC64LE.Cfg.publicKeyWith c generator) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' := by
-  obtain setupRun := stage₁ hc hp.setup (A := Args.publicKey) (rest := .block [])
-    (Q := fun s => St₁ c Args.publicKey s₀ (s₀.gpr .r5) (BitVec.allOnes 64) s) (fun _ S => WP.block_nil S)
+  obtain setupRun := stage₀ hc hp.setup (A := Args.publicKey)
   obtain run := VG.PPC64LE.WP.mono_syms setupRun fun s₁ S₁ sy => stage₂With hc h3 S₁ (hMul s₁ S₁ sy)
     (rest := .block []) (Q := fun s₂ => WP isa (Impl.EcKey.PPC64LE.Cfg.middle c) s₂
       fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s')
@@ -291,6 +289,6 @@ restores the callee-saved registers and `lr`. -/
 theorem publicKey_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
     {extra : List Region} (hp : PkPre c s₀ extra) :
     WP isa (Impl.EcKey.PPC64LE.Cfg.publicKey c) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' :=
-  publicKeyWith_ok hc h3 hC hp fun _ S₁ _ => gen_ok hc h3 hC S₁
+  publicKeyWith_ok hc h3 hC hp fun _ S₁ _ => genBits_ok hc S₁ fun _ S' _ _ => gen_ok hc h3 hC S'
 
 end VG.Proof.EcKey.PPC64LE

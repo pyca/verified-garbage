@@ -6,6 +6,7 @@
 
 vg_idea_cfb64_encrypt:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -76,7 +77,9 @@ vg_idea_cfb64_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8
@@ -93,6 +96,7 @@ vg_idea_cfb64_encrypt:
 
 vg_idea_cfb64_decrypt:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -164,7 +168,9 @@ vg_idea_cfb64_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8
@@ -181,6 +187,7 @@ vg_idea_cfb64_decrypt:
 
 vg_idea_cfb64_encrypt_final:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -267,7 +274,9 @@ vg_idea_cfb64_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8
@@ -284,6 +293,7 @@ vg_idea_cfb64_encrypt_final:
 
 vg_idea_cfb64_decrypt_final:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -371,7 +381,9 @@ vg_idea_cfb64_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8

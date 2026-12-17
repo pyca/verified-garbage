@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa65_sign_with_cache() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsmAAAAA=="
+        r#".base64 "SIHsmAAAAPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_inv_ntt}]

@@ -58,8 +58,8 @@ def callArgs : List Instr :=
 `out_len` bytes of `EM₁`, `hash`, `n_len` and `out_len`. -/
 def encArgs : List Instr :=
   [.addSp .r12 0, .str .r0 .r12 oSt, .dp .add .r0 .r12 (.imm (BitVec.ofNat 32 oEM2)), .ldrSp .r3 (arg 3),
-    .ldrSp .lr (arg 1), .dp .add .r1 .r12 (.imm (BitVec.ofNat 32 oEM1)), .dp .add .r1 .r1 (.reg .r3),
-    .dp .sub .r1 .r1 (.reg .lr), .ldrSp .r2 (arg 6)]
+    .ldrSp .r4 (arg 1), .dp .add .r1 .r12 (.imm (BitVec.ofNat 32 oEM1)), .dp .add .r1 .r1 (.reg .r3),
+    .dp .sub .r1 .r1 (.reg .r4), .ldrSp .r2 (arg 6)]
 
 /-- The encoding's success to its word, and `compareBytes`' registers:
 `EM₁`, `EM₂`, `n_len` and the accumulator. -/

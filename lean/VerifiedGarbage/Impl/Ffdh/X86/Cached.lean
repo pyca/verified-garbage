@@ -121,15 +121,21 @@ def squares : Prog isa := .seq (.block [.mov .eax (.mem (sc rowsOff)), .store (s
   (.loop (.seq (mul .wide 7 7 7)
     (.block [.mov .eax (.mem (sc iOff)), .alu .sub .eax (.imm 1), .store (sc iOff) .eax])) .ne)
 
-/-- Entry `d + j :=` entry `j` times entry `d` (slot 7). -/
-def product (d j : Nat) : Prog isa :=
-  .seq (loadRow (rowImm (j + 2)) 5) <| .seq (mul .wide 8 5 7) (storeRow (rowImm (d + j + 2)) 8)
+/-- `eax := k −` the counter. -/
+def rowSub (k : Nat) : List Instr := [.mov .eax (.imm (BitVec.ofNat 32 k)), .alu .sub .eax (.mem (sc iOff))]
+
+/-- Entry `d + j :=` entry `j` times entry `d` (slot 7), for `j = d −` the counter; the counter
+counted down. -/
+def product (d : Nat) : Prog isa :=
+  .seq (loadRow (rowSub (d + 2)) 5) <| .seq (mul .wide 8 5 7) <| .seq (storeRow (rowSub (2 * d + 2)) 8)
+    (.block [.mov .eax (.mem (sc iOff)), .alu .sub .eax (.imm 1), .store (sc iOff) .eax])
 
 /-- The tooth `d = 2^(k+1)`: its entry, from the last tooth's, and the entries it adds to the
-ones below it. -/
+ones below it, `j` from 1 to `d − 1` (the counter from `d − 1` down). -/
 def column (k : Nat) : Prog isa :=
   .seq squares <| .seq (storeRow (rowImm (2 ^ (k + 1) + 2)) 7) <|
-  seqs ((List.range (2 ^ (k + 1) - 1)).map fun j => product (2 ^ (k + 1)) (j + 1))
+  .seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (2 ^ (k + 1) - 1))), .store (sc iOff) .eax])
+    (.loop (product (2 ^ (k + 1))) .ne)
 
 def table : Prog isa := .seq (seqs initial) (seqs ((List.range 4).map column))
 

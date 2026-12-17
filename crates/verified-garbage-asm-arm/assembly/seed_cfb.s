@@ -6,6 +6,8 @@
 
 vg_seed_cfb128_encrypt:
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -88,6 +90,8 @@ vg_seed_cfb128_encrypt:
 	ldr r8, [r8, #16]
 	add sp, sp, #80
 	sub sp, sp, #832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #26
@@ -115,6 +119,8 @@ vg_seed_cfb128_encrypt:
 
 vg_seed_cfb128_decrypt:
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -145,6 +151,8 @@ vg_seed_cfb128_decrypt:
 	str r9, [r8, #52]
 	cmp r7, #0
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	lsr r9, r7, #3
 	cmp r9, #0
 	beq 20f
@@ -674,6 +682,8 @@ vg_seed_cfb128_decrypt:
 	ldr r8, [r8, #16]
 	add sp, sp, #80
 	sub sp, sp, #960
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #30
@@ -701,6 +711,8 @@ vg_seed_cfb128_decrypt:
 
 vg_seed_cfb128_encrypt_final:
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -799,6 +811,8 @@ vg_seed_cfb128_encrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #80
 	sub sp, sp, #832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #26
@@ -826,6 +840,8 @@ vg_seed_cfb128_encrypt_final:
 
 vg_seed_cfb128_decrypt_final:
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -932,6 +948,8 @@ vg_seed_cfb128_decrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #80
 	sub sp, sp, #832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #26

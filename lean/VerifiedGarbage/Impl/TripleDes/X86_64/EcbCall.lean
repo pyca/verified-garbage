@@ -12,7 +12,7 @@ working space as an argument. Every ECB function calls it for the blocks it
 leaves, in place of a copy of that code: the baseline function for all of
 them, the AVX2 one after its batches of 256 blocks, and the AVX-512 one
 after its batches of 512 and then of 256. The frame around each
-(`withStackScratchWiped`) allocates the working space, whose pointer stays in
+(`withStackScratch`) allocates the working space, whose pointer stays in
 `rcx` for the calls.
 
 At each width, the 16 rounds of a pass, with the exchange of the halves

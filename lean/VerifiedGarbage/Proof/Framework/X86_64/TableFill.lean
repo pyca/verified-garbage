@@ -238,14 +238,14 @@ contract in constant time and returns without secret residue: from `stubUp`
 of its code with stubs (`a`), which the kernel evaluates once, and what each
 implementation proves of its own code where it is defined (in `hf`), given
 that the names `N` of the implementations are its tables' functions'. -/
-theorem verifiedScrubbedAllUpFill {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
+theorem verifiedScrubbedAllUpFill {lm : Nat} {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
     {N : List String} {stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hf : TFill m N a r.code)
     (hN : ∀ f ∈ N, f ∈ tableFns r.tables)
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl)
     (ha : stubUp a stack = true := by lit_decide)
     (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll .sse rb stack r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll .sse rb stack r.code (lm := lm)) r.contract rb := by
   subst hn hb
   simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hl1⟩, hup⟩ := ha

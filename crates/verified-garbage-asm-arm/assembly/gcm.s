@@ -6,6 +6,8 @@
 
 vg_aes_gcm_init:
 	sub sp, sp, #2560
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #128]
 	str r5, [r3, #132]
@@ -51,6 +53,8 @@ vg_aes_gcm_init:
 	ldr r11, [r11, #156]
 	add sp, sp, #2560
 	sub sp, sp, #2576
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #80
@@ -82,6 +86,8 @@ vg_aes_gcm_init:
 
 vg_aes_gcm_seal_contiguous:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -597,6 +603,8 @@ vg_aes_gcm_seal_contiguous:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -628,6 +636,8 @@ vg_aes_gcm_seal_contiguous:
 
 vg_aes_gcm_open:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -1227,6 +1237,8 @@ vg_aes_gcm_open:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -1257,6 +1269,8 @@ vg_aes_gcm_open:
 
 vg_aes_gcm_stream_init:
 	sub sp, sp, #2576
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -1448,6 +1462,8 @@ vg_aes_gcm_stream_init:
 	ldr r11, [r11, #156]
 	add sp, sp, #2576
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -1475,6 +1491,8 @@ vg_aes_gcm_stream_init:
 
 vg_aes_gcm_stream_aad:
 	sub sp, sp, #2576
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #2576]
@@ -1582,6 +1600,8 @@ vg_aes_gcm_stream_aad:
 	ldr r11, [r11, #156]
 	add sp, sp, #2576
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -1609,6 +1629,8 @@ vg_aes_gcm_stream_aad:
 
 vg_aes_gcm_stream_encrypt:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -1847,6 +1869,8 @@ vg_aes_gcm_stream_encrypt:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -1878,6 +1902,8 @@ vg_aes_gcm_stream_encrypt:
 
 vg_aes_gcm_stream_decrypt:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -2116,6 +2142,8 @@ vg_aes_gcm_stream_decrypt:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -2147,6 +2175,8 @@ vg_aes_gcm_stream_decrypt:
 
 vg_aes_gcm_stream_finish:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #24]
 	ldr lr, [sp, #2592]
@@ -2276,6 +2306,8 @@ vg_aes_gcm_stream_finish:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -2307,6 +2339,8 @@ vg_aes_gcm_stream_finish:
 
 vg_aes_gcm_stream_verify:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -2492,6 +2526,8 @@ vg_aes_gcm_stream_verify:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -2522,6 +2558,8 @@ vg_aes_gcm_stream_verify:
 
 vg_aes_gcm_seal_gather:
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #32]
 	ldr lr, [sp, #2608]
@@ -3093,6 +3131,8 @@ vg_aes_gcm_seal_gather:
 	ldr r11, [r11, #156]
 	add sp, sp, #2608
 	sub sp, sp, #2640
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #82
@@ -3124,6 +3164,8 @@ vg_aes_gcm_seal_gather:
 
 vg_aes_gcm_open_to:
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #36]
 	ldr lr, [sp, #2608]
@@ -3718,6 +3760,8 @@ vg_aes_gcm_open_to:
 248:
 	add sp, sp, #2608
 	sub sp, sp, #2624
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #82

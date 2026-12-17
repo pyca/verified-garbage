@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -44,7 +46,7 @@ calls the products). -/
 theorem jointVerifyP521_inlineOk : jointVerifyP521.InlineOkN 4 = true :=
   Code.inlineOkN_of_erase (show jointVerifyP521Erased.InlineOkN 4 = true by lit_decide)
 
-theorem jointVerifyP521_inlineAll : jointVerifyP521.inlineAll = jointVerifyP521F.inline := by kernel_rfl
+theorem jointVerifyP521_inlineAll : (jointVerifyP521.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP521F.inline := by kernel_rfl
 
 theorem jointVerifyP521_rspMxcsr :
     jointVerifyP521.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=

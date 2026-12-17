@@ -8,6 +8,7 @@ vg_miller_rabin_round:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -96
+	ld zero, 0(sp)
 	addi t2, sp, 0
 	sd s0, 0(t2)
 	sd s1, 8(t2)

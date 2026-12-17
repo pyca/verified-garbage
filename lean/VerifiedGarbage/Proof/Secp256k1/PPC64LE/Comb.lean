@@ -144,7 +144,7 @@ theorem comb_gen_ok (hC : Law Spec.Secp256k1.curve) {s : State} {base : Addr} (h
 /-- The comb as the generator of the stages after the setup and the
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.Secp256k1.curve) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64}
-    {s : State} (S : St₁ secp256k1 A s₀ base F s) {T : Addr} (ht : TableMem s T secp256k1CombWords)
+    {s : State} (S : St₀ secp256k1 A s₀ base F s) {T : Addr} (ht : TableMem s T secp256k1CombWords)
     (sym : s.syms secp256k1Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨base, 8192⟩) :
     WP isa mulGeneratorSecp256k1 s (GeneratorPost secp256k1 base (kv secp256k1 A s₀) (G Spec.Secp256k1.curve) s) :=
   comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k

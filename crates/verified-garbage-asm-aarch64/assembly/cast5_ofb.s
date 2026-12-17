@@ -6,6 +6,7 @@
 
 vg_cast5_ofb:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #8]
@@ -80,6 +81,7 @@ vg_cast5_ofb:
 	movi v19.2d, #0
 	tst x4, x4
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -92,6 +94,7 @@ vg_cast5_ofb:
 
 vg_cast5_ofb_final:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #8]
@@ -181,6 +184,7 @@ vg_cast5_ofb_final:
 	movi v19.2d, #0
 	tst x4, x4
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

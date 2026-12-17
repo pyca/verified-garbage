@@ -41,6 +41,7 @@ vg_poly1305_blocks:
 	jb 20f
 	shr ecx, 1
 	lea esp, [esp-512]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [edi+4]

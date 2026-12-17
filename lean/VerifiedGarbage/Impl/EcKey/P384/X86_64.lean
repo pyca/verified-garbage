@@ -13,10 +13,10 @@ namespace VG.Impl.EcKey.X86_64
 open VG.X86_64
 
 /-- `vg_ec_p384_public_key`. -/
-def publicKeyP384 : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p384s
+def publicKeyP384 : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p384s.divs
 
 /-- `vg_ec_p384_public_key_adx`. -/
-def publicKeyP384Adx : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p384x
+def publicKeyP384Adx : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p384x.divs
 
 end VG.Impl.EcKey.X86_64
 

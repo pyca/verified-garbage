@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_triple_des_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 384]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #512
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #0]
 str r5, [r3, #4]
@@ -1877,6 +1879,8 @@ ldr r11, [r3, #28]
 ldr lr, [r3, #32]
 add sp, sp, #512
 sub sp, sp, #512
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #16
@@ -1925,6 +1929,8 @@ bl {vg_triple_des_ecb_encrypt_core}
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #1040
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #32
@@ -1978,6 +1984,8 @@ bl {vg_triple_des_ecb_decrypt_core}
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #1040
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #32
@@ -2027,8 +2035,12 @@ pub(crate) mod vg_triple_des_passes_decrypt;
 pub(crate) mod vg_triple_des_passes_encrypt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_rounds.rs"]
-pub(crate) mod vg_triple_des_rounds;
+#[path = "internal/vg_triple_des_rounds_decrypt.rs"]
+pub(crate) mod vg_triple_des_rounds_decrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_triple_des_rounds_encrypt.rs"]
+pub(crate) mod vg_triple_des_rounds_encrypt;
 
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_transpose.rs"]

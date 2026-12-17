@@ -13,13 +13,13 @@ pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_avx512_core() {
     core::arch::naked_asm!(
         r#".base64 "uAAAAABMichNicpJgerBAwAASYP6QEnHwgAAAABJD0LCSD2AAgAA"
 jb 20f
-.base64 "SIPsCEiLRCQQSIkEJA=="
+.base64 "SIPsCPYEJABIi0QkEEiJBCQ="
 call {vg_chacha20_poly1305_seal_body_avx512}
 .base64 "SIPECA=="
 21:
 .base64 "ww=="
 20:
-.base64 "SIPsCEiLRCQQSIkEJA=="
+.base64 "SIPsCPYEJABIi0QkEEiJBCQ="
 call {vg_chacha20_poly1305_seal_body_avx2}
 .base64 "SIPECA=="
 jmp 21b

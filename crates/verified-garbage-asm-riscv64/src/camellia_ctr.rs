@@ -24,7 +24,7 @@ pub(crate) unsafe extern "C" fn vg_camellia_ctr(schedule: *const [u8; 272], roun
 .option arch, +m, +c
 .base64 "roKyhTaGuoa5Eg=="
 beqz t0, 20f
-.base64 "EwEBgRMBAbOKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PTCOwHwA="
+.base64 "EwEBgRMBAbMDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaAjKJkw8Kf5OPD0wjsB8A"
 call {vg_camellia_modes_prepare_encrypt_24}
 .base64 "kw8Kf5OPD0yDsA8Ak3I5AA=="
 beqz t0, 22f
@@ -148,7 +148,7 @@ bnez t2, 232b
 .base64 "EwEBTRMBAX8="
 j 21f
 20:
-.base64 "EwEBgRMBAbOKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PTCOwHwA="
+.base64 "EwEBgRMBAbMDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaAjKJkw8Kf5OPD0wjsB8A"
 call {vg_camellia_modes_prepare_encrypt_18}
 .base64 "kw8Kf5OPD0yDsA8Ak3I5AA=="
 beqz t0, 233f
@@ -271,11 +271,11 @@ bnez s3, 262b
 bnez t2, 263b
 .base64 "EwEBTRMBAX8="
 21:
-.base64 "gUITAQGBQREKg5MDAAI="
+.base64 "gUITAQGBQREDMAEACoOTAwAC"
 264:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 264b
-.base64 "EwEBtAqDzUM="
+.base64 "EwEBtAMwAQAKg81D"
 265:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 265b
@@ -308,7 +308,7 @@ pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272]
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "XXGKhyOwFwCE5yO4JwEjvDcBI7BHAyO0VwMjuGcDI7x3A6qELoqyir6Lk1JHABOTQgAziWYAswlnQBaH"
+.base64 "XXEDMAEAiocjsBcAhOcjuCcBI7w3ASOwRwMjtFcDI7hnAyO8dwOqhC6Ksoq+i5NSRwATk0IAM4lmALMJZ0AWhw=="
 call {vg_camellia_ctr}
 beqz s3, 20f
 .base64 "gUIjsFsEI7RbBCaF0oVWhpOGCwQFRw=="
@@ -318,11 +318,11 @@ call {vg_camellia_ctr}
 .base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
 bnez s3, 21b
 20:
-.base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BWFhgUITAQGBQREKg5MDAAI="
+.base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BWFhgUITAQGBQREDMAEACoOTAwAC"
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
-.base64 "EwEBrwqD0UM="
+.base64 "EwEBrwMwAQAKg9FD"
 23:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 23b

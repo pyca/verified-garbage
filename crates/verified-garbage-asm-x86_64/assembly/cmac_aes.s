@@ -6,6 +6,7 @@
 
 vg_cmac_aes_absorb_aesni:
 	sub rsp, 56
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	sub r9, 2176
@@ -123,8 +124,10 @@ vg_cmac_aes_absorb_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 64
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
@@ -144,6 +147,7 @@ vg_cmac_aes_absorb_aesni:
 
 vg_cmac_aes_absorb:
 	sub rsp, 1800
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	sub r9, 512
@@ -261,8 +265,10 @@ vg_cmac_aes_absorb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1808
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -287,6 +293,7 @@ vg_cmac_aes_absorb:
 
 vg_cmac_aes_init_vaes:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 2048
@@ -333,8 +340,10 @@ vg_cmac_aes_init_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -356,6 +365,7 @@ vg_cmac_aes_init_vaes:
 
 vg_cmac_aes_finish_vaes:
 	sub rsp, 24
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov rax, QWORD PTR [rdi+272]
@@ -394,8 +404,10 @@ vg_cmac_aes_finish_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 32
 	add rsp, 8
@@ -412,6 +424,7 @@ vg_cmac_aes_finish_vaes:
 
 vg_cmac_aes_init_aesni:
 	sub rsp, 168
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 2048
@@ -458,8 +471,10 @@ vg_cmac_aes_init_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
@@ -486,6 +501,7 @@ vg_cmac_aes_init_aesni:
 
 vg_cmac_aes_finish_aesni:
 	sub rsp, 24
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov rax, QWORD PTR [rdi+272]
@@ -524,8 +540,10 @@ vg_cmac_aes_finish_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
@@ -543,6 +561,7 @@ vg_cmac_aes_finish_aesni:
 
 vg_cmac_aes_init:
 	sub rsp, 1800
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 512
@@ -590,8 +609,10 @@ vg_cmac_aes_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1808
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -616,6 +637,7 @@ vg_cmac_aes_init:
 
 vg_cmac_aes_finish:
 	sub rsp, 1800
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	sub r8, 512
@@ -654,8 +676,10 @@ vg_cmac_aes_finish:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1808
+	test byte ptr [rsp], 0
 	mov ecx, 1792
 21:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

@@ -88,7 +88,8 @@ theorem lane_disj {p : Params} {σ : State} (hK : SG p σ) {r : Region}
 
 theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
     (hR : bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ)
-    (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) :
+    (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ)
+    (htab : (famOf p).Tab (chunk (skB p σ) p.n 2) t.mem (σ.gpr .x7)) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
   have hz : Sz p := ⟨hp.n, hp.len, hp.w4, hp.fam⟩
   have hn := hz.n32
@@ -132,7 +133,13 @@ theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : SG p σ) (hc :
   · refine c₁.of_frame hn hK k₇.rd k₇.wr k₇.sp (k₇.get .x19) (fun r hr => k₇.get r (by revert r; decide)) k₇.vcs
       (by rw [hm₇, ← hm₃]; exact f₄) (adrs_free hn σ)
   · rw [hm₇]
-    refine env_adrs hn (fun k hk => ?_) (fun k hk => ?_) f₄ a₄
+    refine env_adrs hn (fun k hk => ?_) (fun k hk => ?_) ?_ f₄ a₄
+    rotate_left 2
+    · rw [hm₃]
+      refine (famOf p).tab_frame htab i₁.frame fun r hr => ?_
+      obtain ⟨e, k, rfl, h1, h2⟩ := lane_regions hn (.inl hr)
+      exact Offset.disjoint _ (by simp only [Layout.oA, tabOff, tabLen] at h1 ⊢; omega)
+        (by simp only [tabOff, tabLen]; omega) (by simp only [Layout.oN] at h2; omega)
     · rw [hm₃, (i₁.lanes k hk).1, show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, hc.keys 2 (by decide),
         key_chunk p σ (by decide)]
     · rw [hm₃, (i₁.lanes k hk).2, show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, hc.keys 2 (by decide),
@@ -151,15 +158,67 @@ theorem bytesAt_take (m : Mem) (a : Addr) {k L : Nat} (h : k ≤ L) : (bytesAt m
   intro i h₁ h₂
   simp [bytesAt]
 
+/-- `Fns.prep`: `thash4`'s table of `PK.seed`, keeping what the body's
+hashes left. -/
+theorem prep_step {p : Params} (hn : p.n ≤ 32) {f : Impl.SlhDsa.AArch64.Shake.Fns} (hprep : TreeBase.PrepOk p f.prep)
+    {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) (hR : bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ)
+    (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) (hm : p.m ≤ 64) :
+    WP isa f.prep t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .x6) p.n = Rv p σ ∧
+      bytesAt t'.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ ∧
+      (famOf p).Tab (chunk (skB p σ) p.n 2) t'.mem (σ.gpr .x7) := by
+  have hw : (⟨σ.gpr .x7, 65536⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp [scratchLen]
+  have hfit : (σ.gpr .x7).toNat + 65536 ≤ 2 ^ 64 := by have := hK.f_scr; simpa [scratchLen] using this
+  refine WP.mono (hprep t _ hc.x19 hw hfit) fun t' ⟨hrd, hwr, hsp, hcs, _, hv, htab, hf⟩ => ?_
+  have hfree : ∀ r ∈ [(⟨σ.gpr .x7, 1024⟩ : Region), ⟨at' (σ.gpr .x7) tabOff, 64⟩], Free p σ r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact .inl ⟨Region.sub_prefix (by simp only [scratchLen]; omega),
+        (Offset.disjoint_base (σ.gpr .x7) (d := Layout.oTop) (n := 256) (k := 1024) (by simp only [Layout.oTop]; omega)
+          (by simp only [Layout.oTop]; omega)).symm⟩
+    · exact .inl ⟨Offset.sub_base (σ.gpr .x7) (d := tabOff) (n := 64) (k := scratchLen)
+          (by simp only [scratchLen, tabOff]; omega),
+        Offset.disjoint (σ.gpr .x7) (d := tabOff) (n := 64) (e := Layout.oTop) (k := 256)
+          (by simp only [Layout.oTop, tabOff]; omega) (by simp only [tabOff]; omega)
+          (by simp only [Layout.oTop]; omega)⟩
+  have keepS : ∀ {o l : Nat}, 1024 ≤ o → o + l ≤ tabOff ∨ tabOff + 64 ≤ o → o + l ≤ 65536 →
+      bytesAt t'.mem (at' (σ.gpr .x7) o) l = bytesAt t.mem (at' (σ.gpr .x7) o) l := fun {o l} h₁ h₂ h₃ =>
+    bytesAt_frame hf (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact Offset.disjoint_base _ h₁ (by omega)
+      · exact Offset.disjoint _ (by simp only [tabOff] at h₂ ⊢; omega) (by omega) (by simp only [tabOff]; omega))
+      (by omega)
+  refine ⟨hc.of_frame hn hK hrd hwr hsp (hcs _ (by decide) (by decide)) (fun r hr => hcs r (by revert r; decide)
+      (by revert r; decide)) hv hf hfree, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · rw [hcs _ (by decide) (by decide), hr.x20]
+  · rw [hcs _ (by decide) (by decide), hr.x21]
+  · rw [hcs _ (by decide) (by decide), hr.x22]
+  · rw [hcs _ (by decide) (by decide), hr.x23]
+  · rw [hcs _ (by decide) (by decide), hr.x24]
+  · rw [hcs _ (by decide) (by decide), hr.x25]
+  · rw [bytesAt_frame hf (fun r hr => ?_) (by omega), hR]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    have hsig : p.n ≤ p.sigLen := by simp only [Params.sigLen]; exact Nat.le_mul_of_pos_left _ (by omega)
+    have hs : Region.Disjoint ⟨σ.gpr .x6, p.n⟩ ⟨σ.gpr .x7, scratchLen⟩ :=
+      hK.sig_scr.sub_left (Region.sub_prefix hsig)
+    rcases hr with rfl | rfl
+    · exact hs.sub_right (Region.sub_prefix (by simp only [scratchLen]; omega))
+    · exact hs.sub_right (Offset.sub_base (σ.gpr .x7) (d := tabOff) (n := 64) (k := scratchLen)
+        (by simp only [scratchLen, tabOff]; omega))
+  · rw [keepS (by simp only [Layout.oDigest]; omega) (.inl (by simp only [Layout.oDigest, tabOff]; omega))
+      (by simp only [Layout.oDigest]; omega), hD]
+  · rw [show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, hc.keys 2 (by decide), key_chunk p σ (by decide)] at htab
+    exact htab
+
 theorem signBodyWith_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (hR hD : Prog isa) :
     Impl.SlhDsa.AArch64.Shake.signBodyWith p f hR hD =
-      .seq (.block (proCode p)) (.seq hR (.seq hD
+      .seq (.block (proCode p)) (.seq hR (.seq hD (.seq f.prep
           (.seq (.block (fblock p))
             (.seq (.call f.forsName (Impl.SlhDsa.AArch64.Shake.forsCode p f))
               (.seq (.block (([.movz .x .x21 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.lea .x20 .x25 (p.n + p.forsSigLen)))
                 (.seq (.loop (Impl.SlhDsa.AArch64.Shake.layerBody p f) (.nonzero .x .x9))
                   (.block (Impl.SlhDsa.AArch64.restoreRegsAt Layout.oTop Impl.SlhDsa.AArch64.Shake.topSaved ++
-                    ([.movz .x .x0 1 0] : List Instr))))))))) := by
+                    ([.movz .x .x0 1 0] : List Instr)))))))))) := by
   simp only [Impl.SlhDsa.AArch64.Shake.signBodyWith, fblock, List.append_assoc]
 
 /-- FORS's signature and public key, of the entry state `σ`. -/
@@ -242,6 +301,7 @@ theorem bodyWith_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArc
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hprep : TreeBase.PrepOk p f.prep)
     {σ s : State} (hK : SG p σ) (h4 : (σ.gpr .x4).toNat < 256) (hs : Only [.x9] σ s) {hR hD : Prog isa}
     (hRok : ∀ t, Ctx p σ t → HRegs σ t →
       WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .x6) p.n = Rv p σ)
@@ -254,7 +314,8 @@ theorem bodyWith_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArc
   refine WP.seq (WP.mono (pro_ok hz hK h4 hs) fun t₁ ⟨c₁, r₁⟩ => ?_)
   refine WP.seq (WP.mono (hRok t₁ c₁ r₁) fun t₂ ⟨c₂, r₂, R₂⟩ => ?_)
   refine WP.seq (WP.mono (hDok t₂ c₂ r₂ R₂) fun t₃ ⟨c₃, r₃, R₃, D₃⟩ => ?_)
-  refine WP.seq (WP.mono (fblock_ok hp hK c₃ r₃ R₃ D₃) fun u hu => ?_)
+  refine WP.seq (WP.mono (prep_step hz.n32 hprep hK c₃ r₃ R₃ D₃ hp.m64) fun t₄ ⟨c₄, r₄, R₄, D₄, T₄⟩ => ?_)
+  refine WP.seq (WP.mono (fblock_ok hp hK c₄ r₄ R₄ D₄ T₄) fun u hu => ?_)
   refine WP.seq (WP.mono (fors_ok hp hP hf hfn hK hu) fun s' hs' => ?_)
   refine WP.seq (WP.mono (init_wp hP hK hs') fun w hw => ?_)
   refine WP.seq (WP.mono (loop_ok hP hx hxn hp.d1 hK (Tv_lt hp σ) (Iv_lt hp σ) hw) fun t₄ h₄ => ?_)
@@ -263,14 +324,15 @@ theorem bodyWith_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArc
 
 /-- The body of `sign` (SHAKE), for any `forsSign` and `xmssTree` verified against their contracts. -/
 theorem body_ok {p : Params} (hp : VParS p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
+    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (hpr : f.prep = .block [])
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
     {σ s : State} (hK : SG p σ) (h4 : (σ.gpr .x4).toNat < 256) (hs : Only [.x9] σ s) :
     WP isa (Impl.SlhDsa.AArch64.Shake.signBody p f) s (BodyPost p σ) :=
-  bodyWith_ok hp.toVPar hP hx hxn hf hfn hK h4 hs (fun _ c r => hashR_ok hP.sz hp.shake v hv hK c r)
+  bodyWith_ok hp.toVPar hP hx hxn hf hfn (by rw [hpr]; exact TreeBase.prepOk_shake hp.shake) hK h4 hs
+    (fun _ c r => hashR_ok hP.sz hp.shake v hv hK c r)
     (fun _ c r R => hashD_ok hP.sz hp.shake hp.m64 v hv hK c r R)
 
 end VG.Proof.SlhDsa.AArch64.Sign

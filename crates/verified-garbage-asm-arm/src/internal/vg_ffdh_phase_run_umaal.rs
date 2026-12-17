@@ -280,6 +280,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -292,6 +294,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -304,6 +308,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -316,6 +322,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -328,6 +336,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -340,6 +350,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -606,6 +618,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 221b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -618,6 +632,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -630,6 +646,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -642,6 +660,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -654,6 +674,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -666,6 +688,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -694,6 +718,8 @@ bne 230b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -1122,6 +1148,8 @@ and r11, r11, r3
 cmp r11, #0
 beq 250f
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #1
 mov lr, #4

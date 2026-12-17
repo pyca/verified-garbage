@@ -6,8 +6,10 @@
 
 vg_mldsa87_verify_with_cache:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x21, [sp, #0]
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x22, [sp, #0]
 	add x21, x4, #0
 	add x22, x5, #0

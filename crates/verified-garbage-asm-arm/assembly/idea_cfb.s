@@ -6,6 +6,8 @@
 
 vg_idea_cfb64_encrypt:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -84,6 +86,8 @@ vg_idea_cfb64_encrypt:
 	str r2, [r12, #52]
 	add sp, sp, #64
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -108,6 +112,8 @@ vg_idea_cfb64_encrypt:
 
 vg_idea_cfb64_decrypt:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -190,6 +196,8 @@ vg_idea_cfb64_decrypt:
 	str r2, [r12, #52]
 	add sp, sp, #64
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -214,6 +222,8 @@ vg_idea_cfb64_decrypt:
 
 vg_idea_cfb64_encrypt_final:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -308,6 +318,8 @@ vg_idea_cfb64_encrypt_final:
 	str r2, [r12, #52]
 	add sp, sp, #64
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -332,6 +344,8 @@ vg_idea_cfb64_encrypt_final:
 
 vg_idea_cfb64_decrypt_final:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -430,6 +444,8 @@ vg_idea_cfb64_decrypt_final:
 	str r2, [r12, #52]
 	add sp, sp, #64
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

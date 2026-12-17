@@ -9,6 +9,9 @@ import VerifiedGarbage.Proof.Rsa.AArch64.Inv
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
 
 /-!
 # An RSA key from its primes on AArch64: pieces more than one stage uses
@@ -25,6 +28,40 @@ namespace VG.Proof.RsaKeyGen.AArch64.Key
 open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Rsa.AArch64.Keys VG.Impl.RsaKeyGen.AArch64.Key
 open VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.Rsa.AArch64 VG.Proof.RsaKeyGen.AArch64
 open VG.Proof.MlKem.AArch64 (Keep)
+
+/-! ## Pieces called -/
+
+/-- `KS` does not see what calls leave unknown. -/
+theorem KS.of_end {I : KIn} {s₀ t t' : State} (h : KS I s₀ t') (he : Dirty.End lanes t t')
+    (hx : t.gpr .x30 = s₀.gpr .x30) : KS I s₀ t where
+  ws := ⟨h.ws.scr.congr he.wr, (he.gpr .x0 (by decide) (by decide) (by decide)).trans h.ws.x0, he.mem ▸ h.ws.hw,
+    he.mem ▸ h.ws.hS, he.mem ▸ h.ws.harr, h.ws.hZ, h.ws.w1, h.ws.w2⟩
+  args := he.mem ▸ h.args
+  p := ⟨by rw [he.rd, he.wr]; exact h.p.rd, by rw [he.mem]; exact h.p.val, h.p.out⟩
+  q := ⟨by rw [he.rd, he.wr]; exact h.q.rd, by rw [he.mem]; exact h.q.val, h.q.out⟩
+  e := ⟨by rw [he.rd, he.wr]; exact h.e.rd, by rw [he.mem]; exact h.e.val, h.e.out⟩
+  inScr := he.mem ▸ h.inScr
+  wr := he.wr.trans h.wr
+  keep := keep_of_end he hx lanes_free (by decide) (by decide) h.keep
+
+/-- Between two states of `KS`, only registers of `mmRegs` change. -/
+theorem KS.between {I : KIn} {s₀ s t : State} (h : KS I s₀ s) (h' : KS I s₀ t) : Keep mmRegs s t where
+  gpr r hr := by
+    by_cases h0 : r = .x0
+    · rw [h0, h'.x0, h.x0]
+    · have hk : r ∉ kRegs := fun hm => (List.mem_cons.mp hm).elim h0 hr
+      exact (h'.keep.gpr r hk).trans (h.keep.gpr r hk).symm
+  rd := h'.keep.rd.trans h.keep.rd.symm
+  wr := h'.keep.wr.trans h.keep.wr.symm
+  sp := h'.keep.sp.trans h.keep.sp.symm
+  vcs w hw := (h'.keep.vcs w hw).trans (h.keep.vcs w hw).symm
+
+/-- A piece does the same when it is called. -/
+theorem called_k {c b : Prog isa} (hb : c.inl.nrm = b.nrm) (hc : Dirty.okK lanes c = true) {I : KIn}
+    {s₀ s : State} (h : KS I s₀ s) {Q : Mem → Prop} (hw : WP isa b s fun t => KS I s₀ t ∧ Q t.mem) :
+    WP isa c s fun t => KS I s₀ t ∧ Q t.mem :=
+  WP.mono (WP.of_inlK _ hb hc hw) fun _ ⟨_, ⟨hk, q⟩, he, hx⟩ =>
+    ⟨hk.of_end he (hx.trans (h.keep.gpr .x30 (by decide))), he.mem ▸ q⟩
 
 /-! ## Products -/
 
@@ -132,6 +169,45 @@ theorem gcdIsOne_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) {c : Bool}
       (by decide) (by decide) (by decide +kernel)) fun t ⟨hm, k₃⟩ => ?_
   obtain ⟨ht, f₃, hw⟩ := h₂.hdrW (i := kOk) (by unfold kOk sFn; omega_using []) hm k₃
   exact ⟨ht, (f₁.trans (by rw [← m₂]; exact f₃)).mono (by simp), hw⟩
+
+theorem invFromC_inl : invFromC.inl.nrm = (seqs (invFrom aM)).nrm := by kernel_rfl
+theorem invFromC_okK : Dirty.okK lanes invFromC = true := by kernel_rfl
+theorem gcdIsOneC_inl : gcdIsOneC.inl.nrm = (seqs gcdIsOne).nrm := by kernel_rfl
+theorem gcdIsOneC_okK : Dirty.okK lanes gcdIsOneC = true := by kernel_rfl
+
+/-- `invFrom_k`, called. -/
+theorem invFromC_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) :
+    WP isa invFromC s fun t => KS I s₀ t ∧ KF I.B I.W [.arr aV, .arr aX₁, .arr aX₂] s.mem t.mem ∧
+      av I t.mem aV = av I s.mem aM ∧ av I t.mem aX₁ = 1 ∧ av I t.mem aX₂ = 0 :=
+  called_k invFromC_inl invFromC_okK h (Q := fun m => KF I.B I.W [.arr aV, .arr aX₁, .arr aX₂] s.mem m ∧
+    av I m aV = av I s.mem aM ∧ av I m aX₁ = 1 ∧ av I m aX₂ = 0) (invFrom_k h (by decide) (by decide))
+
+/-- `gcdIsOne_k`, called. -/
+theorem gcdIsOneC_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) {c : Bool}
+    (hok : word s.mem I.B (8 * kOk) = mask c) :
+    WP isa gcdIsOneC s fun t => KS I s₀ t ∧ KF I.B I.W [.arr aC, .hdr kOk] s.mem t.mem ∧
+      word t.mem I.B (8 * kOk) = mask (decide (av I s.mem aV = 1) && c) :=
+  called_k gcdIsOneC_inl gcdIsOneC_okK h (Q := fun m => KF I.B I.W [.arr aC, .hdr kOk] s.mem m ∧
+    word m I.B (8 * kOk) = mask (decide (av I s.mem aV = 1) && c)) (gcdIsOne_k h hok)
+
+theorem modDdC_inl : modDdC.inl.nrm = (seqs [zeroA aU, copyA aU aDd, divmod aU aV aM aT]).nrm := by kernel_rfl
+theorem modDdC_okK : Dirty.okK lanes modDdC = true := by kernel_rfl
+
+/-- `modDdC`: `[aV] := [aDd] mod [aM]`. -/
+theorem modDdC_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) (hM : 0 < av I s.mem aM) :
+    WP isa modDdC s fun t => KS I s₀ t ∧ KF I.B I.W [.arr aU, .arr aV, .arr aT] s.mem t.mem ∧
+      av I t.mem aV = av I s.mem aDd % av I s.mem aM := by
+  have hZ := h.hZ
+  refine called_k modDdC_inl modDdC_okK h (Q := fun m => KF I.B I.W [.arr aU, .arr aV, .arr aT] s.mem m ∧
+    av I m aV = av I s.mem aDd % av I s.mem aM) ?_
+  simp only [seqs]
+  refine WP.seq (WP.mono (zeroA_k h (j := aU) (by decide)) fun s₂ ⟨h₂, f₂, _, _⟩ =>
+    WP.seq (WP.mono (copyA_k h₂ (o := aU) (a := aDd) (by decide) (by decide) (by decide)) fun s₃ ⟨h₃, f₃, v₃, _, _⟩ =>
+      WP.mono (divmod_k h₃ (iQ := aU) (iR := aV) (iD := aM) (iT := aT) (by decide) (by decide) (by decide)
+        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) fun t ⟨ht, f₄, d₄⟩ => ?_))
+  rw [f₃.av (by decide) (by decide) (by decide) hZ, f₂.av (by decide) (by decide) (by decide) hZ, v₃,
+    f₂.av (by decide) (by decide) (by decide) hZ] at d₄
+  exact ⟨ht, ((f₂.trans f₃).trans f₄).mono (by decide), divmod_rem (wv_lt _ _ _ _) (d₄ hM).1⟩
 
 /-! ## Divisors -/
 

@@ -366,6 +366,30 @@ theorem TblMem.right {s : State} {T : Addr} {ws ws' : List (BitVec 64)} (h : Tbl
   simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (Nat.le_add_right _ _),
     Nat.add_sub_cancel_left]
 
+/-- The bytes past the first `o` of a region of `o + L`. -/
+theorem region_sub_suffix {T : Addr} {o L : Nat} (ho : o < 2 ^ 64) :
+    Region.Sub ⟨T + BitVec.ofNat 64 o, L⟩ ⟨T, o + L⟩ := fun a ha => by
+  have hc : (⟨T, o + L⟩ : Region).Contains (T + BitVec.ofNat 64 o) L := by
+    simp only [Region.Contains]
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ho]
+  have e : a = (T + BitVec.ofNat 64 o) + BitVec.ofNat 64 (a - (T + BitVec.ofNat 64 o)).toNat := by
+    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
+  rw [e]
+  exact Region.contains_off hc (by simp only [Region.Contains] at ha; omega)
+
+/-- `TblMem.left`'s region, apart from what the table's is apart from. -/
+theorem disj_left {T : Addr} {ws ws' : List (BitVec 64)} {r : Region}
+    (h : Region.Disjoint ⟨T, 8 * (ws ++ ws').length⟩ r) : Region.Disjoint ⟨T, 8 * ws.length⟩ r :=
+  h.sub_left (Region.sub_prefix (by rw [List.length_append]; omega))
+
+/-- `TblMem.right`'s region, apart from what the table's is apart from. -/
+theorem disj_right {T : Addr} {ws ws' : List (BitVec 64)} {r : Region} (hn : 8 * ws.length < 2 ^ 64)
+    (h : Region.Disjoint ⟨T, 8 * (ws ++ ws').length⟩ r) :
+    Region.Disjoint ⟨T + BitVec.ofNat 64 (8 * ws.length), 8 * ws'.length⟩ r :=
+  h.sub_left (fun a ha => by
+    have := region_sub_suffix (T := T) (L := 8 * ws'.length) hn a ha
+    rwa [List.length_append, Nat.mul_add])
+
 theorem out_left {base T : Addr} {size : Nat} {ws ws' : List (BitVec 64)}
     (h : ∀ i < (ws ++ ws').length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
@@ -461,7 +485,8 @@ theorem stepS_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.
   obtain hout := hF.out
   rw [hws] at hout
   refine WP.seq (WP.mono (hentry_ok hH hC hV hpn I₁.scr (I₁.mod hL hM) hi (by omega_arith) e₁
-    (I₁.bits hL hH.kJ hF) (I₁.zero hL hF) (I₁.tsym hL hF) (TblMem.left tb₁) (out_left hout))
+    (I₁.bits hL hH.kJ hF) (I₁.zero hL hF) (I₁.tsym hL hF) (TblMem.left tb₁) (out_left hout)
+    fun _ => disj_left (by rw [← hws]; exact hF.apart4 (I₁.keep.1 _ (by decide))))
     fun s₃ ⟨E₃, zE₃⟩ => ?_)
   rw [hH.kbytes, hDig_mod (by omega_arith) hi] at E₃
   obtain P₃ : HPre K base size s₀ (TCombCfg.hctr (j - 1) i) s₃ :=
@@ -609,7 +634,9 @@ theorem topS_ok (hH : HLay K size 2 J) {i : Nat} (hEt : ELay (K.topK J w' i ptrT
       rw [unch_read32 I₁.unch (by have h4 : ptrT + 4 ≤ size := hEt.ptr_le; omega_using [hn, h4]) hpW]
       exact hpT)
     (TblMem.right tb₁) (out_right hout)
-    (by rw [top_entryD hR B i, hTop_shift, hIdx_shift, hTop_shift0, hIdx_shift0]; rfl))
+    (by rw [top_entryD hR B i, hTop_shift, hIdx_shift, hTop_shift0, hIdx_shift0]; rfl)
+    fun _ => disj_right (by have := tb₁.nowrap; rw [List.length_append] at this; omega)
+      (by have := hF.apart4 (I₁.keep.1 _ (by decide)); rw [hws] at this; exact this))
     fun s₃ ⟨E₃, zE₃⟩ => ?_)
   obtain E₃ : EPost K C P base size (gDig B (J * K.w) w' i) s₁ s₃ := ⟨E₃.scr, E₃.keep, E₃.unch, E₃.lt, E₃.rep⟩
   obtain zE₃ : tmv C K.M.n base s₃ K.E.z = 1 := zE₃
@@ -1068,7 +1095,8 @@ theorem stepF_ok (hH : HLay K size 2 nc) (hC : Law C) (hV : HVals K C P 2 nc tbl
   obtain tb₁ : TblMem s₁ T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) :=
     tb.unch (by rw [k₁.2.1, k₁.2.2]) (fun _ _ _ _ => by rw [m₁])
   refine WP.seq (WP.mono (hentry_ok hH hC hV hpn I₁.scr (I₁.mod hL hM) hi (by omega_arith) e₁
-    (I₁.bits hL hH.kJ hF) (I₁.zero hL hF) (I₁.tsym hL hF) tb₁ hF.out)
+    (I₁.bits hL hH.kJ hF) (I₁.zero hL hF) (I₁.tsym hL hF) tb₁ hF.out
+    fun _ => hF.apart4 (I₁.keep.1 _ (by decide)))
     fun s₃ ⟨E₃, zE₃⟩ => ?_)
   rw [hH.kbytes, hDig_mod (by omega_arith) hi] at E₃
   obtain he₃ : s₃.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr (j - 1) i) := by rw [E₃.keep.1 _ esi_not_clob, e₁]

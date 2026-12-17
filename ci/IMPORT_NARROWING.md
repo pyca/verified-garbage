@@ -126,7 +126,7 @@ interruptions, rebuilt tasks and the final kept/undone changes. Early editor
 validation failures receive an abort manifest too.
 
 Verification covers the library reverse import closure. It does not replace the
-repository's final emitter and assembly checks. `EmitOne.lean --check` is useful
+repository's final emitter and assembly checks. `lake lean EmitOne.lean -- --run EmitOne.lean --check` is useful
 for self-contained artifact groups; incomplete caller/callee selections can fail
 on the unchanged baseline and must not be counted as an import regression.
 

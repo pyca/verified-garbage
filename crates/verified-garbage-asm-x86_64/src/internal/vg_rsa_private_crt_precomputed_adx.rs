@@ -310,15 +310,15 @@ jmp 278f
 .base64 "SIuHiAAAAEiLj5gAAABIi5foAAAATIuHoAAAAA+2BAhID6/CSAuHqAAAAEiJh6gAAABIg8EBSImPmAAAAEjB6ghIiZfoAAAASYPACEyJh6AAAAA="
 278:
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "SIuHqAAAAEiLl+gAAABIi4+gAAAASMHiBUiJl+gAAABIg+kFSImPoAAAAEiJwkjB6jtIiZfYAAAASMHgBUiJh6gAAABIi4fIAAAASImH0AAAADHASImH4AAAAA=="
 279:
 .base64 "TIu/4AAAAEiLj9AAAABMi2cwTYnjSYPDAk0B200B200B202J5UmDxQFJ0e1NAe1Ii19oTYnsScHsAk0B5E0B5E2J/kmDxgBMM7fYAAAASYP+AU0Z9sRB+W7GxEJ9WcBNif5Jg8YBTDO32AAAAEmD/gFNGfbEQfluzsRCfVnJTYn+SYPGAkwzt9gAAABJg/4BTRn2xEH5btbEQn1Z0k2J/kmDxgNMM7fYAAAASYP+AU0Z9sRB+W7exEJ9WdtNif5Jg8YETDO32AAAAEmD/gFNGfbEQflu5sRCfVnkTYn+SYPGBUwzt9gAAABJg/4BTRn2xEH5bu7EQn1Z7U2J/kmDxgZMM7fYAAAASYP+AU0Z9sRB+W72xEJ9WfZNif5Jg8YHTDO32AAAAEmD/gFNGfbEQflu/sRCfVn/RTH2TTn+TRn2xMH5bv7E4n1Z/0iJykwB2kiJ1kwB3kiJ9UwB3UmJ6E0B2E2JwU0B2U2Jyk0B2kyJ0EwB2EUx9k2F5A=="
@@ -544,15 +544,15 @@ jmp 2133f
 .base64 "SIuHiAAAAEiLj5gAAABIi5foAAAATIuHoAAAAA+2BAhID6/CSAuHqAAAAEiJh6gAAABIg8EBSImPmAAAAEjB6ghIiZfoAAAASYPACEyJh6AAAAA="
 2133:
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul_adx}
+call {vg_rsa_mont_mul_adx}
 .base64 "SIuHqAAAAEiLl+gAAABIi4+gAAAASMHiBUiJl+gAAABIg+kFSImPoAAAAEiJwkjB6jtIiZfYAAAASMHgBUiJh6gAAABIi4fIAAAASImH0AAAADHASImH4AAAAA=="
 2134:
 .base64 "TIu/4AAAAEiLj9AAAABMi2cwTYnjSYPDAk0B200B200B202J5UmDxQFJ0e1NAe1Ii19oTYnsScHsAk0B5E0B5E2J/kmDxgBMM7fYAAAASYP+AU0Z9sRB+W7GxEJ9WcBNif5Jg8YBTDO32AAAAEmD/gFNGfbEQfluzsRCfVnJTYn+SYPGAkwzt9gAAABJg/4BTRn2xEH5btbEQn1Z0k2J/kmDxgNMM7fYAAAASYP+AU0Z9sRB+W7exEJ9WdtNif5Jg8YETDO32AAAAEmD/gFNGfbEQflu5sRCfVnkTYn+SYPGBUwzt9gAAABJg/4BTRn2xEH5bu7EQn1Z7U2J/kmDxgZMM7fYAAAASYP+AU0Z9sRB+W72xEJ9WfZNif5Jg8YHTDO32AAAAEmD/gFNGfbEQflu/sRCfVn/RTH2TTn+TRn2xMH5bv7E4n1Z/0iJykwB2kiJ1kwB3kiJ9UwB3UmJ6E0B2E2JwU0B2U2Jyk0B2kyJ0EwB2EUx9k2F5A=="
@@ -677,6 +677,5 @@ jne 2162b
 .base64 "ww=="
 .p2align 6"#,
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym crate::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
     )
 }

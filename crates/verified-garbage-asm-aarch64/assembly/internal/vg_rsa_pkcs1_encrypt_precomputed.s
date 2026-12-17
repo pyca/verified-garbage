@@ -7,6 +7,7 @@
 vg_rsa_pkcs1_encrypt_precomputed:
 	str x30, [sp, #-16]!
 	sub sp, sp, #1072
+	ldr xzr, [sp]
 	ldr x10, [sp, #1104]
 	ldr x11, [sp, #1112]
 	add x9, sp, #0

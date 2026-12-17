@@ -6,6 +6,7 @@
 
 vg_aes_gcm_stream_finish_vaes_vpclmul:
 	sub rsp, 224
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -127,8 +128,10 @@ vg_aes_gcm_stream_finish_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
@@ -151,6 +154,7 @@ vg_aes_gcm_stream_finish_vaes_vpclmul:
 
 vg_aes_gcm_stream_verify_vaes_vpclmul:
 	sub rsp, 296
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -342,8 +346,10 @@ vg_aes_gcm_stream_verify_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
@@ -369,6 +375,7 @@ vg_aes_gcm_stream_verify_vaes_vpclmul:
 
 vg_aes_gcm_stream_finish_aesni_pclmul:
 	sub rsp, 224
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -490,8 +497,10 @@ vg_aes_gcm_stream_finish_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
 	movdqu XMMWORD PTR [rsp+176], xmm0
@@ -521,6 +530,7 @@ vg_aes_gcm_stream_finish_aesni_pclmul:
 
 vg_aes_gcm_stream_verify_aesni_pclmul:
 	sub rsp, 296
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -712,8 +722,10 @@ vg_aes_gcm_stream_verify_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+280], xmm0
 	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
@@ -748,6 +760,7 @@ vg_aes_gcm_stream_verify_aesni_pclmul:
 
 vg_aes_gcm_stream_finish_aesni:
 	sub rsp, 784
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -869,8 +882,10 @@ vg_aes_gcm_stream_finish_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 784
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+768], xmm0
 	movdqu XMMWORD PTR [rsp+752], xmm0
 	movdqu XMMWORD PTR [rsp+736], xmm0
@@ -935,6 +950,7 @@ vg_aes_gcm_stream_finish_aesni:
 
 vg_aes_gcm_stream_verify_aesni:
 	sub rsp, 792
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+800]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1126,8 +1142,10 @@ vg_aes_gcm_stream_verify_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 792
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+776], xmm0
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
@@ -1193,6 +1211,7 @@ vg_aes_gcm_stream_verify_aesni:
 
 vg_aes_gcm_stream_finish_pclmul:
 	sub rsp, 2576
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1314,8 +1333,10 @@ vg_aes_gcm_stream_finish_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2576
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -1340,6 +1361,7 @@ vg_aes_gcm_stream_finish_pclmul:
 
 vg_aes_gcm_stream_verify_pclmul:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1531,8 +1553,10 @@ vg_aes_gcm_stream_verify_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -1558,6 +1582,7 @@ vg_aes_gcm_stream_verify_pclmul:
 
 vg_aes_gcm_stream_finish:
 	sub rsp, 2576
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1679,8 +1704,10 @@ vg_aes_gcm_stream_finish:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2576
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -1705,6 +1732,7 @@ vg_aes_gcm_stream_finish:
 
 vg_aes_gcm_stream_verify:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1896,8 +1924,10 @@ vg_aes_gcm_stream_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -1923,6 +1953,7 @@ vg_aes_gcm_stream_verify:
 
 vg_aes_gcm_init_vaes:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+128], rbx
@@ -1979,8 +2010,10 @@ vg_aes_gcm_init_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
 	vmovdqu YMMWORD PTR [rsp+88], ymm0
@@ -2003,6 +2036,7 @@ vg_aes_gcm_init_vaes:
 
 vg_aes_gcm_init_aesni:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+128], rbx
@@ -2059,8 +2093,10 @@ vg_aes_gcm_init_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
@@ -2088,6 +2124,7 @@ vg_aes_gcm_init_aesni:
 
 vg_aes_gcm_init:
 	sub rsp, 2568
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+128], rbx
@@ -2144,8 +2181,10 @@ vg_aes_gcm_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2568
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -2173,6 +2212,7 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul_avx512:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -2719,8 +2759,10 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2632
+	test byte ptr [rsp], 0
 	mov r11, rsp
 	add r11, 32
 	and r11, -32
@@ -2823,6 +2865,7 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul_avx512:
 	ret
 20:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -3517,6 +3560,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -4623,8 +4667,10 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 2175:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -4703,6 +4749,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	jmp 226b
 20:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -6128,6 +6175,7 @@ vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -6233,8 +6281,10 @@ vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2768
+	test byte ptr [rsp], 0
 	mov ecx, 2688
 230:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -6397,6 +6447,7 @@ vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512:
 	jmp 21b
 26:
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -6475,6 +6526,7 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -6868,8 +6920,10 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 278:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -6894,6 +6948,7 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512:
 	ret
 20:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -7261,6 +7316,7 @@ vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul_avx512:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -7654,8 +7710,10 @@ vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 278:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -7680,6 +7738,7 @@ vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul_avx512:
 	ret
 20:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -8046,6 +8105,7 @@ vg_aes_gcm_seal_gather_prepared_vaes_vpclmul_avx512:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -8468,8 +8528,10 @@ vg_aes_gcm_seal_gather_prepared_vaes_vpclmul_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2664
+	test byte ptr [rsp], 0
 	mov r11, rsp
 	add r11, 32
 	and r11, -32
@@ -8573,6 +8635,7 @@ vg_aes_gcm_seal_gather_prepared_vaes_vpclmul_avx512:
 	ret
 20:
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -9660,6 +9723,7 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -10204,8 +10268,10 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2632
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 258:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
@@ -10230,6 +10296,7 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul:
 	ret
 20:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -10897,6 +10964,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -11358,8 +11426,10 @@ vg_aes_gcm_open_prepared_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 289:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -11383,6 +11453,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul:
 	ret
 20:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -12352,6 +12423,7 @@ vg_aes_gcm_open_to_prepared_vaes_vpclmul:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -12441,8 +12513,10 @@ vg_aes_gcm_open_to_prepared_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2768
+	test byte ptr [rsp], 0
 	mov ecx, 2688
 230:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -12604,6 +12678,7 @@ vg_aes_gcm_open_to_prepared_vaes_vpclmul:
 	jmp 21b
 26:
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -12682,6 +12757,7 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -13059,8 +13135,10 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 278:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -13084,6 +13162,7 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul:
 	ret
 20:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -13450,6 +13529,7 @@ vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -13827,8 +13907,10 @@ vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 278:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -13852,6 +13934,7 @@ vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul:
 	ret
 20:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -14218,6 +14301,7 @@ vg_aes_gcm_seal_gather_prepared_vaes_vpclmul:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -14624,8 +14708,10 @@ vg_aes_gcm_seal_gather_prepared_vaes_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2664
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 271:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -14651,6 +14737,7 @@ vg_aes_gcm_seal_gather_prepared_vaes_vpclmul:
 	ret
 20:
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -15628,6 +15715,7 @@ vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul_avx:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -16172,8 +16260,10 @@ vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2632
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 258:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
@@ -16198,6 +16288,7 @@ vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul_avx:
 	ret
 20:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -16865,6 +16956,7 @@ vg_aes_gcm_open_prepared_aesni_pclmul_avx:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -17326,8 +17418,10 @@ vg_aes_gcm_open_prepared_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 289:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -17351,6 +17445,7 @@ vg_aes_gcm_open_prepared_aesni_pclmul_avx:
 	ret
 20:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -18320,6 +18415,7 @@ vg_aes_gcm_open_to_prepared_aesni_pclmul_avx:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -18409,8 +18505,10 @@ vg_aes_gcm_open_to_prepared_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2768
+	test byte ptr [rsp], 0
 	mov ecx, 2688
 230:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -18572,6 +18670,7 @@ vg_aes_gcm_open_to_prepared_aesni_pclmul_avx:
 	jmp 21b
 26:
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -18650,6 +18749,7 @@ vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -19027,8 +19127,10 @@ vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 278:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -19052,6 +19154,7 @@ vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx:
 	ret
 20:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -19419,6 +19522,7 @@ vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul_avx:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -19796,8 +19900,10 @@ vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 278:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -19821,6 +19927,7 @@ vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul_avx:
 	ret
 20:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -20187,6 +20294,7 @@ vg_aes_gcm_seal_gather_prepared_aesni_pclmul_avx:
 	cmp rax, 16
 	jae 20f
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -20593,8 +20701,10 @@ vg_aes_gcm_seal_gather_prepared_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2664
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 271:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -20620,6 +20730,7 @@ vg_aes_gcm_seal_gather_prepared_aesni_pclmul_avx:
 	ret
 20:
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -21594,6 +21705,7 @@ vg_aes_gcm_seal_gather_prepared_aesni_pclmul_avx:
 
 vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -21943,8 +22055,10 @@ vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2632
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -21969,6 +22083,7 @@ vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul:
 
 vg_aes_gcm_open_prepared_aesni_pclmul:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -22429,8 +22544,10 @@ vg_aes_gcm_open_prepared_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 229:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -22454,6 +22571,7 @@ vg_aes_gcm_open_prepared_aesni_pclmul:
 
 vg_aes_gcm_open_to_prepared_aesni_pclmul:
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -22542,8 +22660,10 @@ vg_aes_gcm_open_to_prepared_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2768
+	test byte ptr [rsp], 0
 	mov ecx, 2752
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -22568,6 +22688,7 @@ vg_aes_gcm_open_to_prepared_aesni_pclmul:
 
 vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -22944,8 +23065,10 @@ vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -22972,6 +23095,7 @@ vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul:
 
 vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -23348,8 +23472,10 @@ vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -23376,6 +23502,7 @@ vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul:
 
 vg_aes_gcm_seal_gather_prepared_aesni_pclmul:
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -23781,8 +23908,10 @@ vg_aes_gcm_seal_gather_prepared_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2664
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 219:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -23809,6 +23938,7 @@ vg_aes_gcm_seal_gather_prepared_aesni_pclmul:
 
 vg_aes_gcm_seal_contiguous_prepared_aesni:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -24158,8 +24288,10 @@ vg_aes_gcm_seal_contiguous_prepared_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2632
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -24184,6 +24316,7 @@ vg_aes_gcm_seal_contiguous_prepared_aesni:
 
 vg_aes_gcm_open_prepared_aesni:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -24644,8 +24777,10 @@ vg_aes_gcm_open_prepared_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 229:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -24669,6 +24804,7 @@ vg_aes_gcm_open_prepared_aesni:
 
 vg_aes_gcm_open_to_prepared_aesni:
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -24757,8 +24893,10 @@ vg_aes_gcm_open_to_prepared_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2768
+	test byte ptr [rsp], 0
 	mov ecx, 2752
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -24783,6 +24921,7 @@ vg_aes_gcm_open_to_prepared_aesni:
 
 vg_aes_gcm_stream_encrypt_prepared_aesni:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -25159,8 +25298,10 @@ vg_aes_gcm_stream_encrypt_prepared_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -25187,6 +25328,7 @@ vg_aes_gcm_stream_encrypt_prepared_aesni:
 
 vg_aes_gcm_stream_decrypt_prepared_aesni:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -25563,8 +25705,10 @@ vg_aes_gcm_stream_decrypt_prepared_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -25591,6 +25735,7 @@ vg_aes_gcm_stream_decrypt_prepared_aesni:
 
 vg_aes_gcm_seal_gather_prepared_aesni:
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -25996,8 +26141,10 @@ vg_aes_gcm_seal_gather_prepared_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2664
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 219:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -26024,6 +26171,7 @@ vg_aes_gcm_seal_gather_prepared_aesni:
 
 vg_aes_gcm_seal_contiguous_prepared_pclmul:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -26500,8 +26648,10 @@ vg_aes_gcm_seal_contiguous_prepared_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2632
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 220:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -26526,6 +26676,7 @@ vg_aes_gcm_seal_contiguous_prepared_pclmul:
 
 vg_aes_gcm_open_prepared_pclmul:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -26986,8 +27137,10 @@ vg_aes_gcm_open_prepared_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 229:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -27011,6 +27164,7 @@ vg_aes_gcm_open_prepared_pclmul:
 
 vg_aes_gcm_open_to_prepared_pclmul:
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -27099,8 +27253,10 @@ vg_aes_gcm_open_to_prepared_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2768
+	test byte ptr [rsp], 0
 	mov ecx, 2752
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -27125,6 +27281,7 @@ vg_aes_gcm_open_to_prepared_pclmul:
 
 vg_aes_gcm_stream_encrypt_prepared_pclmul:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -27501,8 +27658,10 @@ vg_aes_gcm_stream_encrypt_prepared_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -27529,6 +27688,7 @@ vg_aes_gcm_stream_encrypt_prepared_pclmul:
 
 vg_aes_gcm_stream_decrypt_prepared_pclmul:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -27905,8 +28065,10 @@ vg_aes_gcm_stream_decrypt_prepared_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -27933,6 +28095,7 @@ vg_aes_gcm_stream_decrypt_prepared_pclmul:
 
 vg_aes_gcm_seal_gather_prepared_pclmul:
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -28338,8 +28501,10 @@ vg_aes_gcm_seal_gather_prepared_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2664
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 219:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -28366,6 +28531,7 @@ vg_aes_gcm_seal_gather_prepared_pclmul:
 
 vg_aes_gcm_seal_contiguous_prepared:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -28842,8 +29008,10 @@ vg_aes_gcm_seal_contiguous_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2632
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 220:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -28868,6 +29036,7 @@ vg_aes_gcm_seal_contiguous_prepared:
 
 vg_aes_gcm_open_prepared:
 	sub rsp, 2608
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -29328,8 +29497,10 @@ vg_aes_gcm_open_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 229:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -29353,6 +29524,7 @@ vg_aes_gcm_open_prepared:
 
 vg_aes_gcm_open_to_prepared:
 	sub rsp, 2624
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
@@ -29441,8 +29613,10 @@ vg_aes_gcm_open_to_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2768
+	test byte ptr [rsp], 0
 	mov ecx, 2752
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -29467,6 +29641,7 @@ vg_aes_gcm_open_to_prepared:
 
 vg_aes_gcm_stream_encrypt_prepared:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -29843,8 +30018,10 @@ vg_aes_gcm_stream_encrypt_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -29871,6 +30048,7 @@ vg_aes_gcm_stream_encrypt_prepared:
 
 vg_aes_gcm_stream_decrypt_prepared:
 	sub rsp, 2584
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -30247,8 +30425,10 @@ vg_aes_gcm_stream_decrypt_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2600
+	test byte ptr [rsp], 0
 	mov ecx, 2560
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -30275,6 +30455,7 @@ vg_aes_gcm_stream_decrypt_prepared:
 
 vg_aes_gcm_seal_gather_prepared:
 	sub rsp, 2616
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2632]
@@ -30680,8 +30861,10 @@ vg_aes_gcm_seal_gather_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2664
+	test byte ptr [rsp], 0
 	mov ecx, 2624
 219:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -30708,6 +30891,7 @@ vg_aes_gcm_seal_gather_prepared:
 
 vg_aes_gcm_stream_init_vpclmul:
 	sub rsp, 232
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -30846,8 +31030,10 @@ vg_aes_gcm_stream_init_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 232
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
 	vmovdqu YMMWORD PTR [rsp+136], ymm0
@@ -30871,6 +31057,7 @@ vg_aes_gcm_stream_init_vpclmul:
 
 vg_aes_gcm_stream_aad_vpclmul:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -30985,8 +31172,10 @@ vg_aes_gcm_stream_aad_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
 	vmovdqu YMMWORD PTR [rsp+88], ymm0
@@ -31009,6 +31198,7 @@ vg_aes_gcm_stream_aad_vpclmul:
 
 vg_aes_gcm_stream_init_pclmul:
 	sub rsp, 232
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -31147,8 +31337,10 @@ vg_aes_gcm_stream_init_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 232
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+216], xmm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	movdqu XMMWORD PTR [rsp+184], xmm0
@@ -31179,6 +31371,7 @@ vg_aes_gcm_stream_init_pclmul:
 
 vg_aes_gcm_stream_aad_pclmul:
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -31293,8 +31486,10 @@ vg_aes_gcm_stream_aad_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 184
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
@@ -31322,6 +31517,7 @@ vg_aes_gcm_stream_aad_pclmul:
 
 vg_aes_gcm_stream_init:
 	sub rsp, 776
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -31460,8 +31656,10 @@ vg_aes_gcm_stream_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
 	movdqu XMMWORD PTR [rsp+728], xmm0
@@ -31526,6 +31724,7 @@ vg_aes_gcm_stream_init:
 
 vg_aes_gcm_stream_aad:
 	sub rsp, 776
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -31640,8 +31839,10 @@ vg_aes_gcm_stream_aad:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
 	movdqu XMMWORD PTR [rsp+728], xmm0

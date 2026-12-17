@@ -8,6 +8,7 @@ vg_argon2:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -320
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 72(t0)
 	sd s0, 80(t0)
@@ -2876,6 +2877,7 @@ vg_argon2:
 	addi sp, sp, 320
 	addi t0, zero, 0
 	addi sp, sp, -320
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 5
 225:

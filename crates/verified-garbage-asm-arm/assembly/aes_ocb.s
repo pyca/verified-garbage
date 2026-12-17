@@ -6,6 +6,8 @@
 
 vg_aes_ocb_init:
 	sub sp, sp, #2560
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #128]
 	str r5, [r3, #132]
@@ -51,6 +53,8 @@ vg_aes_ocb_init:
 	ldr r11, [r11, #156]
 	add sp, sp, #2560
 	sub sp, sp, #2576
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #80
@@ -82,6 +86,8 @@ vg_aes_ocb_init:
 
 vg_aes_ocb_seal:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -1049,6 +1055,8 @@ vg_aes_ocb_seal:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
@@ -1080,6 +1088,8 @@ vg_aes_ocb_seal:
 
 vg_aes_ocb_open:
 	sub sp, sp, #2592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #28]
 	ldr lr, [sp, #2592]
@@ -2102,6 +2112,8 @@ vg_aes_ocb_open:
 	ldr r11, [r11, #156]
 	add sp, sp, #2592
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81

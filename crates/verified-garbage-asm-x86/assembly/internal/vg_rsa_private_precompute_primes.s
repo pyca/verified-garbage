@@ -675,6 +675,7 @@ vg_rsa_private_precompute_primes:
 	jne 229b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -737,6 +738,7 @@ vg_rsa_private_precompute_primes:
 	jmp 231f
 230:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -785,6 +787,7 @@ vg_rsa_private_precompute_primes:
 	jmp 233f
 232:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1318,6 +1321,7 @@ vg_rsa_private_precompute_primes:
 	jne 247b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1351,6 +1355,7 @@ vg_rsa_private_precompute_primes:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1384,6 +1389,7 @@ vg_rsa_private_precompute_primes:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1624,6 +1630,7 @@ vg_rsa_private_precompute_primes:
 	jmp 253f
 252:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1678,6 +1685,7 @@ vg_rsa_private_precompute_primes:
 	jmp 255f
 254:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2178,6 +2186,7 @@ vg_rsa_private_precompute_primes:
 	jne 270b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2240,6 +2249,7 @@ vg_rsa_private_precompute_primes:
 	jmp 272f
 271:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2288,6 +2298,7 @@ vg_rsa_private_precompute_primes:
 	jmp 274f
 273:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2821,6 +2832,7 @@ vg_rsa_private_precompute_primes:
 	jne 288b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2854,6 +2866,7 @@ vg_rsa_private_precompute_primes:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2887,6 +2900,7 @@ vg_rsa_private_precompute_primes:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -3127,6 +3141,7 @@ vg_rsa_private_precompute_primes:
 	jmp 294f
 293:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -3181,6 +3196,7 @@ vg_rsa_private_precompute_primes:
 	jmp 296f
 295:
 	lea esp, [esp-36]
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

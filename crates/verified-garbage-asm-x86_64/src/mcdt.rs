@@ -22,7 +22,7 @@ jmp 21f
 20:
 .base64 "uAEAAAA="
 21:
-.base64 "WWYP78BFMdtIg+wITIkcJEiDxAiJwDHJMdLD"
+.base64 "WWYP78BFMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSww=="
 .p2align 6"#,
     )
 }

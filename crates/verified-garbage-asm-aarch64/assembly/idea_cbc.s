@@ -6,6 +6,7 @@
 
 vg_idea_cbc_encrypt_chained:
 	sub sp, sp, #208
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #112]
@@ -121,6 +122,7 @@ vg_idea_cbc_encrypt_chained:
 
 vg_idea_cbc_decrypt_chained:
 	sub sp, sp, #208
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #112]

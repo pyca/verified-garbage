@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_digest_shani_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsOAYAAEiJ4UiDwQhIgcHAAAAASImZMAUAAEiJqTgFAABMiaFABQAATImpSAUAAEyJsVAFAABMiblYBQAASYnPSInLSIHrwAAAAEmJ/UmJ9EiJ1UiJ30i4CMm882fmCWpIiQdIuDunyoSFrme7SIlHCEi4K/iU/nLzbjxIiUcQSLjxNh1fOvVPpUiJRxhIuNGC5q1/Ug5RSIlHIEi4H2w+K4xoBZtIiUcoSLhrvUH7q9mDH0iJRzBIuHkhfhMZzeBbSIlHOE2J5knB7gdNhfY="
+        r#".base64 "SIHsOAYAAPYEJABIieFIg8EISIHBwAAAAEiJmTAFAABIiak4BQAATImhQAUAAEyJqUgFAABMibFQBQAATIm5WAUAAEmJz0iJy0iB68AAAABJif1JifRIidVIid9IuAjJvPNn5glqSIkHSLg7p8qEha5nu0iJRwhIuCv4lP5y8248SIlHEEi48TYdXzr1T6VIiUcYSLjRguatf1IOUUiJRyBIuB9sPiuMaAWbSIlHKEi4a71B+6vZgx9IiUcwSLh5IX4TGc3gW0iJRzhNieZJwe4HTYX2"
 je 20f
 .base64 "TInuSInfTInyTIn5"
 call {vg_sha512_compress_shani}

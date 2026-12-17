@@ -14,6 +14,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_pss_verify_precomputed_body() {
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr r0, [sp, #208]
 str r0, [r12, #64]

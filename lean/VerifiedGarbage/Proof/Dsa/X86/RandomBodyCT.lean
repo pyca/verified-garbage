@@ -733,7 +733,7 @@ theorem call_pub {valid : Nat → Nat → List Byte → Bool} {s₁ s₂ t₁ t�
     (hk : Spec.Dsa.publicBytesLeak (rInput s₁).pLen (rInput s₁).qLen (rInput s₁).key =
       Spec.Dsa.publicBytesLeak (rInput s₂).pLen (rInput s₂).qLen (rInput s₂).key)
     (hr : Spec.Dsa.signStatus (callResult s₁ t₁) = Spec.Dsa.signStatus (callResult s₂ t₂)) :
-    (signContractWith valid abi 108).pub (t₁.callEntry.withRegions rd wr) (t₂.callEntry.withRegions rd wr) := by
+    (signContractWith valid abi 112).pub (t₁.callEntry.withRegions rd wr) (t₂.callEntry.withRegions rd wr) := by
   sig_pub [signContractWith, Spec.Dsa.signSig, abi, argSlots, argVal, argBytes]
   simp only [ce_arg A₁ h₁ C₁ rd wr (show 0 < 11 by decide),
     ce_arg A₁ h₁ C₁ rd wr (show 1 < 11 by decide),

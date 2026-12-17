@@ -208,7 +208,7 @@ theorem ecbFrameSat_pre (d : Spec.Sm4.Direction) :
 
 /-- ECB in the direction `dir`, with its working space on the stack. -/
 theorem ecb_framed (dir : Dir) :
-    Verified target (Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (ecb dir))
+    Verified target (Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (ecb dir) (loop := false))
       (Spec.Sm4.ecbContract abi (specDirRISCV64 dir) 3168) :=
   RISCV64.Verified.stackScratchWiped (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
     (n := 396) (post := Spec.Sm4.ecbPost (specDirRISCV64 dir) abi.ptrBits) (wa := true) (stack := 0)
@@ -1351,6 +1351,7 @@ theorem ecbEncrypt_scrubbed :
       (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.encrypt) 3168) 0 :=
   verifiedScrubbedSel (api := Spec.Sm4.ecbEncryptApi) (W := 3168) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (Impl.Sm4.RISCV64.ecb .encrypt)
+        (loop := false)
       verified := Proof.Sm4.RISCV64.ecb_framed .encrypt }
     _ [] (ecbEncryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
 
@@ -1361,6 +1362,7 @@ theorem ecbDecrypt_scrubbed :
       (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.decrypt) 3168) 0 :=
   verifiedScrubbedSel (api := Spec.Sm4.ecbDecryptApi) (W := 3168) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (Impl.Sm4.RISCV64.ecb .decrypt)
+        (loop := false)
       verified := Proof.Sm4.RISCV64.ecb_framed .decrypt }
     _ [] (ecbDecryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
 

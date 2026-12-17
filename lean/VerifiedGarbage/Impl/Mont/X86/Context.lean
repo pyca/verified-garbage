@@ -34,9 +34,4 @@ def contextSeed (n bits : Nat) : Prog isa :=
 callers may reuse the seed construction with a shorter exponent. -/
 def contextSetup (n : Nat) : Prog isa := contextSeed n (128 * n)
 
-/-- Encode ordinary one and the input base using the shared R-squared. -/
-def encodeBase (n : Nat) : Prog isa :=
-  .seq (mul (contextMod n) 0 (slot n 2) (slot n 6) (slot n 4) (slot n 3))
-    (mul (contextMod n) 0 (slot n 2) (slot n 5) (slot n 5) (slot n 4))
-
 end VG.Impl.Mont.X86.Dynamic

@@ -6,6 +6,7 @@
 
 vg_aes_gcm_init_aesni:
 	lea esp, [esp-2580]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2584]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2588]
@@ -81,6 +82,7 @@ vg_aes_gcm_init_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	movdqu XMMWORD PTR [esp+2592], xmm0
@@ -113,6 +115,7 @@ vg_aes_gcm_init_aesni:
 
 vg_aes_gcm_init_ssse3:
 	lea esp, [esp-2580]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2584]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2588]
@@ -188,6 +191,7 @@ vg_aes_gcm_init_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	movdqu XMMWORD PTR [esp+2592], xmm0
@@ -220,6 +224,7 @@ vg_aes_gcm_init_ssse3:
 
 vg_aes_gcm_init:
 	lea esp, [esp-2580]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2584]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2588]
@@ -295,6 +300,7 @@ vg_aes_gcm_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	movdqu XMMWORD PTR [esp+2592], xmm0
@@ -327,6 +333,7 @@ vg_aes_gcm_init:
 
 vg_aes_gcm_stream_encrypt_aesni_pclmul:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -669,6 +676,7 @@ vg_aes_gcm_stream_encrypt_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -700,6 +708,7 @@ vg_aes_gcm_stream_encrypt_aesni_pclmul:
 
 vg_aes_gcm_stream_decrypt_aesni_pclmul:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -1042,6 +1051,7 @@ vg_aes_gcm_stream_decrypt_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -1073,6 +1083,7 @@ vg_aes_gcm_stream_decrypt_aesni_pclmul:
 
 vg_aes_gcm_stream_finish_aesni_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -1262,6 +1273,7 @@ vg_aes_gcm_stream_finish_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -1292,6 +1304,7 @@ vg_aes_gcm_stream_finish_aesni_pclmul:
 
 vg_aes_gcm_stream_verify_aesni_pclmul:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -1540,6 +1553,7 @@ vg_aes_gcm_stream_verify_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -1570,6 +1584,7 @@ vg_aes_gcm_stream_verify_aesni_pclmul:
 
 vg_aes_gcm_open_aesni_pclmul:
 	lea esp, [esp-816]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+820]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+824]
@@ -2453,6 +2468,7 @@ vg_aes_gcm_open_aesni_pclmul:
 	lea esp, [esp+816]
 	pxor xmm0, xmm0
 	lea esp, [esp-848]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2522,6 +2538,7 @@ vg_aes_gcm_open_aesni_pclmul:
 
 vg_aes_gcm_seal_contiguous_aesni_pclmul:
 	lea esp, [esp-780]
+	test byte ptr [esp], 0
 	mov eax, esp
 	add eax, 12
 	mov DWORD PTR [eax+128], ebx
@@ -3300,6 +3317,7 @@ vg_aes_gcm_seal_contiguous_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-812]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3370,6 +3388,7 @@ vg_aes_gcm_seal_contiguous_aesni_pclmul:
 
 vg_aes_gcm_seal_gather_aesni_pclmul:
 	lea esp, [esp-820]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+824]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+828]
@@ -4226,6 +4245,7 @@ vg_aes_gcm_seal_gather_aesni_pclmul:
 	lea esp, [esp+820]
 	pxor xmm0, xmm0
 	lea esp, [esp-896]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -4299,6 +4319,7 @@ vg_aes_gcm_seal_gather_aesni_pclmul:
 
 vg_aes_gcm_open_to_aesni_pclmul:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -4327,6 +4348,7 @@ vg_aes_gcm_open_to_aesni_pclmul:
 	add eax, 56
 	mov DWORD PTR [esp+52], eax
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -5195,6 +5217,7 @@ vg_aes_gcm_open_to_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2696]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2688], ecx
 	mov DWORD PTR [esp+2692], ecx
 	mov ecx, esp
@@ -5224,6 +5247,7 @@ vg_aes_gcm_open_to_aesni_pclmul:
 
 vg_aes_gcm_stream_encrypt_aesni:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -5566,6 +5590,7 @@ vg_aes_gcm_stream_encrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -5597,6 +5622,7 @@ vg_aes_gcm_stream_encrypt_aesni:
 
 vg_aes_gcm_stream_decrypt_aesni:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -5939,6 +5965,7 @@ vg_aes_gcm_stream_decrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -5970,6 +5997,7 @@ vg_aes_gcm_stream_decrypt_aesni:
 
 vg_aes_gcm_stream_finish_aesni:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -6159,6 +6187,7 @@ vg_aes_gcm_stream_finish_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -6189,6 +6218,7 @@ vg_aes_gcm_stream_finish_aesni:
 
 vg_aes_gcm_stream_verify_aesni:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -6437,6 +6467,7 @@ vg_aes_gcm_stream_verify_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -6467,6 +6498,7 @@ vg_aes_gcm_stream_verify_aesni:
 
 vg_aes_gcm_open_aesni:
 	lea esp, [esp-816]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+820]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+824]
@@ -7350,6 +7382,7 @@ vg_aes_gcm_open_aesni:
 	lea esp, [esp+816]
 	pxor xmm0, xmm0
 	lea esp, [esp-848]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -7419,6 +7452,7 @@ vg_aes_gcm_open_aesni:
 
 vg_aes_gcm_seal_contiguous_aesni:
 	lea esp, [esp-780]
+	test byte ptr [esp], 0
 	mov eax, esp
 	add eax, 12
 	mov DWORD PTR [eax+128], ebx
@@ -8197,6 +8231,7 @@ vg_aes_gcm_seal_contiguous_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-812]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -8267,6 +8302,7 @@ vg_aes_gcm_seal_contiguous_aesni:
 
 vg_aes_gcm_seal_gather_aesni:
 	lea esp, [esp-820]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+824]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+828]
@@ -9123,6 +9159,7 @@ vg_aes_gcm_seal_gather_aesni:
 	lea esp, [esp+820]
 	pxor xmm0, xmm0
 	lea esp, [esp-896]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -9196,6 +9233,7 @@ vg_aes_gcm_seal_gather_aesni:
 
 vg_aes_gcm_open_to_aesni:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -9224,6 +9262,7 @@ vg_aes_gcm_open_to_aesni:
 	add eax, 56
 	mov DWORD PTR [esp+52], eax
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -10092,6 +10131,7 @@ vg_aes_gcm_open_to_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2696]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2688], ecx
 	mov DWORD PTR [esp+2692], ecx
 	mov ecx, esp
@@ -10121,6 +10161,7 @@ vg_aes_gcm_open_to_aesni:
 
 vg_aes_gcm_stream_encrypt_ssse3_pclmul:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -10463,6 +10504,7 @@ vg_aes_gcm_stream_encrypt_ssse3_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -10494,6 +10536,7 @@ vg_aes_gcm_stream_encrypt_ssse3_pclmul:
 
 vg_aes_gcm_stream_decrypt_ssse3_pclmul:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -10836,6 +10879,7 @@ vg_aes_gcm_stream_decrypt_ssse3_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -10867,6 +10911,7 @@ vg_aes_gcm_stream_decrypt_ssse3_pclmul:
 
 vg_aes_gcm_stream_finish_ssse3_pclmul:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -11056,6 +11101,7 @@ vg_aes_gcm_stream_finish_ssse3_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -11086,6 +11132,7 @@ vg_aes_gcm_stream_finish_ssse3_pclmul:
 
 vg_aes_gcm_stream_verify_ssse3_pclmul:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -11334,6 +11381,7 @@ vg_aes_gcm_stream_verify_ssse3_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -11364,6 +11412,7 @@ vg_aes_gcm_stream_verify_ssse3_pclmul:
 
 vg_aes_gcm_open_ssse3_pclmul:
 	lea esp, [esp-2608]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -12247,6 +12296,7 @@ vg_aes_gcm_open_ssse3_pclmul:
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
 	lea esp, [esp-2640]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	mov ecx, esp
 	add ecx, 2624
@@ -12275,6 +12325,7 @@ vg_aes_gcm_open_ssse3_pclmul:
 
 vg_aes_gcm_seal_contiguous_ssse3_pclmul:
 	lea esp, [esp-2572]
+	test byte ptr [esp], 0
 	mov eax, esp
 	add eax, 12
 	mov DWORD PTR [eax+128], ebx
@@ -13053,6 +13104,7 @@ vg_aes_gcm_seal_contiguous_ssse3_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	mov DWORD PTR [esp+2592], ecx
@@ -13086,6 +13138,7 @@ vg_aes_gcm_seal_contiguous_ssse3_pclmul:
 
 vg_aes_gcm_seal_gather_ssse3_pclmul:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -13942,6 +13995,7 @@ vg_aes_gcm_seal_gather_ssse3_pclmul:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2688]
+	test byte ptr [esp], 0
 	mov ecx, esp
 	add ecx, 2688
 248:
@@ -13970,6 +14024,7 @@ vg_aes_gcm_seal_gather_ssse3_pclmul:
 
 vg_aes_gcm_open_to_ssse3_pclmul:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -13998,6 +14053,7 @@ vg_aes_gcm_open_to_ssse3_pclmul:
 	add eax, 56
 	mov DWORD PTR [esp+52], eax
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -14866,6 +14922,7 @@ vg_aes_gcm_open_to_ssse3_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2696]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2688], ecx
 	mov DWORD PTR [esp+2692], ecx
 	mov ecx, esp
@@ -14895,6 +14952,7 @@ vg_aes_gcm_open_to_ssse3_pclmul:
 
 vg_aes_gcm_stream_encrypt_ssse3:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -15237,6 +15295,7 @@ vg_aes_gcm_stream_encrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -15268,6 +15327,7 @@ vg_aes_gcm_stream_encrypt_ssse3:
 
 vg_aes_gcm_stream_decrypt_ssse3:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -15610,6 +15670,7 @@ vg_aes_gcm_stream_decrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -15641,6 +15702,7 @@ vg_aes_gcm_stream_decrypt_ssse3:
 
 vg_aes_gcm_stream_finish_ssse3:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -15830,6 +15892,7 @@ vg_aes_gcm_stream_finish_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -15860,6 +15923,7 @@ vg_aes_gcm_stream_finish_ssse3:
 
 vg_aes_gcm_stream_verify_ssse3:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -16108,6 +16172,7 @@ vg_aes_gcm_stream_verify_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -16138,6 +16203,7 @@ vg_aes_gcm_stream_verify_ssse3:
 
 vg_aes_gcm_open_ssse3:
 	lea esp, [esp-2608]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -17021,6 +17087,7 @@ vg_aes_gcm_open_ssse3:
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
 	lea esp, [esp-2640]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	mov ecx, esp
 	add ecx, 2624
@@ -17049,6 +17116,7 @@ vg_aes_gcm_open_ssse3:
 
 vg_aes_gcm_seal_contiguous_ssse3:
 	lea esp, [esp-2572]
+	test byte ptr [esp], 0
 	mov eax, esp
 	add eax, 12
 	mov DWORD PTR [eax+128], ebx
@@ -17827,6 +17895,7 @@ vg_aes_gcm_seal_contiguous_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	mov DWORD PTR [esp+2592], ecx
@@ -17860,6 +17929,7 @@ vg_aes_gcm_seal_contiguous_ssse3:
 
 vg_aes_gcm_seal_gather_ssse3:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -18716,6 +18786,7 @@ vg_aes_gcm_seal_gather_ssse3:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2688]
+	test byte ptr [esp], 0
 	mov ecx, esp
 	add ecx, 2688
 248:
@@ -18744,6 +18815,7 @@ vg_aes_gcm_seal_gather_ssse3:
 
 vg_aes_gcm_open_to_ssse3:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -18772,6 +18844,7 @@ vg_aes_gcm_open_to_ssse3:
 	add eax, 56
 	mov DWORD PTR [esp+52], eax
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -19640,6 +19713,7 @@ vg_aes_gcm_open_to_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2696]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2688], ecx
 	mov DWORD PTR [esp+2692], ecx
 	mov ecx, esp
@@ -19669,6 +19743,7 @@ vg_aes_gcm_open_to_ssse3:
 
 vg_aes_gcm_stream_encrypt:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -20011,6 +20086,7 @@ vg_aes_gcm_stream_encrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -20042,6 +20118,7 @@ vg_aes_gcm_stream_encrypt:
 
 vg_aes_gcm_stream_decrypt:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -20384,6 +20461,7 @@ vg_aes_gcm_stream_decrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -20415,6 +20493,7 @@ vg_aes_gcm_stream_decrypt:
 
 vg_aes_gcm_stream_finish:
 	lea esp, [esp-2600]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2608]
@@ -20604,6 +20683,7 @@ vg_aes_gcm_stream_finish:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2632]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov ecx, esp
@@ -20634,6 +20714,7 @@ vg_aes_gcm_stream_finish:
 
 vg_aes_gcm_stream_verify:
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2612]
@@ -20882,6 +20963,7 @@ vg_aes_gcm_stream_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2636]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2624], ecx
 	mov DWORD PTR [esp+2628], ecx
 	mov DWORD PTR [esp+2632], ecx
@@ -20912,6 +20994,7 @@ vg_aes_gcm_stream_verify:
 
 vg_aes_gcm_open:
 	lea esp, [esp-2608]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -21795,6 +21878,7 @@ vg_aes_gcm_open:
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
 	lea esp, [esp-2640]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	mov ecx, esp
 	add ecx, 2624
@@ -21823,6 +21907,7 @@ vg_aes_gcm_open:
 
 vg_aes_gcm_seal_contiguous:
 	lea esp, [esp-2572]
+	test byte ptr [esp], 0
 	mov eax, esp
 	add eax, 12
 	mov DWORD PTR [eax+128], ebx
@@ -22601,6 +22686,7 @@ vg_aes_gcm_seal_contiguous:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2604]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	mov DWORD PTR [esp+2592], ecx
@@ -22634,6 +22720,7 @@ vg_aes_gcm_seal_contiguous:
 
 vg_aes_gcm_seal_gather:
 	lea esp, [esp-2612]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2616]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2620]
@@ -23490,6 +23577,7 @@ vg_aes_gcm_seal_gather:
 	lea esp, [esp+2612]
 	pxor xmm0, xmm0
 	lea esp, [esp-2688]
+	test byte ptr [esp], 0
 	mov ecx, esp
 	add ecx, 2688
 248:
@@ -23518,6 +23606,7 @@ vg_aes_gcm_seal_gather:
 
 vg_aes_gcm_open_to:
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2620]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2624]
@@ -23546,6 +23635,7 @@ vg_aes_gcm_open_to:
 	add eax, 56
 	mov DWORD PTR [esp+52], eax
 	lea esp, [esp-48]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -24414,6 +24504,7 @@ vg_aes_gcm_open_to:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2696]
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2688], ecx
 	mov DWORD PTR [esp+2692], ecx
 	mov ecx, esp
@@ -24443,6 +24534,7 @@ vg_aes_gcm_open_to:
 
 vg_aes_gcm_stream_aad_pclmul:
 	lea esp, [esp-2592]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2596]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2600]
@@ -24589,6 +24681,7 @@ vg_aes_gcm_stream_aad_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	movdqu XMMWORD PTR [esp+2592], xmm0
@@ -24622,6 +24715,7 @@ vg_aes_gcm_stream_aad_pclmul:
 
 vg_aes_gcm_stream_init_pclmul:
 	lea esp, [esp-2584]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2588]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2592]
@@ -24894,6 +24988,7 @@ vg_aes_gcm_stream_init_pclmul:
 	lea esp, [esp+2584]
 	pxor xmm0, xmm0
 	lea esp, [esp-2608]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	movdqu XMMWORD PTR [esp+2592], xmm0
@@ -24925,6 +25020,7 @@ vg_aes_gcm_stream_init_pclmul:
 
 vg_aes_gcm_stream_aad:
 	lea esp, [esp-2592]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2596]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2600]
@@ -25071,6 +25167,7 @@ vg_aes_gcm_stream_aad:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2616]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	movdqu XMMWORD PTR [esp+2592], xmm0
@@ -25104,6 +25201,7 @@ vg_aes_gcm_stream_aad:
 
 vg_aes_gcm_stream_init:
 	lea esp, [esp-2584]
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2588]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2592]
@@ -25376,6 +25474,7 @@ vg_aes_gcm_stream_init:
 	lea esp, [esp+2584]
 	pxor xmm0, xmm0
 	lea esp, [esp-2608]
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2560], xmm0
 	movdqu XMMWORD PTR [esp+2576], xmm0
 	movdqu XMMWORD PTR [esp+2592], xmm0

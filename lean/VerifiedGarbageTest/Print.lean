@@ -145,16 +145,22 @@ def sample : Prog isa :=
 
 /-! `Rust.badCall`: the first call that is not of the code it runs. -/
 
-/-- The code of the functions `f`, `g` and `k`, which calls `g`. -/
+/-- Code that reads `w` from the table `VG_T` that its instruction carries: printed
+the same whatever `w`. -/
+def readsTable (w : BitVec 64) : Prog isa :=
+  .block [.aluTbl .add .rax { base := .rdx, disp := 8 } "VG_T" [7, w]]
+
+/-- The code of the functions `f`, `g`, `k`, which calls `g`, and `t`. -/
 def codeFG : String → Option (Prog isa)
   | "f" => some (.block [.mov .rax (.imm 1)])
   | "g" => some (.block [.mov .rax (.imm 2)])
   | "k" => some (.call "g" (.block [.mov .rax (.imm 2)]))
+  | "t" => some (readsTable 42)
   | _ => none
 
 /-- The first call of `c` that `Rust.badCall` refuses, of the functions `codeFG`. -/
 def badCallFG (c : Prog isa) : Option (String × Bool) :=
-  match Rust.badCall printer (fun n => (codeFG n).map fun c => ⟨(c, printer.function c), rfl⟩) c {} with
+  match Rust.badCall printer (fun n => (codeFG n).map fun c => ⟨(c, Rust.emission printer c), rfl⟩) c {} with
   | .ok _ => none
   | .error e => some e
 
@@ -163,7 +169,7 @@ def callsFG (calls : List (String × Prog isa)) : Prog isa :=
   calls.foldr (fun (n, b) c => .seq (.call n b) c) (.block [])
 
 -- The same code written twice is two values in memory: the later call of
--- `f` is compared by its printed code.
+-- `f` is compared by what is emitted of it.
 #guard badCallFG (callsFG
   [("f", .block [.mov .rax (.imm 1)]), ("g", .block [.mov .rax (.imm 2)]),
    ("f", .block [.mov .rax (.imm 1)])]) == none
@@ -180,6 +186,12 @@ def callsFG (calls : List (String × Prog isa)) : Prog isa :=
 #guard badCallFG (.call "k" (.call "g" (.block [.mov .rax (.imm 3)]))) == some ("g", true)
 #guard badCallFG (.seq (.call "k" (.call "g" (.block [.mov .rax (.imm 2)])))
   (.call "k" (.call "g" (.block [.mov .rax (.imm 3)])))) == some ("g", true)
+-- A function is its tables' words too, not just their names, which are all it prints:
+-- at its first call, at a later one, and in the code of a function called.
+#guard printer.function (readsTable 42) == printer.function (readsTable 99)
+#guard badCallFG (callsFG [("t", readsTable 42), ("t", readsTable 42)]) == none
+#guard badCallFG (callsFG [("t", readsTable 99)]) == some ("t", true)
+#guard badCallFG (callsFG [("t", readsTable 42), ("t", readsTable 99)]) == some ("t", true)
 -- Every function that an indirect call may reach, which prints as its instruction alone,
 -- whichever of them it has.
 #guard badCallFG (.icall (.callr .r11) "f" (.block [.mov .rax (.imm 1)])
@@ -195,7 +207,7 @@ def viaP (n : String) (c : Prog isa) : Prog isa :=
 def badCallP (c : Prog isa) : Option (String × Bool) :=
   match Rust.badCall printer (fun n =>
       (if n == "p" then some (.block [.callr .r11]) else codeFG n).map fun c =>
-        ⟨(c, printer.function c), rfl⟩) c {} with
+        ⟨(c, Rust.emission printer c), rfl⟩) c {} with
   | .ok _ => none
   | .error e => some e
 
@@ -824,21 +836,23 @@ example (s : RISCV64.State) : RISCV64.addrs (.align 5) s = [] := rfl
 #guard textInsn (RISCV64.printer.function
     (.frame (.push .ra) (.frame (.alloc 2032) (.call "vg_f" (.block [])) (.free 2032))
       (.pop .ra) : Prog RISCV64.isa)) == [
-  "// addi sp, sp, -16", ".insn 2, 0x1141", "// sd ra, 8(sp)", ".insn 2, 0xe406", "// addi sp, sp, -2032", ".insn 4, 0x81010113", "<call vg_f>",
+  "// addi sp, sp, -16", ".insn 2, 0x1141", "// sd ra, 8(sp)", ".insn 2, 0xe406", "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// ld zero, 0(sp)", ".insn 4, 0x00013003", "<call vg_f>",
   "// addi sp, sp, 2032", ".insn 4, 0x7f010113", "// ld ra, 8(sp)", ".insn 2, 0x60a2", "// addi sp, sp, 16", ".insn 2, 0x0141", "// ret", ".insn 2, 0x8082"]
 #guard Rust.line RISCV64.printer.call (.call "vg_f") == "        r\"call {vg_f}\",\n"
 -- A buffer of 2048 bytes or more: two `addi`s each way, of at most 2032
--- bytes, the largest frame being 4064 bytes; 2047 bytes and less is one.
+-- bytes, the largest frame being 4064 bytes; 2047 bytes and less is one. A load
+-- of the lowest doubleword follows each (`Rust.checkProbes`).
 #guard textInsn (RISCV64.printer.function
     (.frame (.alloc 2048) (.call "vg_f" (.block [])) (.free 2048) : Prog RISCV64.isa)) == [
-  "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// addi sp, sp, -16", ".insn 2, 0x1141", "<call vg_f>", "// addi sp, sp, 16", ".insn 2, 0x0141", "// addi sp, sp, 2032", ".insn 4, 0x7f010113", "// ret", ".insn 2, 0x8082"]
+  "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// addi sp, sp, -16", ".insn 2, 0x1141", "// ld zero, 0(sp)", ".insn 4, 0x00013003", "<call vg_f>", "// addi sp, sp, 16", ".insn 2, 0x0141", "// addi sp, sp, 2032", ".insn 4, 0x7f010113", "// ret", ".insn 2, 0x8082"]
 #guard textInsn (RISCV64.printer.function
     (.frame (.alloc 4064) (.block [.addSp .a0 0]) (.free 4064) : Prog RISCV64.isa)) == [
-  "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// addi a0, sp, 0", ".insn 2, 0x850a", "// addi sp, sp, 2032", ".insn 4, 0x7f010113", "// addi sp, sp, 2032", ".insn 4, 0x7f010113",
+  "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// ld zero, 0(sp)", ".insn 4, 0x00013003", "// addi a0, sp, 0", ".insn 2, 0x850a", "// addi sp, sp, 2032", ".insn 4, 0x7f010113", "// addi sp, sp, 2032", ".insn 4, 0x7f010113",
   "// ret", ".insn 2, 0x8082"]
-#guard RISCV64.Instr.asm (.alloc 2304) == ["addi sp, sp, -2032", "addi sp, sp, -272"]
+#guard RISCV64.Instr.asm (.alloc 2304) == ["addi sp, sp, -2032", "addi sp, sp, -272", "ld zero, 0(sp)"]
 #guard RISCV64.Instr.asm (.free 2304) == ["addi sp, sp, 272", "addi sp, sp, 2032"]
-#guard RISCV64.Instr.asm (.alloc 2032) == ["addi sp, sp, -2032"]
+#guard RISCV64.Instr.asm (.alloc 2032) == ["addi sp, sp, -2032", "ld zero, 0(sp)"]
+#guard RISCV64.Instr.asm (.alloc 16) == ["addi sp, sp, -16", "ld zero, 0(sp)"]
 
 -- The address of a static (RISC-V): `lla` of its symbol, a `sym` operand,
 -- which the assembler expands to `auipc` and `addi`. `asm` gives the text

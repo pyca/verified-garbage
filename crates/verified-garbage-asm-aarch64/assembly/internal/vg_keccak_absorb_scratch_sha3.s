@@ -6,6 +6,7 @@
 
 vg_keccak_absorb_scratch_sha3:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]

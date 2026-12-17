@@ -146,30 +146,18 @@ theorem dOne_ct0 : RelCT isa (Two (KG NF)) (seqs dOne) fun _ _ => True := by
 
 /-! ## The pieces of `dOdd` and `dEven` -/
 
-/-- What `invFrom j` and `inverse … j aT` change. -/
+/-- What `invFromC` and `inverse … aM aT` change. -/
 abbrev csI : List Rc := [.arr aU, .arr aV, .arr aX₁, .arr aX₂, .arr aT]
 
-/-- `inverse` modulo `[j]`, from `invFrom j`, with word `W` of `u` zero. -/
-theorem invFrom_ct [VG.Proof.Rsa.AArch64.InvLaw] {F : KIn → State → Prop} {j : Nat} (hj : j < 16) (hjU : j ≠ aU) (hjV : j ≠ aV) (hj1 : j ≠ aX₁)
-    (hj2 : j ≠ aX₂) (hjT : j ≠ aT) (hF : Stab F csI allR) {hc₁ hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₁ : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block (base j .x16 ++ base aV .x17)) copyWords)
-      hc₁).isSome = true)
-    (ht₂ : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block ([.lsr .x .x3 .x12 21] : List Instr))
-      (.ite (.zero .x .x3) (VG.Impl.Rsa.AArch64.Keys.inverseB aU aV aX₁ aX₂ j aT) (VG.Impl.Rsa.AArch64.Keys.inverseBitsC aU aV aX₁ aX₂ j aT))) hc₂).isSome = true) :
-    RelCT isa (Two (KG fun I t => F I t ∧ TopZ aU I t)) (seqs (invFrom j ++ [inverse aU aV aX₁ aX₂ j aT]))
+/-- `inverse` modulo `[aM]`, from `invFromC`, with word `W` of `u` zero. -/
+theorem invM_ct [VG.Proof.Rsa.AArch64.InvLaw] {F : KIn → State → Prop} (hF : Stab F csI allR) :
+    RelCT isa (Two (KG fun I t => F I t ∧ TopZ aU I t)) (seqs [invFromC, inverse aU aV aX₁ aX₂ aM aT])
       (Two (KG F)) := by
-  have sFT : ∀ (cs : List Rc), (∀ c ∈ cs, c ∈ csI) → cs.all Rc.ok = true → .arr aU ∉ cs →
-      Stab (fun I t => F I t ∧ TopZ aU I t) cs allR :=
-    fun _ h1 h2 h3 => stab_and (hF.mono h1 (by decide)) (stab_top _ (by decide) h2 h3)
-  show RelCT isa _ (seqs ([zeroA aV] ++ ([copyA aV j, zeroA aX₁, .block (setOneA aX₁), zeroA aX₂] ++
-    [inverse aU aV aX₁ aX₂ j aT]))) _
-  refine rs_app (by simp) (by simp) (zeroA_ct (by decide) (sFT [.arr aV] (by decide) (by decide) (by decide)).sub
-    (by taint_decide)) ?_
-  refine rs_app (by simp) (by simp) (invStart_ct (o := aV) (a := j) (by decide) hj hjV.symm (by decide) (by decide)
-    hj1 hj2 (sFT [.arr aV, .arr aX₁, .arr aX₂] (by decide) (by decide) (by decide)) ht₁) ?_
-  exact (inverse_ct (F := F) (by decide) (by decide) (by decide) (by decide) hj (by decide) (by decide)
-    (by decide) (by decide) hjU.symm (by decide) (by decide) (by decide) hjV.symm (by decide) (by decide)
-    hj1.symm (by decide) hj2.symm (by decide) hjT hF.sub ht₂).mono
+  refine RelCT.seq (invFromC_ct (stab_and (hF.mono (by decide) (by decide))
+    (stab_top _ (by decide) (by decide) (by decide)))) ?_
+  exact (inverse_ct (F := F) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) hF.sub (by taint_decide)).mono
     (fun _ _ h => two_kg (fun _ _ ⟨⟨hf, tU⟩, he, h1, h2⟩ => ⟨hf, tU, he, h1, h2⟩) h) fun _ _ h => h
 
 theorem lGe2_eq : lGe2 = constA 2 ++ (geA aL aC ++ ([.block [sth .x15 kOk]] : List (Prog isa))) := by
@@ -186,29 +174,11 @@ theorem lGe2_ct {F : KIn → State → Prop} (hF : Stab F [.arr aC, .hdr kOk] al
       ⟨hF I s t hZ hf (kf_eq hm) (k.mono (by decide)), _, h15⟩) (by taint_decide)) ?_
   exact show RelCT isa _ (seqs [.block [sth .x15 kOk]]) _ from stOk_ct (hF.mono (by decide) (by decide))
 
-theorem gcdIsOne_eq : gcdIsOne = constA 1 ++ (eqMask aV aC ++
-    ([.block [ldh .x3 kOk, .logic .and .x .x15 .x15 .x3, sth .x15 kOk]] : List (Prog isa))) := by
-  simp only [gcdIsOne, List.append_assoc]
-
-/-- `gcdIsOne`: `kOk` stays a mask. -/
-theorem gcdIsOne_ct {F : KIn → State → Prop} (hF : Stab F [.arr aC, .hdr kOk] allR) :
-    RelCT isa (Two (KG fun I t => F I t ∧ KokM I t)) (seqs gcdIsOne) (Two (KG fun I t => F I t ∧ KokM I t)) := by
-  have sK : Stab (fun I t => F I t ∧ KokM I t) [.arr aC] allR :=
-    stab_and (hF.mono (by decide) (by decide)) (stab_kok _ (by decide) (by decide))
-  rw [gcdIsOne_eq]
-  refine rs_app (by simp [constA]) (by simp [eqMask, eqA]) (constA_ct 1 (by decide) sK.sub (by taint_decide)
-    (by taint_decide)) ?_
-  refine rs_app (R := Two (KG fun I t => (F I t ∧ KokM I t) ∧ X15M I t)) (by simp [eqMask, eqA]) (by simp)
-    (eqMask_ct (by decide) (by decide) (fun I s t hZ hf hm k h15 =>
-      ⟨sK I s t hZ hf (kf_eq hm) (k.mono (by decide)), _, h15⟩) (by taint_decide)) ?_
-  exact show RelCT isa _ (seqs [.block _]) _ from kg_x0 (by taint_decide) fun I _ s h _ ⟨⟨hf, c, hok⟩, c', h15⟩ => by
-    have hst := h.ws.scr.st (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_arith)
-    have hld := h.ws.scr.ld (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_arith)
-    refine WP.mono (WP.keep [.x3, .x15] (Q := fun t => t.mem = s.mem.writeW (off I.B (8 * kOk)) (mask (c' && c))) (by
-      brun [h.ws.x0, hdr_enc (show kOk < 32 by decide), hst, hld, h15, hok, mask_and'])
-      (by decide) (by decide) (by decide +kernel)) fun t ⟨hm, k⟩ => ?_
-    obtain ⟨ht, f, hw⟩ := h.hdrW (i := kOk) (by unfold kOk sFn; omega_arith) hm k
-    exact ⟨ht, hF I s t h.hZ hf (f.mono (by decide)) (k.mono (by decide)), _, hw⟩
+/-- `gcdIsOneC`: `kOk` stays a mask. -/
+theorem gcdIsOneC_ct {F : KIn → State → Prop} (hF : Stab F [.arr aC, .hdr kOk] allR) :
+    RelCT isa (Two (KG fun I t => F I t ∧ KokM I t)) (seqs [gcdIsOneC]) (Two (KG fun I t => F I t ∧ KokM I t)) :=
+  kg_ct gcdIsOneCT_ct0 fun I _ s h _ ⟨hf, _, hok⟩ => WP.mono (gcdIsOneC_k h hok) fun t ⟨ht, f, hw⟩ =>
+    ⟨ht, hF I s t h.hZ hf f (h.between ht), _, hw⟩
 
 /-! ## `e` odd -/
 
@@ -269,7 +239,7 @@ theorem dOddCblk_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) (hev : EvOK I s)
   exact h₂.regs (mt.trans hm₅) (k35.trans kt)
 
 theorem dOdd_eq2 : dOdd = loadEv ++ (([zeroA aQt, copyA aQt aL, divmod aQt aR aE aT, zeroA aU, copyA aU aR] :
-    List (Prog isa)) ++ (([copyA aM aE] : List (Prog isa)) ++ ((invFrom aM ++ ([inverse aU aV aX₁ aX₂ aM aT] : List (Prog isa))) ++ (lGe2 ++ (gcdIsOne ++
+    List (Prog isa)) ++ (([copyA aM aE] : List (Prog isa)) ++ (([invFromC, inverse aU aV aX₁ aX₂ aM aT] : List (Prog isa)) ++ (lGe2 ++ (([gcdIsOneC] : List (Prog isa)) ++
     ([.block ([ldh .x3 kEv] ++ minv ++ ws ++ base aX₂ .x16 ++ base aR .x17 ++
         ([ldh .x1 kEv, ld .x3 .x16, .sub .x .x1 .x1 .x3, ld .x3 .x17, .mul .x .x3 .x3 .x1, .addImm .x .x3 .x3 1,
           .mul .x .x10 .x3 .x4] : List Instr)),
@@ -286,21 +256,20 @@ theorem dOdd_ct0 [VG.Proof.Rsa.AArch64.InvLaw] : RelCT isa (Two (KG fun I t => E
   rw [dOdd_eq2]
   refine rs_app (by simp [loadEv]) (by simp) (loadEv_ct (sF _ _ (by decide) (by decide))) ?_
   -- `L = e Q + R`, `[aU] := R`.
-  refine rs_app (R := Two (KG fun I t => (EvOK I t ∧ OddE I t) ∧ TopZ aU I t)) (by simp) (by simp [invFrom])
+  refine rs_app (R := Two (KG fun I t => (EvOK I t ∧ OddE I t) ∧ TopZ aU I t)) (by simp) (by simp)
     (RelCT.seq (zeroA_ct (by decide) (sF _ _ (by decide) (by decide)) (by taint_decide))
       (RelCT.seq (copyA_ct (by decide) (by decide) (by decide) (sF _ _ (by decide) (by decide)) (by taint_decide))
         (RelCT.seq (divmod_ct (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
           (by decide) (by decide) (by decide) (sF _ _ (by decide) (by decide)) (by taint_decide) (by taint_decide))
           (zc_ct (by decide) (by decide) (by decide) (sF _ _ (by decide) (by decide)) (by taint_decide)
             (by taint_decide))))) ?_
-  refine rs_app (by simp) (by simp [invFrom]) (copyA_ct (by decide) (by decide) (by decide)
+  refine rs_app (by simp) (by simp) (copyA_ct (by decide) (by decide) (by decide)
     (stab_and (sF _ _ (by decide) (by decide)) (stab_top _ (by decide) (by decide) (by decide)))
     (by taint_decide)) ?_
   -- `x = R⁻¹ mod e`, `kOk`.
-  refine rs_app (by simp [invFrom]) (by simp [lGe2, constA]) (invFrom_ct (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (sF _ _ (by decide) (by decide)) (by taint_decide) (by taint_decide)) ?_
-  refine rs_app (by simp [lGe2, constA]) (by simp [gcdIsOne, constA]) (lGe2_ct (sF _ _ (by decide) (by decide))) ?_
-  refine rs_app (by simp [gcdIsOne, constA]) (by simp) (gcdIsOne_ct (sF _ _ (by decide) (by decide))) ?_
+  refine rs_app (by simp) (by simp [lGe2, constA]) (invM_ct (sF _ _ (by decide) (by decide))) ?_
+  refine rs_app (by simp [lGe2, constA]) (by simp) (lGe2_ct (sF _ _ (by decide) (by decide))) ?_
+  refine rs_app (by simp) (by simp) (gcdIsOneC_ct (sF _ _ (by decide) (by decide))) ?_
   -- `t`, `c`, and `d = Q t + c`.
   show RelCT isa _ (.seq _ (.seq _ (.seq _ _))) _
   refine RelCT.seq (kg_ct (G := NF) ?_ fun I _ s h _ ⟨⟨hev, ho⟩, _⟩ => WP.mono (dOddCblk_k h hev ho) fun t ht =>
@@ -368,10 +337,10 @@ theorem dEven_eq2 : dEven = loadEv ++ (divisorOf aL ++
     (ltA aL aC ++ (([.block (([mov .x10 .x15] : List Instr) ++ evenMaskOf aL ++
         ([.logic .orr .x .x15 .x15 .x10, mov .x10 .x15] : List Instr) ++ notMask ++
         ([sth .x15 kOk, mov .x15 .x10] : List Instr)),
-      zeroA aM, copyA aM aL] : List (Prog isa)) ++ (selC aM ++ ((invFrom aM ++
-    ([inverse aU aV aX₁ aX₂ aM aT] : List (Prog isa))) ++ (gcdIsOne ++
+      zeroA aM, copyA aM aL] : List (Prog isa)) ++ (selC aM ++ (([invFromC, inverse aU aV aX₁ aX₂ aM aT] :
+    List (Prog isa)) ++ (([gcdIsOneC] : List (Prog isa)) ++
     ([zeroA aDd, copyA aDd aX₂] : List (Prog isa)))))))))) := by
-  simp only [dEven, List.append_assoc]
+  simp only [dEven, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- After `dEven`'s mask block. -/
 abbrev EvM : KIn → State → Prop := fun I t => (TopZ aU I t ∧ KokM I t) ∧ X15M I t
@@ -415,10 +384,8 @@ theorem dEven_ct0 [VG.Proof.Rsa.AArch64.InvLaw] : RelCT isa (Two (KG EvOK)) (seq
     (stab_and (stab_top _ (by decide) (by decide) (by decide)) (stab_kok _ (by decide) (by decide)))
     (by taint_decide)) ?_
   -- The inverse modulo `[aM]`, `kOk`, `[aDd] := x`.
-  refine rs_app (by simp) (by simp [gcdIsOne, constA]) ((invFrom_ct (F := KokM) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (stab_kok _ (by decide) (by decide)) (by taint_decide)
-    (by taint_decide)).mono (fun _ _ h => two_kg (fun _ _ ⟨tU, hk⟩ => ⟨hk, tU⟩) h) fun _ _ h => h) ?_
-  refine rs_app (by simp [gcdIsOne, constA]) (by simp) ((gcdIsOne_ct (F := NF) (stab_nf _ _)).mono
+  refine rs_app (by simp) (by simp) ((invM_ct (F := KokM) (stab_kok _ (by decide) (by decide))).mono (fun _ _ h => two_kg (fun _ _ ⟨tU, hk⟩ => ⟨hk, tU⟩) h) fun _ _ h => h) ?_
+  refine rs_app (by simp) (by simp) ((gcdIsOneC_ct (F := NF) (stab_nf _ _)).mono
     (fun _ _ h => two_kg (fun _ _ hk => ⟨trivial, hk⟩) h) fun _ _ h => h) ?_
   exact kg_then (G := NF) (zeroA_ct0 (by taint_decide)) (fun I _ s h _ _ => WP.mono (zeroA_k h (j := aDd)
     (by decide)) fun _ ⟨ht, _⟩ => ⟨ht, trivial⟩) (copyA_ct0 (by taint_decide))

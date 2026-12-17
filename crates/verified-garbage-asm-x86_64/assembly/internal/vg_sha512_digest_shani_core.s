@@ -6,6 +6,7 @@
 
 vg_sha512_digest_shani_core:
 	sub rsp, 1592
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192

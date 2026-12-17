@@ -6,6 +6,7 @@
 
 vg_sm4_ctr_core:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x13, x3, #2
 	lsr x13, x13, #3

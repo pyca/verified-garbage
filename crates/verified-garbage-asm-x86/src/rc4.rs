@@ -25,7 +25,7 @@ pub const VG_RC4_INIT_SSSE3_FEATURES: verified_garbage_cpu::Features = verified_
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc4_init_ssse3(key: *const u8, key_len: usize, ctx: *mut [u8; 258]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQkqItEJFyJRCQEi0QkYIlEJAiLRCRkiUQkDIngg8AUiUQkEItEJAiD6AE9AAEAAA=="
+        r#".base64 "jWQkqPYEJACLRCRciUQkBItEJGCJRCQIi0QkZIlEJAyJ4IPAFIlEJBCLRCQIg+gBPQABAAA="
 jae 20f
 .base64 "i0wkEIkZiXEEiXkIiWkMi3wkDA=="
 call 2f
@@ -42,7 +42,7 @@ jmp 21f
 20:
 .base64 "uAEAAAA="
 21:
-.base64 "jWQkWGYP78C5AAAAAI1kJKTzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCJTCRUiUwkWI1kJFy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "jWQkWGYP78C5AAAAAI1kJKT2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJECJTCRQiUwkVIlMJFiNZCRcugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         VG_RC4_SSSE3 = sym super::consts::VG_RC4_SSSE3,
     )
@@ -66,7 +66,7 @@ jmp 21f
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc4_init(key: *const u8, key_len: usize, ctx: *mut [u8; 258]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQkrItEJFiJRCQEi0QkXIlEJAiLRCRgiUQkDIngg8AUiUQkEItEJAiD6AE9AAEAAA=="
+        r#".base64 "jWQkrPYEJACLRCRYiUQkBItEJFyJRCQIi0QkYIlEJAyJ4IPAFIlEJBCLRCQIg+gBPQABAAA="
 jae 20f
 .base64 "i0wkEIkZiXEEiXkIiWkMi3wkDL4AAAAA"
 22:
@@ -81,7 +81,7 @@ jmp 21f
 20:
 .base64 "uAEAAAA="
 21:
-.base64 "jWQkVGYP78C5AAAAAI1kJKzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCNZCRUugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jWQkVGYP78C5AAAAAI1kJKz2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJECJTCRQjWQkVLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
     )
 }
@@ -107,7 +107,7 @@ pub const VG_RC4_APPLY_SSSE3_FEATURES: verified_garbage_cpu::Features = verified
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc4_apply_ssse3(ctx: *mut [u8; 258], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jWQkqItEJFyJRCQEi0QkYIlEJAiLRCRkiUQkDIngg8AUiUQkEItUJAQPtoIAAQAAi0wkDIXJ"
+        r#".base64 "jWQkqPYEJACLRCRciUQkBItEJGCJRCQIi0QkZIlEJAyJ4IPAFIlEJBCLVCQED7aCAAEAAItMJAyFyQ=="
 je 20f
 .base64 "i0wkEIkZiXEEiXkIiWkMicaLfCQED7avAQEAALsAAAAA"
 call 2f
@@ -121,7 +121,7 @@ mov eax, DWORD PTR [esp]
 jne 21b
 .base64 "g+4Bgeb/AAAAi1QkECtqGIHl/wAAAInwiIcAAQAAieiIhwEBAACLTCQQixmLcQSLeQiLaQw="
 20:
-.base64 "jWQkWGYP78C5AAAAAI1kJKTzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCJTCRUiUwkWI1kJFy4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "jWQkWGYP78C5AAAAAI1kJKT2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJECJTCRQiUwkVIlMJFiNZCRcuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         VG_RC4_SSSE3 = sym super::consts::VG_RC4_SSSE3,
     )
@@ -144,7 +144,7 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc4_apply(ctx: *mut [u8; 258], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jWQkrItEJFiJRCQEi0QkXIlEJAiLRCRgiUQkDIngg8AUiUQkEItUJAQPtoIAAQAAi0wkDIXJ"
+        r#".base64 "jWQkrPYEJACLRCRYiUQkBItEJFyJRCQIi0QkYIlEJAyJ4IPAFIlEJBCLVCQED7aCAAEAAItMJAyFyQ=="
 je 20f
 .base64 "i0wkEIkZiXEEiXkIiWkMicaLfCQED7avAQEAALsAAAAA"
 21:
@@ -152,7 +152,7 @@ je 20f
 jne 21b
 .base64 "ifCIhwABAACJ6IiHAQEAAItMJBCLGYtxBIt5CItpDA=="
 20:
-.base64 "jWQkVGYP78C5AAAAAI1kJKzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCNZCRUuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "jWQkVGYP78C5AAAAAI1kJKz2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJECJTCRQjWQkVLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
     )
 }

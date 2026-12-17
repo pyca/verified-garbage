@@ -14,7 +14,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt_serial() {
         r#".option push
 .option arch, +m, +c
 beqz a2, 20f
-.base64 "EwEBxYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJsomqg5MCCiPBTg=="
+.base64 "EwEBxQMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2ibKJqoOTAgojwU4="
 21:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQOhAv0e"
 bnez t4, 21b

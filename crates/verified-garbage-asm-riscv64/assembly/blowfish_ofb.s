@@ -8,8 +8,11 @@ vg_blowfish_ofb:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -184,6 +187,7 @@ vg_blowfish_ofb:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 27:
@@ -200,6 +204,7 @@ vg_blowfish_ofb:
 	bnez t2, 27b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 28:
@@ -215,6 +220,7 @@ vg_blowfish_ofb:
 	addi t2, t2, -1
 	bnez t2, 28b
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 29:
@@ -259,8 +265,11 @@ vg_blowfish_ofb_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -473,6 +482,7 @@ vg_blowfish_ofb_final:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 213:
@@ -489,6 +499,7 @@ vg_blowfish_ofb_final:
 	bnez t2, 213b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 214:
@@ -504,6 +515,7 @@ vg_blowfish_ofb_final:
 	addi t2, t2, -1
 	bnez t2, 214b
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 215:

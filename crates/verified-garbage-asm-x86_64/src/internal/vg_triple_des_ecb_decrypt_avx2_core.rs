@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_decrypt_avx2_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAQAAEiJ4UiDwQhIgfoAAQAA"
+        r#".base64 "SIHsCAQAAPYEJABIieFIg8EISIH6AAEAAA=="
 jb 20f
 .base64 "SImZ+AMAAEyJofADAABMianoAwAA"
 21:

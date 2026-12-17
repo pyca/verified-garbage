@@ -20,7 +20,8 @@ import VerifiedGarbage.Proof.TripleDes.X86_64.FunctionsLit
 Key expansion and each implementation of ECB run their code, proved with the
 working space as an argument, in a frame that allocates it and zeroes it
 after the code (`Verified.stackScratchWiped`), since it may hold the key
-schedule and the data: 520 bytes for key expansion (512 of working space)
+schedule and the data (the registered ECB functions leave the frame to their
+cleanup instead, `ecb_framedU`): 520 bytes for key expansion (512 of working space)
 and 1032 for ECB (1024), with 8 more to keep `rsp` aligned. Key expansion
 uses 8 bytes more, for its calls of the key schedule, which run the code
 proven once inlined (`Verified.stackScratchWipedRecut`), and ECB 16 bytes,
@@ -81,6 +82,20 @@ theorem ecb_framed {c : Prog isa} {d : Spec.TripleDes.Direction}
   X86_64.Verified.stackScratchWiped (sig := Spec.TripleDes.ecbSig) (nm := "scratch") (e := .u64)
     (n := 128) (post := Spec.TripleDes.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 16)
     (bytes := 1032) h (by decide) (by decide) (by decide) hsp hd (by decide)
+    (Proof.TripleDes.ecbPostOut_local _ d)
+    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+
+/-- `ecb_framed`, in a frame its code leaves unwiped: the registered ECB
+functions, whose cleanup (`scrubSel`) zeroes the granules of the frame the
+residue analysis finds may hold secrets. -/
+theorem ecb_framedU {c : Prog isa} {d : Spec.TripleDes.Direction}
+    (h : Verified X86_64.target c (Proof.TripleDes.ecbScratchContract X86_64.abi d 16))
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 16) :
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx c)
+      (Spec.TripleDes.ecbContract X86_64.abi d 1048) :=
+  X86_64.Verified.stackScratch (sig := Spec.TripleDes.ecbSig) (nm := "scratch") (e := .u64)
+    (n := 128) (post := Spec.TripleDes.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 1032) h (by decide) (by decide) (by decide) hsp hd
     (Proof.TripleDes.ecbPostOut_local _ d)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 

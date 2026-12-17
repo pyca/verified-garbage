@@ -366,7 +366,8 @@ theorem v_restE {s₀ s : State} (hp : Pre P L s₀)
       (R.sub2 (by lom) (by lom))).symm
   obtain trt := htr.frame hs (dt.kb.rd.trans h.kb.rd.symm) (dt.kb.wr.trans h.kb.wr.symm)
     (dt.kb.sp.trans h.kb.sp.symm) dt.frame (cov_w hp h.kb ⟨hp.scw,hp.scb⟩ (hp.fs (by lom)))
-  refine WPs.cons (WP.mono_syms (fusedW_ok hp (po_TP hw) dt.kb (decodedTerms P)
+  refine WPs.cons (WP.mono_syms (fusedW_ok hp (po_TP hw) dt.kb (decodedTerms P) (by simp only [aOff]; kom) (by simp only [yOff, YH]; kom)
+    (decodedTerms_eq P)
     (decoded_readyW hp dt gt ct da).data) fun u ⟨ku,fu,pu,xu⟩ hsu => ?_)
   rw [decoded_sum] at pu
   obtain vu := vt.frame_far hp ku xu fu (far_one hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
@@ -427,7 +428,8 @@ theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h
     rcases mem2' hh with rfl | rfl <;>
       exact hp.args.rdisj hp.scb hp.scb ef (hp.fs (by lom)) (.inl rfl) (.inr (.inr (by lom)))
   simp only [Kem16.uRow, seqs]
-  refine WP.seq (WP.mono_syms (WP.mono (fusedWB_ok hp (po_TP hw) h.kb (uTerms P Ma i) hd)
+  refine WP.seq (WP.mono_syms (WP.mono (fusedWB_ok hp (po_TP hw) h.kb (by cases Ma <;> decide) (uTerms P Ma i)
+    (by cases Ma <;> simp only [Kem16.MatAt.off, aOff] <;> kom) (by simp only [yOff, YH]; kom) (uTerms_eq P Ma i) hd)
     fun t ⟨kt,ft,pt,xt⟩ => (⟨h.frame hp kt xt ft (far_one hp A (Nat.le_refl _) hn (by lom) (by lom)),ft,pt⟩ :
       EInvW true P L s₀ M kC co mE mB v rv mv P.k i t ∧ _ ∧ _)) fun s₁ ⟨e₁,f₁,t₁⟩ sy₁ => ?_)
   obtain p₁ : PolyIsW 16 s₁.mem _ _ := polyIsW_frame_poly (w16 := true) f₁

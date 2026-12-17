@@ -68,7 +68,8 @@ def cwsU (a : Nat) (s : State) : State := allocated a (cwPush s)
 
 @[simp] theorem cwsU_rd (a : Nat) (s : State) : (cwsU a s).rd = s.rd := rfl
 @[simp] theorem cwsU_mem (a : Nat) (s : State) : (cwsU a s).mem = (cwPush s).mem := rfl
-@[simp] theorem cwsU_gpr (a : Nat) (s : State) : (cwsU a s).gpr = s.gpr := rfl
+theorem cwsU_gpr (a : Nat) (s : State) {q : Reg} (hq : q ≠ .r12) : (cwsU a s).gpr q = s.gpr q := by
+  rw [cwsU, allocated_gpr _ _ hq]; rfl
 theorem cwsU_wr (a : Nat) (s : State) :
     (cwsU a s).wr = belowA (s.sp - BitVec.ofNat 32 16) a ::
       ⟨State.addr (s.sp - BitVec.ofNat 32 16), 16⟩ :: s.wr := rfl
@@ -98,7 +99,7 @@ theorem cwsW_wr (k : Nat) (s : State) : (cwsW k s).wr = (cwsU (allocSize k) s).w
   rw [cwsW, copiedState_wr, RegUpd.wr_setReg]
 theorem cwsW_gpr (k : Nat) (s : State) {q : Reg} (hlr : q ≠ .lr) (h12 : q ≠ .r12) :
     (cwsW k s).gpr q = s.gpr q := by
-  rw [cwsW, copiedState_gpr _ _ hlr, RegUpd.gpr_setReg_of_ne _ _ h12, cwsU_gpr]
+  rw [cwsW, copiedState_gpr _ _ hlr, RegUpd.gpr_setReg_of_ne _ _ h12, cwsU_gpr _ _ h12]
 
 theorem cwsV_sp (k off : Nat) (s : State) : (cwsV k off s).sp = (cwsU (allocSize k) s).sp := by
   rw [cwsV, RegUpd.sp_setReg, cwsW_sp]

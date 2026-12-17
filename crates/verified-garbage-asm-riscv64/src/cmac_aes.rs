@@ -21,15 +21,15 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_init(state: *mut [u64; 38], key: *co
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgW1xioaTgvZ/k4KCCJPygv8jsBIAI7SSACO4IgEjvDIBqoQ2iZNZJgCZCS6FsoUmhg=="
+.base64 "EwEBgW1xAzABAIqGk4L2f5OCggiT8oL/I7ASACO0kgAjuCIBI7wyAaqENomTWSYAmQkuhbKFJoY="
 call {vg_aes_expand_key_scratch}
 .base64 "JoXOhROGBA/Khg=="
 call {vg_cmac_aes_subkeys}
-.base64 "AUMjiGQQAUOjiGQQAUMjiWQQAUOjiWQQAUMjimQQAUOjimQQAUMji2QQAUOji2QQAUMjjGQQAUOjjGQQAUMjjWQQAUOjjWQQAUMjjmQQAUOjjmQQAUMjj2QQAUOjj2QQkwL5f5OCggiT8oL/g7ACAIO0ggADuQIBg7mCAVFhEwEBf4FCEwEBgUERCoOTAwAC"
+.base64 "AUMjiGQQAUOjiGQQAUMjiWQQAUOjiWQQAUMjimQQAUOjimQQAUMji2QQAUOji2QQAUMjjGQQAUOjjGQQAUMjjWQQAUOjjWQQAUMjjmQQAUOjjmQQAUMjj2QQAUOjj2QQkwL5f5OCggiT8oL/g7ACAIO0ggADuQIBg7mCAVFhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "EXEKg5FD"
+.base64 "EXEDMAEACoORQw=="
 21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
@@ -59,7 +59,7 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb(state: *mut [u64; 38], rounds
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgW1xioeTgvd/k4KCCJPygv8jsBIAI7SSACO4IgEjvDIBI7BCAyO0UgMjuGIDqoQuibaJOoo+iw=="
+.base64 "EwEBgW1xAzABAIqHk4L3f5OCggiT8oL/I7ASACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiA6qELom2iTqKPos="
 beqz a2, 20f
 .base64 "EwP2/xNz8wAFAw=="
 j 21f
@@ -103,11 +103,11 @@ beqz t2, 210f
 .base64 "A84PACMAzwGFDwUP/RM="
 bnez t2, 211b
 210:
-.base64 "kwL7f5OCggiT8oL/g7ACAIO0ggADuQIBg7mCAQO6AgKDuoICA7sCA1FhEwEBf4FCEwEBgUERCoOTAwAC"
+.base64 "kwL7f5OCggiT8oL/g7ACAIO0ggADuQIBg7mCAQO6AgKDuoICA7sCA1FhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 212:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 212b
-.base64 "EXEKg5FD"
+.base64 "EXEDMAEACoORQw=="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
@@ -137,16 +137,16 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_finish(state: *mut [u64; 38], rounds
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgW1xCocDQwURI4BmAANDFRGjgGYAA0MlESOBZgADQzURo4FmAANDRREjgmYAA0NVEaOCZgADQ2URI4NmAANDdRGjg2YAA0OFESOEZgADQ5URo4RmAANDpREjhWYAA0O1EaOFZgADQ8URI4ZmAAND1RGjhmYAA0PlESOHZgADQ/URo4dmAJMC93+TgoIIk/KC/yOwEgAjtJIAuoS6hzKHNoaTBgUS"
+.base64 "EwEBgW1xAzABAAqHA0MFESOAZgADQxURo4BmAANDJREjgWYAA0M1EaOBZgADQ0URI4JmAANDVRGjgmYAA0NlESODZgADQ3URo4NmAANDhREjhGYAA0OVEaOEZgADQ6URI4VmAANDtRGjhWYAA0PFESOGZgADQ9URo4ZmAAND5REjh2YAA0P1EaOHZgCTAvd/k4KCCJPygv8jsBIAI7SSALqEuocyhzaGkwYFEg=="
 beqz a4, 20f
 .base64 "fRc9iwUH"
 20:
 call {vg_cmac_aes_finalize}
-.base64 "k4L0f5OCggiT8oL/g7ACAIO0ggBRYRMBAX+BQhMBAYFBEQqDkwMAAg=="
+.base64 "k4L0f5OCggiT8oL/g7ACAIO0ggBRYRMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
 21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
-.base64 "EXEKg5FD"
+.base64 "EXEDMAEACoORQw=="
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b

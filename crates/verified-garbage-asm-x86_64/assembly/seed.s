@@ -6,6 +6,7 @@
 
 vg_seed_expand_key:
 	sub rsp, 1064
+	test byte ptr [rsp], 0
 	mov rdx, rsp
 	add rdx, 8
 	mov r9, rdx
@@ -964,74 +965,6 @@ vg_seed_expand_key:
 	mov r13, QWORD PTR [r9+1024]
 	mov r14, QWORD PTR [r9+1032]
 	mov r15, QWORD PTR [r9+1040]
-	pxor xmm0, xmm0
-	mov r11d, 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+168], xmm0
-	movdqu XMMWORD PTR [rsp+184], xmm0
-	movdqu XMMWORD PTR [rsp+200], xmm0
-	movdqu XMMWORD PTR [rsp+216], xmm0
-	movdqu XMMWORD PTR [rsp+232], xmm0
-	movdqu XMMWORD PTR [rsp+248], xmm0
-	movdqu XMMWORD PTR [rsp+264], xmm0
-	movdqu XMMWORD PTR [rsp+280], xmm0
-	movdqu XMMWORD PTR [rsp+296], xmm0
-	movdqu XMMWORD PTR [rsp+312], xmm0
-	movdqu XMMWORD PTR [rsp+328], xmm0
-	movdqu XMMWORD PTR [rsp+344], xmm0
-	movdqu XMMWORD PTR [rsp+360], xmm0
-	movdqu XMMWORD PTR [rsp+376], xmm0
-	movdqu XMMWORD PTR [rsp+392], xmm0
-	movdqu XMMWORD PTR [rsp+408], xmm0
-	movdqu XMMWORD PTR [rsp+424], xmm0
-	movdqu XMMWORD PTR [rsp+440], xmm0
-	movdqu XMMWORD PTR [rsp+456], xmm0
-	movdqu XMMWORD PTR [rsp+472], xmm0
-	movdqu XMMWORD PTR [rsp+488], xmm0
-	movdqu XMMWORD PTR [rsp+504], xmm0
-	movdqu XMMWORD PTR [rsp+520], xmm0
-	movdqu XMMWORD PTR [rsp+536], xmm0
-	movdqu XMMWORD PTR [rsp+552], xmm0
-	movdqu XMMWORD PTR [rsp+568], xmm0
-	movdqu XMMWORD PTR [rsp+584], xmm0
-	movdqu XMMWORD PTR [rsp+600], xmm0
-	movdqu XMMWORD PTR [rsp+616], xmm0
-	movdqu XMMWORD PTR [rsp+632], xmm0
-	movdqu XMMWORD PTR [rsp+648], xmm0
-	movdqu XMMWORD PTR [rsp+664], xmm0
-	movdqu XMMWORD PTR [rsp+680], xmm0
-	movdqu XMMWORD PTR [rsp+696], xmm0
-	movdqu XMMWORD PTR [rsp+712], xmm0
-	movdqu XMMWORD PTR [rsp+728], xmm0
-	movdqu XMMWORD PTR [rsp+744], xmm0
-	movdqu XMMWORD PTR [rsp+760], xmm0
-	movdqu XMMWORD PTR [rsp+776], xmm0
-	movdqu XMMWORD PTR [rsp+792], xmm0
-	movdqu XMMWORD PTR [rsp+808], xmm0
-	movdqu XMMWORD PTR [rsp+824], xmm0
-	movdqu XMMWORD PTR [rsp+840], xmm0
-	movdqu XMMWORD PTR [rsp+856], xmm0
-	movdqu XMMWORD PTR [rsp+872], xmm0
-	movdqu XMMWORD PTR [rsp+888], xmm0
-	movdqu XMMWORD PTR [rsp+904], xmm0
-	movdqu XMMWORD PTR [rsp+920], xmm0
-	movdqu XMMWORD PTR [rsp+936], xmm0
-	movdqu XMMWORD PTR [rsp+952], xmm0
-	movdqu XMMWORD PTR [rsp+968], xmm0
-	movdqu XMMWORD PTR [rsp+984], xmm0
-	movdqu XMMWORD PTR [rsp+1000], xmm0
-	movdqu XMMWORD PTR [rsp+1016], xmm0
-	movdqu XMMWORD PTR [rsp+1032], xmm0
-	movdqu XMMWORD PTR [rsp+1048], xmm0
 	add rsp, 1064
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1051,7 +984,19 @@ vg_seed_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1056
+	test byte ptr [rsp], 0
+	mov ecx, 1024
+23:
+	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	sub ecx, 64
+	jne 23b
+	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 1056
 	add rsp, 8
@@ -1068,79 +1013,10 @@ vg_seed_expand_key:
 
 vg_seed_ecb_encrypt:
 	sub rsp, 1096
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_encrypt_blocks}
-	pxor xmm0, xmm0
-	mov r11d, 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+168], xmm0
-	movdqu XMMWORD PTR [rsp+184], xmm0
-	movdqu XMMWORD PTR [rsp+200], xmm0
-	movdqu XMMWORD PTR [rsp+216], xmm0
-	movdqu XMMWORD PTR [rsp+232], xmm0
-	movdqu XMMWORD PTR [rsp+248], xmm0
-	movdqu XMMWORD PTR [rsp+264], xmm0
-	movdqu XMMWORD PTR [rsp+280], xmm0
-	movdqu XMMWORD PTR [rsp+296], xmm0
-	movdqu XMMWORD PTR [rsp+312], xmm0
-	movdqu XMMWORD PTR [rsp+328], xmm0
-	movdqu XMMWORD PTR [rsp+344], xmm0
-	movdqu XMMWORD PTR [rsp+360], xmm0
-	movdqu XMMWORD PTR [rsp+376], xmm0
-	movdqu XMMWORD PTR [rsp+392], xmm0
-	movdqu XMMWORD PTR [rsp+408], xmm0
-	movdqu XMMWORD PTR [rsp+424], xmm0
-	movdqu XMMWORD PTR [rsp+440], xmm0
-	movdqu XMMWORD PTR [rsp+456], xmm0
-	movdqu XMMWORD PTR [rsp+472], xmm0
-	movdqu XMMWORD PTR [rsp+488], xmm0
-	movdqu XMMWORD PTR [rsp+504], xmm0
-	movdqu XMMWORD PTR [rsp+520], xmm0
-	movdqu XMMWORD PTR [rsp+536], xmm0
-	movdqu XMMWORD PTR [rsp+552], xmm0
-	movdqu XMMWORD PTR [rsp+568], xmm0
-	movdqu XMMWORD PTR [rsp+584], xmm0
-	movdqu XMMWORD PTR [rsp+600], xmm0
-	movdqu XMMWORD PTR [rsp+616], xmm0
-	movdqu XMMWORD PTR [rsp+632], xmm0
-	movdqu XMMWORD PTR [rsp+648], xmm0
-	movdqu XMMWORD PTR [rsp+664], xmm0
-	movdqu XMMWORD PTR [rsp+680], xmm0
-	movdqu XMMWORD PTR [rsp+696], xmm0
-	movdqu XMMWORD PTR [rsp+712], xmm0
-	movdqu XMMWORD PTR [rsp+728], xmm0
-	movdqu XMMWORD PTR [rsp+744], xmm0
-	movdqu XMMWORD PTR [rsp+760], xmm0
-	movdqu XMMWORD PTR [rsp+776], xmm0
-	movdqu XMMWORD PTR [rsp+792], xmm0
-	movdqu XMMWORD PTR [rsp+808], xmm0
-	movdqu XMMWORD PTR [rsp+824], xmm0
-	movdqu XMMWORD PTR [rsp+840], xmm0
-	movdqu XMMWORD PTR [rsp+856], xmm0
-	movdqu XMMWORD PTR [rsp+872], xmm0
-	movdqu XMMWORD PTR [rsp+888], xmm0
-	movdqu XMMWORD PTR [rsp+904], xmm0
-	movdqu XMMWORD PTR [rsp+920], xmm0
-	movdqu XMMWORD PTR [rsp+936], xmm0
-	movdqu XMMWORD PTR [rsp+952], xmm0
-	movdqu XMMWORD PTR [rsp+968], xmm0
-	movdqu XMMWORD PTR [rsp+984], xmm0
-	movdqu XMMWORD PTR [rsp+1000], xmm0
-	movdqu XMMWORD PTR [rsp+1016], xmm0
-	movdqu XMMWORD PTR [rsp+1032], xmm0
-	movdqu XMMWORD PTR [rsp+1048], xmm0
-	movdqu XMMWORD PTR [rsp+1064], xmm0
-	movdqu XMMWORD PTR [rsp+1080], xmm0
 	add rsp, 1096
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1160,8 +1036,18 @@ vg_seed_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1104
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	test byte ptr [rsp], 0
+	mov ecx, 1088
+20:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 20b
 	add rsp, 1104
 	add rsp, 8
 	xor eax, eax
@@ -1177,79 +1063,10 @@ vg_seed_ecb_encrypt:
 
 vg_seed_ecb_decrypt:
 	sub rsp, 1096
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_decrypt_blocks}
-	pxor xmm0, xmm0
-	mov r11d, 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+168], xmm0
-	movdqu XMMWORD PTR [rsp+184], xmm0
-	movdqu XMMWORD PTR [rsp+200], xmm0
-	movdqu XMMWORD PTR [rsp+216], xmm0
-	movdqu XMMWORD PTR [rsp+232], xmm0
-	movdqu XMMWORD PTR [rsp+248], xmm0
-	movdqu XMMWORD PTR [rsp+264], xmm0
-	movdqu XMMWORD PTR [rsp+280], xmm0
-	movdqu XMMWORD PTR [rsp+296], xmm0
-	movdqu XMMWORD PTR [rsp+312], xmm0
-	movdqu XMMWORD PTR [rsp+328], xmm0
-	movdqu XMMWORD PTR [rsp+344], xmm0
-	movdqu XMMWORD PTR [rsp+360], xmm0
-	movdqu XMMWORD PTR [rsp+376], xmm0
-	movdqu XMMWORD PTR [rsp+392], xmm0
-	movdqu XMMWORD PTR [rsp+408], xmm0
-	movdqu XMMWORD PTR [rsp+424], xmm0
-	movdqu XMMWORD PTR [rsp+440], xmm0
-	movdqu XMMWORD PTR [rsp+456], xmm0
-	movdqu XMMWORD PTR [rsp+472], xmm0
-	movdqu XMMWORD PTR [rsp+488], xmm0
-	movdqu XMMWORD PTR [rsp+504], xmm0
-	movdqu XMMWORD PTR [rsp+520], xmm0
-	movdqu XMMWORD PTR [rsp+536], xmm0
-	movdqu XMMWORD PTR [rsp+552], xmm0
-	movdqu XMMWORD PTR [rsp+568], xmm0
-	movdqu XMMWORD PTR [rsp+584], xmm0
-	movdqu XMMWORD PTR [rsp+600], xmm0
-	movdqu XMMWORD PTR [rsp+616], xmm0
-	movdqu XMMWORD PTR [rsp+632], xmm0
-	movdqu XMMWORD PTR [rsp+648], xmm0
-	movdqu XMMWORD PTR [rsp+664], xmm0
-	movdqu XMMWORD PTR [rsp+680], xmm0
-	movdqu XMMWORD PTR [rsp+696], xmm0
-	movdqu XMMWORD PTR [rsp+712], xmm0
-	movdqu XMMWORD PTR [rsp+728], xmm0
-	movdqu XMMWORD PTR [rsp+744], xmm0
-	movdqu XMMWORD PTR [rsp+760], xmm0
-	movdqu XMMWORD PTR [rsp+776], xmm0
-	movdqu XMMWORD PTR [rsp+792], xmm0
-	movdqu XMMWORD PTR [rsp+808], xmm0
-	movdqu XMMWORD PTR [rsp+824], xmm0
-	movdqu XMMWORD PTR [rsp+840], xmm0
-	movdqu XMMWORD PTR [rsp+856], xmm0
-	movdqu XMMWORD PTR [rsp+872], xmm0
-	movdqu XMMWORD PTR [rsp+888], xmm0
-	movdqu XMMWORD PTR [rsp+904], xmm0
-	movdqu XMMWORD PTR [rsp+920], xmm0
-	movdqu XMMWORD PTR [rsp+936], xmm0
-	movdqu XMMWORD PTR [rsp+952], xmm0
-	movdqu XMMWORD PTR [rsp+968], xmm0
-	movdqu XMMWORD PTR [rsp+984], xmm0
-	movdqu XMMWORD PTR [rsp+1000], xmm0
-	movdqu XMMWORD PTR [rsp+1016], xmm0
-	movdqu XMMWORD PTR [rsp+1032], xmm0
-	movdqu XMMWORD PTR [rsp+1048], xmm0
-	movdqu XMMWORD PTR [rsp+1064], xmm0
-	movdqu XMMWORD PTR [rsp+1080], xmm0
 	add rsp, 1096
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1269,8 +1086,18 @@ vg_seed_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1104
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	test byte ptr [rsp], 0
+	mov ecx, 1088
+20:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 20b
 	add rsp, 1104
 	add rsp, 8
 	xor eax, eax

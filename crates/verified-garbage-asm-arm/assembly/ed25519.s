@@ -18,6 +18,8 @@ vg_ed25519_key_pair_umaal:
 	ldr r3, [sp], #12
 	ldr lr, [sp], #4
 	sub sp, sp, #600
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18
@@ -53,7 +55,11 @@ vg_ed25519_sign_expanded_umaal:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -472,6 +478,8 @@ vg_ed25519_sign_expanded_umaal:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -508,7 +516,11 @@ vg_ed25519_verify_umaal:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -627,6 +639,8 @@ vg_ed25519_verify_umaal:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -671,6 +685,8 @@ vg_ed25519_key_pair:
 	ldr r3, [sp], #12
 	ldr lr, [sp], #4
 	sub sp, sp, #600
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18
@@ -706,7 +722,11 @@ vg_ed25519_sign_expanded:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -1125,6 +1145,8 @@ vg_ed25519_sign_expanded:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -1161,7 +1183,11 @@ vg_ed25519_verify:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -1280,6 +1306,8 @@ vg_ed25519_verify:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8

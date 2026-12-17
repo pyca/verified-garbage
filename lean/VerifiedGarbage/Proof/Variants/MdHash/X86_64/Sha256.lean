@@ -121,8 +121,8 @@ theorem stream_sides :
       (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA updF.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 5)])) [] = true ∧
     VG.X86_64.Scrub.scrubSideG finF.code finF.stack finF.retBits .sse true
-      (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA finF.stack)
-      (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 5)])) [] = true ∧
+      (Impl.Scrub.X86_64.runKs [(16, 5)]) (Impl.Scrub.X86_64.chunksA finF.stack)
+      (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(16, 5)])) [] = true ∧
     VG.X86_64.Scrub.scrubSideG digF.code digF.stack digF.retBits .sse true
       (Impl.Scrub.X86_64.runKs [(104, 5)]) (Impl.Scrub.X86_64.chunksA digF.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(104, 5)])) [] = true ∧
@@ -143,11 +143,11 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updF.api := ⟨updF, (updOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(8, 5)], update_ok, stream_sides.1⟩, rfl⟩
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init finF.api.sig finF.stack []) finF.code h).any
-      (VG.X86_64.RScrub.resOkB · finF.stack (Impl.Scrub.X86_64.runKs [(8, 5)])
+      (VG.X86_64.RScrub.resOkB · finF.stack (Impl.Scrub.X86_64.runKs [(16, 5)])
         (Impl.Scrub.X86_64.chunksA finF.stack)) = true :=
-  VG.X86_64.Scrub.SelScrub.ok_of [(8, 5)] (by taint_decide_lit)
+  VG.X86_64.Scrub.SelScrub.ok_of [(16, 5)] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(8, 5)], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(16, 5)], finalize_ok, stream_sides.2.1⟩, rfl⟩
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init digF.api.sig digF.stack []) digF.code h).any
       (VG.X86_64.RScrub.resOkB · digF.stack (Impl.Scrub.X86_64.runKs [(104, 5)])

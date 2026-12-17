@@ -9,6 +9,7 @@ vg_rsa_pkcs1_recover_precomputed_shared:
 	cmp rax, rcx
 	jne 20f
 	sub rsp, 2136
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+32], rdi
 	mov QWORD PTR [rsp+40], rsi
 	mov QWORD PTR [rsp+48], rdx

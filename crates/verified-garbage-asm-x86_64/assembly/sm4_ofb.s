@@ -6,6 +6,7 @@
 
 vg_sm4_ofb:
 	sub rsp, 3208
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -76,8 +77,10 @@ vg_sm4_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov ecx, 3200
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -102,6 +105,7 @@ vg_sm4_ofb:
 
 vg_sm4_ofb_final:
 	sub rsp, 3208
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -188,8 +192,10 @@ vg_sm4_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	test byte ptr [rsp], 0
 	mov ecx, 3200
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

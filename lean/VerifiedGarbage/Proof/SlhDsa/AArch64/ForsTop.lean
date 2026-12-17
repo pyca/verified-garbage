@@ -190,13 +190,19 @@ theorem tbc_ok (hz : Sz p) (ha : p.a ≤ 14) (hsa : s p.a < p.a) {S SG AU : Addr
   have hU := pow_as_le ha
   have eN : Layout.oN = 12480 := rfl
   refine tb_ok hz ha h19 hw fun v hv => ?_
-  have hve : Env p v.mem S pk a16 := env_keep hn32 hE hv.frame fun r hr k hk => by
+  have hve : Env p v.mem S pk a16 := env_keep hn32 hE hv.frame (fun r hr k hk => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · have := Nat.mul_le_mul hU hn32
       exact ⟨disj_scr S (by rw [laneA_eq, eN]; omega) (by rw [laneA_eq]; omega) (by rw [eN]; omega),
         disj_scr S (by rw [laneB_eq, eN]; omega) (by rw [laneB_eq]; omega) (by rw [eN]; omega)⟩
-    · exact var3_lanes hn32 S _ (List.mem_singleton_self _) k hk
+    · exact var3_lanes hn32 S _ (List.mem_singleton_self _) k hk) fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · have := Nat.mul_le_mul hU hn32
+      exact disj_scr S (by rw [eN]; simp only [tabOff, tabLen]; omega) (by simp only [tabOff, tabLen]; omega)
+        (by rw [eN]; omega)
+    · exact var3_tab S _ (List.mem_singleton_self _)
   have h2h : (BitVec.ofNat 64 (2 ^ (p.a - s p.a))).toNat = 2 ^ (p.a - s p.a) := by rw [BitVec.toNat_ofNat]; omega
   have hlog : heightsOf (v.callEntry.withRegions [] (tbW p.n p.a S AU)) = p.a - s p.a := by
     simp only [heightsOf]; rw [entry_gpr _ _ _ (by decide), hv.x2, h2h, Nat.log2_two_pow]

@@ -6,6 +6,8 @@
 
 vg_rc2_cbc_init:
 	sub sp, sp, #592
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #592]
@@ -57,6 +59,8 @@ vg_rc2_cbc_init:
 26:
 	add sp, sp, #592
 	sub sp, sp, #600
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18

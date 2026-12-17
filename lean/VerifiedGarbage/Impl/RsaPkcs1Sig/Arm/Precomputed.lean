@@ -82,7 +82,7 @@ def callArgs : List Instr :=
 `hash`, `n_len` and `digest_len`. -/
 def encArgs : List Instr :=
   [.addSp .r12 0, .str .r0 .r12 oSt, .dp .add .r0 .r12 (.imm (BitVec.ofNat 32 oEM2)), .ldrSp .r1 (arg 5),
-    .ldrSp .r2 (arg 4), .ldrSp .r3 (arg 1), .ldrSp .lr (arg 6)]
+    .ldrSp .r2 (arg 4), .ldrSp .r3 (arg 1), .ldrSp .r4 (arg 6)]
 
 /-- The encoding's success to its word, and `compareBytes`' registers:
 `EM₁`, `EM₂`, `n_len` and the accumulator. -/
