@@ -45,8 +45,16 @@ def frameBytes : Instr → Nat
   | .alloc bytes | .pushPair _ _ bytes => bytes
   | _ => 16
 
+/-- Whether the bytes a frame's push takes are fixed (`frameBytes`): all but
+`allocDyn`'s, whose size is in a register. -/
+def fixedFrame : Instr → Bool
+  | .allocDyn .. => false
+  | _ => true
+
 /-- Replace calls of the functions in the entry frame by indirect calls.
-Track the bytes pushed since entry at every nested call. -/
+Track the bytes pushed since entry at every nested call. Calls within a frame
+whose size is in a register stay calls by name: the entry frame is at no fixed
+offset from its stack pointer. -/
 def viaSAt (L : List String) : Nat → Prog isa → Prog isa
   | _, .block is => .block is
   | d, .seq a b => .seq (viaSAt L d a) (viaSAt L d b)
@@ -54,7 +62,7 @@ def viaSAt (L : List String) : Nat → Prog isa → Prog isa
   | d, .loop b cd => .loop (viaSAt L d b) cd
   | d, .call m b =>
     if L.contains m then callS (d + 8 * L.idxOf m) m b else .call m (viaSAt L d b)
-  | d, .frame i b j => .frame i (viaSAt L (d + frameBytes i) b) j
+  | d, .frame i b j => if fixedFrame i then .frame i (viaSAt L (d + frameBytes i) b) j else .frame i b j
   | _, .icall i m b nx => .icall i m b nx
 
 end VG.Impl.Sha3.AArch64
