@@ -1744,7 +1744,7 @@ theorem pbkdf2Shared_scrubbed (n : String) (v : MdHash) :
         (v.H.pbkdf2 true (pbkdf2Frame v.I) s!"vg_pbkdf2_hmac_{n}_iterate_core")) :=
     .frame (.seq .refl (by
       rw [show (0 : Nat) + Proof.Sha3.AArch64.pushBytes (.alloc (pbkdf2Frame v.I)) = pbkdf2Frame v.I from Nat.zero_add _]
-      exact via_pbkdf2 v.H _))
+      exact via_pbkdf2 v.H _)) rfl
   have hr := Proof.Sha3.AArch64.Verified.via (Proof.Sha3.AArch64.Verified.dL_nil v.pbkdf2F) hvia
     (Proof.Sha3.AArch64.okI_of_sideAll hside) (by show _ + 8 * 5 ≤ _; omega)
     (let ⟨s, hs⟩ := v.pbkdf2Sat
