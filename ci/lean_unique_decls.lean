@@ -15,9 +15,12 @@ line `NAME MODULE MODULE` for each name that two of them declare and that
 Lean accepts a name that two modules declare only as the same theorem, with
 the same statement and universe parameters (`subsumesInfo` in
 `Lean/Environment.lean`): that is how the equation lemmas each module
-generates for itself (`f.eq_1`) are imported together. This check accepts
-the same, and also two axioms with the same statement, where Lean also asks
-that the statement be a proposition.
+generates for itself (`f.eq_1`) are imported together. A module exports such
+a theorem as an axiom, and a definition whose body it does not expose
+(`@[no_expose]`) too, so that two of these may look the same and differ. Lean
+accepts two axioms only where a glance at the statement says that it is a
+proposition; this check, only where both were declared as theorems, as each
+module records (`Lean.privateConstKindsExt`).
 
 No module imports two modules that declare the same name differently, or it
 would not build; but `lake check` and `lake comparator` (`lake help check`)
@@ -29,7 +32,8 @@ target's name: `openToResRISCV64`).
 
 open Lean
 
-/-- Whether Lean imports `a` and `b`, of the same name, together. -/
+/-- Whether Lean imports `a` and `b`, of the same name, together, if what either
+exports as an axiom is a theorem (`notTheorems`). -/
 def compatible (a b : ConstantInfo) : Bool :=
   a.type == b.type && a.levelParams == b.levelParams &&
     match a, b with
@@ -43,17 +47,41 @@ def moduleOf (src : System.FilePath) : Name :=
   ((src.withExtension "").components.filter (· != ".")).foldl Name.str .anonymous
 
 /-- Each name that a module of `mods` declares in a way Lean does not import
-with a module before it, with that module. A pure function, which the
-interpreter runs several times faster than the same loop in `IO`. -/
-def scan (mods : Array (Name × ModuleData)) : Array (Name × Name) := Id.run do
+with a module before it, with that module, and the names that two of them
+export as axioms. A pure function, which the interpreter runs several times
+faster than the same loop in `IO`. -/
+def scan (mods : Array (Name × ModuleData)) : Array (Name × Name) × Std.HashSet Name := Id.run do
   let mut seen : Std.HashMap Name ConstantInfo := .emptyWithCapacity (1 <<< 20)
   let mut clashes := #[]
+  let mut axioms := {}
   for (m, md) in mods do
     for c in md.constants do
       match seen[c.name]? with
-      | some prev => unless compatible prev c do clashes := clashes.push (c.name, m)
+      | some prev =>
+        if !compatible prev c then clashes := clashes.push (c.name, m)
+        else if prev matches .axiomInfo _ && c matches .axiomInfo _ then axioms := axioms.insert c.name
       | none => seen := seen.insert c.name c
-  return clashes
+  return (clashes, axioms)
+
+/-- The kinds of the constants that `md` exports as another, as declared. -/
+unsafe def originalKinds (md : ModuleData) : Array (Name × ConstantKind) :=
+  match md.entries.find? (privateToUserName ·.1 == `Lean.privateConstKindsExt) with
+  | some (_, entries) => unsafeCast entries
+  | none => #[]
+
+/-- Those of `names` that a module of `mods` exports as an axiom and did not
+declare as a theorem, each with the last such module. -/
+unsafe def notTheorems (mods : Array (Name × ModuleData)) (names : Std.HashSet Name) :
+    Array (Name × Name) := Id.run do
+  let mut found : Std.HashMap Name Name := {}
+  for (m, md) in mods do
+    let mut theorems : Std.HashSet Name := {}
+    for (n, kind) in originalKinds md do
+      if names.contains n && kind matches .thm then theorems := theorems.insert n
+    for c in md.constants do
+      if names.contains c.name && c matches .axiomInfo _ && !theorems.contains c.name then
+        found := found.insert c.name m
+  return found.toArray
 
 /-- The first module of `mods` that declares each of `names`. -/
 def firstModules (mods : Array (Name × ModuleData)) (names : Array Name) : Std.HashMap Name Name :=
@@ -90,7 +118,8 @@ unsafe def main (args : List String) : IO UInt32 := do
   let mut read := #[]
   for t in tasks do
     read := read ++ (← IO.ofExcept t.get)
-  let clashes := scan read
+  let (clashes, axioms) := scan read
+  let clashes := clashes ++ notTheorems read axioms
   let firsts := firstModules read (clashes.map (·.1))
   for (n, m) in clashes do
     IO.println s!"{n} {firsts.getD n .anonymous} {m}"

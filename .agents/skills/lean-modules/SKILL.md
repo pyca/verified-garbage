@@ -96,7 +96,9 @@ the audits (`#assert_standard_axioms`, `#assert_no_compiler_overrides`,
 of this project writes into its `.olean` when it is built
 (`TCB/AuditRecords.lean`, which every library loads as a plugin): the axioms
 and compiler overrides each of its constants depends on, and the `VG.Spec`
-names, `initialize` and `csimp` declarations it declares. A module built
+names it declares, and what it does that could change the compiled code of
+constants that do not mention it (`ModuleRec`: `initialize`, `export`,
+`csimp`, `wf_preprocess`, names of the compiler's own). A module built
 without the plugin has no records, and the audits reject what depends on
 it. For Lean's and Mathlib's constants they read `TCB/AuditBase.lean`,
 which `ci/audit_base.py generate` writes after a toolchain or Mathlib

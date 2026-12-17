@@ -164,10 +164,12 @@ runs:
     - name: Check that every module can be imported with every other
       shell: bash
       working-directory: lean
-      run: lean --run ../ci/lean_unique_decls.lean .lake/build/lib/lean
+      run: |
+        (cd ../ci && python3 -m unittest test_check_lean_unique_decls)
+        lean --run ../ci/lean_unique_decls.lean .lake/build/lib/lean
     # Last, after the build is saved: it plants an axiom, an axiom behind a
-    # private import, an `@[implemented_by]` and an `initialize` in the
-    # self-test (editing two files and adding a module), checks that the
+    # private import, an `@[implemented_by]`, a name of the compiler's own and an
+    # `initialize` in the self-test (editing two files and adding a module), checks that the
     # audits reject each, restores the files, and leaves the self-test's
     # modules built from the edited ones.
     - name: Check that the audits reject what is planted in modules

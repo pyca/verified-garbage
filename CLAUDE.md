@@ -219,9 +219,11 @@ own changes are rebuilt either way, on top of the restored build.
   register list or side condition in it (the `adding-a-primitive` skill).
 * The emitter runs compiled code, so it must be what the kernel checked:
   nothing the artifacts or the emitter use may carry `implemented_by`,
-  `extern` or `export`, and nothing in `lean/VerifiedGarbage/` may declare a
-  `csimp` theorem or an `initialize` (but `TCB/AuditRecords.lean`, which
-  registers the audit records). Only `Spec/` declares definitions in
+  `extern` or `export`, and nothing in `lean/VerifiedGarbage/` may use
+  `export`, `csimp` or `wf_preprocess` (`local` or not), declare a name of the
+  compiler's own (`f._boxed`, `f._unsafe_rec`: a component after the first
+  that starts with `_`) or an `initialize` (but `TCB/AuditRecords.lean`,
+  which registers the audit records). Only `Spec/` declares definitions in
   the namespace `VG.Spec`. The emitter refuses both (`TCB/Audit.lean`),
   from the records every module writes when it is built (the
   `lean-modules` skill): never build a module without the lakefile's

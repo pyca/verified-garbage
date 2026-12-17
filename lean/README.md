@@ -107,8 +107,9 @@ never import proofs.
    emitter runs compiled code, so it also rejects anything that makes the
    compiler run other code than the definitions the kernel checked, in what
    it runs (`implemented_by`, `extern`, `export`) or anywhere in the project
-   (`csimp`, `initialize`), and any `VG.Spec` definition declared outside
-   `Spec/`. The axiom, override and `VG.Spec` audits read the records every
+   (`export`, `csimp`, `wf_preprocess`, `initialize`, and a declaration named as
+   the compiler names its own, such as `f._boxed`), and any `VG.Spec` definition
+   declared outside `Spec/`. The axiom, override and `VG.Spec` audits read the records every
    module writes when it is built (`TCB/AuditRecords.lean`), not the proofs,
    which a module does not see in what it imports.
 5. **Emit** — `Emit.lean` renders the registry into `crates/verified-garbage-asm-<target>/src/<module>.rs`,

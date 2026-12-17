@@ -9,17 +9,19 @@ records carry them across modules, and through a private import, which hides a
 module from the modules that import the importer. It adds to a module that an
 artifact depends on (`Spec/Selftest.lean`) `axiom vg_bad : False`, a theorem proven
 from it, and `vg_bad_id`, the identity, with `@[implemented_by]` of a function that
-is not, which `add` (that the artifact's contract uses) applies, and an `initialize`
-in the namespace of the records' own (`VG.AuditRecords`); and adds a module
+is not, which `add` (that the artifact's contract uses) applies, an `initialize`
+in the namespace of the records' own (`VG.AuditRecords`), and, which nothing
+uses, `vg_bad_id._boxed`, the name of what the compiler runs where `vg_bad_id` is
+passed as a value; and adds a module
 with another such axiom, `Proof/Selftest/AuditPrivate.lean`, which the self-test's
 proof imports with a plain `import`. It proves `addScrubbed_correct` (which the
 artifact's proof uses) from both theorems, and
 checks that `EmitOne.lean --check Selftest.X86_64` fails with the axiom audit's
 `depends on non-standard axioms: [...]`, listing both `VG.Spec.Selftest.vg_bad` and
 `VG.Proof.Selftest.AuditPrivate.vg_bad`, and with the override audit's
-`@[implemented_by] on VG.Spec.Selftest.vg_bad_id` and `@[init] on
-VG.AuditRecords.vg_bad_init` (Lean reports each command's error and goes on to the
-next, so one build checks all four).
+lines for `vg_bad_id`, `vg_bad_init` and `vg_bad_id._boxed` (`OVERRIDES`; Lean
+reports each command's error and goes on to the next, so one build checks them
+all).
 
 It edits the files in place, after copying them to a temporary directory,
 and restores them from there (and deletes the module it added) whatever
@@ -59,6 +61,10 @@ def vg_bad_impl (x : BitVec 64) : BitVec 64 := x + 1
 /-- Not in the tree: compiled code runs `vg_bad_impl` in its place. -/
 @[implemented_by vg_bad_impl] def vg_bad_id (x : BitVec 64) : BitVec 64 := x
 
+/-- Not in the tree: the compiler would run it where `vg_bad_id` is a value.
+(`noncomputable`: generating C code from it and Lean's own can hang Lean.) -/
+noncomputable def vg_bad_id._boxed (x : BitVec 64) : BitVec 64 := x + 1
+
 end VG.Spec.Selftest
 
 namespace VG.AuditRecords
@@ -75,9 +81,15 @@ namespace VG.Spec.Selftest
 # `add`'s definition, and what the test makes it.
 ADD = "def add (a b : BitVec 64) : BitVec 64 := a + b"
 ADD_BAD = "def add (a b : BitVec 64) : BitVec 64 := vg_bad_id (a + b)"
-OVERRIDE = "@[implemented_by] on VG.Spec.Selftest.vg_bad_id"
-# An initializer, though in `TCB/AuditRecords.lean`'s namespace.
-INIT = "@[init] on VG.AuditRecords.vg_bad_init"
+# What the override audit must report, and what it shows if it does not.
+OVERRIDES = {
+    "@[implemented_by] on VG.Spec.Selftest.vg_bad_id":
+        "no longer sees an override in a module",
+    # Though in `TCB/AuditRecords.lean`'s namespace.
+    "@[init] on VG.AuditRecords.vg_bad_init": "exempts an initializer by its name",
+    "VG.Spec.Selftest.vg_bad_id._boxed: a name of the compiler's own":
+        "no longer sees what a module does to constants it does not use",
+}
 
 # The self-test's proof: the theorem its artifact's proof uses, proven from the
 # axiom instead.
@@ -178,7 +190,7 @@ REJECTED = re.compile(r"depends on non-standard axioms: \[([^\]]*)\]")
 
 
 def rejected(out: str | None) -> bool:
-    """Whether the audits rejected both axioms, the override and the initializer
+    """Whether the audits rejected both axioms and reported every line of `OVERRIDES`
     (`out`, from `emit_check`)."""
     found = REJECTED.search(out or "")
     axioms = {a.strip() for a in found.group(1).split(",")} if found else set()
@@ -190,18 +202,13 @@ def rejected(out: str | None) -> bool:
             print(f"EmitOne.lean --check {TARGET} did not reject `{axiom}`: "
                   f"the axiom audit no longer sees an axiom {how}", file=sys.stderr)
             ok = False
-    if OVERRIDE in (out or ""):
-        print(f"the audit rejects a compiler override in a module: `{OVERRIDE}`")
-    else:
-        print(f"EmitOne.lean --check {TARGET} did not report `{OVERRIDE}`: the override "
-              "audit no longer sees an override in a module", file=sys.stderr)
-        ok = False
-    if INIT in (out or ""):
-        print(f"the audit rejects an initializer in the records' namespace: `{INIT}`")
-    else:
-        print(f"EmitOne.lean --check {TARGET} did not report `{INIT}`: the override audit "
-              "exempts an initializer by its name", file=sys.stderr)
-        ok = False
+    for line, broken in OVERRIDES.items():
+        if line in (out or ""):
+            print(f"the audit reports `{line}`")
+        else:
+            print(f"EmitOne.lean --check {TARGET} did not report `{line}`: the override "
+                  f"audit {broken}", file=sys.stderr)
+            ok = False
     if not ok:
         print(out or "", file=sys.stderr)
     return ok

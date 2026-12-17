@@ -37,7 +37,10 @@ def usesIdent : Nat := AuditHelper.ident 0
 /-- error: the compiled code of [VG.Test.AuditImported.usesIdent] is not what the kernel checked:
 @[implemented_by] on VG.Test.AuditHelper.ident
 @[init] on VG.Test.AuditHelper.counter
-@[csimp] VG.Test.AuditHelper.same_eq -/
+@[export] on VG.Test.AuditHelper.exported
+VG.Test.AuditHelper.small._boxed: a name of the compiler's own
+@[csimp] VG.Test.AuditHelper.same_eq
+@[csimp] VG.Test.AuditHelper.also_eq -/
 #guard_msgs in
 #assert_no_compiler_overrides usesIdent
 
