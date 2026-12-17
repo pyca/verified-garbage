@@ -53,7 +53,7 @@ import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.Depth
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
+public import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Covers
@@ -1838,21 +1838,12 @@ theorem pairedRoots_reframe {S T : Nat} {s t : State} {W : List Region} (h : Pai
   · rw [hy]
     exact h.stack.sub_right hst
 
-def signInner (s : State) : State := pushState .x22 (pushState .x21 s)
+def signInner (s : State) : State := saveAllState [.x21, .x22] s
 
-theorem signInner_sp (s : State) : (signInner s).sp = s.sp - 32 := by
-  simp only [signInner, pushState, BitVec.sub_sub]
-  rfl
+theorem signInner_sp (s : State) : (signInner s).sp = s.sp - 32 := saveAllState_sp _ s
 
-theorem signInner_frame (s : State) : Frame [below s.sp 32] s.mem (signInner s).mem := by
-  obtain h1 : Frame [below s.sp 32] s.mem (pushState .x21 s).mem :=
-    Frame.write (r := below s.sp 32) (Frame.refl _ _) (by simp) _
-      (below_frame_contains s.sp 16 (by decide))
-  refine Frame.write (r := below s.sp 32) h1 (by simp) _ ?_
-  change (below s.sp 32).Contains ((s.sp - 16) - 16) 8
-  rw [BitVec.sub_sub]
-  change (below s.sp 32).Contains (s.sp - 32) 8
-  simp [Region.Contains]
+theorem signInner_frame (s : State) : Frame [below s.sp 32] s.mem (signInner s).mem :=
+  saveAllState_frame [.x21, .x22] s (by decide)
 
 theorem metadata_setup (s : State) :
     WP isa (.block [.addImm .x .x21 .x5 0, .addImm .x .x22 .x6 0]) s fun t =>
@@ -1863,24 +1854,17 @@ theorem metadata_setup (s : State) :
   exact ⟨(hu.trans ht).mono (by simp), by rw [ht.get .x21, h21, BitVec.add_zero],
     by rw [h22, BitVec.add_zero, hu.get .x6]⟩
 
-theorem sign_frame_guards {p : Params} {σ s : State} (pre : (signK p 80).pre σ)
-    {offset : Nat} (ho : offset ≤ 32) (hw : s.wr = σ.wr)
-    (hsp : s.sp = σ.sp - BitVec.ofNat 64 offset) :
-    16 ≤ s.sp.toNat ∧ ∀ R ∈ s.wr, Region.Disjoint ⟨s.sp - 16, 16⟩ R := by
+theorem sign_saving_guards {p : Params} {σ : State} (pre : (signK p 80).pre σ) :
+    16 * [Reg.x21, .x22].length ≤ σ.sp.toNat ∧
+      ∀ R ∈ σ.wr, Region.Disjoint (below σ.sp (16 * [Reg.x21, .x22].length)) R := by
   obtain ⟨_, hwr, _, _, _, _, _, _, _, _, _, _, k4, k5, _, _, _, _, _, hstack⟩ := pre
-  obtain hsub : Region.Sub (⟨s.sp - 16, 16⟩ : Region) (below σ.sp 80) := by
-    obtain h1 := below_below σ.sp offset 16
-    obtain h2 := below_sub (sp := σ.sp) (a := 16 + offset) (b := 80) (by omega_using [ho]) (by decide)
-    rw [hsp]
-    exact fun a ha => h2 a (h1 a ha)
-  refine ⟨?_, ?_⟩
-  · rw [hsp, toNat_sub_ofNat' (by omega_using [ho, hstack])]
-    omega_using [ho, hstack]
-  · intro R hR
-    rw [hw, hwr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
-    rcases hR with rfl | rfl
-    exacts [k4.sub_left hsub, k5.sub_left hsub]
+  have hsub : Region.Sub (below σ.sp (16 * [Reg.x21, .x22].length)) (below σ.sp 80) :=
+    below_sub (by decide) (by decide)
+  refine ⟨by simp only [List.length_cons, List.length_nil]; omega_using [hstack], fun R hR => ?_⟩
+  rw [hwr] at hR
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl
+  exacts [k4.sub_left hsub, k5.sub_left hsub]
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -1969,35 +1953,29 @@ namespace VG.Proof.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
-theorem common_frame_bounds {d : Nat} (hd : d ≤ 3) :
-    16 * (d + 1) + 16 < 2 ^ 64 ∧ 16 * d + 16 < 2 ^ 64 := by omega_using [hd]
-
 theorem withCache_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
     (σ : State) (hpre : (signWithCacheContract p (abi.withConsts pairedSignRootConsts) 80).pre σ) :
     ∃ tr t, Exec isa (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache v.callee (primsWith v.callee) p) σ tr t ∧
       abiPreserved σ t ∧ (signWithCacheContract p (abi.withConsts pairedSignRootConsts) 80).post σ t := by
   obtain pre := (shared_sign_input hp hpre).1
-  obtain hd := common_frame_bounds (core_dle v hp).le
-  obtain g0 := sign_frame_guards (s := σ) pre (offset := 0) (by decide) rfl (by simp)
-  obtain g1 := sign_frame_guards (s := pushState .x21 σ) pre (offset := 16) (by decide) rfl rfl
+  obtain hd := (core_dle v hp).le
+  obtain g := sign_saving_guards pre
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache v.callee (primsWith v.callee) p) σ
       fun t => abiPreserved σ t ∧ (signWithCacheContract p (abi.withConsts pairedSignRootConsts) 80).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Sign.withCache
-    refine WP.saving g0.1 g0.2 ?_ (by
-      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.1)
-    refine WP.saving g1.1 g1.2 ?_ (by
-      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.2)
+    refine WP.savingAll (by decide) (by decide) g.1 g.2 ?_ (by
+      simp only [Code.aarch64Depth, Nat.zero_max, List.length_cons, List.length_nil]; omega_using [hd])
     refine WP.seq (WP.mono_syms (metadata_setup (signInner σ)) fun s ⟨hs, h21, h22⟩ hy => ?_)
     obtain ⟨hcore, roots, paired, cache, hkey, hmu, hrnd, e3⟩ :=
       setup_sign_inputs hp hpre hs h21 h22 hy
     obtain ⟨tr, t, he, habi, hpost⟩ := core_correct v hp s hcore roots paired cache
-    refine ⟨tr, t, he, fun m₁ u₁ f₁ m₀ u₀ f₀ => ⟨⟨?_, rfl, ?_⟩, ?_⟩⟩
+    refine ⟨tr, t, he, fun m₀ u₀ F => ⟨⟨?_, rfl, ?_⟩, ?_⟩⟩
     · intro r hr
       by_cases e21 : r = .x21
-      · subst r; simp [State.write]
+      · subst r; simp [saveAllRestore, State.write]
       by_cases e22 : r = .x22
-      · subst r; simp [State.write]
-      simp only [State.write, e21, e22, ite_false]
+      · subst r; simp [saveAllRestore, State.write]
+      simp only [saveAllRestore, State.write, e21, e22, ite_false]
       rw [habi.1 r hr, hs.get r (by simp [e21, e22])]
       rfl
     · intro r hr
@@ -2005,16 +1983,13 @@ theorem withCache_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (
     · change Outcome (fun b => signMu p b (skOf p s) (muOf s) (rndOf s))
         ((t.gpr .x0).setWidth 32) (VG.Spec.Sha3.bytesAt t.mem (s.gpr .x3) p.sigLen) at hpost
       rw [hkey, hmu, hrnd, e3] at hpost
-      obtain F : Frame [below σ.sp 32] t.mem m₀ :=
-        (f₁.sub (slot_sub (offset := 16) (N := 32) (by decide) (by decide) rfl)).trans
-          (f₀.sub (slot_sub (offset := 0) (N := 32) (by decide) (by decide) (by simp)))
       obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, k4, _, _, _, _, _, _, _⟩ := pre
       rw [← Proof.MlKem.bytesAt_frame F (fun R hR => by
           simp only [List.mem_singleton] at hR; subst hR
           exact (k4.sub_left (below_sub (by decide) (by decide))).symm)
         (by rcases hp with rfl | rfl | rfl <;> decide)] at hpost
       sig_post [signWithCacheContract, signWithCacheSig, signSig, abi, argRegs, Abi.withConsts]
-      simpa [skOf, muOf, rndOf, State.write] using hpost
+      simpa [skOf, muOf, rndOf, saveAllRestore, State.write] using hpost
   obtain ⟨tr, t, he, habi, hpost⟩ := main
   exact ⟨tr, t, he, habi, hpost⟩
 
@@ -2328,10 +2303,9 @@ namespace VG.Proof.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
-def signPushed (s : State) : State := pushed .x22 (pushed .x21 s)
+def signPushed (s : State) : State := saveAllT [.x21, .x22] s
 
-theorem signPushed_wr_cover (s : State) : Covers s.wr (signPushed s).wr :=
-  (push_wr_cover .x21 s).trans (push_wr_cover .x22 (pushed .x21 s))
+theorem signPushed_wr_cover (s : State) : Covers s.wr (signPushed s).wr := saveAllT_wr_cover _ s
 
 theorem sign_setup_narrow {σ s : State}
     (h : VG.Proof.MlKem.AArch64.Only [.x21, .x22] (signPushed σ) s) :
@@ -2359,7 +2333,7 @@ theorem setup_sign_pub {p : Params} (hp : Ok3 p) {σ τ x y : State}
   obtain ⟨hsp, hf, hi, hp', hb, h0, h1, h2, h3, h4, h5, h6⟩ := pub
   obtain esp : x.sp = y.sp := by
     rw [hx.sp, hy.sp]
-    change (σ.sp - 16) - 16 = (τ.sp - 16) - 16
+    change σ.sp - 32 = τ.sp - 32
     rw [hsp]
   refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, esp, ?_⟩
@@ -2394,9 +2368,9 @@ theorem withCache_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : 
       (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache v.callee (primsWith v.callee) p)
       (fun _ _ => True) := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Sign.withCache
-    refine frame_tr hs (frame_tr (pushRel_sp hs) (R := fun _ _ => True) ?_)
+    refine RelCT.savingAll (R := fun _ _ => True) hs ?_
     intro a b ta tb a' b' h ex ey
-    rcases h with ⟨a1, b1, ⟨σ, τ, h, rfl, rfl⟩, rfl, rfl⟩
+    rcases h with ⟨σ, τ, h, rfl, rfl⟩
     cases ex with
     | seq ax bx =>
       cases ey with
@@ -2411,7 +2385,7 @@ theorem withCache_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : 
         obtain agree : AArch64.Taint.Agree (AArch64.Taint.ofRegs [.x5, .x6])
             (signPushed σ) (signPushed τ) := by
           refine ⟨?_, fun r hr => ?_⟩
-          · change (σ.sp - 16) - 16 = (τ.sp - 16) - 16
+          · change σ.sp - 32 = τ.sp - 32
             rw [hsp]
           · simp only [AArch64.Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
@@ -2665,25 +2639,18 @@ theorem setup_verify_inputs {p : Params} (hp : Sign.Ok3 p)
     rw [hpk]
     exact hc'
 
-theorem verify_frame_guards {p : Params} {σ s : State} (pre : vPre p 80 σ)
-    {offset : Nat} (ho : offset ≤ 32) (hw : s.wr = σ.wr)
-    (hsp : s.sp = σ.sp - BitVec.ofNat 64 offset) :
-    16 ≤ s.sp.toNat ∧ ∀ R ∈ s.wr, Region.Disjoint ⟨s.sp - 16, 16⟩ R := by
+theorem verify_saving_guards {p : Params} {σ : State} (pre : vPre p 80 σ) :
+    16 * [Reg.x21, .x22].length ≤ σ.sp.toNat ∧
+      ∀ R ∈ σ.wr, Region.Disjoint (below σ.sp (16 * [Reg.x21, .x22].length)) R := by
   have hp := pre.1
   sig_pre [verifyContract, verifySig, abi, VG.AArch64.argRegs] at hp
   obtain ⟨hstack, _, hwr, _, _, _, _, _, _, k4, _, _, _, _⟩ := hp
-  obtain hsub : Region.Sub (⟨s.sp - 16, 16⟩ : Region) (below σ.sp 80) := by
-    obtain h1 := below_below σ.sp offset 16
-    obtain h2 := below_sub (sp := σ.sp) (a := 16 + offset) (b := 80) (by omega_using [ho]) (by decide)
-    rw [hsp]
-    exact fun a ha => h2 a (h1 a ha)
-  refine ⟨?_, ?_⟩
-  · rw [hsp, toNat_sub_ofNat' (by omega_using [ho, hstack])]
-    omega_using [ho, hstack]
-  · intro R hR
-    rw [hw, hwr] at hR
-    obtain rfl := List.mem_singleton.mp hR
-    exact k4.sub_left hsub
+  have hsub : Region.Sub (below σ.sp (16 * [Reg.x21, .x22].length)) (below σ.sp 80) :=
+    below_sub (by decide) (by decide)
+  refine ⟨by simp only [List.length_cons, List.length_nil]; omega_using [hstack], fun R hR => ?_⟩
+  rw [hwr] at hR
+  obtain rfl := List.mem_singleton.mp hR
+  exact k4.sub_left hsub
 
 theorem verify_withCache_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Sign.Ok3 p)
     (σ : State) (hpre : (verifyWithCacheContract p (Verify.OptimizedSelected.selectedAbi) 80).pre σ) :
@@ -2691,27 +2658,24 @@ theorem verify_withCache_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Pa
       (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) σ tr t ∧ abiPreserved σ t ∧
       (verifyWithCacheContract p (Verify.OptimizedSelected.selectedAbi) 80).post σ t := by
   obtain pre := (shared_verify_input hp hpre).1
-  obtain hd := common_frame_bounds (verify_core_dle v p).le
-  obtain g0 := verify_frame_guards (s := σ) pre (offset := 0) (by decide) rfl (by simp)
-  obtain g1 := verify_frame_guards (s := pushState .x21 σ) pre (offset := 16) (by decide) rfl rfl
+  obtain hd := (verify_core_dle v p).le
+  obtain g := verify_saving_guards pre
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache v.callee
       (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) σ
       fun t => abiPreserved σ t ∧ (verifyWithCacheContract p (Verify.OptimizedSelected.selectedAbi) 80).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.withCache
-    refine WP.saving g0.1 g0.2 ?_ (by
-      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.1)
-    refine WP.saving g1.1 g1.2 ?_ (by
-      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.2)
+    refine WP.savingAll (by decide) (by decide) g.1 g.2 ?_ (by
+      simp only [Code.aarch64Depth, Nat.zero_max, List.length_cons, List.length_nil]; omega_using [hd])
     refine WP.seq (WP.mono_syms (verify_metadata_setup (signInner σ)) fun s ⟨hs, h21, h22⟩ hy => ?_)
     obtain ⟨hcore, hpk, hmu, hsig⟩ := setup_verify_inputs hp hpre hs h21 h22 hy
     obtain ⟨tr, t, he, habi, hpost⟩ := verify_core_correct v hp s hcore
-    refine ⟨tr, t, he, fun _ _ _ _ _ _ => ⟨⟨?_, rfl, ?_⟩, ?_⟩⟩
+    refine ⟨tr, t, he, fun _ _ _ => ⟨⟨?_, rfl, ?_⟩, ?_⟩⟩
     · intro r hr
       by_cases e21 : r = .x21
-      · subst r; simp [State.write]
+      · subst r; simp [saveAllRestore, State.write]
       by_cases e22 : r = .x22
-      · subst r; simp [State.write]
-      simp only [State.write, e21, e22, ite_false]
+      · subst r; simp [saveAllRestore, State.write]
+      simp only [saveAllRestore, State.write, e21, e22, ite_false]
       rw [habi.1 r hr, hs.get r (by simp [e21, e22])]
       rfl
     · intro r hr
@@ -2723,7 +2687,7 @@ theorem verify_withCache_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Pa
       rw [hab]
       sig_post [verifyWithCacheContract, verifyWithCacheSig, verifySig, abi, VG.AArch64.argRegs,
         Abi.withConsts, Sign.signRootConsts_eq]
-      simpa [vPk, vMu, vSig, State.write] using hpost
+      simpa [vPk, vMu, vSig, saveAllRestore, State.write] using hpost
   obtain ⟨tr, t, he, habi, hpost⟩ := main
   exact ⟨tr, t, he, habi, hpost⟩
 
@@ -2758,7 +2722,7 @@ theorem setup_verify_pub {p : Params} (hp : Sign.Ok3 p)
   obtain ⟨hsp, hpk, hmu, hsig, h0, h1, h2, h3⟩ := vPub_eq pub
   obtain esp : x.sp = y.sp := by
     rw [hx.sp, hy.sp]
-    change (σ.sp - 16) - 16 = (τ.sp - 16) - 16
+    change σ.sp - 32 = τ.sp - 32
     rw [hsp]
   refine ⟨?_, ?_, ?_⟩
   · sig_pub [vPub, verifyContract, verifySig, abi, VG.AArch64.argRegs]
@@ -2793,9 +2757,9 @@ theorem verify_withCache_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params}
       (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache v.callee (Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p)
       (fun _ _ => True) := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.withCache
-    refine frame_tr hs (frame_tr (pushRel_sp hs) (R := fun _ _ => True) ?_)
+    refine RelCT.savingAll (R := fun _ _ => True) hs ?_
     intro a b ta tb a' b' h ex ey
-    rcases h with ⟨a1, b1, ⟨σ, τ, h, rfl, rfl⟩, rfl, rfl⟩
+    rcases h with ⟨σ, τ, h, rfl, rfl⟩
     cases ex with
     | seq ax bx =>
       cases ey with
@@ -2810,7 +2774,7 @@ theorem verify_withCache_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params}
         obtain agree : AArch64.Taint.Agree (AArch64.Taint.ofRegs [.x4, .x5])
             (signPushed σ) (signPushed τ) := by
           refine ⟨?_, fun r hr => ?_⟩
-          · change (σ.sp - 16) - 16 = (τ.sp - 16) - 16
+          · change σ.sp - 32 = τ.sp - 32
             rw [hsp]
           · simp only [AArch64.Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
@@ -2974,18 +2938,22 @@ theorem sign_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params}
     (hp : Sign.Ok3 p) : Message.DLe 5
       (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache v.callee (Sign.primsWith v.callee) p) := by
   obtain hd := (core_dle v hp).le
-  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache, Impl.StackScratch.AArch64.saving, Nat.max_zero,
+  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache, Impl.StackScratch.AArch64.savingAll,
+      List.length_cons, List.length_nil, Nat.max_zero,
     Code.aarch64Depth, Nat.zero_max, Instr.frameUnits] using Nat.add_le_add_right hd 2, by
-    simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache, Impl.StackScratch.AArch64.saving, Code.all, (core_dle v hp).nd, Bool.and_true]
+    simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache, Impl.StackScratch.AArch64.savingAll,
+      List.length_cons, List.length_nil, Code.all, (core_dle v hp).nd, Bool.and_true]
     rfl⟩
 
 theorem verify_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) : Message.DLe 5
       (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache v.callee
         (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) := by
   obtain hd := (verify_core_dle v p).le
-  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache, Impl.StackScratch.AArch64.saving, Nat.max_zero,
+  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache, Impl.StackScratch.AArch64.savingAll,
+      List.length_cons, List.length_nil, Nat.max_zero,
     Code.aarch64Depth, Nat.zero_max, Instr.frameUnits] using Nat.add_le_add_right hd 2, by
-    simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache, Impl.StackScratch.AArch64.saving, Code.all, (verify_core_dle v p).nd,
+    simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache, Impl.StackScratch.AArch64.savingAll,
+      List.length_cons, List.length_nil, Code.all, (verify_core_dle v p).nd,
       Bool.and_true]
     rfl⟩
 

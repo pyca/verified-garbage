@@ -48,15 +48,7 @@ vg_mlkem1024_encaps_h_vbmi2:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -113,15 +105,7 @@ vg_mlkem1024_encaps_vbmi2:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -178,15 +162,7 @@ vg_mlkem1024_keygen_matrix_vbmi2:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -243,15 +219,7 @@ vg_mlkem1024_decaps_matrix_vbmi2:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -308,15 +276,7 @@ vg_mlkem1024_encaps_h_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -373,15 +333,7 @@ vg_mlkem1024_encaps_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -438,15 +390,7 @@ vg_mlkem1024_keygen_matrix_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -503,15 +447,7 @@ vg_mlkem1024_decaps_matrix_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -552,15 +488,7 @@ vg_mlkem1024_encaps_h_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -600,15 +528,7 @@ vg_mlkem1024_encaps_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -648,15 +568,7 @@ vg_mlkem1024_keygen_matrix_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -696,15 +608,7 @@ vg_mlkem1024_decaps_matrix_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -744,15 +648,7 @@ vg_mlkem1024_encaps_h_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -792,15 +688,7 @@ vg_mlkem1024_encaps_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -840,15 +728,7 @@ vg_mlkem1024_keygen_matrix_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -888,15 +768,7 @@ vg_mlkem1024_decaps_matrix_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -936,16 +808,7 @@ vg_mlkem1024_encaps_h:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -985,16 +848,7 @@ vg_mlkem1024_encaps:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1034,16 +888,7 @@ vg_mlkem1024_keygen_matrix:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1083,16 +928,7 @@ vg_mlkem1024_decaps_matrix:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

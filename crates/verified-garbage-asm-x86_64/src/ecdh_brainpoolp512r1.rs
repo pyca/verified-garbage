@@ -36,7 +36,9 @@ jne 21b
 call {vg_brainpoolp512r1_window}
 call {vg_brainpoolp512r1_inv_mod_p}
 call {vg_brainpoolp512r1_affine_x}
-.base64 "SIuXQAgAAEgrl4AAAABIi5dICAAASBuXiAAAAEiLl1AIAABIG5eQAAAASIuXWAgAAEgbl5gAAABIi5dgCAAASBuXoAAAAEiLl2gIAABIG5eoAAAASIuXcAgAAEgbl7AAAABIi5d4CAAASBuXuAAAAEgZwEiJxUiLl0AIAABIC5dICAAASAuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIIepIi4dACwAASCHQSImHQAsAAEiLl0AEAABIC5dIBAAASAuXUAQAAEgLl1gEAABIC5dgBAAASAuXaAQAAEgLl3AEAABIC5d4BAAAMclIKdFIGdJIi4dACwAASCHQSImHQAsAAEiLj0ALAABIi4cACQAASCHISA/ISIlGOEiLhwgJAABIIchID8hIiUYwSIuHEAkAAEghyEgPyEiJRihIi4cYCQAASCHISA/ISIlGIEiLhyAJAABIIchID8hIiUYYSIuHKAkAAEghyEgPyEiJRhBIi4cwCQAASCHISA/ISIlGCEiLhzgJAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIuXQAgAAEgrl4AAAABIi5dICAAASBuXiAAAAEiLl1AIAABIG5eQAAAASIuXWAgAAEgbl5gAAABIi5dgCAAASBuXoAAAAEiLl2gIAABIG5eoAAAASIuXcAgAAEgbl7AAAABIi5d4CAAASBuXuAAAAEgZwEiJxUiLl0AIAABIC5dICAAASAuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIIepIi4dACwAASCHQSImHQAsAAEiLl0AEAABIC5dIBAAASAuXUAQAAEgLl1gEAABIC5dgBAAASAuXaAQAAEgLl3AEAABIC5d4BAAAMclIKdFIGdJIi4dACwAASCHQSImHQAsAAEiLj0ALAABIi4cACQAASCHISA/ISIlGOEiLhwgJAABIIchID8hIiUYwSIuHEAkAAEghyEgPyEiJRihIi4cYCQAASCHISA/ISIlGIEiLhyAJAABIIchID8hIiUYYSIuHKAkAAEghyEgPyEiJRhBIi4cwCQAASCHISA/ISIlGCEiLhzgJAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_16}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
         vg_brainpoolp512r1_peer = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_peer::vg_brainpoolp512r1_peer,
@@ -44,6 +46,7 @@ call {vg_brainpoolp512r1_affine_x}
         vg_brainpoolp512r1_window = sym super::ecdh_brainpoolp512r1::vg_brainpoolp512r1_window::vg_brainpoolp512r1_window,
         vg_brainpoolp512r1_inv_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_p::vg_brainpoolp512r1_inv_mod_p,
         vg_brainpoolp512r1_affine_x = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_affine_x::vg_brainpoolp512r1_affine_x,
+        vg_wipe_16 = sym super::aes_ecb::vg_wipe_16::vg_wipe_16,
     )
 }
 

@@ -25,13 +25,12 @@ pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key:
         r".inst 0xf81f0ffe,0xd13543ff,0xf94003ff,0xf9400070,0x91000023,0x91000009,0x91000040,0x91030041
 .inst 0x91000122,0x910003e4,0xd63f0200,0x913543ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd135c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006aa
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9135c3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3440}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3440 = sym super::hkdf::vg_wipe_3440::vg_wipe_3440,
     )
 }
 
@@ -62,13 +61,12 @@ pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize
 .inst 0xf9400ad0,0xd63f0200,0x910003e9,0xf9400133,0xf9400534,0xf9400935,0xf9400d36,0x913bc3ff
 .inst 0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13c43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280078a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x913c43ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3856}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3856 = sym super::hkdf::vg_wipe_3856::vg_wipe_3856,
     )
 }
 
@@ -117,12 +115,19 @@ cbnz x23, 22b
 .inst 0x910003e9,0xf9400133,0xf9400534,0xf9400935,0xf9400d36,0xf9401137,0xf9401538,0xf9401939
 .inst 0xf9401d3a,0x912283ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd12303ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280046a
-24:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 24b
-.inst 0x912303ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_2240}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_2240 = sym super::cmac_aes::vg_wipe_2240::vg_wipe_2240,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3440.rs"]
+pub(crate) mod vg_wipe_3440;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3856.rs"]
+pub(crate) mod vg_wipe_3856;

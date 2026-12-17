@@ -78,23 +78,9 @@ vg_triple_des_cfb64_encrypt:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #560
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #8, lsl #0
-22:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 22b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #560
+	add x11, x30, #0
+	bl {vg_wipe_560}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -235,22 +221,9 @@ vg_triple_des_cfb64_decrypt:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #1120
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #17, lsl #0
-214:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 214b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #1120
+	add x11, x30, #0
+	bl {vg_wipe_1120}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -343,23 +316,9 @@ vg_triple_des_cfb64_encrypt_final:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #560
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #8, lsl #0
-25:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 25b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #560
+	add x11, x30, #0
+	bl {vg_wipe_560}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -454,22 +413,8 @@ vg_triple_des_cfb64_decrypt_final:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #560
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #8, lsl #0
-25:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 25b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #560
+	add x11, x30, #0
+	bl {vg_wipe_560}
+	add x30, x11, #0
 	ret
 	.p2align 6

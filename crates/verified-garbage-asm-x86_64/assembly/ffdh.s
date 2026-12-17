@@ -1053,23 +1053,7 @@ vg_ffdh_generate_key_search_cached_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 160
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 160
-	add rsp, 8
+	call {vg_wipe_160}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1992,14 +1976,7 @@ vg_ffdh_generate_key_precompute:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2053,23 +2030,7 @@ vg_ffdh_generate_key_search_cached:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 160
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 160
-	add rsp, 8
+	call {vg_wipe_160}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2775,14 +2736,7 @@ vg_ffdh_check_public_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3284,14 +3238,7 @@ vg_ffdh_exchange_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3968,14 +3915,7 @@ vg_ffdh_check_private_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4644,14 +4584,7 @@ vg_ffdh_derive_public_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6151,14 +6084,7 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -11260,14 +11186,7 @@ vg_ffdh_check_public:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -11630,14 +11549,7 @@ vg_ffdh_exchange:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12175,14 +12087,7 @@ vg_ffdh_check_private:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12712,14 +12617,7 @@ vg_ffdh_derive_public:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14404,21 +14302,7 @@ vg_ffdh_generate_parameters_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 216
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+184], ymm0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 216
-	add rsp, 8
+	call {vg_wipe_216_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14467,27 +14351,7 @@ vg_ffdh_generate_parameters_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 216
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+200], xmm0
-	movdqu XMMWORD PTR [rsp+184], xmm0
-	movdqu XMMWORD PTR [rsp+168], xmm0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 216
-	add rsp, 8
+	call {vg_wipe_216}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14535,27 +14399,7 @@ vg_ffdh_generate_parameters:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 216
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+200], xmm0
-	movdqu XMMWORD PTR [rsp+184], xmm0
-	movdqu XMMWORD PTR [rsp+168], xmm0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 216
-	add rsp, 8
+	call {vg_wipe_216}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -1632,7 +1632,12 @@ theorem boundedSelected (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (VG.Pro
         (X86_64.withStackArgScratch_spSafe rs.sp)
         (X86_64.withStackArgScratch_spSafe ws.sp)
       exact ⟨X86_64.Scrub.GatherWipe.verified .gather (X86_64.SpSafe.of_all sp)
-        (fun _ _ pub => pub.1.1.1) h.2.1 basic, X86_64.Scrub.GatherWipe.spSafe .gather sp⟩
+        (fun _ _ pub => pub.1.1.1)
+        (fun _ hs => by
+          simp only [publicContract, Api.contract, Spec.Gcm.sealGatherPreparedApi,
+            Spec.Gcm.sealGatherPreparedContract] at hs
+          exact (X86_64.Scrub.contract_pre_scrub X86_64.Scrub.ScrubAbi.plain hs).1.resolve_left (by decide))
+        h.2.1 basic, X86_64.Scrub.GatherWipe.spSafe .gather sp⟩
     · exact ⟨DirectGather.prepared_verified v 48 (.inr rfl) b bt,DirectGather.prepared_spSafe v 48 b bt⟩
 
 theorem bounded_selected_verified (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (CtxMode.flaggedT 48)))
@@ -1948,7 +1953,11 @@ private theorem stitched {M : CtxMode} (v : GcmVariant) (wide : Bool) (leaf : Bl
   · simp only [prepared, ite_eq_left enabled]
     rw [enabled.2] at basic
     exact ⟨X86_64.Scrub.GatherWipe.verified .contiguous (X86_64.SpSafe.of_all sp)
-      (fun _ _ pub => pub.1.1.1) h.2.1 basic, X86_64.Scrub.GatherWipe.spSafe .contiguous sp⟩
+      (fun _ _ pub => pub.1.1.1)
+      (fun _ hs => by
+        simp only [apiContract, Api.contract, sealContiguousPreparedApi, sealContiguousPreparedContract] at hs
+        exact (X86_64.Scrub.contract_pre_scrub X86_64.Scrub.ScrubAbi.plain hs).1.resolve_left (by decide))
+      h.2.1 basic, X86_64.Scrub.GatherWipe.spSafe .contiguous sp⟩
   · simp only [prepared, ite_eq_right enabled]
     exact ⟨basic,scrubKs_spSafe sp⟩
 

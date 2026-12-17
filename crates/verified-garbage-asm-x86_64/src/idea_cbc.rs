@@ -38,10 +38,13 @@ je 23f
 jne 22b
 .base64 "ZkwPfvhJiylIiSg="
 21:
-.base64 "SYtZcEmLaXhNi6GAAAAATYupiAAAAE2LsZAAAABNi7mYAAAAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAEiBxLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiB7LgAAAD2BCQA8w9/RCQISIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYtZcEmLaXhNi6GAAAAATYupiAAAAE2LsZAAAABNi7mYAAAAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAEiBxLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_184_s8x1}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,
+        vg_wipe_184_s8x1 = sym super::idea_cbc::vg_wipe_184_s8x1::vg_wipe_184_s8x1,
     )
 }
 
@@ -94,9 +97,16 @@ jne 28b
 .base64 "SYncTSnV"
 jne 22b
 21:
-.base64 "SYtZcEmLaXhNi6GAAAAATYupiAAAAE2LsZAAAABNi7mYAAAAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAEiBxLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiB7LgAAAD2BCQA8w9/RCQISIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYtZcEmLaXhNi6GAAAAATYupiAAAAE2LsZAAAABNi7mYAAAAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAEiBxLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_184_s8x1}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,
+        vg_wipe_184_s8x1 = sym super::idea_cbc::vg_wipe_184_s8x1::vg_wipe_184_s8x1,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_184_s8x1.rs"]
+pub(crate) mod vg_wipe_184_s8x1;

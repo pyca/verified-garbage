@@ -39,19 +39,17 @@ bl {vg_sha512_compress_sha512}
 .inst 0xf9415af3,0xf9415ef4,0xf94162f5,0xf94166f6,0xf9416af8,0xf9416efe,0xf94172f7,0x910bc3ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10c03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280018a
-22:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 22b
-.inst 0x910c03ff
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_768}
+.inst 0x9100017e
 21:
 .inst 0xd65f03c0
 20:
 .inst 0xd13543ff,0xf94003ff,0x910003e4,0xf903a893,0xf903ac94,0xf903b095,0xf903b496,0xf903b898
 .inst 0xf903bc9e,0xf903c097,0x91000097,0x91000053,0x91000074,0x91000015,0x91000036,0xd347fe89
-cbz x9, 23f
+cbz x9, 22f
 .inst 0xd1020289
-cbz x9, 25f
+cbz x9, 24f
 .inst 0x912782e0
 bl {vg_sha512_256_init}
 .inst 0x912782e0,0xd2800001,0x91000262,0x91000283,0x910002e4
@@ -59,33 +57,33 @@ bl {vg_sha512_update_scratch_sha512}
 .inst 0x912782e0,0x91000281,0x912b82e2,0x910002e3
 bl {vg_sha512_finalize_scratch_sha512}
 .inst 0x912b82e2,0xd2800403
-b 26f
-25:
-.inst 0x91000262,0x91000283
-26:
-b 24f
-23:
-.inst 0x91000262,0x91000283
+b 25f
 24:
+.inst 0x91000262,0x91000283
+25:
+b 23f
+22:
+.inst 0x91000262,0x91000283
+23:
 .inst 0x910002a0,0x910002c1,0x910002e4
 bl {vg_hmac_sha512_256_init_scratch_sha512}
 .inst 0xf943aaf3,0xf943aef4,0xf943b2f5,0xf943b6f6,0xf943baf8,0xf943befe,0xf943c2f7,0x913543ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13583ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006aa
-27:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 27b
-.inst 0x3d80013f,0x3d80053f,0x913583ff
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3424}
+.inst 0x9100017e
 b 21b
 .p2align 6",
         vg_sha512_256_init = sym super::sha512::vg_sha512_256_init,
         vg_hmac_keys_64_128 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_64_128::vg_hmac_keys_64_128,
         vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_768 = sym super::gcm::vg_wipe_768::vg_wipe_768,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
         vg_hmac_sha512_256_init_scratch_sha512 = sym super::hmac_sha512_256::vg_hmac_sha512_256_init_scratch_sha512::vg_hmac_sha512_256_init_scratch_sha512,
+        vg_wipe_3424 = sym super::camellia_ctr::vg_wipe_3424::vg_wipe_3424,
     )
 }
 
@@ -126,15 +124,14 @@ bl {vg_sha512_compress_sha512}
 .inst 0xa9402aa9,0xa9002b09,0xa9412aa9,0xa9012b09,0xf9415af3,0xf9415ef4,0xf94162f5,0xf94166f6
 .inst 0xf9416af8,0xf9416efe,0xf94172f7,0x910cc3ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10d03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910d03ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_832}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
         vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_832 = sym super::dsa::vg_wipe_832::vg_wipe_832,
     )
 }
 
@@ -170,19 +167,17 @@ bl {vg_sha512_compress}
 .inst 0xf9415af3,0xf9415ef4,0xf94162f5,0xf94166f6,0xf9416af8,0xf9416efe,0xf94172f7,0x910bc3ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10c03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280018a
-22:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 22b
-.inst 0x910c03ff
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_768}
+.inst 0x9100017e
 21:
 .inst 0xd65f03c0
 20:
 .inst 0xd13543ff,0xf94003ff,0x910003e4,0xf903a893,0xf903ac94,0xf903b095,0xf903b496,0xf903b898
 .inst 0xf903bc9e,0xf903c097,0x91000097,0x91000053,0x91000074,0x91000015,0x91000036,0xd347fe89
-cbz x9, 23f
+cbz x9, 22f
 .inst 0xd1020289
-cbz x9, 25f
+cbz x9, 24f
 .inst 0x912782e0
 bl {vg_sha512_256_init}
 .inst 0x912782e0,0xd2800001,0x91000262,0x91000283,0x910002e4
@@ -190,33 +185,33 @@ bl {vg_sha512_update_scratch}
 .inst 0x912782e0,0x91000281,0x912b82e2,0x910002e3
 bl {vg_sha512_finalize_scratch}
 .inst 0x912b82e2,0xd2800403
-b 26f
-25:
-.inst 0x91000262,0x91000283
-26:
-b 24f
-23:
-.inst 0x91000262,0x91000283
+b 25f
 24:
+.inst 0x91000262,0x91000283
+25:
+b 23f
+22:
+.inst 0x91000262,0x91000283
+23:
 .inst 0x910002a0,0x910002c1,0x910002e4
 bl {vg_hmac_sha512_256_init_scratch}
 .inst 0xf943aaf3,0xf943aef4,0xf943b2f5,0xf943b6f6,0xf943baf8,0xf943befe,0xf943c2f7,0x913543ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13583ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006aa
-27:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 27b
-.inst 0x3d80013f,0x3d80053f,0x913583ff
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3424}
+.inst 0x9100017e
 b 21b
 .p2align 6",
         vg_sha512_256_init = sym super::sha512::vg_sha512_256_init,
         vg_hmac_keys_64_128 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_64_128::vg_hmac_keys_64_128,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_768 = sym super::gcm::vg_wipe_768::vg_wipe_768,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_hmac_sha512_256_init_scratch = sym super::hmac_sha512_256::vg_hmac_sha512_256_init_scratch::vg_hmac_sha512_256_init_scratch,
+        vg_wipe_3424 = sym super::camellia_ctr::vg_wipe_3424::vg_wipe_3424,
     )
 }
 
@@ -253,15 +248,14 @@ bl {vg_sha512_compress}
 .inst 0xa9402aa9,0xa9002b09,0xa9412aa9,0xa9012b09,0xf9415af3,0xf9415ef4,0xf94162f5,0xf94166f6
 .inst 0xf9416af8,0xf9416efe,0xf94172f7,0x910cc3ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10d03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910d03ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_832}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_832 = sym super::dsa::vg_wipe_832::vg_wipe_832,
     )
 }
 

@@ -126,21 +126,7 @@ vg_seed_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 1552
-	test byte ptr [rsp], 0
-	mov ecx, 1536
-24:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 24b
-	add rsp, 1552
-	add rsp, 8
+	call {vg_wipe_1552_s16x97}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -307,21 +293,7 @@ vg_seed_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 1552
-	test byte ptr [rsp], 0
-	mov ecx, 1536
-29:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 29b
-	add rsp, 1552
-	add rsp, 8
+	call {vg_wipe_1552_s16x97}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -81,13 +81,7 @@ vg_blowfish_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 96
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 96
-	add rsp, 8
+	call {vg_wipe_96_s0x1}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -208,13 +202,7 @@ vg_blowfish_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 96
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 96
-	add rsp, 8
+	call {vg_wipe_96_s0x1}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

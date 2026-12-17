@@ -127,14 +127,7 @@ vg_rc2_cbc_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 600
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 600
-	add rsp, 8
+	call {vg_wipe_600_s8x2}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

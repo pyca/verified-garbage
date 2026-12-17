@@ -61,20 +61,9 @@ vg_cmac_triple_des_stream_init:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #640
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	add sp, sp, #640
+	add x11, x30, #0
+	bl {vg_wipe_640}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -235,23 +224,9 @@ vg_cmac_triple_des_absorb:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-215:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 215b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -327,19 +302,8 @@ vg_cmac_triple_des_finish:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #640
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-25:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 25b
-	add sp, sp, #640
+	add x11, x30, #0
+	bl {vg_wipe_640}
+	add x30, x11, #0
 	ret
 	.p2align 6

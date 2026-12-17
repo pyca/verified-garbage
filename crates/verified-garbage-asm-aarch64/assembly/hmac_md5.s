@@ -67,23 +67,9 @@ vg_hmac_md5_init:
 	movz x17, #0, lsl #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 21:
 	ret
 20:
@@ -147,21 +133,9 @@ vg_hmac_md5_init:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #1040
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #16, lsl #0
-26:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 26b
-	str q31, [x9, #0]
-	add sp, sp, #1040
+	add x11, x30, #0
+	bl {vg_wipe_1040}
+	add x30, x11, #0
 	b 21b
 	.p2align 6
 
@@ -259,23 +233,8 @@ vg_hmac_md5_finalize:
 	movz x17, #0, lsl #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #208
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	str q31, [x9, #192]
-	add sp, sp, #208
+	add x11, x30, #0
+	bl {vg_wipe_208}
+	add x30, x11, #0
 	ret
 	.p2align 6

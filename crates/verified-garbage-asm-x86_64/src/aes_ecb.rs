@@ -28,10 +28,13 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ecb_decrypt_vaes(schedule: *const [u
 call {vg_aes_decrypt_blocks_vaes}
 .base64 "SIkEJEiLfCQIvuAAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMds="
+call {vg_wipe_16_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_decrypt_blocks_vaes = sym super::aes::vg_aes_decrypt_blocks_vaes::vg_aes_decrypt_blocks_vaes,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_wipe_16_avx = sym super::aes_ecb::vg_wipe_16_avx::vg_wipe_16_avx,
     )
 }
 
@@ -125,10 +128,13 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ecb_decrypt_aesni_avx(schedule: *con
 call {vg_aes_decrypt_blocks_aesni}
 .base64 "SIkEJEiLfCQIvuAAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMds="
+call {vg_wipe_16_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_decrypt_blocks_aesni = sym super::aes::vg_aes_decrypt_blocks_aesni::vg_aes_decrypt_blocks_aesni,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_wipe_16_avx = sym super::aes_ecb::vg_wipe_16_avx::vg_wipe_16_avx,
     )
 }
 
@@ -209,10 +215,13 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ecb_decrypt_aesni(schedule: *const [
 call {vg_aes_decrypt_blocks_aesni}
 .base64 "SIkEJEiLfCQIvuAAAAA="
 call {vg_zeroize_core}
-.base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_16}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_decrypt_blocks_aesni = sym super::aes::vg_aes_decrypt_blocks_aesni::vg_aes_decrypt_blocks_aesni,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_wipe_16 = sym super::aes_ecb::vg_wipe_16::vg_wipe_16,
     )
 }
 
@@ -241,10 +250,13 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ecb_encrypt_avx(schedule: *const [u8
 call {vg_aes_encrypt_blocks}
 .base64 "SIkEJEiLfCQIvgAIAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMds="
+call {vg_wipe_16_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_wipe_16_avx = sym super::aes_ecb::vg_wipe_16_avx::vg_wipe_16_avx,
     )
 }
 
@@ -273,10 +285,13 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ecb_decrypt_avx(schedule: *const [u8
 call {vg_aes_decrypt_blocks}
 .base64 "SIkEJEiLfCQIvgAIAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMds="
+call {vg_wipe_16_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_decrypt_blocks = sym super::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_wipe_16_avx = sym super::aes_ecb::vg_wipe_16_avx::vg_wipe_16_avx,
     )
 }
 
@@ -301,10 +316,13 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ecb_encrypt(schedule: *const [u8; 24
 call {vg_aes_encrypt_blocks}
 .base64 "SIkEJEiLfCQIvgAIAAA="
 call {vg_zeroize_core}
-.base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_16}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_wipe_16 = sym super::aes_ecb::vg_wipe_16::vg_wipe_16,
     )
 }
 
@@ -329,9 +347,20 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ecb_decrypt(schedule: *const [u8; 24
 call {vg_aes_decrypt_blocks}
 .base64 "SIkEJEiLfCQIvgAIAAA="
 call {vg_zeroize_core}
-.base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_16}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_decrypt_blocks = sym super::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_wipe_16 = sym super::aes_ecb::vg_wipe_16::vg_wipe_16,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_16.rs"]
+pub(crate) mod vg_wipe_16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_16_avx.rs"]
+pub(crate) mod vg_wipe_16_avx;

@@ -96,10 +96,12 @@ cbnz x23, 21b
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
-.inst 0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f,0x910143ff
-.inst 0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_80}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_aes_ctr_aes_core = sym super::aes_ctr::vg_aes_ctr_aes_core::vg_aes_ctr_aes_core,
+        vg_wipe_80 = sym super::aes_ctr::vg_wipe_80::vg_wipe_80,
     )
 }
 
@@ -188,10 +190,12 @@ cbnz x23, 21b
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
-.inst 0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f,0x910143ff
-.inst 0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_80}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
+        vg_wipe_80 = sym super::aes_ctr::vg_wipe_80::vg_wipe_80,
     )
 }
 
@@ -202,3 +206,7 @@ pub(crate) mod vg_aes_ctr_aes_core;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_ctr_core.rs"]
 pub(crate) mod vg_aes_ctr_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_80.rs"]
+pub(crate) mod vg_wipe_80;

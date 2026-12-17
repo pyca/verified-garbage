@@ -74,7 +74,7 @@ call {vg_idea_inverse}
 call {vg_idea_inverse}
 .base64 "SYnSTItfAjHSTCnaSIHi//8AAEjB4hBJCdJMi18EMdJMKdpIgeL//wAASMHiIEkJ0kiLVwY="
 call {vg_idea_inverse}
-.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wI9gQkAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/8xwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
         vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
     )
@@ -103,8 +103,11 @@ je 20f
 jne 21b
 .base64 "SIsZSItpCA=="
 20:
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7BD2BCQA8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_16_s0x2}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
+        vg_wipe_16_s0x2 = sym super::idea::vg_wipe_16_s0x2::vg_wipe_16_s0x2,
     )
 }
 
@@ -119,3 +122,7 @@ pub(crate) mod vg_idea_mode_crypt;
 #[rustfmt::skip]
 #[path = "internal/vg_idea_mode_prepare.rs"]
 pub(crate) mod vg_idea_mode_prepare;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_16_s0x2.rs"]
+pub(crate) mod vg_wipe_16_s0x2;

@@ -166,12 +166,6 @@ vg_poly1305_finalize:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	add rsp, -128
-	test byte ptr [rsp], 0
-	sub rsp, -128
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -355,12 +349,6 @@ vg_poly1305_update_ifma:
 	vpxor xmm13, xmm13, xmm13
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 152
-	test byte ptr [rsp], 0
-	add rsp, 152
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -544,12 +532,6 @@ vg_poly1305_update_avx512:
 	vpxor xmm13, xmm13, xmm13
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 152
-	test byte ptr [rsp], 0
-	add rsp, 152
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -733,12 +715,6 @@ vg_poly1305_update_avx2:
 	vpxor xmm13, xmm13, xmm13
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 152
-	test byte ptr [rsp], 0
-	add rsp, 152
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -922,12 +898,6 @@ vg_poly1305_update:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 152
-	test byte ptr [rsp], 0
-	add rsp, 152
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

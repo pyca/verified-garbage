@@ -64,12 +64,6 @@ vg_md5_update:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 64
-	test byte ptr [rsp], 0
-	add rsp, 64
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -105,12 +99,6 @@ vg_md5_finalize:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 64
-	test byte ptr [rsp], 0
-	add rsp, 64
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

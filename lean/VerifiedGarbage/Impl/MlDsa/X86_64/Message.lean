@@ -15,11 +15,11 @@ ctx_len = r8, sig = r9, scratch = [rsp + 8], tr = [rsp + 16]) -> eax`:
 functions on `μ` (`vg_mldsa*_sign`, `vg_mldsa*_verify`), named `n` and with
 the code `c`.
 
-If `ctx_len ≥ 256` they return 2 at once. Otherwise they push a frame of
-nine words, which hold the arguments (at the offsets `f*`, from `rsp`) and,
-at `rsp`, the two bytes `0 ‖ ctx_len` of the formatted message (the push of
-a zero, then a byte store); the frame is popped into `r11`, which keeps the
-result in `rax`. The 1 KiB after the working space of the function on `μ`
+If `ctx_len ≥ 256` they return 2 at once. Otherwise they allocate a frame
+of nine words (`sub rsp, 72`, the one move of `rsp`), and store in it the
+arguments (at the offsets `f*`, from `rsp`) and, at `rsp`, the two bytes
+`0 ‖ ctx_len` of the formatted message (the store of a zero word, then a byte
+store); `add rsp, 72` releases it, which keeps the result in `rax`. The 1 KiB after the working space of the function on `μ`
 (at `oE p`, from `scratch`) holds the Keccak state (200 bytes), the sponge
 functions' working space (640 bytes) and `μ` (64 bytes).
 
@@ -62,11 +62,11 @@ def fLen : Nat := 48
 def fMsg : Nat := 56
 def fKey : Nat := 64
 
-/-- The registers signing pushes (the first at `rsp + 64`), with `sig` in
+/-- The registers signing stores (the first at `rsp + 64`), with `sig` in
 `r10`, `scratch` in `r11` and 0 in `rax`. -/
 def signRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .r8, .r10, .r9, .r11, .rax]
 
-/-- The registers verification pushes, with `scratch` in `r11`, `tr` in `r10`
+/-- The registers verification stores (the first at `rsp + 64`), with `scratch` in `r11`, `tr` in `r10`
 (in the slot of `rnd`) and 0 in `rax`. -/
 def verifyRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .r8, .r9, .r10, .r11, .rax]
 
@@ -146,11 +146,17 @@ end
 /-- The second byte of the formatted message, `ctx_len`. -/
 def setHdr : List Instr := [.store8 (stk (fHdr + 1)) .r8]
 
-/-- If `ctx_len < 256`, push the frame of `rs` (after `pre`) around `body`;
-otherwise return 2. -/
+/-- Store the registers `rs` in the frame, the first at the top (`rsp + 8 (rs.length - 1)`)
+and the last at `rsp`, where a push of them would leave them. -/
+def saveRegs : List Reg → List Instr
+  | [] => []
+  | r :: rs => .store (stk (8 * rs.length)) r :: saveRegs rs
+
+/-- If `ctx_len < 256`, allocate the frame of the nine registers `rs` (after `pre`), store
+them in it, and run `body` there; otherwise return 2. -/
 def top (pre : List Instr) (rs : List Reg) (body : Prog isa) : Prog isa :=
   .seq (.block [.alu .cmp .r8 (.imm 256)])
-    (.ite .b (.seq (.block pre) (.frame (.push rs) (.seq (.block setHdr) body) (.pop .r11 9)))
+    (.ite .b (.seq (.block pre) (.frame (.subRsp 72) (.seq (.block (saveRegs rs ++ setHdr)) body) (.addRsp 72)))
       (.block [.mov32 .rax (.imm 2)]))
 
 /-- `vg_mldsa*_sign_message` (`flag = 0`) or `vg_mldsa*_sign_message_prepared`

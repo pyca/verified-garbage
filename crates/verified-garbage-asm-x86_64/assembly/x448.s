@@ -142,15 +142,7 @@ vg_x448_exchange_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -556,14 +548,7 @@ vg_x448_base_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -713,15 +698,7 @@ vg_x448_exchange:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1127,14 +1104,7 @@ vg_x448_base:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

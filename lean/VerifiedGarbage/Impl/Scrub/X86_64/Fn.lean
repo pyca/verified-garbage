@@ -60,20 +60,37 @@ def gsAll (ks : List Nat) : List Reg := if ks = [] then scratchRegs else scratch
 
 /-- `c`, then the clearing of every vector register at the level `v`, of
 the granules `ks` of the `n` bytes below the stack pointer (`chunksA n`),
-of every caller-saved register but the `rb` bits of the result, and of
-every opmask register `c` may write (`kRegsOf`, zeroed last: `kSeq`).
+those below the top 8 by the function `nm` (`wipeC`), of every caller-saved
+register but the `rb` bits of the result, and of every opmask register `c`
+may write (`kRegsOf`, zeroed last: `kSeq`).
 Runs of at least `lm` granules are zeroed by a loop (`loopMin`, unless the
 `Fn` definition passes `loopMinCold`). -/
-def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
-  kSeq (scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx lm) (kRegsOf c)
+def scrubKs (nm : String) (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
+  kSeq (scrubWith nm v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx lm) (kRegsOf c)
+
+/-- The name of the function that wipes the `n - 8` bytes below the top 8 of
+`n` (`wipeC`), at the level `v`, with loops for runs of at least `lm`
+granules, and `sel` after it: `vg_wipe_<n - 8>`, `_avx` after it for 32-byte
+stores, `_l<lm>` for a run length other than `loopMin`. Its code is a
+function of these and of the granules it wipes, which `sel` names (empty for
+all of them), so that two functions of one name have the same code, as the
+emitter requires. -/
+def wipeName (v : VecLevel) (n lm : Nat) (sel : String) : String :=
+  "vg_wipe_" ++ toString (n - 8) ++ (if v.wide then "_avx" else "") ++
+    (if lm = loopMin then "" else "_l" ++ toString lm) ++ sel
+
+/-- The runs `rs` in a name: `_s<off>x<k>` for each. -/
+def runsName : List (Nat × Nat) → String
+  | [] => ""
+  | (off, k) :: rs => "_s" ++ toString off ++ "x" ++ toString k ++ runsName rs
 
 /-- `scrubKs`, wiping only the runs of granules `rs`. -/
 def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) (lm : Nat := loopMin) :
     Prog isa :=
-  scrubKs v rb n (runKs rs) c lm
+  scrubKs (wipeName v n lm (if rs = [] then "_s" else runsName rs)) v rb n (runKs rs) c lm
 
 /-- `scrubKs`, wiping every granule of the `n` bytes. -/
 def scrubAll (v : VecLevel) (rb n : Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
-  scrubKs v rb n (wipeKs (chunksA n)) c lm
+  scrubKs (wipeName v n lm "") v rb n (wipeKs (chunksA n)) c lm
 
 end VG.Impl.Scrub.X86_64

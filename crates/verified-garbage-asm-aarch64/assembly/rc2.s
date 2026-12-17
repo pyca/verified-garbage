@@ -82,11 +82,8 @@ vg_rc2_cbc_init:
 	movi v1.2d, #0
 	movi v2.2d, #0
 	movi v3.2d, #0
-	sub sp, sp, #592
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	add sp, sp, #592
+	add x11, x30, #0
+	bl {vg_wipe_592_g0}
+	add x30, x11, #0
 	ret
 	.p2align 6

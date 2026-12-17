@@ -36,9 +36,12 @@ je 23f
 jne 22b
 .base64 "ZkwPfvhJiylIiSg="
 21:
-.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQASIPsYPYEJADzD38EJEiDxGBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_96_s0x1}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
+        vg_wipe_96_s0x1 = sym super::blowfish_cbc::vg_wipe_96_s0x1::vg_wipe_96_s0x1,
     )
 }
 
@@ -90,8 +93,15 @@ jne 28b
 .base64 "SYncTSnV"
 jne 22b
 21:
-.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQASIPsYPYEJADzD38EJEiDxGBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_96_s0x1}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
+        vg_wipe_96_s0x1 = sym super::blowfish_cbc::vg_wipe_96_s0x1::vg_wipe_96_s0x1,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_96_s0x1.rs"]
+pub(crate) mod vg_wipe_96_s0x1;

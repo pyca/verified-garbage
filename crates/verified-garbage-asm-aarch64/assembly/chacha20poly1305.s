@@ -1916,20 +1916,9 @@ vg_chacha20_poly1305_seal_sve2:
 	mov v9.d[1], x1
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #1280
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-275:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 275b
-	add sp, sp, #1280
+	add x11, x30, #0
+	bl {vg_wipe_1280}
+	add x30, x11, #0
 	ret
 22:
 	str x22, [x7, #584]
@@ -2699,22 +2688,9 @@ vg_chacha20_poly1305_open_sve2:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #1312
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #1312
+	add x11, x30, #0
+	bl {vg_wipe_1312}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2780,23 +2756,9 @@ vg_chacha20_poly1305_open_to_sve2:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #1328
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #1328
+	add x11, x30, #0
+	bl {vg_wipe_1328}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2913,21 +2875,9 @@ vg_chacha20_poly1305_seal_gather_sve2:
 	mov v9.d[1], x1
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #1296
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	add sp, sp, #1296
+	add x11, x30, #0
+	bl {vg_wipe_1296}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -4891,20 +4841,9 @@ vg_chacha20_poly1305_seal:
 	mov v9.d[1], x1
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #1280
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-275:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 275b
-	add sp, sp, #1280
+	add x11, x30, #0
+	bl {vg_wipe_1280}
+	add x30, x11, #0
 	ret
 22:
 	str x22, [x7, #584]
@@ -5722,22 +5661,9 @@ vg_chacha20_poly1305_open:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #1312
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #1312
+	add x11, x30, #0
+	bl {vg_wipe_1312}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -5803,23 +5729,9 @@ vg_chacha20_poly1305_open_to:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #1328
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #1328
+	add x11, x30, #0
+	bl {vg_wipe_1328}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -5936,20 +5848,8 @@ vg_chacha20_poly1305_seal_gather:
 	mov v9.d[1], x1
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #1296
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #20, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	add sp, sp, #1296
+	add x11, x30, #0
+	bl {vg_wipe_1296}
+	add x30, x11, #0
 	ret
 	.p2align 6

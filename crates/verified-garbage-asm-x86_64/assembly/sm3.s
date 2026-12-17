@@ -214,17 +214,7 @@ vg_sm3_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 168
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
-	add rsp, 8
+	call {vg_wipe_168_s8x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -403,17 +393,7 @@ vg_sm3_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 168
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
-	add rsp, 8
+	call {vg_wipe_168_s8x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

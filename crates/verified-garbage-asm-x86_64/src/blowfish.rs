@@ -63,9 +63,12 @@ jmp 212f
 212:
 .base64 "SIPuAQ=="
 jne 210b
-.base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGEiDxChmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7Cj2BCQA8w9/RCQISIPEKEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGEiDxChmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_40_s8x1}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_key_encrypt = sym super::blowfish::vg_blowfish_key_encrypt::vg_blowfish_key_encrypt,
+        vg_wipe_40_s8x1 = sym super::blowfish::vg_wipe_40_s8x1::vg_wipe_40_s8x1,
     )
 }
 
@@ -86,9 +89,12 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_ecb_encrypt(schedule: *const [u
     core::arch::naked_asm!(
         r#".base64 "SIHsCAEAAPYEJABIieFIg8EIScfDBAAAAGZJD27ruAAAAAA="
 call {vg_blowfish_ecb_crypt}
-.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_264_s8x17}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_ecb_crypt = sym super::blowfish::vg_blowfish_ecb_crypt::vg_blowfish_ecb_crypt,
+        vg_wipe_264_s8x17 = sym super::blowfish::vg_wipe_264_s8x17::vg_wipe_264_s8x17,
     )
 }
 
@@ -109,9 +115,12 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_ecb_decrypt(schedule: *const [u
     core::arch::naked_asm!(
         r#".base64 "SIHsCAEAAPYEJABIieFIg8EIScfD/P///2ZJD27ruEQAAAA="
 call {vg_blowfish_ecb_crypt}
-.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_264_s8x17}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_ecb_crypt = sym super::blowfish::vg_blowfish_ecb_crypt::vg_blowfish_ecb_crypt,
+        vg_wipe_264_s8x17 = sym super::blowfish::vg_wipe_264_s8x17::vg_wipe_264_s8x17,
     )
 }
 
@@ -126,3 +135,11 @@ pub(crate) mod vg_blowfish_key_encrypt;
 #[rustfmt::skip]
 #[path = "internal/vg_blowfish_mode_crypt.rs"]
 pub(crate) mod vg_blowfish_mode_crypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_264_s8x17.rs"]
+pub(crate) mod vg_wipe_264_s8x17;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_40_s8x1.rs"]
+pub(crate) mod vg_wipe_40_s8x1;

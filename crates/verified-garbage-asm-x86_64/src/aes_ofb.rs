@@ -74,10 +74,13 @@ call {vg_aes_encrypt_blocks_vaes}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+xI9gQkAMX+f0QkKMX+f0QkCEyJHCRIg8RISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMds="
+call {vg_wipe_72_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ofb_vaes_core = sym super::aes_ofb::vg_aes_ofb_vaes_core::vg_aes_ofb_vaes_core,
         vg_aes_encrypt_blocks_vaes = sym super::aes::vg_aes_encrypt_blocks_vaes::vg_aes_encrypt_blocks_vaes,
+        vg_wipe_72_avx = sym super::aes_cfb::vg_wipe_72_avx::vg_wipe_72_avx,
     )
 }
 
@@ -152,10 +155,13 @@ call {vg_aes_encrypt_blocks_aesni}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+xI9gQkAPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIg8RISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_72}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ofb_aesni_core = sym super::aes_ofb::vg_aes_ofb_aesni_core::vg_aes_ofb_aesni_core,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
+        vg_wipe_72 = sym super::aes_cfb::vg_wipe_72::vg_wipe_72,
     )
 }
 
@@ -222,10 +228,13 @@ call {vg_aes_encrypt_blocks}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+xI9gQkAPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIg8RISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_72}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ofb_core = sym super::aes_ofb::vg_aes_ofb_core::vg_aes_ofb_core,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_wipe_72 = sym super::aes_cfb::vg_wipe_72::vg_wipe_72,
     )
 }
 

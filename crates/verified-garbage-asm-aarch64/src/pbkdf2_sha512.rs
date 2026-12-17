@@ -43,14 +43,13 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha512_sha512(password: *const u8
 bl {vg_pbkdf2_hmac_sha512_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13683ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913683ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3488}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha512_core = sym super::pbkdf2_sha512::vg_pbkdf2_hmac_sha512_core::vg_pbkdf2_hmac_sha512_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3488 = sym super::pbkdf2_sha384::vg_wipe_3488::vg_wipe_3488,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
         vg_hmac_sha512_init_scratch_sha512 = sym super::hmac_sha512::vg_hmac_sha512_init_scratch_sha512::vg_hmac_sha512_init_scratch_sha512,
@@ -95,14 +94,13 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha512(password: *const u8, passw
 bl {vg_pbkdf2_hmac_sha512_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13683ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913683ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3488}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha512_core = sym super::pbkdf2_sha512::vg_pbkdf2_hmac_sha512_core::vg_pbkdf2_hmac_sha512_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3488 = sym super::pbkdf2_sha384::vg_wipe_3488::vg_wipe_3488,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_hmac_sha512_init_scratch = sym super::hmac_sha512::vg_hmac_sha512_init_scratch::vg_hmac_sha512_init_scratch,

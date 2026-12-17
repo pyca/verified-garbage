@@ -455,9 +455,12 @@ pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_search_cached_adx(x: *
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJEg="
 call {vg_ffdh_generate_key_search_cached_shared}
-.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7KAAAAD2BCQA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_160}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_generate_key_search_cached_shared = sym super::ffdh::vg_ffdh_generate_key_search_cached_shared::vg_ffdh_generate_key_search_cached_shared,
+        vg_wipe_160 = sym super::ffdh::vg_wipe_160::vg_wipe_160,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
     )
 }
@@ -831,10 +834,13 @@ jmp 281f
 280:
 .base64 "uAAAAAA="
 281:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_r2_shared = sym super::ffdh::vg_ffdh_r2_shared::vg_ffdh_r2_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
         VG_FFDH_VETTED_GROUPS_X64 = sym super::consts::VG_FFDH_VETTED_GROUPS_X64,
     )
 }
@@ -870,9 +876,12 @@ pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_search_cached(x: *mut 
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJEg="
 call {vg_ffdh_generate_key_search_cached_shared}
-.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7KAAAAD2BCQA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_160}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_generate_key_search_cached_shared = sym super::ffdh::vg_ffdh_generate_key_search_cached_shared::vg_ffdh_generate_key_search_cached_shared,
+        vg_wipe_160 = sym super::ffdh::vg_wipe_160::vg_wipe_160,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )
 }
@@ -1119,13 +1128,16 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMds="
+call {vg_wipe_8_avx}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_bignum_doubles_r2 = sym super::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
         vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_wipe_8_avx = sym super::aes_xts::vg_wipe_8_avx::vg_wipe_8_avx,
     )
 }
 
@@ -1281,13 +1293,16 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMds="
+call {vg_wipe_8_avx}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_bignum_doubles_r2 = sym super::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
         vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_wipe_8_avx = sym super::aes_xts::vg_wipe_8_avx::vg_wipe_8_avx,
     )
 }
 
@@ -1506,13 +1521,16 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMds="
+call {vg_wipe_8_avx}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_bignum_doubles_r2 = sym super::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
         vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_wipe_8_avx = sym super::aes_xts::vg_wipe_8_avx::vg_wipe_8_avx,
     )
 }
 
@@ -1727,13 +1745,16 @@ jmp 22f
 21:
 .base64 "uAAAAAA="
 22:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMds="
+call {vg_wipe_8_avx}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_bignum_doubles_r2 = sym super::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
         vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_wipe_8_avx = sym super::aes_xts::vg_wipe_8_avx::vg_wipe_8_avx,
     )
 }
 
@@ -2284,13 +2305,16 @@ jmp 281f
 280:
 .base64 "uAEAAAA="
 281:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHb"
+call {vg_wipe_8_avx}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_doubles_r2 = sym super::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
         vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_wipe_8_avx = sym super::aes_xts::vg_wipe_8_avx::vg_wipe_8_avx,
         VG_FFDH_VETTED_GROUPS_X64 = sym super::consts::VG_FFDH_VETTED_GROUPS_X64,
     )
 }
@@ -4017,11 +4041,14 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_r2_shared = sym super::ffdh::vg_ffdh_r2_shared::vg_ffdh_r2_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
         vg_bignum_tab_select = sym super::dsa::vg_bignum_tab_select::vg_bignum_tab_select,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
     )
 }
 
@@ -4121,10 +4148,13 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_r2_shared = sym super::ffdh::vg_ffdh_r2_shared::vg_ffdh_r2_shared,
         vg_ffdh_pow_shared = sym super::ffdh::vg_ffdh_pow_shared::vg_ffdh_pow_shared,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
     )
 }
 
@@ -4286,10 +4316,13 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_r2_shared = sym super::ffdh::vg_ffdh_r2_shared::vg_ffdh_r2_shared,
         vg_ffdh_pow_shared = sym super::ffdh::vg_ffdh_pow_shared::vg_ffdh_pow_shared,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
     )
 }
 
@@ -4447,10 +4480,13 @@ jmp 22f
 21:
 .base64 "uAAAAAA="
 22:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_r2_shared = sym super::ffdh::vg_ffdh_r2_shared::vg_ffdh_r2_shared,
         vg_ffdh_pow_shared = sym super::ffdh::vg_ffdh_pow_shared::vg_ffdh_pow_shared,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
     )
 }
 
@@ -5080,9 +5116,12 @@ lea rax, [rip + {vg_ffdh_prepare_modulus_adx}]
 lea rax, [rip + {vg_miller_rabin_round_ifma}]
 .base64 "SIlEJDA="
 call {vg_ffdh_generate_parameters_shared}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7NgAAAD2BCQAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxNgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux2w=="
+call {vg_wipe_216_avx}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_ffdh_generate_parameters_shared = sym super::ffdh::vg_ffdh_generate_parameters_shared::vg_ffdh_generate_parameters_shared,
+        vg_wipe_216_avx = sym super::ffdh::vg_wipe_216_avx::vg_wipe_216_avx,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_ffdh_prepare_modulus_adx = sym super::ffdh::vg_ffdh_prepare_modulus_adx::vg_ffdh_prepare_modulus_adx,
         vg_miller_rabin_round_ifma = sym super::dsa::vg_miller_rabin_round_ifma::vg_miller_rabin_round_ifma,
@@ -5121,9 +5160,12 @@ lea rax, [rip + {vg_ffdh_prepare_modulus_adx}]
 lea rax, [rip + {vg_miller_rabin_round_adx}]
 .base64 "SIlEJDA="
 call {vg_ffdh_generate_parameters_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7NgAAAD2BCQA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxNgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_216}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_generate_parameters_shared = sym super::ffdh::vg_ffdh_generate_parameters_shared::vg_ffdh_generate_parameters_shared,
+        vg_wipe_216 = sym super::ffdh::vg_wipe_216::vg_wipe_216,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_ffdh_prepare_modulus_adx = sym super::ffdh::vg_ffdh_prepare_modulus_adx::vg_ffdh_prepare_modulus_adx,
         vg_miller_rabin_round_adx = sym super::dsa::vg_miller_rabin_round_adx::vg_miller_rabin_round_adx,
@@ -5158,9 +5200,12 @@ lea rax, [rip + {vg_ffdh_prepare_modulus}]
 lea rax, [rip + {vg_miller_rabin_round}]
 .base64 "SIlEJDA="
 call {vg_ffdh_generate_parameters_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7NgAAAD2BCQA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxNgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_216}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ffdh_generate_parameters_shared = sym super::ffdh::vg_ffdh_generate_parameters_shared::vg_ffdh_generate_parameters_shared,
+        vg_wipe_216 = sym super::ffdh::vg_wipe_216::vg_wipe_216,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
         vg_ffdh_prepare_modulus = sym super::ffdh::vg_ffdh_prepare_modulus::vg_ffdh_prepare_modulus,
         vg_miller_rabin_round = sym super::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
@@ -5226,3 +5271,15 @@ pub(crate) mod vg_ffdh_r2_shared;
 #[rustfmt::skip]
 #[path = "internal/vg_ffdh_witness_cut.rs"]
 pub(crate) mod vg_ffdh_witness_cut;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_160.rs"]
+pub(crate) mod vg_wipe_160;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_216.rs"]
+pub(crate) mod vg_wipe_216;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_216_avx.rs"]
+pub(crate) mod vg_wipe_216_avx;

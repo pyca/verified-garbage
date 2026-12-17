@@ -35,10 +35,12 @@ cbnz x24, 21b
 .inst 0xa9024611,0xa9034611,0xa9044611,0xa9054611,0xf90033f1,0x9101c3ff,0xd2800004,0xd2800006
 .inst 0xd2800007,0xd280000a,0xd280000d,0xd280000e,0xd280000f,0x6f00e400,0x6f00e401,0x6f00e402
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0xea04009f
-.inst 0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f,0x3d80193f
-.inst 0x9101c3ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_112_g0_1_2_3_4_5_6}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_cast5_encrypt_block = sym super::cast5::vg_cast5_encrypt_block::vg_cast5_encrypt_block,
+        vg_wipe_112_g0_1_2_3_4_5_6 = sym super::cast5_ofb::vg_wipe_112_g0_1_2_3_4_5_6::vg_wipe_112_g0_1_2_3_4_5_6,
     )
 }
 
@@ -83,9 +85,15 @@ cbnz x24, 21b
 .inst 0xa9024611,0xa9034611,0xa9044611,0xa9054611,0xf90033f1,0x9101c3ff,0xd2800004,0xd2800006
 .inst 0xd2800007,0xd280000a,0xd280000d,0xd280000e,0xd280000f,0x6f00e400,0x6f00e401,0x6f00e402
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0xea04009f
-.inst 0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f,0x3d80193f
-.inst 0x9101c3ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_112_g0_1_2_3_4_5_6}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_cast5_encrypt_block = sym super::cast5::vg_cast5_encrypt_block::vg_cast5_encrypt_block,
+        vg_wipe_112_g0_1_2_3_4_5_6 = sym super::cast5_ofb::vg_wipe_112_g0_1_2_3_4_5_6::vg_wipe_112_g0_1_2_3_4_5_6,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_112_g0_1_2_3_4_5_6.rs"]
+pub(crate) mod vg_wipe_112_g0_1_2_3_4_5_6;

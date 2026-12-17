@@ -235,13 +235,7 @@ vg_triple_des_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 976
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 976
-	add rsp, 8
+	call {vg_wipe_976_s0x1}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -357,25 +351,7 @@ vg_triple_des_cbc_decrypt_chained_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3176
-	test byte ptr [rsp], 0
-	mov ecx, 3072
-29:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	add ecx, -128
-	jne 29b
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 3176
-	add rsp, 8
+	call {vg_wipe_3176_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -491,25 +467,7 @@ vg_triple_des_cbc_decrypt_chained_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3176
-	test byte ptr [rsp], 0
-	mov ecx, 3072
-29:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	add ecx, -128
-	jne 29b
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 3176
-	add rsp, 8
+	call {vg_wipe_3176_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -625,24 +583,7 @@ vg_triple_des_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3176
-	test byte ptr [rsp], 0
-	mov ecx, 3136
-29:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 29b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 3176
-	add rsp, 8
+	call {vg_wipe_3176}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

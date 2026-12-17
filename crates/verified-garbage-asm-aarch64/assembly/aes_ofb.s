@@ -176,13 +176,9 @@ vg_aes_ofb_final_aes:
 	movi v30.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #64
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	add x11, x30, #0
+	bl {vg_wipe_64}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -364,12 +360,8 @@ vg_aes_ofb_final:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #64
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	add x11, x30, #0
+	bl {vg_wipe_64}
+	add x30, x11, #0
 	ret
 	.p2align 6

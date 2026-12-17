@@ -32,15 +32,14 @@ bl {vg_sha512_digest_sha512}
 bl {vg_ed25519_public_key_expanded}
 .inst 0x910083ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10ec3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ec3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_944}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha512_digest_sha512 = sym super::sha512::vg_sha512_digest_sha512,
         vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_944 = sym super::ed25519::vg_wipe_944::vg_wipe_944,
     )
 }
 
@@ -69,15 +68,14 @@ bl {vg_sha512_digest}
 bl {vg_ed25519_public_key_expanded}
 .inst 0x910083ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10ec3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ec3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_944}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha512_digest = sym super::sha512::vg_sha512_digest,
         vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_944 = sym super::ed25519::vg_wipe_944::vg_wipe_944,
     )
 }
 
@@ -114,14 +112,13 @@ pub(crate) unsafe extern "C" fn vg_ed25519_sign_expanded_sha512(out: *mut [u8; 6
 bl {vg_ed25519_sign_expanded_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10603ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910603ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_384}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_ed25519_sign_expanded_core = sym super::ed25519::vg_ed25519_sign_expanded_core::vg_ed25519_sign_expanded_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_384 = sym super::ed25519::vg_wipe_384::vg_wipe_384,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
     )
@@ -156,14 +153,13 @@ pub(crate) unsafe extern "C" fn vg_ed25519_sign_expanded(out: *mut [u8; 64], exp
 bl {vg_ed25519_sign_expanded_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10603ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910603ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_384}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_ed25519_sign_expanded_core = sym super::ed25519::vg_ed25519_sign_expanded_core::vg_ed25519_sign_expanded_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_384 = sym super::ed25519::vg_wipe_384::vg_wipe_384,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
     )
@@ -199,14 +195,13 @@ pub(crate) unsafe extern "C" fn vg_ed25519_verify_sha512(pk: *const [u8; 32], me
 bl {vg_ed25519_verify_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10603ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910603ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_384}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_ed25519_verify_core = sym super::ed25519::vg_ed25519_verify_core::vg_ed25519_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_384 = sym super::ed25519::vg_wipe_384::vg_wipe_384,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
     )
@@ -238,14 +233,13 @@ pub(crate) unsafe extern "C" fn vg_ed25519_verify(pk: *const [u8; 32], message: 
 bl {vg_ed25519_verify_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10603ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ca
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910603ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_384}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_ed25519_verify_core = sym super::ed25519::vg_ed25519_verify_core::vg_ed25519_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_384 = sym super::ed25519::vg_wipe_384::vg_wipe_384,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
     )
@@ -306,3 +300,15 @@ pub(crate) mod vg_gf25519_r64_pow250;
 #[rustfmt::skip]
 #[path = "internal/vg_gf25519_r64_sqrn.rs"]
 pub(crate) mod vg_gf25519_r64_sqrn;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_384.rs"]
+pub(crate) mod vg_wipe_384;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_896.rs"]
+pub(crate) mod vg_wipe_896;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_944.rs"]
+pub(crate) mod vg_wipe_944;

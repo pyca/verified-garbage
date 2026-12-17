@@ -15,8 +15,7 @@ namespace VG.Impl.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 
 def prepareFrame (body : Prog isa) : Prog isa :=
-  [Reg.x25, .x26, .x27, .x30].foldr
-    (fun r body => Impl.StackScratch.AArch64.saving r body)
+  Impl.StackScratch.AArch64.savingAll [.x25, .x26, .x27, .x30]
     (.seq (.block [.addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0,
       .addImm .x .x27 .x2 0]) body)
 

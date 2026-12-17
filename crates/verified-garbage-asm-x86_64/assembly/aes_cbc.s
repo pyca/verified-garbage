@@ -32,15 +32,7 @@ vg_aes_cbc_decrypt_vaes_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -80,15 +72,7 @@ vg_aes_cbc_decrypt_vaes:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -128,15 +112,7 @@ vg_aes_cbc_decrypt_aesni_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -319,15 +295,7 @@ vg_aes_cbc_decrypt_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -367,15 +335,7 @@ vg_aes_cbc_encrypt_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -415,15 +375,7 @@ vg_aes_cbc_decrypt_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -463,15 +415,7 @@ vg_aes_cbc_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -511,15 +455,7 @@ vg_aes_cbc_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

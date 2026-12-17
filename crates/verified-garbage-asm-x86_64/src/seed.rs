@@ -27,12 +27,11 @@ jmp 22f
 .base64 "QYuBKAIAAEGJgegBAABBi4EsAgAAQYmB7AEAAEGLgTACAABBiYHwAQAAQYuBNAIAAEGJgfQBAABBi4E4AgAAQYmB+AEAAEGLgTwCAABBiYH8AQAAQYuBQAIAAEGJgQACAABBi4FEAgAAQYmBBAIAAEGLgUgCAABBiYEIAgAAQYuBTAIAAEGJgQwCAABBi4FQAgAAQYmBEAIAAEGLgVQCAABBiYEUAgAAQYuBWAIAAEGJgRgCAABBi4FcAgAAQYmBHAIAAEGLgWACAABBiYEgAgAAQYuBZAIAAEGJgSQCAABIOdY="
 22:
 jne 20b
-.base64 "SYuZ6AMAAEmLqfADAABNi6H4AwAATYupAAQAAE2LsQgEAABNi7kQBAAASIHEKAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7CAEAAD2BCQAuQAEAAA="
-23:
-.base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
-jne 23b
-.base64 "8w9/RCQQ8w9/BCRIgcQgBAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYuZ6AMAAEmLqfADAABNi6H4AwAATYupAAQAAE2LsQgEAABNi7kQBAAASIHEKAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_1056_s0x67}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
+        vg_wipe_1056_s0x67 = sym super::seed::vg_wipe_1056_s0x67::vg_wipe_1056_s0x67,
     )
 }
 
@@ -53,13 +52,12 @@ pub(crate) unsafe extern "sysv64" fn vg_seed_ecb_encrypt(schedule: *const [u8; 1
     core::arch::naked_asm!(
         r#".base64 "SIHsSAQAAPYEJABIieFIg8EI"
 call {vg_seed_encrypt_blocks}
-.base64 "SIHESAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7FAEAAD2BCQAuUAEAAA="
-20:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 20b
-.base64 "SIHEUAQAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHESAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_1104_s16x69}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
+        vg_wipe_1104_s16x69 = sym super::seed::vg_wipe_1104_s16x69::vg_wipe_1104_s16x69,
     )
 }
 
@@ -80,13 +78,12 @@ pub(crate) unsafe extern "sysv64" fn vg_seed_ecb_decrypt(schedule: *const [u8; 1
     core::arch::naked_asm!(
         r#".base64 "SIHsSAQAAPYEJABIieFIg8EI"
 call {vg_seed_decrypt_blocks}
-.base64 "SIHESAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7FAEAAD2BCQAuUAEAAA="
-20:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 20b
-.base64 "SIHEUAQAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHESAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_1104_s16x69}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_seed_decrypt_blocks = sym super::seed::vg_seed_decrypt_blocks::vg_seed_decrypt_blocks,
+        vg_wipe_1104_s16x69 = sym super::seed::vg_wipe_1104_s16x69::vg_wipe_1104_s16x69,
     )
 }
 
@@ -101,3 +98,11 @@ pub(crate) mod vg_seed_encrypt_blocks;
 #[rustfmt::skip]
 #[path = "internal/vg_seed_round.rs"]
 pub(crate) mod vg_seed_round;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1056_s0x67.rs"]
+pub(crate) mod vg_wipe_1056_s0x67;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1104_s16x69.rs"]
+pub(crate) mod vg_wipe_1104_s16x69;

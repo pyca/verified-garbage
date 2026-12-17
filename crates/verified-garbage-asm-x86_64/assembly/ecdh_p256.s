@@ -3999,14 +3999,7 @@ vg_ecdh_p256_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

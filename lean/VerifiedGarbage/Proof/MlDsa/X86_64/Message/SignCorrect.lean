@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 public import VerifiedGarbage.Proof.Framework.X86_64.Frame
+public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Layout
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
@@ -21,10 +23,10 @@ section
 /-!
 # ML-DSA on x86-64, `sign_message` and `verify_message`: the frame
 
-Untrusted: everything here is checked by Lean. The frame's push of nine
-registers (`rs`) holding the key, `msg`, `msg_len`, `ctx`, `ctx_len`, `sig`,
-`rnd`, `scratch` and 0, then the store of `ctx_len` after the 0, give `Ctx`
-(`entry_ok`); a frame whose body keeps `Ctx` returns with the permissions,
+Untrusted: everything here is checked by Lean. The frame's allocation, the
+stores in it of nine registers (`rs`) holding the key, `msg`, `msg_len`,
+`ctx`, `ctx_len`, `sig`, `rnd`, `scratch` and 0, then the store of `ctx_len`
+after the 0, give `Ctx` (`entry_ok`); a frame whose body keeps `Ctx` returns with the permissions,
 `rsp` and callee-saved registers of entry (`frame_ok`).
 -/
 
@@ -36,66 +38,135 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.Sha3 (bytesAt)
 
-/-- The values the frame's push stores, the first at `SP + 64`. -/
+/-- The values stored in the frame, the first at `SP + 64`. -/
 def Lay.vals (L : Lay) : List (BitVec 64) := [L.key, L.msg, L.len, L.ctx, L.ctxLen, L.sig, L.rnd, L.scr, 0]
 
-theorem push_slot (B : Addr) (j : Nat) (hj : j < 9) :
-    B + BitVec.ofNat 64 240 - BitVec.ofNat 64 (8 * (j + 1)) = B + BitVec.ofNat 64 168 + BitVec.ofNat 64 (64 - 8 * j) := by
-  rw [add_add, Offset.sub_ofNat_eq _ (a := 8 * (j + 1)) (b := 240) (by omega_using [hj]), BitVec.add_sub_cancel]
-  congr 2; omega_using [hj]
-
-theorem push_base (B : Addr) : B + BitVec.ofNat 64 240 - BitVec.ofNat 64 (8 * 9) = B + BitVec.ofNat 64 168 := by
-  have := push_slot B 8 (by omega_using []); simpa using this
+theorem frame_base (B : Addr) : B + BitVec.ofNat 64 240 - BitVec.ofNat 64 72 = B + BitVec.ofNat 64 168 := by
+  rw [Offset.sub_ofNat_eq _ (a := 72) (b := 240) (by decide), BitVec.add_sub_cancel]
 
 theorem setWidth8 (x : BitVec 64) (_h : x.toNat < 256) : x.setWidth 8 = BitVec.ofNat 8 x.toNat := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
 
-/-- After the push of the registers `rs` holding `L.vals` and the store of
-`ctx_len`: `Ctx`. -/
+/-! The states the frame's allocation and release leave (`allocState`, `freeState`). -/
+
+theorem allocU_rsp (b : Nat) (s : State) : (allocState b s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 b := by
+  simp [allocState, State.setReg, State.setFlags]
+
+theorem allocU_syms (b : Nat) (s : State) : (allocState b s).syms = s.syms := by
+  simp [allocState, State.setReg, State.setFlags]
+
+theorem freeU_rsp (b : Nat) (t : State) :
+    (freeState b t.undefFlags).gpr .rsp = t.gpr .rsp + BitVec.ofNat 64 b := by
+  simp [freeState, State.undefFlags, State.setReg, State.setFlags]
+
+theorem freeU_gpr (b : Nat) (t : State) {r : Reg} (h : r ≠ .rsp) : (freeState b t.undefFlags).gpr r = t.gpr r := by
+  simp [freeState, State.undefFlags, State.setReg, State.setFlags, h]
+
+theorem freeU_mxcsr (b : Nat) (t : State) : (freeState b t.undefFlags).mxcsr = t.mxcsr := by
+  simp [freeState, State.undefFlags, State.setReg, State.setFlags]
+
+/-- The stores of `saveRegs rs` from `t`, whose writable regions hold the
+`8 * rs.length` bytes at `rsp`, write only those bytes, `rs[j]` at
+`rsp + 8 (rs.length - 1 - j)`, where a push of `rs` would leave it. -/
+theorem saveRegs_wp : ∀ (rs : List Reg) (t : State) {is : List Instr} {Q : State → Prop},
+    8 * rs.length ≤ 4096 →
+    (∀ k, k < rs.length → InRegions t.wr (t.gpr .rsp + BitVec.ofNat 64 (8 * k)) 8) →
+    (∀ m, Frame [⟨t.gpr .rsp, 8 * rs.length⟩] t.mem m →
+      (∀ j (hj : j < rs.length),
+        m.readW (t.gpr .rsp + BitVec.ofNat 64 (8 * (rs.length - 1 - j))) 64 = t.gpr rs[j]) →
+      WP isa (.block is) { t with mem := m } Q) →
+    WP isa (.block (saveRegs rs ++ is)) t Q
+  | [], t, _, _, _, _, k => k t.mem (Frame.refl _ _) fun _ hj => absurd hj (Nat.not_lt_zero _)
+  | x :: xs, t, is, Q, hn, hin, k => by
+    simp only [List.length_cons] at hn hin k
+    have hx := hin xs.length (Nat.lt_succ_self _)
+    refine WP.block_cons_iff.mpr ⟨{ t with mem := t.mem.writeW (t.gpr .rsp + BitVec.ofNat 64 (8 * xs.length)) (t.gpr x) },
+      ?_, ?_⟩
+    · show t.store64 (t.ea (stk (8 * xs.length))) (t.gpr x) = _
+      rw [ea_stk, State.store64]; exact ite_eq_left hx
+    · refine saveRegs_wp xs _ (by omega) (fun j hj => hin j (by omega)) fun m fm hs => k m ?_ ?_
+      · have f1 : Frame [⟨t.gpr .rsp, 8 * (xs.length + 1)⟩] t.mem
+            (t.mem.writeW (t.gpr .rsp + BitVec.ofNat 64 (8 * xs.length)) (t.gpr x)) :=
+          (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega) (by omega))
+        exact f1.trans (fm.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+          simp only [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by omega)⟩)
+      · intro j hj
+        cases j with
+        | zero =>
+          rw [show xs.length + 1 - 1 - 0 = xs.length by omega, List.getElem_cons_zero]
+          rw [fm.readW (r := ⟨t.gpr .rsp + BitVec.ofNat 64 (8 * xs.length), 8⟩) (Region.contains_self _ _)
+            (fun r hr => by
+              simp only [List.mem_singleton] at hr; subst hr
+              exact Offset.disjoint_base _ (Nat.le_refl _) (by omega)) (by decide)]
+          exact Mem.readW_writeW_self64 _ _ _
+        | succ j =>
+          rw [show xs.length + 1 - 1 - (j + 1) = xs.length - 1 - j by omega, List.getElem_cons_succ]
+          exact hs j (by omega)
+
+/-- After the stores of the registers `rs` holding `L.vals`, in the frame of
+`72` bytes, and the store of `ctx_len`: `Ctx`. -/
 theorem entry_ok {L : Lay} (hL : L.Ok) {rs : List Reg} (hlen : rs.length = 9) (hrs : .rsp ∉ rs) {s : State}
     (hsp : s.gpr .rsp = L.B + BitVec.ofNat 64 240) (hrd : s.rd = L.rd) (hwr : s.wr = L.wr)
     (hv : ∀ j (hj : j < 9), s.gpr (rs[j]'(by omega_using [hlen, hj])) = L.vals[j]'(by simp [Lay.vals]; omega_using [hj]))
     (h8 : s.gpr .r8 = L.ctxLen) :
-    WP isa (.block setHdr) (pushed rs s) fun t => Ctx L s.gpr s.mxcsr s.mem t ∧
-      t.wr = (pushed rs s).wr ∧ t.gpr .rsp = (pushed rs s).gpr .rsp := by
-  have hn : 8 * rs.length ≤ (s.gpr .rsp).toNat := by
-    rw [hsp, hlen, BitVec.toNat_add, BitVec.toNat_ofNat]
-    have := hL.nB
-    rw [Nat.mod_eq_of_lt (a := 240) (by omega_using []), Nat.mod_eq_of_lt this]; omega_using []
-  obtain ⟨hf, hw⟩ := pushRegs_mem s rs hrs hn
-  have hslot : ∀ j (hj : j < 9), (pushed rs s).mem.readW (L.SP + BitVec.ofNat 64 (64 - 8 * j)) 64 =
+    WP isa (.block (saveRegs rs ++ setHdr)) (allocState 72 s) fun t => Ctx L s.gpr s.mxcsr s.mem t ∧
+      t.wr = (allocState 72 s).wr ∧ t.gpr .rsp = (allocState 72 s).gpr .rsp := by
+  have hrsp : (allocState 72 s).gpr .rsp = L.SP := by
+    rw [allocU_rsp, hsp]; exact frame_base L.B
+  have hwr' : (allocState 72 s).wr = L.FR :: L.wr := by
+    simp only [allocState]; rw [hsp, hwr]; exact congrArg (· :: L.wr) (congrArg (Region.mk · 72) (frame_base L.B))
+  have ham : (allocState 72 s).mem = s.mem := by simp [allocState, State.setReg, State.setFlags]
+  have hard : (allocState 72 s).rd = s.rd := by simp [allocState, State.setReg, State.setFlags]
+  have hamx : (allocState 72 s).mxcsr = s.mxcsr := by simp [allocState, State.setReg, State.setFlags]
+  have hag : ∀ r, r ≠ .rsp → (allocState 72 s).gpr r = s.gpr r := fun r h => by
+    simp [allocState, State.setReg, State.setFlags, h]
+  refine saveRegs_wp rs _ (by rw [hlen]; decide) (fun k hk =>
+    ⟨L.FR, by rw [hwr']; exact List.mem_cons_self .., by
+      rw [hrsp]; exact Offset.contains_base _ (by omega_using [hk, hlen]) (by omega_using [hk, hlen])⟩)
+    fun m hf hw => ?_
+  have hslot : ∀ j (hj : j < 9), m.readW (L.SP + BitVec.ofNat 64 (64 - 8 * j)) 64 =
       L.vals[j]'(by simp [Lay.vals]; omega_using [hj]) := fun j hj => by
-    rw [← hv j hj, ← hw j (by omega_using [hlen, hj]), hsp, push_slot _ j hj]; rfl
-  have hrsp : (pushed rs s).gpr .rsp = L.SP := by rw [pushed_rsp, hsp, hlen, push_base]
-  have hwr' : (pushed rs s).wr = L.FR :: L.wr := by rw [pushed_wr, hsp, hlen, push_base, hwr]
-  have hin : InRegions (pushed rs s).wr (L.SP + BitVec.ofNat 64 1) 1 :=
-    ⟨L.FR, by rw [hwr']; simp, Offset.contains_base _ (by omega_using []) (by omega_using [])⟩
-  have h8' : (pushed rs s).gpr .r8 = L.ctxLen := by rw [pushed_gpr _ _ (by decide), h8]
+    have h1 := hw j (by omega_using [hlen, hj])
+    rw [hag _ (fun e => hrs (e ▸ List.getElem_mem _)), hrsp,
+      show 8 * (rs.length - 1 - j) = 64 - 8 * j by omega_using [hlen, hj]] at h1
+    rw [h1]; exact hv j hj
+  rw [hrsp, hlen] at hf
+  generalize hu : ({ allocState 72 s with mem := m } : State) = u
+  have hurd : u.rd = L.rd := by rw [← hu]; exact hard.trans hrd
+  have huwr : u.wr = L.FR :: L.wr := by rw [← hu]; exact hwr'
+  have husp : u.gpr .rsp = L.SP := by rw [← hu]; exact hrsp
+  have hug : ∀ r, r ≠ .rsp → u.gpr r = s.gpr r := fun r h => by rw [← hu]; exact hag r h
+  have humx : u.mxcsr = s.mxcsr := by rw [← hu]; exact hamx
+  have hum : u.mem = m := by rw [← hu]
+  rw [hwr', hrsp, ← huwr, ← husp]
+  have hin : InRegions u.wr (L.SP + BitVec.ofNat 64 1) 1 :=
+    ⟨L.FR, by rw [huwr]; simp, Offset.contains_base _ (by omega_using []) (by omega_using [])⟩
+  have h8' : u.gpr .r8 = L.ctxLen := by rw [hug _ (by decide), h8]
   apply WP.of_runBlock
-  simp only [setHdr, fHdr, runBlock_cons, runStep_some, runBlock_nil, exec, State.store8, ea_stk, hrsp,
-    Nat.reduceAdd, hin, ite_true, Option.some.injEq, exists_eq_left', h8',
+  simp only [setHdr, fHdr, runBlock_cons, runStep_some, runBlock_nil, exec, State.store8, ea_stk, husp,
+    Nat.reduceAdd, hin, ite_true, Option.some.injEq, exists_eq_left', h8', hum,
     setWidth8 _ hL.ctxLt]
   -- The memory after the store.
-  generalize hm : (pushed rs s).mem.writeW (L.SP + BitVec.ofNat 64 1) (BitVec.ofNat 8 L.ctxLen.toNat) = m'
+  generalize hm : m.writeW (L.SP + BitVec.ofNat 64 1) (BitVec.ofNat 8 L.ctxLen.toNat) = m'
   have hsep : ∀ j (hj : j < 8), m'.readW (L.SP + BitVec.ofNat 64 (64 - 8 * j)) 64 =
-      (pushed rs s).mem.readW (L.SP + BitVec.ofNat 64 (64 - 8 * j)) 64 := fun j hj => by
+      m.readW (L.SP + BitVec.ofNat 64 (64 - 8 * j)) 64 := fun j hj => by
     rw [← hm]
     exact Mem.readW_writeW_sep (Offset.sep _ (by omega_using [hj]) (by omega_using []) (by omega_using [])) (by decide)
-  refine ⟨⟨by simp [hrd], hwr', hrsp, fun r hr hr' => pushed_gpr _ _ hr', by simp,
+  refine ⟨⟨by simp [hurd], by simp [huwr], by simp [husp], fun r hr hr' => by simp [hug r hr'], by simp [humx],
     (hsep 7 (by omega_using [])).trans (hslot 7 (by omega_using [])), (hsep 6 (by omega_using [])).trans (hslot 6 (by omega_using [])),
     (hsep 5 (by omega_using [])).trans (hslot 5 (by omega_using [])), (hsep 4 (by omega_using [])).trans (hslot 4 (by omega_using [])),
     (hsep 3 (by omega_using [])).trans (hslot 3 (by omega_using [])), (hsep 2 (by omega_using [])).trans (hslot 2 (by omega_using [])),
     (hsep 1 (by omega_using [])).trans (hslot 1 (by omega_using [])), (hsep 0 (by omega_using [])).trans (hslot 0 (by omega_using [])), ?_, ?_⟩,
     trivial, trivial⟩
-  · -- The two bytes: the low byte of the pushed 0, and `ctx_len`.
+  · -- The two bytes: the low byte of the stored 0, and `ctx_len`.
     have h0 := hslot 8 (by omega_using [])
     simp only [Lay.vals, Nat.reduceMul, Nat.sub_self, BitVec.add_zero] at h0
-    have b0 : (pushed rs s).mem L.SP = 0 := by
-      have := Mem.extractLsb'_read (pushed rs s).mem L.SP (n := 8) (j := 0) (by omega_using [])
+    have b0 : m L.SP = 0 := by
+      have := Mem.extractLsb'_read m L.SP (n := 8) (j := 0) (by omega_using [])
       simp only [BitVec.add_zero, Nat.mul_zero] at this
       rw [← this]
-      have e : (pushed rs s).mem.read L.SP 8 = (pushed rs s).mem.readW L.SP 64 := by
+      have e : m.read L.SP 8 = m.readW L.SP 64 := by
         simp only [Mem.readW]; rfl
       rw [e, h0]; rfl
     rw [← hm]
@@ -110,13 +181,13 @@ theorem entry_ok {L : Lay} (hL : L.Ok) {rs : List Reg} (hlen : rs.length = 9) (h
       simp
   · show Frame [L.XS, L.STK] s.mem m'
     rw [← hm]
-    have hf1 : Frame [L.STK] s.mem (pushed rs s).mem := by
+    have hf1 : Frame [L.STK] s.mem m := by
+      rw [← ham]
       refine Frame.sub hf fun r hr => ?_
       simp only [List.mem_singleton] at hr; subst hr
       refine ⟨L.STK, by simp, ?_⟩
-      rw [hsp, hlen, push_base]
       exact hL.stk_sub (by omega_using [])
-    have hf2 : Frame [L.STK] s.mem ((pushed rs s).mem.writeW (L.SP + 1#64) (BitVec.ofNat 8 L.ctxLen.toNat)) :=
+    have hf2 : Frame [L.STK] s.mem (m.writeW (L.SP + 1#64) (BitVec.ofNat 8 L.ctxLen.toNat)) :=
       hf1.writeW (List.mem_singleton_self _) _ (by
         rw [Lay.SP, add_add]; exact hL.stk_sub (d := 168 + 1) (n := 1) (by decide) _ (Region.contains_self _ _))
     exact hf2.mono fun r hr => by simp at hr ⊢; exact .inr hr
@@ -191,7 +262,6 @@ theorem signMov_ok {p : Params} {prep : Bool} {s s1 : State} (h : SPre p prep s)
 
 /-! ## The function -/
 
-theorem cs_r11 : ∀ r ∈ calleeSaved, r ≠ .r11 := by decide
 theorem cs_tmp : ∀ r ∈ calleeSaved, r ∉ [Reg.r10, .r11, .rax] := by decide
 
 /-- The arguments of `signRegs`, pushed. -/
@@ -234,9 +304,9 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
     have hg2 : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r := fun r hr => (k2.gpr hr).trans (by rw [hg1])
     have hsp2 : s2.gpr .rsp = (slay p prep s).B + BitVec.ofNat 64 240 := by
       rw [hg2 _ (by decide), slay_B]
-    have hn : 8 * signRegs.length ≤ (s2.gpr .rsp).toNat := by
-      rw [hg2 _ (by decide)]; have := h.sp; simp only [signRegs, List.length_cons, List.length_nil]; omega_using [this]
-    refine WP.frame (by decide) (by decide) (by decide) hn ?_
+    have hn : 72 ≤ (s2.gpr .rsp).toNat := by
+      rw [hg2 _ (by decide)]; have := h.sp; omega_using [this]
+    refine sub_frame_ok (by decide) hn ?_
     refine WP.seq (WP.mono (entry_ok hL rfl (by decide) hsp2 (k2.2.1.trans hrd1) (k2.2.2.trans hwr1)
       (signRegs_vals hg2 h10 h11 hax) (hg2 _ (by decide)))
       fun t ⟨hc, htw, htsp⟩ => ?_)
@@ -254,7 +324,7 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
     -- The pop loses the frame's 72 bytes, in the stack below `rsp`, apart from
     -- the signature and the return address.
     rw [hg2 .rsp (by decide)] at fm
-    obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * signRegs.length), 8 * signRegs.length⟩ (rStk s 272) :=
+    obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 72, 72⟩ (rStk s 272) :=
       Offset.sub_below _ (by decide) (by decide)
     dsimp only
     refine ⟨?_, ?_⟩
@@ -262,8 +332,8 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
       refine ⟨fun r hr => ?_, ?_, ?_⟩
       · by_cases hr' : r = .rsp
         · subst hr'
-          rw [popped_rsp, hsp', hc₁.rsp, Lay.SP, add_add, show 168 + 8 * signRegs.length = 240 from rfl, slay_B]
-        · rw [popped_gpr _ _ _ hr' (cs_r11 r hr), hcs' r hr, hc₁.cs r hr hr', hg2 r (cs_tmp r hr)]
+          rw [freeU_rsp, hsp', hc₁.rsp, Lay.SP, add_add, show 168 + 72 = 240 from rfl, slay_B]
+        · rw [freeU_gpr _ _ hr', hcs' r hr, hc₁.cs r hr hr', hg2 r (cs_tmp r hr)]
       · have dS : (rRet s).Disjoint (slay p prep s).STK :=
           slay_stk p prep s ▸ Offset.base_disjoint_below (s.gpr .rsp) (by decide)
         rw [fm.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
@@ -279,7 +349,7 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
             rcases hr with rfl | rfl
             · exact h.retScr.sub_right (slay_X p prep s).sub
             · exact dS) (by decide), hm₀]
-      · rw [popped_mxcsr, hx', hc₁.mx, hx2, hx1]
+      · rw [freeU_mxcsr, hx', hc₁.mx, hx2, hx1]
     · unfold SPost
       rw [bytes_lost fm (h.stkSig.symm.sub_right hF)]
       rw [formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact h8)]

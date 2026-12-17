@@ -44,6 +44,24 @@ def withStackScratch (bytes : Nat) (r : Reg) (c : Prog isa) : Prog isa :=
 def saving (r : Reg) (c : Prog isa) : Prog isa :=
   .frame (.alloc 16) (.seq (.block [.strSp r 0]) (.seq c (.block [.ldrSp r 0]))) (.free 16)
 
+/-- `str r, [sp, #16k]` for each register `r` of `rs`, `k` counting from `k₀`. -/
+def saveStores (k₀ : Nat) : List Reg → List Instr
+  | [] => []
+  | r :: rs => .strSp r (16 * k₀) :: saveStores (k₀ + 1) rs
+
+/-- `ldr r, [sp, #16k]` for each register `r` of `rs`, `k` counting from `k₀`. -/
+def saveLoads (k₀ : Nat) : List Reg → List Instr
+  | [] => []
+  | r :: rs => .ldrSp r (16 * k₀) :: saveLoads (k₀ + 1) rs
+
+/-- `c`, saving the registers `rs` in one frame of 16 bytes each:
+`sub sp, sp, #16n`, `str` of each register 16 bytes above the one before,
+`c`, `ldr` of each, `add sp, sp, #16n`. It saves what `saving` nested once
+for each register saves, but moves the stack pointer once each way. -/
+def savingAll (rs : List Reg) (c : Prog isa) : Prog isa :=
+  .frame (.alloc (16 * rs.length))
+    (.seq (.block (saveStores 0 rs)) (.seq c (.block (saveLoads 0 rs)))) (.free (16 * rs.length))
+
 /-- `stp x17, x17, [x16, #16k]` for each `k < pairs`. -/
 def wipePairStores (pairs : Nat) : List Instr :=
   (List.range pairs).map fun k => .stp .x17 .x17 .x16 (16 * k)

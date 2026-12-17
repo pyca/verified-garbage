@@ -188,12 +188,9 @@ vg_slhdsa_sha2_128s_keygen_sha2:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #32
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	add sp, sp, #32
+	add x11, x30, #0
+	bl {vg_wipe_32}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -634,13 +631,9 @@ vg_slhdsa_sha2_128s_sign_sha2:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #48
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	str q31, [x9, #32]
-	add sp, sp, #48
+	add x11, x30, #0
+	bl {vg_wipe_48}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -702,13 +695,9 @@ vg_slhdsa_sha2_128s_sign_deterministic_sha2:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #64
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	add x11, x30, #0
+	bl {vg_wipe_64}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1049,13 +1038,9 @@ vg_slhdsa_sha2_128s_verify_sha2:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #48
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	str q31, [x9, #32]
-	add sp, sp, #48
+	add x11, x30, #0
+	bl {vg_wipe_48}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1243,12 +1228,9 @@ vg_slhdsa_sha2_128s_keygen:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #32
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	add sp, sp, #32
+	add x11, x30, #0
+	bl {vg_wipe_32}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1689,13 +1671,9 @@ vg_slhdsa_sha2_128s_sign:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #48
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	str q31, [x9, #32]
-	add sp, sp, #48
+	add x11, x30, #0
+	bl {vg_wipe_48}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1757,13 +1735,9 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #64
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	add x11, x30, #0
+	bl {vg_wipe_64}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2104,13 +2078,9 @@ vg_slhdsa_sha2_128s_verify:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #48
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	str q31, [x9, #32]
-	add sp, sp, #48
+	add x11, x30, #0
+	bl {vg_wipe_48}
+	add x30, x11, #0
 	ret
 	.p2align 6
 

@@ -74,14 +74,13 @@ cbnz x8, 22b
 cbnz x13, 24b
 .inst 0xf94073e0,0x910443ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd13b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280076a
-25:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 25b
-.inst 0x913b03ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_3776}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2 = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3776 = sym super::rsa_pkcs1_enc::vg_wipe_3776::vg_wipe_3776,
     )
 }
 
@@ -152,14 +151,13 @@ cbnz x8, 22b
 cbnz x13, 24b
 .inst 0xf94073e0,0x910443ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd13b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280076a
-25:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 25b
-.inst 0x913b03ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_3776}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body::vg_rsa_pkcs1_decrypt_precomputed_body,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3776 = sym super::rsa_pkcs1_enc::vg_wipe_3776::vg_wipe_3776,
     )
 }
 
@@ -231,13 +229,16 @@ cbnz x12, 28b
 25:
 .inst 0x911103ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd12283ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280044a
-29:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 29b
-.inst 0x3d80013f,0x3d80053f,0x912283ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_2208}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_2208 = sym super::cmac_aes::vg_wipe_2208::vg_wipe_2208,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3776.rs"]
+pub(crate) mod vg_wipe_3776;

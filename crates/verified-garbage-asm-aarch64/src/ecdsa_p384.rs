@@ -240,8 +240,9 @@ bl {vg_p384_mul_mod_p}
 .inst 0xf941b402,0xaa020021,0xeb0100f0,0xda0700e2,0xf9444001,0x8a020021,0xf9044001,0xf9444003
 .inst 0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0x3d80113f,0x910143ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_80}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
@@ -255,6 +256,7 @@ bl {vg_clear_regs}
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_80 = sym super::aes_ctr::vg_wipe_80::vg_wipe_80,
         VG_P384_GTAB = sym super::consts::VG_P384_GTAB,
     )
 }
@@ -380,14 +382,13 @@ cbnz x13, 212b
 cbnz x12, 26b
 .inst 0x910983ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10a03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
-213:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 213b
-.inst 0x910a03ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_640}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k::vg_ecdsa_p384_sign_k,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_640 = sym super::cmac_triple_des::vg_wipe_640::vg_wipe_640,
     )
 }
 

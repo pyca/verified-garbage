@@ -60,9 +60,12 @@ je 28f
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
 jne 29b
 28:
-.base64 "SYufgAgAAEmLr4gIAABNi6eQCAAATYuvmAgAAE2Lt6AIAABNi7+oCAAASIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7ED2BCQA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYufgAgAAEmLr4gIAABNi6eQCAAATYuvmAgAAE2Lt6AIAABNi7+oCAAASIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_64}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
+        vg_wipe_64 = sym super::cmac_aes::vg_wipe_64::vg_wipe_64,
     )
 }
 
@@ -119,13 +122,12 @@ je 28f
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
 jne 29b
 28:
-.base64 "SYufgAgAAEmLr4gIAABNi6eQCAAATYuvmAgAAE2Lt6AIAABNi7+oCAAASIHECAcAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7BAHAAD2BCQAuQAHAAA="
-210:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 210b
-.base64 "8w9/BCRIgcQQBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYufgAgAAEmLr4gIAABNi6eQCAAATYuvmAgAAE2Lt6AIAABNi7+oCAAASIHECAcAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_1808}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
+        vg_wipe_1808 = sym super::cmac_aes::vg_wipe_1808::vg_wipe_1808,
     )
 }
 
@@ -153,10 +155,13 @@ pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_init_vaes(state: *mut [u64; 38]
 call {vg_aes_expand_key_scratch_aesni}
 .base64 "SInfTInmSInaSIHC8AAAAEiJ6Q=="
 call {vg_cmac_aes_subkeys_vaes}
-.base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxKgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgeywAAAA9gQkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxKgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMds="
+call {vg_wipe_176_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
         vg_cmac_aes_subkeys_vaes = sym super::cmac_aes::vg_cmac_aes_subkeys_vaes::vg_cmac_aes_subkeys_vaes,
+        vg_wipe_176_avx = sym super::cmac_aes::vg_wipe_176_avx::vg_wipe_176_avx,
     )
 }
 
@@ -186,9 +191,12 @@ je 20f
 .base64 "SYPoAUmD4A9Jg8AB"
 20:
 call {vg_cmac_aes_finalize_vaes}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQAxf5/BCRIg8QgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux2w=="
+call {vg_wipe_32_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_cmac_aes_finalize_vaes = sym super::cmac_aes::vg_cmac_aes_finalize_vaes::vg_cmac_aes_finalize_vaes,
+        vg_wipe_32_avx = sym super::aes_ocb::vg_wipe_32_avx::vg_wipe_32_avx,
     )
 }
 
@@ -216,10 +224,13 @@ pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_init_aesni(state: *mut [u64; 38
 call {vg_aes_expand_key_scratch_aesni}
 .base64 "SInfTInmSInaSIHC8AAAAEiJ6Q=="
 call {vg_cmac_aes_subkeys_aesni}
-.base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxKgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgeywAAAA9gQkAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEsAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxKgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_176}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
         vg_cmac_aes_subkeys_aesni = sym super::cmac_aes::vg_cmac_aes_subkeys_aesni::vg_cmac_aes_subkeys_aesni,
+        vg_wipe_176 = sym super::cmac_aes::vg_wipe_176::vg_wipe_176,
     )
 }
 
@@ -249,9 +260,12 @@ je 20f
 .base64 "SYPoAUmD4A9Jg8AB"
 20:
 call {vg_cmac_aes_finalize_aesni}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_32}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_cmac_aes_finalize_aesni = sym super::cmac_aes::vg_cmac_aes_finalize_aesni::vg_cmac_aes_finalize_aesni,
+        vg_wipe_32 = sym super::aes_ocb::vg_wipe_32::vg_wipe_32,
     )
 }
 
@@ -275,14 +289,13 @@ pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_init(state: *mut [u64; 38], key
 call {vg_aes_expand_key_scratch}
 .base64 "SInfTInmSInaSIHC8AAAAEiJ6Q=="
 call {vg_cmac_aes_subkeys}
-.base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxAgHAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgewQBwAA9gQkALkABwAA"
-20:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 20b
-.base64 "8w9/BCRIgcQQBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxAgHAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_1808}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
+        vg_wipe_1808 = sym super::cmac_aes::vg_wipe_1808::vg_wipe_1808,
     )
 }
 
@@ -308,13 +321,12 @@ je 20f
 .base64 "SYPoAUmD4A9Jg8AB"
 20:
 call {vg_cmac_aes_finalize}
-.base64 "SIHECAcAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7BAHAAD2BCQAuQAHAAA="
-21:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 21b
-.base64 "8w9/BCRIgcQQBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIHECAcAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_1808}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
+        vg_wipe_1808 = sym super::cmac_aes::vg_wipe_1808::vg_wipe_1808,
     )
 }
 
@@ -349,3 +361,19 @@ pub(crate) mod vg_cmac_aes_update;
 #[rustfmt::skip]
 #[path = "internal/vg_cmac_aes_update_aesni.rs"]
 pub(crate) mod vg_cmac_aes_update_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_176.rs"]
+pub(crate) mod vg_wipe_176;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_176_avx.rs"]
+pub(crate) mod vg_wipe_176_avx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1808.rs"]
+pub(crate) mod vg_wipe_1808;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_64.rs"]
+pub(crate) mod vg_wipe_64;

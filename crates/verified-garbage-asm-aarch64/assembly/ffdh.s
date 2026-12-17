@@ -629,13 +629,9 @@ vg_ffdh_generate_key_search_cached:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #64
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	add x11, x30, #0
+	bl {vg_wipe_64}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -3483,11 +3479,8 @@ vg_ffdh_generate_parameters:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #32
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	add sp, sp, #32
+	add x11, x30, #0
+	bl {vg_wipe_32}
+	add x30, x11, #0
 	ret
 	.p2align 6

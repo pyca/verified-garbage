@@ -203,19 +203,9 @@ vg_blake2b_update:
 	movz x17, #0, lsl #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #128
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	add sp, sp, #128
+	add x11, x30, #0
+	bl {vg_wipe_128}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -304,18 +294,8 @@ vg_blake2b_finalize:
 	movz x17, #0, lsl #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #128
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	add sp, sp, #128
+	add x11, x30, #0
+	bl {vg_wipe_128}
+	add x30, x11, #0
 	ret
 	.p2align 6

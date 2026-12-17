@@ -90,22 +90,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -204,22 +189,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -302,22 +272,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -399,22 +354,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -512,22 +452,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -626,22 +551,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -724,22 +634,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -821,22 +716,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -934,22 +814,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1048,22 +913,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1146,22 +996,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
-	add ecx, -128
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1243,22 +1078,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3984
-	test byte ptr [rsp], 0
-	mov ecx, 3968
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3984
-	add rsp, 8
+	call {vg_wipe_3984}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1433,25 +1253,7 @@ vg_rsa_pkcs1_encrypt_random_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 2288
-	test byte ptr [rsp], 0
-	mov ecx, 2176
-216:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
-	add ecx, -128
-	jne 216b
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2288
-	add rsp, 8
+	call {vg_wipe_2288_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1610,24 +1412,7 @@ vg_rsa_pkcs1_encrypt_random_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 2288
-	test byte ptr [rsp], 0
-	mov ecx, 2240
-216:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	sub ecx, 64
-	jne 216b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2288
-	add rsp, 8
+	call {vg_wipe_2288}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1786,24 +1571,7 @@ vg_rsa_pkcs1_encrypt_random:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 2288
-	test byte ptr [rsp], 0
-	mov ecx, 2240
-216:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	sub ecx, 64
-	jne 216b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2288
-	add rsp, 8
+	call {vg_wipe_2288}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

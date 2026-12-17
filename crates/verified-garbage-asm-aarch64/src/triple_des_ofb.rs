@@ -36,15 +36,14 @@ cbnz x3, 21b
 .inst 0xf940e4a6,0xf9000386,0xf940e8b3,0xf940ecb4,0xf940f0b5,0xf940f4b6,0xf940f8b7,0xf940fcb8
 .inst 0xf94100b9,0xf94104ba,0xf94108bb,0xf9410cbc,0x9108c3ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd108c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280010a
-22:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 22b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_560}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_560 = sym super::aes_siv::vg_wipe_560::vg_wipe_560,
     )
 }
 
@@ -89,14 +88,13 @@ cbnz x3, 21b
 .inst 0xf940e4a6,0xf9000386,0xf940e8b3,0xf940ecb4,0xf940f0b5,0xf940f4b6,0xf940f8b7,0xf940fcb8
 .inst 0xf94100b9,0xf94104ba,0xf94108bb,0xf9410cbc,0x9108c3ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd108c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280010a
-25:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 25b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_560}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_560 = sym super::aes_siv::vg_wipe_560::vg_wipe_560,
     )
 }

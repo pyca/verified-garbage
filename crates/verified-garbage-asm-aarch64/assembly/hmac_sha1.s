@@ -78,26 +78,9 @@ vg_hmac_sha1_init_sha2:
 	movi v21.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #240
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	str q31, [x9, #192]
-	str q31, [x9, #208]
-	str q31, [x9, #224]
-	add sp, sp, #240
+	add x11, x30, #0
+	bl {vg_wipe_240}
+	add x30, x11, #0
 21:
 	ret
 20:
@@ -161,23 +144,9 @@ vg_hmac_sha1_init_sha2:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #1136
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #17, lsl #0
-26:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 26b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #1136
+	add x11, x30, #0
+	bl {vg_wipe_1136}
+	add x30, x11, #0
 	b 21b
 	.p2align 6
 
@@ -296,20 +265,9 @@ vg_hmac_sha1_finalize_sha2:
 	movi v21.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #256
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #4, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	add sp, sp, #256
+	add x11, x30, #0
+	bl {vg_wipe_256}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -382,26 +340,9 @@ vg_hmac_sha1_init:
 	movi v22.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #240
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	str q31, [x9, #192]
-	str q31, [x9, #208]
-	str q31, [x9, #224]
-	add sp, sp, #240
+	add x11, x30, #0
+	bl {vg_wipe_240}
+	add x30, x11, #0
 21:
 	ret
 20:
@@ -465,23 +406,9 @@ vg_hmac_sha1_init:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #1136
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #17, lsl #0
-26:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 26b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #1136
+	add x11, x30, #0
+	bl {vg_wipe_1136}
+	add x30, x11, #0
 	b 21b
 	.p2align 6
 
@@ -598,19 +525,8 @@ vg_hmac_sha1_finalize:
 	movi v22.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #256
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #4, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	add sp, sp, #256
+	add x11, x30, #0
+	bl {vg_wipe_256}
+	add x30, x11, #0
 	ret
 	.p2align 6

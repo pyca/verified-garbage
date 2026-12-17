@@ -150,23 +150,9 @@ vg_sha3_224_update_sha3:
 	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -242,21 +228,9 @@ vg_sha3_224_finalize_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -406,23 +380,9 @@ vg_sha3_256_update_sha3:
 	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -498,21 +458,9 @@ vg_sha3_256_finalize_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -662,23 +610,9 @@ vg_sha3_384_update_sha3:
 	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -754,21 +688,9 @@ vg_sha3_384_finalize_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -918,23 +840,9 @@ vg_sha3_512_update_sha3:
 	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1010,21 +918,9 @@ vg_sha3_512_finalize_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1174,23 +1070,9 @@ vg_shake128_update_sha3:
 	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1263,23 +1145,9 @@ vg_shake128_finalize_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1394,23 +1262,9 @@ vg_shake128_squeeze_sha3:
 	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-26:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 26b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1483,23 +1337,9 @@ vg_shake256_finalize_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1614,23 +1454,9 @@ vg_shake256_squeeze_sha3:
 	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-26:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 26b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1779,23 +1605,9 @@ vg_sha3_224_update:
 	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -1870,21 +1682,9 @@ vg_sha3_224_finalize:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2033,23 +1833,9 @@ vg_sha3_256_update:
 	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2124,21 +1910,9 @@ vg_sha3_256_finalize:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2287,23 +2061,9 @@ vg_sha3_384_update:
 	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2378,21 +2138,9 @@ vg_sha3_384_finalize:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2541,23 +2289,9 @@ vg_sha3_512_update:
 	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2632,21 +2366,9 @@ vg_sha3_512_finalize:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #720
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #11, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	add sp, sp, #720
+	add x11, x30, #0
+	bl {vg_wipe_720}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2795,23 +2517,9 @@ vg_shake128_update:
 	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-210:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 210b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2884,23 +2592,9 @@ vg_shake128_finalize:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -3014,23 +2708,9 @@ vg_shake128_squeeze:
 	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-26:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 26b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -3103,23 +2783,9 @@ vg_shake256_finalize:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -3233,22 +2899,8 @@ vg_shake256_squeeze:
 	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
-	sub sp, sp, #688
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #10, lsl #0
-26:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 26b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #688
+	add x11, x30, #0
+	bl {vg_wipe_688}
+	add x30, x11, #0
 	ret
 	.p2align 6

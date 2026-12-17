@@ -53,20 +53,9 @@ vg_hmac_sha512_224_init_sha512:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #768
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #12, lsl #0
-22:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 22b
-	add sp, sp, #768
+	add x11, x30, #0
+	bl {vg_wipe_768}
+	add x30, x11, #0
 21:
 	ret
 20:
@@ -86,9 +75,9 @@ vg_hmac_sha512_224_init_sha512:
 	add x21, x0, #0
 	add x22, x1, #0
 	lsr x9, x20, #7
-	cbz x9, 23f
+	cbz x9, 22f
 	sub x9, x20, #128
-	cbz x9, 25f
+	cbz x9, 24f
 	add x0, x23, #2528
 	bl {vg_sha512_224_init}
 	add x0, x23, #2528
@@ -104,16 +93,16 @@ vg_hmac_sha512_224_init_sha512:
 	bl {vg_sha512_finalize_scratch_sha512}
 	add x2, x23, #2776
 	movz x3, #28, lsl #0
-	b 26f
-25:
-	add x2, x19, #0
-	add x3, x20, #0
-26:
-	b 24f
-23:
-	add x2, x19, #0
-	add x3, x20, #0
+	b 25f
 24:
+	add x2, x19, #0
+	add x3, x20, #0
+25:
+	b 23f
+22:
+	add x2, x19, #0
+	add x3, x20, #0
+23:
 	add x0, x21, #0
 	add x1, x22, #0
 	add x4, x23, #0
@@ -130,22 +119,9 @@ vg_hmac_sha512_224_init_sha512:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3424
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #53, lsl #0
-27:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 27b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #3424
+	add x11, x30, #0
+	bl {vg_wipe_3424}
+	add x30, x11, #0
 	b 21b
 	.p2align 6
 
@@ -251,20 +227,9 @@ vg_hmac_sha512_224_finalize_sha512:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #832
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #13, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	add sp, sp, #832
+	add x11, x30, #0
+	bl {vg_wipe_832}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -317,20 +282,9 @@ vg_hmac_sha512_224_init:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #768
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #12, lsl #0
-22:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 22b
-	add sp, sp, #768
+	add x11, x30, #0
+	bl {vg_wipe_768}
+	add x30, x11, #0
 21:
 	ret
 20:
@@ -350,9 +304,9 @@ vg_hmac_sha512_224_init:
 	add x21, x0, #0
 	add x22, x1, #0
 	lsr x9, x20, #7
-	cbz x9, 23f
+	cbz x9, 22f
 	sub x9, x20, #128
-	cbz x9, 25f
+	cbz x9, 24f
 	add x0, x23, #2528
 	bl {vg_sha512_224_init}
 	add x0, x23, #2528
@@ -368,16 +322,16 @@ vg_hmac_sha512_224_init:
 	bl {vg_sha512_finalize_scratch}
 	add x2, x23, #2776
 	movz x3, #28, lsl #0
-	b 26f
-25:
-	add x2, x19, #0
-	add x3, x20, #0
-26:
-	b 24f
-23:
-	add x2, x19, #0
-	add x3, x20, #0
+	b 25f
 24:
+	add x2, x19, #0
+	add x3, x20, #0
+25:
+	b 23f
+22:
+	add x2, x19, #0
+	add x3, x20, #0
+23:
 	add x0, x21, #0
 	add x1, x22, #0
 	add x4, x23, #0
@@ -394,22 +348,9 @@ vg_hmac_sha512_224_init:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3424
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #53, lsl #0
-27:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 27b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #3424
+	add x11, x30, #0
+	bl {vg_wipe_3424}
+	add x30, x11, #0
 	b 21b
 	.p2align 6
 
@@ -515,19 +456,8 @@ vg_hmac_sha512_224_finalize:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #832
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #13, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	add sp, sp, #832
+	add x11, x30, #0
+	bl {vg_wipe_832}
+	add x30, x11, #0
 	ret
 	.p2align 6

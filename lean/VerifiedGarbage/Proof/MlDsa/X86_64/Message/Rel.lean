@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 # ML-DSA on x86-64, `sign_message` and `verify_message`: relating two runs
 
 Untrusted: everything here is checked by Lean. Two runs between the frame's
-push and pop with the same layout, each in a `Ctx` state, whose inputs agree
+allocation and release with the same layout, each in a `Ctx` state, whose inputs agree
 on what the contract makes public (`I`), and each satisfying `Φ` (`Two`).
 Blocks whose addresses are `rsp` plus offsets leak the same in both runs
 (`block_rsp_tr`, and so the moves of a call's arguments, `setArgs_tr`); a

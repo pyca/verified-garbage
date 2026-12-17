@@ -64,14 +64,13 @@ cbnz x3, 20b
 .inst 0xf941c0b3,0xf941c4b4,0xf941c8b5,0xf941ccb6,0xf941d0b7,0xf941d4b8,0xf941d8b9,0xf941dcba
 .inst 0xf941e0bb,0xf941e4bc,0x910f43ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10f43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ea
-23:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 23b
-.inst 0x3d80013f,0x910f43ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_976}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_seed_g16 = sym super::seed::vg_seed_g16::vg_seed_g16,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_976 = sym super::seed::vg_wipe_976::vg_wipe_976,
     )
 }
 
@@ -137,15 +136,14 @@ cbnz x24, 23b
 21:
 .inst 0x9116c3ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11703ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28002ea
-210:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 210b
-.inst 0x911703ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1472}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1472 = sym super::seed::vg_wipe_1472::vg_wipe_1472,
     )
 }
 
@@ -211,15 +209,14 @@ cbnz x24, 23b
 21:
 .inst 0x9116c3ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11703ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28002ea
-210:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 210b
-.inst 0x911703ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1472}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1472 = sym super::seed::vg_wipe_1472::vg_wipe_1472,
     )
 }
 
@@ -234,3 +231,11 @@ pub(crate) mod vg_seed_g16;
 #[rustfmt::skip]
 #[path = "internal/vg_seed_serial_crypt.rs"]
 pub(crate) mod vg_seed_serial_crypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1472.rs"]
+pub(crate) mod vg_wipe_1472;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_976.rs"]
+pub(crate) mod vg_wipe_976;

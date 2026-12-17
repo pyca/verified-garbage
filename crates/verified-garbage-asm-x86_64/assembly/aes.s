@@ -1039,13 +1039,7 @@ vg_aes_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 512
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 512
-	add rsp, 8
+	call {vg_wipe_512_s0x1}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -64,18 +64,7 @@ vg_mldsa65_keygen_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_wipe_120_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -132,18 +121,7 @@ vg_mldsa65_keygen_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_wipe_120_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -199,21 +177,7 @@ vg_mldsa65_keygen:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_wipe_120}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -314,15 +278,7 @@ vg_mldsa65_pk_tr_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -424,15 +380,7 @@ vg_mldsa65_pk_tr:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -550,15 +498,7 @@ vg_mldsa65_prepare_verifying_key_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -837,15 +777,7 @@ vg_mldsa65_prepare_signing_key_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24_avx}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -963,15 +895,7 @@ vg_mldsa65_prepare_verifying_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1250,15 +1174,7 @@ vg_mldsa65_prepare_signing_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_wipe_24}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1306,19 +1222,7 @@ vg_mldsa65_sign_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_wipe_192_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1367,19 +1271,7 @@ vg_mldsa65_sign_prepared_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_wipe_192_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1412,19 +1304,7 @@ vg_mldsa65_sign_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_wipe_192_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1456,19 +1336,7 @@ vg_mldsa65_sign_prepared_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_wipe_192_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1500,25 +1368,7 @@ vg_mldsa65_sign:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_wipe_192}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1550,25 +1400,7 @@ vg_mldsa65_sign_prepared:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_wipe_192}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1622,23 +1454,7 @@ vg_mldsa65_sign_message_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1693,23 +1509,7 @@ vg_mldsa65_sign_message_prepared_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1748,23 +1548,7 @@ vg_mldsa65_sign_message_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+264], ymm0
-	vmovdqu YMMWORD PTR [rsp+232], ymm0
-	vmovdqu YMMWORD PTR [rsp+200], ymm0
-	vmovdqu YMMWORD PTR [rsp+168], ymm0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1802,23 +1586,7 @@ vg_mldsa65_sign_message_prepared_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1856,24 +1624,7 @@ vg_mldsa65_sign_message:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1911,24 +1662,7 @@ vg_mldsa65_sign_message_prepared:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1982,23 +1716,7 @@ vg_mldsa65_sign_message_deterministic_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2053,23 +1771,7 @@ vg_mldsa65_sign_message_prepared_deterministic_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2108,23 +1810,7 @@ vg_mldsa65_sign_message_deterministic_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2162,23 +1848,7 @@ vg_mldsa65_sign_message_prepared_deterministic_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2216,24 +1886,7 @@ vg_mldsa65_sign_message_deterministic:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2271,24 +1924,7 @@ vg_mldsa65_sign_message_prepared_deterministic:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_wipe_296_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2362,20 +1998,7 @@ vg_mldsa65_verify_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 224
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 224
-	add rsp, 8
+	call {vg_wipe_224_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2450,20 +2073,7 @@ vg_mldsa65_verify_prepared_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 224
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 224
-	add rsp, 8
+	call {vg_wipe_224_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2522,20 +2132,7 @@ vg_mldsa65_verify_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 224
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 224
-	add rsp, 8
+	call {vg_wipe_224_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2593,20 +2190,7 @@ vg_mldsa65_verify_prepared_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 224
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 224
-	add rsp, 8
+	call {vg_wipe_224_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2664,27 +2248,7 @@ vg_mldsa65_verify:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 224
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 224
-	add rsp, 8
+	call {vg_wipe_224}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2742,27 +2306,7 @@ vg_mldsa65_verify_prepared:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 224
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 224
-	add rsp, 8
+	call {vg_wipe_224}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2840,25 +2384,7 @@ vg_mldsa65_verify_message_cached_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 360
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 360
-	add rsp, 8
+	call {vg_wipe_360_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2937,25 +2463,7 @@ vg_mldsa65_verify_message_prepared_avx512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 360
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 360
-	add rsp, 8
+	call {vg_wipe_360_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3018,25 +2526,7 @@ vg_mldsa65_verify_message_cached_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 360
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 360
-	add rsp, 8
+	call {vg_wipe_360_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3098,25 +2588,7 @@ vg_mldsa65_verify_message_prepared_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 360
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 360
-	add rsp, 8
+	call {vg_wipe_360_avx_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3178,24 +2650,7 @@ vg_mldsa65_verify_message_cached:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 360
-	test byte ptr [rsp], 0
-	mov ecx, 320
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 360
-	add rsp, 8
+	call {vg_wipe_360_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3257,24 +2712,7 @@ vg_mldsa65_verify_message_prepared:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 360
-	test byte ptr [rsp], 0
-	mov ecx, 320
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 360
-	add rsp, 8
+	call {vg_wipe_360_l16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

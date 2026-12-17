@@ -55,7 +55,7 @@ which needs it to read only the buffers (`PostOut`), does not apply, and
 the proof is direct. -/
 
 /-- `add`, then the clearing. -/
-def addScrubbed : Prog isa := Impl.Scrub.X86_64.scrubWith .sse 64 [] [] [.r11] [] [] Impl.Selftest.X86_64.add
+def addScrubbed : Prog isa := Impl.Scrub.X86_64.scrubWith "" .sse 64 [] [] [.r11] [] [] Impl.Selftest.X86_64.add
 
 theorem addScrubbed_run (s : State) : ∃ s', Exec isa addScrubbed s [] s' ∧
     (∀ r, s'.gpr r = if r = .r11 then 0 else if r = .rax then s.gpr .rdi + s.gpr .rsi else s.gpr r) ∧

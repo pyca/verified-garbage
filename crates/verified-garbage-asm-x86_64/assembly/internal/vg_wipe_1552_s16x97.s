@@ -1,0 +1,20 @@
+// The functions of `src/internal/vg_wipe_1552_s16x97.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_wipe_1552_s16x97:
+	sub rsp, 1552
+	test byte ptr [rsp], 0
+	mov ecx, 1536
+20:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 20b
+	add rsp, 1552
+	ret
+	.p2align 6

@@ -109,22 +109,7 @@ vg_camellia_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3280
-	test byte ptr [rsp], 0
-	mov ecx, 3264
-26:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 26b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3280
-	add rsp, 8
+	call {vg_wipe_3280}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -274,22 +259,7 @@ vg_camellia_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3280
-	test byte ptr [rsp], 0
-	mov ecx, 3264
-211:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 211b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3280
-	add rsp, 8
+	call {vg_wipe_3280}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

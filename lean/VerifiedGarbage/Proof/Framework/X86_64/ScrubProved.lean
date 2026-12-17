@@ -226,12 +226,12 @@ theorem scrubSideG_cs {c : Prog isa} {stack rb : Nat} {v : VecLevel} {vec : Bool
 chunks `cs` wiped and the registers `xsFor vec ks` and `gs` cleared, without
 `mxFix` (`f` below `evex`), is verified and returns without secret residue,
 given `scrubSideG`. -/
-theorem scrubSideG_ok {lm : Nat} {api : Api} (r : Unscrubbed api target) (v f : VecLevel) (vec : Bool) (ks cs : List Nat)
+theorem scrubSideG_ok {nm : String} {lm : Nat} {api : Api} (r : Unscrubbed api target) (v f : VecLevel) (vec : Bool) (ks cs : List Nat)
     (gs : List Reg) (hs : scrubSideG r.code r.stack (retBitsOf r) v vec ks cs gs r.tables = true)
     (hpost : PostOut r.contract (retBitsOf r))
     (hres : ResOk r.code r.contract r.stack ks cs) (hne : f ≠ .evex) :
-    Verified target (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f (lm := lm)) r.contract ∧
-      NoResidueBut (kRegsOf r.code) (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f (lm := lm)) r.contract
+    Verified target (scrubWith nm v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f (lm := lm)) r.contract ∧
+      NoResidueBut (kRegsOf r.code) (scrubWith nm v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f (lm := lm)) r.contract
         (retBitsOf r) := by
   obtain ⟨hcs, hcv⟩ := scrubSideG_cs hs
   simp only [scrubSideG, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, Nat.ble_eq, depthK_eq] at hs
@@ -248,7 +248,7 @@ theorem scrubSideG_ok {lm : Nat} {api : Api} (r : Unscrubbed api target) (v f : 
   have hr := hres
   unfold retBitsOf at hrb' hp ht ⊢
   rw [e] at hv hp hr ⊢
-  have key := Verified.scrubM (f := f) (lm := lm) (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
+  have key := Verified.scrubM (nm := nm) (f := f) (lm := lm) (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
     hcs hst hcv hlv (fun _ => hmx) hrb' hp hr ht hxs hxe (fun _ _ e => absurd e hne) hgk
   exact ⟨key.1, key.2 (tablesCall_syms hic rfl)⟩
 
@@ -266,14 +266,14 @@ register at the level `v`, of every caller-saved register but the result's
 `r`'s contract in constant time and returns without secret residue, given
 `scrubSideG` and that two runs leave the same bytes in its stack but those
 granules (`hres`). -/
-theorem verifiedScrubbedKs {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) (ks : List Nat)
+theorem verifiedScrubbedKs {nm : String} {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) (ks : List Nat)
     {n rb : Nat} (hpost : PostOut r.contract (retBitsOf r))
     (hres : ResOk r.code r.contract r.stack ks (chunksA r.stack))
     (hs : scrubSideG r.code r.stack (retBitsOf r) v true ks (chunksA r.stack) (gsAll ks) r.tables = true)
     (hn : r.stack = n) (hb : retBitsOf r = rb) :
-    VerifiedScrubbed target (scrubKs v rb n ks r.code (lm := lm)) r.contract rb := by
+    VerifiedScrubbed target (scrubKs nm v rb n ks r.code (lm := lm)) r.contract rb := by
   subst hn hb
-  have h := scrubSideG_ok (lm := lm) r v .avx true ks (chunksA r.stack) (gsAll ks) hs hpost hres (by decide)
+  have h := scrubSideG_ok (nm := nm) (lm := lm) r v .avx true ks (chunksA r.stack) (gsAll ks) hs hpost hres (by decide)
   exact VerifiedScrubbed.kSeq h.1 h.2 (fun ty _ h => by cases ty <;> cases h) hpost
 
 /-- What the cleanup `scrubKs v rb n ks` needs of its literals alone, the
@@ -301,7 +301,7 @@ vector instructions (`hlv`), that it leaves MXCSR as two runs found it
 For code generic over an implementation it calls, whose facts follow from
 the implementation's own (`ScrubCall.lean`), without evaluating it with
 the code. -/
-theorem verifiedScrubbedKsF {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) (ks : List Nat)
+theorem verifiedScrubbedKsF {nm : String} {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) (ks : List Nat)
     {n rb : Nat} (hpost : PostOut r.contract (retBitsOf r))
     (hres : ResOk r.code r.contract r.stack ks (chunksA r.stack))
     (hd : r.code.x86_64Depth ≤ r.stack)
@@ -309,7 +309,7 @@ theorem verifiedScrubbedKsF {lm : Nat} {api : Api} (r : Unscrubbed api target) (
     (hmx : MxSame r.code) (hic : tablesCall r.code r.tables = true)
     (hl : litSide r.stack (retBitsOf r) = true)
     (hn : r.stack = n) (hb : retBitsOf r = rb) :
-    VerifiedScrubbed target (scrubKs v rb n ks r.code (lm := lm)) r.contract rb := by
+    VerifiedScrubbed target (scrubKs nm v rb n ks r.code (lm := lm)) r.contract rb := by
   subst hn hb
   simp only [litSide, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hl
   obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, hrb⟩ := hl
@@ -336,7 +336,7 @@ theorem verifiedScrubbedKsF {lm : Nat} {api : Api} (r : Unscrubbed api target) (
   have hr := hres
   unfold retBitsOf at hrb' hp ht ⊢
   rw [e] at hv hp hr ⊢
-  have key := Verified.scrubM (f := .avx) (lm := lm) (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
+  have key := Verified.scrubM (nm := nm) (f := .avx) (lm := lm) (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
     hcs hst hcv' hlv' (fun _ => hmx) hrb' hp hr ht (.inl mem_xregs) (fun _ => mem_xregs)
     (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 (tablesCall_syms hic rfl)) (fun ty _ h => by cases ty <;> cases h) hp
@@ -379,12 +379,12 @@ theorem verifiedScrubbedAll {lm : Nat} {api : Api} (r : Unscrubbed api target) (
 
 /-- No instruction of `scrubKs v rb n ks c` writes the stack pointer if none
 of `c`'s does: the clearing's own instructions do not (its frames are
-`subRsp` and `addRsp`), so the registration's `spSafe` follows from its code's,
+`subRsp` and `addRsp`, in the function it calls), so the registration's `spSafe` follows from its code's,
 without evaluating the clearing with the code. -/
-theorem scrubKs_spSafe {lm : Nat} {v : VecLevel} {rb n : Nat} {ks : List Nat} {c : Prog isa}
+theorem scrubKs_spSafe {nm : String} {lm : Nat} {v : VecLevel} {rb n : Nat} {ks : List Nat} {c : Prog isa}
     (h : c.all (fun i => !isa.writesSp i) = true) :
-    (scrubKs v rb n ks c (lm := lm)).all (fun i => !isa.writesSp i) = true :=
-  kSeq_spSafe _ <| scrubWith_spSafe v rb _ _ _ _ _
+    (scrubKs nm v rb n ks c (lm := lm)).all (fun i => !isa.writesSp i) = true :=
+  kSeq_spSafe _ <| scrubWith_spSafe nm v rb _ _ _ _ _
     (fun q hq => by unfold psOf at hq; split at hq <;> simp_all [scratchRegs])
     (fun q hq => by
       unfold gsAll at hq; split at hq

@@ -147,15 +147,14 @@ b 24f
 cbz x9, 22b
 .inst 0xf84107fe,0xf9400a61,0xf9402262,0xf9402a60,0xf9402673,0xf9000022,0x910283ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10683ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ca
-220:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 220b
-.inst 0x3d80013f,0x3d80053f,0x910683ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_416}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
         vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_416 = sym super::aes_ccm::vg_wipe_416::vg_wipe_416,
     )
 }
 

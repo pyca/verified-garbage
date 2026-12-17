@@ -1411,7 +1411,7 @@ theorem verifiedScrubbedUpX {c : Prog isa} {rb : Nat}
   have hres : ResOk c (sig.contract (((abi.withConsts cs).withFns [x]).withTables sig ts) pre post wa stack leak)
       stack (wipeKs (chunksA stack)) (chunksA stack) := by
     rw [wipeKs_eq]; exact RScrub.resOk_allC _ _ (fun b hb => (hcv' b hb).2.2) hcs
-  have key := Verified.scrubU (lm := Impl.Scrub.X86_64.loopMin) (scrubAbi_all cs x sig ts) h (SpSafe.of_all hsp) hd
+  have key := Verified.scrubU (nm := Impl.Scrub.X86_64.wipeName .sse stack Impl.Scrub.X86_64.loopMin "") (lm := Impl.Scrub.X86_64.loopMin) (scrubAbi_all cs x sig ts) h (SpSafe.of_all hsp) hd
     hcs hst hcv' (fun _ => hl1')
     (upperOk_lock h.2.1 (fun s₁ s₂ h f hf => all_pub_syms h f (hic f hf)) hup)
     hrb hpost hres ht (.inl mem_xregs) (fun e => absurd e (by decide)) (fun _ _ e => absurd e (by decide)) hgk
@@ -1455,7 +1455,7 @@ theorem verifiedScrubbedFX {c : Prog isa} (v : VecLevel) {rb : Nat}
       stack (wipeKs (chunksA stack)) (chunksA stack) := by
     rw [wipeKs_eq]
     exact RScrub.resOk_allC _ _ (fun b hb => (of_decide_eq_true (List.all_eq_true.mp hl'.1.2 b hb)).2.2) hl'.1.1.2
-  have key := Verified.scrubM (f := .avx) (lm := Impl.Scrub.X86_64.loopMin) (scrubAbi_all cs x sig ts) h (SpSafe.of_all hsp) hd
+  have key := Verified.scrubM (nm := Impl.Scrub.X86_64.wipeName v stack Impl.Scrub.X86_64.loopMin "") (f := .avx) (lm := Impl.Scrub.X86_64.loopMin) (scrubAbi_all cs x sig ts) h (SpSafe.of_all hsp) hd
     hcs hst hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs) (fun _ => mem_xregs)
     (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ h f hf => all_pub_syms (contract_pub h) f (hic f hf))

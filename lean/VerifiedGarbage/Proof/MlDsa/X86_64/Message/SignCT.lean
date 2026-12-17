@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
+import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
@@ -560,6 +561,17 @@ abbrev AMov (x x2 : State) : Prop :=
     x2.mem = x.mem ∧ x2.mxcsr = x.mxcsr) ∧ (∀ r, r ∉ [Reg.r10, .r11, .rax] → x2.gpr r = x.gpr r) ∧
     x2.rd = x.rd ∧ x2.wr = x.wr ∧ x2.syms = x.syms)
 
+/-- The stores of the frame's registers and of `ctx_len` address memory only from `rsp`. -/
+theorem saveRegs_spOnly : ∀ (rs : List Reg) (i : Instr), i ∈ saveRegs rs ++ setHdr → SpOnly i
+  | [], i, hi => by
+    simp only [saveRegs, List.nil_append, setHdr, List.mem_singleton] at hi; subst hi
+    exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩
+  | r :: rs, i, hi => by
+    simp only [saveRegs, List.cons_append, List.mem_cons] at hi
+    rcases hi with rfl | hi
+    · exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩
+    · exact saveRegs_spOnly rs i hi
+
 theorem spOnly_nomem {i : Instr} (h : ∀ s, isa.addrs i s = []) (hc : Taint.clobbers i .rsp = false) : SpOnly i :=
   ⟨fun s₁ s₂ _ => by rw [h, h], hc⟩
 
@@ -608,22 +620,19 @@ theorem signMessage_ct {N : List String} {n : String} {c : Prog isa} (hS : SignF
     · rw [f₁.2.2.2.2.2.1] at hc; simpa using hc
     · rw [f₁.2.2.2.2.2.1, hxy.2.2.1.r8, ← f₂.2.2.2.2.2.1] at hc
       rw [f₂.2.2.2.2.2.1] at hc; simpa using hc
-    refine RelCT.frame (R := fun _ _ => True) (fun a b ⟨x, y, hxy, f₁, f₂⟩ => by
-      rw [f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide)]; exact hxy.2.2.1.rsp) ?_
-    -- The frame's body, from the push.
-    let A : State → State → Prop := fun x a => ∃ s₁, AMov x s₁ ∧ a = pushed signRegs s₁
+    refine RelCT.subRsp (R := fun _ _ => True) ?_
+    -- The frame's body, from the allocation.
+    let A : State → State → Prop := fun x a => ∃ s₁, AMov x s₁ ∧ a = allocState 72 s₁
     let B : State → State → Prop := fun x t => (x.gpr .r8).toNat < 256 ∧
       Ctx (slay p prep x (N.map x.syms)) x.gpr x.mxcsr x.mem t ∧ t.syms = x.syms
-    have hdr := ghost_step (P := SP2 p prep N) (A := A) (B := B) (c := .block setHdr)
-      (block_rsp_tr (fun i hi => by
-          simp only [setHdr, List.mem_singleton] at hi; subst hi
-          exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩)
+    have hdr := ghost_step (P := SP2 p prep N) (A := A) (B := B) (c := .block (saveRegs signRegs ++ setHdr))
+      (block_rsp_tr (fun i hi => saveRegs_spOnly _ i hi)
         fun a b ⟨x, y, hxy, ⟨s₁, f₁, e₁⟩, ⟨s₂, f₂, e₂⟩⟩ => by
           subst e₁ e₂
-          rw [pushed_rsp, pushed_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.1.rsp])
+          rw [allocU_rsp, allocU_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.1.rsp])
       fun x y a b hxy fa fb => by
         have en : ∀ {x a : State}, SPre p prep x → A x a →
-            WP isa (.block setHdr) a (B x) := fun {x _} hx ⟨s₁, f, e⟩ => by
+            WP isa (.block (saveRegs signRegs ++ setHdr)) a (B x) := fun {x _} hx ⟨s₁, f, e⟩ => by
           subst e
           have h := hx
           have hL := slay_ok hp h f.1 (N.map x.syms)
@@ -631,7 +640,7 @@ theorem signMessage_ct {N : List String} {n : String} {c : Prog isa} (hS : SignF
             (f.2.2.2.1.trans rfl) (f.2.2.2.2.1.trans rfl) (signRegs_vals f.2.2.1 f.2.1.1 f.2.1.2.1 f.2.1.2.2.1)
             (f.2.2.1 _ (by decide))) fun t ⟨hc, _, _⟩ hy =>
             ⟨f.1, hc.congr (fun r hr _ => f.2.2.1 r (cs_tmp r hr)) f.2.1.2.2.2.2 f.2.1.2.2.2.1,
-              hy.trans ((pushRegs_syms _ _).trans f.2.2.2.2.2)⟩
+              hy.trans ((allocU_syms _ _).trans f.2.2.2.2.2)⟩
         exact ⟨en hxy.1 fa, en hxy.2.1 fb⟩
     refine RelCT.seq (RelCT.mono hdr (fun a b ⟨s₁, s₂, ⟨x, y, hxy, f₁, f₂⟩, e₁, e₂⟩ =>
       ⟨x, y, hxy, ⟨s₁, f₁, e₁⟩, ⟨s₂, f₂, e₂⟩⟩) fun a b ⟨x, y, hxy, ⟨h8x, ca, sa⟩, ⟨h8y, cb, sb⟩⟩ => ?_)

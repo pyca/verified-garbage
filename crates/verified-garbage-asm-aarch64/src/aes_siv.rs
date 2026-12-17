@@ -35,15 +35,13 @@ bl {vg_aes_expand_key_scratch_aes}
 .inst 0xd280000b,0xd280000c,0xd280000d,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd108c3ff
-.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280010a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_560}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
         vg_cmac_aes_subkeys_aes = sym super::cmac_aes::vg_cmac_aes_subkeys_aes::vg_cmac_aes_subkeys_aes,
+        vg_wipe_560 = sym super::aes_siv::vg_wipe_560::vg_wipe_560,
     )
 }
 
@@ -75,15 +73,13 @@ bl {vg_aes_expand_key_scratch}
 .inst 0xd280000b,0xd280000c,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
 .inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd122c3ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0xd280044a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9122c3ff,0xd65f03c0
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_2224}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
+        vg_wipe_2224 = sym super::aes_siv::vg_wipe_2224::vg_wipe_2224,
     )
 }
 
@@ -208,16 +204,14 @@ cbnz x23, 212b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10643ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd28000ca
-217:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 217b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_400}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize_aes = sym super::cmac_aes::vg_cmac_aes_finalize_aes::vg_cmac_aes_finalize_aes,
         vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
+        vg_wipe_400 = sym super::aes_siv::vg_wipe_400::vg_wipe_400,
     )
 }
 
@@ -355,16 +349,14 @@ cbnz x8, 220b
 .inst 0xd280000d,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
-.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd10643ff,0xf94003ff,0x6f00e41f
-.inst 0x910003e9,0xd28000ca
-221:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 221b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0x910003cb
+bl {vg_wipe_400}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize_aes = sym super::cmac_aes::vg_cmac_aes_finalize_aes::vg_cmac_aes_finalize_aes,
         vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
+        vg_wipe_400 = sym super::aes_siv::vg_wipe_400::vg_wipe_400,
     )
 }
 
@@ -485,15 +477,14 @@ cbnz x23, 212b
 .inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0xd2800000,0xd12643ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28004ca
-217:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 217b
-.inst 0x3d80013f,0x912643ff,0xd65f03c0
+.inst 0x6f00e41f,0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_2448}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
+        vg_wipe_2448 = sym super::aes_siv::vg_wipe_2448::vg_wipe_2448,
     )
 }
 
@@ -627,15 +618,29 @@ cbnz x8, 220b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd12643ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd28004ca
-221:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 221b
-.inst 0x3d80013f,0x912643ff,0xd65f03c0
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0x910003cb
+bl {vg_wipe_2448}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
+        vg_wipe_2448 = sym super::aes_siv::vg_wipe_2448::vg_wipe_2448,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_2224.rs"]
+pub(crate) mod vg_wipe_2224;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_2448.rs"]
+pub(crate) mod vg_wipe_2448;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_400.rs"]
+pub(crate) mod vg_wipe_400;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_560.rs"]
+pub(crate) mod vg_wipe_560;

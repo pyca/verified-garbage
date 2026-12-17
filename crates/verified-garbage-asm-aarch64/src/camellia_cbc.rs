@@ -43,15 +43,14 @@ cbnz x24, 22b
 .inst 0xf94628b3,0xf9462cb4,0xf94630b5,0xf94634b6,0xf94638b7,0xf9463cb8,0xf94640b9,0xf94644ba
 .inst 0xf94648bb,0xf9464cbc,0x913443ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280068a
-24:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 24b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3344}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
         vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3344 = sym super::camellia::vg_wipe_3344::vg_wipe_3344,
     )
 }
 
@@ -116,14 +115,13 @@ cbnz x24, 22b
 .inst 0xf94658b3,0xf9465cb4,0xf94660b5,0xf94664b6,0xf94668b7,0xf9466cb8,0xf94670b9,0xf94674ba
 .inst 0xf94678bb,0xf9467cbc,0x913443ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280068a
-29:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 29b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3344}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3344 = sym super::camellia::vg_wipe_3344::vg_wipe_3344,
     )
 }

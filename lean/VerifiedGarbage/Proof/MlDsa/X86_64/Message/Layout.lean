@@ -16,10 +16,10 @@ import VerifiedGarbage.Proof.Framework.X86_64.Spill
 
 Untrusted: everything here is checked by Lean. The function's buffers and
 the 240 bytes of stack below its return address, from `B` up (`Lay`): the
-frame (72 bytes, from `SP = B + 168`, `rsp` between its push and pop) and the
+frame (72 bytes, from `SP = B + 168`, `rsp` between its allocation and release) and the
 168 bytes below it that the calls use. `X` is the 1 KiB of `scratch` after
 the working space of the function on `μ`. `Ctx` is what holds between the
-frame's setting of the formatted message's two bytes and its pop: the
+frame's setting of the formatted message's two bytes and its release: the
 permissions, `rsp`, the callee-saved registers, the arguments in the frame,
 the two bytes, and that memory changed only in `X` and the stack. `call_ok`
 runs a call of verified code that writes only within `X` in such a state.
@@ -214,10 +214,10 @@ theorem below160_32 (B : Addr) : below (B + BitVec.ofNat 64 160) 32 = ⟨B + Bit
   rw [show BitVec.ofNat 64 160 = BitVec.ofNat 64 128 + BitVec.ofNat 64 32 from rfl, ← BitVec.add_assoc,
     BitVec.add_sub_cancel]
 
-/-! ## Between the frame's push and pop -/
+/-! ## Between the frame's allocation and release -/
 
 /-- The state between the setting of the formatted message's bytes and the
-frame's pop: `g` and `mx` are the registers and MXCSR on entry, `m₀` the
+frame's release: `g` and `mx` are the registers and MXCSR on entry, `m₀` the
 memory. -/
 structure Ctx (L : Lay) (g : Reg → BitVec 64) (mx : BitVec 32) (m₀ : Mem) (t : State) : Prop where
   rd : t.rd = L.rd

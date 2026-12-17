@@ -94,13 +94,6 @@ theorem body_trace {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak} (hsp 
 
 /-! ## The clearing after it -/
 
-theorem tail₁_ok (u : State) :
-    WP isa (.block [.xop (.bin .pxor .xmm0 .xmm0), .alu32 .xor .r11 (.reg .r11)]) u
-      fun v => (v.gpr .r11 = 0 ∧ v.mem = u.mem ∧ v.mxcsr = u.mxcsr ∧ v.unknowns = u.unknowns) ∧
-        Keep [.r11] u v :=
-  WP.keep [.r11] (Q := fun v => v.gpr .r11 = 0 ∧ v.mem = u.mem ∧ v.mxcsr = u.mxcsr ∧ v.unknowns = u.unknowns)
-    (by xrun []; exact ⟨rfl, rfl, rfl⟩) rfl
-
 theorem tail₃_ok (u : State) :
     WP isa (.block [.mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rdx (.reg .rdx)]) u
       fun v => (v.gpr .rax = ((u.gpr .rax).setWidth 32).setWidth 64 ∧ v.mem = u.mem ∧ v.mxcsr = u.mxcsr ∧
@@ -108,72 +101,21 @@ theorem tail₃_ok (u : State) :
   WP.keep [.rax, .rcx, .rdx] (Q := fun v => v.gpr .rax = ((u.gpr .rax).setWidth 32).setWidth 64 ∧
     v.mem = u.mem ∧ v.mxcsr = u.mxcsr ∧ v.unknowns = u.unknowns) (by xrun []; exact ⟨rfl, rfl⟩) rfl
 
-theorem tail₂_ok (u : State) (hS : 8 ≤ (u.gpr .rsp).toNat) :
-    WP isa (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8)) u fun v =>
-      v.gpr = u.gpr ∧
-      v.mem = lose (u.mem.writeW (u.gpr .rsp - BitVec.ofNat 64 8) (u.gpr .r11)) (u.gpr .rsp - BitVec.ofNat 64 8) 8
-        u.unknowns ∧ v.mxcsr = u.mxcsr ∧
-      v.unknowns = (fun n => u.unknowns (n + 2)) ∧ v.rd = u.rd ∧ v.wr = u.wr := by
-  refine sub_frame_okMem (by decide) hS ?_
-  have hw : InRegions (allocState 8 u).wr ((allocState 8 u).gpr .rsp) 8 :=
-    ⟨_, List.mem_cons_self, by simp [allocState, Region.Contains, RegUpd.gpr_setReg_self]⟩
-  have hr11 : (allocState 8 u).gpr .r11 = u.gpr .r11 := by
-    show (u.setReg .rsp (u.gpr .rsp - BitVec.ofNat 64 8)).gpr .r11 = _
-    exact RegUpd.gpr_setReg_of_ne _ _ (by decide)
-  refine WP.seq (WP.mono (Q := fun t : State => t.gpr = (allocState 8 u).gpr ∧ t.wr = (allocState 8 u).wr ∧
-    t.mem = (allocState 8 u).mem.writeW ((allocState 8 u).gpr .rsp) (u.gpr .r11) ∧ t.mxcsr = u.mxcsr ∧
-    t.unknowns = u.unknowns ∧ t.rd = u.rd) (by xrun [ea_slot, hw, hr11]; exact ⟨rfl, rfl, rfl⟩) fun t ht => ?_)
-  obtain ⟨g, w, m, x, k, r⟩ := ht
-  refine WP.block_nil (M := isa) ⟨by rw [g], w, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · funext q
-    show (t.setReg .rsp (t.gpr .rsp + BitVec.ofNat 64 8)).gpr q = _
-    by_cases hq : q = .rsp
-    · subst hq; rw [RegUpd.gpr_setReg_self, g]; exact BitVec.sub_add_cancel _ _
-    · rw [RegUpd.gpr_setReg_of_ne _ _ hq, g]; exact RegUpd.gpr_setReg_of_ne _ _ hq
-  · show lose t.mem (t.gpr .rsp) 8 t.unknowns = _; rw [m, g, k]; rfl
-  · exact x
-  · show (fun n => t.unknowns (n + 8 / 4)) = _; rw [k]
-  · show t.rd = _; exact r
-  · show t.wr.tail = _; rw [w]; rfl
-
-/-- `scrubTail`: `rax`, `rcx`, `rdx` and `r11` written, its 8 bytes of stack
-zeroed, nothing else but vector registers written. -/
-theorem tail_wp (u : State) (hS : 8 ≤ (u.gpr .rsp).toNat) :
+/-- `scrubTail`: `rax`, `rcx` and `rdx` written, nothing else. -/
+theorem tail_wp (u : State) :
     WP isa scrubTail u fun v => v.gpr .rax = ((u.gpr .rax).setWidth 32).setWidth 64 ∧
-      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r11 → v.gpr r = u.gpr r) ∧ v.mxcsr = u.mxcsr ∧
-      v.rd = u.rd ∧ v.wr = u.wr ∧
-      v.mem = lose (u.mem.writeW (u.gpr .rsp - BitVec.ofNat 64 8) (0 : BitVec 64)) (u.gpr .rsp - BitVec.ofNat 64 8) 8
-        u.unknowns ∧
-      v.unknowns = (fun n => u.unknowns (n + 2)) := by
+      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → v.gpr r = u.gpr r) ∧ v.mxcsr = u.mxcsr ∧
+      v.rd = u.rd ∧ v.wr = u.wr ∧ v.mem = u.mem ∧ v.unknowns = u.unknowns := by
   unfold scrubTail
-  refine WP.seq (WP.mono (tail₁_ok u) fun u₁ ⟨⟨r₁, m₁, x₁, k₁⟩, K₁⟩ => ?_)
-  refine WP.seq (WP.block_nil (M := isa) ?_)
-  have sp₁ : u₁.gpr .rsp = u.gpr .rsp := K₁.gpr (by decide)
-  refine WP.seq (WP.mono (tail₂_ok u₁ (by rw [sp₁]; exact hS)) fun u₂ ⟨g₂, m₂, x₂, k₂, rd₂, wr₂⟩ => ?_)
-  refine WP.mono (tail₃_ok u₂) fun v ⟨⟨a₃, m₃, x₃, k₃⟩, K₃⟩ => ?_
-  refine ⟨by rw [a₃, g₂, K₁.gpr (by decide)], fun r h1 h2 h3 h4 => ?_, by rw [x₃, x₂, x₁], by rw [K₃.2.1, rd₂, K₁.2.1],
-    by rw [K₃.2.2, wr₂, K₁.2.2], by rw [m₃, m₂, m₁, sp₁, r₁, k₁], by rw [k₃, k₂, k₁]⟩
-  rw [K₃.gpr (by simp [h1, h2, h3]), g₂, K₁.gpr (by simp [h4])]
+  refine WP.seq (WP.block_nil (M := isa) (WP.seq (WP.block_nil (M := isa) (WP.seq (WP.block_nil (M := isa)
+    (WP.mono (tail₃_ok u) fun v ⟨⟨a₃, m₃, x₃, k₃⟩, K₃⟩ => ?_))))))
+  exact ⟨a₃, fun r h1 h2 h3 => K₃.gpr (by simp [h1, h2, h3]), x₃, K₃.2.1, K₃.2.2, m₃, k₃⟩
 
 /-- Two runs of `scrubTail` from states that agree on `rsp` leak the same trace. -/
 theorem tail_rel :
     RelCT isa (fun a b => a.gpr .rsp = b.gpr .rsp ∧ 8 ≤ (a.gpr .rsp).toNat) scrubTail fun _ _ => True := by
   unfold scrubTail
   let P : State → State → Prop := fun a b => a.gpr .rsp = b.gpr .rsp ∧ 8 ≤ (a.gpr .rsp).toNat
-  have h₁ := RelCT.taintRegs (P := P)
-    (c := .block [.xop (.bin .pxor .xmm0 .xmm0), .alu32 .xor .r11 (.reg .r11)])
-    (τ := Taint.ofRegs [.rsp]) (fun _ _ h => Taint.agree_ofRegs fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; exact h.1) [.rsp] (by taint_decide)
-  have w₁ : ∀ a b, P a b →
-      WP isa (.block [.xop (.bin .pxor .xmm0 .xmm0), .alu32 .xor .r11 (.reg .r11)]) a
-        (fun t => t.gpr .rsp = a.gpr .rsp) ∧
-      WP isa (.block [.xop (.bin .pxor .xmm0 .xmm0), .alu32 .xor .r11 (.reg .r11)]) b
-        (fun t => t.gpr .rsp = b.gpr .rsp) :=
-    fun a b _ => ⟨WP.mono (tail₁_ok a) fun _ h => h.2.gpr (by decide), WP.mono (tail₁_ok b) fun _ h => h.2.gpr (by decide)⟩
-  have s₁ : RelCT isa P (.block [.xop (.bin .pxor .xmm0 .xmm0), .alu32 .xor .r11 (.reg .r11)]) P :=
-    (h₁.wpDep (F := fun (σ t : State) => t.gpr .rsp = σ.gpr .rsp) w₁).mono (fun _ _ h => h) fun x y h => by
-      obtain ⟨-, σ₁, σ₂, ⟨e, h8⟩, r₁, r₂⟩ := h
-      exact ⟨by rw [r₁, r₂, e], by rw [r₁]; exact h8⟩
   have hnil : RelCT isa P (.block []) P := fun _ _ _ _ _ _ hp e₁ e₂ => by
     cases e₁ with
     | block b₁ => cases e₂ with
@@ -181,50 +123,33 @@ theorem tail_rel :
         simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at b₁ b₂
         obtain ⟨rfl, rfl⟩ := b₁; obtain ⟨rfl, rfl⟩ := b₂
         exact ⟨rfl, hp⟩
-  have hfr : RelCT isa P (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8))
-      fun _ _ => True := by
-    refine RelCT.subRsp (R := fun _ _ => True) (fun x y t₁ t₂ x' y' ⟨σ₁, σ₂, ⟨e, _⟩, hx, hy⟩ e₁ e₂ => ?_)
-    subst hx hy
-    exact RelCT.taint (A := taint) (P := fun a b => a.gpr .rsp = b.gpr .rsp) (Taint.ofRegs [.rsp])
-      (fun _ _ h => Taint.agree_ofRegs fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; exact h)
-      (c := .seq (.block [.store slot .r11]) (.block [])) (by taint_decide) _ _ _ _ _ _
-      (by simp only [allocState, RegUpd.gpr_setReg_self, e]) e₁ e₂
-  have hfr' : RelCT isa P (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8)) P :=
-    (hfr.wpDep (F := fun (σ t : State) => t.gpr .rsp = σ.gpr .rsp) fun a b h =>
-      ⟨WP.mono (tail₂_ok a h.2) fun _ q => by rw [q.1], WP.mono (tail₂_ok b (by rw [← h.1]; exact h.2))
-        fun _ q => by rw [q.1]⟩).mono (fun _ _ h => h) fun x y h => by
-      obtain ⟨-, σ₁, σ₂, ⟨e, h8⟩, r₁, r₂⟩ := h
-      exact ⟨by rw [r₁, r₂, e], by rw [r₁]; exact h8⟩
-  exact s₁.seq (hnil.seq (hfr'.seq (RelCT.taint (A := taint) (Taint.ofRegs [])
+  exact hnil.seq (hnil.seq (hnil.seq (RelCT.taint (A := taint) (Taint.ofRegs [])
     (fun _ _ _ => Taint.agree_ofRegs fun _ h => by cases h)
     (c := .block [.mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rdx (.reg .rdx)])
     (by taint_decide))))
 
 /-- Every run of a call's code of `vg_mcdt_enter` (`enterCall`): MXCSR
 `flagged`, `rax` its result, no register but `rax`, `rcx`, `rdx` and `r11`
-written, nor any memory but the 8 bytes below `rsp`, which it zeroes and the
-release of its frame then loses. -/
+written, nor any memory but the 8 bytes below `rsp`, its frame's, which it
+leaves holding MXCSR and the release of its frame then loses. -/
 theorem enter_exec {s s' : State} {t : List Leak} (h : Exec isa enterCall s t s') :
     8 ≤ (s.gpr .rsp).toNat ∧ s'.mxcsr = flagged s.mxcsr ∧
       s'.gpr .rax = ((res s.mxcsr).setWidth 32).setWidth 64 ∧ s'.gpr .rsp = s.gpr .rsp ∧
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r11 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      s'.mem = lose ((lose (slotW (pushed [.rax] s).mem (s.gpr .rsp - 8) s.mxcsr) (s.gpr .rsp - 8) 8
-        s.unknowns).writeW (s.gpr .rsp - BitVec.ofNat 64 8) (0 : BitVec 64)) (s.gpr .rsp - BitVec.ofNat 64 8) 8
-        (fun n => s.unknowns (n + 2)) ∧
-      s'.unknowns = (fun n => s.unknowns (n + 4)) := by
+      s'.mem = lose (slotW (pushed [.rax] s).mem (s.gpr .rsp - 8) s.mxcsr) (s.gpr .rsp - 8) 8 s.unknowns ∧
+      s'.unknowns = (fun n => s.unknowns (n + 2)) := by
   have h' : Exec isa (.seq enter scrubTail) s t s' := h
   cases h' with
   | seq e₁ e₂ =>
     rename_i u _ _
     obtain ⟨hS, mx, ax, sp, g, rd, wr, m, -, k⟩ := body_exec e₁
-    obtain ⟨_, v, he, q⟩ := tail_wp u (by rw [sp]; exact hS)
+    obtain ⟨_, v, he, q⟩ := tail_wp u
     obtain ⟨-, rfl⟩ := Exec.det e₂ he
     obtain ⟨ax', g', mx', rd', wr', m', k'⟩ := q
-    refine ⟨hS, by rw [mx', mx], by rw [ax', ax], by rw [g' _ (by decide) (by decide) (by decide) (by decide), sp],
-      fun r h1 h2 h3 h4 => by rw [g' r h1 h2 h3 h4, g r h1 h2 h3], by rw [rd', rd], by rw [wr', wr],
-      by rw [m', m, sp, k], by rw [k', k]⟩
+    refine ⟨hS, by rw [mx', mx], by rw [ax', ax], by rw [g' _ (by decide) (by decide) (by decide), sp],
+      fun r h1 h2 h3 _ => by rw [g' r h1 h2 h3, g r h1 h2 h3], by rw [rd', rd], by rw [wr', wr],
+      by rw [m', m], by rw [k', k]⟩
 
 /-- Two runs of a call's code of `vg_mcdt_enter` from states that agree on
 `rsp` and MXCSR leak the same trace. -/
@@ -389,7 +314,7 @@ bytes below `rsp` (in the window). -/
 def bodyR (τ : FT) : Option FT := if τ.ok && 8 ≤ τ.room then some (enterR τ) else none
 
 /-- What a call's code of `vg_mcdt_enter` leaves in memory: the 8 bytes below
-`rsp`, zeroed, and nothing else. -/
+`rsp`, its frame's, and nothing else. -/
 theorem enter_mem {s s' : State} {t : List Leak} (h : Exec isa enterCall s t s') :
     ∀ y, ¬ (y - (s.gpr .rsp - BitVec.ofNat 64 8)).toNat < 8 → s'.mem y = s.mem y := by
   intro y hy
@@ -398,21 +323,19 @@ theorem enter_mem {s s' : State} {t : List Leak} (h : Exec isa enterCall s t s')
   have h4 : ¬ (y - (s.gpr .rsp - 8)).toNat < 32 / 8 := fun h => hy' (by omega)
   have h8 : ¬ (y - (s.gpr .rsp - 8)).toNat < 64 / 8 := fun h => hy' (by omega)
   have hp : (pushed [.rax] s).mem = s.mem.writeW (s.gpr .rsp - 8) (s.gpr .rax) := rfl
-  rw [hm, lose_out (a := s.gpr .rsp - BitVec.ofNat 64 8) (n := 8) (x := y) (by omega),
-    writeW_out (by simpa using hy), lose_out (a := s.gpr .rsp - 8) (n := 8) (x := y) (by omega), hp]
+  rw [hm, lose_out (a := s.gpr .rsp - 8) (n := 8) (x := y) (by omega), hp]
   unfold slotW
   split <;> simp only [writeW_out h4, writeW_out h8]
 
 theorem enter_slot {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak} (hsp : s₁.gpr .rsp = s₂.gpr .rsp)
-    (hu : s₁.unknowns = s₂.unknowns)
+    (hu : s₁.unknowns = s₂.unknowns) (hmx : s₁.mxcsr = s₂.mxcsr)
     (e₁ : Exec isa enterCall s₁ t₁ s₁') (e₂ : Exec isa enterCall s₂ t₂ s₂') :
     ∀ y, (y - (s₁.gpr .rsp - BitVec.ofNat 64 8)).toNat < 8 → s₁'.mem y = s₂'.mem y := by
   intro y hy
   obtain ⟨-, -, -, -, -, -, -, hm₁, -⟩ := enter_exec e₁
   obtain ⟨-, -, -, -, -, -, -, hm₂, -⟩ := enter_exec e₂
-  have hy' : ((y - (s₁.gpr .rsp - BitVec.ofNat 64 8)).toNat < 64 / 8) = True := eq_true hy
-  rw [hm₁, hm₂, ← hsp, ← hu]
-  exact lose_congr _ _ _ (by simp only [Mem.writeW, Mem.write, hy', ↓reduceIte])
+  rw [hm₁, hm₂, ← hsp, ← hu, ← hmx]
+  exact lose_congr _ _ _ (slotW_slot _ _ _ hy)
 
 theorem bodyR_sound {τ τ' : FT} {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak} (hb : bodyR τ = some τ')
     (ha : AgreeMx τ s₁ s₂) (e₁ : Exec isa enterCall s₁ t₁ s₁') (e₂ : Exec isa enterCall s₂ t₂ s₂') :
@@ -430,7 +353,7 @@ theorem bodyR_sound {τ τ' : FT} {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : L
   have hout₁ := enter_mem e₁
   have hout₂ : ∀ y, ¬ (y - (s₁.gpr .rsp - BitVec.ofNat 64 8)).toNat < 8 → s₂'.mem y = s₂.mem y := by
     rw [inv.rsp]; exact enter_mem e₂
-  have hin := enter_slot inv.rsp inv.unk e₁ e₂
+  have hin := enter_slot inv.rsp inv.unk ha.2 e₁ e₂
   have hm : ∀ y, (s₁'.mem y = s₁.mem y ∧ s₂'.mem y = s₂.mem y) ∨ s₁'.mem y = s₂'.mem y := by
     intro y
     by_cases hy : (y - (s₁.gpr .rsp - BitVec.ofNat 64 8)).toNat < 8
@@ -507,7 +430,7 @@ theorem call_enter_wp (s : State) (hS : 16 ≤ (s.gpr .rsp).toNat) :
   have hS' : 8 ≤ (s.callEntry.gpr .rsp).toNat := by
     rw [hce, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, toNat_sub_ofNat (by omega)]; omega
   obtain ⟨_, u₀, he₀, hq₀⟩ := enter_wpX s.callEntry hS'
-  obtain ⟨_, u, he₁, -⟩ := tail_wp u₀ (by rw [hq₀.2.2.1]; exact hS')
+  obtain ⟨_, u, he₁, -⟩ := tail_wp u₀
   have he : Exec isa enterCall s.callEntry _ u := Exec.seq he₀ he₁
   obtain ⟨-, hmx, -, hsp, hg, hrd, hwr, -, -⟩ := enter_exec he
   have hmem := Op.enter_mem he

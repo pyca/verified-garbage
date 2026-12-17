@@ -69,15 +69,14 @@ jmp 210f
 29:
 .base64 "SYnGSQ/OTIkySYneSQ/OTIlyCE2J1kkPzkyJchBNid5JD85MiXIYSYnGScHmD0mJ30nB7zFNCf5JD85MiXIgSYneScHmD0mJx0nB7zFNCf5JD85MiXIoTYnWScHmD02J30nB7zFNCf5JD85MiXIwTYneScHmD02J10nB7zFNCf5JD85MiXI4TYnWScHmHk2J30nB7yJNCf5JD85MiXJATYneScHmHk2J10nB7yJNCf5JD85MiXJISYnGScHmLUmJ30nB7xNNCf5JD85MiXJQSYneScHmLUmJx0nB7xNNCf5JD85MiXJYTYnWScHmLU2J30nB7xNNCf5JD85MiXJgSYneScHmPEmJx0nB7wRNCf5JD85MiXJoTYnWScHmPE2J30nB7wRNCf5JD85MiXJwTYneScHmPE2J10nB7wRNCf5JD85MiXJ4SYneScHmDUmJx0nB7zNNCf5JD85MibKAAAAASYnGScHmDUmJ30nB7zNNCf5JD85MibKIAAAASYneScHmHkmJx0nB7yJNCf5JD85MibKQAAAASYnGScHmHkmJ30nB7yJNCf5JD85MibKYAAAATYneScHmHk2J10nB7yJNCf5JD85MibKgAAAATYnWScHmHk2J30nB7yJNCf5JD85MibKoAAAASYneScHmL0mJx0nB7xFNCf5JD85MibKwAAAASYnGScHmL0mJ30nB7xFNCf5JD85MibK4AAAATYneScHmL02J10nB7xFNCf5JD85MibLAAAAATYnWScHmL02J30nB7xFNCf5JD85MibLIAAAA"
 210:
-.base64 "SYuZmAsAAEmLqaALAABNi6GoCwAATYupsAsAAE2LsbgLAABNi7nACwAASIHEkAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAMAAD2BCQAuYAMAAA="
-211:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 211b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYuZmAsAAEmLqaALAABNi6GoCwAATYupsAsAAE2LsbgLAABNi7nACwAASIHEkAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_3216}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_camellia_key_spread = sym super::camellia::vg_camellia_key_spread::vg_camellia_key_spread,
         vg_camellia_key_f = sym super::camellia::vg_camellia_key_f::vg_camellia_key_f,
         vg_camellia_key_gather = sym super::camellia::vg_camellia_key_gather::vg_camellia_key_gather,
+        vg_wipe_3216 = sym super::camellia::vg_wipe_3216::vg_wipe_3216,
     )
 }
 
@@ -138,15 +137,14 @@ jmp 211f
 211:
 jne 23b
 22:
-.base64 "SYuZmAsAAEmLqaALAABNi6GoCwAATYupsAsAAE2LsbgLAABNi7nACwAASIHEkAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAMAAD2BCQAuYAMAAA="
-212:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 212b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYuZmAsAAEmLqaALAABNi6GoCwAATYupsAsAAE2LsbgLAABNi7nACwAASIHEkAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_3216}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_wipe_3216 = sym super::camellia::vg_wipe_3216::vg_wipe_3216,
     )
 }
 
@@ -207,15 +205,14 @@ jmp 211f
 211:
 jne 23b
 22:
-.base64 "SYuZmAsAAEmLqaALAABNi6GoCwAATYupsAsAAE2LsbgLAABNi7nACwAASIHEkAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAMAAD2BCQAuYAMAAA="
-212:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 212b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYuZmAsAAEmLqaALAABNi6GoCwAATYupsAsAAE2LsbgLAABNi7nACwAASIHEkAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_3216}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_camellia_table_decrypt_24 = sym super::camellia::vg_camellia_table_decrypt_24::vg_camellia_table_decrypt_24,
         vg_camellia_table_decrypt_18 = sym super::camellia::vg_camellia_table_decrypt_18::vg_camellia_table_decrypt_18,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_wipe_3216 = sym super::camellia::vg_wipe_3216::vg_wipe_3216,
     )
 }
 
@@ -254,3 +251,7 @@ pub(crate) mod vg_camellia_table_encrypt_18;
 #[rustfmt::skip]
 #[path = "internal/vg_camellia_table_encrypt_24.rs"]
 pub(crate) mod vg_camellia_table_encrypt_24;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3216.rs"]
+pub(crate) mod vg_wipe_3216;

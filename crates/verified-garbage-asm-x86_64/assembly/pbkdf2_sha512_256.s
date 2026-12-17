@@ -171,23 +171,7 @@ vg_pbkdf2_hmac_sha512_256_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 1816
-	test byte ptr [rsp], 0
-	mov ecx, 1792
-210:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-104], ymm0
-	add ecx, -128
-	jne 210b
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 1816
-	add rsp, 8
+	call {vg_wipe_1816_avx_l16}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -366,24 +350,7 @@ vg_pbkdf2_hmac_sha512_256_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3144
-	test byte ptr [rsp], 0
-	mov ecx, 3072
-210:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	add ecx, -128
-	jne 210b
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 3144
-	add rsp, 8
+	call {vg_wipe_3144_avx_l16}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -562,23 +529,7 @@ vg_pbkdf2_hmac_sha512_256:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 2008
-	test byte ptr [rsp], 0
-	mov ecx, 1984
-210:
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	sub ecx, 64
-	jne 210b
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 2008
-	add rsp, 8
+	call {vg_wipe_2008_l16}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

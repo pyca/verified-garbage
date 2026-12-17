@@ -546,23 +546,9 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2288
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #35, lsl #0
-231:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 231b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #2288
+	add x11, x30, #0
+	bl {vg_wipe_2288}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2159,23 +2145,9 @@ vg_aes_gcm_siv_open_aes_sha3:
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
-	sub sp, sp, #2288
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #35, lsl #0
-241:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 241b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #2288
+	add x11, x30, #0
+	bl {vg_wipe_2288}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2733,23 +2705,9 @@ vg_aes_gcm_siv_seal_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2288
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #35, lsl #0
-231:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 231b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #2288
+	add x11, x30, #0
+	bl {vg_wipe_2288}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -4418,23 +4376,9 @@ vg_aes_gcm_siv_open_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
-	sub sp, sp, #2288
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #35, lsl #0
-241:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 241b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #2288
+	add x11, x30, #0
+	bl {vg_wipe_2288}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -4723,23 +4667,9 @@ vg_aes_gcm_siv_seal:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #3824
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #59, lsl #0
-213:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 213b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #3824
+	add x11, x30, #0
+	bl {vg_wipe_3824}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -5067,22 +4997,8 @@ vg_aes_gcm_siv_open:
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
-	sub sp, sp, #3824
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #59, lsl #0
-217:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 217b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #3824
+	add x11, x30, #0
+	bl {vg_wipe_3824}
+	add x30, x11, #0
 	ret
 	.p2align 6

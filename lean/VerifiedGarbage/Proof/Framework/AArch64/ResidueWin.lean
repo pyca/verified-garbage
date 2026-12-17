@@ -1845,7 +1845,7 @@ theorem noResidue_scrubSel {c : Prog isa} {k : Contract isa} {r W : Nat} {ks : L
         rw [wbase0]
         omega
   | cons k ks =>
-    change Exec isa (.seq c (scrubTailG W (k :: ks))) _ _ _ at e₁ e₂
+    change Exec isa (.seq c (wipeCall (wipeSelName W (k :: ks)) (scrubTailG W (k :: ks)))) _ _ _ at e₁ e₂
     cases e₁ with
     | seq ea₁ eb₁ =>
     cases e₂ with
@@ -1854,17 +1854,25 @@ theorem noResidue_scrubSel {c : Prog isa} {k : Contract isa} {r W : Nat} {ks : L
     obtain ⟨⟨hA, hPA, -⟩, hp₁, hp₂⟩ := run ea₁ ea₂
     obtain ⟨hsp', hrd', hwr', hdi', hu'⟩ := AgreeD.rest hA
     obtain ⟨hgr, hx0, hc', hn', hz', hv', hvr⟩ := done_regs hdF hA.1 hp₁ hp₂ ho
-    obtain ⟨v₁, x₁, tr₁⟩ := tailG_run hW hks' s₁' (by rw [hp₁.2.1]; exact hsp s₁ h₁)
-    obtain ⟨v₂, x₂, tr₂⟩ := tailG_run hW hks' s₂' (by rw [hp₂.2.1]; exact hsp s₂ h₂)
+    obtain ⟨v₁, x₁, tr₁⟩ := tailGC_run (nm := wipeSelName W (k :: ks)) hW hks' s₁' (by rw [hp₁.2.1]; exact hsp s₁ h₁)
+    obtain ⟨v₂, x₂, tr₂⟩ := tailGC_run (nm := wipeSelName W (k :: ks)) hW hks' s₂' (by rw [hp₂.2.1]; exact hsp s₂ h₂)
     obtain ⟨-, rfl⟩ := Exec.det eb₁ x₁
     obtain ⟨-, rfl⟩ := Exec.det eb₂ x₂
     refine ⟨by rw [tr₁.rd, tr₂.rd, hrd'], by rw [tr₁.wr, tr₂.wr, hwr'], fun q hq0 => ?_, ?_,
-      by rw [tr₁.sp, tr₂.sp, hsp'], by rw [tr₁.c, tr₂.c, hc'], by rw [tr₁.nf, tr₂.nf, hn'],
-      by rw [tr₁.zf, tr₂.zf, hz'], by rw [tr₁.vf, tr₂.vf, hv'], by rw [tr₁.dit, tr₂.dit, hdi'], ?_, ?_⟩
+      by rw [tr₁.sp, tr₂.sp, hsp'], by rw [tr₁.c, tr₂.c, hu'], by rw [tr₁.nf, tr₂.nf, hu'],
+      by rw [tr₁.zf, tr₂.zf, hu'], by rw [tr₁.vf, tr₂.vf, hu'], by rw [tr₁.dit, tr₂.dit, hdi'], ?_, ?_⟩
     · rw [tr₁.gpr, tr₂.gpr]
       by_cases h9 : q = .x9
       · simp only [h9, ↓reduceIte, hsp']
-      · simp only [h9, ↓reduceIte]; exact hgr q hq0 h9
+      · by_cases h10 : q = .x10
+        · simp only [h10, reduceCtorEq, ↓reduceIte, id]; exact hgr .x10 (by decide) (by decide)
+        · by_cases h11 : q = .x11
+          · simp only [h11, reduceCtorEq, ↓reduceIte]; exact hgr .x30 (by decide) (by decide)
+          · by_cases h16 : q = .x16
+            · simp only [h16, reduceCtorEq, ↓reduceIte, hu']
+            · by_cases h17 : q = .x17
+              · simp only [h17, reduceCtorEq, ↓reduceIte, hu']
+              · simp only [h9, h10, h11, h16, h17, ↓reduceIte]; exact hgr q hq0 h9
     · rw [tr₁.gpr, tr₂.gpr]
       simp only [reduceCtorEq, ↓reduceIte]
       exact hx0
@@ -1908,22 +1916,26 @@ theorem Verified.scrubSel {c : Prog isa} {k : Contract isa} {W : Nat} {ks : List
   obtain ⟨hcor, hct, hsat⟩ := h
   have hrun : ∀ s, k.pre s → ∃ t s₃ u,
       Exec isa c s t s₃ ∧ abiPreserved s s₃ ∧ k.post s s₃ ∧
-      Exec isa (scrubTailG W (k₀ :: ks)) s₃ (tailTraceG s₃.sp W (k₀ :: ks)) u ∧
-        TailRunG W (k₀ :: ks) s₃ u := by
+      Exec isa (wipeCall (wipeSelName W (k₀ :: ks)) (scrubTailG W (k₀ :: ks))) s₃ (tailTraceG s₃.sp W (k₀ :: ks)) u ∧
+        TailRunC (fun sp => sp - BitVec.ofNat 64 W) id W (k₀ :: ks) s₃ u := by
     intro s hs
     obtain ⟨t, s₃, he, ha, hq⟩ := hcor s hs
-    obtain ⟨u, ex, tr⟩ := tailG_run hW hks' s₃ (by rw [ha.2.1]; exact hk.sp s hs)
+    obtain ⟨u, ex, tr⟩ := tailGC_run hW hks' s₃ (by rw [ha.2.1]; exact hk.sp s hs)
     exact ⟨t, s₃, u, he, ha, hq, ex, tr⟩
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · obtain ⟨t, s₃, u, he, ha, hq, ex, tr⟩ := hrun s hs
     refine ⟨_, u, Exec.seq he ex, ⟨fun q hq' => ?_, by rw [tr.sp]; exact ha.2.1, fun w hw => ?_⟩, ?_⟩
     · have h9 : q ≠ .x9 := by rintro rfl; simp [preserved] at hq'
-      rw [tr.gpr]; simp only [h9, ↓reduceIte]; exact ha.1 q hq'
+      have h10 : q ≠ .x10 := by rintro rfl; simp [preserved] at hq'
+      have h11 : q ≠ .x11 := by rintro rfl; simp [preserved] at hq'
+      have h16 : q ≠ .x16 := by rintro rfl; simp [preserved] at hq'
+      have h17 : q ≠ .x17 := by rintro rfl; simp [preserved] at hq'
+      rw [tr.gpr]; simp only [h9, h10, h11, h16, h17, ↓reduceIte]; exact ha.1 q hq'
     · have h31 : w ≠ .v31 := by rintro rfl; simp [preservedV] at hw
       rw [tr.v]; simp only [h31, ↓reduceIte]; exact ha.2.2 w hw
     · refine hk.post s s₃ u hs hq (fun a ha' => ?_) (by rw [tr.gpr]; simp)
       rw [tr.mem, ha.2.1, lose_out ha', zeroG_out hks' _ ha']
-  · change Exec isa (.seq c (scrubTailG W (k₀ :: ks))) _ _ _ at e₁ e₂
+  · change Exec isa (.seq c (wipeCall (wipeSelName W (k₀ :: ks)) (scrubTailG W (k₀ :: ks)))) _ _ _ at e₁ e₂
     cases e₁ with
     | seq a₁ b₁ =>
     cases e₂ with

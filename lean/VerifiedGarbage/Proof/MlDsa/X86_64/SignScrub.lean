@@ -279,8 +279,7 @@ theorem signMessage_depth {n : String} {c : Prog isa} {p : Spec.MlDsa.Params} {f
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA,
-    Impl.MlDsa.X86_64.Message.signRegs, Code.x86_64Depth, Instr.frameBytes,
-    List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero]
+    Code.x86_64Depth, Instr.frameBytes, Nat.zero_max, Nat.max_zero]
   have := kabs_depth; have := kpad_depth; have := ksqz_depth
   refine Nat.le_trans (Nat.add_le_add_right (m := 200) ?_ _) (by decide)
   simp only [Nat.max_le]

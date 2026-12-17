@@ -29,14 +29,13 @@ call {vg_sm4_crypt_prepared}
 .base64 "SIsCSTOBAAMAAEiJAkiLQghJM4EIAwAASIlCCEiDwhBJg+gB"
 jne 21b
 20:
-.base64 "ZkwPfvhJi6kAAwAASIkoSYupCAMAAEiJaAhJi5lADAAASYupSAwAAE2LoVAMAABNi6lYDAAATYuxYAwAAE2LuWgMAABIgcSIDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHskAwAAPYEJAC5gAwAAA=="
-22:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 22b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "ZkwPfvhJi6kAAwAASIkoSYupCAMAAEiJaAhJi5lADAAASYupSAwAAE2LoVAMAABNi6lYDAAATYuxYAwAAE2LuWgMAABIgcSIDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHb"
+call {vg_wipe_3216}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_wipe_3216 = sym super::camellia::vg_wipe_3216::vg_wipe_3216,
     )
 }
 
@@ -75,13 +74,12 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhJi6kAAwAASIkoSYupCAMAAEiJaAhJi5lADAAASYupSAwAAE2LoVAMAABNi6lYDAAATYuxYAwAAE2LuWgMAABIgcSIDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHskAwAAPYEJAC5gAwAAA=="
-25:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
-jne 25b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "ZkwPfvhJi6kAAwAASIkoSYupCAMAAEiJaAhJi5lADAAASYupSAwAAE2LoVAMAABNi6lYDAAATYuxYAwAAE2LuWgMAABIgcSIDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHb"
+call {vg_wipe_3216}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_wipe_3216 = sym super::camellia::vg_wipe_3216::vg_wipe_3216,
     )
 }

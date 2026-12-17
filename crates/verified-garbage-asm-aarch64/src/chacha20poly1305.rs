@@ -446,12 +446,9 @@ bl {vg_poly1305_finalize_scratch}
 .inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000,0xd11403ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0xd280028a
-275:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 275b
-.inst 0x911403ff,0xd65f03c0
+.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000,0x910003cb
+bl {vg_wipe_1280}
+.inst 0x9100017e,0xd65f03c0
 22:
 .inst 0xf90124f6,0xf90128f7,0xf9012cf8,0xf90130f9,0xf90134fe,0xf90138e6,0xf90120f5,0x910000f5
 .inst 0x91000058,0x91000079,0x91000096,0x910000b7,0x528f0ca9,0x72ac2e09,0xb90042a9,0x528c8dc9
@@ -597,6 +594,7 @@ b 23b
         vg_chachapoly_phase_sve2 = sym super::chacha20poly1305::vg_chachapoly_phase_sve2::vg_chachapoly_phase_sve2,
         vg_chacha20_xor_sve2 = sym super::chacha20::vg_chacha20_xor_sve2::vg_chacha20_xor_sve2,
         vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_wipe_1280 = sym super::chacha20poly1305::vg_wipe_1280::vg_wipe_1280,
     )
 }
 
@@ -630,13 +628,12 @@ bl {vg_chacha20_poly1305_open_core_sve2}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0x4e181c2f
-.inst 0x11000000,0xd11483ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x911483ff,0xd65f03c0
+.inst 0x11000000,0x910003cb
+bl {vg_wipe_1312}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::vg_chacha20_poly1305_open_core_sve2::vg_chacha20_poly1305_open_core_sve2,
+        vg_wipe_1312 = sym super::chacha20poly1305::vg_wipe_1312::vg_wipe_1312,
     )
 }
 
@@ -674,13 +671,12 @@ bl {vg_chacha20_poly1305_open_core_sve2}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0x4e181c2f
-.inst 0x11000000,0xd114c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0xd65f03c0
+.inst 0x11000000,0x910003cb
+bl {vg_wipe_1328}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::vg_chacha20_poly1305_open_core_sve2::vg_chacha20_poly1305_open_core_sve2,
+        vg_wipe_1328 = sym super::chacha20poly1305::vg_wipe_1328::vg_wipe_1328,
     )
 }
 
@@ -748,13 +744,12 @@ bl {vg_chacha20_poly1305_seal_sve2}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000
-.inst 0xd11443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
-210:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 210b
-.inst 0x3d80013f,0x911443ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_1296}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_seal_sve2 = sym super::chacha20poly1305::vg_chacha20_poly1305_seal_sve2,
+        vg_wipe_1296 = sym super::chacha20poly1305::vg_wipe_1296::vg_wipe_1296,
     )
 }
 
@@ -1203,12 +1198,9 @@ bl {vg_poly1305_finalize_scratch}
 .inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000,0xd11403ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0xd280028a
-275:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 275b
-.inst 0x911403ff,0xd65f03c0
+.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000,0x910003cb
+bl {vg_wipe_1280}
+.inst 0x9100017e,0xd65f03c0
 22:
 .inst 0xf90124f6,0xf90128f7,0xf9012cf8,0xf90130f9,0xf90134fe,0xf90138e6,0xf90120f5,0x910000f5
 .inst 0x91000058,0x91000079,0x91000096,0x910000b7,0x528f0ca9,0x72ac2e09,0xb90042a9,0x528c8dc9
@@ -1360,6 +1352,7 @@ b 23b
         vg_chachapoly_phase = sym super::chacha20poly1305::vg_chachapoly_phase::vg_chachapoly_phase,
         vg_chacha20_xor_neon = sym super::chacha20::vg_chacha20_xor_neon::vg_chacha20_xor_neon,
         vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_wipe_1280 = sym super::chacha20poly1305::vg_wipe_1280::vg_wipe_1280,
     )
 }
 
@@ -1389,13 +1382,12 @@ bl {vg_chacha20_poly1305_open_core}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0x4e181c2f
-.inst 0x11000000,0xd11483ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x911483ff,0xd65f03c0
+.inst 0x11000000,0x910003cb
+bl {vg_wipe_1312}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core = sym super::chacha20::vg_chacha20_poly1305_open_core::vg_chacha20_poly1305_open_core,
+        vg_wipe_1312 = sym super::chacha20poly1305::vg_wipe_1312::vg_wipe_1312,
     )
 }
 
@@ -1429,13 +1421,12 @@ bl {vg_chacha20_poly1305_open_core}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0x4e181c2f
-.inst 0x11000000,0xd114c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0xd65f03c0
+.inst 0x11000000,0x910003cb
+bl {vg_wipe_1328}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core = sym super::chacha20::vg_chacha20_poly1305_open_core::vg_chacha20_poly1305_open_core,
+        vg_wipe_1328 = sym super::chacha20poly1305::vg_wipe_1328::vg_wipe_1328,
     )
 }
 
@@ -1499,13 +1490,12 @@ bl {vg_chacha20_poly1305_seal}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000
-.inst 0xd11443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
-210:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 210b
-.inst 0x3d80013f,0x911443ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_1296}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_seal = sym super::chacha20poly1305::vg_chacha20_poly1305_seal,
+        vg_wipe_1296 = sym super::chacha20poly1305::vg_wipe_1296::vg_wipe_1296,
     )
 }
 
@@ -1532,3 +1522,19 @@ pub(crate) mod vg_chachapoly_short5;
 #[rustfmt::skip]
 #[path = "internal/vg_chachapoly_short5_sve2.rs"]
 pub(crate) mod vg_chachapoly_short5_sve2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1280.rs"]
+pub(crate) mod vg_wipe_1280;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1296.rs"]
+pub(crate) mod vg_wipe_1296;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1312.rs"]
+pub(crate) mod vg_wipe_1312;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1328.rs"]
+pub(crate) mod vg_wipe_1328;

@@ -2,6 +2,7 @@ module
 public import VerifiedGarbage.Impl.AesGcm.X86_64.AlignedWipe
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.Call
 
 /-! The aligned YMM stores cover the same stack region as the ordinary complete stack wipe.
 The replacement restores the same final state. Its access trace depends only on the initial stack pointer. -/
@@ -215,10 +216,6 @@ theorem push_view {n : Nat} {s u : State} (h : isa.push (.subRsp n) s = some u) 
       wr := ⟨s.gpr .rsp-BitVec.ofNat 64 n,n⟩ :: s.wr} := by
   change push (.subRsp n) s = some u at h; simp only [push] at h
   split at h <;> simp_all
-theorem top_run {s : State} (hr : ⟨s.gpr .rsp,8⟩ ∈ s.wr) :
-  execBlock isa save8 s = some ({s with mem:=s.mem.writeW (s.gpr .rsp) (s.gpr .r11)},[.addr (s.gpr .rsp)]) := by
-  have h8 : InRegions s.wr (s.gpr .rsp) 8 := by refine ⟨_,hr,?_⟩; simp [Region.Contains]
-  simp [save8,execBlock,isa,reduceExec,addrs,State.store64,State.ea,h8]
 def start (s : State) := clearedG [.r11] (clearedH .evex (clearedV .evex xregs s))
 theorem enterWipe (s : State) : execBlock isa preCode s = some (start s,[]) := by
   rw [show preCode = (xregs.map (zeroX .evex) ++ clearHigh .evex) ++ [Reg.r11].map zeroR from rfl,
@@ -246,59 +243,57 @@ theorem chunk_agrees (f : AlignedWipe.Frame) (s : State) (hr : ⟨s.gpr .rsp,f.i
     · rename_i h; exact (hrest x (fun m => h m.1)).symm
   subst m'
   exact ⟨_,hn,hw⟩
-def wipeTrace (f : AlignedWipe.Frame) (sp : Addr) := [.addr (sp-8)] ++ alignedTr f (sp-8-f.inner)
-theorem wipe_refines (f : AlignedWipe.Frame) {s t : State} {oldTr : List Leak}
-    (run : Exec isa (wipe loopMin false true (ks f) [8,f.inner]) s oldTr t) (hx : s.xmm .xmm0=0)
+def wipeTrace (f : AlignedWipe.Frame) (sp : Addr) := [.addr (sp-8)] ++ alignedTr f (sp-8-f.inner) ++ [.addr (sp-8)]
+theorem wipe_refines (f : AlignedWipe.Frame) {nm : String} {s t : State} {oldTr : List Leak}
+    (run : Exec isa (.call nm (wipe loopMin false true (ks f) [f.inner])) s oldTr t) (hx : s.xmm .xmm0=0)
     (hh : s.ymmHi .xmm0=0) (hg : s.gpr .r11=0) :
     Exec isa (wipeWhole f) s (wipeTrace f (s.gpr .rsp)) t := by
-  have structureEq : wipe loopMin false true (ks f) [8,f.inner] =
-    .frame (.subRsp 8) (.seq (.block save8) (.frame (.subRsp f.inner)
-      (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.addRsp f.inner))) (.addRsp 8) := by cases f <;> rfl
+  have structureEq : wipe loopMin false true (ks f) [f.inner] =
+    .frame (.subRsp f.inner) (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.addRsp f.inner) := by
+    cases f <;> rfl
   rw [structureEq] at run
-  change Exec isa (.frame (.subRsp 8) (.seq (.block save8)
-    (.frame (.subRsp f.inner) (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.addRsp f.inner))) (.addRsp 8)) s oldTr t at run
   cases run with
-  | @frame _ _ _ _ outer _ _ _ hp body hpop =>
+  | @call _ _ _ outer s₂ _ _ hc body hret =>
+   obtain rfl : outer = s.callEntry := (Option.some.inj hc).symm
    cases body with
-   | @seq _ _ _ after _ _ _ top nested =>
-    cases top with
-    | block top =>
-     cases nested with
-     | @frame _ _ _ _ inner _ _ _ hp2 middle hpop2 =>
-      cases middle with
-      | seq stored empty =>
-       cases stored with
-       | block stored =>
-        cases empty with
-        | block empty =>
-         simp only [execBlock, Option.some.injEq,Prod.mk.injEq] at empty
-         obtain ⟨rfl,rfl⟩ := empty
-         have view : outer = GatherWipe.pushed s 8 := push_view hp
-         have ho : outer.gpr .rsp=s.gpr .rsp-8 := by rw [view]; simp [GatherWipe.pushed,State.setReg]
-         have topmem := top_run (s := outer) (by rw [view]; simp [GatherWipe.pushed,State.setReg])
-         rw [topmem, Option.some.injEq,Prod.mk.injEq] at top
-         obtain ⟨hAfter,rfl⟩ := top
-         have vi : inner = GatherWipe.pushed after f.inner := push_view hp2
-         have regs : inner.gpr .rsp=(s.gpr .rsp-8)-f.inner := by rw [vi,←hAfter]; simp [GatherWipe.pushed,State.setReg,ho]
-         have hx' : inner.xmm .xmm0=0 := by rw [vi,←hAfter,view]; exact hx
-         have hh' : inner.ymmHi .xmm0=0 := by rw [vi,←hAfter,view]; exact hh
-         have hg' : inner.gpr .r11=0 := by rw [vi,←hAfter,view]; exact hg
-         obtain ⟨_,orig,repl⟩ := chunk_agrees f inner (by rw [vi]; simp [GatherWipe.pushed,State.setReg]) hx' hh' hg'
-         rw [orig,Option.some.injEq,Prod.mk.injEq] at stored
-         obtain ⟨rfl,rfl⟩ := stored
-         rw [hAfter] at topmem
-         rw [← pop_zeroed] at hpop2
-         have out := Exec.frame hp (Exec.seq (Exec.block topmem)
-           (Exec.frame hp2 (Exec.block repl) hpop2)) hpop
-         simpa only [wipeWhole,wipeTrace,isa,addrs,List.map_nil,List.nil_append,List.append_nil,
-           ho,regs,List.append_assoc] using out
+   | @frame _ _ _ _ inner _ _ _ hp2 middle hpop2 =>
+    cases middle with
+    | seq stored empty =>
+     cases stored with
+     | block stored =>
+      cases empty with
+      | block empty =>
+       simp only [execBlock, Option.some.injEq,Prod.mk.injEq] at empty
+       obtain ⟨rfl,rfl⟩ := empty
+       have vi : inner = GatherWipe.pushed s.callEntry f.inner := push_view hp2
+       have regs : inner.gpr .rsp=(s.gpr .rsp-8)-f.inner := by
+         rw [vi]; simp [GatherWipe.pushed,State.setReg]
+       have hx' : inner.xmm .xmm0=0 := by rw [vi]; exact hx
+       have hh' : inner.ymmHi .xmm0=0 := by rw [vi]; exact hh
+       have hg' : inner.gpr .r11=0 := by
+         rw [vi]; simpa [GatherWipe.pushed,State.setReg,State.setFlags,State.callEntry] using hg
+       obtain ⟨_,orig,repl⟩ := chunk_agrees f inner (by rw [vi]; simp [GatherWipe.pushed,State.setReg]) hx' hh' hg'
+       rw [orig,Option.some.injEq,Prod.mk.injEq] at stored
+       obtain ⟨rfl,rfl⟩ := stored
+       rw [← pop_zeroed] at hpop2
+       have hs₂ : s₂.gpr .rsp = s.gpr .rsp - 8 := by
+         change ret s.callEntry s₂ = some _ at hret
+         simp only [ret] at hret
+         split at hret
+         · rename_i h; rw [h.1]; exact State.callEntry_rsp s
+         · cases hret
+       have out := Exec.call (name := AlignedWipe.name f) hc (Exec.frame hp2 (Exec.block repl) hpop2) hret
+       simpa only [wipeWhole,wipeTrace,isa,addrs,List.map_nil,List.nil_append,List.append_nil,List.map_cons,
+         regs,hs₂,List.append_assoc] using out
+/-- The name of the wipe `scrubAll` calls for the frame `f`. -/
+abbrev wnm (f : AlignedWipe.Frame) : String := wipeName .evex f.bytes loopMin ""
 theorem tail_refinesL (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
-    (run : Exec isa (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx false) s l t) :
+    (run : Exec isa (scrubTail (wnm f) .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx false) s l t) :
     Exec isa (AlignedWipe.tail f) s (wipeTrace f (s.gpr .rsp)) t := by
-  have same : scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx false =
-      .seq (.block preCode) (.seq (.block []) (.seq (wipe loopMin false true (ks f) [8,f.inner]) (.block postCode))) := by cases f <;> rfl
+  have same : scrubTail (wnm f) .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx false =
+      .seq (.block preCode) (.seq (.block []) (.seq (.call (wnm f) (wipe loopMin false true (ks f) [f.inner]))
+        (.block postCode))) := by cases f <;> rfl
   rw [same] at run
-  change Exec isa (.seq (.block preCode) (.seq (.block []) (.seq (wipe loopMin false true (ks f) [8,f.inner]) (.block postCode)))) s l t at run
   cases run with
   | seq pre rest =>
    cases pre with
@@ -324,96 +319,46 @@ theorem tail_refinesL (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
         have ee : Exec isa (.block []) (start s) [] (start s) := .block rfl
         have run' := Exec.seq (Exec.block (enterWipe s)) (Exec.seq ee (Exec.seq wiped (Exec.block clear)))
         simpa only [AlignedWipe.tail,mxFix,List.nil_append,List.append_nil,show (start s).gpr .rsp=s.gpr .rsp by rfl] using run'
-/-- The frames of the wipe, with loops or not, are in memory. -/
-theorem tail_bound (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
-    (run : Exec isa (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx) s l t) :
-    [8,f.inner].sum ≤ (s.gpr .rsp).toNat := by
-  have same : scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx =
-      .seq (.block preCode) (.seq (.block []) (.seq (.frame (.subRsp 8) (.seq (.block save8)
-        (.frame (.subRsp f.inner) (.seq (chunk loopMin true true (ks f) 0 f.inner) (.block [])) (.addRsp f.inner))) (.addRsp 8))
-        (.block postCode))) := by cases f <;> rfl
-  rw [same] at run
-  cases run with
-  | seq pre rest =>
-   cases pre with
-   | block pre =>
-    rw [enterWipe,Option.some.injEq,Prod.mk.injEq] at pre
-    obtain ⟨rfl,rfl⟩ := pre
-    cases rest with
-    | seq mx rest =>
-     cases mx with
-     | block mx =>
-      simp only [execBlock,Option.some.injEq,Prod.mk.injEq] at mx
-      obtain ⟨rfl,rfl⟩ := mx
-      cases rest with
-      | seq wipe post =>
-       cases wipe with
-       | @frame _ _ _ _ outer _ _ _ hp body hpop =>
-        cases body with
-        | @seq _ _ _ after _ _ _ top nested =>
-         cases top with
-         | block top =>
-          cases nested with
-          | @frame _ _ _ _ inner _ _ _ hp2 middle hpop2 =>
-           have view : outer = GatherWipe.pushed (start s) 8 := push_view hp
-           have ho : outer.gpr .rsp=s.gpr .rsp-8 := by
-             rw [view]; simp [GatherWipe.pushed,State.setReg,show (start s).gpr .rsp=s.gpr .rsp by rfl]
-           rw [top_run (s := outer) (by rw [view]; simp [GatherWipe.pushed,State.setReg]),
-             Option.some.injEq,Prod.mk.injEq] at top
-           obtain ⟨rfl,-⟩ := top
-           change push (.subRsp f.inner) _ = some _ at hp2
-           change push (.subRsp 8) _ = some _ at hp
-           simp only [push] at hp hp2
-           split at hp
-           · rename_i h1
-             split at hp2
-             · rename_i h2
-               have a : 8 ≤ (s.gpr .rsp).toNat := h1.2.2.2
-               have c : f.inner ≤ (outer.gpr .rsp).toNat := h2.2.2.2
-               rw [ho] at c
-               simp only [List.sum_cons,List.sum_nil]
-               rw [BitVec.toNat_sub_of_le (by exact a)] at c
-               have : (8 : BitVec 64).toNat = 8 := rfl
-               omega
-             · cases hp2
-           · cases hp
 theorem tail_refines (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
-    (run : Exec isa (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx) s l t) :
+    (run : Exec isa (scrubTail (wnm f) .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx) s l t)
+    (hb : f.bytes ≤ (s.gpr .rsp).toNat) :
     Exec isa (AlignedWipe.tail f) s (wipeTrace f (s.gpr .rsp)) t :=
-  tail_refinesL f (tail_noLoops .evex 0 [8,f.inner]
+  tail_refinesL f (tail_noLoops (wnm f) (wnm f) .evex 0 [8,f.inner]
     ⟨fun _ => by decide, fun _ => by cases f <;> decide, fun r hr => by revert r; cases f <;> decide,
       fun r hr => by revert r; cases f <;> decide, by cases f <;> decide⟩
     (by intro b hb; simp at hb; rcases hb with e|e <;> subst b <;> cases f <;> decide)
-    (tail_bound f run) nofun run)
+    (by simp only [List.sum_cons, List.sum_nil]; cases f <;> exact hb) nofun run)
 theorem complete_refines (f : AlignedWipe.Frame) {c : Prog isa} (safe : SpSafe c) {s t : State} {o : List Leak}
-    (old : Exec isa (scrubAll .evex 0 f.bytes c) s o t) :
+    (old : Exec isa (scrubAll .evex 0 f.bytes c) s o t) (hb : f.bytes ≤ (s.gpr .rsp).toNat) :
     ∃ l u, Exec isa c s l u ∧ Exec isa (AlignedWipe.scrub f c) s (l ++ wipeTrace f (s.gpr .rsp)) t := by
   have same : scrubAll .evex 0 f.bytes c =
-      kSeq (.seq c (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) (kRegsOf c) := by
+      kSeq (.seq c (scrubTail (wnm f) .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) (kRegsOf c) := by
     cases f <;> rfl
   rw [same] at old
   obtain ⟨t₀, inner, rfl⟩ := exec_kSeq
-    (c := .seq c (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) old
+    (c := .seq c (scrubTail (wnm f) .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) old
   cases inner with
   | seq core tail =>
-    exact ⟨_,_,core,kSeq_of_exec _ (by simpa only [Exec.rsp safe core] using Exec.seq core (tail_refines f tail))⟩
+    exact ⟨_,_,core,kSeq_of_exec _ (by
+      simpa only [Exec.rsp safe core] using Exec.seq core (tail_refines f tail (by rw [Exec.rsp safe core]; exact hb)))⟩
 /-- Changes only the proven epilogue of an already verified function. -/
 theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe : SpSafe c)
     (hp : ∀ s t : State, k.pub s t → s.gpr .rsp=t.gpr .rsp)
+    (hstk : ∀ s, k.pre s → f.bytes ≤ (s.gpr .rsp).toNat)
     (ct : ConstantTime isa k.pre k.pub c)
     (old : VerifiedScrubbed target (scrubAll .evex 0 f.bytes c) k 0) :
     VerifiedScrubbed target (AlignedWipe.scrub f c) k 0 := by
   have simulate {s : State} {n : List Leak} {v : State} (hs : k.pre s) (e : Exec isa (AlignedWipe.scrub f c) s n v) :
       ∃ o l u, Exec isa (scrubAll .evex 0 f.bytes c) s o v ∧ Exec isa c s l u ∧ n=l++wipeTrace f (s.gpr .rsp) := by
     obtain ⟨o,w,original,_,_⟩ := old.verified.1 s hs
-    obtain ⟨l,u,raw,new⟩ := complete_refines f safe original
+    obtain ⟨l,u,raw,new⟩ := complete_refines f safe original (hstk s hs)
     obtain ⟨ht,hs'⟩ := Exec.det e new
     subst w
     exact ⟨o,l,u,original,raw,ht⟩
   refine ⟨⟨?_,?_,old.verified.2.2⟩,?_,?_⟩
   · intro s hs
     obtain ⟨o,v,original,abi,post⟩ := old.verified.1 s hs
-    obtain ⟨l,u,_,new⟩ := complete_refines f safe original
+    obtain ⟨l,u,_,new⟩ := complete_refines f safe original (hstk s hs)
     exact ⟨_,_,new,abi,post⟩
   · intro a b i j u v ha hb pub aRun bRun
     obtain ⟨_,_,_,_,ea,et⟩ := simulate ha aRun

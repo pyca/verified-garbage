@@ -827,15 +827,7 @@ theorem retFix_hi {rb : Nat} (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) (s : State) 
 
 /-! ## The theorem -/
 
-open VG.AArch64.Scrub VG.AArch64.RTaintG in
-theorem scrubSel_range {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (c : Prog isa) :
-    scrubSel W (List.range (W / 16)) c = .seq c (scrubTailG W (List.range (W / 16))) := by
-  have : List.range (W / 16) ≠ [] := by simp; omega
-  cases h : List.range (W / 16) with
-  | nil => exact absurd h this
-  | cons a l => rfl
-
-/-- `scrubAll W` of a nonempty frame: the code, the clears, then the tail. -/
+/-- `scrubAll W` of a nonempty frame: the code, the clears, then the tail, called. -/
 theorem scrubAll_eq {W rb : Nat} {cl : Clear} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (c : Prog isa) :
     scrubAll W rb cl c = .seq (withRet rb (.seq c (clearCode false cl))) (scrubTail W) := by
   unfold scrubAll
@@ -868,13 +860,14 @@ theorem not_below {sp x : Addr} {n W : Nat} (hn : n ≤ W) (hW : W ≤ sp.toNat)
   omega
 
 open VG.AArch64.Scrub in
-/-- `T` zeroes the `W` bytes below the stack pointer and releases them, as
-`scrubTailG W` does but for `x9` and `x10`, which it leaves functions of the
-stack pointer and of `x10` (`TailRunF`), from any state that has them, with a
-trace of the stack pointer alone. -/
+/-- `T` calls a function that zeroes the `W` bytes below the stack pointer
+and releases them, as `scrubTailG W` does but for `x9` and `x10`, which it
+leaves functions of the stack pointer and of `x10`, and for what the call
+leaves (`TailRunC`), from any state that has them, with a trace of the stack
+pointer alone. -/
 def TailOk (W : Nat) (T : Prog isa) : Prop :=
   ∃ (g9 : Addr → BitVec 64) (f10 : BitVec 64 → BitVec 64) (tr : Addr → List Leak),
-    ∀ u : State, W ≤ u.sp.toNat → ∃ u', Exec isa T u (tr u.sp) u' ∧ TailRunF g9 f10 W u u'
+    ∀ u : State, W ≤ u.sp.toNat → ∃ u', Exec isa T u (tr u.sp) u' ∧ TailRunC g9 f10 W (List.range (W / 16)) u u'
 
 open VG.AArch64.Scrub VG.AArch64.RTaintG VG.AArch64.RTaintF in
 /-- Code verified against its contract, whose frames stay within the `W`
@@ -897,7 +890,8 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
   have run : ∀ s t s'', k.pre s → Exec isa (.seq (withRet rb (.seq c (clearCode b cl)))
       T) s t s'' →
       ∃ (t' : List Leak) (u : State) (g : Reg → BitVec 64), Exec isa c s t' u ∧ abiPreserved s u ∧
-        (∀ q, q ≠ .x0 → g q = (clearedOf b cl u).gpr q) ∧ g .x0 >>> rb = (0 : BitVec 64) ∧ TailRunF g9 f10 W { clearedOf b cl u with gpr := g } s'' := by
+        (∀ q, q ≠ .x0 → g q = (clearedOf b cl u).gpr q) ∧ g .x0 >>> rb = (0 : BitVec 64) ∧
+        TailRunC g9 f10 W (List.range (W / 16)) { clearedOf b cl u with gpr := g } s'' := by
     intro s t s'' hs e
     obtain ⟨t', u, f, ha, -⟩ := hv.1 s hs
     cases e with
@@ -932,8 +926,11 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
   have Au := clearedOf_unknowns b cl hU
   refine ⟨by rw [tr₁.rd, tr₂.rd]; exact fr₁.trans (hrd₁.trans (hrd.trans (hrd₂.symm.trans fr₂.symm))),
     by rw [tr₁.wr, tr₂.wr]; exact fw₁.trans (hwr₁.trans (hwr.trans (hwr₂.symm.trans fw₂.symm))), fun q hq0 => ?_, ?_,
-    by rw [tr₁.sp, tr₂.sp]; exact fs₁.trans (hspu.trans fs₂.symm), by rw [tr₁.c, tr₂.c]; exact Ac,
-    by rw [tr₁.nf, tr₂.nf]; exact An, by rw [tr₁.zf, tr₂.zf]; exact Az, by rw [tr₁.vf, tr₂.vf]; exact Af,
+    by rw [tr₁.sp, tr₂.sp]; exact fs₁.trans (hspu.trans fs₂.symm),
+    by rw [tr₁.c, tr₂.c]; exact congrArg (fun f => (f 3).getLsbD 0) Au,
+    by rw [tr₁.nf, tr₂.nf]; exact congrArg (fun f => (f 3).getLsbD 1) Au,
+    by rw [tr₁.zf, tr₂.zf]; exact congrArg (fun f => (f 3).getLsbD 2) Au,
+    by rw [tr₁.vf, tr₂.vf]; exact congrArg (fun f => (f 3).getLsbD 3) Au,
     by
       rw [tr₁.dit, tr₂.dit]
       exact fd₁.trans ((Exec.dit hdit f₁).trans (hdi.trans ((Exec.dit hdit f₂).symm.trans fd₂.symm))), ?_, ?_⟩
@@ -946,8 +943,17 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
     · by_cases h10 : q = .x10
       · simp only [h10, reduceCtorEq, ↓reduceIte]
         exact congrArg f10 (hreg .x10 (by decide))
-      · simp only [h9, h10, ↓reduceIte]
-        exact hreg q hq0
+      · by_cases h11 : q = .x11
+        · simp only [h11, reduceCtorEq, ↓reduceIte]
+          exact hreg .x30 (by decide)
+        · by_cases h16 : q = .x16
+          · simp only [h16, reduceCtorEq, ↓reduceIte]
+            exact congrFun Au 1
+          · by_cases h17 : q = .x17
+            · simp only [h17, reduceCtorEq, ↓reduceIte]
+              exact congrFun Au 2
+            · simp only [h9, h10, h11, h16, h17, ↓reduceIte]
+              exact hreg q hq0
   · rw [tr₁.gpr, tr₂.gpr]
     simp only [reduceCtorEq, ↓reduceIte, hg0₁, hg0₂]
   · rw [tr₁.v, tr₂.v]
@@ -962,9 +968,9 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
     rw [fr₁, fw₁] at hx
     rw [tr₁.mem, tr₂.mem]
     show lose (zeroG ((clearedOf b cl u₁).sp - _) _ (clearedOf b cl u₁).mem) ((clearedOf b cl u₁).sp - _) W
-        (clearedOf b cl u₁).unknowns x =
+        (fun n => (clearedOf b cl u₁).unknowns (n + 4)) x =
       lose (zeroG ((clearedOf b cl u₂).sp - _) _ (clearedOf b cl u₂).mem) ((clearedOf b cl u₂).sp - _) W
-        (clearedOf b cl u₂).unknowns x
+        (fun n => (clearedOf b cl u₂).unknowns (n + 4)) x
     rw [fs₁, fs₂, fm₁, fm₂, ← hspu, ← Au]
     by_cases hin : (x - (u₁.sp - BitVec.ofNat 64 W)).toNat < W
     · exact lose_agree (by rw [zeroG_all hW _ hin, zeroG_all hW _ hin])
@@ -989,31 +995,34 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
       exact hm x hx
 
 open VG.AArch64.Scrub in
-/-- `scrubTailG W` zeroes the `W` bytes below the stack pointer. -/
-theorem tailOk_g {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) :
-    TailOk W (scrubTailG W (List.range (W / 16))) :=
+/-- `scrubTailG W`, called, zeroes the `W` bytes below the stack pointer. -/
+theorem tailOk_g {W : Nat} (nm : String) (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) :
+    TailOk W (wipeCall nm (scrubTailG W (List.range (W / 16)))) :=
   ⟨fun sp => sp - BitVec.ofNat 64 W, id, fun sp => tailTraceG sp W (List.range (W / 16)),
-    fun u h => let ⟨u', e, r⟩ := tailG_run hW range_ok u h; ⟨u', e, r.toF⟩⟩
+    fun u h => tailGC_run hW range_ok u h⟩
 
 open VG.AArch64.Scrub in
-/-- `scrubTailL W` zeroes the `W` bytes below the stack pointer. -/
-theorem tailOk_l {W : Nat} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) : TailOk W (scrubTailL W) :=
+/-- `scrubTailLC W` zeroes the `W` bytes below the stack pointer. -/
+theorem tailOk_l {W : Nat} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) : TailOk W (scrubTailLC W) :=
   ⟨fun sp => sp - BitVec.ofNat 64 W + BitVec.ofNat 64 (16 * (4 * (W / 64))), fun _ => 0, fun sp => tailLoopTr sp W,
-    fun u h => tailL_run hW u h⟩
+    fun u h => by
+      unfold scrubTailLC
+      exact tailC_run (T := scrubTailL W) (tr := fun sp => tailLoopTr sp W) (fun v hv => tailL_run hW v hv) u h⟩
 
 open VG.AArch64.Scrub in
-/-- `scrubTailLoop W` zeroes the `W` bytes below the stack pointer. -/
-theorem tailOk_loop {W : Nat} (hW : 64 ≤ W ∧ W < 4096 ∧ W % 16 = 0) : TailOk W (scrubTailLoop W) :=
+/-- `scrubTailLoop W`, called, zeroes the `W` bytes below the stack pointer. -/
+theorem tailOk_loop {W : Nat} (nm : String) (hW : 64 ≤ W ∧ W < 4096 ∧ W % 16 = 0) :
+    TailOk W (wipeCall nm (scrubTailLoop W)) :=
   ⟨fun sp => sp - BitVec.ofNat 64 W + BitVec.ofNat 64 (16 * (4 * (W / 64))), fun _ => 0, fun sp => tailLoopTr sp W,
-    fun u h => tailLoop_run hW u h⟩
+    fun u h => tailC_run (T := scrubTailLoop W) (tr := fun sp => tailLoopTr sp W) (fun v hv => tailLoop_run hW v hv) u h⟩
 
 open VG.AArch64.Scrub in
 /-- `scrubTail W` zeroes the `W` bytes below the stack pointer. -/
 theorem tailOk_tail {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) : TailOk W (scrubTail W) := by
-  unfold scrubTail
+  unfold scrubTail scrubTailB
   split
-  · exact tailOk_loop ⟨by omega, hW.2⟩
-  · exact tailOk_g hW
+  · exact tailOk_loop _ ⟨by omega, hW.2⟩
+  · exact tailOk_g _ hW
 
 /-- Code verified against its contract, whose frames stay within the `W`
 bytes below the stack pointer (which the contract leaves it), that writes no
@@ -1134,7 +1143,7 @@ theorem Verified.scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb 
       execBlock isa (retFix rb) (clearedOf b cl u) = some ({ clearedOf b cl u with gpr := g }, []) ∧
       (∀ q, q ≠ .x0 → g q = (clearedOf b cl u).gpr q) ∧ (g .x0).setWidth rb = ((clearedOf b cl u).gpr .x0).setWidth rb ∧
       Exec isa T { clearedOf b cl u with gpr := g } (trf (clearedOf b cl u).sp) u'' ∧
-      TailRunF g9 f10 W { clearedOf b cl u with gpr := g } u'' := by
+      TailRunC g9 f10 W (List.range (W / 16)) { clearedOf b cl u with gpr := g } u'' := by
     intro s hs
     obtain ⟨t, u, he, ha, hq⟩ := hcor s hs
     obtain ⟨g, hg, hgq, -, hgx⟩ := retFix_hi hrb (clearedOf b cl u)
@@ -1149,9 +1158,12 @@ theorem Verified.scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb 
     · exact Exec.seq (Exec.seq (Exec.seq he (clearCode_run hwf u)) (Exec.block hg)) ex
     · have h9 : q ≠ .x9 := by rintro rfl; simp [preserved] at hq'
       have h10 : q ≠ .x10 := by rintro rfl; simp [preserved] at hq'
+      have h11 : q ≠ .x11 := by rintro rfl; simp [preserved] at hq'
+      have h16 : q ≠ .x16 := by rintro rfl; simp [preserved] at hq'
+      have h17 : q ≠ .x17 := by rintro rfl; simp [preserved] at hq'
       have h0 : q ≠ .x0 := by rintro rfl; simp [preserved] at hq'
       rw [tr.gpr]
-      simp only [h9, h10, ↓reduceIte, hgq q h0]
+      simp only [h9, h10, h11, h16, h17, ↓reduceIte, hgq q h0]
       exact (clearedOf_gpr hwf u (preserved_not_all q hq')).trans (ha.1 q hq')
     · have h31 : w ≠ .v31 := by rintro rfl; simp [preservedV] at hw
       rw [tr.v]
@@ -1161,7 +1173,7 @@ theorem Verified.scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb 
       · have ha'' : ¬ (a - (u.sp - BitVec.ofNat 64 W)).toNat < W := by rw [ha.2.1]; exact ha'
         rw [tr.mem]
         show lose (zeroG ((clearedOf b cl u).sp - BitVec.ofNat 64 W) _ (clearedOf b cl u).mem)
-          ((clearedOf b cl u).sp - BitVec.ofNat 64 W) W _ a = u.mem a
+          ((clearedOf b cl u).sp - BitVec.ofNat 64 W) W (fun n => (clearedOf b cl u).unknowns (n + 4)) a = u.mem a
         rw [fs, fm, lose_out ha'', zeroG_out range_ok _ ha'']
       · rw [tr.gpr]
         simp only [reduceCtorEq, ↓reduceIte]

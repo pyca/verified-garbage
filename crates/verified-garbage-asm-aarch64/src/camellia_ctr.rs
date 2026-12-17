@@ -57,14 +57,13 @@ cbnz x24, 21b
 .inst 0xf94678bb,0xf9467cbc,0x913443ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
 .inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0xea01003f,0xd2800000,0xd13443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280068a
-25:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 25b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x6f00e41e,0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_3344}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
+        vg_wipe_3344 = sym super::camellia::vg_wipe_3344::vg_wipe_3344,
     )
 }
 
@@ -102,16 +101,19 @@ cbnz x23, 21b
 .inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0xea01003f,0xd2800000
-.inst 0xd13583ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006aa
-22:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 22b
-.inst 0x3d80013f,0x3d80053f,0x913583ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_3424}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
+        vg_wipe_3424 = sym super::camellia_ctr::vg_wipe_3424::vg_wipe_3424,
     )
 }
 
 #[rustfmt::skip]
 #[path = "internal/vg_camellia_ctr_core.rs"]
 pub(crate) mod vg_camellia_ctr_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3424.rs"]
+pub(crate) mod vg_wipe_3424;

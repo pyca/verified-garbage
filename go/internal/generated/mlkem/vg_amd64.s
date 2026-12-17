@@ -3300,12 +3300,6 @@ L20:
 	MOVL $1, AX	// =b801000000
 L21:
 	POPQ CX	// =59
-	PXOR X0, X0	// =660fefc0
-	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $-8	// =4883c408
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3469,15 +3463,7 @@ TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3534,15 +3520,7 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3599,15 +3577,7 @@ TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3664,15 +3634,7 @@ TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3729,15 +3691,7 @@ TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3794,15 +3748,7 @@ TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3859,15 +3805,7 @@ TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3924,15 +3862,7 @@ TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -3989,15 +3919,7 @@ TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4054,15 +3976,7 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4119,15 +4033,7 @@ TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4184,15 +4090,7 @@ TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4249,15 +4147,7 @@ TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4314,15 +4204,7 @@ TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4379,15 +4261,7 @@ TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4444,15 +4318,7 @@ TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z30, Z30, Z30	// =62018d40eff6
 	VPXORQ Z31, Z31, Z31	// =62018540efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4493,15 +4359,7 @@ TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4541,15 +4399,7 @@ TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4589,15 +4439,7 @@ TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4637,15 +4479,7 @@ TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4685,15 +4519,7 @@ TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4733,15 +4559,7 @@ TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4781,15 +4599,7 @@ TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4829,15 +4639,7 @@ TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4877,15 +4679,7 @@ TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4925,15 +4719,7 @@ TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -4973,15 +4759,7 @@ TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5021,15 +4799,7 @@ TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5069,15 +4839,7 @@ TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5117,15 +4879,7 @@ TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5165,15 +4919,7 @@ TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5213,15 +4959,7 @@ TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X14, X14, X14	// ~c44109eff6|c44109eff6	// =c44109eff6
 	VPXOR X15, X15, X15	// ~c44101efff|c44101efff	// =c44101efff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48_avx<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5261,16 +4999,7 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5310,16 +5039,7 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5359,16 +5079,7 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5408,16 +5119,7 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5457,16 +5159,7 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5506,16 +5199,7 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5555,16 +5239,7 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -5604,16 +5279,7 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X14, X14	// =66450feff6
 	PXOR X15, X15	// =66450fefff
 	XORL R11, R11	// =4531db
-	ADJSP $8	// =4883ec08
-	TESTB $0, (SP)	// =f6042400
-	MOVQ R11, (SP)	// =4c891c24
-	ADJSP $48	// =4883ec30
-	TESTB $0, (SP)	// =f6042400
-	MOVOU X0, 32(SP)	// =f30f7f442420
-	MOVOU X0, 16(SP)	// =f30f7f442410
-	MOVOU X0, (SP)	// =f30f7f0424
-	ADJSP $-48	// =4883c430
-	ADJSP $-8	// =4883c408
+	CALL vg_wipe_48<>(SB)
 	MOVL AX, AX	// =89c0
 	XORL CX, CX	// =31c9
 	XORL DX, DX	// =31d2
@@ -9226,6 +8892,15 @@ L25:
 	JNE L25
 L24:
 	VZEROUPPER	// =c5f877
+	RET	// =c3
+
+TEXT vg_wipe_48_avx<>(SB), NOSPLIT|NOFRAME, $0-0
+	PCALIGN $64
+	ADJSP $48	// =4883ec30
+	TESTB $0, (SP)	// =f6042400
+	VMOVDQU Y0, 16(SP)	// =c5fe7f442410
+	MOVOU X0, (SP)	// =f30f7f0424
+	ADJSP $-48	// =4883c430
 	RET	// =c3
 
 TEXT vg_mlkem768_encaps_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -73195,6 +72870,16 @@ L25:
 	SUBQ $1, DX	// =4883ea01
 	JNE L25
 L24:
+	RET	// =c3
+
+TEXT vg_wipe_48<>(SB), NOSPLIT|NOFRAME, $0-0
+	PCALIGN $64
+	ADJSP $48	// =4883ec30
+	TESTB $0, (SP)	// =f6042400
+	MOVOU X0, 32(SP)	// =f30f7f442420
+	MOVOU X0, 16(SP)	// =f30f7f442410
+	MOVOU X0, (SP)	// =f30f7f0424
+	ADJSP $-48	// =4883c430
 	RET	// =c3
 
 // func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32, ok bool)

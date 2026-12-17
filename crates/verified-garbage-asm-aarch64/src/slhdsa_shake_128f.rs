@@ -33,11 +33,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_keygen_sha3_apple(seeds: *c
 bl {vg_slhdsa_shake_128f_keygen_entry}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0x3d80113f,0x910143ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_80}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_keygen_entry = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_keygen_entry::vg_slhdsa_shake_128f_keygen_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_80 = sym super::aes_ctr::vg_wipe_80::vg_wipe_80,
         vg_slhdsa_shake_thash4_n16_sha3_apple = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3_apple::vg_slhdsa_shake_thash4_n16_sha3_apple,
     )
 }
@@ -84,11 +86,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_sign_sha3_apple(sk: *const 
 bl {vg_slhdsa_shake_128f_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_sign_entry = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_sign_entry::vg_slhdsa_shake_128f_sign_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash4_n16_sha3_apple = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3_apple::vg_slhdsa_shake_thash4_n16_sha3_apple,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
@@ -136,11 +140,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_sign_deterministic_sha3_app
 bl {vg_slhdsa_shake_128f_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_det_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_det_body::vg_slhdsa_shake_128f_det_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash4_n16_sha3_apple = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3_apple::vg_slhdsa_shake_thash4_n16_sha3_apple,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
@@ -190,11 +196,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_verify_sha3_apple(pk: *cons
 bl {vg_slhdsa_shake_128f_verify_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_verify_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_verify_body::vg_slhdsa_shake_128f_verify_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash2_n16_sha3_apple = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash2_n16_sha3_apple::vg_slhdsa_shake_thash2_n16_sha3_apple,
         vg_slhdsa_shake_thash4_n16_sha3_apple = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3_apple::vg_slhdsa_shake_thash4_n16_sha3_apple,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
@@ -233,11 +241,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_keygen_sha3(seeds: *const [
 bl {vg_slhdsa_shake_128f_keygen_entry}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0x3d80113f,0x910143ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_80}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_keygen_entry = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_keygen_entry::vg_slhdsa_shake_128f_keygen_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_80 = sym super::aes_ctr::vg_wipe_80::vg_wipe_80,
         vg_slhdsa_shake_thash4_n16_sha3 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3::vg_slhdsa_shake_thash4_n16_sha3,
     )
 }
@@ -284,11 +294,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_sign_sha3(sk: *const [u8; 6
 bl {vg_slhdsa_shake_128f_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_sign_entry = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_sign_entry::vg_slhdsa_shake_128f_sign_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash4_n16_sha3 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3::vg_slhdsa_shake_thash4_n16_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
@@ -336,11 +348,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_sign_deterministic_sha3(sk:
 bl {vg_slhdsa_shake_128f_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_det_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_det_body::vg_slhdsa_shake_128f_det_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash4_n16_sha3 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3::vg_slhdsa_shake_thash4_n16_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
@@ -390,11 +404,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_verify_sha3(pk: *const [u8;
 bl {vg_slhdsa_shake_128f_verify_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_verify_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_verify_body::vg_slhdsa_shake_128f_verify_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash2_n16_sha3 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash2_n16_sha3::vg_slhdsa_shake_thash2_n16_sha3,
         vg_slhdsa_shake_thash4_n16_sha3 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_sha3::vg_slhdsa_shake_thash4_n16_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
@@ -429,11 +445,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_keygen(seeds: *const [u8; 4
 bl {vg_slhdsa_shake_128f_keygen_entry}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0x3d80113f,0x910143ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_80}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_keygen_entry = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_keygen_entry::vg_slhdsa_shake_128f_keygen_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_80 = sym super::aes_ctr::vg_wipe_80::vg_wipe_80,
         vg_slhdsa_shake_thash4_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
     )
 }
@@ -476,11 +494,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_sign(sk: *const [u8; 64], m
 bl {vg_slhdsa_shake_128f_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_sign_entry = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_sign_entry::vg_slhdsa_shake_128f_sign_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash4_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -524,11 +544,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_sign_deterministic(sk: *con
 bl {vg_slhdsa_shake_128f_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_det_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_det_body::vg_slhdsa_shake_128f_det_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash4_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -574,11 +596,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_verify(pk: *const [u8; 32],
 bl {vg_slhdsa_shake_128f_verify_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_112}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128f_verify_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_verify_body::vg_slhdsa_shake_128f_verify_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_112 = sym super::mldsa44::vg_wipe_112::vg_wipe_112,
         vg_slhdsa_shake_thash2_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash2_n16::vg_slhdsa_shake_thash2_n16,
         vg_slhdsa_shake_thash4_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,

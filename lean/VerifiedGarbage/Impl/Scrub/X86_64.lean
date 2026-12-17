@@ -20,7 +20,10 @@ where its Rust caller cannot clear it (`X86_64.NoResidue`):
   see "MCDT" in `TCB/X86_64/Isa.lean`);
 * the stack below the stack pointer, within its `cs.sum` bytes (the stack
   `c`'s frames and calls use), in nested frames of the sizes `cs` (each
-  less than a page, as `subRsp` requires): the granules (16 bytes of `xmm0`,
+  less than a page, as `subRsp` requires), of a function of their own
+  below the top 8 bytes, which its call's return address takes (`wipeC`),
+  so that the function moves the stack pointer only for its own frames:
+  the granules (16 bytes of `xmm0`,
   or 32 of `ymm0` for two, in a loop where there are many in a row (`chunk`),
   or the 8 bytes of `r11` at the bottom of a frame whose size is not a
   multiple of 16) at the offsets `ks` from the bottom, each frame from its
@@ -211,6 +214,23 @@ def wipe (lm : Nat) (lp w : Bool) (ks : List Nat) : List Nat → Prog isa
   | [] => .block []
   | b :: bs => .frame (.subRsp b) (.seq (chunk lm lp w ks bs.sum b) (wipe lm lp w ks bs)) (.addRsp b)
 
+/-- `wipe lm lp w ks cs`, but for chunks `8 :: bs` (`chunksA`) the top 8
+bytes are the return address of a call of the function `nm`, whose code is
+the wipe of the chunks below them, `bs`: the function the wipe ends
+moves the stack pointer only for its own frames, and the wipe's frames are
+`nm`'s (one, for less than a page). Not for 8 bytes alone: a call of a
+function that does nothing (`.call nm (.block [])`) is what code with a
+stub for the functions it calls holds in their place (`Fill`). What the top 8 bytes held is gone as
+surely as if zeroed: the return address is the next of the unknowns, the
+same in two runs. `nm` must name this code alone (`wipeName`). With no
+granules to zero (`ks = []`) there is nothing: a frame that stores nothing
+only releases bytes two runs already agree on. -/
+def wipeC (nm : String) (lm : Nat) (lp w : Bool) (ks : List Nat) (cs : List Nat) : Prog isa :=
+  if ks = [] then .block [] else
+  match cs with
+  | b :: bs => if b = 8 ∧ bs ≠ [] then .call nm (wipe lm lp w ks bs) else wipe lm lp w ks (b :: bs)
+  | [] => wipe lm lp w ks []
+
 /-- Chunks of at most 4080 bytes (`fuel` of them at most) summing to `n`. -/
 def chunksAux : Nat → Nat → List Nat
   | 0, _ => []
@@ -228,15 +248,16 @@ then the result's upper bits and the general-purpose registers `gs`. The
 loops zero the runs of at least `lm` granules. Code
 that leaves the same MXCSR in two runs along the same path needs no `mxFix`
 (`f` below `evex`), even if it writes `zmm16`–`zmm31`. -/
-def scrubTail (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat)
+def scrubTail (nm : String) (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat)
     (f : VecLevel := v) (lp : Bool := gs.contains .rcx) (lm : Nat := loopMin) : Prog isa :=
   .seq (.block (xs.map (zeroX v) ++ clearHigh v ++ ps.map zeroR))
-    (.seq (mxFix f) (.seq (wipe lm lp v.wide ks cs) (.block (retFix retBits ++ gs.map zeroR))))
+    (.seq (mxFix f) (.seq (wipeC nm lm lp v.wide ks cs) (.block (retFix retBits ++ gs.map zeroR))))
 
-/-- `c`, then the clearing. -/
-def scrubWith (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat) (c : Prog isa)
+/-- `c`, then the clearing, whose wipe below the top 8 bytes is the
+function `nm`'s (`wipeC`). -/
+def scrubWith (nm : String) (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat) (c : Prog isa)
     (f : VecLevel := v) (lm : Nat := loopMin) : Prog isa :=
-  .seq c (scrubTail v retBits xs ps gs ks cs f (lm := lm))
+  .seq c (scrubTail nm v retBits xs ps gs ks cs f (lm := lm))
 
 /-! ## What to clear
 

@@ -137,13 +137,9 @@ vg_cmac_aes_absorb_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #64
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	add x11, x30, #0
+	bl {vg_wipe_64}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -287,20 +283,9 @@ vg_cmac_aes_absorb:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2240
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #35, lsl #0
-211:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 211b
-	add sp, sp, #2240
+	add x11, x30, #0
+	bl {vg_wipe_2240}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -375,22 +360,9 @@ vg_cmac_aes_init_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #544
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #8, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #544
+	add x11, x30, #0
+	bl {vg_wipe_544}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -458,20 +430,9 @@ vg_cmac_aes_finish_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #144
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	add sp, sp, #144
+	add x11, x30, #0
+	bl {vg_wipe_144}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -545,22 +506,9 @@ vg_cmac_aes_init:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2208
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #34, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #2208
+	add x11, x30, #0
+	bl {vg_wipe_2208}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -629,20 +577,8 @@ vg_cmac_aes_finish:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #34, lsl #0
-21:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 21b
-	str q31, [x9, #0]
-	add sp, sp, #2192
+	add x11, x30, #0
+	bl {vg_wipe_2192}
+	add x30, x11, #0
 	ret
 	.p2align 6

@@ -343,11 +343,9 @@ bl {vg_argon2_hprime}
 .inst 0x910443ff,0xf84107fe,0xf84107f8,0xf84107f7,0xf84107f6,0xf84107f5,0xf84107f4,0xf84107f3
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10643ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ca
-232:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 232b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_400}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_blake2b_init = sym super::blake2b::vg_blake2b_init,
         vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
@@ -355,6 +353,7 @@ cbnz x10, 232b
         vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
         vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_400 = sym super::aes_siv::vg_wipe_400::vg_wipe_400,
     )
 }
 

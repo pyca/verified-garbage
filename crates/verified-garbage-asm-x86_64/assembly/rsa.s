@@ -1380,16 +1380,7 @@ vg_rsa_private_precompute:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1433,16 +1424,7 @@ vg_rsa_private_precompute_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 48
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 48
-	add rsp, 8
+	call {vg_wipe_48}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2458,14 +2440,7 @@ vg_rsa_crt_values:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 16
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 16
-	add rsp, 8
+	call {vg_wipe_16}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -7014,14 +6989,7 @@ vg_rsa_recover_primes_det:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -7565,14 +7533,7 @@ vg_rsa_check_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

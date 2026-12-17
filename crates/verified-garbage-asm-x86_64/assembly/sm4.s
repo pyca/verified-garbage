@@ -26,23 +26,7 @@ vg_sm4_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3160
-	test byte ptr [rsp], 0
-	mov ecx, 3136
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 3160
-	add rsp, 8
+	call {vg_wipe_3160}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -161,21 +145,7 @@ vg_sm4_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3136
-	test byte ptr [rsp], 0
-	mov ecx, 3136
-210:
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
-	sub ecx, 64
-	jne 210b
-	add rsp, 3136
-	add rsp, 8
+	call {vg_wipe_3136}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -294,21 +264,7 @@ vg_sm4_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3136
-	test byte ptr [rsp], 0
-	mov ecx, 3136
-210:
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
-	sub ecx, 64
-	jne 210b
-	add rsp, 3136
-	add rsp, 8
+	call {vg_wipe_3136}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

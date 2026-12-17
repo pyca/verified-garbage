@@ -24,11 +24,14 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp512r1_compress_public_key(o
 call {vg_brainpoolp512r1_setup}
 call {vg_brainpoolp512r1_peer}
 call {vg_brainpoolp512r1_check_point}
-.base64 "SIuPQAsAAEiLl0AJAABIg+IBSIPCAkghyogWSIuHgAgAAEghyEgPyEiJRjlIi4eICAAASCHISA/ISIlGMUiLh5AIAABIIchID8hIiUYpSIuHmAgAAEghyEgPyEiJRiFIi4egCAAASCHISA/ISIlGGUiLh6gIAABIIchID8hIiUYRSIuHsAgAAEghyEgPyEiJRglIi4e4CAAASCHISA/ISIlGAUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIuPQAsAAEiLl0AJAABIg+IBSIPCAkghyogWSIuHgAgAAEghyEgPyEiJRjlIi4eICAAASCHISA/ISIlGMUiLh5AIAABIIchID8hIiUYpSIuHmAgAAEghyEgPyEiJRiFIi4egCAAASCHISA/ISIlGGUiLh6gIAABIIchID8hIiUYRSIuHsAgAAEghyEgPyEiJRglIi4e4CAAASCHISA/ISIlGAUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
         vg_brainpoolp512r1_peer = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_peer::vg_brainpoolp512r1_peer,
         vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
     )
 }
 

@@ -128,12 +128,9 @@ vg_x25519_exchange:
 	mov v14.d[1], x3
 	mov v15.d[1], x3
 	add w0, w0, #0
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	add sp, sp, #16
+	add x11, x30, #0
+	bl {vg_wipe_16_g0}
+	add x30, x11, #0
 	ret
 	.p2align 6
 

@@ -231,18 +231,20 @@ theorem dle_scrubAll {c : Prog VG.AArch64.isa} (cl : VG.Impl.Scrub.AArch64.Clear
   · have hl := h.le
     show Code.aarch64Depth (.seq (VG.Impl.Scrub.AArch64.withRet 32
       (.seq c (VG.Impl.Scrub.AArch64.clearCode true cl)))
-      (VG.Impl.Scrub.AArch64.scrubTailG 96 (List.range 6))) ≤ 6
-    simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.aarch64Depth,
+      (VG.Impl.Scrub.AArch64.wipeCall (VG.Impl.Scrub.AArch64.wipeName 96)
+        (VG.Impl.Scrub.AArch64.scrubTailG 96 (List.range 6)))) ≤ 6
+    simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.wipeCall, VG.Impl.Scrub.AArch64.scrubTailG, Code.aarch64Depth,
       depth_clearCode, Instr.frameUnits, Nat.max_le, Nat.zero_le, Nat.reduceDiv, Nat.zero_add, Nat.le_refl, and_true]
     exact hl
   · have hn := h.nd
     show Code.all (fun i => !i.touchesDit) (.seq (VG.Impl.Scrub.AArch64.withRet 32
       (.seq c (VG.Impl.Scrub.AArch64.clearCode true cl)))
-      (VG.Impl.Scrub.AArch64.scrubTailG 96 (List.range 6))) = true
+      (VG.Impl.Scrub.AArch64.wipeCall (VG.Impl.Scrub.AArch64.wipeName 96)
+        (VG.Impl.Scrub.AArch64.scrubTailG 96 (List.range 6)))) = true
     have hcc : (VG.Impl.Scrub.AArch64.clearCode true cl).all (fun i => !i.touchesDit) = true :=
       Code.all_of_allInstrs (allInstrs_of_sideAll
         (sideAll_clearCode rfl rfl (fun _ => rfl) (fun _ => rfl) rfl (fun _ => rfl) fun _ => rfl))
-    simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.all, hn, hcc,
+    simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.wipeCall, VG.Impl.Scrub.AArch64.scrubTailG, Code.all, hn, hcc,
       Bool.true_and]
     decide
 
@@ -711,8 +713,9 @@ private theorem depth_scrubAll96 {c : Prog isa} (cl : VG.Impl.Scrub.AArch64.Clea
     (h : c.aarch64Depth ≤ 6) : (VG.Impl.Scrub.AArch64.scrubAllC 96 32 cl c).aarch64Depth ≤ 6 := by
   show Code.aarch64Depth (.seq (VG.Impl.Scrub.AArch64.withRet 32
     (.seq c (VG.Impl.Scrub.AArch64.clearCode true cl)))
-    (VG.Impl.Scrub.AArch64.scrubTailG 96 (List.range 6))) ≤ 6
-  simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.aarch64Depth,
+    (VG.Impl.Scrub.AArch64.wipeCall (VG.Impl.Scrub.AArch64.wipeName 96)
+      (VG.Impl.Scrub.AArch64.scrubTailG 96 (List.range 6)))) ≤ 6
+  simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.wipeCall, VG.Impl.Scrub.AArch64.scrubTailG, Code.aarch64Depth,
     depth_clearCode, Instr.frameUnits, Nat.max_le, Nat.zero_le, Nat.reduceDiv, Nat.zero_add, Nat.le_refl, and_true]
   exact h
 
@@ -903,18 +906,18 @@ private theorem verifyCode_facts {S : List String} {n : String} {E E' : Prog isa
     entryS_all (fun _ h => by rw [h]; rfl) (via_all (fun _ => rfl) rfl hvia hnd)
   have hX : scrubAllC 160 32 Clear.all (Impl.Sha3.AArch64.entryS S [] n E') =
       .seq (withRet 32 (.seq (Impl.Sha3.AArch64.entryS S [] n E') (clearCode true Clear.all)))
-        (scrubTailG 160 (List.range 10)) := rfl
+        (wipeCall (wipeName 160) (scrubTailG 160 (List.range 10))) := rfl
   rw [hX]
   refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [withRet, scrubTailG, Code.all, he, hcc, Bool.true_and]
+  · simp only [withRet, wipeCall, scrubTailG, Code.all, he, hcc, Bool.true_and]
     decide
-  · simp only [withRet, scrubTailG, Impl.Sha3.AArch64.entryS, Proof.Sha3.AArch64.Code.okI, hco,
+  · simp only [withRet, wipeCall, scrubTailG, Impl.Sha3.AArch64.entryS, Proof.Sha3.AArch64.Code.okI, hco,
       via_okI hvia (Proof.Sha3.AArch64.okI_of_sideAll hs), Bool.and_self]
   · intro m hm
-    simp only [withRet, scrubTailG, Impl.Sha3.AArch64.entryS, inames, inames_clearCode, List.append_nil,
+    simp only [withRet, wipeCall, scrubTailG, Impl.Sha3.AArch64.entryS, inames, inames_clearCode, List.append_nil,
       List.nil_append] at hm
     exact via_inames hvia (by rw [inames_of_noIcall (noIcall_of_sideAll hs)]; exact fun _ h => nomatch h) m hm
-  · simp only [withRet, scrubTailG, Impl.Sha3.AArch64.entryS, Code.aarch64Depth, depth_clearCode,
+  · simp only [withRet, wipeCall, scrubTailG, Impl.Sha3.AArch64.entryS, Code.aarch64Depth, depth_clearCode,
       Instr.frameUnits, List.length_nil, hF, hvia.depth]
     omega_using [hd]
 
@@ -1140,9 +1143,9 @@ private theorem verifyEntry_via (name : String) {p : Params} (hp : p = mlDsa44 �
   have hcore : Via (verifyAddrs c p) 48 (Impl.MlDsa.AArch64.PreparedKey.Verify.core c (primsWith c) p)
       (Impl.MlDsa.AArch64.PreparedKey.Verify.core c (primsWith c) p true 48) :=
     .seq .refl (.seq (.seq .refl (.ite (.seq .refl (.ite (.seq hsam hcomp) .refl)) .refl)) .refl)
-  -- Each `saving` frame's body is its store, the code and its reload.
+  -- Each frame's body is its stores, the code and its reloads.
   exact .frame (.seq .refl (.seq (.seq .refl (.call (.frame (.seq .refl (.seq
-    (.frame (.seq .refl (.seq (.seq .refl hcore) .refl))) .refl))))) .refl))
+    (.seq .refl hcore) .refl))))) .refl))
 
 end Via
 

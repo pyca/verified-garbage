@@ -20,13 +20,12 @@ pub(crate) unsafe extern "sysv64" fn vg_sm4_expand_key(key: *const [u8; 16], sch
     core::arch::naked_asm!(
         r#".base64 "SIPsCPYEJAA="
 call {vg_sm4_expand_key_core}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7FgMAAD2BCQAuUAMAAA="
-20:
-.base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
-jne 20b
-.base64 "8w9/RCQITIkcJEiBxFgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_3160}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
+        vg_wipe_3160 = sym super::sm4::vg_wipe_3160::vg_wipe_3160,
     )
 }
 
@@ -81,14 +80,13 @@ jmp 29f
 29:
 jne 21b
 20:
-.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7EAMAAD2BCQAuUAMAAA="
-210:
-.base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
-jne 210b
-.base64 "SIHEQAwAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_3136}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_wipe_3136 = sym super::sm4::vg_wipe_3136::vg_wipe_3136,
     )
 }
 
@@ -143,14 +141,13 @@ jmp 29f
 29:
 jne 21b
 20:
-.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7EAMAAD2BCQAuUAMAAA="
-210:
-.base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
-jne 210b
-.base64 "SIHEQAwAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_3136}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_table_decrypt = sym super::sm4::vg_sm4_table_decrypt::vg_sm4_table_decrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_wipe_3136 = sym super::sm4::vg_wipe_3136::vg_wipe_3136,
     )
 }
 
@@ -177,3 +174,11 @@ pub(crate) mod vg_sm4_table_decrypt;
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_table_encrypt.rs"]
 pub(crate) mod vg_sm4_table_encrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3136.rs"]
+pub(crate) mod vg_wipe_3136;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3160.rs"]
+pub(crate) mod vg_wipe_3160;

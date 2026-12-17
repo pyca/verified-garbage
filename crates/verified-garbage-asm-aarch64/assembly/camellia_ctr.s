@@ -181,21 +181,9 @@ vg_camellia_ctr:
 	movi v30.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #3344
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #52, lsl #0
-25:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 25b
-	str q31, [x9, #0]
-	add sp, sp, #3344
+	add x11, x30, #0
+	bl {vg_wipe_3344}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -282,21 +270,8 @@ vg_camellia_ctr_final:
 	movi v30.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #3424
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #53, lsl #0
-22:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 22b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #3424
+	add x11, x30, #0
+	bl {vg_wipe_3424}
+	add x30, x11, #0
 	ret
 	.p2align 6

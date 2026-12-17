@@ -13,8 +13,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 /-!
 # ML-DSA on x86-64, `sign_message` and `verify_message_cached`: SHAKE256 through the sponge functions
 
-Untrusted: everything here is checked by Lean. Between the frame's push and
-pop (`Ctx`): zeroing the Keccak state at `X` (`zeroSt_ok`), and the calls of
+Untrusted: everything here is checked by Lean. Between the frame's
+allocation and release (`Ctx`): zeroing the Keccak state at `X` (`zeroSt_ok`), and the calls of
 `vg_keccak_absorb`, `vg_keccak_pad` and `vg_keccak_squeeze` on it, with
 their working space at `X + 200` (`kabs_ok`, `kpad_ok`, `ksqz_ok`); then
 `muHash`, which leaves `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)` at `X + 840`

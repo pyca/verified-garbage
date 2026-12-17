@@ -112,75 +112,8 @@ theorem entry_layout {bytes count : Nat} {σ s : State} (h : EntryPre bytes coun
   entry_layout_covers h hb ho (by rw [hr, hw]; exact Covers.refl _)
     (by rw [hw]; exact Covers.refl _) hsp h25 h26 h28
 
-/-- A slot that a frame saves a register in, `offset` bytes below the entry's
-stack pointer, is in the `N` bytes below it. -/
-theorem slot_sub {σ s : State} {offset N : Nat} (ho : 16 + offset ≤ N) (hN : N < 2 ^ 64)
-    (hsp : s.sp = σ.sp - BitVec.ofNat 64 offset) :
-    ∀ R ∈ [(⟨s.sp - 16, 16⟩ : Region)], ∃ R' ∈ [below σ.sp N], Region.Sub R R' := by
-  intro R hR
-  simp only [List.mem_singleton] at hR
-  subst hR
-  refine ⟨_, List.mem_singleton_self _, fun a ha => ?_⟩
-  have h1 := below_below σ.sp offset 16
-  have h2 := below_sub (sp := σ.sp) (a := 16 + offset) (b := N) ho hN
-  rw [hsp] at ha
-  exact h2 a (h1 a ha)
-
-theorem frame_guards {bytes count : Nat} {σ s : State} (h : EntryPre bytes count σ)
-    {offset : Nat} (ho : offset ≤ 64) (hr : s.wr = σ.wr)
-    (hsp : s.sp = σ.sp - BitVec.ofNat 64 offset) :
-    16 ≤ s.sp.toNat ∧ ∀ R ∈ s.wr, Region.Disjoint ⟨s.sp - 16, 16⟩ R := by
-  have hs : Region.Sub (⟨s.sp - 16, 16⟩ : Region) (below σ.sp 80) := by
-    have h1 := below_below σ.sp offset 16
-    have h2 := below_sub (sp := σ.sp) (a := 16 + offset) (b := 80) (by omega_using [ho]) (by decide)
-    rw [hsp]
-    exact fun a ha => h2 a (h1 a ha)
-  refine ⟨?_, ?_⟩
-  · rw [hsp, toNat_sub_ofNat' (by have := h.stack; omega_using [ho, this])]
-    have := h.stack
-    omega_using [ho, this]
-  · intro R hR
-    rw [hr, h.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
-    rcases hR with rfl | rfl
-    exacts [h.so.sub_left hs, h.st.sub_left hs]
-
 def pushState (r : Reg) (s : State) : State :=
   {s with sp := s.sp - 16, mem := s.mem.write (s.sp - 16) 8 (s.gpr r)}
-
-def innerState (s : State) : State :=
-  pushState .x30 (pushState .x27 (pushState .x26 (pushState .x25 s)))
-
-theorem inner_sp (s : State) : (innerState s).sp = s.sp - 64 := by
-  simp only [innerState, pushState, BitVec.sub_sub]
-  rfl
-
-theorem push_source {bytes count : Nat} {σ s : State} (h : EntryPre bytes count σ)
-    (hb : bytes < 2 ^ 32) {offset : Nat} (ho : offset ≤ 64)
-    (hsp : s.sp = σ.sp - BitVec.ofNat 64 offset) (r : Reg) :
-    VG.Spec.Sha3.bytesAt (pushState r s).mem (σ.gpr .x0) bytes =
-      VG.Spec.Sha3.bytesAt s.mem (σ.gpr .x0) bytes := by
-  have hs : Region.Sub (⟨s.sp - 16, 16⟩ : Region) (below σ.sp 80) := by
-    have h1 := below_below σ.sp offset 16
-    have h2 := below_sub (sp := σ.sp) (a := 16 + offset) (b := 80) (by omega_using [ho]) (by decide)
-    rw [hsp]
-    exact fun a ha => h2 a (h1 a ha)
-  have hf : Frame [⟨s.sp - 16, 16⟩] s.mem (pushState r s).mem :=
-    Frame.write (r := ⟨s.sp - 16, 16⟩) (Frame.refl _ _) (by simp) _ (by simp [Region.Contains])
-  exact MlKem.bytesAt_frame hf (fun R hR => by
-    simp only [List.mem_singleton] at hR
-    subst R
-    exact (h.si.sub_left hs).symm) (by omega_using [hb])
-
-theorem inner_source {bytes count : Nat} {σ : State} (h : EntryPre bytes count σ)
-    (hb : bytes < 2 ^ 32) :
-    VG.Spec.Sha3.bytesAt (innerState σ).mem (σ.gpr .x0) bytes =
-      VG.Spec.Sha3.bytesAt σ.mem (σ.gpr .x0) bytes := by
-  unfold innerState
-  rw [push_source h hb (offset := 48) (by decide) (by simp only [pushState, BitVec.sub_sub]; rfl)]
-  rw [push_source h hb (offset := 32) (by decide) (by simp only [pushState, BitVec.sub_sub]; rfl)]
-  rw [push_source h hb (offset := 16) (by decide) rfl]
-  exact push_source (s := σ) h hb (offset := 0) (by decide) (by simp) .x25
 
 theorem setup_ok (s : State) :
     WP isa (.block [.addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0,

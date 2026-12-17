@@ -80,26 +80,9 @@ vg_rsa_pkcs1_sign_precomputed:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #320
-	ldr xzr, [sp]
-	sub sp, sp, #4080
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #68, lsl #0
-24:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 24b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #4080
-	add sp, sp, #320
+	add x11, x30, #0
+	bl {vg_wipe_4400}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -179,22 +162,9 @@ vg_rsa_pkcs1_verify_precomputed:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #2144
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #33, lsl #0
-25:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 25b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #2144
+	add x11, x30, #0
+	bl {vg_wipe_2144}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -318,21 +288,8 @@ vg_rsa_pkcs1_recover_precomputed:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #2144
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #33, lsl #0
-29:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 29b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #2144
+	add x11, x30, #0
+	bl {vg_wipe_2144}
+	add x30, x11, #0
 	ret
 	.p2align 6

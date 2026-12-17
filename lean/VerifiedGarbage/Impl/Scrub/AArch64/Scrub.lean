@@ -6,15 +6,18 @@ public import VerifiedGarbage.TCB.AArch64.Isa
 # Clearing the stack a function used before returning (AArch64)
 
 `scrubSel W ks c` runs `c`, then zeroes the 16-byte granules `ks` of the
-`W` bytes below the stack pointer, where `c`'s frames were: it opens a frame
-of `W` bytes (`sub sp, sp, #W`), zeroes those granules (`str q31, [x9, #16k]`,
-`x9` its base and `q31` zero), and releases it. What `c`'s frames held there
-is then gone from the stack below the stack pointer, where its caller cannot
-clear it. `scrubAll` zeroes every granule, after clearing the registers:
-below 256 bytes by a store for each, and from there by a loop of four
-stores a pass (`scrubTailLoop`), the shorter code there; `scrubAllL` does so
-for `4080 < W < 8176`, in two frames. `W` is a multiple
-of 16 and at most what the contract lets the function use of the stack.
+`W` bytes below the stack pointer, where `c`'s frames were: it calls a
+function (`wipeCall`) that opens a frame of `W` bytes (`sub sp, sp, #W`),
+zeroes those granules (`str q31, [x9, #16k]`, `x9` its base and `q31` zero),
+and releases it. What `c`'s frames held there is then gone from the stack
+below the stack pointer, where its caller cannot clear it. `scrubAll` zeroes
+every granule, after clearing the registers: below 256 bytes by a store for
+each, and from there by a loop of four stores a pass (`scrubTailLoop`), the
+shorter code there; `scrubAllL` does so for `4080 < W < 8176`, in two
+frames. `W` is a multiple of 16 and at most what the contract lets the
+function use of the stack. The wipe's frame is its own function's, so that
+the function itself moves the stack pointer at most once, for its own
+frame.
 -/
 
 @[expose] public section
@@ -79,15 +82,37 @@ def scrubTailL (W : Nat) : Prog isa :=
 
 /-- The frame of `W` bytes, zeroed: by a store for each granule below 256
 bytes (in pairs), and from there, where the loop is the shorter code, by a loop. -/
-def scrubTail (W : Nat) : Prog isa :=
+def scrubTailB (W : Nat) : Prog isa :=
   if 256 ≤ W then scrubTailLoop W else scrubTailG W (List.range (W / 16))
 
+/-- A wipe of the stack below the stack pointer, `T`, called as the function
+`nm`: its frame is then that function's, not its caller's. `x11` keeps the
+caller's return address across the call, which leaves its own in `x30`. -/
+def wipeCall (nm : String) (T : Prog isa) : Prog isa :=
+  .seq (.block [.addImm .x .x11 .x30 0]) (.seq (.call nm T) (.block [.addImm .x .x30 .x11 0]))
+
+/-- The name of the function that zeroes the `W` bytes below the stack
+pointer (`scrubTailB W`, or `scrubTailL W` above 4080 bytes). -/
+def wipeName (W : Nat) : String := "vg_wipe_" ++ toString W
+
+/-- The name of the function that zeroes the granules `ks` of the `W` bytes
+below the stack pointer (`scrubTailG W ks`). -/
+def wipeSelName (W : Nat) (ks : List Nat) : String :=
+  "vg_wipe_" ++ toString W ++ "_g" ++ "_".intercalate (ks.map toString)
+
+/-- The `W` bytes below the stack pointer zeroed, by a call of `scrubTailB W`. -/
+def scrubTail (W : Nat) : Prog isa := wipeCall (wipeName W) (scrubTailB W)
+
+/-- The `W` bytes below the stack pointer zeroed, `4080 < W < 8176`, by a call
+of `scrubTailL W`. -/
+def scrubTailLC (W : Nat) : Prog isa := wipeCall (wipeName W) (scrubTailL W)
+
 /-- `c`, then the granules `ks` of the `W` bytes below the stack pointer
-zeroed; nothing if there are none. -/
+zeroed, by a call; nothing if there are none. -/
 def scrubSel (W : Nat) (ks : List Nat) (c : Prog isa) : Prog isa :=
   match ks with
   | [] => c
-  | _ => .seq c (scrubTailG W ks)
+  | _ => .seq c (wipeCall (wipeSelName W ks) (scrubTailG W ks))
 
 /-- The general-purpose registers the calling convention does not preserve, but `x0`. -/
 def allGprs : List Reg :=
@@ -174,7 +199,7 @@ def scrubAll (W rb : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
 
 /-- `scrubAll` for `4080 < W < 8176` bytes of stack, zeroed by `scrubTailL`. -/
 def scrubAllL (W rb : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
-  .seq (withRet rb (.seq c (.block (clearsOf cl)))) (scrubTailL W)
+  .seq (withRet rb (.seq c (.block (clearsOf cl)))) (scrubTailLC W)
 
 /-- `scrubAll`, with the registers cleared by a call of the function that such
 functions share (`clearsCall`), for those that take long enough for a call not
@@ -185,6 +210,6 @@ def scrubAllC (W rb : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
 
 /-- `scrubAllL`, with the registers cleared as `scrubAllC`'s. -/
 def scrubAllLC (W rb : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
-  .seq (withRet rb (.seq c (clearCode true cl))) (scrubTailL W)
+  .seq (withRet rb (.seq c (clearCode true cl))) (scrubTailLC W)
 
 end VG.Impl.Scrub.AArch64

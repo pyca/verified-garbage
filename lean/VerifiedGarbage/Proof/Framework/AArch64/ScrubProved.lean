@@ -335,7 +335,9 @@ theorem sideAll_scrubG {b : Bool} {W rb : Nat} {cl : Clear} {c : Prog isa}
   · exact hbody
   · simp only [sideAll, Bool.and_eq_true]
     refine ⟨hbody, ?_⟩
-    unfold scrubTail
+    unfold scrubTail wipeCall scrubTailB
+    simp only [sideAll, Bool.and_eq_true]
+    refine ⟨rfl, ?_, rfl⟩
     split
     · simp only [scrubTailLoop, scrubLoopBody, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true,
         Bool.and_eq_true]

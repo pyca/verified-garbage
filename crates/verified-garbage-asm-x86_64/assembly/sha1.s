@@ -207,12 +207,6 @@ vg_sha1_update_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	add rsp, 56
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -382,12 +376,6 @@ vg_sha1_finalize_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	add rsp, 56
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -622,12 +610,6 @@ vg_sha1_digest_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 168
-	test byte ptr [rsp], 0
-	add rsp, 168
-	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -805,15 +787,7 @@ vg_sha1_update_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 168
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
-	add rsp, 8
+	call {vg_wipe_168_avx_s8x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -983,15 +957,7 @@ vg_sha1_finalize_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 168
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
-	add rsp, 8
+	call {vg_wipe_168_avx_s8x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1226,15 +1192,7 @@ vg_sha1_digest_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 280
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	add rsp, 280
-	add rsp, 8
+	call {vg_wipe_280_avx_s104x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1411,17 +1369,7 @@ vg_sha1_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 168
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
-	add rsp, 8
+	call {vg_wipe_168_s8x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1591,17 +1539,7 @@ vg_sha1_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 168
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
-	add rsp, 8
+	call {vg_wipe_168_s8x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1836,17 +1774,7 @@ vg_sha1_digest:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	sub rsp, 280
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+168], xmm0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	add rsp, 280
-	add rsp, 8
+	call {vg_wipe_280_s104x5}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

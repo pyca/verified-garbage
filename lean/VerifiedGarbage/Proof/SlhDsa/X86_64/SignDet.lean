@@ -586,7 +586,8 @@ theorem calleeSide_kSeq {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true)
 
 /-- The cleanup of signing, at each level. -/
 theorem tail_side (v : VecLevel) :
-    calleeSide (Impl.Scrub.X86_64.scrubTail v 32 Impl.Scrub.X86_64.xregs
+    calleeSide (Impl.Scrub.X86_64.scrubTail (Impl.Scrub.X86_64.wipeName v 120 Impl.Scrub.X86_64.loopMin "") v 32
+      Impl.Scrub.X86_64.xregs
       (Impl.Scrub.X86_64.psOf (Impl.Scrub.X86_64.wipeKs (Impl.Scrub.X86_64.chunksA 120)))
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.wipeKs (Impl.Scrub.X86_64.chunksA 120)))
       (Impl.Scrub.X86_64.wipeKs (Impl.Scrub.X86_64.chunksA 120)) (Impl.Scrub.X86_64.chunksA 120) .avx)

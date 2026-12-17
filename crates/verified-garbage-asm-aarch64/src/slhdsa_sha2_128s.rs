@@ -52,10 +52,13 @@ bl {vg_slhdsa_sha2_xmss_128s_sha2}
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f
-.inst 0xd2800000,0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
+.inst 0xd2800000,0x910003cb
+bl {vg_wipe_32}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
         vg_slhdsa_sha2_xmss_128s_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s_sha2::vg_slhdsa_sha2_xmss_128s_sha2,
+        vg_wipe_32 = sym super::aes_cbc::vg_wipe_32::vg_wipe_32,
     )
 }
 
@@ -175,8 +178,9 @@ b 21f
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d
-.inst 0x4e181c2e,0x4e181c2f,0x11000000,0xd100c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f
-.inst 0x3d80093f,0x9100c3ff,0xd65f03c0
+.inst 0x4e181c2e,0x4e181c2f,0x11000000,0x910003cb
+bl {vg_wipe_48}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha256_init = sym super::sha256::vg_sha256_init,
         vg_sha256_update_scratch_sha2 = sym super::sha256::vg_sha256_update_scratch_sha2::vg_sha256_update_scratch_sha2,
@@ -184,6 +188,7 @@ b 21f
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
         vg_slhdsa_sha2_fors_128s_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_fors_128s_sha2::vg_slhdsa_sha2_fors_128s_sha2,
         vg_slhdsa_sha2_xmss_128s_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s_sha2::vg_slhdsa_sha2_xmss_128s_sha2,
+        vg_wipe_48 = sym super::mldsa44::vg_wipe_48::vg_wipe_48,
     )
 }
 
@@ -219,10 +224,12 @@ bl {vg_slhdsa_sha2_128s_sign_sha2}
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
 .inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10103ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
+.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0x910003cb
+bl {vg_wipe_64}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_sign_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_sha2,
+        vg_wipe_64 = sym super::aes_cfb::vg_wipe_64::vg_wipe_64,
     )
 }
 
@@ -313,8 +320,9 @@ b 21f
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d
-.inst 0x4e181c2e,0x4e181c2f,0x11000000,0xd100c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f
-.inst 0x3d80093f,0x9100c3ff,0xd65f03c0
+.inst 0x4e181c2e,0x4e181c2f,0x11000000,0x910003cb
+bl {vg_wipe_48}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha256_init = sym super::sha256::vg_sha256_init,
         vg_sha256_update_scratch_sha2 = sym super::sha256::vg_sha256_update_scratch_sha2::vg_sha256_update_scratch_sha2,
@@ -322,6 +330,7 @@ b 21f
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
         vg_slhdsa_sha2_forspk_128s_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s_sha2::vg_slhdsa_sha2_forspk_128s_sha2,
         vg_slhdsa_sha2_xmsspk_128s_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s_sha2::vg_slhdsa_sha2_xmsspk_128s_sha2,
+        vg_wipe_48 = sym super::mldsa44::vg_wipe_48::vg_wipe_48,
     )
 }
 
@@ -370,10 +379,13 @@ bl {vg_slhdsa_sha2_xmss_128s}
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f
-.inst 0xd2800000,0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
+.inst 0xd2800000,0x910003cb
+bl {vg_wipe_32}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_xmss_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s::vg_slhdsa_sha2_xmss_128s,
+        vg_wipe_32 = sym super::aes_cbc::vg_wipe_32::vg_wipe_32,
     )
 }
 
@@ -489,8 +501,9 @@ b 21f
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d
-.inst 0x4e181c2e,0x4e181c2f,0x11000000,0xd100c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f
-.inst 0x3d80093f,0x9100c3ff,0xd65f03c0
+.inst 0x4e181c2e,0x4e181c2f,0x11000000,0x910003cb
+bl {vg_wipe_48}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha256_init = sym super::sha256::vg_sha256_init,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
@@ -498,6 +511,7 @@ b 21f
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_fors_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_fors_128s::vg_slhdsa_sha2_fors_128s,
         vg_slhdsa_sha2_xmss_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s::vg_slhdsa_sha2_xmss_128s,
+        vg_wipe_48 = sym super::mldsa44::vg_wipe_48::vg_wipe_48,
     )
 }
 
@@ -529,10 +543,12 @@ bl {vg_slhdsa_sha2_128s_sign}
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
 .inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10103ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
+.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0x910003cb
+bl {vg_wipe_64}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_sign = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign,
+        vg_wipe_64 = sym super::aes_cfb::vg_wipe_64::vg_wipe_64,
     )
 }
 
@@ -619,8 +635,9 @@ b 21f
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d
-.inst 0x4e181c2e,0x4e181c2f,0x11000000,0xd100c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f
-.inst 0x3d80093f,0x9100c3ff,0xd65f03c0
+.inst 0x4e181c2e,0x4e181c2f,0x11000000,0x910003cb
+bl {vg_wipe_48}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sha256_init = sym super::sha256::vg_sha256_init,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
@@ -628,6 +645,7 @@ b 21f
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_forspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s::vg_slhdsa_sha2_forspk_128s,
         vg_slhdsa_sha2_xmsspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s::vg_slhdsa_sha2_xmsspk_128s,
+        vg_wipe_48 = sym super::mldsa44::vg_wipe_48::vg_wipe_48,
     )
 }
 

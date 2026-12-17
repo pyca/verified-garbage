@@ -260,17 +260,16 @@ cbnz x24, 211b
 21:
 .inst 0x913303ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13303ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280066a
-218:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 218b
-.inst 0x913303ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3264}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
         vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
         vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3264 = sym super::sm4::vg_wipe_3264::vg_wipe_3264,
     )
 }
 
@@ -367,17 +366,16 @@ cbnz x24, 211b
 21:
 .inst 0x913303ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13303ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280066a
-218:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 218b
-.inst 0x913303ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_3264}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
         vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
         vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3264 = sym super::sm4::vg_wipe_3264::vg_wipe_3264,
     )
 }
 
@@ -412,3 +410,7 @@ pub(crate) mod vg_sm4_serial_crypt;
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_serial_prepare.rs"]
 pub(crate) mod vg_sm4_serial_prepare;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3264.rs"]
+pub(crate) mod vg_wipe_3264;

@@ -389,19 +389,35 @@ theorem enterOut : Scrub.PostOut (Spec.Mcdt.enterContract abi 8) (Spec.Mcdt.ente
     obtain rfl := List.eq_nil_of_length_eq_zero hlen
     exact h
 
+/-- Two runs of `enter` leave its slot holding the same bytes: what they
+read of MXCSR, which they agree on, in every byte of it (`slotW_slot`). -/
+theorem enter_resOk : Scrub.ResOk enter (Spec.Mcdt.enterContract abi 8) 8 [] [8] := by
+  intro s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp _ hu _ e₁ e₂ x hx _
+  have hp' : contract.pub s₁ s₂ := by
+    sig_pub_keep [Spec.Mcdt.enterContract, Spec.Mcdt.enterSig, abi, argRegs] at hp
+    exact hp
+  obtain ⟨_, v₁, f₁, -, -, -, -, -, -, m₁, -⟩ := enter_wpX s₁ (pre_of s₁ h₁).2.2
+  obtain ⟨_, v₂, f₂, -, -, -, -, -, -, m₂, -⟩ := enter_wpX s₂ (pre_of s₂ h₂).2.2
+  obtain ⟨-, rfl⟩ := Exec.det e₁ f₁
+  obtain ⟨-, rfl⟩ := Exec.det e₂ f₂
+  have hy : (x - (s₁.gpr .rsp - 8)).toNat < 8 := by
+    simp only [Region.Contains] at hx; exact Nat.lt_of_succ_le hx
+  rw [m₁, m₂, ← hp'.1, ← hp'.2, ← hu]
+  exact lose_congr _ _ _ (slotW_slot _ _ _ hy)
+
 /-- `vg_mcdt_enter` as emitted, `enterCall`: `enter`, then its cleanup
-(`scrubTail`), which clears only the registers `enter` writes and wipes its
-8 bytes of stack, every call of it the same code (`Rust.checkCalls`), meets
-its contract in constant time and returns without secret residue: every
-`ldmxcsr` in it loads what two runs agree on. -/
+(`scrubTail`), which clears only the registers `enter` writes, every call of
+it the same code (`Rust.checkCalls`), meets its contract in constant time
+and returns without secret residue: every `ldmxcsr` in it loads what two
+runs agree on, and its stack holds what they agree on (`enter_resOk`). -/
 theorem enter_scrubbed :
     VerifiedScrubbed X86_64.target Impl.Mcdt.X86_64.enterCall (Spec.Mcdt.enterContract abi 8) 32 := by
-  have e : Impl.Mcdt.X86_64.enterCall = Impl.Scrub.X86_64.scrubWith .sse 32 (Scrub.xsFor false [0])
-      (Impl.Scrub.X86_64.psOf [0]) [.rcx, .rdx] [0] [8] enter .avx := by kernel_rfl
+  have e : Impl.Mcdt.X86_64.enterCall = Impl.Scrub.X86_64.scrubWith "" .sse 32 (Scrub.xsFor false [])
+      (Impl.Scrub.X86_64.psOf []) [.rcx, .rdx] [] [8] enter .avx := by kernel_rfl
   rw [e]
-  have h := Scrub.scrubSideG_ok (lm := Impl.Scrub.X86_64.loopMin) (api := Spec.Mcdt.enterApi) { code := enter, stack := 8, verified := verified }
-    .sse .avx false [0] [8] [.rcx, .rdx] (by lit_decide) enterOut (RScrub.resOk_allC _ _ (by decide) rfl)
-    (by decide)
+  have h := Scrub.scrubSideG_ok (nm := "") (lm := Impl.Scrub.X86_64.loopMin) (api := Spec.Mcdt.enterApi)
+    { code := enter, stack := 8, verified := verified }
+    .sse .avx false [] [8] [.rcx, .rdx] (by lit_decide) enterOut enter_resOk (by decide)
   exact ⟨h.1, h.2.noResidue (by unfold Impl.Scrub.X86_64.kRegsOf; rfl), fun ty _ h => by cases ty <;> cases h⟩
 
 theorem enter_spSafe : Impl.Mcdt.X86_64.enterCall.all (fun i => !X86_64.isa.writesSp i) = true := by
@@ -415,26 +431,25 @@ theorem scrubTail_keep {s s' : State} {t : List Leak}
     s'.mxcsr = s.mxcsr ∧ (s'.gpr .rax).setWidth 32 = (s.gpr .rax).setWidth 32 := by
   refine ⟨Exec.mxcsr (by decide +kernel) h, ?_⟩
   unfold Impl.Mcdt.X86_64.scrubTail at h
-  obtain ⟨s₁, t₁, h₁, t₂, h⟩ : ∃ s₁ t₁, Exec isa (.block [.xop (.bin .pxor .xmm0 .xmm0),
-      .alu32 .xor .r11 (.reg .r11)]) s t₁ s₁ ∧ ∃ t₂, Exec isa _ s₁ t₂ s' := by
-    cases h with | seq a b => exact ⟨_, _, a, _, b⟩
-  obtain ⟨s₂, t₂, h₂, t₃, h⟩ : ∃ s₂ t₂, Exec isa (.block []) s₁ t₂ s₂ ∧ ∃ t₃, Exec isa _ s₂ t₃ s' := by
-    cases h with | seq a b => exact ⟨_, _, a, _, b⟩
-  obtain ⟨s₃, t₃, h₃, t₄, h₄⟩ : ∃ s₃ t₃, Exec isa (.frame (.subRsp 8) (.seq (.block
-      [.store Impl.Mcdt.X86_64.slot .r11]) (.block [])) (.addRsp 8)) s₂ t₃ s₃ ∧
-      ∃ t₄, Exec isa (.block [.mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx),
-        .alu32 .xor .rdx (.reg .rdx)]) s₃ t₄ s' := by
-    cases h with | seq a b => exact ⟨_, _, a, _, b⟩
-  have r₁ : s₁.gpr .rax = s.gpr .rax := Exec.gpr (by decide +kernel) h₁
-  have r₂ : s₂.gpr .rax = s₁.gpr .rax := Exec.gpr (by decide +kernel) h₂
-  have r₃ : s₃.gpr .rax = s₂.gpr .rax := Exec.gpr (by decide +kernel) h₃
-  have r₄ : (s'.gpr .rax).setWidth 32 = (s₃.gpr .rax).setWidth 32 := by
-    rw [Exec.block_iff] at h₄
-    simp only [execBlock, isa, exec, readSrc32, Option.map_some, execAlu32, Option.bind_some, Option.some.injEq,
-      Prod.mk.injEq] at h₄
-    obtain ⟨rfl, -⟩ := h₄
-    simp [State.setReg32, State.setReg, BitVec.setWidth_setWidth_of_le]
-  rw [r₄, r₃, r₂, r₁]
+  have nil : ∀ {a b : State} {t : List Leak}, Exec isa (.block []) a t b → b = a := fun h => by
+    cases h with
+    | block h =>
+      simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h
+      exact h.1.symm
+  cases h with
+  | seq h₁ h =>
+  cases h with
+  | seq h₂ h =>
+  cases h with
+  | seq h₃ h₄ =>
+  obtain rfl := nil h₁
+  obtain rfl := nil h₂
+  obtain rfl := nil h₃
+  rw [Exec.block_iff] at h₄
+  simp only [execBlock, isa, exec, readSrc32, Option.map_some, execAlu32, Option.bind_some, Option.some.injEq,
+    Prod.mk.injEq] at h₄
+  obtain ⟨rfl, -⟩ := h₄
+  simp [State.setReg32, State.setReg, BitVec.setWidth_setWidth_of_le]
 
 /-- What every run of `vg_mcdt_enter` as emitted does to MXCSR, and its
 result (`enter_mxcsr`, which its cleanup keeps). -/

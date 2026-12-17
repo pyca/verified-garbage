@@ -90,12 +90,9 @@ vg_cast5_cbc_encrypt_chained:
 	movi v18.2d, #0
 	movi v19.2d, #0
 	tst x4, x4
-	sub sp, sp, #112
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #96]
-	add sp, sp, #112
+	add x11, x30, #0
+	bl {vg_wipe_112_g6}
+	add x30, x11, #0
 	ret
 	.p2align 6
 

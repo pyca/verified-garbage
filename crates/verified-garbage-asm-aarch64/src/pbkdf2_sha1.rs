@@ -43,14 +43,13 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1_sha2(password: *const u8, pa
 bl {vg_pbkdf2_hmac_sha1_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd112c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280024a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9112c3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1200}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_core::vg_pbkdf2_hmac_sha1_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1200 = sym super::pbkdf2_sha1::vg_wipe_1200::vg_wipe_1200,
         vg_sha1_update_scratch_sha2 = sym super::sha1::vg_sha1_update_scratch_sha2::vg_sha1_update_scratch_sha2,
         vg_sha1_finalize_scratch_sha2 = sym super::sha1::vg_sha1_finalize_scratch_sha2::vg_sha1_finalize_scratch_sha2,
         vg_hmac_sha1_init_scratch_sha2 = sym super::hmac_sha1::vg_hmac_sha1_init_scratch_sha2::vg_hmac_sha1_init_scratch_sha2,
@@ -95,14 +94,13 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1(password: *const u8, passwor
 bl {vg_pbkdf2_hmac_sha1_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd112c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280024a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9112c3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1200}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_core::vg_pbkdf2_hmac_sha1_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1200 = sym super::pbkdf2_sha1::vg_wipe_1200::vg_wipe_1200,
         vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
         vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
         vg_hmac_sha1_init_scratch = sym super::hmac_sha1::vg_hmac_sha1_init_scratch::vg_hmac_sha1_init_scratch,
@@ -118,3 +116,7 @@ pub(crate) mod vg_pbkdf2_hmac_sha1_core;
 #[rustfmt::skip]
 #[path = "internal/vg_pbkdf2_hmac_sha1_iterate_core.rs"]
 pub(crate) mod vg_pbkdf2_hmac_sha1_iterate_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1200.rs"]
+pub(crate) mod vg_wipe_1200;

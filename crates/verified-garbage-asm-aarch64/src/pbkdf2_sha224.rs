@@ -43,14 +43,13 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224_sha2(password: *const u8, 
 bl {vg_pbkdf2_hmac_sha224_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11a43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280034a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x911a43ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1680}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha224_core = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_core::vg_pbkdf2_hmac_sha224_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1680 = sym super::pbkdf2_sha224::vg_wipe_1680::vg_wipe_1680,
         vg_sha256_update_scratch_sha2 = sym super::sha256::vg_sha256_update_scratch_sha2::vg_sha256_update_scratch_sha2,
         vg_sha256_finalize_scratch_sha2 = sym super::sha256::vg_sha256_finalize_scratch_sha2::vg_sha256_finalize_scratch_sha2,
         vg_hmac_sha224_init_scratch_sha2 = sym super::hmac_sha224::vg_hmac_sha224_init_scratch_sha2::vg_hmac_sha224_init_scratch_sha2,
@@ -95,14 +94,13 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224(password: *const u8, passw
 bl {vg_pbkdf2_hmac_sha224_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11a43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280034a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x911a43ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1680}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha224_core = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_core::vg_pbkdf2_hmac_sha224_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1680 = sym super::pbkdf2_sha224::vg_wipe_1680::vg_wipe_1680,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
         vg_hmac_sha224_init_scratch = sym super::hmac_sha224::vg_hmac_sha224_init_scratch::vg_hmac_sha224_init_scratch,
@@ -118,3 +116,7 @@ pub(crate) mod vg_pbkdf2_hmac_sha224_core;
 #[rustfmt::skip]
 #[path = "internal/vg_pbkdf2_hmac_sha224_iterate_core.rs"]
 pub(crate) mod vg_pbkdf2_hmac_sha224_iterate_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1680.rs"]
+pub(crate) mod vg_wipe_1680;

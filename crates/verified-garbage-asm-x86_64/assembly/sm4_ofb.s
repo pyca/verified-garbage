@@ -76,22 +76,7 @@ vg_sm4_ofb:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3216
-	test byte ptr [rsp], 0
-	mov ecx, 3200
-22:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 22b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3216
-	add rsp, 8
+	call {vg_wipe_3216}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -191,22 +176,7 @@ vg_sm4_ofb_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 3216
-	test byte ptr [rsp], 0
-	mov ecx, 3200
-25:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 25b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3216
-	add rsp, 8
+	call {vg_wipe_3216}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

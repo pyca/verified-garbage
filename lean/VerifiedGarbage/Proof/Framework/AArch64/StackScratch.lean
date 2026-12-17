@@ -598,6 +598,287 @@ theorem RelCT.saving {r : Reg} {body : Prog isa} {P R : State → State → Prop
                       refine ⟨?_, trivial⟩
                       simp [addrs, pushed, hs]
 
+
+/-! ## Saving registers in one frame -/
+
+/-- The memory after `saveStores k rs` from the stack pointer `a`: each
+register `r` of `rs`, its value read in `g`, written at `a + 16 k`, `k`
+counting from `k`. -/
+def saveAllMem (g : Reg → BitVec 64) (a : Addr) : Nat → List Reg → Mem → Mem
+  | _, [], m => m
+  | k, r :: rs, m => saveAllMem g a (k + 1) rs (m.write (a + BitVec.ofNat 64 (16 * k)) 8 (g r))
+
+/-- The addresses `saveStores k rs` and `saveLoads k rs` leak from the stack
+pointer `a`. -/
+def saveAllTrace (a : Addr) : Nat → List Reg → List Leak
+  | _, [] => []
+  | k, _ :: rs => .addr (a + BitVec.ofNat 64 (16 * k)) :: saveAllTrace a (k + 1) rs
+
+/-- The state `savingAll rs` runs its body from, in the permissions of `s`:
+the stack pointer `16 n` bytes lower and the registers stored above it. -/
+def saveAllState (rs : List Reg) (s : State) : State :=
+  { s with sp := s.sp - BitVec.ofNat 64 (16 * rs.length),
+           mem := saveAllMem s.gpr (s.sp - BitVec.ofNat 64 (16 * rs.length)) 0 rs s.mem }
+
+/-- That state with the permissions the frame gives the body. -/
+def saveAllT (rs : List Reg) (s : State) : State :=
+  { saveAllState rs s with wr := below s.sp (16 * rs.length) :: s.wr }
+
+/-- The registers `rs` set to their values in `g`, as `saveLoads` sets them. -/
+def saveAllRestore (g : Reg → BitVec 64) : List Reg → State → State
+  | [], s => s
+  | r :: rs, s => saveAllRestore g rs (s.write .x r (g r))
+
+theorem saveAllState_sp (rs : List Reg) (s : State) :
+    (saveAllState rs s).sp = s.sp - BitVec.ofNat 64 (16 * rs.length) := rfl
+
+theorem saveAllT_sp (rs : List Reg) (s : State) :
+    (saveAllT rs s).sp = s.sp - BitVec.ofNat 64 (16 * rs.length) := rfl
+
+theorem saveAllMem_frame (g : Reg → BitVec 64) (a : Addr) {k : Nat} {rs : List Reg} (m : Mem)
+    (h : 16 * (k + rs.length) < 2 ^ 64) :
+    Frame [⟨a + BitVec.ofNat 64 (16 * k), 16 * rs.length⟩] m (saveAllMem g a k rs m) := by
+  induction rs generalizing k m with
+  | nil => exact Frame.refl _ _
+  | cons r rs ih =>
+    simp only [List.length_cons] at h
+    have h1 : Frame [⟨a + BitVec.ofNat 64 (16 * k), 16 * (rs.length + 1)⟩] m
+        (m.write (a + BitVec.ofNat 64 (16 * k)) 8 (g r)) :=
+      Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _
+        (Offset.contains a (Nat.le_refl _) (by omega) (by omega))
+    have h2 := (ih (k := k + 1) (m.write (a + BitVec.ofNat 64 (16 * k)) 8 (g r)) (by omega)).sub
+      (rs' := [⟨a + BitVec.ofNat 64 (16 * k), 16 * (rs.length + 1)⟩]) (fun R hR => by
+        simp only [List.mem_singleton] at hR; subst hR
+        exact ⟨_, List.mem_singleton_self _, Offset.sub a (by omega) (by omega)⟩)
+    exact h1.trans h2
+
+/-- `saveAllState rs s` differs from `s` in memory only in the frame. -/
+theorem saveAllState_frame (rs : List Reg) (s : State) (h : 16 * rs.length < 2 ^ 64) :
+    Frame [below s.sp (16 * rs.length)] s.mem (saveAllState rs s).mem := by
+  have := saveAllMem_frame s.gpr (s.sp - BitVec.ofNat 64 (16 * rs.length)) (k := 0) (rs := rs) s.mem
+    (by omega)
+  rwa [Nat.mul_zero, BitVec.add_zero] at this
+
+theorem saveAllMem_read (g : Reg → BitVec 64) (a : Addr) {k : Nat} {rs : List Reg} (m : Mem)
+    (h : 16 * (k + rs.length) < 2 ^ 64) {j : Nat} (hj : j < rs.length) :
+    (saveAllMem g a k rs m).read (a + BitVec.ofNat 64 (16 * (k + j))) 8 = g rs[j] := by
+  induction rs generalizing k m j with
+  | nil => exact absurd hj (Nat.not_lt_zero _)
+  | cons r rs ih =>
+    simp only [List.length_cons] at h hj
+    simp only [saveAllMem]
+    cases j with
+    | zero =>
+      simp only [List.getElem_cons_zero, Nat.add_zero]
+      rw [(saveAllMem_frame g a (k := k + 1) (rs := rs) _ (by omega)).read
+        (r := ⟨a + BitVec.ofNat 64 (16 * k), 8⟩) (Region.contains_self _ _) (fun R hR => by
+          simp only [List.mem_singleton] at hR; subst hR
+          exact Offset.disjoint a (Or.inl (by omega)) (by omega) (by omega)) (by decide)]
+      exact read_write_self _ _ _
+    | succ j =>
+      rw [List.getElem_cons_succ, show k + (j + 1) = k + 1 + j by omega]
+      exact ih _ (by omega) (by omega)
+
+theorem saveStores_exec {k : Nat} {rs : List Reg} {t : State}
+    (hin : ∀ j, j < rs.length → InRegions t.wr (t.sp + BitVec.ofNat 64 (16 * (k + j))) 8)
+    (hk : 16 * (k + rs.length) ≤ 32768) :
+    execBlock isa (saveStores k rs) t =
+      some ({ t with mem := saveAllMem t.gpr t.sp k rs t.mem }, saveAllTrace t.sp k rs) := by
+  induction rs generalizing k t with
+  | nil => rfl
+  | cons r rs ih =>
+    simp only [List.length_cons] at hk
+    have hc : 16 * k % 8 = 0 ∧ 16 * k < 32768 := ⟨by omega, by omega⟩
+    have hs := hin 0 (by simp)
+    rw [Nat.add_zero] at hs
+    have he : exec (.strSp r (16 * k)) t =
+        some { t with mem := t.mem.write (t.sp + BitVec.ofNat 64 (16 * k)) 8 (t.gpr r) } := by
+      simp only [reduceExec, hc, and_self, ite_true, State.store, hs, State.read, BitVec.setWidth_eq]
+    have ih' := ih (k := k + 1)
+      (t := { t with mem := t.mem.write (t.sp + BitVec.ofNat 64 (16 * k)) 8 (t.gpr r) })
+      (fun j hj => by
+        have := hin (j + 1) (by simp only [List.length_cons]; omega)
+        rw [show k + (j + 1) = k + 1 + j by omega] at this
+        exact this) (by omega)
+    simp only [saveStores, execBlock, isa, he, ih', Option.map_some]
+    rfl
+
+theorem saveLoads_exec {g : Reg → BitVec 64} {k : Nat} {rs : List Reg} {t : State}
+    (hin : ∀ j, j < rs.length → InRegions (t.rd ++ t.wr) (t.sp + BitVec.ofNat 64 (16 * (k + j))) 8)
+    (hv : ∀ j (hj : j < rs.length), t.mem.read (t.sp + BitVec.ofNat 64 (16 * (k + j))) 8 = g rs[j])
+    (hk : 16 * (k + rs.length) ≤ 32768) :
+    execBlock isa (saveLoads k rs) t = some (saveAllRestore g rs t, saveAllTrace t.sp k rs) := by
+  induction rs generalizing k t with
+  | nil => rfl
+  | cons r rs ih =>
+    simp only [List.length_cons] at hk
+    have hc : 16 * k % 8 = 0 ∧ 16 * k < 32768 := ⟨by omega, by omega⟩
+    have hs := hin 0 (by simp)
+    have hr := hv 0 (by simp)
+    simp only [Nat.add_zero, List.getElem_cons_zero] at hs hr
+    have he : exec (.ldrSp r (16 * k)) t = some (t.write .x r (g r)) := by
+      simp only [reduceExec, hc, and_self, ite_true, State.load, hs, hr, BitVec.setWidth_eq, Option.map_some]
+    have ih' := ih (k := k + 1) (t := t.write .x r (g r))
+      (fun j hj => by
+        have := hin (j + 1) (by simp only [List.length_cons]; omega)
+        rw [show k + (j + 1) = k + 1 + j by omega] at this
+        exact this)
+      (fun j hj => by
+        have := hv (j + 1) (by simp only [List.length_cons]; omega)
+        rw [show k + (j + 1) = k + 1 + j by omega, List.getElem_cons_succ] at this
+        exact this) (by omega)
+    simp only [saveLoads, execBlock, isa, he, ih', Option.map_some]
+    rfl
+
+theorem saveLoads_trace {k : Nat} {rs : List Reg} {t b : State} {tr : List Leak}
+    (h : execBlock isa (saveLoads k rs) t = some (b, tr)) : tr = saveAllTrace t.sp k rs := by
+  induction rs generalizing k t b tr with
+  | nil =>
+    simp only [saveLoads, execBlock, Option.some.injEq, Prod.mk.injEq] at h
+    exact h.2.symm
+  | cons r rs ih =>
+    simp only [saveLoads, execBlock] at h
+    split at h
+    · cases h
+    · rename_i s₁ he
+      have hs₁ : s₁.sp = t.sp := by
+        simp only [isa, reduceExec] at he
+        split at he
+        · obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp he
+          rfl
+        · cases he
+      simp only [Option.map_eq_some_iff, Prod.exists, Prod.mk.injEq] at h
+      obtain ⟨b', tr', h', -, rfl⟩ := h
+      rw [ih h', hs₁]
+      rfl
+
+/-- `saveAllRestore` changes only registers. -/
+theorem saveAllRestore_gpr_only (g : Reg → BitVec 64) (rs : List Reg) (s : State) :
+    saveAllRestore g rs s = { s with gpr := (saveAllRestore g rs s).gpr } := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih =>
+    exact ih _
+
+/-- The registers `saveAllRestore` leaves depend only on the registers. -/
+theorem saveAllRestore_gpr_congr (g : Reg → BitVec 64) (rs : List Reg) {s t : State} (h : s.gpr = t.gpr) :
+    (saveAllRestore g rs s).gpr = (saveAllRestore g rs t).gpr := by
+  induction rs generalizing s t with
+  | nil => exact h
+  | cons r rs ih =>
+    simp only [saveAllRestore]
+    exact ih (by simp only [State.write, h])
+
+theorem saveAll_alloc {n : Nat} {a b : State} (h : isa.push (.alloc n) a = some b) :
+    b = allocated n a ∧ n ≤ frameMax := by
+  simp only [isa, push] at h
+  split at h
+  · rename_i hc
+    cases h
+    exact ⟨rfl, hc.2.1⟩
+  · cases h
+
+/-- `savingAll rs main`: `main` runs from `saveAllState rs s₀`, in the
+permissions of `s₀`, and the reloads and `free` restore the registers and
+the stack pointer. As `WP.alloc`'s, the postcondition holds whatever memory
+`m` that differs from `main`'s only in the frame, and whatever unknowns. -/
+theorem WP.savingAll {rs : List Reg} {main : Prog isa} {s₀ : State} {Q : State → Prop}
+    (hl : 0 < rs.length) (hl' : 16 * rs.length < 4096)
+    (hsp : 16 * rs.length ≤ s₀.sp.toNat)
+    (hd : ∀ R ∈ s₀.wr, Region.Disjoint (below s₀.sp (16 * rs.length)) R)
+    (hmain : WP isa main (saveAllState rs s₀) fun s₂ => ∀ m u,
+      Frame [below s₀.sp (16 * rs.length)] s₂.mem m →
+        Q { saveAllRestore s₀.gpr rs s₂ with sp := s₀.sp, mem := m, unknowns := u })
+    (hn : 16 * main.aarch64Depth + 16 * rs.length < 2 ^ 64) :
+    WP isa (savingAll rs main) s₀ Q := by
+  unfold VG.Impl.StackScratch.AArch64.savingAll
+  refine WP.alloc ⟨by omega, hl', by omega⟩ hsp ?_
+  have hslot : ∀ j, j < rs.length → (below s₀.sp (16 * rs.length)).Contains
+      (s₀.sp - BitVec.ofNat 64 (16 * rs.length) + BitVec.ofNat 64 (16 * (0 + j))) 8 :=
+    fun j hj => Offset.contains_base _ (by omega) (by omega)
+  have hst := saveStores_exec (k := 0) (rs := rs) (t := allocated (16 * rs.length) s₀)
+    (fun j hj => ⟨_, List.mem_cons_self .., hslot j hj⟩) (by omega)
+  rw [WP.seq_iff]
+  refine ⟨_, _, Exec.block hst, ?_⟩
+  dsimp only
+  rw [WP.seq_iff]
+  refine WP.narrowF (rd := s₀.rd) (wr := s₀.wr) hmain ?_ ?_ ?_ (by omega_using [hn])
+  · intro a n hi
+    exact InRegions_append_cons.mpr (.inr hi)
+  · intro a n hi
+    exact InRegions_append_cons (xs := []).mpr (.inr hi)
+  · intro s' hrd hwr hsp' hf hq
+    have hsp'' : s'.sp = s₀.sp - BitVec.ofNat 64 (16 * rs.length) := hsp'
+    have hld := saveLoads_exec (g := s₀.gpr) (k := 0) (rs := rs) (t := s')
+      (fun j hj => ⟨below s₀.sp (16 * rs.length), by
+          rw [hwr]; exact List.mem_append_right _ (List.mem_cons_self ..), by
+          rw [hsp'']; exact hslot j hj⟩)
+      (fun j hj => by
+        rw [hsp'', hf.read (r := ⟨s₀.sp - BitVec.ofNat 64 (16 * rs.length) + BitVec.ofNat 64 (16 * (0 + j)), 8⟩)
+          (Region.contains_self _ _) (fun R hR => ?_) (by decide)]
+        · exact saveAllMem_read _ _ _ (by omega) hj
+        · rcases List.mem_append.mp hR with hR | hR
+          · exact (hd R hR).sub_left (Offset.sub_base _ (by omega))
+          · simp only [List.mem_singleton] at hR; subst hR
+            exact Offset.disjoint_below _ (by omega_using [hn, hj]))
+      (by omega)
+    refine ⟨_, _, Exec.block hld, fun m u f => ?_⟩
+    have hm : (saveAllRestore s₀.gpr rs s').mem = s'.mem :=
+      (congrArg State.mem (saveAllRestore_gpr_only s₀.gpr rs s')).trans rfl
+    have e : { freed (16 * rs.length) (saveAllRestore s₀.gpr rs s') with mem := m, unknowns := u } =
+        { saveAllRestore s₀.gpr rs (s'.withRegions s₀.rd s₀.wr) with sp := s₀.sp, mem := m, unknowns := u } := by
+      have hG : (saveAllRestore s₀.gpr rs (s'.withRegions s₀.rd s₀.wr)).gpr = (saveAllRestore s₀.gpr rs s').gpr :=
+        saveAllRestore_gpr_congr _ _ rfl
+      rw [saveAllRestore_gpr_only _ _ s', saveAllRestore_gpr_only _ _ (s'.withRegions s₀.rd s₀.wr), hG]
+      generalize (saveAllRestore s₀.gpr rs s').gpr = G
+      cases s'
+      simp only [allocated] at hrd hwr hsp''
+      subst hrd hwr hsp''
+      simp [freed, State.withRegions, BitVec.sub_add_cancel]
+    rw [e]
+    exact hq m u (by rw [hm] at f; exact f)
+
+/-- `savingAll rs body` leaks only `sp` (as `RelCT.saving`): `body` runs
+from the states `saveAllT rs` gives. -/
+theorem RelCT.savingAll {rs : List Reg} {body : Prog isa} {P R : State → State → Prop}
+    (hsp : ∀ a b, P a b → a.sp = b.sp)
+    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = saveAllT rs s ∧ b = saveAllT rs t) body R) :
+    RelCT isa P (VG.Impl.StackScratch.AArch64.savingAll rs body) fun _ _ => True := by
+  intro s t ts tt s' t' hp es et
+  cases es with
+  | frame ps bs qs =>
+    cases et with
+    | frame pt bt qt =>
+      obtain ⟨rfl, hn⟩ := saveAll_alloc ps
+      unfold frameMax at hn
+      obtain ⟨rfl, -⟩ := saveAll_alloc pt
+      cases bs with
+      | seq b₁ b₂ =>
+        cases bt with
+        | seq c₁ c₂ =>
+          cases b₁ with
+          | block h₁ =>
+            cases c₁ with
+            | block k₁ =>
+              rw [saveStores_exec (fun j hj => ⟨_, List.mem_cons_self .., Offset.contains_base _
+                (by omega) (by omega)⟩) (by omega)] at h₁ k₁
+              simp only [Option.some.injEq, Prod.mk.injEq] at h₁ k₁
+              obtain ⟨rfl, rfl⟩ := h₁
+              obtain ⟨rfl, rfl⟩ := k₁
+              cases b₂ with
+              | seq b₃ b₄ =>
+                cases c₂ with
+                | seq c₃ c₄ =>
+                  cases b₄ with
+                  | block h₄ =>
+                    cases c₄ with
+                    | block k₄ =>
+                      obtain ⟨ht, _⟩ := hb _ _ _ _ _ _ ⟨s, t, hp, rfl, rfl⟩ b₃ c₃
+                      have hs := hsp s t hp
+                      rw [saveLoads_trace h₄, saveLoads_trace k₄, (Exec.rdwr b₃).2.2, (Exec.rdwr c₃).2.2, ht]
+                      refine ⟨?_, trivial⟩
+                      simp [addrs, allocated, hs]
+
 end
 
 end VG.AArch64

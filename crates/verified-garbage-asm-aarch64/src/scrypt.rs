@@ -43,12 +43,14 @@ cbnz x11, 20b
 bl {vg_pbkdf2_hmac_sha256_scratch_sha2}
 .inst 0x910103ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x910183ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_96}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha256_scratch_sha2 = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_sha2::vg_pbkdf2_hmac_sha256_scratch_sha2,
         vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_96 = sym super::mldsa44::vg_wipe_96::vg_wipe_96,
     )
 }
 
@@ -88,12 +90,14 @@ cbnz x11, 20b
 bl {vg_pbkdf2_hmac_sha256_scratch}
 .inst 0x910103ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x910183ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_96}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,
         vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_96 = sym super::mldsa44::vg_wipe_96::vg_wipe_96,
     )
 }
 

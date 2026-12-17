@@ -59,16 +59,14 @@ cbnz x13, 23b
 21:
 .inst 0x910003f0,0xf9403a13,0xf9403e1e,0x911203ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10503ff,0xf94003ff,0xd13fc3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280088a
-24:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 24b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0x910503ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_4400}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4400 = sym super::rsa_pkcs1_sig::vg_wipe_4400::vg_wipe_4400,
     )
 }
 
@@ -128,15 +126,14 @@ b 21f
 21:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd12183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280042a
-25:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 25b
-.inst 0x3d80013f,0x3d80053f,0x912183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_2144}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_2144 = sym super::rsa_pkcs1_sig::vg_wipe_2144::vg_wipe_2144,
     )
 }
 
@@ -213,14 +210,21 @@ cbnz x13, 28b
 21:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd12183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280042a
-29:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 29b
-.inst 0x3d80013f,0x3d80053f,0x912183ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_2144}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_2144 = sym super::rsa_pkcs1_sig::vg_wipe_2144::vg_wipe_2144,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_2144.rs"]
+pub(crate) mod vg_wipe_2144;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_4400.rs"]
+pub(crate) mod vg_wipe_4400;

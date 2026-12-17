@@ -327,9 +327,12 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_private_precompute(pre: *mut u64, pr
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJCA="
 call {vg_rsa_private_precompute_shared}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_48}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_private_precompute_shared = sym super::rsa::vg_rsa_private_precompute_shared::vg_rsa_private_precompute_shared,
+        vg_wipe_48 = sym super::dsa::vg_wipe_48::vg_wipe_48,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )
 }
@@ -366,9 +369,12 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_private_precompute_adx(pre: *mut u64
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJCA="
 call {vg_rsa_private_precompute_shared}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux2w=="
+call {vg_wipe_48}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_private_precompute_shared = sym super::rsa::vg_rsa_private_precompute_shared::vg_rsa_private_precompute_shared,
+        vg_wipe_48 = sym super::dsa::vg_wipe_48::vg_wipe_48,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
     )
 }
@@ -566,7 +572,9 @@ jne 219b
 jne 220b
 .base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsEPYEJADzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHb"
+call {vg_wipe_16}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
         vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
@@ -601,6 +609,7 @@ jne 220b
         vg_rsa_word_divide = sym super::rsa::vg_rsa_word_divide::vg_rsa_word_divide,
         vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
         vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
+        vg_wipe_16 = sym super::aes_ecb::vg_wipe_16::vg_wipe_16,
     )
 }
 
@@ -1370,7 +1379,9 @@ jne 253b
 jne 254b
 .base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHb"
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
         vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
@@ -1423,6 +1434,7 @@ jne 254b
         vg_rsa_recover_fix = sym super::rsa::vg_rsa_recover_fix::vg_rsa_recover_fix,
         vg_rsa_select_2_6 = sym super::rsa::vg_rsa_select_2_6::vg_rsa_select_2_6,
         vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
     )
 }
 
@@ -1614,7 +1626,9 @@ jmp 22f
 21:
 .base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 22:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHb"
+call {vg_wipe_8}
+.base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
         vg_rsa_zero_arr_1 = sym super::rsa::vg_rsa_zero_arr_1::vg_rsa_zero_arr_1,
@@ -1631,6 +1645,7 @@ jmp 22f
         vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
         vg_rsa_word_divide = sym super::rsa::vg_rsa_word_divide::vg_rsa_word_divide,
         vg_rsa_xor_words = sym super::rsa::vg_rsa_xor_words::vg_rsa_xor_words,
+        vg_wipe_8 = sym super::aes_xts::vg_wipe_8::vg_wipe_8,
     )
 }
 

@@ -194,20 +194,9 @@ vg_sm4_cbc_encrypt_chained:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3264
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #51, lsl #0
-24:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 24b
-	add sp, sp, #3264
+	add x11, x30, #0
+	bl {vg_wipe_3264}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -711,19 +700,8 @@ vg_sm4_cbc_decrypt_chained:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3264
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #51, lsl #0
-220:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 220b
-	add sp, sp, #3264
+	add x11, x30, #0
+	bl {vg_wipe_3264}
+	add x30, x11, #0
 	ret
 	.p2align 6

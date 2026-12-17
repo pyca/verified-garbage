@@ -18,7 +18,8 @@ meta import VerifiedGarbage.TCB.AArch64.Print
 
 RC2's AArch64 artifacts: `init` calls `vg_rc2_expand_key`, and the CBC
 functions (`rc2_cbc`) call `vg_rc2_encrypt_block` and `vg_rc2_decrypt_block`,
-none of them an artifact. The emitter emits each as an internal function,
+none of them an artifact, and `init` zeroes its stack by calling
+`vg_wipe_592_g0`. The emitter emits each as an internal function,
 from the code the calls run: a file of its own, `internal/<name>.rs`, its
 text in `assembly/internal/<name>.s`, which `rc2.rs` (the module of the
 algorithm their names start with) declares as modules private to the crate,
@@ -45,7 +46,8 @@ def file (n : String) : String := fileIn out n
 
 def has (text part : String) : Bool := (text.splitOn part).length > 1
 
-def internal : List String := ["vg_rc2_decrypt_block", "vg_rc2_encrypt_block", "vg_rc2_expand_key"]
+def internal : List String :=
+  ["vg_rc2_decrypt_block", "vg_rc2_encrypt_block", "vg_rc2_expand_key", "vg_wipe_592_g0"]
 
 #guard out.map (·.1) == ["verified-garbage-asm-aarch64/src/lib.rs",
     "verified-garbage-asm-aarch64/src/dispatch/mod.rs",

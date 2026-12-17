@@ -21,23 +21,9 @@ vg_mlkem1024_encaps_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -58,23 +44,9 @@ vg_mlkem1024_encaps_h_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -95,23 +67,9 @@ vg_mlkem1024_keygen_matrix_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -132,23 +90,9 @@ vg_mlkem1024_decaps_matrix_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -169,23 +113,9 @@ vg_mlkem1024_encaps_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -206,23 +136,9 @@ vg_mlkem1024_encaps_h_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -243,23 +159,9 @@ vg_mlkem1024_keygen_matrix_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -280,23 +182,9 @@ vg_mlkem1024_decaps_matrix_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -318,23 +206,9 @@ vg_mlkem1024_encaps:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -356,23 +230,9 @@ vg_mlkem1024_encaps_h:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -394,23 +254,9 @@ vg_mlkem1024_keygen_matrix:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -432,23 +278,9 @@ vg_mlkem1024_decaps_matrix:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #192
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
-	str q31, [x9, #96]
-	str q31, [x9, #112]
-	str q31, [x9, #128]
-	str q31, [x9, #144]
-	str q31, [x9, #160]
-	str q31, [x9, #176]
-	add sp, sp, #192
+	add x11, x30, #0
+	bl {vg_wipe_192}
+	add x30, x11, #0
 	ret
 	.p2align 6
 

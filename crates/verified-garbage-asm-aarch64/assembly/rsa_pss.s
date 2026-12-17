@@ -196,20 +196,9 @@ vg_rsa_pss_sign_precomputed:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #3584
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #56, lsl #0
-220:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 220b
-	add sp, sp, #3584
+	add x11, x30, #0
+	bl {vg_wipe_3584}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -363,19 +352,8 @@ vg_rsa_pss_verify_precomputed:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #960
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #15, lsl #0
-216:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 216b
-	add sp, sp, #960
+	add x11, x30, #0
+	bl {vg_wipe_960}
+	add x30, x11, #0
 	ret
 	.p2align 6

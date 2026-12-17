@@ -1,6 +1,6 @@
 module
 
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
+public import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Entry
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.AArch64.Depth
@@ -20,11 +20,14 @@ open VG.Spec.Sha3 (bytesAt)
 theorem preserved_other_kept :
     ∀ r ∈ preserved, r ≠ .x24 → r ≠ .x30 → r ∈ keptRegs := by decide
 
-theorem frame_depth_bounds {d : Nat} (h : 16 * d + 64 < 2 ^ 64) :
-    16 * (d + 1 + 1 + 1) + 16 < 2 ^ 64 ∧
-    16 * (d + 1 + 1) + 16 < 2 ^ 64 ∧
-    16 * (d + 1) + 16 < 2 ^ 64 ∧ 16 * d + 16 < 2 ^ 64 := by
-  omega_using [h]
+/-- The frame's stores leave the key being prepared as it was. -/
+theorem saved_source {bytes count : Nat} {σ : State} (h : EntryPre bytes count σ)
+    (hb : bytes < 2 ^ 32) :
+    VG.Spec.Sha3.bytesAt (saveAllState [.x25, .x26, .x27, .x30] σ).mem (σ.gpr .x0) bytes =
+      VG.Spec.Sha3.bytesAt σ.mem (σ.gpr .x0) bytes :=
+  Proof.MlKem.bytesAt_frame (saveAllState_frame [.x25, .x26, .x27, .x30] σ (by decide)) (fun R hR => by
+    simp only [List.mem_singleton] at hR; subst hR
+    exact (h.si.sub_left (below_sub (by decide) (by decide))).symm) (by omega_using [hb])
 
 theorem prepareFrame_correct {bytes count : Nat} {body : Prog isa}
     {B : Mem → Addr → Prop} {ws : List (Ptr × Nat)}
@@ -39,45 +42,36 @@ theorem prepareFrame_correct {bytes count : Nat} {body : Prog isa}
     WP isa (prepareFrame body) σ fun t => abiPreserved σ t ∧
       bytesAt t.mem (σ.gpr .x1) bytes = bytesAt σ.mem (σ.gpr .x0) bytes ∧
       B t.mem (σ.gpr .x1) := by
-  have hd := frame_depth_bounds hdepth
   unfold prepareFrame
-  simp only [List.foldr_cons, List.foldr_nil]
-  have g0 := frame_guards (s := σ) h (offset := 0) (by decide) rfl (by simp)
-  refine WP.saving g0.1 g0.2 ?_ (by simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.1)
-  have g1 := frame_guards (s := pushState .x25 σ) h (offset := 16) (by decide) rfl rfl
-  refine WP.saving g1.1 g1.2 ?_ (by simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.2.1)
-  have g2 := frame_guards (s := pushState .x26 (pushState .x25 σ)) h
-    (offset := 32) (by decide) rfl (by simp only [pushState, BitVec.sub_sub]; rfl)
-  refine WP.saving g2.1 g2.2 ?_ (by simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.2.2.1)
-  have g3 := frame_guards (s := pushState .x27 (pushState .x26 (pushState .x25 σ))) h
-    (offset := 48) (by decide) rfl (by simp only [pushState, BitVec.sub_sub]; rfl)
-  refine WP.saving g3.1 g3.2 ?_ (by simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.2.2.2)
-  refine WP.seq (WP.mono (setup_ok (innerState σ)) fun s ⟨hs, h25, h26, h28⟩ => ?_)
+  refine WP.savingAll (by decide) (by decide) (Nat.le_trans (by decide) h.stack)
+    (fun R hR => ?_) ?_ (by simpa only [Code.aarch64Depth, Nat.zero_max, List.length_cons, List.length_nil] using hdepth)
+  · rw [h.wr] at hR
+    have hs : Region.Sub (below σ.sp (16 * [Reg.x25, .x26, .x27, .x30].length)) (below σ.sp 80) :=
+      below_sub (by decide) (by decide)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+    rcases hR with rfl | rfl
+    exacts [h.so.sub_left hs, h.st.sub_left hs]
+  refine WP.seq (WP.mono (setup_ok (saveAllState [.x25, .x26, .x27, .x30] σ)) fun s ⟨hs, h25, h26, h28⟩ => ?_)
   change s.gpr .x25 = σ.gpr .x0 at h25
   change s.gpr .x26 = σ.gpr .x1 at h26
   change s.gpr .x27 = σ.gpr .x2 at h28
-  have L := entry_layout h hb ho hs.rd hs.wr (hs.sp.trans (inner_sp σ)) h25 h26 h28
-  refine WP.mono (hbody s L) fun t ⟨ht, h24, hout, hB⟩ m3 u3 f3 m2 u2 f2 m1 u1 f1 m0 u0 f0 => ?_
-  have F : Frame [below σ.sp 64] t.mem m0 :=
-    (((f3.sub (slot_sub (offset := 48) (N := 64) (by decide) (by decide) (by simp only [BitVec.sub_sub]; rfl))).trans
-      (f2.sub (slot_sub (offset := 32) (N := 64) (by decide) (by decide) (by simp only [BitVec.sub_sub]; rfl)))).trans
-      (f1.sub (slot_sub (offset := 16) (N := 64) (by decide) (by decide) rfl))).trans
-      (f0.sub (slot_sub (offset := 0) (N := 64) (by decide) (by decide) (by simp)))
+  have L := entry_layout h hb ho hs.rd hs.wr (hs.sp.trans (saveAllState_sp _ σ)) h25 h26 h28
+  refine WP.mono (hbody s L) fun t ⟨ht, h24, hout, hB⟩ m0 u0 F => ?_
   refine ⟨⟨?_, rfl, ?_⟩, ?_, ?_⟩
   · intro r hr
     by_cases e25 : r = .x25
     · subst r
-      simp [State.write]
+      simp [saveAllRestore, State.write]
     by_cases e26 : r = .x26
     · subst r
-      simp [State.write]
+      simp [saveAllRestore, State.write]
     by_cases e28 : r = .x27
     · subst r
-      simp [State.write]
+      simp [saveAllRestore, State.write]
     by_cases e30 : r = .x30
     · subst r
-      simp [State.write]
-    simp only [State.write, e25, e26, e28, e30, ite_false]
+      simp [saveAllRestore, State.write]
+    simp only [saveAllRestore, State.write, e25, e26, e28, e30, ite_false]
     by_cases e24 : r = .x24
     · subst r
       rw [h24, hs.get .x24]
@@ -87,7 +81,7 @@ theorem prepareFrame_correct {bytes count : Nat} {body : Prog isa}
   · intro r hr
     exact (ht.vcs r hr).trans (hs.keep.vcs r hr)
   · change bytesAt m0 (σ.gpr .x1) bytes = bytesAt σ.mem (σ.gpr .x0) bytes
-    rw [pa, pa, h25, h26, BitVec.add_zero, BitVec.add_zero, hs.mem, inner_source h hb] at hout
+    rw [pa, pa, h25, h26, BitVec.add_zero, BitVec.add_zero, hs.mem, saved_source h hb] at hout
     rw [Proof.MlKem.bytesAt_frame F (fun R hR => by
       simp only [List.mem_singleton] at hR; subst hR
       exact (h.so.sub_left (below_sub (by decide) (by decide))).symm.sub_left

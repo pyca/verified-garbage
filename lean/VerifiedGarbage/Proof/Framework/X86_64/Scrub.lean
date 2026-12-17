@@ -875,6 +875,234 @@ theorem wipe_run (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) 
       · subst hr'; simp [u', p]
       · simp only [u', hr', ↓reduceIte, e₃]; simp [u₁, State.setReg, State.setFlags, hr']
 
+/-! ### The wipe below a call's return address (`wipeC`) -/
+
+/-- The trace of `wipeC nm ks cs` from `rsp = p`: for `8 :: bs`, the call's
+store of its return address and the return's load around `wipe ks bs`. -/
+def wipeCTr (lm : Nat) (lp w : Bool) (ks : List Nat) (cs : List Nat) (p : Addr) : List Leak :=
+  if ks = [] then [] else
+  match cs with
+  | b :: bs =>
+    if b = 8 ∧ bs ≠ [] then [.addr (p - 8)] ++ wipeTr lm lp w ks bs (p - 8) ++ [.addr (p - 8)]
+    else wipeTr lm lp w ks (b :: bs) p
+  | [] => wipeTr lm lp w ks [] p
+
+/-- How many unknowns `wipeC nm ks cs` uses: the call's return address and
+the frames' releases. -/
+def wipeCK (ks cs : List Nat) : Nat :=
+  if ks = [] then 0 else
+  match cs with
+  | b :: bs => if b = 8 ∧ bs ≠ [] then wipeK bs + 1 else wipeK (b :: bs)
+  | [] => wipeK []
+
+/-- The memory `wipeC nm ks cs` leaves from `rsp = p`, the unknowns `U` and
+the memory `m`: as `wipe ks cs`'s, but for `8 :: bs` the return address
+(`U 0`) in the top 8 bytes, and the wipe of `bs` below it; `m` itself if
+`ks` is empty. -/
+def wipeCM (ks cs : List Nat) (p : Addr) (U : Nat → BitVec 64) (m : Mem) : Mem :=
+  if ks = [] then m else
+  match cs with
+  | b :: bs =>
+    if b = 8 ∧ bs ≠ [] then
+      wipeLoseM bs (p - 8) (fun n => U (n + 1)) (zeroW ks bs (p - 8) (m.writeW (p - 8) (U 0)))
+    else wipeLoseM (b :: bs) p U (zeroW ks (b :: bs) p m)
+  | [] => wipeLoseM [] p U (zeroW ks [] p m)
+
+/-- With no granules, the wipe zeroes nothing. -/
+theorem cov_nil : ∀ (cs : List Nat) (i : Nat), cov [] cs i = false
+  | [], _ => rfl
+  | b :: bs, i => by
+    unfold cov
+    split
+    · exact cov_nil bs i
+    · simp [covC]
+
+theorem not_wcov_nil (cs : List Nat) (p x : Addr) : ¬ WCov [] cs p x := fun h => by
+  have := h.2; rw [cov_nil] at this; cases this
+
+/-- Below the top `b` bytes, what `wipe ks (b :: bs)` zeroes from `p` is what
+`wipe ks bs` zeroes from `p - b`. -/
+theorem wcov_cons (ks : List Nat) (b : Nat) (bs : List Nat) (p : Addr) (h : b + bs.sum ≤ p.toNat) (x : Addr)
+    (hx : ¬ (x - (p - BitVec.ofNat 64 b)).toNat < b) :
+    WCov ks (b :: bs) p x ↔ WCov ks bs (p - BitVec.ofNat 64 b) x := by
+  have hsplit := below_split p b bs.sum h x
+  obtain ⟨hi1, -, -⟩ := below_idx p b bs.sum h x
+  simp only [WCov, List.sum_cons]
+  rw [hsplit, hi1]
+  simp only [hx, false_or]
+  constructor
+  · rintro ⟨hc, hv⟩
+    refine ⟨hc, ?_⟩
+    have hlt : (x - (p - BitVec.ofNat 64 (b + bs.sum))).toNat < bs.sum := by
+      simp only [Region.Contains] at hc; rw [hi1] at hc; omega_using [hc]
+    simpa only [cov, hlt, ↓reduceIte] using hv
+  · rintro ⟨hc, hv⟩
+    refine ⟨hc, ?_⟩
+    have hlt : (x - (p - BitVec.ofNat 64 (b + bs.sum))).toNat < bs.sum := by
+      simp only [Region.Contains] at hc; rw [hi1] at hc; omega_using [hc]
+    simpa only [cov, hlt, ↓reduceIte] using hv
+
+/-- `8 : Addr` is `BitVec.ofNat 64 8`. -/
+theorem eight_addr : (8 : Addr) = BitVec.ofNat 64 8 := rfl
+
+/-- A byte `wipeC` leaves depends only on that byte before it, unless the wipe
+zeroes it (or it is the return address, which depends on neither). -/
+theorem wipeCM_congr (ks cs : List Nat) (p : Addr) (U : Nat → BitVec 64) {m₁ m₂ : Mem} (hs : cs.sum ≤ p.toNat)
+    (x : Addr) (h : ¬ WCov ks cs p x → m₁ x = m₂ x) : wipeCM ks cs p U m₁ x = wipeCM ks cs p U m₂ x := by
+  have plain : ∀ cs : List Nat, (¬ WCov ks cs p x → m₁ x = m₂ x) →
+      wipeLoseM cs p U (zeroW ks cs p m₁) x = wipeLoseM cs p U (zeroW ks cs p m₂) x := fun cs h => by
+    refine wipeLoseM_congr _ _ _ x ?_
+    by_cases hw : WCov ks cs p x
+    · simp [zeroW, hw]
+    · simp only [zeroW, hw, ite_false]; exact h hw
+  unfold wipeCM
+  split
+  · rename_i hk; subst hk; exact h (not_wcov_nil cs p x)
+  split
+  · rename_i b bs
+    split
+    · rename_i hb
+      obtain ⟨rfl, -⟩ := hb
+      refine wipeLoseM_congr _ _ _ x ?_
+      by_cases hw : WCov ks bs (p - 8) x
+      · simp only [zeroW, hw, ite_true]
+      · simp only [zeroW, hw, ite_false]
+        by_cases hin : (x - (p - 8)).toNat < 8
+        · simp only [Mem.writeW, Mem.write, hin, ↓reduceIte]
+        · rw [Mem.writeW, Mem.writeW, Mem.write_apply hin, Mem.write_apply hin]
+          refine h fun hw' => hw ?_
+          simp only [List.sum_cons] at hs
+          rw [eight_addr] at hin ⊢
+          exact (wcov_cons ks 8 bs p (by simpa using hs) x hin).1 hw'
+    · exact plain _ h
+  · exact plain _ h
+
+/-- `wipeC` changes only the `cs.sum` bytes below `p`. -/
+theorem wipeCM_frame (ks cs : List Nat) (p : Addr) (U : Nat → BitVec 64) (m : Mem) (hs : cs.sum ≤ p.toNat) :
+    Frame [⟨p - BitVec.ofNat 64 cs.sum, cs.sum⟩] m (wipeCM ks cs p U m) := by
+  have plain : ∀ cs : List Nat, Frame [⟨p - BitVec.ofNat 64 cs.sum, cs.sum⟩] m (wipeLoseM cs p U (zeroW ks cs p m)) :=
+    fun cs => by
+      have hz : Frame [⟨p - BitVec.ofNat 64 cs.sum, cs.sum⟩] m (zeroW ks cs p m) := by
+        intro x hx
+        have hw : ¬ WCov ks cs p x := fun hw => hx _ (List.mem_singleton_self _) hw.1
+        simp [zeroW, hw]
+      exact hz.trans (wipeLoseM_frame _ _ _ _)
+  unfold wipeCM
+  split
+  · exact Frame.refl _ _
+  split
+  · rename_i b bs
+    split
+    · rename_i hb
+      obtain ⟨rfl, -⟩ := hb
+      simp only [List.sum_cons] at hs ⊢
+      have hp : p.toNat < 2 ^ 64 := p.isLt
+      have e : p - 8 - BitVec.ofNat 64 bs.sum = p - BitVec.ofNat 64 (8 + bs.sum) := by
+        rw [eight_addr, BitVec.sub_sub, ← BitVec.ofNat_add]
+      have hsub : Region.Sub ⟨p - 8 - BitVec.ofNat 64 bs.sum, bs.sum⟩
+          ⟨p - BitVec.ofNat 64 (8 + bs.sum), 8 + bs.sum⟩ := by
+        rw [e]; exact Region.sub_prefix (by omega_using [])
+      have hw : Frame [⟨p - BitVec.ofNat 64 (8 + bs.sum), 8 + bs.sum⟩] m (m.writeW (p - 8) (U 0)) :=
+        (Frame.refl _ m).writeW (List.mem_singleton_self _) _
+          (by rw [eight_addr]; exact below_call p (by omega_using []) (by omega_using [hs, hp]))
+      have hz : Frame [⟨p - 8 - BitVec.ofNat 64 bs.sum, bs.sum⟩] (m.writeW (p - 8) (U 0))
+          (zeroW ks bs (p - 8) (m.writeW (p - 8) (U 0))) := by
+        intro x hx
+        have hw : ¬ WCov ks bs (p - 8) x := fun hw => hx _ (List.mem_singleton_self _) hw.1
+        simp only [zeroW, hw, ite_false]
+      refine hw.trans ((hz.trans (wipeLoseM_frame _ _ _ _)).sub fun r hr => ?_)
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_singleton_self _, hsub⟩
+    · exact plain _
+  · exact plain _
+
+/-- `wipeC nm ks cs` from `u`, as `wipe_run` says of `wipe`: for `8 :: bs`
+the call's return address in the top 8 bytes, the wipe of `bs` below it. -/
+theorem wipeC_run (nm : String) (lm : Nat) (lp w : Bool) (ks : List Nat) (cs : List Nat) (u : State)
+    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (hs : cs.sum ≤ (u.gpr .rsp).toNat) (hx : ks ≠ [] → u.xmm .xmm0 = 0) (hy : w = true → ks ≠ [] → u.ymmHi .xmm0 = 0)
+    (hr : ks ≠ [] → u.gpr .r11 = 0) :
+    ∃ u', Exec isa (wipeC nm lm lp w ks cs) u (wipeCTr lm lp w ks cs (u.gpr .rsp))
+        { u' with
+          mem := wipeCM ks cs (u.gpr .rsp) u.unknowns u.mem
+          unknowns := fun n => u.unknowns (n + wipeCK ks cs) } ∧
+      Dirt u u.mem u' ∧ (lp = false → u'.gpr = u.gpr) := by
+  by_cases hk : ks = []
+  · simp only [wipeC, wipeCTr, wipeCM, wipeCK, hk, ↓reduceIte]
+    exact ⟨u, .block rfl, Dirt.refl u u.mem, fun _ => rfl⟩
+  match cs, hv, hs with
+  | [], hv, hs => simp only [wipeC, wipeCTr, wipeCM, wipeCK, hk, ↓reduceIte]; exact wipe_run lm lp w ks [] u hv hs hx hy hr
+  | b :: bs, hv, hs =>
+    by_cases hb : ¬(b = 8 ∧ bs ≠ [])
+    · simp only [wipeC, wipeCTr, wipeCM, wipeCK, hb, hk, ↓reduceIte]
+      exact wipe_run lm lp w ks _ u hv hs hx hy hr
+    obtain ⟨rfl, hbs⟩ := Classical.not_not.mp hb
+    simp only [wipeC, wipeCTr, wipeCM, wipeCK, hk, hbs, ne_eq, not_false_eq_true, and_true, ↓reduceIte]
+    have hp : (u.gpr .rsp).toNat < 2 ^ 64 := (u.gpr .rsp).isLt
+    simp only [List.sum_cons] at hs
+    let u₁ := u.callEntry
+    have hsp₁ : u₁.gpr .rsp = u.gpr .rsp - 8 := State.callEntry_rsp u
+    have hq : bs.sum ≤ (u₁.gpr .rsp).toNat := by
+      rw [hsp₁, eight_addr, BitVec.toNat_sub, BitVec.toNat_ofNat]
+      rw [Nat.mod_eq_of_lt (a := 8) (by decide)]
+      omega_using [hs, hp]
+    obtain ⟨u₃, he, hd, hl⟩ := wipe_run lm lp w ks bs u₁ (fun b h => hv b (List.mem_cons_of_mem _ h)) hq
+      (by simpa [u₁, State.callEntry, State.setReg] using hx)
+      (by simpa [u₁, State.callEntry, State.setReg] using hy)
+      (by rw [State.callEntry_gpr u (by decide)]; exact hr)
+    rw [hsp₁] at he
+    let M := wipeLoseM bs (u.gpr .rsp - 8) u₁.unknowns (zeroW ks bs (u.gpr .rsp - 8) u₁.mem)
+    let s₂ : State := { u₃ with mem := M, unknowns := fun n => u₁.unknowns (n + wipeK bs) }
+    have hsp₃ : u₃.gpr .rsp = u.gpr .rsp - 8 := (hd.gpr .rsp (by decide)).trans hsp₁
+    -- The wipe leaves the return address where the call stored it.
+    have hra : M.readW (u.gpr .rsp - 8) 64 = u₁.mem.readW (u.gpr .rsp - 8) 64 := by
+      have hz : Frame [⟨u.gpr .rsp - 8 - BitVec.ofNat 64 bs.sum, bs.sum⟩] u₁.mem
+          (zeroW ks bs (u.gpr .rsp - 8) u₁.mem) := by
+        intro x hx
+        have hw : ¬ WCov ks bs (u.gpr .rsp - 8) x := fun hw => hx _ (List.mem_singleton_self _) hw.1
+        simp only [zeroW, hw, ite_false]
+      have hf := hz.trans (wipeLoseM_frame bs (u.gpr .rsp - 8) u₁.unknowns _)
+      exact hf.readW (r := ⟨u.gpr .rsp - 8, 8⟩) (Region.contains_self _ _)
+        (fun r' hr' => by
+          simp only [List.mem_singleton] at hr'; subst hr'
+          exact Offset.base_disjoint_below (u.gpr .rsp - 8) (by omega_using [hs, hp]))
+        (by decide)
+    have hret : isa.ret u₁ s₂ = some (s₂.setReg .rsp (s₂.gpr .rsp + 8)) := by
+      show (if s₂.gpr .rsp = u₁.gpr .rsp ∧ s₂.mem.readW (s₂.gpr .rsp) 64 = u₁.mem.readW (u₁.gpr .rsp) 64 then
+        some (s₂.setReg .rsp (s₂.gpr .rsp + 8)) else none) = _
+      have h1 : s₂.gpr .rsp = u.gpr .rsp - 8 := hsp₃
+      rw [h1, hsp₁]
+      exact ite_eq_left ⟨rfl, hra⟩
+    have e := Exec.call (M := isa) (name := nm) (call_callEntry u) he hret
+    let u' : State := { u with
+      gpr := fun r => if r = .rsp then u.gpr .rsp else u₃.gpr r,
+      cf := u₃.cf, zf := u₃.zf, sf := u₃.sf, of := u₃.of }
+    have hfin : s₂.setReg .rsp (s₂.gpr .rsp + 8) =
+        { u' with
+          mem := wipeLoseM bs (u.gpr .rsp - 8) (fun n => u.unknowns (n + 1))
+            (zeroW ks bs (u.gpr .rsp - 8) (u.mem.writeW (u.gpr .rsp - 8) (u.unknowns 0)))
+          unknowns := fun n => u.unknowns (n + (wipeK bs + 1)) } := by
+      rw [show s₂.gpr .rsp = u.gpr .rsp - 8 from hsp₃, show u.gpr .rsp - 8 + 8 = u.gpr .rsp by
+        rw [BitVec.sub_add_cancel]]
+      simp only [s₂, u', M, State.setReg]
+      rw [hd.eq]
+      rfl
+    have htr : (isa.callAddrs u).map Leak.addr ++ wipeTr lm lp w ks bs (u.gpr .rsp - 8) ++
+        (isa.retAddrs s₂).map Leak.addr =
+        [.addr (u.gpr .rsp - 8)] ++ wipeTr lm lp w ks bs (u.gpr .rsp - 8) ++ [.addr (u.gpr .rsp - 8)] := by
+      show [Leak.addr (u.gpr .rsp - 8)] ++ _ ++ [Leak.addr (s₂.gpr .rsp)] = _
+      rw [show s₂.gpr .rsp = u.gpr .rsp - 8 from hsp₃]
+    rw [htr, hfin] at e
+    refine ⟨u', e, ⟨fun r hr => ?_, rfl⟩, fun h => ?_⟩
+    · by_cases h : r = .rsp
+      · subst h; simp [u']
+      · simp only [u', h, ↓reduceIte]
+        exact (hd.gpr r hr).trans (State.callEntry_gpr u h)
+    · funext r
+      by_cases hr' : r = .rsp
+      · subst hr'; simp [u']
+      · simp only [u', hr', ↓reduceIte, hl h]; exact State.callEntry_gpr u hr'
+
 /-! ## Clearing the registers -/
 
 /-- The state after zeroing the SSE registers `xs` at level `v`. -/
@@ -1228,32 +1456,26 @@ def EvexOk (v : VecLevel) (ks cs : List Nat) (p : Addr) : Prop :=
 /-- The trace of `scrubTail` from `rsp = p`. -/
 def tailTr (v : VecLevel) (gs : List Reg) (ks cs : List Nat) (p : Addr) (f : VecLevel := v)
     (lp : Bool := gs.contains .rcx) (lm : Nat := loopMin) : List Leak :=
-  mxTr f p ++ wipeTr lm lp v.wide ks cs p
+  mxTr f p ++ wipeCTr lm lp v.wide ks cs p
 
 /-- What the clearing leaves in memory, from `rsp = p`, the unknowns `U` and
 the memory `m`: `mxFix f`'s frame released, what the wipe zeroes zero, and
 the wipe's frames released. -/
 def tailMem (f : VecLevel) (ks cs : List Nat) (p : Addr) (U : Nat → BitVec 64) (m : Mem) : Mem :=
-  wipeLoseM cs p (fun n => U (n + mxK f)) (zeroW ks cs p (mxLose f p U m))
+  wipeCM ks cs p (fun n => U (n + mxK f)) (mxLose f p U m)
 
 /-- A byte the clearing leaves depends only on that byte before it, unless
 the wipe zeroes it. -/
 theorem tailMem_congr (f : VecLevel) (ks cs : List Nat) (p : Addr) (U : Nat → BitVec 64) {m₁ m₂ : Mem}
-    (x : Addr) (h : ¬ WCov ks cs p x → m₁ x = m₂ x) : tailMem f ks cs p U m₁ x = tailMem f ks cs p U m₂ x := by
-  refine wipeLoseM_congr _ _ _ x ?_
-  by_cases hw : WCov ks cs p x
-  · simp [zeroW, hw]
-  · simp only [zeroW, hw, ite_false]
-    exact mxLose_congr _ _ _ x (h hw)
+    (hs : cs.sum ≤ p.toNat) (x : Addr) (h : ¬ WCov ks cs p x → m₁ x = m₂ x) :
+    tailMem f ks cs p U m₁ x = tailMem f ks cs p U m₂ x :=
+  wipeCM_congr _ _ _ _ hs x fun hw => mxLose_congr _ _ _ x (h hw)
 
 /-- The clearing changes only the `cs.sum` bytes below `p`, if `mxFix f`'s
 frame is among them. -/
 theorem tailMem_frame (f : VecLevel) (ks cs : List Nat) (p : Addr) (U : Nat → BitVec 64) (m : Mem)
-    (h16 : f = .evex → 16 ≤ cs.sum) : Frame [⟨p - BitVec.ofNat 64 cs.sum, cs.sum⟩] m (tailMem f ks cs p U m) := by
-  have hz : Frame [⟨p - BitVec.ofNat 64 cs.sum, cs.sum⟩] (mxLose f p U m) (zeroW ks cs p (mxLose f p U m)) := by
-    intro x hx
-    have hw : ¬ WCov ks cs p x := fun hw => hx _ (List.mem_singleton_self _) hw.1
-    simp [zeroW, hw]
+    (h16 : f = .evex → 16 ≤ cs.sum) (hs : cs.sum ≤ p.toNat) :
+    Frame [⟨p - BitVec.ofNat 64 cs.sum, cs.sum⟩] m (tailMem f ks cs p U m) := by
   have hm : Frame [⟨p - BitVec.ofNat 64 cs.sum, cs.sum⟩] m (mxLose f p U m) := by
     cases f
     · exact Frame.refl _ _
@@ -1262,14 +1484,14 @@ theorem tailMem_frame (f : VecLevel) (ks cs : List Nat) (p : Addr) (U : Nat → 
       simp only [List.mem_singleton] at hr; subst hr
       have h := h16 rfl
       exact ⟨_, List.mem_singleton_self _, Offset.sub_below _ h (by omega_using [h])⟩
-  exact (hm.trans hz).trans (wipeLoseM_frame _ _ _ _)
+  exact hm.trans (wipeCM_frame _ _ _ _ _ hs)
 
-theorem tail_runL (lp : Bool) (lm : Nat) (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Reg} {ks : List Nat} (cs : List Nat)
+theorem tail_runL (nm : String) (lp : Bool) (lm : Nat) (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Reg} {ks : List Nat} (cs : List Nat)
     {f : VecLevel} (ht : TailOk rb xs ps gs ks) (u : State)
     (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0) (hs : cs.sum ≤ (u.gpr .rsp).toNat)
     (hev : EvexOk f ks cs (u.gpr .rsp)) (hlp : lp = true → .rcx ∈ gs) :
-    ∃ m', Exec isa (scrubTail v rb xs ps gs ks cs f lp lm) u (tailTr v gs ks cs (u.gpr .rsp) f lp lm)
-        (finState v rb xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f)) u f) ∧
+    ∃ m', Exec isa (scrubTail nm v rb xs ps gs ks cs f lp lm) u (tailTr v gs ks cs (u.gpr .rsp) f lp lm)
+        (finState v rb xs ps gs m' (fun n => u.unknowns (n + wipeCK ks cs + mxK f)) u f) ∧
       ∀ x, m' x = tailMem f ks cs (u.gpr .rsp) u.unknowns u.mem x := by
   let u₁ := clearedP ps (clearedH v (clearedV v xs u))
   have h₁ : execBlock isa (xs.map (zeroX v) ++ clearHigh v ++ ps.map zeroR) u = some (u₁, []) := by
@@ -1323,14 +1545,14 @@ theorem tail_runL (lp : Bool) (lm : Nat) (v : VecLevel) (rb : Nat) {xs : List XR
   let u₂ : State := { u₁ with
     mem := m₁, mxcsr := fixMx f u.mxcsr, unknowns := fun n => u.unknowns (n + mxK f),
     cf := mxFlag f u₁.cf, of := mxFlag f u₁.of, zf := mxFlag f u₁.zf, sf := mxFlag f u₁.sf }
-  obtain ⟨u₃, he, hd, hl⟩ := wipe_run lm lp v.wide ks cs u₂ hv (by show cs.sum ≤ (u₁.gpr .rsp).toNat; rw [hsp]; exact hs)
+  obtain ⟨u₃, he, hd, hl⟩ := wipeC_run nm lm lp v.wide ks cs u₂ hv (by show cs.sum ≤ (u₁.gpr .rsp).toNat; rw [hsp]; exact hs)
     hx0 hy0 hr11
   rw [show u₂.gpr .rsp = u.gpr .rsp from hsp] at he
-  let m' := wipeLoseM cs (u.gpr .rsp) u₂.unknowns (zeroW ks cs (u.gpr .rsp) m₁)
+  let m' := wipeCM ks cs (u.gpr .rsp) u₂.unknowns m₁
   refine ⟨m', ?_, fun x => ?_⟩
   · have h₃ := execBlock_clearGpr rb gs ht.gne
       (fun h => absurd (ht.gsOk _ h) (by decide : Reg.rax ∉ scratchRegs))
-      { u₃ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeK cs) }
+      { u₃ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeCK ks cs) }
     have e := Exec.seq (M := isa) (.block h₁) (.seq hem (.seq he (.block h₃)))
     simp only [List.nil_append, List.append_nil] at e
     have hax : u₁.gpr .rax = u.gpr .rax := by
@@ -1339,14 +1561,14 @@ theorem tail_runL (lp : Bool) (lm : Nat) (v : VecLevel) (rb : Nat) {xs : List XR
       · simp only [clearedG, show Reg.rax ∉ ps from fun h => absurd (ht.psOk _ h) (by decide : Reg.rax ∉ scratchRegs),
           ↓reduceIte]
         rw [(hcH _).1]; rfl
-    have hf : finState v rb xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f)) u f =
-        clearedG gs (({ u₂ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeK cs) } : State).setReg .rax
+    have hf : finState v rb xs ps gs m' (fun n => u.unknowns (n + wipeCK ks cs + mxK f)) u f =
+        clearedG gs (({ u₂ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeCK ks cs) } : State).setReg .rax
           (retVal rb (u₂.gpr .rax))) := by
       rw [show u₂.gpr .rax = u.gpr .rax from hax]; rfl
     -- `rcx` and the flags, which the wipe may change, are cleared.
-    have hcl : clearedG gs (({ u₃ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeK cs) } : State).setReg .rax
+    have hcl : clearedG gs (({ u₃ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeCK ks cs) } : State).setReg .rax
           (retVal rb (u₃.gpr .rax))) =
-        clearedG gs (({ u₂ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeK cs) } : State).setReg .rax
+        clearedG gs (({ u₂ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeCK ks cs) } : State).setReg .rax
           (retVal rb (u₂.gpr .rax))) := by
       rw [hd.eq]
       simp only [clearedG, State.setReg, State.mk.injEq, and_true]
@@ -1362,29 +1584,25 @@ theorem tail_runL (lp : Bool) (lm : Nat) (v : VecLevel) (rb : Nat) {xs : List XR
         · simp only [hr, ↓reduceIte, hd.gpr r hc, hd.gpr .rax (by decide)]
     rw [hf, ← hcl]
     exact e
-  · refine wipeLoseM_congr _ _ _ x ?_
-    by_cases hw : WCov ks cs (u.gpr .rsp) x
-    · simp [zeroW, hw]
-    · simp only [zeroW, hw, ite_false]
-      exact hm₁ x fun ⟨h, hs4⟩ => hw ((hev h).2.2 x hs4)
+  · exact wipeCM_congr _ _ _ _ hs x fun hw => hm₁ x fun ⟨h, hs4⟩ => hw ((hev h).2.2 x hs4)
 
-theorem tail_run (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Reg} {ks : List Nat} (cs : List Nat)
+theorem tail_run (nm : String) (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Reg} {ks : List Nat} (cs : List Nat)
     {f : VecLevel} {lm : Nat} (ht : TailOk rb xs ps gs ks) (u : State)
     (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0) (hs : cs.sum ≤ (u.gpr .rsp).toNat)
     (hev : EvexOk f ks cs (u.gpr .rsp)) :
-    ∃ m', Exec isa (scrubTail v rb xs ps gs ks cs f (lm := lm)) u (tailTr v gs ks cs (u.gpr .rsp) f (lm := lm))
-        (finState v rb xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f)) u f) ∧
+    ∃ m', Exec isa (scrubTail nm v rb xs ps gs ks cs f (lm := lm)) u (tailTr v gs ks cs (u.gpr .rsp) f (lm := lm))
+        (finState v rb xs ps gs m' (fun n => u.unknowns (n + wipeCK ks cs + mxK f)) u f) ∧
       ∀ x, m' x = tailMem f ks cs (u.gpr .rsp) u.unknowns u.mem x :=
-  tail_runL _ lm v rb cs ht u hv hs hev fun h => by simpa using h
+  tail_runL nm _ lm v rb cs ht u hv hs hev fun h => by simpa using h
 
 /-- The clearing leaves the same state without loops. -/
-theorem tail_noLoops (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Reg} {ks : List Nat} (cs : List Nat)
+theorem tail_noLoops (nm nm' : String) (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Reg} {ks : List Nat} (cs : List Nat)
     {f : VecLevel} {lm : Nat} (ht : TailOk rb xs ps gs ks) {u s' : State} {t : List Leak}
     (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0) (hs : cs.sum ≤ (u.gpr .rsp).toNat)
-    (hev : EvexOk f ks cs (u.gpr .rsp)) (h : Exec isa (scrubTail v rb xs ps gs ks cs f (lm := lm)) u t s') :
-    Exec isa (scrubTail v rb xs ps gs ks cs f false) u (tailTr v gs ks cs (u.gpr .rsp) f false) s' := by
-  obtain ⟨m₁, e₁, h₁⟩ := tail_run (lm := lm) v rb cs ht u hv hs hev
-  obtain ⟨m₂, e₂, h₂⟩ := tail_runL false loopMin v rb cs ht u hv hs hev nofun
+    (hev : EvexOk f ks cs (u.gpr .rsp)) (h : Exec isa (scrubTail nm v rb xs ps gs ks cs f (lm := lm)) u t s') :
+    Exec isa (scrubTail nm' v rb xs ps gs ks cs f false) u (tailTr v gs ks cs (u.gpr .rsp) f false) s' := by
+  obtain ⟨m₁, e₁, h₁⟩ := tail_run (lm := lm) nm v rb cs ht u hv hs hev
+  obtain ⟨m₂, e₂, h₂⟩ := tail_runL nm' false loopMin v rb cs ht u hv hs hev nofun
   obtain rfl : m₁ = m₂ := funext fun x => (h₁ x).trans (h₂ x).symm
   rw [(Exec.det h e₁).2]
   exact e₂
@@ -1997,7 +2215,7 @@ of its runs along the same trace from the same MXCSR leave the same MXCSR
 (`hmx`, `MxSame`, as `mxClass` shows of Intel's MCDT prologue and
 epilogue): the contract's runs have the same trace (`ConstantTime`), so it
 is then the same in both. -/
-theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
+theorem Verified.scrubM {nm : String} {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
     (hA : ScrubAbi A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
@@ -2015,10 +2233,10 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XR
     (hxs : (∀ x, x ∈ xs) ∨ ∀ i ∈ instrs c, writesVec i = false)
     (hxe : v = .evex → ∀ x, x ∈ xs) (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk f ks cs p)
     (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false) :
-    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f lm)
+    Verified target (Impl.Scrub.X86_64.scrubWith nm v (sig.retBits A.ptrBits) xs ps gs ks cs c f lm)
         (sig.contract A pre post wa stack leak) ∧
       ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
-        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f lm)
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith nm v (sig.retBits A.ptrBits) xs ps gs ks cs c f lm)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) := by
   have hnps : ∀ r, r ∉ scratchRegs → r ∉ ps := fun r h h' => h (ht.psOk r h')
   have hngs : ∀ r, r ∉ scratchRegs → r ∉ gs := fun r h h' => h (ht.gsOk r h')
@@ -2037,19 +2255,19 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XR
     · rw [hcs, hr]; exact h0
   -- The clearing's run.
   have tail : ∀ s t u s' t', (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
-      Exec isa (Impl.Scrub.X86_64.scrubTail v (sig.retBits A.ptrBits) xs ps gs ks cs f (lm := lm)) u t' s' →
+      Exec isa (Impl.Scrub.X86_64.scrubTail nm v (sig.retBits A.ptrBits) xs ps gs ks cs f (lm := lm)) u t' s' →
       ∃ m', t' = tailTr v gs ks cs (s.gpr .rsp) f (lm := lm) ∧
-        s' = finState v (sig.retBits A.ptrBits) xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f)) u f ∧
+        s' = finState v (sig.retBits A.ptrBits) xs ps gs m' (fun n => u.unknowns (n + wipeCK ks cs + mxK f)) u f ∧
         (∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x) ∧
         (∀ x, m' x = tailMem f ks cs (s.gpr .rsp) u.unknowns u.mem x) := by
     intro s t u s' t' hs he het
     obtain ⟨-, -, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', e, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', e, hm⟩ := tail_run nm v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
     obtain ⟨rfl, rfl⟩ := Exec.det het e
     rw [hr] at hm
     have ho : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
       fun x h => (hm x).trans (tailMem_frame f ks cs (s.gpr .rsp) u.unknowns u.mem
-        (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
+        (fun h' => (hev _ (hr ▸ hl) h').2.1) (hr ▸ hl) x fun r hr' => by
           simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h)
     exact ⟨m', by rw [hr], rfl, ho, hm⟩
   -- Buffers are not in the stack the clearing wipes.
@@ -2065,11 +2283,11 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XR
   · -- Correctness.
     obtain ⟨t, u, he, -⟩ := hcor s hs
     obtain ⟨ha, hq, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', et, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', et, hm⟩ := tail_run nm v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
     rw [hr] at hm
     have hmo : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
       fun x h => (hm x).trans (tailMem_frame f ks cs (s.gpr .rsp) u.unknowns u.mem
-        (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
+        (fun h' => (hev _ (hr ▸ hl) h').2.1) (hr ▸ hl) x fun r hr' => by
           simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h)
     refine ⟨_, _, .seq he et, ⟨fun r hr' => ?_, ?_, ?_⟩, ?_⟩
     · have h1 : r ∉ scratchRegs := by revert hr'; revert r; decide
@@ -2106,7 +2324,7 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XR
     -- The two runs of `c` have the same trace, so they end with the same unknowns.
     obtain ⟨-, hU⟩ := Exec.unknowns_agree a₁ [] [] a₂ hsp (hsy _ _ hp) (contract_pub_rsp hA hp) hun
       (by rw [List.append_nil, List.append_nil]; exact hct _ _ _ _ _ _ h₁ h₂ hp a₁ a₂)
-    obtain ⟨ha₁, -, -, -⟩ := run s₁ _ _ h₁ a₁
+    obtain ⟨ha₁, -, hr₁, hl₁⟩ := run s₁ _ _ h₁ a₁
     obtain ⟨ha₂, -, -, -⟩ := run s₂ _ _ h₂ a₂
     have ho' := ho
     obtain ⟨hrd, hwr, hg, -, -, -, -, -, hxm, hy, hz, hyH, hzH, hmx', hk', hm⟩ := ho
@@ -2216,7 +2434,7 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XR
         exact hx
       by_cases hb : (⟨s₁.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1
       · rw [ht₁ x, ht₂ x, ← hsp', hU]
-        exact tailMem_congr _ _ _ _ _ x fun hw => hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw
+        exact tailMem_congr _ _ _ _ _ (hr₁ ▸ hl₁) x fun hw => hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw
       · have nd : ∀ sp : Addr, sp = s₁.gpr .rsp →
             ¬ (⟨sp - BitVec.ofNat 64 c.x86_64Depth, c.x86_64Depth⟩ : Region).Contains x 1 := by
           rintro sp rfl hc; exact hb (below_sub hd (by omega_using [hst]) x hc)
@@ -2234,7 +2452,7 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XR
 
 /-- `Verified.scrubM`, for code of `vecLevel` at most `v.level`, which below
 the level `evex` never loads MXCSR. -/
-theorem Verified.scrubWith {c : Prog isa} {v : VecLevel} {lm : Nat} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
+theorem Verified.scrubWith {nm : String} {c : Prog isa} {v : VecLevel} {lm : Nat} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
     (hA : ScrubAbi A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
@@ -2251,10 +2469,10 @@ theorem Verified.scrubWith {c : Prog isa} {v : VecLevel} {lm : Nat} {xs : List X
     (hxs : (∀ x, x ∈ xs) ∨ ∀ i ∈ instrs c, writesVec i = false)
     (hxe : v = .evex → ∀ x, x ∈ xs) (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk v ks cs p)
     (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false) :
-    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c (lm := lm))
+    Verified target (Impl.Scrub.X86_64.scrubWith nm v (sig.retBits A.ptrBits) xs ps gs ks cs c (lm := lm))
         (sig.contract A pre post wa stack leak) ∧
       ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
-        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c (lm := lm))
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith nm v (sig.retBits A.ptrBits) xs ps gs ks cs c (lm := lm))
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :=
   Verified.scrubM hA h hsp hd hcs hst hv (fun i hi => Nat.le_trans (vecLevelR_le i) (hlv i hi))
     (fun hne => MxSame.of_fun ⟨id, fun _ _ _ he => Exec.mxcsr (fun i hi => noLoad_of_vecLevel (by
@@ -2392,12 +2610,23 @@ theorem wipe_spSafe (lm : Nat) (lp w : Bool) (ks : List Nat) :
     rw [h]
     rfl
 
+theorem wipeC_spSafe (nm : String) (lm : Nat) (lp w : Bool) (ks cs : List Nat) :
+    (wipeC nm lm lp w ks cs).all (fun i => !isa.writesSp i) = true := by
+  unfold wipeC
+  split
+  · rfl
+  split
+  · split
+    · exact wipe_spSafe ..
+    · exact wipe_spSafe ..
+  · exact wipe_spSafe ..
+
 theorem zeroR_spSafe : ∀ r ∈ scratchRegs, (!isa.writesSp (zeroR r)) = true := by decide
 
-theorem scrubWith_spSafe {c : Prog isa} (v : VecLevel) (rb : Nat) (xs : List XReg) (ps gs : List Reg)
+theorem scrubWith_spSafe {c : Prog isa} (nm : String) (v : VecLevel) (rb : Nat) (xs : List XReg) (ps gs : List Reg)
     (ks cs : List Nat) {f : VecLevel} {lm : Nat} (hps : ∀ r ∈ ps, r ∈ scratchRegs) (hgs : ∀ r ∈ gs, r ∈ scratchRegs)
     (h : c.all (fun i => !isa.writesSp i) = true) :
-    (scrubWith v rb xs ps gs ks cs c f lm).all (fun i => !isa.writesSp i) = true := by
+    (scrubWith nm v rb xs ps gs ks cs c f lm).all (fun i => !isa.writesSp i) = true := by
   have hx : (xs.map (zeroX v)).all (fun i => !isa.writesSp i) = true := by
     simp only [List.all_map, List.all_eq_true]
     exact fun x _ => by cases v <;> rfl
@@ -2421,7 +2650,7 @@ theorem scrubWith_spSafe {c : Prog isa} (v : VecLevel) (rb : Nat) (xs : List XRe
         · intro i hi; simp at hi
   rw [scrubWith, scrubTail]
   simp only [Code.all]
-  rw [h, hv, hm, wipe_spSafe lm (gs.contains .rcx) v.wide ks cs, hg]
+  rw [h, hv, hm, wipeC_spSafe nm lm (gs.contains .rcx) v.wide ks cs, hg]
   rfl
 
 /-! ## What `scrub` clears, from the code -/

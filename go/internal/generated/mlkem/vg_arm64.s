@@ -1021,23 +1021,9 @@ TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1058,23 +1044,9 @@ TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1095,23 +1067,9 @@ TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1132,23 +1090,9 @@ TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1169,23 +1113,9 @@ TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1206,23 +1136,9 @@ TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1243,23 +1159,9 @@ TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1280,23 +1182,9 @@ TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_clear_regs_hi<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1318,23 +1206,9 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1356,23 +1230,9 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1394,23 +1254,9 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1432,23 +1278,9 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1470,23 +1302,9 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1508,23 +1326,9 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1546,23 +1350,9 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -1584,23 +1374,9 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $0, R9, R30	// =3e010091
 	VMOV V31.D[0], V8.D[1]	// =e807186e
 	ADDW $0, R0, R0	// =00000011
-	SUB $192, RSP	// =ff0303d1
-	MOVD (RSP), ZR	// =ff0340f9
-	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
-	ADD $0, RSP, R9	// =e9030091
-	FMOVQ F31, 0(R9)	// =3f01803d
-	FMOVQ F31, 16(R9)	// =3f05803d
-	FMOVQ F31, 32(R9)	// =3f09803d
-	FMOVQ F31, 48(R9)	// =3f0d803d
-	FMOVQ F31, 64(R9)	// =3f11803d
-	FMOVQ F31, 80(R9)	// =3f15803d
-	FMOVQ F31, 96(R9)	// =3f19803d
-	FMOVQ F31, 112(R9)	// =3f1d803d
-	FMOVQ F31, 128(R9)	// =3f21803d
-	FMOVQ F31, 144(R9)	// =3f25803d
-	FMOVQ F31, 160(R9)	// =3f29803d
-	FMOVQ F31, 176(R9)	// =3f2d803d
-	ADD $192, RSP	// =ff030391
+	ADD $0, R30, R11	// =cb030091
+	CALL vg_wipe_192<>(SB)
+	ADD $0, R11, R30	// =7e010091
 	RET
 
 TEXT vg_mlkem1024_check_ek<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -8482,6 +8258,27 @@ TEXT vg_clear_regs_hi<>(SB), NOSPLIT|NOFRAME, $0-0
 	VMOV V31.D[0], V13.D[1]	// =ed07186e
 	VMOV V31.D[0], V14.D[1]	// =ee07186e
 	VMOV V31.D[0], V15.D[1]	// =ef07186e
+	RET
+
+TEXT vg_wipe_192<>(SB), NOSPLIT|NOFRAME, $0-0
+	PCALIGN $64
+	SUB $192, RSP	// =ff0303d1
+	MOVD (RSP), ZR	// =ff0340f9
+	WORD $0x6f00e41f	// movi v31.2d, #0	// =1fe4006f
+	ADD $0, RSP, R9	// =e9030091
+	FMOVQ F31, 0(R9)	// =3f01803d
+	FMOVQ F31, 16(R9)	// =3f05803d
+	FMOVQ F31, 32(R9)	// =3f09803d
+	FMOVQ F31, 48(R9)	// =3f0d803d
+	FMOVQ F31, 64(R9)	// =3f11803d
+	FMOVQ F31, 80(R9)	// =3f15803d
+	FMOVQ F31, 96(R9)	// =3f19803d
+	FMOVQ F31, 112(R9)	// =3f1d803d
+	FMOVQ F31, 128(R9)	// =3f21803d
+	FMOVQ F31, 144(R9)	// =3f25803d
+	FMOVQ F31, 160(R9)	// =3f29803d
+	FMOVQ F31, 176(R9)	// =3f2d803d
+	ADD $192, RSP	// =ff030391
 	RET
 
 TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0

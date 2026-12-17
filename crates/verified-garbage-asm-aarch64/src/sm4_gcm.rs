@@ -37,14 +37,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal_ctr32_sm4_ghash_aes(ctx: *const 
 bl {vg_sm4_gcm_seal_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11043ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x911043ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1040}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1040 = sym super::hmac_md5::vg_wipe_1040::vg_wipe_1040,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -85,13 +84,12 @@ bl {vg_sm4_gcm_open_core_ctr32_sm4}
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
 .inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd11043ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x911043ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_1040}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_open_core_ctr32_sm4::vg_sm4_gcm_open_core_ctr32_sm4,
+        vg_wipe_1040 = sym super::hmac_md5::vg_wipe_1040::vg_wipe_1040,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
     )
 }
@@ -128,14 +126,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt_ctr32_sm4_ghash_aes(ct
 bl {vg_sm4_gcm_stream_encrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -173,14 +170,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt_ctr32_sm4_ghash_aes(ct
 bl {vg_sm4_gcm_stream_decrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -217,14 +213,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish_ctr32_sm4_ghash_aes(ctx
 bl {vg_sm4_gcm_stream_finish_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -261,14 +256,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes(ctx
 bl {vg_sm4_gcm_stream_verify_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -305,14 +299,13 @@ bl {vg_sm4_ctr32_sm4}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd10f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x910f83ff,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_992}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_expand_key_sm4 = sym super::sm4::vg_sm4_expand_key_sm4,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
+        vg_wipe_992 = sym super::sm4_gcm::vg_wipe_992::vg_wipe_992,
     )
 }
 
@@ -350,14 +343,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal_ctr32_sm4(ctx: *const [u64; 32],
 bl {vg_sm4_gcm_seal_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11043ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x911043ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1040}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1040 = sym super::hmac_md5::vg_wipe_1040::vg_wipe_1040,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -398,13 +390,12 @@ bl {vg_sm4_gcm_open_core_ctr32_sm4}
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
 .inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd11043ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x911043ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_1040}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_open_core_ctr32_sm4::vg_sm4_gcm_open_core_ctr32_sm4,
+        vg_wipe_1040 = sym super::hmac_md5::vg_wipe_1040::vg_wipe_1040,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
     )
 }
@@ -441,14 +432,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt_ctr32_sm4(ctx: *const 
 bl {vg_sm4_gcm_stream_encrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -486,14 +476,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt_ctr32_sm4(ctx: *const 
 bl {vg_sm4_gcm_stream_decrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -530,14 +519,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish_ctr32_sm4(ctx: *const [
 bl {vg_sm4_gcm_stream_finish_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -574,14 +562,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify_ctr32_sm4(ctx: *const [
 bl {vg_sm4_gcm_stream_verify_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd11003ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_1024}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1024 = sym super::aes_ocb::vg_wipe_1024::vg_wipe_1024,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -621,14 +608,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal_ghash_aes(ctx: *const [u64; 32],
 bl {vg_sm4_gcm_seal_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13fc3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4080}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4080 = sym super::sm4_gcm::vg_wipe_4080::vg_wipe_4080,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -669,13 +655,12 @@ bl {vg_sm4_gcm_open_core}
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
 .inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd13fc3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_4080}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core = sym super::sm4_gcm::vg_sm4_gcm_open_core::vg_sm4_gcm_open_core,
+        vg_wipe_4080 = sym super::sm4_gcm::vg_wipe_4080::vg_wipe_4080,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
     )
 }
@@ -712,14 +697,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt_ghash_aes(ctx: *const 
 bl {vg_sm4_gcm_stream_encrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -757,14 +741,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt_ghash_aes(ctx: *const 
 bl {vg_sm4_gcm_stream_decrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -801,14 +784,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish_ghash_aes(ctx: *const [
 bl {vg_sm4_gcm_stream_finish_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -845,14 +827,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify_ghash_aes(ctx: *const [
 bl {vg_sm4_gcm_stream_verify_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -885,14 +866,13 @@ bl {vg_sm4_ctr32}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd13f03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x913f03ff,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_4032}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
+        vg_wipe_4032 = sym super::sm4_gcm::vg_wipe_4032::vg_wipe_4032,
     )
 }
 
@@ -926,14 +906,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal(ctx: *const [u64; 32], nonce: *c
 bl {vg_sm4_gcm_seal_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13fc3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4080}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4080 = sym super::sm4_gcm::vg_wipe_4080::vg_wipe_4080,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -970,13 +949,12 @@ bl {vg_sm4_gcm_open_core}
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
 .inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd13fc3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_4080}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core = sym super::sm4_gcm::vg_sm4_gcm_open_core::vg_sm4_gcm_open_core,
+        vg_wipe_4080 = sym super::sm4_gcm::vg_wipe_4080::vg_wipe_4080,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
     )
 }
@@ -1009,14 +987,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt(ctx: *const [u64; 32],
 bl {vg_sm4_gcm_stream_encrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -1050,14 +1027,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt(ctx: *const [u64; 32],
 bl {vg_sm4_gcm_stream_decrypt_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -1090,14 +1066,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish(ctx: *const [u64; 32], 
 bl {vg_sm4_gcm_stream_finish_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -1130,14 +1105,13 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify(ctx: *const [u64; 32], 
 bl {vg_sm4_gcm_stream_verify_core}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd13f83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28007ea
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_4064}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_4064 = sym super::sm4_gcm::vg_wipe_4064::vg_wipe_4064,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -1170,3 +1144,19 @@ pub(crate) mod vg_sm4_gcm_stream_finish_core;
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_gcm_stream_verify_core.rs"]
 pub(crate) mod vg_sm4_gcm_stream_verify_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_4032.rs"]
+pub(crate) mod vg_wipe_4032;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_4064.rs"]
+pub(crate) mod vg_wipe_4064;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_4080.rs"]
+pub(crate) mod vg_wipe_4080;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_992.rs"]
+pub(crate) mod vg_wipe_992;

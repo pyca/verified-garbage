@@ -69,13 +69,13 @@ def enter : Prog isa := .frame (.push [.rax]) body (.pop .rcx 1)
 
 /-- What follows `enter` in the function its artifact emits: the clearing
 that its registration binds (`enterCall`, `enter_scrubbed` in
-`Proof/Mcdt/X86_64.lean`): `xmm0`, `r11`, `rcx` and `rdx` zeroed, the
-upper half of `rax` cleared, and its 8 bytes of stack wiped. -/
+`Proof/Mcdt/X86_64.lean`): `rcx` and `rdx` zeroed and the upper half of
+`rax` cleared. Its 8 bytes of stack need no wipe: `enter` leaves in all of
+them what it read of MXCSR, which is public, so `vg_mcdt_enter` moves the
+stack pointer for its frame alone. -/
 def scrubTail : Prog isa :=
-  .seq (.block [.xop (.bin .pxor .xmm0 .xmm0), .alu32 .xor .r11 (.reg .r11)])
-    (.seq (.block [])
-      (.seq (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8))
-        (.block [.mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rdx (.reg .rdx)])))
+  .seq (.block []) (.seq (.block []) (.seq (.block [])
+    (.block [.mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rdx (.reg .rdx)])))
 
 /-- The code a call of `vg_mcdt_enter` runs: that of its artifact, `enter`
 and then `scrubTail` (which the emitter checks of every call of it:

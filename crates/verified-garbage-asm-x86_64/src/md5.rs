@@ -38,7 +38,7 @@ pub(crate) unsafe extern "sysv64" fn vg_md5_update(state: *mut [u8; 80], count: 
     core::arch::naked_asm!(
         r#".base64 "SIPsOPYEJABJieBJg8AI"
 call {vg_md5_update_scratch}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7Aj2BCQASIPsQPYEJABIg8RASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/zHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
     )
@@ -62,7 +62,7 @@ pub(crate) unsafe extern "sysv64" fn vg_md5_finalize(state: *mut [u8; 80], count
     core::arch::naked_asm!(
         r#".base64 "SIPsOPYEJABIieFIg8EI"
 call {vg_md5_finalize_scratch}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7Aj2BCQASIPsQPYEJABIg8RASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/zHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
     )

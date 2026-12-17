@@ -13,15 +13,17 @@ vg_mldsa87_sign_message_prepared_core_avx2:
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
 	mov eax, 0
-	push rdi
-	push rsi
-	push rdx
-	push rcx
-	push r8
-	push r10
-	push r9
-	push r11
-	push rax
+	sub rsp, 72
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp+64], rdi
+	mov QWORD PTR [rsp+56], rsi
+	mov QWORD PTR [rsp+48], rdx
+	mov QWORD PTR [rsp+40], rcx
+	mov QWORD PTR [rsp+32], r8
+	mov QWORD PTR [rsp+24], r10
+	mov QWORD PTR [rsp+16], r9
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp], rax
 	mov BYTE PTR [rsp+1], r8b
 	mov rdi, QWORD PTR [rsp+8]
 	add rdi, 144384
@@ -114,15 +116,7 @@ vg_mldsa87_sign_message_prepared_core_avx2:
 	mov r8, QWORD PTR [rsp+8]
 	mov r9d, 1
 	call {vg_mldsa87_sign_with_cache_avx2}
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
+	add rsp, 72
 21:
 	ret
 	.p2align 6

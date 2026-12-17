@@ -202,8 +202,9 @@ bl {vg_sub4_mod}
 .inst 0xaa020021,0xeb0100f0,0xda0700e2,0xf942e001,0x8a020021,0xf902e001,0xf942e003,0xa9405013
 .inst 0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0x3d80113f,0x910143ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_80}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_setup::vg_brainpoolp224r1_setup,
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
@@ -214,6 +215,7 @@ bl {vg_clear_regs}
         vg_sub4_mod = sym super::ec_brainpoolp224r1::vg_sub4_mod::vg_sub4_mod,
         vg_add4_mod = sym super::ec_brainpoolp224r1::vg_add4_mod::vg_add4_mod,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_80 = sym super::aes_ctr::vg_wipe_80::vg_wipe_80,
     )
 }
 
@@ -333,14 +335,13 @@ cbnz x13, 212b
 cbnz x12, 26b
 .inst 0x910983ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10a03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
-213:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 213b
-.inst 0x910a03ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_640}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_ecdsa_brainpoolp224r1_sign_k = sym super::ecdsa_brainpoolp224r1::vg_ecdsa_brainpoolp224r1_sign_k::vg_ecdsa_brainpoolp224r1_sign_k,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_640 = sym super::cmac_triple_des::vg_wipe_640::vg_wipe_640,
     )
 }
 

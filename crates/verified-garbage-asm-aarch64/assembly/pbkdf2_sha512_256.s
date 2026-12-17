@@ -30,22 +30,9 @@ vg_pbkdf2_hmac_sha512_256_sha512:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3488
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #54, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #3488
+	add x11, x30, #0
+	bl {vg_wipe_3488}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -75,21 +62,8 @@ vg_pbkdf2_hmac_sha512_256:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3488
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #54, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	add sp, sp, #3488
+	add x11, x30, #0
+	bl {vg_wipe_3488}
+	add x30, x11, #0
 	ret
 	.p2align 6

@@ -73,11 +73,9 @@ cbnz x21, 25b
 .inst 0xf940c2f3,0xf940c6f4,0xf940caf5,0xf940cef6,0xf940d2f8,0xf940d6fe,0xf940daf7,0x911003ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11043ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-28:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 28b
-.inst 0x3d80013f,0x911043ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1040}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_md5_init = sym super::md5::vg_md5_init,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
@@ -86,6 +84,7 @@ cbnz x10, 28b
         vg_hmac_md5_finalize_scratch = sym super::hmac_md5::vg_hmac_md5_finalize_scratch::vg_hmac_md5_finalize_scratch,
         vg_pbkdf2_hmac_md5_iterate = sym super::pbkdf2_md5::vg_pbkdf2_hmac_md5_iterate::vg_pbkdf2_hmac_md5_iterate,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1040 = sym super::hmac_md5::vg_wipe_1040::vg_wipe_1040,
     )
 }
 

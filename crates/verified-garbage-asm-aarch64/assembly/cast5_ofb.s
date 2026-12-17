@@ -80,15 +80,9 @@ vg_cast5_ofb:
 	movi v18.2d, #0
 	movi v19.2d, #0
 	tst x4, x4
-	sub sp, sp, #112
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
-	str q31, [x9, #96]
-	add sp, sp, #112
+	add x11, x30, #0
+	bl {vg_wipe_112_g0_1_2_3_4_5_6}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -183,14 +177,8 @@ vg_cast5_ofb_final:
 	movi v18.2d, #0
 	movi v19.2d, #0
 	tst x4, x4
-	sub sp, sp, #112
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
-	str q31, [x9, #96]
-	add sp, sp, #112
+	add x11, x30, #0
+	bl {vg_wipe_112_g0_1_2_3_4_5_6}
+	add x30, x11, #0
 	ret
 	.p2align 6

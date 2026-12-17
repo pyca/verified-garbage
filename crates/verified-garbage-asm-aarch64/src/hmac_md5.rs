@@ -35,9 +35,9 @@ bl {vg_md5_compress}
 .inst 0xf9403af3,0xf9403ef4,0xf94042f5,0xf94046f6,0xf9404af8,0xf9404efe,0xf94052f7,0x9102c3ff
 .inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800009
 .inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0xea01003f,0xd2800000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff
+.inst 0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_192}
+.inst 0x9100017e
 21:
 .inst 0xd65f03c0
 20:
@@ -66,20 +66,20 @@ bl {vg_hmac_md5_init_scratch}
 .inst 0xf940c2f3,0xf940c6f4,0xf940caf5,0xf940cef6,0xf940d2f8,0xf940d6fe,0xf940daf7,0x911003ff
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11043ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
-26:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 26b
-.inst 0x3d80013f,0x911043ff
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1040}
+.inst 0x9100017e
 b 21b
 .p2align 6",
         vg_md5_init = sym super::md5::vg_md5_init,
         vg_hmac_keys_16_64 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_16_64::vg_hmac_keys_16_64,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_wipe_192 = sym super::hmac_md5::vg_wipe_192::vg_wipe_192,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_hmac_md5_init_scratch = sym super::hmac_md5::vg_hmac_md5_init_scratch::vg_hmac_md5_init_scratch,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1040 = sym super::hmac_md5::vg_wipe_1040::vg_wipe_1040,
     )
 }
 
@@ -114,12 +114,13 @@ bl {vg_md5_compress}
 .inst 0xb9000ea9,0xf9403af3,0xf9403ef4,0xf94042f5,0xf94046f6,0xf9404af8,0xf9404efe,0xf94052f7
 .inst 0x910303ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
 .inst 0xd2800009,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0xea01003f,0xd2800000,0xd10343ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_208}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_wipe_208 = sym super::hmac_md5::vg_wipe_208::vg_wipe_208,
     )
 }
 
@@ -134,3 +135,15 @@ pub(crate) mod vg_hmac_md5_init_any_scratch;
 #[rustfmt::skip]
 #[path = "internal/vg_hmac_md5_init_scratch.rs"]
 pub(crate) mod vg_hmac_md5_init_scratch;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1040.rs"]
+pub(crate) mod vg_wipe_1040;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_192.rs"]
+pub(crate) mod vg_wipe_192;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_208.rs"]
+pub(crate) mod vg_wipe_208;

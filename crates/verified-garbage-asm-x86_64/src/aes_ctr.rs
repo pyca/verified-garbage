@@ -80,9 +80,12 @@ call {vg_aes_ctr_vaes_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+xY9gQkAMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIg8RYSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMds="
+call {vg_wipe_88_avx}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ctr_vaes_core = sym super::aes_ctr::vg_aes_ctr_vaes_core::vg_aes_ctr_vaes_core,
+        vg_wipe_88_avx = sym super::aes_ctr::vg_wipe_88_avx::vg_wipe_88_avx,
     )
 }
 
@@ -163,9 +166,12 @@ call {vg_aes_ctr_aesni_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+xY9gQkAPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIg8RYSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_88}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ctr_aesni_core = sym super::aes_ctr::vg_aes_ctr_aesni_core::vg_aes_ctr_aesni_core,
+        vg_wipe_88 = sym super::aes_ctr::vg_wipe_88::vg_wipe_88,
     )
 }
 
@@ -238,9 +244,12 @@ call {vg_aes_ctr_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+xY9gQkAPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIg8RYSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMds="
+call {vg_wipe_88}
+.base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
+        vg_wipe_88 = sym super::aes_ctr::vg_wipe_88::vg_wipe_88,
     )
 }
 
@@ -255,3 +264,11 @@ pub(crate) mod vg_aes_ctr_core;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_ctr_vaes_core.rs"]
 pub(crate) mod vg_aes_ctr_vaes_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_88.rs"]
+pub(crate) mod vg_wipe_88;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_88_avx.rs"]
+pub(crate) mod vg_wipe_88_avx;

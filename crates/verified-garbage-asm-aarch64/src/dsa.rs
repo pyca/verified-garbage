@@ -169,14 +169,13 @@ cbnz x9, 227b
 .inst 0xd2800000,0x910323ef,0xf90001e0,0x910343ef,0xf90001e0,0x910363ef,0xf90001e0,0x910383ef
 .inst 0xf90001e0,0xf9401fe2,0xf9404be0,0xf9000040,0xf94063e0,0x910403ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10403ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
-228:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 228b
-.inst 0x910403ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_256}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_256 = sym super::dsa::vg_wipe_256::vg_wipe_256,
     )
 }
 
@@ -998,15 +997,14 @@ cbnz x9, 223b
 .inst 0xd2800000,0x910323ef,0xf90001e0,0x910343ef,0xf90001e0,0x910363ef,0xf90001e0,0x910383ef
 .inst 0xf90001e0,0xf9401fe2,0xf9404be0,0xf9000040,0xf94063e0,0x910403ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10403ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
-224:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 224b
-.inst 0x910403ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_256}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_256 = sym super::dsa::vg_wipe_256::vg_wipe_256,
     )
 }
 
@@ -1208,14 +1206,13 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search_sha1_sha2_sha256_sha2(ou
 bl {vg_dsa_parameter_search_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10d03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910d03ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_832}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_dsa_parameter_search_core = sym super::dsa::vg_dsa_parameter_search_core::vg_dsa_parameter_search_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_832 = sym super::dsa::vg_wipe_832::vg_wipe_832,
         vg_sha1_init = sym super::sha1::vg_sha1_init,
         vg_sha1_update_scratch_sha2 = sym super::sha1::vg_sha1_update_scratch_sha2::vg_sha1_update_scratch_sha2,
         vg_sha1_finalize_scratch_sha2 = sym super::sha1::vg_sha1_finalize_scratch_sha2::vg_sha1_finalize_scratch_sha2,
@@ -1270,14 +1267,13 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: u
 bl {vg_dsa_parameter_search_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10d03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x910d03ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_832}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_dsa_parameter_search_core = sym super::dsa::vg_dsa_parameter_search_core::vg_dsa_parameter_search_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_wipe_832 = sym super::dsa::vg_wipe_832::vg_wipe_832,
         vg_sha1_init = sym super::sha1::vg_sha1_init,
         vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
         vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
@@ -1454,3 +1450,11 @@ pub(crate) mod vg_prime_table_words;
 #[rustfmt::skip]
 #[path = "internal/vg_prime_table_write.rs"]
 pub(crate) mod vg_prime_table_write;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_256.rs"]
+pub(crate) mod vg_wipe_256;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_832.rs"]
+pub(crate) mod vg_wipe_832;

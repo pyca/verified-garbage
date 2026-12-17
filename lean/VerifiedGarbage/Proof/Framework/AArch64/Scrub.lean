@@ -16,7 +16,8 @@ leaves the granules `ks` of the `W` bytes below the stack pointer zeroed and
 then released (`lose`), the rest of memory, the regions, the stack pointer
 and the flags as they were. `scrubAll` zeroes every granule
 (`ks = List.range (W / 16)`); `tailL_run` is the same for `scrubTailL`, whose
-`W` bytes take two frames.
+`W` bytes take two frames. Each of them is called (`wipeCall`): `TailRunC`
+is what the call leaves (`tailC_run`, `tailGC_run`).
 -/
 
 @[expose] public section
@@ -688,5 +689,131 @@ theorem tailL_run {W : Nat} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) (u : Sta
       rw [show 4080 + (W - 4080) = W by omega, hbo] at key
       simp only [u₅, u₄, u₃, u₁', u₁, State.setV]
       exact key
+
+/-! ## The wipe, called (`wipeCall`) -/
+
+/-- The state in which `wipeCall` from `u` runs the wipe: `x11` the return
+address `u` holds, then what the call leaves (`call`). -/
+def wipeEntry (u : State) : State :=
+  { u.write .x .x11 (u.gpr .x30) with
+    gpr := fun r =>
+      if r = .x30 then u.unknowns 0 else if r = .x16 then u.unknowns 1
+      else if r = .x17 then u.unknowns 2 else (u.write .x .x11 (u.gpr .x30)).gpr r
+    c := (u.unknowns 3).getLsbD 0
+    nf := (u.unknowns 3).getLsbD 1
+    zf := (u.unknowns 3).getLsbD 2
+    vf := (u.unknowns 3).getLsbD 3
+    unknowns := fun n => u.unknowns (n + 4) }
+
+/-- `wipeCall nm T` from `u`: `T` from `wipeEntry u`, if it keeps `x30` and
+`x11`, then the return address back in `x30`. -/
+theorem wipeCall_exec {nm : String} {T : Prog isa} {u v : State} {t : List Leak}
+    (hT : Exec isa T (wipeEntry u) t v) (h30 : v.gpr .x30 = u.unknowns 0) (h11 : v.gpr .x11 = u.gpr .x30) :
+    Exec isa (wipeCall nm T) u t (v.write .x .x30 (u.gpr .x30)) := by
+  have hsave : execBlock isa [.addImm .x .x11 .x30 0] u = some (u.write .x .x11 (u.gpr .x30), []) := by
+    simp [execBlock, isa, reduceExec, addrs, State.read]
+  have hcall : isa.call (u.write .x .x11 (u.gpr .x30)) = some (wipeEntry u) := rfl
+  have hret : isa.ret (wipeEntry u) v = some v := by
+    show (if v.gpr .x30 = (wipeEntry u).gpr .x30 then some v else none) = some v
+    rw [h30]; simp [wipeEntry]
+  have hx : execBlock isa [.addImm .x .x30 .x11 0] v = some (v.write .x .x30 (u.gpr .x30), []) := by
+    simp [execBlock, isa, reduceExec, addrs, State.read, h11]
+  have e := Exec.seq (Exec.block hsave) (Exec.seq (Exec.call (name := nm) hcall hT hret) (Exec.block hx))
+  simp only [isa, List.map_nil, List.nil_append, List.append_nil] at e
+  exact e
+
+/-- What `wipeCall nm T` leaves, for `T` that zeroes the granules `ks` of the
+`W` bytes below the stack pointer and releases them: what `T` leaves
+(`TailRunF`: `x9` `g9` of the stack pointer, `x10` `f10` of its value, `v31`
+zero), and what the call leaves: the return address in `x11`, and in `x16`,
+`x17` and the flags the unknowns a linker veneer may leave there. -/
+structure TailRunC (g9 : Addr → BitVec 64) (f10 : BitVec 64 → BitVec 64) (W : Nat) (ks : List Nat)
+    (u u' : State) : Prop where
+  gpr : u'.gpr = fun q => if q = .x9 then g9 u.sp else if q = .x10 then f10 (u.gpr .x10)
+    else if q = .x11 then u.gpr .x30 else if q = .x16 then u.unknowns 1 else if q = .x17 then u.unknowns 2
+    else u.gpr q
+  v : u'.v = fun w => if w = .v31 then 0 else u.v w
+  sp : u'.sp = u.sp
+  rd : u'.rd = u.rd
+  wr : u'.wr = u.wr
+  c : u'.c = (u.unknowns 3).getLsbD 0
+  nf : u'.nf = (u.unknowns 3).getLsbD 1
+  zf : u'.zf = (u.unknowns 3).getLsbD 2
+  vf : u'.vf = (u.unknowns 3).getLsbD 3
+  dit : u'.dit = u.dit
+  unknowns : u'.unknowns = fun n => u.unknowns (n + W / 4 + 4)
+  mem : u'.mem = lose (zeroG (u.sp - BitVec.ofNat 64 W) ks u.mem) (u.sp - BitVec.ofNat 64 W) W
+    (fun n => u.unknowns (n + 4))
+
+/-- `TailRunC` from what the wipe leaves from `wipeEntry u`. -/
+theorem TailRunC.of {g9 : Addr → BitVec 64} {f10 : BitVec 64 → BitVec 64} {W : Nat} {ks : List Nat} {u v : State}
+    (gpr : v.gpr = fun q => if q = .x9 then g9 (wipeEntry u).sp else if q = .x10 then f10 ((wipeEntry u).gpr .x10)
+      else (wipeEntry u).gpr q)
+    (hv : v.v = fun w => if w = .v31 then 0 else (wipeEntry u).v w)
+    (sp : v.sp = (wipeEntry u).sp) (rd : v.rd = (wipeEntry u).rd) (wr : v.wr = (wipeEntry u).wr)
+    (c : v.c = (wipeEntry u).c) (nf : v.nf = (wipeEntry u).nf) (zf : v.zf = (wipeEntry u).zf)
+    (vf : v.vf = (wipeEntry u).vf) (dit : v.dit = (wipeEntry u).dit)
+    (unk : v.unknowns = fun n => (wipeEntry u).unknowns (n + W / 4))
+    (mem : v.mem = lose (zeroG ((wipeEntry u).sp - BitVec.ofNat 64 W) ks (wipeEntry u).mem)
+      ((wipeEntry u).sp - BitVec.ofNat 64 W) W (wipeEntry u).unknowns) :
+    TailRunC g9 f10 W ks u (v.write .x .x30 (u.gpr .x30)) where
+  gpr := by
+    funext q
+    rw [RegUpd.gpr_write, gpr]
+    simp only [wipeEntry, RegUpd.gpr_write, RegUpd.sp_write, BitVec.setWidth_eq]
+    by_cases h30 : q = .x30
+    · subst h30; simp
+    · by_cases h9 : q = .x9
+      · subst h9; simp
+      · by_cases h10 : q = .x10
+        · subst h10; simp
+        · by_cases h11 : q = .x11
+          · subst h11; simp
+          · by_cases h16 : q = .x16
+            · subst h16; simp
+            · by_cases h17 : q = .x17
+              · subst h17; simp
+              · simp [h30, h9, h10, h11, h16, h17]
+  v := by rw [RegUpd.v_write, hv]; rfl
+  sp := by rw [RegUpd.sp_write, sp]; rfl
+  rd := by rw [RegUpd.rd_write, rd]; rfl
+  wr := by rw [RegUpd.wr_write, wr]; rfl
+  c := by rw [RegUpd.c_write, c]; rfl
+  nf := by rw [RegUpd.nf_write, nf]; rfl
+  zf := by rw [RegUpd.zf_write, zf]; rfl
+  vf := by rw [RegUpd.vf_write, vf]; rfl
+  dit := by rw [RegUpd.dit_write, dit]; rfl
+  unknowns := by
+    show v.unknowns = _
+    rw [unk]; rfl
+  mem := by rw [RegUpd.mem_write, mem]; rfl
+
+/-- `wipeCall nm T`, for `T` that leaves `TailRunF g9 f10 W` from any state with
+`W` bytes below its stack pointer, with a trace of the stack pointer alone. -/
+theorem tailC_run {nm : String} {T : Prog isa} {g9 : Addr → BitVec 64} {f10 : BitVec 64 → BitVec 64} {W : Nat}
+    {tr : Addr → List Leak}
+    (hT : ∀ v : State, W ≤ v.sp.toNat → ∃ v', Exec isa T v (tr v.sp) v' ∧ TailRunF g9 f10 W v v')
+    (u : State) (hsp : W ≤ u.sp.toNat) :
+    ∃ u', Exec isa (wipeCall nm T) u (tr u.sp) u' ∧ TailRunC g9 f10 W (List.range (W / 16)) u u' := by
+  obtain ⟨v, e, h⟩ := hT (wipeEntry u) hsp
+  refine ⟨_, wipeCall_exec e (by rw [h.gpr]; simp [wipeEntry]) (by rw [h.gpr]; simp [wipeEntry, RegUpd.gpr_write]),
+    TailRunC.of h.gpr h.v h.sp h.rd h.wr h.c h.nf h.zf h.vf h.dit h.unknowns h.mem⟩
+
+/-- `wipeCall nm (scrubTailG W ks)`: `tailG_run`, called. -/
+theorem tailGC_run {nm : String} {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) {ks : List Nat}
+    (hks : ∀ k ∈ ks, 16 * k + 16 ≤ W) (u : State) (hsp : W ≤ u.sp.toNat) :
+    ∃ u', Exec isa (wipeCall nm (scrubTailG W ks)) u (tailTraceG u.sp W ks) u' ∧
+      TailRunC (fun sp => sp - BitVec.ofNat 64 W) id W ks u u' := by
+  obtain ⟨v, e, h⟩ := tailG_run hW hks (wipeEntry u) hsp
+  have hg : v.gpr = fun q => if q = .x9 then (wipeEntry u).sp - BitVec.ofNat 64 W
+      else if q = .x10 then id ((wipeEntry u).gpr .x10) else (wipeEntry u).gpr q := by
+    rw [h.gpr]; funext q
+    by_cases h9 : q = .x9
+    · simp [h9]
+    · by_cases h10 : q = .x10
+      · subst h10; simp
+      · simp [h9, h10]
+  refine ⟨_, wipeCall_exec e (by rw [h.gpr]; simp [wipeEntry]) (by rw [h.gpr]; simp [wipeEntry, RegUpd.gpr_write]),
+    TailRunC.of hg h.v h.sp h.rd h.wr h.c h.nf h.zf h.vf h.dit h.unknowns h.mem⟩
 
 end VG.AArch64.Scrub

@@ -34,15 +34,14 @@ cbnz x3, 21b
 20:
 .inst 0x910743ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10743ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ea
-22:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 22b
-.inst 0x3d80013f,0x910743ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_464}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_464 = sym super::triple_des_cbc::vg_wipe_464::vg_wipe_464,
     )
 }
 
@@ -121,15 +120,22 @@ cbnz x3, 212b
 21:
 .inst 0x911183ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280022a
-213:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 213b
-.inst 0x3d80013f,0x3d80053f,0x911183ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_wipe_1120}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_1120 = sym super::triple_des_cbc::vg_wipe_1120::vg_wipe_1120,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_1120.rs"]
+pub(crate) mod vg_wipe_1120;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_464.rs"]
+pub(crate) mod vg_wipe_464;

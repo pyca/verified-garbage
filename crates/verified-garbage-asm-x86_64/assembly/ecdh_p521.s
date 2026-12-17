@@ -1815,14 +1815,7 @@ vg_ecdh_p521_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3450,14 +3443,7 @@ vg_ecdh_p521_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8_avx}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6663,14 +6649,7 @@ vg_ecdh_p521:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
-	add rsp, 8
+	call {vg_wipe_8}
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

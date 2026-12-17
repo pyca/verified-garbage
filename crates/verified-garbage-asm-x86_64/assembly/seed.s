@@ -983,23 +983,7 @@ vg_seed_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 1056
-	test byte ptr [rsp], 0
-	mov ecx, 1024
-23:
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	sub ecx, 64
-	jne 23b
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 1056
-	add rsp, 8
+	call {vg_wipe_1056_s0x67}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1035,21 +1019,7 @@ vg_seed_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 1104
-	test byte ptr [rsp], 0
-	mov ecx, 1088
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 20b
-	add rsp, 1104
-	add rsp, 8
+	call {vg_wipe_1104_s16x69}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1085,21 +1055,7 @@ vg_seed_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 1104
-	test byte ptr [rsp], 0
-	mov ecx, 1088
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	sub ecx, 64
-	jne 20b
-	add rsp, 1104
-	add rsp, 8
+	call {vg_wipe_1104_s16x69}
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

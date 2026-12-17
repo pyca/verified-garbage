@@ -360,20 +360,9 @@ vg_dsa_sign_random_prevalidated:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #256
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #4, lsl #0
-228:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 228b
-	add sp, sp, #256
+	add x11, x30, #0
+	bl {vg_wipe_256}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2542,20 +2531,9 @@ vg_dsa_generate_key:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #256
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #4, lsl #0
-224:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 224b
-	add sp, sp, #256
+	add x11, x30, #0
+	bl {vg_wipe_256}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -2960,20 +2938,9 @@ vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #832
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #13, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	add sp, sp, #832
+	add x11, x30, #0
+	bl {vg_wipe_832}
+	add x30, x11, #0
 	ret
 	.p2align 6
 
@@ -3006,19 +2973,8 @@ vg_dsa_parameter_search:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #832
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #13, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	add sp, sp, #832
+	add x11, x30, #0
+	bl {vg_wipe_832}
+	add x30, x11, #0
 	ret
 	.p2align 6

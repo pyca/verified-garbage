@@ -141,14 +141,13 @@ cbnz x12, 213b
 21:
 .inst 0x910443ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd13743ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006ea
-214:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 214b
-.inst 0x3d80013f,0x913743ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_3536}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_3536 = sym super::rsa_oaep::vg_wipe_3536::vg_wipe_3536,
     )
 }
 
@@ -276,13 +275,20 @@ cbnz x12, 215b
 21:
 .inst 0x910443ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd104c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
-216:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 216b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9104c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_wipe_304}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_wipe_304 = sym super::rsa_oaep::vg_wipe_304::vg_wipe_304,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_304.rs"]
+pub(crate) mod vg_wipe_304;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_3536.rs"]
+pub(crate) mod vg_wipe_3536;

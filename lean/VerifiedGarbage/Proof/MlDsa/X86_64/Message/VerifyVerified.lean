@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
 import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
+import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -102,9 +103,9 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
     have hg2 : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r := fun r hr => (k2.gpr hr).trans (by rw [hg1])
     have hsp2 : s2.gpr .rsp = (vlay p prep s).B + BitVec.ofNat 64 240 := by
       rw [hg2 _ (by decide), vlay_B]
-    have hn : 8 * verifyRegs.length ≤ (s2.gpr .rsp).toNat := by
-      rw [hg2 _ (by decide)]; have := h.sp; simp only [verifyRegs, List.length_cons, List.length_nil]; omega_using [this]
-    refine WP.frame (by decide) (by decide) (by decide) hn ?_
+    have hn : 72 ≤ (s2.gpr .rsp).toNat := by
+      rw [hg2 _ (by decide)]; have := h.sp; omega_using [this]
+    refine sub_frame_ok (by decide) hn ?_
     refine WP.seq (WP.mono (entry_ok hL rfl (by decide) hsp2 (k2.2.1.trans hrd1) (k2.2.2.trans hwr1)
       (verifyRegs_vals hg2 h11 h10 hax) (hg2 _ (by decide)))
       fun t ⟨hc, htw, htsp⟩ => ?_)
@@ -125,8 +126,8 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
       refine ⟨fun r hr => ?_, ?_, ?_⟩
       · by_cases hr' : r = .rsp
         · subst hr'
-          rw [popped_rsp, hsp', hc₂.rsp, Lay.SP, add_add, show 168 + 8 * verifyRegs.length = 240 from rfl, vlay_B]
-        · rw [popped_gpr _ _ _ hr' (cs_r11 r hr), hcs' r hr, hc₂.cs r hr hr', hg2 r (cs_tmp r hr)]
+          rw [freeU_rsp, hsp', hc₂.rsp, Lay.SP, add_add, show 168 + 72 = 240 from rfl, vlay_B]
+        · rw [freeU_gpr _ _ hr', hcs' r hr, hc₂.cs r hr hr', hg2 r (cs_tmp r hr)]
       · have eR : rRet s = ⟨(vlay p prep s).B + BitVec.ofNat 64 240, 8⟩ := by rw [vlay_B]
         have dB : ∀ k, k ≤ 240 → (rRet s).Disjoint ⟨(vlay p prep s).B, k⟩ := fun k hk => by
           rw [eR]; exact Offset.disjoint_base _ hk (by have := hL.nB; omega_using [])
@@ -142,7 +143,7 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
             rcases hr with rfl | rfl
             · exact h.retScr.sub_right (vlay_X p prep s).sub
             · exact vlay_stk p prep s ▸ dB 240 (by decide)) (by decide), hm₀]
-      · rw [popped_mxcsr, hx', hc₂.mx, hx2, hx1]
+      · rw [freeU_mxcsr, hx', hc₂.mx, hx2, hx1]
     · unfold VPost
       rw [formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact h8)]
       simp only [verifyInternal, messageRep, pkTr]
@@ -405,21 +406,18 @@ theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p
     · rw [f₁.2.2.2.2.2.1] at hc; simpa using hc
     · rw [f₁.2.2.2.2.2.1, hxy.2.2.r8, ← f₂.2.2.2.2.2.1] at hc
       rw [f₂.2.2.2.2.2.1] at hc; simpa using hc
-    refine RelCT.frame (R := fun _ _ => True) (fun a b ⟨x, y, hxy, f₁, f₂⟩ => by
-      rw [f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide)]; exact hxy.2.2.rsp) ?_
-    -- The frame's body, from the push.
-    let A : State → State → Prop := fun x a => ∃ s₁, VMov x s₁ ∧ a = pushed verifyRegs s₁
+    refine RelCT.subRsp (R := fun _ _ => True) ?_
+    -- The frame's body, from the allocation.
+    let A : State → State → Prop := fun x a => ∃ s₁, VMov x s₁ ∧ a = allocState 72 s₁
     let B : State → State → Prop := fun x t => (x.gpr .r8).toNat < 256 ∧ Ctx (vlay p prep x) x.gpr x.mxcsr x.mem t
-    have hdr := ghost_step (P := VP2 p prep) (A := A) (B := B) (c := .block setHdr)
-      (block_rsp_tr (fun i hi => by
-          simp only [setHdr, List.mem_singleton] at hi; subst hi
-          exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩)
+    have hdr := ghost_step (P := VP2 p prep) (A := A) (B := B) (c := .block (saveRegs verifyRegs ++ setHdr))
+      (block_rsp_tr (fun i hi => saveRegs_spOnly _ i hi)
         fun a b ⟨x, y, hxy, ⟨s₁, f₁, e₁⟩, ⟨s₂, f₂, e₂⟩⟩ => by
           subst e₁ e₂
-          rw [pushed_rsp, pushed_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.rsp])
+          rw [allocU_rsp, allocU_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.rsp])
       fun x y a b hxy fa fb => by
         have en : ∀ {x a : State}, VPre p prep x → A x a →
-            WP isa (.block setHdr) a (B x) := fun hx ⟨s₁, f, e⟩ => by
+            WP isa (.block (saveRegs verifyRegs ++ setHdr)) a (B x) := fun hx ⟨s₁, f, e⟩ => by
           subst e
           have h := hx
           have hL := vlay_ok hp h f.1

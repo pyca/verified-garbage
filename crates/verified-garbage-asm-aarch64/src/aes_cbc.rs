@@ -493,11 +493,13 @@ bl {vg_zeroize}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff
-.inst 0xd65f03c0
+.inst 0xea01003f,0xd2800000,0x910003cb
+bl {vg_wipe_32}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_wipe_32 = sym super::aes_cbc::vg_wipe_32::vg_wipe_32,
     )
 }
 
@@ -529,10 +531,13 @@ bl {vg_zeroize}
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
-.inst 0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
+.inst 0x910003cb
+bl {vg_wipe_32}
+.inst 0x9100017e,0xd65f03c0
 .p2align 6",
         vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_wipe_32 = sym super::aes_cbc::vg_wipe_32::vg_wipe_32,
     )
 }
 
@@ -543,3 +548,7 @@ pub(crate) mod vg_aes_cbc_decrypt_unwiped;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_cbc_encrypt_unwiped.rs"]
 pub(crate) mod vg_aes_cbc_encrypt_unwiped;
+
+#[rustfmt::skip]
+#[path = "internal/vg_wipe_32.rs"]
+pub(crate) mod vg_wipe_32;
