@@ -955,7 +955,7 @@ DATA VG_KECCAK_RC_PAIRS<>+368(SB)/8, $0x8000000080008008
 DATA VG_KECCAK_RC_PAIRS<>+376(SB)/8, $0x8000000080008008
 GLOBL VG_KECCAK_RC_PAIRS<>(SB), RODATA|NOPTR, $384
 
-TEXT vg_mlkem768_check_ek<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_check_ek<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVZ $(256<<0), R9	// =092080d2
 	MOVK $(65282<<16), R9	// =49e0bff2
@@ -1003,7 +1003,7 @@ L20:
 	WORD $0x6f00e414	// movi v20.2d, #0	// =14e4006f
 	RET
 
-TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1040,7 +1040,7 @@ TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1077,7 +1077,7 @@ TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1114,7 +1114,7 @@ TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1151,7 +1151,7 @@ TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1188,7 +1188,7 @@ TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1225,7 +1225,7 @@ TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1262,7 +1262,7 @@ TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1299,7 +1299,7 @@ TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1337,7 +1337,7 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1375,7 +1375,7 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1413,7 +1413,7 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1451,7 +1451,7 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1489,7 +1489,7 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1527,7 +1527,7 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1565,7 +1565,7 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1603,7 +1603,7 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $192, RSP	// =ff030391
 	RET
 
-TEXT vg_mlkem1024_check_ek<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_check_ek<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVZ $(256<<0), R9	// =092080d2
 	MOVK $(65282<<16), R9	// =49e0bff2
@@ -1651,7 +1651,7 @@ L20:
 	WORD $0x6f00e414	// movi v20.2d, #0	// =14e4006f
 	RET
 
-TEXT vg_mlkem768_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -1671,7 +1671,7 @@ TEXT vg_mlkem768_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem768_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R24, 21720(R4)	// =986c2af9
 	MOVD R30, 21728(R4)	// =9e702af9
@@ -2010,7 +2010,7 @@ L25:
 	MOVD 21752(R27), R27	// =7b7f6af9
 	RET
 
-TEXT vg_mlkem_pair_init<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_pair_init<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	WORD $0x6f00e400	// movi v0.2d, #0	// =00e4006f
 	FMOVQ F0, 0(R19)	// =6002803d
@@ -2063,7 +2063,7 @@ TEXT vg_mlkem_pair_init<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVZ $(3<<0), R22	// =760080d2
 	RET
 
-TEXT vg_mlkem_absorb_136<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_absorb_136<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD 0(R1), R9	// =290040f9
 	MOVD 0(R27), R10	// =6a0340f9
@@ -2135,7 +2135,7 @@ TEXT vg_mlkem_absorb_136<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R9, 128(R27)	// =694300f9
 	RET
 
-TEXT vg_keccak_f1600_x3_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600_x3_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	FMOVQ F8, 0(R2)	// =4800803d
 	FMOVQ F9, 16(R2)	// =4904803d
@@ -2750,7 +2750,7 @@ L20:
 	FMOVQ 112(R2), F15	// =4f1cc03d
 	RET
 
-TEXT vg_mlkem_squeeze_pair<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_squeeze_pair<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD 0(R19), R6	// =660240f9
 	MOVD 8(R19), R7	// =670640f9
@@ -2840,7 +2840,7 @@ TEXT vg_mlkem_squeeze_pair<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $168, R21, R21	// =b5a20291
 	RET
 
-TEXT vg_mlkem_reject_both_w16<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_reject_both_w16<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVZ $(256<<0), R9	// =092080d2
 	MOVK $(513<<16), R9	// =2940a0f2
@@ -3043,7 +3043,7 @@ L214:
 	ADD $0, R22, R6	// =c6020091
 	RET
 
-TEXT vg_mlkem_extra_pair_w16<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_extra_pair_w16<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $400, R19, R20	// =74420691
 	ADD $904, R19, R21	// =75220e91
@@ -3670,7 +3670,7 @@ L239:
 L238:
 	RET
 
-TEXT vg_keccak_f1600_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	FMOVQ F8, 0(R1)	// =2800803d
 	FMOVQ F9, 16(R1)	// =2904803d
@@ -3953,7 +3953,7 @@ L20:
 	FMOVQ 112(R1), F15	// =2f1cc03d
 	RET
 
-TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -4754,7 +4754,7 @@ L215:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem_prf_block<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_prf_block<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD 0(R1), R9	// =290040f9
 	MOVD R9, 0(R27)	// =690300f9
@@ -4808,7 +4808,7 @@ TEXT vg_mlkem_prf_block<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R9, 192(R27)	// =696300f9
 	RET
 
-TEXT vg_mlkem_prf_out<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_prf_out<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD 0(R27), R9	// =690340f9
 	MOVD R9, 0(R2)	// =490000f9
@@ -4844,7 +4844,7 @@ TEXT vg_mlkem_prf_out<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R9, 120(R2)	// =493c00f9
 	RET
 
-TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -4943,7 +4943,7 @@ L21:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem768_enc_rest_7<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_enc_rest_7<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R30, 21768(R27)	// =7e872af9
 	MOVD R24, 21776(R27)	// =788b2af9
@@ -5772,7 +5772,7 @@ L214:
 	MOVD 21784(R27), R19	// =738f6af9
 	RET
 
-TEXT vg_mlkem16_cbd2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem16_cbd2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVZ $(255<<0), R9	// =e91f80d2
 	MOVK $(256<<16), R9	// =0920a0f2
@@ -5822,7 +5822,7 @@ L20:
 	CBNZ R10, L20
 	RET
 
-TEXT vg_mlkem16_ntt<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem16_ntt<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD $VG_MLKEM16_NTT_ZETAS<>(SB), R2
 	FMOVQ 0(R2), F0	// =4000c03d
@@ -6779,7 +6779,7 @@ TEXT vg_mlkem16_ntt<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	FMOVQ F31, 496(R0)	// =1f7c803d
 	RET
 
-TEXT vg_mlkem16_inv_ntt<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem16_inv_ntt<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD $VG_MLKEM16_INTT_ZETAS<>(SB), R2
 	FMOVQ 0(R2), F0	// =4000c03d
@@ -7797,7 +7797,7 @@ TEXT vg_mlkem16_inv_ntt<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	FMOVQ F31, 496(R0)	// =1f7c803d
 	RET
 
-TEXT vg_mlkem_compress_encode<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_compress_encode<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, R3, R9	// =698000d1
 	CBZ R9, L20
@@ -8040,7 +8040,7 @@ L26:
 L21:
 	RET
 
-TEXT vg_mlkem_decode_decompress<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_decode_decompress<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, R1, R9	// =298000d1
 	CBZ R9, L20
@@ -8356,7 +8356,7 @@ L26:
 L21:
 	RET
 
-TEXT vg_mlkem_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_add<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVZ $(3329<<0), R9	// =29a081d2
 	VDUP R9, V16.S4	// =300d044e
@@ -8374,7 +8374,7 @@ L20:
 	CBNZ R10, L20
 	RET
 
-TEXT vg_zeroize<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_zeroize<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	WORD $0xd2800002	// movz x2, #0, lsl #0	// =020080d2
 	LSR $7, R1, R3	// =23fc47d3
@@ -8415,7 +8415,7 @@ L25:
 L24:
 	RET
 
-TEXT vg_clear_regs_hi<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_clear_regs_hi<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	WORD $0xd2800001	// movz x1, #0, lsl #0	// =010080d2
 	WORD $0xd2800002	// movz x2, #0, lsl #0	// =020080d2
@@ -8468,7 +8468,7 @@ TEXT vg_clear_regs_hi<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V15.D[1]	// =ef07186e
 	RET
 
-TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $0, R2, R1	// =41000091
 	ADD $0, R3, R2	// =62000091
@@ -8492,7 +8492,7 @@ TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -8512,7 +8512,7 @@ TEXT vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R24, 19488(R3)	// =781026f9
 	MOVD R25, 19496(R3)	// =791426f9
@@ -10721,7 +10721,7 @@ L257:
 	MOVD 19512(R27), R27	// =7b1f66f9
 	RET
 
-TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	VDUP R19, V16.D2	// =700e084e
 	VDUP R20, V17.D2	// =910e084e
@@ -10843,7 +10843,7 @@ TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V25.D[0], R30	// =3e3f084e
 	RET
 
-TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -13470,7 +13470,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -13490,7 +13490,7 @@ TEXT vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_decaps_matrix_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R24, 21720(R3)	// =786c2af9
 	MOVD R30, 21728(R3)	// =7e702af9
@@ -14930,7 +14930,7 @@ L217:
 	MOVD 21752(R27), R27	// =7b7f6af9
 	JMP L29
 
-TEXT vg_mlkem_sub<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_sub<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVZ $(3329<<0), R9	// =29a081d2
 	VDUP R9, V16.S4	// =300d044e
@@ -14948,7 +14948,7 @@ L20:
 	CBNZ R10, L20
 	RET
 
-TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -15047,7 +15047,7 @@ L21:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -15803,7 +15803,7 @@ L215:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem768_enc_rest_6<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_enc_rest_6<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R30, 21768(R27)	// =7e872af9
 	MOVD R24, 21776(R27)	// =788b2af9
@@ -16627,7 +16627,7 @@ L214:
 	MOVD 21784(R27), R19	// =738f6af9
 	RET
 
-TEXT vg_mlkem_jprf2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_jprf2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R19, 1800(R0)	// =138403f9
 	MOVD R20, 1808(R0)	// =148803f9
@@ -16815,7 +16815,7 @@ TEXT vg_mlkem_jprf2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem768_enc_rest_dk_6<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_enc_rest_dk_6<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R30, 21768(R27)	// =7e872af9
 	MOVD R24, 21776(R27)	// =788b2af9
@@ -17633,7 +17633,7 @@ L214:
 	MOVD 21784(R27), R19	// =738f6af9
 	RET
 
-TEXT vg_mlkem1024_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -17653,7 +17653,7 @@ TEXT vg_mlkem1024_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R24, 30392(R4)	// =985c3bf9
 	MOVD R30, 30400(R4)	// =9e603bf9
@@ -18160,7 +18160,7 @@ L27:
 	MOVD 30424(R27), R27	// =7b6f7bf9
 	RET
 
-TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -18259,7 +18259,7 @@ L21:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -18358,7 +18358,7 @@ L21:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -18457,7 +18457,7 @@ L21:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem1024_pair_14<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_14<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $1176, R27, R2	// =62631291
 	MOVD R19, 1800(R2)	// =538403f9
@@ -18554,7 +18554,7 @@ L22:
 	MOVD 1800(R19), R19	// =738643f9
 	RET
 
-TEXT vg_mlkem1024_enc_rest_9<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_enc_rest_9<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R30, 30440(R27)	// =7e773bf9
 	MOVD R24, 30448(R27)	// =787b3bf9
@@ -19041,7 +19041,7 @@ L213:
 	MOVD 30456(R27), R19	// =737f7bf9
 	RET
 
-TEXT vg_mlkem_dot4_4096_1024<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_dot4_4096_1024<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $0, R15, R0	// =e0010091
 	MOVZ $(3329<<0), R9	// =29a081d2
@@ -19179,7 +19179,7 @@ L20:
 	CBNZ R11, L20
 	RET
 
-TEXT vg_mlkem1024_compress_encode<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_compress_encode<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $160, R3, R9	// =698002d1
 	CBZ R9, L20
@@ -19431,7 +19431,7 @@ L23:
 L21:
 	RET
 
-TEXT vg_mlkem_dot4_1024_1024<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_dot4_1024_1024<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $0, R15, R0	// =e0010091
 	MOVZ $(3329<<0), R9	// =29a081d2
@@ -19566,7 +19566,7 @@ L20:
 	CBNZ R11, L20
 	RET
 
-TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $0, R2, R1	// =41000091
 	ADD $0, R3, R2	// =62000091
@@ -19590,7 +19590,7 @@ TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -19610,7 +19610,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R24, 27680(R3)	// =781036f9
 	MOVD R25, 27688(R3)	// =791436f9
@@ -21520,7 +21520,7 @@ L232:
 	MOVD 27704(R27), R27	// =7b1f76f9
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -21540,7 +21540,7 @@ TEXT vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_decaps_matrix_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R24, 30392(R3)	// =785c3bf9
 	MOVD R30, 30400(R3)	// =7e603bf9
@@ -23011,7 +23011,7 @@ L220:
 	MOVD 30424(R27), R27	// =7b6f7bf9
 	JMP L210
 
-TEXT vg_mlkem1024_decode_decompress<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_decode_decompress<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $160, R1, R9	// =298002d1
 	CBZ R9, L20
@@ -23269,7 +23269,7 @@ L23:
 L21:
 	RET
 
-TEXT vg_mlkem1024_enc_rest_dk_9<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_enc_rest_dk_9<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	MOVD R30, 30440(R27)	// =7e773bf9
 	MOVD R24, 30448(R27)	// =787b3bf9
@@ -23752,7 +23752,7 @@ L213:
 	MOVD 30456(R27), R19	// =737f7bf9
 	RET
 
-TEXT vg_mlkem_dot4_2048_1024<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_dot4_2048_1024<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $0, R15, R0	// =e0010091
 	MOVZ $(3329<<0), R9	// =29a081d2
@@ -23889,7 +23889,7 @@ L20:
 	CBNZ R11, L20
 	RET
 
-TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -23909,7 +23909,7 @@ TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_keccak_f1600_x3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600_x3<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	VDUP R19, V16.D2	// =700e084e
 	VDUP R20, V17.D2	// =910e084e
@@ -24225,7 +24225,7 @@ TEXT vg_keccak_f1600_x3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V25.D[0], R30	// =3e3f084e
 	RET
 
-TEXT vg_keccak_f1600_x2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600_x2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	VDUP R19, V16.D2	// =700e084e
 	VDUP R20, V17.D2	// =910e084e
@@ -24443,7 +24443,7 @@ TEXT vg_keccak_f1600_x2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V25.D[0], R30	// =3e3f084e
 	RET
 
-TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	WORD $0xd2800001	// movz x1, #0, lsl #0	// =010080d2
 	WORD $0xd2800002	// movz x2, #0, lsl #0	// =020080d2
@@ -24488,7 +24488,7 @@ TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	TST R1, R1	// =3f0001ea
 	RET
 
-TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $0, R2, R1	// =41000091
 	ADD $0, R3, R2	// =62000091
@@ -24512,7 +24512,7 @@ TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -24532,7 +24532,7 @@ TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -24552,7 +24552,7 @@ TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -24572,7 +24572,7 @@ TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADD $0, R2, R1	// =41000091
 	ADD $0, R3, R2	// =62000091
@@ -24596,7 +24596,7 @@ TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9
@@ -24616,7 +24616,7 @@ TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $32, RSP	// =ff830091
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP	// =ff8300d1
 	MOVD (RSP), ZR	// =ff0340f9

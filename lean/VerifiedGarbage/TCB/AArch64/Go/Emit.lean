@@ -14,7 +14,7 @@ its stubs, and what it refuses: a function any of whose lines names `R28`
 `namesR28`), and one with more arguments on the stack than the stub has
 registers to copy them by (`stackRegs`).
 
-Each verified function is a file-local `NOSPLIT|NOFRAME|TOPFRAME` function.
+Each verified function is a file-local `NOSPLIT|NOFRAME` function.
 Its code writes the stack pointer only in its frames (`alloc`, `free`; the
 printer refuses the other forms), which the printer writes as `SUB`/`ADD`
 of `RSP`, which the assembler records in its `pcsp` table.
@@ -27,23 +27,21 @@ code Go calls is Go's runtime (`Rust.ModeOwner.runtime`;
 `TCB/AArch64/Go/Target.lean`, "PSTATE.DIT is the runtime's"): no function
 that sets it is emitted, and no stub runs one.
 
-## Tracebacks: `TOPFRAME`
+## Tracebacks
 
-Each file-local function is marked `TOPFRAME`: Go's unwinder (`runtime`'s
-`unwinder.resolveInternal`) stops at a function so marked, at once, without
-reading a return address (`frame.lr = 0`, and the traceback ends without an
-error). The code keeps its return address in `x30`, a vector lane, a
-register or its frame, wherever its proof put it, not where Go's unwinder
-would look for it (at `0(RSP)` with a frame open, in `R30` without one:
-`cmd/compile/abi-internal.md`, "arm64 architecture"): an unwinder that
-followed it would read a word of the frame or a register as a return
-address, which could be secret, and Go 1.27's throws "traceback stuck"
-where it reads the address of the instruction it is at, which a sample
-taken right after a `CALL` made with no frame open does. With `TOPFRAME`, a
-CPU profile's sample taken in the code has the function it is in and
-nothing above it; the stub and its Go callers are in every other sample.
-No other unwinding starts inside the code: the garbage collector never
-stops a goroutine in assembly (`isAsyncSafePoint` refuses
+The file-local functions are not marked `TOPFRAME`, so Go's unwinder
+(`runtime`'s `unwinder.resolveInternal`) unwinds through them as through
+any function: it reads a function's return address in `R30` where its
+`pcsp` table has no frame open, and at `0(RSP)` where it has one
+(`cmd/compile/abi-internal.md`, "arm64 architecture"). The code does not
+keep its return address there: it keeps it in `x30`, a vector lane, a
+register or its frame, wherever its proof put it, and uses `x30` for data
+too. So a CPU profile's sample taken in the code may read a word of a
+frame or a register as a return address, which could be secret, and Go
+1.27's unwinder throws "traceback stuck" where it reads the address of the
+instruction it is at, which a sample taken right after a `CALL` made with
+no frame open does. No other unwinding starts inside the code: the garbage
+collector never stops a goroutine in assembly (`isAsyncSafePoint` refuses
 `abi.FuncFlagAsm`), the code calls no Go code, and a panic needs a fault,
 which the contracts exclude.
 
@@ -165,7 +163,7 @@ def arch : Arch where
   goarch := "arm64"
   cpu := "ARM64"
   mode := .runtime
-  textFlags := "NOSPLIT|NOFRAME|TOPFRAME"
+  textFlags := "NOSPLIT|NOFRAME"
   symLine reg sym := s!"MOVD ${sym}, {reg}"
   argRegs := argRegs.length
   stubFrame _ := 16
