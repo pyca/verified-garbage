@@ -37,7 +37,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_ifma}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -96,7 +96,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -133,7 +133,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_shani_ifma(out: *mut [u
 call {vg_sha512_digest_shani_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_ifma}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -178,7 +178,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_adx}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -237,7 +237,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -274,7 +274,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_shani_adx(out: *mut [u8
 call {vg_sha512_digest_shani_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_adx}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -319,7 +319,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -378,7 +378,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -415,7 +415,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_shani(out: *mut [u8; 32
 call {vg_sha512_digest_shani_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -460,7 +460,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_ifma}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -519,7 +519,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -556,7 +556,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_avx2_ifma(out: *mut [u8
 call {vg_sha512_digest_avx2_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_ifma}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -601,7 +601,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_adx}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -660,7 +660,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -697,7 +697,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_avx2_adx(out: *mut [u8;
 call {vg_sha512_digest_avx2_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_adx}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -742,7 +742,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -801,7 +801,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -838,7 +838,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_avx2(out: *mut [u8; 32]
 call {vg_sha512_digest_avx2_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -883,7 +883,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_ifma}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -942,7 +942,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -979,7 +979,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_ifma(out: *mut [u8; 32]
 call {vg_sha512_digest_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_ifma}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -1024,7 +1024,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_adx}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -1083,7 +1083,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -1120,7 +1120,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_adx(out: *mut [u8; 32],
 call {vg_sha512_digest_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_adx}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALkABgAA"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5AAYAAA=="
 20:
 .base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
 jne 20b
@@ -1161,7 +1161,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEiDDCQATIkcJEiB7LAAAABIgwwkAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEsAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -1216,7 +1216,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "SIu8JPAAAABIg8cgSInmSIPGQEiJ4kiDwmBIieFIg8EATIuEJMgAAAA="
 call {vg_ed25519_scalar_mul_add}
-.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wISIMMJABMiRwkSIHsCAEAAEiDDCQA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxAgBAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgewIAQAA9gQkAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -1249,7 +1249,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair(out: *mut [u8; 32], exp
 call {vg_sha512_digest_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded}
-.base64 "WFhYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEiDDCQATIkcJEiB7FgGAABIgwwkALlABgAA"
+.base64 "WFhYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsWAYAAPYEJAC5QAYAAA=="
 20:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 20b

@@ -64,7 +64,7 @@ vg_aes_cfb128_encrypt_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -202,7 +202,7 @@ vg_aes_cfb128_decrypt_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -218,7 +218,7 @@ vg_aes_cfb128_decrypt_vaes:
 
 vg_aes_cfb128_encrypt_final_vaes:
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -285,10 +285,10 @@ vg_aes_cfb128_encrypt_final_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
@@ -307,7 +307,7 @@ vg_aes_cfb128_encrypt_final_vaes:
 
 vg_aes_cfb128_decrypt_final_vaes:
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -374,10 +374,10 @@ vg_aes_cfb128_decrypt_final_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
@@ -454,7 +454,7 @@ vg_aes_cfb128_encrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -592,7 +592,7 @@ vg_aes_cfb128_decrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -608,7 +608,7 @@ vg_aes_cfb128_decrypt_aesni:
 
 vg_aes_cfb128_encrypt_final_aesni:
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -675,10 +675,10 @@ vg_aes_cfb128_encrypt_final_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
@@ -699,7 +699,7 @@ vg_aes_cfb128_encrypt_final_aesni:
 
 vg_aes_cfb128_decrypt_final_aesni:
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -766,10 +766,10 @@ vg_aes_cfb128_decrypt_final_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
@@ -848,7 +848,7 @@ vg_aes_cfb128_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -986,7 +986,7 @@ vg_aes_cfb128_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
 	xor eax, eax
@@ -1002,7 +1002,7 @@ vg_aes_cfb128_decrypt:
 
 vg_aes_cfb128_encrypt_final:
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1069,10 +1069,10 @@ vg_aes_cfb128_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
@@ -1093,7 +1093,7 @@ vg_aes_cfb128_encrypt_final:
 
 vg_aes_cfb128_decrypt_final:
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1160,10 +1160,10 @@ vg_aes_cfb128_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 72
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0

@@ -197,7 +197,7 @@ vg_dsa_pow2_48:
 	jne 29b
 22:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -218,7 +218,7 @@ vg_dsa_pow2_48:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -239,7 +239,7 @@ vg_dsa_pow2_48:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -260,7 +260,7 @@ vg_dsa_pow2_48:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -281,7 +281,7 @@ vg_dsa_pow2_48:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -302,7 +302,7 @@ vg_dsa_pow2_48:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -323,7 +323,7 @@ vg_dsa_pow2_48:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -344,7 +344,7 @@ vg_dsa_pow2_48:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -376,7 +376,7 @@ vg_dsa_pow2_48:
 	mov eax, 1
 	mov DWORD PTR [edi+4720], eax
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -411,7 +411,7 @@ vg_dsa_pow2_48:
 	cmp ebp, edx
 	jne 214b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -465,7 +465,7 @@ vg_dsa_pow2_48:
 	add esi, esi
 217:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -566,7 +566,7 @@ vg_dsa_pow2_48:
 	cmp ebp, edx
 	jne 221b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -631,7 +631,7 @@ vg_dsa_pow2_48:
 	mov eax, 1
 	mov DWORD PTR [edi+5496], eax
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax

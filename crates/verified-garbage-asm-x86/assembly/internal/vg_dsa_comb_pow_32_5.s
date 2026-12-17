@@ -72,7 +72,7 @@ vg_dsa_comb_pow_32_5:
 	mov esi, 32
 22:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -469,7 +469,7 @@ vg_dsa_comb_pow_32_5:
 	cmp ebp, eax
 	jne 24b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -504,7 +504,7 @@ vg_dsa_comb_pow_32_5:
 	mov eax, 1
 	mov DWORD PTR [edi+3704], eax
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax

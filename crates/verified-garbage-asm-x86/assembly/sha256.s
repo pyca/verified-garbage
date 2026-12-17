@@ -6,7 +6,7 @@
 
 vg_sha256_digest_shani:
 	lea esp, [esp-324]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+328]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+332]
@@ -99,7 +99,7 @@ vg_sha256_digest_shani:
 	movdqu XMMWORD PTR [esp+308], xmm0
 	lea esp, [esp+324]
 	lea esp, [esp-372]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -135,7 +135,7 @@ vg_sha256_digest_shani:
 
 vg_sha256_digest:
 	lea esp, [esp-324]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+328]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+332]
@@ -228,7 +228,7 @@ vg_sha256_digest:
 	movdqu XMMWORD PTR [esp+308], xmm0
 	lea esp, [esp+324]
 	lea esp, [esp-372]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -264,7 +264,7 @@ vg_sha256_digest:
 
 vg_sha224_digest_shani:
 	lea esp, [esp-324]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+328]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+332]
@@ -357,7 +357,7 @@ vg_sha224_digest_shani:
 	movdqu XMMWORD PTR [esp+308], xmm0
 	lea esp, [esp+324]
 	lea esp, [esp-372]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -393,7 +393,7 @@ vg_sha224_digest_shani:
 
 vg_sha224_digest:
 	lea esp, [esp-324]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+328]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+332]
@@ -486,7 +486,7 @@ vg_sha224_digest:
 	movdqu XMMWORD PTR [esp+308], xmm0
 	lea esp, [esp+324]
 	lea esp, [esp-372]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -586,7 +586,7 @@ vg_sha256_init:
 
 vg_sha256_update_shani:
 	lea esp, [esp-188]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+192]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+196]
@@ -718,7 +718,7 @@ vg_sha256_update_shani:
 	lea esp, [esp+188]
 	pxor xmm0, xmm0
 	lea esp, [esp-208]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -749,7 +749,7 @@ vg_sha256_update_shani:
 
 vg_sha256_finalize_shani:
 	lea esp, [esp-184]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+188]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+192]
@@ -875,7 +875,7 @@ vg_sha256_finalize_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-204]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -908,7 +908,7 @@ vg_sha256_finalize_shani:
 
 vg_sha224_finalize_shani:
 	lea esp, [esp-184]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+188]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+192]
@@ -1031,7 +1031,7 @@ vg_sha224_finalize_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-204]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1064,7 +1064,7 @@ vg_sha224_finalize_shani:
 
 vg_sha256_update:
 	lea esp, [esp-188]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+192]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+196]
@@ -1196,7 +1196,7 @@ vg_sha256_update:
 	lea esp, [esp+188]
 	pxor xmm0, xmm0
 	lea esp, [esp-208]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1227,7 +1227,7 @@ vg_sha256_update:
 
 vg_sha256_finalize:
 	lea esp, [esp-184]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+188]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+192]
@@ -1353,7 +1353,7 @@ vg_sha256_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-204]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1386,7 +1386,7 @@ vg_sha256_finalize:
 
 vg_sha224_finalize:
 	lea esp, [esp-184]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+188]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+192]
@@ -1509,7 +1509,7 @@ vg_sha224_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-204]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

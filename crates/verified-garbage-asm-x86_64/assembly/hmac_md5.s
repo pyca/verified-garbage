@@ -8,7 +8,7 @@ vg_hmac_md5_init:
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 104
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -117,10 +117,10 @@ vg_hmac_md5_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -142,7 +142,7 @@ vg_hmac_md5_init:
 	ret
 20:
 	sub rsp, 776
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -212,10 +212,10 @@ vg_hmac_md5_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 792
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+776], xmm0
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
@@ -281,7 +281,7 @@ vg_hmac_md5_init:
 
 vg_hmac_md5_finalize:
 	sub rsp, 136
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -376,9 +376,9 @@ vg_hmac_md5_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 144
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+128], xmm0
 	movdqu XMMWORD PTR [rsp+112], xmm0
 	add rsp, 144

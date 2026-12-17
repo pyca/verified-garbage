@@ -12,7 +12,7 @@ vg_ffdh_parameter_candidate_sieved:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+80]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+84]
@@ -220,7 +220,7 @@ vg_ffdh_parameter_candidate_sieved:
 	and ecx, -8
 	add ecx, eax
 	lea esp, [esp-20]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edi, eax
 	mov DWORD PTR [esp+4], ecx
 	mov ebx, 5
@@ -321,7 +321,7 @@ vg_ffdh_parameter_candidate_sieved:
 	and ecx, -8
 	add ecx, eax
 	lea esp, [esp-20]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edi, eax
 	mov DWORD PTR [esp+4], ecx
 	mov ebx, 5
@@ -439,7 +439,7 @@ vg_ffdh_parameter_candidate_sieved:
 	and ecx, -8
 	add ecx, eax
 	lea esp, [esp-20]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edi, eax
 	mov DWORD PTR [esp+4], ecx
 	mov ebx, 3
@@ -558,7 +558,7 @@ vg_ffdh_parameter_candidate_sieved:
 	and edx, -512
 	add edx, 1024
 	lea esp, [esp-20]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], eax
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+12], edx
@@ -633,7 +633,7 @@ vg_ffdh_parameter_candidate_sieved:
 	and edx, -512
 	add edx, 1024
 	lea esp, [esp-20]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], eax
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+12], edx
@@ -1335,7 +1335,7 @@ vg_ffdh_parameter_candidate_sieved:
 	je 257f
 258:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1366,7 +1366,7 @@ vg_ffdh_parameter_candidate_sieved:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

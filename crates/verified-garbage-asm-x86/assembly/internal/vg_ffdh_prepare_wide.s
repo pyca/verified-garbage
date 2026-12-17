@@ -6,7 +6,7 @@
 
 vg_ffdh_prepare_wide:
 	lea esp, [esp-76]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+84]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+88]
@@ -368,7 +368,7 @@ vg_ffdh_prepare_wide:
 	mov esi, 6
 210:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

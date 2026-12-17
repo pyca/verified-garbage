@@ -19,7 +19,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAwAAEiDDCQASYngSYPACE2JwUmJmUAMAABJialIDAAATYmhUAwAAE2JqVgMAABNibFgDAAATYm5aAwAAEiLBkgPyEiLXghID8tJiYFwDAAASYmZeAwAAEgBy0iD0ABID8hID8tIiV4ISIkGSInSSYnISb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+//8AAP//AABNibGQAQAA"
+        r#".base64 "SIHsiAwAAPYEJABJieBJg8AITYnBSYmZQAwAAEmJqUgMAABNiaFQDAAATYmpWAwAAE2JsWAMAABNibloDAAASIsGSA/ISIteCEgPy0mJgXAMAABJiZl4DAAASAHLSIPQAEgPyEgPy0iJXghIiQZIidJJichJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb7//wAA//8AAE2JsZABAAA="
 call {vg_sm4_table_encrypt}
 .base64 "TYXA"
 je 20f
@@ -39,7 +39,7 @@ jne 24b
 .base64 "SInaTSnQ"
 jne 21b
 20:
-.base64 "SYuZQAwAAEmLqUgMAABNi6FQDAAATYupWAwAAE2LsWAMAABNi7loDAAASIHEiAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgwwkAEyJHCRIgeyQDAAASIMMJAC5gAwAAA=="
+.base64 "SYuZQAwAAEmLqUgMAABNi6FQDAAATYupWAwAAE2LsWAMAABNi7loDAAASIHEiAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAMAAD2BCQAuYAMAAA="
 25:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 25b
@@ -66,7 +66,7 @@ jne 25b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsSEiDDCQASYngSYPACEyJwEiJGEiJaAhMiWAQTIloGEyJcCBMiXgoSIn7SYn0SYnHSYnOSYPmD0mJzU0p9UkB1UjB6QQ="
+        r#".base64 "SIPsSPYEJABJieBJg8AITInASIkYSIloCEyJYBBMiWgYTIlwIEyJeChIiftJifRJicdJic5Jg+YPSYnNTSn1SQHVSMHpBA=="
 call {vg_sm4_ctr_core}
 .base64 "TYX2"
 je 20f
@@ -77,7 +77,7 @@ call {vg_sm4_ctr_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIg8RIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEiDDCQATIkcJEiB7OAMAABIgwwkALnADAAA"
+.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIg8RIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs4AwAAPYEJAC5wAwAAA=="
 22:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 22b

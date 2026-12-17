@@ -6,7 +6,7 @@
 
 vg_rsa_pss_sha1_encode:
 	sub rsp, 392
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12

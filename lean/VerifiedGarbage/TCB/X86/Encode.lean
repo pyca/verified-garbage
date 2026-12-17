@@ -175,11 +175,11 @@ def MOp.encode : MOp → Option (List Nat)
   | .movq2dq d s => some ([0xF3, 0x0F, 0xD6] ++ rr (xreg d) (mreg s))
   | .movdq2q d s => some ([0xF2, 0x0F, 0xD6] ++ rr (mreg d) (xreg s))
 
-/-- The probe after `lea esp, [esp - bytes]` ("Probes" in `Print.lean`), `or dword
-ptr [esp], 0`: "OR" (`83 /1 ib`), ModR/M `mod = 00`, `reg = 1`, `r/m = 100`
-(`0x0C`), a SIB byte of base `esp` and no index (`0x24`), and the immediate
+/-- The probe after `lea esp, [esp - bytes]` ("Probes" in `Print.lean`), `test
+byte ptr [esp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m =
+100` (`0x04`), a SIB byte of base `esp` and no index (`0x24`), and the immediate
 0. -/
-def probeBytes : List Nat := [0x83, 0x0C, 0x24, 0x00]
+def probeBytes : List Nat := [0xF6, 0x04, 0x24, 0x00]
 
 open Enc in
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in

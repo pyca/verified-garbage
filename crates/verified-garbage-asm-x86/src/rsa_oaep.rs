@@ -40,7 +40,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, label: *const u8, label_len: usize, msg: *const u8, msg_len: usize, seed: *const u8, seed_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJHD///+DDCQAi4wk5AAAAItJGIusJNQAAACLhCSwAAAAAcmDwQIpyBnbO4QkyAAAABnSCdOF2w=="
+        r#".base64 "U1VWV42kJHD////2BCQAi4wk5AAAAItJGIusJNQAAACLhCSwAAAAAcmDwQIpyBnbO4QkyAAAABnSCdOF2w=="
 jne 20f
 .base64 "ie6BxgAEAACLjCSwAAAAuAAAAAA="
 22:
@@ -86,7 +86,7 @@ jmp 21f
 jne 211b
 .base64 "uAAAAAA="
 21:
-.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJPz+//+DDCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAACJjCQAAQAAjaQkBAEAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJPz+///2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAACJjCQAAQAAjaQkBAEAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )
@@ -135,7 +135,7 @@ jne 211b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, label: *const u8, label_len: usize, ct: *const u8, ct_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJHD///+DDCQAi6wk+AAAAInoBQAEAACJBCSLhCS0AAAAiUQkBIuEJLAAAACJRCQIi4QktAAAAIlEJAyLhCS4AAAAiUQkEIuEJLwAAACJRCQUi4Qk8AAAAIlEJBiLhCS0AAAAiUQkHIuEJMAAAACJRCQgi4QkxAAAAIlEJCSLhCTIAAAAiUQkKIuEJMwAAACJRCQsi4Qk0AAAAIlEJDCLhCTEAAAAiUQkNIuEJNgAAACJRCQ4i4QkzAAAAIlEJDyLhCTgAAAAiUQkQIuEJMQAAACJRCREiegFACAAAIlEJEiLhCT8AAAALQAEAACJRCRMi4QkCAEAAIlEJFCLhCQMAQAAiUQkVA=="
+        r#".base64 "U1VWV42kJHD////2BCQAi6wk+AAAAInoBQAEAACJBCSLhCS0AAAAiUQkBIuEJLAAAACJRCQIi4QktAAAAIlEJAyLhCS4AAAAiUQkEIuEJLwAAACJRCQUi4Qk8AAAAIlEJBiLhCS0AAAAiUQkHIuEJMAAAACJRCQgi4QkxAAAAIlEJCSLhCTIAAAAiUQkKIuEJMwAAACJRCQsi4Qk0AAAAIlEJDCLhCTEAAAAiUQkNIuEJNgAAACJRCQ4i4QkzAAAAIlEJDyLhCTgAAAAiUQkQIuEJMQAAACJRCREiegFACAAAIlEJEiLhCT8AAAALQAEAACJRCRMi4QkCAEAAIlEJFCLhCQMAQAAiUQkVA=="
 call {vg_rsa_private_checked_precomputed}
 .base64 "i5QkAAEAAItSGIlEJGCLhCS0AAAAAdKDwgI50A=="
 jb 20f
@@ -192,7 +192,7 @@ jmp 21f
 jne 213b
 .base64 "i7QkrAAAALgAAAAAiQaJRgSLRCRgg/ACg/gBGcCD4AI="
 21:
-.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOjx//+DDCQA8w9/hCQADgAAiYwkEA4AAImMJBQOAACJ4YHBAA4AAA=="
+.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOjx///2BCQA8w9/hCQADgAAiYwkEA4AAImMJBQOAACJ4YHBAA4AAA=="
 214:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 214b

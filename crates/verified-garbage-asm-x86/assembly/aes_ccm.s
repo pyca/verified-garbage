@@ -6,7 +6,7 @@
 
 vg_aes_ccm_seal_aesni:
 	lea esp, [esp-2608]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -521,7 +521,7 @@ vg_aes_ccm_seal_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2668]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	mov DWORD PTR [esp+2656], ecx
@@ -555,7 +555,7 @@ vg_aes_ccm_seal_aesni:
 
 vg_aes_ccm_open_aesni:
 	lea esp, [esp-2608]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -1151,7 +1151,7 @@ vg_aes_ccm_open_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2668]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	mov DWORD PTR [esp+2656], ecx
@@ -1184,7 +1184,7 @@ vg_aes_ccm_open_aesni:
 
 vg_aes_ccm_seal_ssse3:
 	lea esp, [esp-2608]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -1695,7 +1695,7 @@ vg_aes_ccm_seal_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2668]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	mov DWORD PTR [esp+2656], ecx
@@ -1729,7 +1729,7 @@ vg_aes_ccm_seal_ssse3:
 
 vg_aes_ccm_open_ssse3:
 	lea esp, [esp-2608]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -2321,7 +2321,7 @@ vg_aes_ccm_open_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2668]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	mov DWORD PTR [esp+2656], ecx
@@ -2354,7 +2354,7 @@ vg_aes_ccm_open_ssse3:
 
 vg_aes_ccm_seal:
 	lea esp, [esp-2608]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -2865,7 +2865,7 @@ vg_aes_ccm_seal:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2668]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	mov DWORD PTR [esp+2656], ecx
@@ -2899,7 +2899,7 @@ vg_aes_ccm_seal:
 
 vg_aes_ccm_open:
 	lea esp, [esp-2608]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2612]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2616]
@@ -3491,7 +3491,7 @@ vg_aes_ccm_open:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2668]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2624], xmm0
 	movdqu XMMWORD PTR [esp+2640], xmm0
 	mov DWORD PTR [esp+2656], ecx

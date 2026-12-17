@@ -93,7 +93,7 @@ vg_aes_ofb_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -114,7 +114,7 @@ vg_aes_ofb_aesni:
 
 vg_aes_ofb_final_aesni:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -204,7 +204,7 @@ vg_aes_ofb_final_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-100]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -495,7 +495,7 @@ vg_aes_ofb_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -516,7 +516,7 @@ vg_aes_ofb_ssse3:
 
 vg_aes_ofb_final_ssse3:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -606,7 +606,7 @@ vg_aes_ofb_final_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-100]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -691,7 +691,7 @@ vg_aes_ofb:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -712,7 +712,7 @@ vg_aes_ofb:
 
 vg_aes_ofb_final:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -802,7 +802,7 @@ vg_aes_ofb_final:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-100]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

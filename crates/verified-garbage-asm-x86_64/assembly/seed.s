@@ -6,7 +6,7 @@
 
 vg_seed_expand_key:
 	sub rsp, 1064
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rdx, rsp
 	add rdx, 8
 	mov r9, rdx
@@ -984,10 +984,10 @@ vg_seed_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1056
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1024
 23:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -1013,7 +1013,7 @@ vg_seed_expand_key:
 
 vg_seed_ecb_encrypt:
 	sub rsp, 1096
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_encrypt_blocks}
@@ -1036,10 +1036,10 @@ vg_seed_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1104
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1088
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -1063,7 +1063,7 @@ vg_seed_ecb_encrypt:
 
 vg_seed_ecb_decrypt:
 	sub rsp, 1096
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_decrypt_blocks}
@@ -1086,10 +1086,10 @@ vg_seed_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1104
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1088
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

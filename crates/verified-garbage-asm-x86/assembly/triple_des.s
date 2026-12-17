@@ -6,7 +6,7 @@
 
 vg_triple_des_expand_key:
 	lea esp, [esp-532]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+536]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+540]
@@ -755,7 +755,7 @@ vg_triple_des_expand_key:
 
 vg_triple_des_ecb_encrypt:
 	lea esp, [esp-1044]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1048]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1052]
@@ -851,7 +851,7 @@ vg_triple_des_ecb_encrypt:
 	mov ecx, 0
 	lea esp, [esp+1044]
 	lea esp, [esp-1060]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -879,7 +879,7 @@ vg_triple_des_ecb_encrypt:
 
 vg_triple_des_ecb_decrypt:
 	lea esp, [esp-1044]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1048]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1052]
@@ -975,7 +975,7 @@ vg_triple_des_ecb_decrypt:
 	mov ecx, 0
 	lea esp, [esp+1044]
 	lea esp, [esp-1060]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

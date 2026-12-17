@@ -6,7 +6,7 @@
 
 vg_sha512_digest_core:
 	sub rsp, 1592
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192

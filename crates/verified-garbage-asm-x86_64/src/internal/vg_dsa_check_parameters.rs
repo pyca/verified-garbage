@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_check_parameters() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiDDCQA"
+        r#".base64 "SIPsOPYEJAA="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_rsa_mont_mul}]

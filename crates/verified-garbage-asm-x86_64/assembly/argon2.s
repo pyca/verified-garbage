@@ -6,7 +6,7 @@
 
 vg_argon2_blake2b_avx512_g_avx512:
 	sub rsp, 136
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -59,10 +59,10 @@ vg_argon2_blake2b_avx512_g_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 384
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -89,7 +89,7 @@ vg_argon2_blake2b_avx512_g_avx512:
 
 vg_argon2_blake2b_avx2_g_avx512:
 	sub rsp, 136
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -142,10 +142,10 @@ vg_argon2_blake2b_avx2_g_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 384
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -172,7 +172,7 @@ vg_argon2_blake2b_avx2_g_avx512:
 
 vg_argon2_blake2b_avx2_g_avx2:
 	sub rsp, 136
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -225,10 +225,10 @@ vg_argon2_blake2b_avx2_g_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 384
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -255,7 +255,7 @@ vg_argon2_blake2b_avx2_g_avx2:
 
 vg_argon2:
 	sub rsp, 136
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -308,10 +308,10 @@ vg_argon2:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 448
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0

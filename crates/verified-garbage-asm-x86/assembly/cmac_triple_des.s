@@ -6,7 +6,7 @@
 
 vg_cmac_triple_des_stream_init:
 	lea esp, [esp-660]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+664]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+668]
@@ -2749,7 +2749,7 @@ vg_cmac_triple_des_stream_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-696]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2812,7 +2812,7 @@ vg_cmac_triple_des_stream_init:
 
 vg_cmac_triple_des_absorb_ssse3:
 	lea esp, [esp-728]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+732]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+736]
@@ -2922,7 +2922,7 @@ vg_cmac_triple_des_absorb_ssse3:
 	lea esp, [esp+728]
 	pxor xmm0, xmm0
 	lea esp, [esp-752]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2987,7 +2987,7 @@ vg_cmac_triple_des_absorb_ssse3:
 
 vg_cmac_triple_des_absorb:
 	lea esp, [esp-716]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+720]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+724]
@@ -3192,7 +3192,7 @@ vg_cmac_triple_des_absorb:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-756]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3258,7 +3258,7 @@ vg_cmac_triple_des_absorb:
 
 vg_cmac_triple_des_finish_ssse3:
 	lea esp, [esp-724]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+728]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+732]
@@ -3382,7 +3382,7 @@ vg_cmac_triple_des_finish_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-748]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3449,7 +3449,7 @@ vg_cmac_triple_des_finish_ssse3:
 
 vg_cmac_triple_des_finish:
 	lea esp, [esp-712]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+716]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+720]
@@ -3572,7 +3572,7 @@ vg_cmac_triple_des_finish:
 	lea esp, [esp+712]
 	pxor xmm0, xmm0
 	lea esp, [esp-752]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

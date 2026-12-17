@@ -6,7 +6,7 @@
 
 vg_dsa_probable_prime_ifma:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12

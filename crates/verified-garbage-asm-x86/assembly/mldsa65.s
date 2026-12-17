@@ -2592,7 +2592,7 @@ vg_mldsa65_keygen:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-96]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2700,7 +2700,7 @@ vg_mldsa65_pk_tr:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-56]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2856,7 +2856,7 @@ vg_mldsa65_prepare_verifying_key:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-96]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3364,7 +3364,7 @@ vg_mldsa65_prepare_signing_key:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-96]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3425,7 +3425,7 @@ vg_mldsa65_sign:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3501,7 +3501,7 @@ vg_mldsa65_sign_prepared:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3528,7 +3528,7 @@ vg_mldsa65_sign_prepared:
 
 vg_mldsa65_sign_message:
 	lea esp, [esp-44]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -3549,7 +3549,7 @@ vg_mldsa65_sign_message:
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	lea esp, [esp-224]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3580,7 +3580,7 @@ vg_mldsa65_sign_message:
 
 vg_mldsa65_sign_message_prepared:
 	lea esp, [esp-44]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -3601,7 +3601,7 @@ vg_mldsa65_sign_message_prepared:
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	lea esp, [esp-224]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3632,7 +3632,7 @@ vg_mldsa65_sign_message_prepared:
 
 vg_mldsa65_sign_message_deterministic:
 	lea esp, [esp-44]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -3662,7 +3662,7 @@ vg_mldsa65_sign_message_deterministic:
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	lea esp, [esp-224]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3693,7 +3693,7 @@ vg_mldsa65_sign_message_deterministic:
 
 vg_mldsa65_sign_message_prepared_deterministic:
 	lea esp, [esp-44]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+52]
@@ -3723,7 +3723,7 @@ vg_mldsa65_sign_message_prepared_deterministic:
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	lea esp, [esp-224]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3897,7 +3897,7 @@ vg_mldsa65_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3959,7 +3959,7 @@ vg_mldsa65_verify_prepared:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -4202,7 +4202,7 @@ vg_mldsa65_verify_message_cached:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-172]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -4448,7 +4448,7 @@ vg_mldsa65_verify_message_prepared:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-172]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

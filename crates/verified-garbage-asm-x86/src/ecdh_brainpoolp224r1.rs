@@ -59,7 +59,7 @@ call {vg_brainpoolp224r1_mul_mod_p}
 call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "WFhYWA=="
 call {vg_ec4_check_d}
-.base64 "i5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEi4egBAAAIcgPyIlDGIuHpAQAACHID8iJQxSLh6gEAAAhyA/IiUMQi4esBAAAIcgPyIlDDIuHsAQAACHID8iJQwiLh7QEAAAhyA/IiUMEi4e4BAAAIcgPyIkDiciD4AGJ+osai3IEi2oMi3oIZg/vwI1kJOCDDCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEi4egBAAAIcgPyIlDGIuHpAQAACHID8iJQxSLh6gEAAAhyA/IiUMQi4esBAAAIcgPyIlDDIuHsAQAACHID8iJQwiLh7QEAAAhyA/IiUMEi4e4BAAAIcgPyIkDiciD4AGJ+osai3IEi2oMi3oIZg/vwI1kJOD2BCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_ec4_check_peer = sym super::ec_brainpoolp224r1_compressed::vg_ec4_check_peer::vg_ec4_check_peer,
         vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,

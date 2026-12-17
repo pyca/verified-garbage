@@ -20,16 +20,17 @@ and linker to lay out.
 
 ## Probes
 
-After it moves the stack pointer, `alloc` probes the stack it takes, `or dword
+After it moves the stack pointer, `alloc` probes the stack it takes, `test byte
 ptr [esp], 0` (`probeAsm`, `probeBytes`), as x86-64's `subRsp` does, so that the
 stack is accessed as it is taken, and frames that nest, in one function or
 across calls, never reach past the guard page below the stack before an access
 faults in it (`Rust.checkProbes`). The model's `alloc` is both instructions (SDM
-Vol. 2, "OR—Logical Inclusive OR"): `DEST := DEST OR SRC` writes back the
-doubleword at `esp` unchanged, and no register; "The OF and CF flags are
-cleared; the SF, ZF, and PF flags are set according to the result. The state of
-the AF flag is undefined", which the model leaves undefined. Its address is
-`esp`'s, which is public, and in the frame, which is writable.
+Vol. 2, "TEST—Logical Compare"): `TEMP := SRC1 AND SRC2` only sets the flags,
+"The OF and CF flags are set to 0. The SF, ZF, and PF flags are set according
+to the result", and writes no register and no memory; the model leaves the
+flags undefined. Its address is `esp`'s, which is public, and in the frame. It
+is a load of one byte, not a read-modify-write: nothing waits for it, and any
+one store before it that wrote the byte forwards it.
 
 `align k` (`Isa.lean`) prints as `.p2align k`, which the assembler fills, in
 a code section, with NOPs (the GNU assembler's `.p2align`: "In a text
@@ -62,7 +63,7 @@ def Reg8.name : Reg8 → String
   | .al => "al" | .cl => "cl" | .dl => "dl" | .bl => "bl"
 
 /-- The probe after `lea esp, [esp - bytes]` (see "Probes" in the module docs). -/
-def probeAsm : String := "or dword ptr [esp], 0"
+def probeAsm : String := "test byte ptr [esp], 0"
 
 /-- `[base+disp]` -/
 def MemOp.addr (m : MemOp) : String :=

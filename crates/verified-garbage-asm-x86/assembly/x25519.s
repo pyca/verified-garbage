@@ -6,7 +6,7 @@
 
 vg_x25519_exchange:
 	lea esp, [esp-16]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+24]
@@ -90,7 +90,7 @@ vg_x25519_exchange:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-28]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -1310,7 +1310,7 @@ vg_x25519_base:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-8]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
 	lea esp, [esp+8]

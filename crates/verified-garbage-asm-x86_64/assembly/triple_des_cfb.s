@@ -6,7 +6,7 @@
 
 vg_triple_des_cfb64_encrypt:
 	sub rsp, 976
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -228,9 +228,9 @@ vg_triple_des_cfb64_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 976
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
 	add rsp, 8
@@ -247,7 +247,7 @@ vg_triple_des_cfb64_encrypt:
 
 vg_triple_des_cfb64_encrypt_final:
 	sub rsp, 976
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -485,9 +485,9 @@ vg_triple_des_cfb64_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 976
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
 	add rsp, 8
@@ -504,7 +504,7 @@ vg_triple_des_cfb64_encrypt_final:
 
 vg_triple_des_cfb64_decrypt_final:
 	sub rsp, 976
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -743,9 +743,9 @@ vg_triple_des_cfb64_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 976
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
 	add rsp, 8
@@ -762,7 +762,7 @@ vg_triple_des_cfb64_decrypt_final:
 
 vg_triple_des_cfb64_decrypt_avx512:
 	sub rsp, 2128
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -876,10 +876,10 @@ vg_triple_des_cfb64_decrypt_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3176
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3072
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -907,7 +907,7 @@ vg_triple_des_cfb64_decrypt_avx512:
 
 vg_triple_des_cfb64_decrypt_avx2:
 	sub rsp, 2128
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1021,10 +1021,10 @@ vg_triple_des_cfb64_decrypt_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3176
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3072
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -1052,7 +1052,7 @@ vg_triple_des_cfb64_decrypt_avx2:
 
 vg_triple_des_cfb64_decrypt:
 	sub rsp, 2128
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1166,10 +1166,10 @@ vg_triple_des_cfb64_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3176
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0

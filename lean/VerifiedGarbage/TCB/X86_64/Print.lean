@@ -20,17 +20,18 @@ printed as text, for the assembler and linker to lay out.
 
 ## Probes
 
-After it moves the stack pointer, `subRsp` probes the stack it takes, `or qword
-ptr [rsp], 0` (`probeAsm`, `probeBytes`), so that the stack is accessed as it is
-taken, and frames that nest, in one function or across calls, never reach past
-the guard page below the stack before an access faults in it
+After it moves the stack pointer, `subRsp` probes the stack it takes, `test
+byte ptr [rsp], 0` (`probeAsm`, `probeBytes`), so that the stack is accessed as
+it is taken, and frames that nest, in one function or across calls, never reach
+past the guard page below the stack before an access faults in it
 (`Rust.checkProbes`). The model has no such instruction, which it would not see
-(SDM Vol. 2, "OR—Logical Inclusive OR"): `DEST := DEST OR SRC` writes back the
-quadword at `rsp` unchanged, and no register; "The OF and CF flags are cleared;
-the SF, ZF, and PF flags are set according to the result. The state of the AF
-flag is undefined", which the model, as after `sub rsp` (`push`), leaves
-undefined. Its address is `rsp`'s, which is public, and in the frame, which is
-writable.
+(SDM Vol. 2, "TEST—Logical Compare"): `TEMP := SRC1 AND SRC2` only sets the
+flags, "The OF and CF flags are set to 0. The SF, ZF, and PF flags are set
+according to the result", and writes no register and no memory; the model, as
+after `sub rsp` (`push`), leaves the flags undefined. Its address is `rsp`'s,
+which is public, and in the frame. It is a load of one byte, not a
+read-modify-write: nothing waits for it, and any one store before it that
+wrote the byte forwards it.
 -/
 
 @[expose] public section
@@ -317,7 +318,7 @@ def Cond.name : Cond → String
   | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae"
 
 /-- The probe after `sub rsp, bytes` (see "Probes" in the module docs). -/
-def probeAsm : String := "or qword ptr [rsp], 0"
+def probeAsm : String := "test byte ptr [rsp], 0"
 
 def Instr.asm : Instr → List String
   | .mov d s => [s!"mov {d.name}, {s.str}"]

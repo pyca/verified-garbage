@@ -6,7 +6,7 @@
 
 vg_idea_ofb:
 	sub rsp, 184
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -75,9 +75,9 @@ vg_idea_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 184
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8
@@ -94,7 +94,7 @@ vg_idea_ofb:
 
 vg_idea_ofb_final:
 	sub rsp, 184
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -179,9 +179,9 @@ vg_idea_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 184
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
 	add rsp, 8

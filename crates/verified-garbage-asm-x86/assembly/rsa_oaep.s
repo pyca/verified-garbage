@@ -10,7 +10,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-144]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, DWORD PTR [esp+228]
 	mov ecx, DWORD PTR [ecx+24]
 	mov ebp, DWORD PTR [esp+212]
@@ -428,7 +428,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-260]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -466,7 +466,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-144]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ebp, DWORD PTR [esp+248]
 	mov eax, ebp
 	add eax, 1024
@@ -1028,7 +1028,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-3608]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+3584], xmm0
 	mov DWORD PTR [esp+3600], ecx
 	mov DWORD PTR [esp+3604], ecx

@@ -2116,7 +2116,7 @@ a page, and the printers access the stack that frames that would store
 nothing take: `alloc` on RISC-V and AArch64 is followed by a load of the
 stack pointer's lowest bytes into the zero register, on Arm by a load of them
 into `r12`, which it then zeroes, and `alloc` on x86 and `subRsp` on x86-64
-by an `or` of them with 0. After `checkCalls`. -/
+by a `test` of its lowest byte with 0. After `checkCalls`. -/
 def checkProbes (as : List EmitArtifact) : Except String Unit :=
   (distinct as (·.target.name)).forM fun t => do
     let mut seen : List String := []

@@ -930,7 +930,7 @@ vg_rsa_private_crt_precomputed:
 	jne 232b
 231:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -961,7 +961,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1109,7 +1109,7 @@ vg_rsa_private_crt_precomputed:
 	add esi, edx
 246:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1200,7 +1200,7 @@ vg_rsa_private_crt_precomputed:
 	add esi, esi
 248:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1231,7 +1231,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1262,7 +1262,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1293,7 +1293,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1462,7 +1462,7 @@ vg_rsa_private_crt_precomputed:
 	cmp ebp, edx
 	jne 250b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1495,7 +1495,7 @@ vg_rsa_private_crt_precomputed:
 	sub esi, 1
 	jne 248b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2273,7 +2273,7 @@ vg_rsa_private_crt_precomputed:
 	jne 278b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2307,7 +2307,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2341,7 +2341,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2638,7 +2638,7 @@ vg_rsa_private_crt_precomputed:
 287:
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2672,7 +2672,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2853,7 +2853,7 @@ vg_rsa_private_crt_precomputed:
 	add esi, edx
 292:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2959,7 +2959,7 @@ vg_rsa_private_crt_precomputed:
 	add esi, esi
 294:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -2993,7 +2993,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -3027,7 +3027,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -3061,7 +3061,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -3257,7 +3257,7 @@ vg_rsa_private_crt_precomputed:
 	cmp ebp, edx
 	jne 296b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -3293,7 +3293,7 @@ vg_rsa_private_crt_precomputed:
 	sub esi, 1
 	jne 294b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4270,7 +4270,7 @@ vg_rsa_private_crt_precomputed:
 	jne 2135b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4301,7 +4301,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4518,7 +4518,7 @@ vg_rsa_private_crt_precomputed:
 	jne 2142b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4549,7 +4549,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5239,7 +5239,7 @@ vg_rsa_private_crt_precomputed:
 	jne 2163b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5273,7 +5273,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5307,7 +5307,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5604,7 +5604,7 @@ vg_rsa_private_crt_precomputed:
 2172:
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5721,7 +5721,7 @@ vg_rsa_private_crt_precomputed:
 	jne 2175b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5755,7 +5755,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5789,7 +5789,7 @@ vg_rsa_private_crt_precomputed:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -6343,7 +6343,7 @@ vg_rsa_private_crt_precomputed:
 	jne 2193b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8

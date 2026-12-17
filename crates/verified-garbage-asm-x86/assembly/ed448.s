@@ -369,7 +369,7 @@ vg_ed448_public_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-280]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1161,7 +1161,7 @@ vg_ed448_sign_cached:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-280]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1546,7 +1546,7 @@ vg_ed448_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-280]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

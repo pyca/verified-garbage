@@ -51,7 +51,7 @@ vg_dsa_probable_prime_256:
 	sub eax, 1
 	mov DWORD PTR [edi+496], eax
 	lea esp, [esp-20]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	add edi, 256
 	mov DWORD PTR [esp], edi
 	mov eax, edi
@@ -115,7 +115,7 @@ vg_dsa_probable_prime_256:
 	jne 24f
 	mov edx, DWORD PTR [edi+40]
 	lea esp, [esp-28]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+24], edx
 	mov edx, 0
 	mov eax, 4

@@ -6,7 +6,7 @@
 
 vg_camellia_ofb_aesni:
 	lea esp, [esp-576]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+580]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+584]
@@ -688,7 +688,7 @@ vg_camellia_ofb_aesni:
 	movdqu XMMWORD PTR [esp+556], xmm0
 	lea esp, [esp+576]
 	lea esp, [esp-580]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -715,7 +715,7 @@ vg_camellia_ofb_aesni:
 
 vg_camellia_ofb:
 	lea esp, [esp-1576]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1580]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1584]
@@ -860,7 +860,7 @@ vg_camellia_ofb:
 	mov ecx, 0
 	lea esp, [esp+1576]
 	lea esp, [esp-1580]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -888,7 +888,7 @@ vg_camellia_ofb:
 
 vg_camellia_ofb_final_aesni:
 	lea esp, [esp-576]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+580]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+584]
@@ -1596,7 +1596,7 @@ vg_camellia_ofb_final_aesni:
 	movdqu XMMWORD PTR [esp+556], xmm0
 	lea esp, [esp+576]
 	lea esp, [esp-580]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1623,7 +1623,7 @@ vg_camellia_ofb_final_aesni:
 
 vg_camellia_ofb_final:
 	lea esp, [esp-1576]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1580]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1584]
@@ -1794,7 +1794,7 @@ vg_camellia_ofb_final:
 	mov ecx, 0
 	lea esp, [esp+1576]
 	lea esp, [esp-1580]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

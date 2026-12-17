@@ -35540,10 +35540,10 @@ TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x62; BYTE $0x01; BYTE $0x85; BYTE $0x40; BYTE $0xef; BYTE $0xff	// vpxorq zmm31, zmm31, zmm31
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -35744,10 +35744,10 @@ TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0xc4; BYTE $0x41; BYTE $0x01; BYTE $0xef; BYTE $0xff	// vpxor xmm15, xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $24
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x08	// movdqu XMMWORD PTR [rsp+8], xmm0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-24
@@ -35949,10 +35949,10 @@ TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x66; BYTE $0x45; BYTE $0x0f; BYTE $0xef; BYTE $0xff	// pxor xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -36065,10 +36065,10 @@ TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x62; BYTE $0x01; BYTE $0x85; BYTE $0x40; BYTE $0xef; BYTE $0xff	// vpxorq zmm31, zmm31, zmm31
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -36329,10 +36329,10 @@ TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0xc4; BYTE $0x41; BYTE $0x01; BYTE $0xef; BYTE $0xff	// vpxor xmm15, xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -36593,10 +36593,10 @@ TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x66; BYTE $0x45; BYTE $0x0f; BYTE $0xef; BYTE $0xff	// pxor xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -38033,10 +38033,10 @@ L25:
 	BYTE $0x62; BYTE $0x01; BYTE $0x85; BYTE $0x40; BYTE $0xef; BYTE $0xff	// vpxorq zmm31, zmm31, zmm31
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -39456,10 +39456,10 @@ L25:
 	BYTE $0xc4; BYTE $0x41; BYTE $0x01; BYTE $0xef; BYTE $0xff	// vpxor xmm15, xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $16
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x04; BYTE $0x24	// movdqu XMMWORD PTR [rsp], xmm0
 	ADJSP $-16
 	ADJSP $-8
@@ -42891,10 +42891,10 @@ L25:
 	BYTE $0x66; BYTE $0x45; BYTE $0x0f; BYTE $0xef; BYTE $0xff	// pxor xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -44721,10 +44721,10 @@ L24:
 	BYTE $0x62; BYTE $0x01; BYTE $0x85; BYTE $0x40; BYTE $0xef; BYTE $0xff	// vpxorq zmm31, zmm31, zmm31
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -46356,10 +46356,10 @@ L24:
 	BYTE $0xc4; BYTE $0x41; BYTE $0x01; BYTE $0xef; BYTE $0xff	// vpxor xmm15, xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -49569,10 +49569,10 @@ L25:
 	BYTE $0x66; BYTE $0x45; BYTE $0x0f; BYTE $0xef; BYTE $0xff	// pxor xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	ADJSP $-8
@@ -49589,7 +49589,7 @@ L25:
 TEXT vg_ecdsa_p384_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
 	BYTE $0x48; BYTE $0x83; BYTE $0xfa; BYTE $0x30	// cmp rdx, 48
@@ -50801,10 +50801,10 @@ L220:
 	BYTE $0x62; BYTE $0x01; BYTE $0x85; BYTE $0x40; BYTE $0xef; BYTE $0xff	// vpxorq zmm31, zmm31, zmm31
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $112
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x50	// vmovdqu YMMWORD PTR [rsp+80], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x30	// vmovdqu YMMWORD PTR [rsp+48], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x10	// vmovdqu YMMWORD PTR [rsp+16], ymm0
@@ -50824,7 +50824,7 @@ L220:
 TEXT vg_ecdsa_p384_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
 	BYTE $0x48; BYTE $0x83; BYTE $0xfa; BYTE $0x30	// cmp rdx, 48
@@ -52050,10 +52050,10 @@ L220:
 	BYTE $0xc4; BYTE $0x41; BYTE $0x01; BYTE $0xef; BYTE $0xff	// vpxor xmm15, xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $120
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x58	// vmovdqu YMMWORD PTR [rsp+88], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x38	// vmovdqu YMMWORD PTR [rsp+56], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x18	// vmovdqu YMMWORD PTR [rsp+24], ymm0
@@ -52074,7 +52074,7 @@ L220:
 TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
 	BYTE $0x48; BYTE $0x83; BYTE $0xfa; BYTE $0x30	// cmp rdx, 48
@@ -52527,10 +52527,10 @@ L212:
 	BYTE $0x66; BYTE $0x45; BYTE $0x0f; BYTE $0xef; BYTE $0xff	// pxor xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $112
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x60	// movdqu XMMWORD PTR [rsp+96], xmm0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x50	// movdqu XMMWORD PTR [rsp+80], xmm0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x40	// movdqu XMMWORD PTR [rsp+64], xmm0
@@ -52553,7 +52553,7 @@ L212:
 TEXT vg_ecdsa_p521_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
 	BYTE $0x48; BYTE $0x83; BYTE $0xfa; BYTE $0x42	// cmp rdx, 66
@@ -54092,10 +54092,10 @@ L221:
 	BYTE $0x62; BYTE $0x01; BYTE $0x85; BYTE $0x40; BYTE $0xef; BYTE $0xff	// vpxorq zmm31, zmm31, zmm31
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $112
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x50	// vmovdqu YMMWORD PTR [rsp+80], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x30	// vmovdqu YMMWORD PTR [rsp+48], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x10	// vmovdqu YMMWORD PTR [rsp+16], ymm0
@@ -54115,7 +54115,7 @@ L221:
 TEXT vg_ecdsa_p521_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
 	BYTE $0x48; BYTE $0x83; BYTE $0xfa; BYTE $0x42	// cmp rdx, 66
@@ -55550,10 +55550,10 @@ L221:
 	BYTE $0xc4; BYTE $0x41; BYTE $0x01; BYTE $0xef; BYTE $0xff	// vpxor xmm15, xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $112
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x50	// vmovdqu YMMWORD PTR [rsp+80], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x30	// vmovdqu YMMWORD PTR [rsp+48], ymm0
 	BYTE $0xc5; BYTE $0xfe; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x10	// vmovdqu YMMWORD PTR [rsp+16], ymm0
@@ -55573,7 +55573,7 @@ L221:
 TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
 	BYTE $0x48; BYTE $0x83; BYTE $0xfa; BYTE $0x42	// cmp rdx, 66
@@ -55742,10 +55742,10 @@ L21:
 	BYTE $0x66; BYTE $0x45; BYTE $0x0f; BYTE $0xef; BYTE $0xff	// pxor xmm15, xmm15
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $112
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x60	// movdqu XMMWORD PTR [rsp+96], xmm0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x50	// movdqu XMMWORD PTR [rsp+80], xmm0
 	BYTE $0xf3; BYTE $0x0f; BYTE $0x7f; BYTE $0x44; BYTE $0x24; BYTE $0x40	// movdqu XMMWORD PTR [rsp+64], xmm0
@@ -55792,7 +55792,7 @@ L21:
 	BYTE $0x66; BYTE $0x0f; BYTE $0xef; BYTE $0xc0	// pxor xmm0, xmm0
 	BYTE $0x45; BYTE $0x31; BYTE $0xdb	// xor r11d, r11d
 	ADJSP $8
-	BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00	// or qword ptr [rsp], 0
+	BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00	// test byte ptr [rsp], 0
 	BYTE $0x4c; BYTE $0x89; BYTE $0x1c; BYTE $0x24	// mov QWORD PTR [rsp], r11
 	ADJSP $-8
 	BYTE $0x89; BYTE $0xc0	// mov eax, eax

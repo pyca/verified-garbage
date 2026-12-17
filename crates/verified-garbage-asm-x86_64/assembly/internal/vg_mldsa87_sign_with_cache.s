@@ -6,7 +6,7 @@
 
 vg_mldsa87_sign_with_cache:
 	sub rsp, 152
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_inv_ntt}

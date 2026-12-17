@@ -566,11 +566,10 @@ def E5Op.encode : E5Op → Option (List Nat)
   | .vpsraq d s n => evex 1 1 true 2 (vreg d) 0x72 4 (.reg (vreg s)) (imm := [n.toNat])
   | .vmovdqa64 d s => evex 1 1 true 2 0 0x6F (vreg d) (.reg (vreg s))
 
-/-- The probe after `sub rsp, bytes` ("Probes" in `Print.lean`), `or qword ptr
-[rsp], 0`: "OR" (`REX.W 83 /1 ib`, `0x48 0x83`), ModR/M `mod = 00`, `reg = 1`,
-`r/m = 100` (`0x0C`), a SIB byte of base `rsp` and no index (`0x24`), and the
-immediate 0. -/
-def probeBytes : List Nat := [0x48, 0x83, 0x0C, 0x24, 0x00]
+/-- The probe after `sub rsp, bytes` ("Probes" in `Print.lean`), `test byte ptr
+[rsp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m = 100`
+(`0x04`), a SIB byte of base `rsp` and no index (`0x24`), and the immediate 0. -/
+def probeBytes : List Nat := [0xF6, 0x04, 0x24, 0x00]
 
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
 order; `none` if an operand does not fit its field (see the module docs),

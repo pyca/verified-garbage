@@ -43,7 +43,7 @@ vg_md5_init:
 
 vg_md5_update:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	call {vg_md5_update_scratch}
@@ -65,9 +65,9 @@ vg_md5_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	add rsp, 64
 	add rsp, 8
 	xor eax, eax
@@ -84,7 +84,7 @@ vg_md5_update:
 
 vg_md5_finalize:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_md5_finalize_scratch}
@@ -106,9 +106,9 @@ vg_md5_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	add rsp, 64
 	add rsp, 8
 	xor eax, eax

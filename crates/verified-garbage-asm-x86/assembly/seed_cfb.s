@@ -6,7 +6,7 @@
 
 vg_seed_cfb128_encrypt_aesni:
 	lea esp, [esp-676]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+680]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+684]
@@ -166,7 +166,7 @@ vg_seed_cfb128_encrypt_aesni:
 	mov DWORD PTR [esp+668], ecx
 	lea esp, [esp+676]
 	lea esp, [esp-680]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -193,7 +193,7 @@ vg_seed_cfb128_encrypt_aesni:
 
 vg_seed_cfb128_encrypt:
 	lea esp, [esp-1860]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -325,7 +325,7 @@ vg_seed_cfb128_encrypt:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -353,7 +353,7 @@ vg_seed_cfb128_encrypt:
 
 vg_seed_cfb128_decrypt_aesni:
 	lea esp, [esp-740]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+744]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+748]
@@ -723,7 +723,7 @@ vg_seed_cfb128_decrypt_aesni:
 	mov DWORD PTR [esp+732], ecx
 	lea esp, [esp+740]
 	lea esp, [esp-744]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -750,7 +750,7 @@ vg_seed_cfb128_decrypt_aesni:
 
 vg_seed_cfb128_decrypt:
 	lea esp, [esp-1860]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -1804,7 +1804,7 @@ vg_seed_cfb128_decrypt:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -1832,7 +1832,7 @@ vg_seed_cfb128_decrypt:
 
 vg_seed_cfb128_encrypt_final_aesni:
 	lea esp, [esp-676]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+680]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+684]
@@ -2018,7 +2018,7 @@ vg_seed_cfb128_encrypt_final_aesni:
 	mov DWORD PTR [esp+668], ecx
 	lea esp, [esp+676]
 	lea esp, [esp-680]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -2045,7 +2045,7 @@ vg_seed_cfb128_encrypt_final_aesni:
 
 vg_seed_cfb128_encrypt_final:
 	lea esp, [esp-1860]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -2203,7 +2203,7 @@ vg_seed_cfb128_encrypt_final:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -2231,7 +2231,7 @@ vg_seed_cfb128_encrypt_final:
 
 vg_seed_cfb128_decrypt_final_aesni:
 	lea esp, [esp-676]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+680]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+684]
@@ -2417,7 +2417,7 @@ vg_seed_cfb128_decrypt_final_aesni:
 	mov DWORD PTR [esp+668], ecx
 	lea esp, [esp+676]
 	lea esp, [esp-680]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -2444,7 +2444,7 @@ vg_seed_cfb128_decrypt_final_aesni:
 
 vg_seed_cfb128_decrypt_final:
 	lea esp, [esp-1860]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -2602,7 +2602,7 @@ vg_seed_cfb128_decrypt_final:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

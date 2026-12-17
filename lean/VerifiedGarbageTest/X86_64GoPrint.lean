@@ -29,7 +29,7 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go .lfence = ["BYTE $0x0f; BYTE $0xae; BYTE $0xe8\t// lfence"]
 -- The frames, which Go's assembler must see to track the stack pointer.
 #guard go (.subRsp 64) = ["ADJSP $64",
-  "BYTE $0x48; BYTE $0x83; BYTE $0x0c; BYTE $0x24; BYTE $0x00\t// or qword ptr [rsp], 0"]
+  "BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00\t// test byte ptr [rsp], 0"]
 #guard go (.addRsp 64) = ["ADJSP $-64"]
 #guard go (.push [.rbx, .r12]) = ["PUSHQ BX", "PUSHQ R12"]
 #guard go (.pop .rbx 2) = ["POPQ BX", "POPQ BX"]

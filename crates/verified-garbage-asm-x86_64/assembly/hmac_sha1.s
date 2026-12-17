@@ -8,7 +8,7 @@ vg_hmac_sha1_init_shani:
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 104
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -117,10 +117,10 @@ vg_hmac_sha1_init_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -142,7 +142,7 @@ vg_hmac_sha1_init_shani:
 	ret
 20:
 	sub rsp, 816
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+136], rbx
@@ -212,10 +212,10 @@ vg_hmac_sha1_init_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 832
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+816], xmm0
 	movdqu XMMWORD PTR [rsp+800], xmm0
 	movdqu XMMWORD PTR [rsp+784], xmm0
@@ -285,7 +285,7 @@ vg_hmac_sha1_init_avx_bmi:
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 216
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+160], rbx
@@ -394,10 +394,10 @@ vg_hmac_sha1_init_avx_bmi:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
@@ -419,7 +419,7 @@ vg_hmac_sha1_init_avx_bmi:
 	ret
 20:
 	sub rsp, 928
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+248], rbx
@@ -489,10 +489,10 @@ vg_hmac_sha1_init_avx_bmi:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 944
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+912], ymm0
 	vmovdqu YMMWORD PTR [rsp+880], ymm0
 	vmovdqu YMMWORD PTR [rsp+848], ymm0
@@ -540,7 +540,7 @@ vg_hmac_sha1_init:
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 216
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+160], rbx
@@ -649,10 +649,10 @@ vg_hmac_sha1_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
 	movdqu XMMWORD PTR [rsp+176], xmm0
@@ -681,7 +681,7 @@ vg_hmac_sha1_init:
 	ret
 20:
 	sub rsp, 928
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+248], rbx
@@ -751,10 +751,10 @@ vg_hmac_sha1_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 944
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+928], xmm0
 	movdqu XMMWORD PTR [rsp+912], xmm0
 	movdqu XMMWORD PTR [rsp+896], xmm0
@@ -829,7 +829,7 @@ vg_hmac_sha1_init:
 
 vg_hmac_sha1_finalize_shani:
 	sub rsp, 144
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -935,9 +935,9 @@ vg_hmac_sha1_finalize_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 152
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	add rsp, 152
@@ -955,7 +955,7 @@ vg_hmac_sha1_finalize_shani:
 
 vg_hmac_sha1_finalize_avx_bmi:
 	sub rsp, 256
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+160], rbx
@@ -1061,9 +1061,9 @@ vg_hmac_sha1_finalize_avx_bmi:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 264
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
@@ -1082,7 +1082,7 @@ vg_hmac_sha1_finalize_avx_bmi:
 
 vg_hmac_sha1_finalize:
 	sub rsp, 256
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+160], rbx
@@ -1188,9 +1188,9 @@ vg_hmac_sha1_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 264
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0

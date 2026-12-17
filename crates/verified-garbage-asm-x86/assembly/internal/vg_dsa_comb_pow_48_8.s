@@ -81,7 +81,7 @@ vg_dsa_comb_pow_48_8:
 	mov esi, 52
 23:
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -478,7 +478,7 @@ vg_dsa_comb_pow_48_8:
 	cmp ebp, eax
 	jne 25b
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax
@@ -513,7 +513,7 @@ vg_dsa_comb_pow_48_8:
 	mov eax, 1
 	mov DWORD PTR [edi+5496], eax
 	lea esp, [esp-36]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 881
 	mov DWORD PTR [esp+4], eax

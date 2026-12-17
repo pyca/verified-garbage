@@ -253,7 +253,7 @@ vg_sm4_expand_key_aesni:
 
 vg_sm4_expand_key:
 	lea esp, [esp-1444]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1448]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+1452]
@@ -357,11 +357,11 @@ vg_sm4_expand_key:
 	mov DWORD PTR [esp+1440], ecx
 	lea esp, [esp+1444]
 	lea esp, [esp-1448]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	lea esp, [esp+1448]
 	lea esp, [esp-1452]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	lea esp, [esp+1452]
@@ -381,7 +381,7 @@ vg_sm4_expand_key:
 
 vg_sm4_ecb_encrypt_aesni:
 	lea esp, [esp-752]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+756]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+760]
@@ -653,7 +653,7 @@ vg_sm4_ecb_encrypt_aesni:
 	mov DWORD PTR [esp+744], ecx
 	lea esp, [esp+752]
 	lea esp, [esp-756]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -679,7 +679,7 @@ vg_sm4_ecb_encrypt_aesni:
 
 vg_sm4_ecb_encrypt:
 	lea esp, [esp-1492]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1496]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1500]
@@ -905,7 +905,7 @@ vg_sm4_ecb_encrypt:
 	mov ecx, 0
 	lea esp, [esp+1492]
 	lea esp, [esp-1512]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -934,7 +934,7 @@ vg_sm4_ecb_encrypt:
 
 vg_sm4_ecb_decrypt_aesni:
 	lea esp, [esp-752]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+756]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+760]
@@ -1206,7 +1206,7 @@ vg_sm4_ecb_decrypt_aesni:
 	mov DWORD PTR [esp+744], ecx
 	lea esp, [esp+752]
 	lea esp, [esp-756]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -1232,7 +1232,7 @@ vg_sm4_ecb_decrypt_aesni:
 
 vg_sm4_ecb_decrypt:
 	lea esp, [esp-1492]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1496]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1500]
@@ -1458,7 +1458,7 @@ vg_sm4_ecb_decrypt:
 	mov ecx, 0
 	lea esp, [esp+1492]
 	lea esp, [esp-1512]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

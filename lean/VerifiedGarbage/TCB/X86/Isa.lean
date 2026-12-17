@@ -90,8 +90,8 @@ Modelling choices:
 * A frame may instead allocate a buffer of `bytes` bytes on the stack
   (`alloc`, `lea esp, [esp - bytes]`), released by its pop (`free`, `lea
   esp, [esp + bytes]`); `lea` writes only `esp`, so neither changes memory,
-  nor does `free` change the flags. The printed `alloc` then accesses the
-  doubleword at the new `esp` (`or dword ptr [esp], 0`), as x86-64's
+  nor does `free` change the flags. The printed `alloc` then reads the
+  byte at the new `esp` (`test byte ptr [esp], 0`), as x86-64's
   `subRsp` does, so that frames that nest are each accessed as they are
   taken (`Rust.checkProbes`): it writes the flags, which the model leaves
   undefined (`none`), as after x86-64's. `bytes` is positive, a multiple of
@@ -535,14 +535,13 @@ def mcdtSaved (n : Nat) (v : BitVec 32) : BitVec 32 := if n = 0 then v else 0x1F
 `wr`. Faults if `rs` is empty or contains `esp`, or if the frame would wrap
 around the address space.
 
-Or `lea esp, [esp - bytes]` then `or dword ptr [esp], 0` (`alloc`): SDM
+Or `lea esp, [esp - bytes]` then `test byte ptr [esp], 0` (`alloc`): SDM
 Vol. 2, "LEA—Load Effective Address", with a 32-bit operand size and address
 size: `DEST := EffectiveAddress(SRC)`, the address computed modulo 2³²;
-"Flags Affected: None"; then "OR—Logical Inclusive OR", `DEST := DEST OR
-SRC`, which writes back the doubleword at the new `esp` unchanged: "The OF
-and CF flags are cleared; the SF, ZF, and PF flags are set according to the
-result", of memory the model does not know, so it leaves the flags
-undefined. The `bytes` bytes below `esp` become a writable region, at the
+"Flags Affected: None"; then "TEST—Logical Compare", `TEMP := SRC1 AND
+SRC2`, which reads the byte at the new `esp` and writes no register and no
+memory: "The OF and CF flags are set to 0. The SF, ZF, and PF flags are set
+according to the result", which the model leaves undefined. The `bytes` bytes below `esp` become a writable region, at the
 head of `wr`, which it does not change: they hold what memory held there, as the
 bytes a call or a push stores below `esp` before it does: bytes in the stack
 below the caller's stack pointer, of which a contract says nothing

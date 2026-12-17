@@ -6,7 +6,7 @@
 
 vg_cast5_cfb64_encrypt_ssse3:
 	lea esp, [esp-664]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -462,7 +462,7 @@ vg_cast5_cfb64_encrypt_ssse3:
 	mov DWORD PTR [esp+656], ecx
 	lea esp, [esp+664]
 	lea esp, [esp-672]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -490,7 +490,7 @@ vg_cast5_cfb64_encrypt_ssse3:
 
 vg_cast5_cfb64_encrypt:
 	lea esp, [esp-332]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+340]
@@ -587,7 +587,7 @@ vg_cast5_cfb64_encrypt:
 	movdqu XMMWORD PTR [esp+316], xmm0
 	lea esp, [esp+332]
 	lea esp, [esp-340]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -614,7 +614,7 @@ vg_cast5_cfb64_encrypt:
 
 vg_cast5_cfb64_decrypt_ssse3:
 	lea esp, [esp-920]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+924]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+928]
@@ -1267,7 +1267,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	mov DWORD PTR [esp+912], ecx
 	lea esp, [esp+920]
 	lea esp, [esp-928]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1295,7 +1295,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 
 vg_cast5_cfb64_decrypt:
 	lea esp, [esp-332]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+340]
@@ -1392,7 +1392,7 @@ vg_cast5_cfb64_decrypt:
 	movdqu XMMWORD PTR [esp+316], xmm0
 	lea esp, [esp+332]
 	lea esp, [esp-340]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1419,7 +1419,7 @@ vg_cast5_cfb64_decrypt:
 
 vg_cast5_cfb64_encrypt_final_ssse3:
 	lea esp, [esp-664]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -1897,7 +1897,7 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	mov DWORD PTR [esp+656], ecx
 	lea esp, [esp+664]
 	lea esp, [esp-672]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1925,7 +1925,7 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 
 vg_cast5_cfb64_encrypt_final:
 	lea esp, [esp-332]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+340]
@@ -2044,7 +2044,7 @@ vg_cast5_cfb64_encrypt_final:
 	movdqu XMMWORD PTR [esp+316], xmm0
 	lea esp, [esp+332]
 	lea esp, [esp-340]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -2071,7 +2071,7 @@ vg_cast5_cfb64_encrypt_final:
 
 vg_cast5_cfb64_decrypt_final_ssse3:
 	lea esp, [esp-664]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+672]
@@ -2549,7 +2549,7 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	mov DWORD PTR [esp+656], ecx
 	lea esp, [esp+664]
 	lea esp, [esp-672]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -2577,7 +2577,7 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 
 vg_cast5_cfb64_decrypt_final:
 	lea esp, [esp-332]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+340]
@@ -2696,7 +2696,7 @@ vg_cast5_cfb64_decrypt_final:
 	movdqu XMMWORD PTR [esp+316], xmm0
 	lea esp, [esp+332]
 	lea esp, [esp-340]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx

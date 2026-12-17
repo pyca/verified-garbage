@@ -6,7 +6,7 @@
 
 vg_blowfish_cbc_encrypt_chained_ssse3:
 	lea esp, [esp-452]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+460]
@@ -111,7 +111,7 @@ vg_blowfish_cbc_encrypt_chained_ssse3:
 	mov DWORD PTR [esp+444], ecx
 	lea esp, [esp+452]
 	lea esp, [esp-460]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -138,7 +138,7 @@ vg_blowfish_cbc_encrypt_chained_ssse3:
 
 vg_blowfish_cbc_encrypt_chained:
 	lea esp, [esp-112]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -231,7 +231,7 @@ vg_blowfish_cbc_encrypt_chained:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -257,7 +257,7 @@ vg_blowfish_cbc_encrypt_chained:
 
 vg_blowfish_cbc_decrypt_chained_ssse3:
 	lea esp, [esp-916]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+920]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+924]
@@ -1187,7 +1187,7 @@ vg_blowfish_cbc_decrypt_chained_ssse3:
 	mov DWORD PTR [esp+908], ecx
 	lea esp, [esp+916]
 	lea esp, [esp-924]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1214,7 +1214,7 @@ vg_blowfish_cbc_decrypt_chained_ssse3:
 
 vg_blowfish_cbc_decrypt_chained:
 	lea esp, [esp-112]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -1311,7 +1311,7 @@ vg_blowfish_cbc_decrypt_chained:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

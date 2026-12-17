@@ -6,7 +6,7 @@
 
 vg_seed_cfb128_encrypt:
 	sub rsp, 1544
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -116,10 +116,10 @@ vg_seed_cfb128_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1552
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1536
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -143,7 +143,7 @@ vg_seed_cfb128_encrypt:
 
 vg_seed_cfb128_decrypt:
 	sub rsp, 1544
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -299,10 +299,10 @@ vg_seed_cfb128_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1552
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1536
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -326,7 +326,7 @@ vg_seed_cfb128_decrypt:
 
 vg_seed_cfb128_encrypt_final:
 	sub rsp, 1544
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -452,10 +452,10 @@ vg_seed_cfb128_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1552
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1536
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -479,7 +479,7 @@ vg_seed_cfb128_encrypt_final:
 
 vg_seed_cfb128_decrypt_final:
 	sub rsp, 1544
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -607,10 +607,10 @@ vg_seed_cfb128_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1552
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1536
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

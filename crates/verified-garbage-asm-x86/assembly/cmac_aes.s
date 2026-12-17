@@ -6,7 +6,7 @@
 
 vg_cmac_aes_init_aesni:
 	lea esp, [esp-2324]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2328]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2332]
@@ -65,7 +65,7 @@ vg_cmac_aes_init_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2376]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2368], ecx
 	mov DWORD PTR [esp+2372], ecx
 	mov ecx, esp
@@ -96,7 +96,7 @@ vg_cmac_aes_init_aesni:
 
 vg_cmac_aes_absorb_aesni:
 	lea esp, [esp-2336]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2340]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2344]
@@ -235,7 +235,7 @@ vg_cmac_aes_absorb_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2396]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2368], xmm0
 	mov DWORD PTR [esp+2384], ecx
 	mov DWORD PTR [esp+2388], ecx
@@ -268,7 +268,7 @@ vg_cmac_aes_absorb_aesni:
 
 vg_cmac_aes_finish_aesni:
 	lea esp, [esp-2332]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2336]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2340]
@@ -337,7 +337,7 @@ vg_cmac_aes_finish_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2392]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2368], xmm0
 	mov DWORD PTR [esp+2384], ecx
 	mov DWORD PTR [esp+2388], ecx
@@ -369,7 +369,7 @@ vg_cmac_aes_finish_aesni:
 
 vg_cmac_aes_init_ssse3:
 	lea esp, [esp-2324]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2328]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2332]
@@ -428,7 +428,7 @@ vg_cmac_aes_init_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2376]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2368], ecx
 	mov DWORD PTR [esp+2372], ecx
 	mov ecx, esp
@@ -459,7 +459,7 @@ vg_cmac_aes_init_ssse3:
 
 vg_cmac_aes_absorb_ssse3:
 	lea esp, [esp-2336]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2340]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2344]
@@ -598,7 +598,7 @@ vg_cmac_aes_absorb_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2396]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2368], xmm0
 	mov DWORD PTR [esp+2384], ecx
 	mov DWORD PTR [esp+2388], ecx
@@ -631,7 +631,7 @@ vg_cmac_aes_absorb_ssse3:
 
 vg_cmac_aes_finish_ssse3:
 	lea esp, [esp-2332]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2336]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2340]
@@ -700,7 +700,7 @@ vg_cmac_aes_finish_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2392]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2368], xmm0
 	mov DWORD PTR [esp+2384], ecx
 	mov DWORD PTR [esp+2388], ecx
@@ -732,7 +732,7 @@ vg_cmac_aes_finish_ssse3:
 
 vg_cmac_aes_init:
 	lea esp, [esp-2324]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2328]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2332]
@@ -791,7 +791,7 @@ vg_cmac_aes_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2376]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+2368], ecx
 	mov DWORD PTR [esp+2372], ecx
 	mov ecx, esp
@@ -822,7 +822,7 @@ vg_cmac_aes_init:
 
 vg_cmac_aes_absorb:
 	lea esp, [esp-2336]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2340]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2344]
@@ -961,7 +961,7 @@ vg_cmac_aes_absorb:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2396]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2368], xmm0
 	mov DWORD PTR [esp+2384], ecx
 	mov DWORD PTR [esp+2388], ecx
@@ -994,7 +994,7 @@ vg_cmac_aes_absorb:
 
 vg_cmac_aes_finish:
 	lea esp, [esp-2332]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2336]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+2340]
@@ -1063,7 +1063,7 @@ vg_cmac_aes_finish:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2392]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2368], xmm0
 	mov DWORD PTR [esp+2384], ecx
 	mov DWORD PTR [esp+2388], ecx

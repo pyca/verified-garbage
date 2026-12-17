@@ -115,7 +115,7 @@ vg_aes_xts_encrypt_unit_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -319,7 +319,7 @@ vg_aes_xts_decrypt_unit_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -450,7 +450,7 @@ vg_aes_xts_encrypt_unit_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -654,7 +654,7 @@ vg_aes_xts_decrypt_unit_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -785,7 +785,7 @@ vg_aes_xts_encrypt_unit:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -989,7 +989,7 @@ vg_aes_xts_decrypt_unit:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

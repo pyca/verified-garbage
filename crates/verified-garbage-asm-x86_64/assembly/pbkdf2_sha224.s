@@ -6,7 +6,7 @@
 
 vg_pbkdf2_hmac_sha224_shani:
 	sub rsp, 936
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+944]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -172,10 +172,10 @@ vg_pbkdf2_hmac_sha224_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 952
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 896
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
@@ -203,7 +203,7 @@ vg_pbkdf2_hmac_sha224_shani:
 
 vg_pbkdf2_hmac_sha224_avx2:
 	sub rsp, 1496
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1504]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -369,10 +369,10 @@ vg_pbkdf2_hmac_sha224_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1512
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1408
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -400,7 +400,7 @@ vg_pbkdf2_hmac_sha224_avx2:
 
 vg_pbkdf2_hmac_sha224:
 	sub rsp, 1048
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1056]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -566,10 +566,10 @@ vg_pbkdf2_hmac_sha224:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1064
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1024
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0

@@ -6,7 +6,7 @@
 
 vg_blowfish_cfb64_encrypt:
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -74,9 +74,9 @@ vg_blowfish_cfb64_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
 	add rsp, 8
@@ -93,7 +93,7 @@ vg_blowfish_cfb64_encrypt:
 
 vg_blowfish_cfb64_decrypt:
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -162,9 +162,9 @@ vg_blowfish_cfb64_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
 	add rsp, 8
@@ -181,7 +181,7 @@ vg_blowfish_cfb64_decrypt:
 
 vg_blowfish_cfb64_encrypt_final:
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -265,9 +265,9 @@ vg_blowfish_cfb64_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
 	add rsp, 8
@@ -284,7 +284,7 @@ vg_blowfish_cfb64_encrypt_final:
 
 vg_blowfish_cfb64_decrypt_final:
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -369,9 +369,9 @@ vg_blowfish_cfb64_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
 	add rsp, 8

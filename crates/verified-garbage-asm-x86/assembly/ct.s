@@ -40,7 +40,7 @@ vg_ct_eq:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp], ecx
 	lea esp, [esp+4]
 	mov edx, 0

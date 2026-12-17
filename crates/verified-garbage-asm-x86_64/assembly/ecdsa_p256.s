@@ -6,7 +6,7 @@
 
 vg_ecdsa_p256_verify_ifma:
 	sub rsp, 88
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -3805,10 +3805,10 @@ vg_ecdsa_p256_verify_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 104
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+72], ymm0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
@@ -3828,7 +3828,7 @@ vg_ecdsa_p256_verify_ifma:
 
 vg_ecdsa_p256_verify:
 	sub rsp, 88
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -11798,10 +11798,10 @@ vg_ecdsa_p256_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
@@ -11823,7 +11823,7 @@ vg_ecdsa_p256_verify:
 
 vg_ecdsa_p256_verify_adx:
 	sub rsp, 88
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -12130,10 +12130,10 @@ vg_ecdsa_p256_verify_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 104
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -12156,7 +12156,7 @@ vg_ecdsa_p256_verify_adx:
 
 vg_ecdsa_p256_sign:
 	sub rsp, 48
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p256_sign_k}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
@@ -12189,10 +12189,10 @@ vg_ecdsa_p256_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 688
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+672], xmm0
 	movdqu XMMWORD PTR [rsp+656], xmm0
 	movdqu XMMWORD PTR [rsp+640], xmm0
@@ -12251,7 +12251,7 @@ vg_ecdsa_p256_sign:
 
 vg_ecdsa_p256_sign_adx:
 	sub rsp, 48
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p256_sign_k_adx}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
@@ -12284,10 +12284,10 @@ vg_ecdsa_p256_sign_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 688
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+672], xmm0
 	movdqu XMMWORD PTR [rsp+656], xmm0
 	movdqu XMMWORD PTR [rsp+640], xmm0

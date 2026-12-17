@@ -417,7 +417,7 @@ vg_idea_expand_key:
 
 vg_idea_invert_key:
 	lea esp, [esp-32]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+36]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+40]
@@ -797,7 +797,7 @@ vg_idea_invert_key:
 	lea esp, [esp+32]
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -817,7 +817,7 @@ vg_idea_invert_key:
 
 vg_idea_ecb:
 	lea esp, [esp-152]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+156]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+160]
@@ -1727,7 +1727,7 @@ vg_idea_ecb:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-152]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

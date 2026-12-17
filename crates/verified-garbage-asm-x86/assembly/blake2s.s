@@ -78,7 +78,7 @@ vg_blake2s_init:
 
 vg_blake2s_update:
 	lea esp, [esp-604]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+608]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+612]
@@ -231,7 +231,7 @@ vg_blake2s_update:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-636]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -291,7 +291,7 @@ vg_blake2s_update:
 
 vg_blake2s_finalize:
 	lea esp, [esp-600]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+604]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+608]
@@ -380,7 +380,7 @@ vg_blake2s_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-632]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

@@ -6,7 +6,7 @@
 
 vg_blowfish_ofb_ssse3:
 	lea esp, [esp-452]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+460]
@@ -111,7 +111,7 @@ vg_blowfish_ofb_ssse3:
 	mov DWORD PTR [esp+444], ecx
 	lea esp, [esp+452]
 	lea esp, [esp-460]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -138,7 +138,7 @@ vg_blowfish_ofb_ssse3:
 
 vg_blowfish_ofb:
 	lea esp, [esp-112]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -231,7 +231,7 @@ vg_blowfish_ofb:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -257,7 +257,7 @@ vg_blowfish_ofb:
 
 vg_blowfish_ofb_final_ssse3:
 	lea esp, [esp-452]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+460]
@@ -384,7 +384,7 @@ vg_blowfish_ofb_final_ssse3:
 	mov DWORD PTR [esp+444], ecx
 	lea esp, [esp+452]
 	lea esp, [esp-460]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -411,7 +411,7 @@ vg_blowfish_ofb_final_ssse3:
 
 vg_blowfish_ofb_final:
 	lea esp, [esp-112]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+120]
@@ -526,7 +526,7 @@ vg_blowfish_ofb_final:
 	mov DWORD PTR [esp+108], ecx
 	lea esp, [esp+112]
 	lea esp, [esp-116]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

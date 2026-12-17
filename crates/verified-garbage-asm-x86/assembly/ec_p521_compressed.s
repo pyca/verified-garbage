@@ -1384,7 +1384,7 @@ vg_ec_p521_compress_public_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-28]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -2865,7 +2865,7 @@ vg_ec_p521_decompress_public_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-28]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx

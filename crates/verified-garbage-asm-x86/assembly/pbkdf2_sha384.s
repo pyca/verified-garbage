@@ -6,7 +6,7 @@
 
 vg_pbkdf2_hmac_sha384:
 	lea esp, [esp-3444]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+3448]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+3452]
@@ -252,7 +252,7 @@ vg_pbkdf2_hmac_sha384:
 	lea esp, [esp+3444]
 	pxor xmm0, xmm0
 	lea esp, [esp-3520]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, esp
 	add ecx, 3520
 29:

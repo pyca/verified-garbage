@@ -9,7 +9,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2608
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -1139,7 +1139,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	jmp 226b
 20:
 	sub rsp, 2608
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]

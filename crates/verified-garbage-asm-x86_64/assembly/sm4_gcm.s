@@ -6,7 +6,7 @@
 
 vg_sm4_gcm_init:
 	sub rsp, 2568
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rdx, rsp
 	add rdx, 8
 	mov QWORD PTR [rdx+128], rbx
@@ -55,10 +55,10 @@ vg_sm4_gcm_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 4032
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -71,7 +71,7 @@ vg_sm4_gcm_init:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1712
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 21:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -99,7 +99,7 @@ vg_sm4_gcm_init:
 
 vg_sm4_gcm_seal_vpclmul:
 	sub rsp, 2592
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -427,10 +427,10 @@ vg_sm4_gcm_seal_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 214:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -444,7 +444,7 @@ vg_sm4_gcm_seal_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1736
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 215:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
@@ -472,7 +472,7 @@ vg_sm4_gcm_seal_vpclmul:
 
 vg_sm4_gcm_open_vpclmul:
 	sub rsp, 2600
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -876,10 +876,10 @@ vg_sm4_gcm_open_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 226:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -893,7 +893,7 @@ vg_sm4_gcm_open_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1744
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1664
 227:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -921,7 +921,7 @@ vg_sm4_gcm_open_vpclmul:
 
 vg_sm4_gcm_stream_encrypt_vpclmul:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1158,10 +1158,10 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 223:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1187,7 +1187,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 
 vg_sm4_gcm_stream_decrypt_vpclmul:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1424,10 +1424,10 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 223:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1453,7 +1453,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 
 vg_sm4_gcm_stream_finish_vpclmul:
 	sub rsp, 776
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -1569,10 +1569,10 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4000
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 24:
 	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
@@ -1597,7 +1597,7 @@ vg_sm4_gcm_stream_finish_vpclmul:
 
 vg_sm4_gcm_stream_verify_vpclmul:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1783,10 +1783,10 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 215:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1812,7 +1812,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 
 vg_sm4_gcm_seal_pclmul:
 	sub rsp, 2592
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -2140,10 +2140,10 @@ vg_sm4_gcm_seal_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 4032
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -2156,7 +2156,7 @@ vg_sm4_gcm_seal_pclmul:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1736
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -2182,7 +2182,7 @@ vg_sm4_gcm_seal_pclmul:
 
 vg_sm4_gcm_open_pclmul:
 	sub rsp, 2600
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -2586,10 +2586,10 @@ vg_sm4_gcm_open_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 4032
 226:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -2602,7 +2602,7 @@ vg_sm4_gcm_open_pclmul:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1744
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 227:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -2628,7 +2628,7 @@ vg_sm4_gcm_open_pclmul:
 
 vg_sm4_gcm_stream_encrypt_pclmul:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -2865,10 +2865,10 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -2895,7 +2895,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 
 vg_sm4_gcm_stream_decrypt_pclmul:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -3132,10 +3132,10 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -3162,7 +3162,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 
 vg_sm4_gcm_stream_finish_pclmul:
 	sub rsp, 776
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -3278,10 +3278,10 @@ vg_sm4_gcm_stream_finish_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4000
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -3307,7 +3307,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 
 vg_sm4_gcm_stream_verify_pclmul:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -3493,10 +3493,10 @@ vg_sm4_gcm_stream_verify_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -3523,7 +3523,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 
 vg_sm4_gcm_seal:
 	sub rsp, 2592
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -3851,10 +3851,10 @@ vg_sm4_gcm_seal:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 4032
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -3867,7 +3867,7 @@ vg_sm4_gcm_seal:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1736
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -3893,7 +3893,7 @@ vg_sm4_gcm_seal:
 
 vg_sm4_gcm_open:
 	sub rsp, 2600
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -4297,10 +4297,10 @@ vg_sm4_gcm_open:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 4032
 226:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -4313,7 +4313,7 @@ vg_sm4_gcm_open:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1744
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1728
 227:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -4339,7 +4339,7 @@ vg_sm4_gcm_open:
 
 vg_sm4_gcm_stream_encrypt:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -4576,10 +4576,10 @@ vg_sm4_gcm_stream_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -4606,7 +4606,7 @@ vg_sm4_gcm_stream_encrypt:
 
 vg_sm4_gcm_stream_decrypt:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -4843,10 +4843,10 @@ vg_sm4_gcm_stream_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -4873,7 +4873,7 @@ vg_sm4_gcm_stream_decrypt:
 
 vg_sm4_gcm_stream_finish:
 	sub rsp, 776
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -4989,10 +4989,10 @@ vg_sm4_gcm_stream_finish:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4000
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -5018,7 +5018,7 @@ vg_sm4_gcm_stream_finish:
 
 vg_sm4_gcm_stream_verify:
 	sub rsp, 784
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -5204,10 +5204,10 @@ vg_sm4_gcm_stream_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 3968
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0

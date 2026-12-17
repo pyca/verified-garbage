@@ -6,7 +6,7 @@
 
 vg_aes_siv_init_vaes:
 	sub rsp, 88
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 160
@@ -65,10 +65,10 @@ vg_aes_siv_init_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
@@ -87,7 +87,7 @@ vg_aes_siv_init_vaes:
 
 vg_aes_siv_init_aesni:
 	sub rsp, 88
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 160
@@ -146,10 +146,10 @@ vg_aes_siv_init_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 96
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
@@ -171,7 +171,7 @@ vg_aes_siv_init_aesni:
 
 vg_aes_siv_init:
 	sub rsp, 1928
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+160], rbx
@@ -229,10 +229,10 @@ vg_aes_siv_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1936
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1920
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -257,7 +257,7 @@ vg_aes_siv_init:
 
 vg_aes_siv_encrypt_aesni:
 	sub rsp, 312
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+320]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -654,10 +654,10 @@ vg_aes_siv_encrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 320
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -693,7 +693,7 @@ vg_aes_siv_encrypt_aesni:
 
 vg_aes_siv_decrypt_aesni:
 	sub rsp, 312
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+320]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1128,10 +1128,10 @@ vg_aes_siv_decrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 320
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -1167,7 +1167,7 @@ vg_aes_siv_decrypt_aesni:
 
 vg_aes_siv_encrypt:
 	sub rsp, 1960
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1968]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1566,10 +1566,10 @@ vg_aes_siv_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1968
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1920
 217:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -1596,7 +1596,7 @@ vg_aes_siv_encrypt:
 
 vg_aes_siv_decrypt:
 	sub rsp, 1960
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1968]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -2033,10 +2033,10 @@ vg_aes_siv_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1968
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 1920
 221:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0

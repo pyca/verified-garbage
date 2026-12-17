@@ -6,7 +6,7 @@
 
 vg_camellia_expand_key_aesni:
 	lea esp, [esp-416]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+420]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+424]
@@ -1490,7 +1490,7 @@ vg_camellia_expand_key_aesni:
 	movdqu XMMWORD PTR [esp+388], xmm0
 	lea esp, [esp+416]
 	lea esp, [esp-420]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1517,7 +1517,7 @@ vg_camellia_expand_key_aesni:
 
 vg_camellia_expand_key:
 	lea esp, [esp-1504]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1508]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1512]
@@ -3688,7 +3688,7 @@ vg_camellia_expand_key:
 	mov ecx, 0
 	lea esp, [esp+1504]
 	lea esp, [esp-1508]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -3715,7 +3715,7 @@ vg_camellia_expand_key:
 
 vg_camellia_ecb_encrypt_aesni:
 	lea esp, [esp-884]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+888]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+892]
@@ -4168,7 +4168,7 @@ vg_camellia_ecb_encrypt_aesni:
 	mov DWORD PTR [esp+876], ecx
 	lea esp, [esp+884]
 	lea esp, [esp-888]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -4195,7 +4195,7 @@ vg_camellia_ecb_encrypt_aesni:
 
 vg_camellia_ecb_encrypt:
 	lea esp, [esp-1572]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1576]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1580]
@@ -4962,7 +4962,7 @@ vg_camellia_ecb_encrypt:
 	mov DWORD PTR [esp+1564], ecx
 	lea esp, [esp+1572]
 	lea esp, [esp-1576]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -4989,7 +4989,7 @@ vg_camellia_ecb_encrypt:
 
 vg_camellia_ecb_decrypt_aesni:
 	lea esp, [esp-884]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+888]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+892]
@@ -5499,7 +5499,7 @@ vg_camellia_ecb_decrypt_aesni:
 	mov DWORD PTR [esp+876], ecx
 	lea esp, [esp+884]
 	lea esp, [esp-888]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -5526,7 +5526,7 @@ vg_camellia_ecb_decrypt_aesni:
 
 vg_camellia_ecb_decrypt:
 	lea esp, [esp-1572]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1576]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1580]
@@ -6335,7 +6335,7 @@ vg_camellia_ecb_decrypt:
 	mov DWORD PTR [esp+1564], ecx
 	lea esp, [esp+1572]
 	lea esp, [esp-1576]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

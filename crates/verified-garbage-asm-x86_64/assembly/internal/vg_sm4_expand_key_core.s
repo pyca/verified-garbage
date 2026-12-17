@@ -6,7 +6,7 @@
 
 vg_sm4_expand_key_core:
 	sub rsp, 3144
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rdx, rsp
 	add rdx, 8
 	mov r9, rdx

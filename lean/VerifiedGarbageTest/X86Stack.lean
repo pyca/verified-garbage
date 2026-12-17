@@ -54,10 +54,10 @@ private def reserved := push (.alloc 256) initial
 #guard addrs (.alloc 256) initial == []
 #guard addrs (.free 256) initial == []
 
-#guard Instr.asm (.alloc 256) == ["lea esp, [esp-256]", "or dword ptr [esp], 0"]
+#guard Instr.asm (.alloc 256) == ["lea esp, [esp-256]", "test byte ptr [esp], 0"]
 #guard Instr.asm (.free 256) == ["lea esp, [esp+256]"]
-#guard Instr.encode (.alloc 256) == some [[0x8d, 0xa4, 0x24, 0x00, 0xff, 0xff, 0xff], [0x83, 0x0c, 0x24, 0x00]]
-#guard Instr.encode (.alloc 8) == some [[0x8d, 0x64, 0x24, 0xf8], [0x83, 0x0c, 0x24, 0x00]]
+#guard Instr.encode (.alloc 256) == some [[0x8d, 0xa4, 0x24, 0x00, 0xff, 0xff, 0xff], [0xf6, 0x04, 0x24, 0x00]]
+#guard Instr.encode (.alloc 8) == some [[0x8d, 0x64, 0x24, 0xf8], [0xf6, 0x04, 0x24, 0x00]]
 #guard ([Instr.alloc 256, .free 256].all (·.requires.isEmpty))
 #guard isa.writesSp (.alloc 256) == false
 #guard isa.writesSp (.free 256) == false

@@ -67,7 +67,7 @@ call {vg_p192_mul_mod_p}
 call {vg_p192_mul_mod_p}
 .base64 "WFhYWA=="
 call {vg_ec3_check_d}
-.base64 "i5fAAQAAC5fEAQAAC5fIAQAAC5fMAQAAC5fQAQAAC5fUAQAAuQAAAAAp0RnSi4dgBAAAIdCJh2AEAACLj2AEAACLXCQEi4eIAwAAIcgPyIlDFIuHjAMAACHID8iJQxCLh5ADAAAhyA/IiUMMi4eUAwAAIcgPyIlDCIuHmAMAACHID8iJQwSLh5wDAAAhyA/IiQOJyIPgAYn6ixqLcgSLagyLeghmD+/AuQAAAACNZCTkgwwkAPMPfwQkiUwkEIlMJBSJTCQYjWQkHLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i5fAAQAAC5fEAQAAC5fIAQAAC5fMAQAAC5fQAQAAC5fUAQAAuQAAAAAp0RnSi4dgBAAAIdCJh2AEAACLj2AEAACLXCQEi4eIAwAAIcgPyIlDFIuHjAMAACHID8iJQxCLh5ADAAAhyA/IiUMMi4eUAwAAIcgPyIlDCIuHmAMAACHID8iJQwSLh5wDAAAhyA/IiQOJyIPgAYn6ixqLcgSLagyLeghmD+/AuQAAAACNZCTk9gQkAPMPfwQkiUwkEIlMJBSJTCQYjWQkHLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_ec3_check_peer = sym super::ec_p192_compressed::vg_ec3_check_peer::vg_ec3_check_peer,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,

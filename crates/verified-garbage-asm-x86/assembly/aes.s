@@ -6,7 +6,7 @@
 
 vg_aes_expand_key:
 	lea esp, [esp-532]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+536]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+540]
@@ -628,7 +628,7 @@ vg_aes_expand_key:
 
 vg_aes_expand_key_aesni:
 	lea esp, [esp-532]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+536]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+540]

@@ -83,7 +83,7 @@ vg_aes_cfb8_encrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -104,7 +104,7 @@ vg_aes_cfb8_encrypt_aesni:
 
 vg_aes_cfb8_decrypt_aesni:
 	lea esp, [esp-1084]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1088]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1092]
@@ -193,7 +193,7 @@ vg_aes_cfb8_decrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1108]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1088], xmm0
 	mov DWORD PTR [esp+1104], ecx
 	mov ecx, esp
@@ -301,7 +301,7 @@ vg_aes_cfb8_encrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -322,7 +322,7 @@ vg_aes_cfb8_encrypt_ssse3:
 
 vg_aes_cfb8_decrypt_ssse3:
 	lea esp, [esp-1084]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1088]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1092]
@@ -411,7 +411,7 @@ vg_aes_cfb8_decrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1108]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1088], xmm0
 	mov DWORD PTR [esp+1104], ecx
 	mov ecx, esp
@@ -519,7 +519,7 @@ vg_aes_cfb8_encrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -540,7 +540,7 @@ vg_aes_cfb8_encrypt:
 
 vg_aes_cfb8_decrypt:
 	lea esp, [esp-1084]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1088]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1092]
@@ -629,7 +629,7 @@ vg_aes_cfb8_decrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1108]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1088], xmm0
 	mov DWORD PTR [esp+1104], ecx
 	mov ecx, esp

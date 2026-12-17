@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_shared() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAQAAEiDDCQASIl8JHBIiXQkeEiJlCSAAAAASImMJIgAAABMiYQkkAAAAEyJjCSYAAAASYngSYHAoAAAAEiLlCSwBAAAidJIi7QkuAQAAEyLjCTABAAAg/oA"
+        r#".base64 "SIHsqAQAAPYEJABIiXwkcEiJdCR4SImUJIAAAABIiYwkiAAAAEyJhCSQAAAATImMJJgAAABJieBJgcCgAAAASIuUJLAEAACJ0kiLtCS4BAAATIuMJMAEAACD+gA="
 je 20f
 .base64 "g/oB"
 je 22f

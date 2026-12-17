@@ -9,7 +9,7 @@ vg_hmac_sha384_init:
 	cmp eax, 129
 	jae 20f
 	lea esp, [esp-1896]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1900]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1904]
@@ -214,7 +214,7 @@ vg_hmac_sha384_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-3508]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+3456], xmm0
 	movdqu XMMWORD PTR [esp+3472], xmm0
 	movdqu XMMWORD PTR [esp+3488], xmm0
@@ -245,7 +245,7 @@ vg_hmac_sha384_init:
 	ret
 20:
 	lea esp, [esp-3432]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+3436]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+3440]
@@ -549,7 +549,7 @@ vg_hmac_sha384_init:
 
 vg_hmac_sha384_finalize:
 	lea esp, [esp-1900]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1904]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1908]
@@ -778,7 +778,7 @@ vg_hmac_sha384_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1948]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1920], xmm0
 	mov DWORD PTR [esp+1936], ecx
 	mov DWORD PTR [esp+1940], ecx

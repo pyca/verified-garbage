@@ -6,7 +6,7 @@
 
 vg_blowfish_expand_key:
 	sub rsp, 40
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	movabs r11, -7402344464777499482
@@ -1189,9 +1189,9 @@ vg_blowfish_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	sub rsp, 40
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 40
 	add rsp, 8
@@ -1208,7 +1208,7 @@ vg_blowfish_expand_key:
 
 vg_blowfish_ecb_encrypt:
 	sub rsp, 264
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov r11, 4
@@ -1237,10 +1237,10 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+216], xmm0
@@ -1272,7 +1272,7 @@ vg_blowfish_ecb_encrypt:
 
 vg_blowfish_ecb_decrypt:
 	sub rsp, 264
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov r11, -4
@@ -1301,10 +1301,10 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+216], xmm0

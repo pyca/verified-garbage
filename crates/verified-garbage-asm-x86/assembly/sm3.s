@@ -38,7 +38,7 @@ vg_sm3_init:
 
 vg_sm3_update:
 	lea esp, [esp-188]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+192]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+196]
@@ -170,7 +170,7 @@ vg_sm3_update:
 	lea esp, [esp+188]
 	pxor xmm0, xmm0
 	lea esp, [esp-208]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -201,7 +201,7 @@ vg_sm3_update:
 
 vg_sm3_finalize:
 	lea esp, [esp-184]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+188]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+192]
@@ -327,7 +327,7 @@ vg_sm3_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-204]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

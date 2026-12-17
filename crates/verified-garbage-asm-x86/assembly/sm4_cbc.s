@@ -6,7 +6,7 @@
 
 vg_sm4_cbc_encrypt_chained_aesni:
 	lea esp, [esp-692]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+696]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+700]
@@ -370,7 +370,7 @@ vg_sm4_cbc_encrypt_chained_aesni:
 	mov DWORD PTR [esp+684], ecx
 	lea esp, [esp+692]
 	lea esp, [esp-696]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -396,7 +396,7 @@ vg_sm4_cbc_encrypt_chained_aesni:
 
 vg_sm4_cbc_encrypt_chained:
 	lea esp, [esp-1496]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -519,7 +519,7 @@ vg_sm4_cbc_encrypt_chained:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -549,7 +549,7 @@ vg_sm4_cbc_encrypt_chained:
 
 vg_sm4_cbc_decrypt_chained_aesni:
 	lea esp, [esp-756]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+760]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+764]
@@ -982,7 +982,7 @@ vg_sm4_cbc_decrypt_chained_aesni:
 	mov DWORD PTR [esp+748], ecx
 	lea esp, [esp+756]
 	lea esp, [esp-760]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -1009,7 +1009,7 @@ vg_sm4_cbc_decrypt_chained_aesni:
 
 vg_sm4_cbc_decrypt_chained:
 	lea esp, [esp-1496]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]
@@ -1721,7 +1721,7 @@ vg_sm4_cbc_decrypt_chained:
 	mov ecx, 0
 	lea esp, [esp+1496]
 	lea esp, [esp-1516]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

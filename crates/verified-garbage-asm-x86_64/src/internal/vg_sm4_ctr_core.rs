@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAwAAEiDDCQASYngSYPACE2JwUmJmUAMAABJialIDAAATYmhUAwAAE2JqVgMAABNibFgDAAATYm5aAwAAEiLBkgPyEiLXghID8tJiYFwDAAASYmZeAwAAEgBy0iD0ABID8hID8tIiV4ISIkGSInSSYnISb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+//8AAP//AABNibGQAQAA"
+        r#".base64 "SIHsiAwAAPYEJABJieBJg8AITYnBSYmZQAwAAEmJqUgMAABNiaFQDAAATYmpWAwAAE2JsWAMAABNibloDAAASIsGSA/ISIteCEgPy0mJgXAMAABJiZl4DAAASAHLSIPQAEgPyEgPy0iJXghIiQZIidJJichJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb7//wAA//8AAE2JsZABAAA="
 call {vg_sm4_table_encrypt}
 .base64 "TYXA"
 je 20f

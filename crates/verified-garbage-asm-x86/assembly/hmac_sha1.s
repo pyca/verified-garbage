@@ -9,7 +9,7 @@ vg_hmac_sha1_init_shani:
 	cmp eax, 65
 	jae 20f
 	lea esp, [esp-472]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+476]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+480]
@@ -150,7 +150,7 @@ vg_hmac_sha1_init_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1220]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1216], ecx
 	mov ecx, esp
 	add ecx, 1216
@@ -178,7 +178,7 @@ vg_hmac_sha1_init_shani:
 	ret
 20:
 	lea esp, [esp-1144]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1148]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1152]
@@ -339,7 +339,7 @@ vg_hmac_sha1_init_shani:
 
 vg_hmac_sha1_finalize_shani:
 	lea esp, [esp-476]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+480]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+484]
@@ -456,7 +456,7 @@ vg_hmac_sha1_finalize_shani:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-524]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -512,7 +512,7 @@ vg_hmac_sha1_init:
 	cmp eax, 65
 	jae 20f
 	lea esp, [esp-472]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+476]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+480]
@@ -653,7 +653,7 @@ vg_hmac_sha1_init:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1220]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov DWORD PTR [esp+1216], ecx
 	mov ecx, esp
 	add ecx, 1216
@@ -681,7 +681,7 @@ vg_hmac_sha1_init:
 	ret
 20:
 	lea esp, [esp-1144]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1148]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1152]
@@ -842,7 +842,7 @@ vg_hmac_sha1_init:
 
 vg_hmac_sha1_finalize:
 	lea esp, [esp-476]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+480]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+484]
@@ -959,7 +959,7 @@ vg_hmac_sha1_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-524]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

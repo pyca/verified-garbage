@@ -88,7 +88,7 @@ vg_dsa_parameter_search_init:
 
 vg_dsa_sign_random_prevalidated_adx:
 	sub rsp, 248
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -353,10 +353,10 @@ vg_dsa_sign_random_prevalidated_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 320
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 320
 228:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -380,7 +380,7 @@ vg_dsa_sign_random_prevalidated_adx:
 
 vg_dsa_validate_private_key_adx:
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_mont_mul_adx}
@@ -405,10 +405,10 @@ vg_dsa_validate_private_key_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
@@ -426,7 +426,7 @@ vg_dsa_validate_private_key_adx:
 
 vg_dsa_validate_public_key_adx:
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_mont_mul_adx}
@@ -451,10 +451,10 @@ vg_dsa_validate_public_key_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
@@ -472,7 +472,7 @@ vg_dsa_validate_public_key_adx:
 
 vg_dsa_verify_prevalidated_adx:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -505,10 +505,10 @@ vg_dsa_verify_prevalidated_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
@@ -528,7 +528,7 @@ vg_dsa_verify_prevalidated_adx:
 
 vg_dsa_generate_key_adx:
 	sub rsp, 248
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -778,10 +778,10 @@ vg_dsa_generate_key_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 320
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 320
 224:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -805,7 +805,7 @@ vg_dsa_generate_key_adx:
 
 vg_dsa_derive_key_adx:
 	sub rsp, 40
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -836,10 +836,10 @@ vg_dsa_derive_key_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -858,7 +858,7 @@ vg_dsa_derive_key_adx:
 
 vg_dsa_sign_random_prevalidated:
 	sub rsp, 248
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -1123,10 +1123,10 @@ vg_dsa_sign_random_prevalidated:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 320
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 320
 228:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -1150,7 +1150,7 @@ vg_dsa_sign_random_prevalidated:
 
 vg_dsa_validate_private_key:
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_mont_mul}
@@ -1175,10 +1175,10 @@ vg_dsa_validate_private_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
@@ -1196,7 +1196,7 @@ vg_dsa_validate_private_key:
 
 vg_dsa_validate_public_key:
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_mont_mul}
@@ -1221,10 +1221,10 @@ vg_dsa_validate_public_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
@@ -1242,7 +1242,7 @@ vg_dsa_validate_public_key:
 
 vg_dsa_verify_prevalidated:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1275,10 +1275,10 @@ vg_dsa_verify_prevalidated:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 64
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
@@ -1298,7 +1298,7 @@ vg_dsa_verify_prevalidated:
 
 vg_dsa_generate_key:
 	sub rsp, 248
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -1548,10 +1548,10 @@ vg_dsa_generate_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 320
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov ecx, 320
 224:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -1575,7 +1575,7 @@ vg_dsa_generate_key:
 
 vg_dsa_derive_key:
 	sub rsp, 40
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -1606,10 +1606,10 @@ vg_dsa_derive_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -1634,7 +1634,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1680,10 +1680,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -1718,7 +1718,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1731,7 +1731,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1752,7 +1752,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1782,10 +1782,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -1838,7 +1838,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1851,7 +1851,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1872,7 +1872,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1902,10 +1902,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -1958,7 +1958,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1971,7 +1971,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1992,7 +1992,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2038,10 +2038,10 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2076,7 +2076,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2089,7 +2089,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2110,7 +2110,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2140,10 +2140,10 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2177,7 +2177,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2190,7 +2190,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2211,7 +2211,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2241,10 +2241,10 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2278,7 +2278,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2291,7 +2291,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2312,7 +2312,7 @@ vg_dsa_parameter_search_mr_ifma:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2358,10 +2358,10 @@ vg_dsa_parameter_search_mr_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2396,7 +2396,7 @@ vg_dsa_parameter_search_mr_ifma:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2409,7 +2409,7 @@ vg_dsa_parameter_search_mr_ifma:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2430,7 +2430,7 @@ vg_dsa_parameter_search_mr_adx:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2460,10 +2460,10 @@ vg_dsa_parameter_search_mr_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -2516,7 +2516,7 @@ vg_dsa_parameter_search_mr_adx:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2529,7 +2529,7 @@ vg_dsa_parameter_search_mr_adx:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2550,7 +2550,7 @@ vg_dsa_parameter_search:
 	cmp rax, 256
 	je 22f
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2580,10 +2580,10 @@ vg_dsa_parameter_search:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 624
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -2636,7 +2636,7 @@ vg_dsa_parameter_search:
 	ret
 22:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2649,7 +2649,7 @@ vg_dsa_parameter_search:
 	jmp 23b
 20:
 	sub rsp, 56
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]

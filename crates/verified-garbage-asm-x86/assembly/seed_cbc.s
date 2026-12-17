@@ -6,7 +6,7 @@
 
 vg_seed_cbc_encrypt_chained_aesni:
 	lea esp, [esp-676]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+680]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+684]
@@ -166,7 +166,7 @@ vg_seed_cbc_encrypt_chained_aesni:
 	mov DWORD PTR [esp+668], ecx
 	lea esp, [esp+676]
 	lea esp, [esp-680]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -193,7 +193,7 @@ vg_seed_cbc_encrypt_chained_aesni:
 
 vg_seed_cbc_encrypt_chained:
 	lea esp, [esp-1860]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -325,7 +325,7 @@ vg_seed_cbc_encrypt_chained:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -353,7 +353,7 @@ vg_seed_cbc_encrypt_chained:
 
 vg_seed_cbc_decrypt_chained_aesni:
 	lea esp, [esp-740]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+744]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+748]
@@ -779,7 +779,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	mov DWORD PTR [esp+732], ecx
 	lea esp, [esp+740]
 	lea esp, [esp-744]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -806,7 +806,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 
 vg_seed_cbc_decrypt_chained:
 	lea esp, [esp-1860]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1864]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1868]
@@ -2108,7 +2108,7 @@ vg_seed_cbc_decrypt_chained:
 	mov ecx, 0
 	lea esp, [esp+1860]
 	lea esp, [esp-1868]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

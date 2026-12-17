@@ -6,7 +6,7 @@
 
 vg_aes_cbc_decrypt_vaes_avx512:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_vaes_avx512}
 	mov QWORD PTR [rsp], rax
@@ -33,10 +33,10 @@ vg_aes_cbc_decrypt_vaes_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -54,7 +54,7 @@ vg_aes_cbc_decrypt_vaes_avx512:
 
 vg_aes_cbc_decrypt_vaes:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_vaes}
 	mov QWORD PTR [rsp], rax
@@ -81,10 +81,10 @@ vg_aes_cbc_decrypt_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -102,7 +102,7 @@ vg_aes_cbc_decrypt_vaes:
 
 vg_aes_cbc_decrypt_aesni_avx:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_aesni}
 	mov QWORD PTR [rsp], rax
@@ -129,10 +129,10 @@ vg_aes_cbc_decrypt_aesni_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -293,7 +293,7 @@ vg_aes_cbc_encrypt_aesni:
 
 vg_aes_cbc_decrypt_aesni:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_aesni}
 	mov QWORD PTR [rsp], rax
@@ -320,10 +320,10 @@ vg_aes_cbc_decrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -341,7 +341,7 @@ vg_aes_cbc_decrypt_aesni:
 
 vg_aes_cbc_encrypt_avx:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_encrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -368,10 +368,10 @@ vg_aes_cbc_encrypt_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -389,7 +389,7 @@ vg_aes_cbc_encrypt_avx:
 
 vg_aes_cbc_decrypt_avx:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -416,10 +416,10 @@ vg_aes_cbc_decrypt_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -437,7 +437,7 @@ vg_aes_cbc_decrypt_avx:
 
 vg_aes_cbc_encrypt:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_encrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -464,10 +464,10 @@ vg_aes_cbc_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -485,7 +485,7 @@ vg_aes_cbc_encrypt:
 
 vg_aes_cbc_decrypt:
 	sub rsp, 16
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -512,10 +512,10 @@ vg_aes_cbc_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
-	or qword ptr [rsp], 0
+	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24

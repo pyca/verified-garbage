@@ -6,7 +6,7 @@
 
 vg_cast5_expand_key_ssse3:
 	lea esp, [esp-880]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+884]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+888]
@@ -419,7 +419,7 @@ vg_cast5_expand_key_ssse3:
 	movdqu XMMWORD PTR [esp+852], xmm0
 	lea esp, [esp+880]
 	lea esp, [esp-888]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1270,7 +1270,7 @@ vg_cast5_expand_key:
 
 vg_cast5_ecb_encrypt_ssse3:
 	lea esp, [esp-916]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+920]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+924]
@@ -1724,7 +1724,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov DWORD PTR [esp+908], ecx
 	lea esp, [esp+916]
 	lea esp, [esp-924]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -2479,7 +2479,7 @@ vg_cast5_ecb_encrypt:
 
 vg_cast5_ecb_decrypt_ssse3:
 	lea esp, [esp-916]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+920]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+924]
@@ -2933,7 +2933,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov DWORD PTR [esp+908], ecx
 	lea esp, [esp+916]
 	lea esp, [esp-924]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx

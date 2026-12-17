@@ -93,7 +93,7 @@ vg_aes_cfb128_encrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -535,7 +535,7 @@ vg_aes_cfb128_decrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -556,7 +556,7 @@ vg_aes_cfb128_decrypt_aesni:
 
 vg_aes_cfb128_encrypt_final_aesni:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -646,7 +646,7 @@ vg_aes_cfb128_encrypt_final_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-100]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -671,7 +671,7 @@ vg_aes_cfb128_encrypt_final_aesni:
 
 vg_aes_cfb128_decrypt_final_aesni:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -761,7 +761,7 @@ vg_aes_cfb128_decrypt_final_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-100]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1052,7 +1052,7 @@ vg_aes_cfb128_encrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -1073,7 +1073,7 @@ vg_aes_cfb128_encrypt_ssse3:
 
 vg_aes_cfb128_decrypt_ssse3:
 	lea esp, [esp-1084]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1088]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1092]
@@ -1157,7 +1157,7 @@ vg_aes_cfb128_decrypt_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1108]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1088], xmm0
 	mov DWORD PTR [esp+1104], ecx
 	mov ecx, esp
@@ -1188,7 +1188,7 @@ vg_aes_cfb128_decrypt_ssse3:
 
 vg_aes_cfb128_encrypt_final_ssse3:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -1278,7 +1278,7 @@ vg_aes_cfb128_encrypt_final_ssse3:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-100]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1303,7 +1303,7 @@ vg_aes_cfb128_encrypt_final_ssse3:
 
 vg_aes_cfb128_decrypt_final_ssse3:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -1392,7 +1392,7 @@ vg_aes_cfb128_decrypt_final_ssse3:
 	lea esp, [esp+48]
 	pxor xmm0, xmm0
 	lea esp, [esp-1184]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1152], xmm0
 	movdqu XMMWORD PTR [esp+1168], xmm0
 	mov ecx, esp
@@ -1504,7 +1504,7 @@ vg_aes_cfb128_encrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -1525,7 +1525,7 @@ vg_aes_cfb128_encrypt:
 
 vg_aes_cfb128_decrypt:
 	lea esp, [esp-1084]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1088]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1092]
@@ -1609,7 +1609,7 @@ vg_aes_cfb128_decrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-1108]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1088], xmm0
 	mov DWORD PTR [esp+1104], ecx
 	mov ecx, esp
@@ -1640,7 +1640,7 @@ vg_aes_cfb128_decrypt:
 
 vg_aes_cfb128_encrypt_final:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -1730,7 +1730,7 @@ vg_aes_cfb128_encrypt_final:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-100]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1755,7 +1755,7 @@ vg_aes_cfb128_encrypt_final:
 
 vg_aes_cfb128_decrypt_final:
 	lea esp, [esp-48]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+56]
@@ -1844,7 +1844,7 @@ vg_aes_cfb128_decrypt_final:
 	lea esp, [esp+48]
 	pxor xmm0, xmm0
 	lea esp, [esp-1184]
-	or dword ptr [esp], 0
+	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp+1152], xmm0
 	movdqu XMMWORD PTR [esp+1168], xmm0
 	mov ecx, esp
