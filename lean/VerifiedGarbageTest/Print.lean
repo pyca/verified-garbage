@@ -145,16 +145,22 @@ def sample : Prog isa :=
 
 /-! `Rust.badCall`: the first call that is not of the code it runs. -/
 
-/-- The code of the functions `f`, `g` and `k`, which calls `g`. -/
+/-- Code that reads `w` from the table `VG_T` that its instruction carries: printed
+the same whatever `w`. -/
+def readsTable (w : BitVec 64) : Prog isa :=
+  .block [.aluTbl .add .rax { base := .rdx, disp := 8 } "VG_T" [7, w]]
+
+/-- The code of the functions `f`, `g`, `k`, which calls `g`, and `t`. -/
 def codeFG : String → Option (Prog isa)
   | "f" => some (.block [.mov .rax (.imm 1)])
   | "g" => some (.block [.mov .rax (.imm 2)])
   | "k" => some (.call "g" (.block [.mov .rax (.imm 2)]))
+  | "t" => some (readsTable 42)
   | _ => none
 
 /-- The first call of `c` that `Rust.badCall` refuses, of the functions `codeFG`. -/
 def badCallFG (c : Prog isa) : Option (String × Bool) :=
-  match Rust.badCall printer (fun n => (codeFG n).map fun c => ⟨(c, printer.function c), rfl⟩) c {} with
+  match Rust.badCall printer (fun n => (codeFG n).map fun c => ⟨(c, Rust.emission printer c), rfl⟩) c {} with
   | .ok _ => none
   | .error e => some e
 
@@ -163,7 +169,7 @@ def callsFG (calls : List (String × Prog isa)) : Prog isa :=
   calls.foldr (fun (n, b) c => .seq (.call n b) c) (.block [])
 
 -- The same code written twice is two values in memory: the later call of
--- `f` is compared by its printed code.
+-- `f` is compared by what is emitted of it.
 #guard badCallFG (callsFG
   [("f", .block [.mov .rax (.imm 1)]), ("g", .block [.mov .rax (.imm 2)]),
    ("f", .block [.mov .rax (.imm 1)])]) == none
@@ -180,6 +186,12 @@ def callsFG (calls : List (String × Prog isa)) : Prog isa :=
 #guard badCallFG (.call "k" (.call "g" (.block [.mov .rax (.imm 3)]))) == some ("g", true)
 #guard badCallFG (.seq (.call "k" (.call "g" (.block [.mov .rax (.imm 2)])))
   (.call "k" (.call "g" (.block [.mov .rax (.imm 3)])))) == some ("g", true)
+-- A function is its tables' words too, not just their names, which are all it prints:
+-- at its first call, at a later one, and in the code of a function called.
+#guard printer.function (readsTable 42) == printer.function (readsTable 99)
+#guard badCallFG (callsFG [("t", readsTable 42), ("t", readsTable 42)]) == none
+#guard badCallFG (callsFG [("t", readsTable 99)]) == some ("t", true)
+#guard badCallFG (callsFG [("t", readsTable 42), ("t", readsTable 99)]) == some ("t", true)
 -- Every function that an indirect call may reach, which prints as its instruction alone,
 -- whichever of them it has.
 #guard badCallFG (.icall (.callr .r11) "f" (.block [.mov .rax (.imm 1)])
@@ -195,7 +207,7 @@ def viaP (n : String) (c : Prog isa) : Prog isa :=
 def badCallP (c : Prog isa) : Option (String × Bool) :=
   match Rust.badCall printer (fun n =>
       (if n == "p" then some (.block [.callr .r11]) else codeFG n).map fun c =>
-        ⟨(c, printer.function c), rfl⟩) c {} with
+        ⟨(c, Rust.emission printer c), rfl⟩) c {} with
   | .ok _ => none
   | .error e => some e
 

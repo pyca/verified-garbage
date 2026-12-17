@@ -16,12 +16,14 @@ CI runs each of these, and fails if it does:
 | `check_arch_gates.py` | Tests and benchmarks are built on exactly the architectures of the code they run |
 | `check_case_collisions.py` | No two tracked paths differ only in case |
 | `check_dit.py` | Only operations on public data run without data independent timing, and turning it on has the barrier Apple asks for |
+| `audit_base.py check` | The list of Lean's and Mathlib's non-standard axioms covers every module the project imports |
+| `check_lean_headers.py` | Every import Lean reads is on a line of its own, where the checks that read text see it |
 | `check_lean_imports.py` | The import discipline between `TCB/`, `Spec/`, `Impl/` and `Proof/` |
 | `check_lean_modules.py` | Every file under `lean/VerifiedGarbage/` is a Lean module |
 | `check_lean_single_importer.py` | No new proof module has only one importer without saying why |
 | `lean_unique_decls.lean` | Every module of the build can be imported with every other (as `lake check` does) |
 | `check_lean_speed.py` | The rules of "Keeping proofs fast" that need no build (allowances in `lean_speed_allowed.py`) |
-| `check_mcdt.py` | Intel's MCDT instructions run only inside the MXCSR prologue and epilogue |
+| `check_mcdt.py` | Intel's MCDT instructions run only with MXCSR `0x1FBF`, which on x86-64 only `vg_mcdt_enter` loads |
 | `check_registrations.py` | Registration and variant files only bind |
 | `check_secret_residue.py` | Every move, shortening or growth of a buffer in `src/` says why it leaves no secret behind |
 | `check_skills.py` | The skills' frontmatter and links, and CLAUDE.md's list of them |

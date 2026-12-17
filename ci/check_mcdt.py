@@ -14,8 +14,49 @@ Operand Independent Timing Instructions": `pmuludq`, `pmullw`, `pmulhw`,
 not have yet) may take a cycle longer for specific data values unless MXCSR
 holds `0x1FBF`. The leakage model of the proofs does not see this (see "MCDT" in
 `lean/VerifiedGarbage/TCB/X86_64/Isa.lean`), so this script checks that each
-such instruction is inside a *protected region* of its function, which is
-Intel's sequence, exactly:
+such instruction runs with MXCSR `0x1FBF`. It is conservative: it rejects
+every affected instruction that may run otherwise, whether or not its
+operands are secret. Each target has one way to load MXCSR.
+
+## x86-64: `vg_mcdt_enter`
+
+`vg_mcdt_enter`, of the module `mcdt` (`lean/VerifiedGarbage/Spec/Mcdt.lean`),
+sets MXCSR's status flags, which leaves MXCSR `0x1FBF` where its control
+bits are the default, and returns 1 only then
+(`VG.Proof.Mcdt.X86_64.enter_mxcsr`). It is the only function that may have
+an instruction that loads MXCSR (`MXCSR_LOADS`): nothing else clears the
+flags, so MXCSR stays `0x1FBF` after it, whatever runs then. It may neither
+run an instruction on Intel's list nor call. An affected instruction runs
+after it in one of two ways:
+
+* in a function every run of which is under `vg_mcdt_enter` (`entered`). The
+  generated dispatchers run it first for every
+  function whose code has such an instruction (`lean/VerifiedGarbage/TCB/Rust.lean`,
+  "Dispatchers"), and Rust reaches the verified functions only through them:
+  so such a function is `pub(crate)`, the crate's Rust names it only in
+  dispatchers whose first line runs `vg_mcdt_enter`, never in a table of
+  functions, and every function that calls it is one too, or calls it after
+  its own call of `vg_mcdt_enter` returned 1 (below);
+* after the function's own call of `vg_mcdt_enter`, which verified code may
+  make only on the paths that reach affected instructions, so that the others
+  (short inputs) do not pay for it (`Rust.mcdtOpen`, whose dispatchers then do
+  not run it): every path to the instruction from its function's entry passes
+  `call {vg_mcdt_enter}`, `test eax, eax` and the fall-through of a `je` (taken
+  when it returned 0), neither of the last two labelled (`guarded`). So may a
+  function every call of which is on such a path, or from a function that is
+  `entered`.
+
+A function whose address another takes (`lea r11, {vg_dsa_probable_prime_ifma}`,
+`Impl.Dsa.X86_64.ParameterSearch.fnAddrs`) is called through it only by code
+that function calls, during its run, so the `lea` counts as a call of it
+there.
+
+## x86: Intel's prologue and epilogue
+
+x86 has no `vg_mcdt_enter`. Each affected instruction is inside a *protected
+region* of its function, the code of an MCDT frame, outside which the ISA
+model faults on it (see "MCDT" in `lean/VerifiedGarbage/TCB/X86/Isa.lean`).
+The region is Intel's sequence, exactly:
 
 * the prologue: `stmxcsr` (saving the caller's MXCSR), then, in the same
   straight-line code, `mov r32, 8127` (`0x1FBF`), `mov DWORD PTR [m], r32`,
@@ -23,48 +64,13 @@ Intel's sequence, exactly:
 * the region: the code after that `lfence`, up to the next instruction that
   reads or writes MXCSR, which must be the epilogue's `ldmxcsr`;
 * the epilogue: `lfence`, then straight-line `mov`s, then `ldmxcsr` of the
-  slot the prologue's `stmxcsr` saved to.
-  The value it loads keeps the status flags it was saved with, or has them
-  set (`flags_kept`): code after it may rely on flags set before it. (That the value it loads is the
-  caller's is proven: MXCSR's control bits are callee-saved in the
-  contracts.)
-
-One function loads MXCSR otherwise: `vg_mcdt_enter`, of the module `mcdt`
-of x86-64, which sets its status flags (`lean/VerifiedGarbage/Spec/Mcdt.lean`).
-It may neither run an instruction on Intel's list nor call.
-
-On x86-64, an affected instruction may also be outside any region, in a
-function every run of which is under `vg_mcdt_enter` (`entered`), which
-leaves MXCSR `0x1FBF` until the function returns (the regions inside
-restore what they found). The generated dispatchers run it first for every
-function whose code has such an instruction (`lean/VerifiedGarbage/TCB/Rust.lean`,
-"Dispatchers"), and Rust reaches the verified functions only through them:
-so such a function is `pub(crate)`, the crate's Rust names it only in
-dispatchers whose first line runs `vg_mcdt_enter`, never in a table of
-functions, and every function that calls it is one too, or calls it after
-its own call of `vg_mcdt_enter` returned 1 (below).
-
-On x86-64, the verified code may also call `vg_mcdt_enter` itself, only on
-the paths that reach affected instructions, so that the others (short
-inputs) do not pay for it (`Rust.mcdtOpen`, whose dispatchers then do not
-run it): an affected instruction may be outside any region where every path
-to it from its function's entry passes `call {vg_mcdt_enter}`, `test eax,
-eax` and the fall-through of a `je` (taken when it returned 0), neither of
-the last two labelled (`guarded`); and so may a function every call of which
-is on such a path, or from a function that is `entered`. A function whose
-address another takes (`lea r11, {vg_dsa_probable_prime_ifma}`,
-`Impl.Dsa.X86_64.ParameterSearch.fnAddrs`) is called through it only by code
-that function calls, during its run, so the `lea` counts as a call of it
-there. `vg_mcdt_enter`
-returns 1 only with MXCSR `0x1FBF` (`VG.Proof.Mcdt.X86_64.enter_mxcsr`),
-which it keeps until the function returns, as above.
+  slot the prologue's `stmxcsr` saved to. (That the value it loads is the
+  caller's is proven: no modelled instruction changes `State.mxcsr`.)
 
 A region is only entered through its prologue: no jump from outside it may
 land inside it, and it may not contain a `call` or `ret`. So a cold branch
 (`Code.iteCold`) may not start inside a region either: its code lies after
-the function's `ret`, and its jump back would enter the region from outside. The check is
-conservative: it rejects every affected instruction outside a region,
-whether or not its operands are secret.
+the function's `ret`, and its jump back would enter the region from outside.
 """
 
 import bisect
@@ -91,9 +97,13 @@ AFFECTED = {
 FN = re.compile(r"^(vg_\w+):$")
 LABEL = re.compile(r"^(\d+):$")
 MXCSR_VALUE = {"8127", "0x1FBF", "0x1fbf"}
+# The instructions that load MXCSR (SDM Vol. 1 §10.2.3).
+MXCSR_LOADS = {
+    "ldmxcsr", "vldmxcsr", "fxrstor", "fxrstor64",
+    "xrstor", "xrstor64", "xrstors", "xrstors64",
+}  # fmt: skip
 # `vg_mcdt_enter` (`lean/VerifiedGarbage/Impl/Mcdt/X86_64.lean`), the one
-# function that loads MXCSR other than in Intel's prologue and epilogue: of
-# the module `mcdt` of the target `x86_64`.
+# function of the target `x86_64` that loads MXCSR, of its module `mcdt`.
 ENTER = ("x86_64", "mcdt.s", "vg_mcdt_enter")
 
 
@@ -163,8 +173,11 @@ def straight(instrs, lo, hi, labels):
 
 
 def prologue(instrs, i, labels):
-    """If `instrs[i]` is the `ldmxcsr` of Intel's prologue, the memory
-    operand its `stmxcsr` saved MXCSR to; otherwise an error."""
+    """If `instrs[i]`, which loads MXCSR, is the `ldmxcsr` of Intel's
+    prologue, the memory operand its `stmxcsr` saved MXCSR to; otherwise an
+    error."""
+    if mnemonic(instrs[i]) != "ldmxcsr":
+        return None, "not ldmxcsr"
     if i < 3 or i + 1 >= len(instrs) or instrs[i + 1] != "lfence":
         return None, "not followed by lfence"
     (slot,) = operands(instrs[i])
@@ -186,47 +199,6 @@ def prologue(instrs, i, labels):
     return None, "not preceded by stmxcsr in the same straight-line code"
 
 
-def flags_kept(instrs, i, fence, end, saved):
-    """Whether the epilogue ending at `instrs[end]` restores a value of MXCSR
-    with the status flags it was saved with, or with them set: never one with
-    them cleared, so that code after it may rely on flags that code before it
-    set (Intel's mitigation is MXCSR `0x1FBF`, the default control bits with
-    every flag set). It follows the saved value, in the prologue (from its
-    `stmxcsr` to its `ldmxcsr` at `i`) and the epilogue's movs: loaded from
-    the slot into a register, `and` with an immediate that keeps bits 5:0 or
-    `or` with one that sets them, and stored back."""
-    j = i - 1
-    while mnemonic(instrs[j]) != "stmxcsr":
-        j -= 1
-    regs, slot = {}, "saved"
-
-    def imm(x):
-        try:
-            return int(x, 0)
-        except ValueError:
-            return None
-
-    def step(x):
-        nonlocal slot
-        op, ops = mnemonic(x), operands(x)
-        if op == "mov" and len(ops) == 2 and ops[1] == saved:
-            regs[ops[0]] = slot
-        elif op == "mov" and len(ops) == 2 and ops[0] == saved:
-            slot = regs.get(ops[1], "unknown")
-        elif op in ("and", "or") and len(ops) == 2 and ops[0] in regs and imm(ops[1]) is not None:
-            kept = imm(ops[1]) & 63 == 63
-            if op == "and" and not kept:
-                regs[ops[0]] = "cleared"
-            elif op == "or" and kept:
-                regs[ops[0]] = "set"
-        elif ops:
-            regs.pop(ops[0], None)
-
-    for x in instrs[j + 1:i] + instrs[fence + 1:end]:
-        step(x)
-    return slot in ("saved", "set")
-
-
 # The test of `vg_mcdt_enter`'s result after a call of it (`Rust.mcdtOpen`), and
 # the branches taken when it returned 0.
 GUARD_TEST = "test eax, eax"
@@ -239,9 +211,9 @@ def guarded(instrs, labels):
     code `Rust.mcdtOpen` lets run without the dispatcher's): it falls through
     a `je` (taken when `eax` is 0) right after `test eax, eax` right after
     `call {vg_mcdt_enter}`, with no label on the test or the `je`, which
-    nothing but that call then reaches. MXCSR then holds `0x1FBF` until the
-    function returns (`vg_mcdt_enter` returns 1 only then, and the regions
-    restore the value they saved, with its flags). All `False` if the target
+    nothing but that call then reaches. MXCSR then holds `0x1FBF` from there on
+    (`vg_mcdt_enter` returns 1 only then, and no other code loads MXCSR,
+    `check_x86_64`). All `False` if the target
     of a jump is unknown. Paths follow the fall-through of every instruction
     but `jmp` and `ret`, a call returning to the next, and the target of each
     jump; an instruction no path reaches is `True`."""
@@ -294,14 +266,27 @@ def guarded(instrs, labels):
     return [not r for r in reached]
 
 
-def check_function(name, instrs, lines, labels, entered=False, guard=None):
-    """The errors of a function and its number of regions. `entered`: every
-    run of it is under `vg_mcdt_enter` (`entered`), so its affected
-    instructions need no region; `guard`: which of its instructions run only
-    after its own call of `vg_mcdt_enter` returned 1 (`guarded`), which need
-    none either."""
+def check_x86_64(name, instrs, lines, entered=False, guard=None):
+    """The errors of a function of x86-64 other than `vg_mcdt_enter`: it may
+    not load MXCSR, and its affected instructions run after `vg_mcdt_enter`:
+    `entered`: every run of it is under that function (`entered`); `guard`:
+    which of its instructions run only after its own call of it returned 1
+    (`guarded`)."""
     errors = []
-    guard = guard or [False] * len(instrs)
+    for k, x in enumerate(instrs):
+        op = mnemonic(x)
+        if op in MXCSR_LOADS:
+            errors.append(f"{name}:{lines[k]}: `{x}` loads MXCSR, which only vg_mcdt_enter may do "
+                          "(MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)")
+        elif op in AFFECTED and not entered and not (guard and guard[k]):
+            errors.append(f"{name}:{lines[k]}: `{x}` may run without vg_mcdt_enter "
+                          "(MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)")
+    return errors
+
+
+def check_x86(name, instrs, lines, labels):
+    """The errors of a function of x86 and its number of protected regions."""
+    errors = []
 
     def at(k):
         return f"{name}:{lines[k]}"
@@ -312,7 +297,7 @@ def check_function(name, instrs, lines, labels, entered=False, guard=None):
     regions = []  # (first, end): instrs[first:end] is protected
     i = 0
     while i < len(instrs):
-        if mnemonics[i] == "ldmxcsr":
+        if mnemonics[i] in MXCSR_LOADS:
             saved, why = prologue(instrs, i, labels)
             if why:
                 errors.append(f"{at(i)}: `{instrs[i]}` is not Intel's MCDT prologue: {why}")
@@ -320,7 +305,7 @@ def check_function(name, instrs, lines, labels, entered=False, guard=None):
                 continue
             first = i + 2
             end = first
-            while end < len(instrs) and mnemonics[end] not in ("ldmxcsr", "stmxcsr"):
+            while end < len(instrs) and mnemonics[end] not in (*MXCSR_LOADS, "stmxcsr"):
                 end += 1
             if end == len(instrs) or mnemonics[end] != "ldmxcsr":
                 errors.append(
@@ -340,11 +325,6 @@ def check_function(name, instrs, lines, labels, entered=False, guard=None):
                     f"{at(end)}: `{instrs[end]}` is not Intel's MCDT epilogue: "
                     f"lfence, then straight-line movs, then ldmxcsr of {saved}"
                 )
-            elif not flags_kept(instrs, i, fence, end, saved):
-                errors.append(
-                    f"{at(end)}: `{instrs[end]}` may restore MXCSR with its status flags "
-                    "cleared, which code after it may rely on"
-                )
             regions.append((first, fence))
             i = end + 1
         else:
@@ -356,10 +336,10 @@ def check_function(name, instrs, lines, labels, entered=False, guard=None):
         region_at[r[0] : r[1]] = [r] * (r[1] - r[0])
     for k, (instr, op) in enumerate(zip(instrs, mnemonics)):
         r = region_at[k]
-        if op in AFFECTED and r is None and not entered and not guard[k]:
+        if op in AFFECTED and r is None:
             errors.append(
                 f"{at(k)}: `{instr}` is outside Intel's MXCSR prologue and "
-                "epilogue (MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)"
+                "epilogue (MCDT, see lean/VerifiedGarbage/TCB/X86/Isa.lean)"
             )
         if op in ("call", "ret"):
             if r is not None:
@@ -445,9 +425,8 @@ def entered(fns, crate):
 
 def check_enter(name, instrs, lines):
     """The errors of `vg_mcdt_enter`, which sets MXCSR's status flags (what
-    it leaves in MXCSR is proven: `VG.Proof.Mcdt.X86_64.enter_mxcsr`): it may
-    load MXCSR as it does, as no prologue does, but runs no instruction
-    that MCDT affects, and calls nothing."""
+    it leaves in MXCSR is proven: `VG.Proof.Mcdt.X86_64.enter_mxcsr`): it
+    runs no instruction that MCDT affects, and calls nothing."""
     return [f"{name}:{lines[k]}: `{x}` is in vg_mcdt_enter, which may neither run an instruction "
             "MCDT affects nor call"
             for k, x in enumerate(instrs) if mnemonic(x) in AFFECTED or mnemonic(x) == "call"]
@@ -484,16 +463,19 @@ def main():
             if (target_name, file, name) == ENTER:
                 errors += check_enter(f"{where} ({name})", instrs, lines)
                 continue
-            guard = guarded(instrs, labels) if x86_64 and f"call {{{ENTER[2]}}}" in instrs else None
-            errs, n = check_function(f"{where} ({name})", instrs, lines, labels, name in under, guard)
-            errors += errs
-            regions += n
+            if x86_64:
+                guard = guarded(instrs, labels) if f"call {{{ENTER[2]}}}" in instrs else None
+                errors += check_x86_64(f"{where} ({name})", instrs, lines, name in under, guard)
+            else:
+                errs, n = check_x86(f"{where} ({name})", instrs, lines, labels)
+                errors += errs
+                regions += n
     for e in errors:
         print(e, file=sys.stderr)
     if errors:
         return 1
-    print(f"every MCDT-affected instruction is inside one of {regions} MXCSR-protected regions, "
-          "or runs under vg_mcdt_enter")
+    print("every MCDT-affected instruction runs under vg_mcdt_enter on x86-64, and inside one of "
+          f"{regions} MXCSR-protected regions on x86")
     return 0
 
 

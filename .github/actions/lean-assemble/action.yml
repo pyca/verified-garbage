@@ -139,6 +139,15 @@ runs:
       with:
         path: .lean-manifest
         key: ${{ steps.manifest.outputs.key }}
+    # Both ask Lean for the imports of every file, so not in `Static checks`,
+    # which has no toolchain.
+    - name: Check that the text of every header shows its imports
+      shell: bash
+      run: python3 ci/check_lean_headers.py
+    # The emitter's audits trust the list for the modules that have no records.
+    - name: Check that the audit base covers every import
+      shell: bash
+      run: python3 ci/audit_base.py check
     # Each of the emitter's drivers maps every module it imports
     # (lean/README.md): set the limit rather than rely on the margin under
     # the runner's default.
