@@ -84,7 +84,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_final(schedule: *const [u8
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "OXEKiCMwGAAjNJgAIzgoASM8OAEjMEgDIzRYAyM4aAMjPHgDqoQuirKKPovCi5NSRwATk0IAM4lmALMJZ0AWhw=="
+.base64 "OXEDMAEACogjMBgAIzSYACM4KAEjPDgBIzBIAyM0WAMjOGgDIzx4A6qELoqyij6LwouTUkcAE5NCADOJZgCzCWdAFoc="
 call {vg_aes_cfb128_encrypt_core}
 beqz s3, 20f
 .base64 "JoXShVaGhUZahw=="
@@ -123,7 +123,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt_final(schedule: *const [u8
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "OXEKiCMwGAAjNJgAIzgoASM8OAEjMEgDIzRYAyM4aAMjPHgDqoQuirKKPovCi5NSRwATk0IAM4lmALMJZ0AWhw=="
+.base64 "OXEDMAEACogjMBgAIzSYACM4KAEjPDgBIzBIAyM0WAMjOGgDIzx4A6qELoqyij6LwouTUkcAE5NCADOJZgCzCWdAFoc="
 call {vg_aes_cfb128_decrypt_core}
 beqz s3, 20f
 .base64 "JoXShVaGhUZahw=="

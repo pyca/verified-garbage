@@ -6,6 +6,7 @@
 
 vg_cast5_cfb64_encrypt:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #8]
@@ -82,6 +83,7 @@ vg_cast5_cfb64_encrypt:
 	movi v19.2d, #0
 	tst x4, x4
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #96]
@@ -91,6 +93,7 @@ vg_cast5_cfb64_encrypt:
 
 vg_cast5_cfb64_decrypt:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #128]
@@ -247,6 +250,7 @@ vg_cast5_cfb64_decrypt:
 
 vg_cast5_cfb64_encrypt_final:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #8]
@@ -338,6 +342,7 @@ vg_cast5_cfb64_encrypt_final:
 	movi v19.2d, #0
 	tst x4, x4
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #96]
@@ -347,6 +352,7 @@ vg_cast5_cfb64_encrypt_final:
 
 vg_cast5_cfb64_decrypt_final:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #8]
@@ -440,6 +446,7 @@ vg_cast5_cfb64_decrypt_final:
 	movi v19.2d, #0
 	tst x4, x4
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #96]

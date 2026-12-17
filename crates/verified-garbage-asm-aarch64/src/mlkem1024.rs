@@ -28,15 +28,15 @@ pub const VG_MLKEM1024_ENCAPS_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3_keccak_sha3(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e4
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3 = sym super::mlkem1024::vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3::vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -71,15 +71,15 @@ pub const VG_MLKEM1024_ENCAPS_H_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_c
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3_keccak_sha3(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e5
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_encaps_h_body_x2_sha3_keccak_sha3 = sym super::mlkem1024::vg_mlkem1024_encaps_h_body_x2_sha3_keccak_sha3::vg_mlkem1024_encaps_h_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -111,15 +111,15 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garb
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3_keccak_sha3(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_keygen_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_body_x2_sha3_keccak_sha3::vg_mlkem1024_keygen_matrix_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -150,15 +150,15 @@ pub const VG_MLKEM1024_DECAPS_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garb
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3_keccak_sha3(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_decaps_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_body_x2_sha3_keccak_sha3::vg_mlkem1024_decaps_matrix_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -191,15 +191,15 @@ pub const VG_MLKEM1024_ENCAPS_X2_SHA3_FEATURES: verified_garbage_cpu::Features =
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e4
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_encaps_body_x2_sha3 = sym super::mlkem1024::vg_mlkem1024_encaps_body_x2_sha3::vg_mlkem1024_encaps_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -234,15 +234,15 @@ pub const VG_MLKEM1024_ENCAPS_H_X2_SHA3_FEATURES: verified_garbage_cpu::Features
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e5
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_encaps_h_body_x2_sha3 = sym super::mlkem1024::vg_mlkem1024_encaps_h_body_x2_sha3::vg_mlkem1024_encaps_h_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -274,15 +274,15 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_keygen_matrix_body_x2_sha3 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_body_x2_sha3::vg_mlkem1024_keygen_matrix_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -313,15 +313,15 @@ pub const VG_MLKEM1024_DECAPS_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_decaps_matrix_body_x2_sha3 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_body_x2_sha3::vg_mlkem1024_decaps_matrix_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -350,15 +350,15 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e4
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
+.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
+.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_encaps_body = sym super::mlkem1024::vg_mlkem1024_encaps_body::vg_mlkem1024_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -389,15 +389,15 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e5
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
+.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
+.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_encaps_h_body = sym super::mlkem1024::vg_mlkem1024_encaps_h_body::vg_mlkem1024_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -425,15 +425,15 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
+.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
+.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_keygen_matrix_body = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_body::vg_mlkem1024_keygen_matrix_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -460,15 +460,15 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body}
 .inst 0xf9000be0,0xf94007e0,0xd2980001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
+.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
+.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mlkem1024_decaps_matrix_body = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_body::vg_mlkem1024_decaps_matrix_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,

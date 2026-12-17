@@ -8,6 +8,7 @@ vg_hmac_md5_finalize_core:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 16(t0)
 	sd s7, 24(t0)

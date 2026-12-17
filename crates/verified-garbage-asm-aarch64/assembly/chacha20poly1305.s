@@ -6,6 +6,7 @@
 
 vg_chacha20_poly1305_seal_sve2:
 	sub sp, sp, #1280
+	ldr xzr, [sp]
 	add x7, sp, #0
 	sub x9, x5, #1
 	sub x10, x5, #1
@@ -1916,6 +1917,7 @@ vg_chacha20_poly1305_seal_sve2:
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1280
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
@@ -2643,6 +2645,7 @@ vg_chacha20_poly1305_seal_sve2:
 
 vg_chacha20_poly1305_open_sve2:
 	sub sp, sp, #1312
+	ldr xzr, [sp]
 	add x7, sp, #0
 	add x8, x4, #0
 	mov v15.d[1], x30
@@ -2697,6 +2700,7 @@ vg_chacha20_poly1305_open_sve2:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
@@ -2716,6 +2720,7 @@ vg_chacha20_poly1305_open_sve2:
 
 vg_chacha20_poly1305_open_to_sve2:
 	sub sp, sp, #1328
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #1328]
 	str x17, [x16, #0]
@@ -2776,6 +2781,7 @@ vg_chacha20_poly1305_open_to_sve2:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
@@ -2796,6 +2802,7 @@ vg_chacha20_poly1305_open_to_sve2:
 
 vg_chacha20_poly1305_seal_gather_sve2:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	add x16, sp, #0
 	str x30, [x16, #8]
 	ldr x10, [sp, #16]
@@ -2907,6 +2914,7 @@ vg_chacha20_poly1305_seal_gather_sve2:
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1296
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
@@ -2925,6 +2933,7 @@ vg_chacha20_poly1305_seal_gather_sve2:
 
 vg_chacha20_poly1305_seal:
 	sub sp, sp, #1280
+	ldr xzr, [sp]
 	add x7, sp, #0
 	sub x9, x5, #1
 	sub x10, x5, #64
@@ -4883,6 +4892,7 @@ vg_chacha20_poly1305_seal:
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1280
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
@@ -5658,6 +5668,7 @@ vg_chacha20_poly1305_seal:
 
 vg_chacha20_poly1305_open:
 	sub sp, sp, #1312
+	ldr xzr, [sp]
 	add x7, sp, #0
 	add x8, x4, #0
 	mov v15.d[1], x30
@@ -5712,6 +5723,7 @@ vg_chacha20_poly1305_open:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
@@ -5731,6 +5743,7 @@ vg_chacha20_poly1305_open:
 
 vg_chacha20_poly1305_open_to:
 	sub sp, sp, #1328
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #1328]
 	str x17, [x16, #0]
@@ -5791,6 +5804,7 @@ vg_chacha20_poly1305_open_to:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
@@ -5811,6 +5825,7 @@ vg_chacha20_poly1305_open_to:
 
 vg_chacha20_poly1305_seal_gather:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	add x16, sp, #0
 	str x30, [x16, #8]
 	ldr x10, [sp, #16]
@@ -5922,6 +5937,7 @@ vg_chacha20_poly1305_seal_gather:
 	mov v14.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1296
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0

@@ -6,6 +6,7 @@
 
 vg_slhdsa_shake_128f_keygen_entry:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	bl {vg_slhdsa_shake_128f_keygen_body}
 	ldr x30, [sp, #0]

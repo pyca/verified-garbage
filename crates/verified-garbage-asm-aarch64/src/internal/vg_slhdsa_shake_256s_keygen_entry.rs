@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_keygen_entry() {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf90003fe
+        r".inst 0xd10043ff,0xf94003ff,0xf90003fe
 bl {vg_slhdsa_shake_256s_keygen_body}
 .inst 0xf94003fe,0x910043ff,0xd65f03c0
 .p2align 6",

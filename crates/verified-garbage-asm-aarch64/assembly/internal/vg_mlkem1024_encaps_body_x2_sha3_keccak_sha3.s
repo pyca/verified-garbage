@@ -6,6 +6,7 @@
 
 vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	umov x16, v8.d[0]
 	str x16, [sp, #24]

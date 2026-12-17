@@ -8,6 +8,7 @@ vg_idea_cfb64_encrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -2020,6 +2021,7 @@ vg_idea_cfb64_encrypt:
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -2053,6 +2055,7 @@ vg_idea_cfb64_decrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -4065,6 +4068,7 @@ vg_idea_cfb64_decrypt:
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -4098,6 +4102,7 @@ vg_idea_cfb64_encrypt_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -6148,6 +6153,7 @@ vg_idea_cfb64_encrypt_final:
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -6181,6 +6187,7 @@ vg_idea_cfb64_decrypt_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -8231,6 +8238,7 @@ vg_idea_cfb64_decrypt_final:
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)

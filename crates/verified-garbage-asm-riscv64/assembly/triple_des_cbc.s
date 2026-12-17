@@ -8,6 +8,7 @@ vg_triple_des_cbc_encrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -960
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -173,6 +174,7 @@ vg_triple_des_cbc_encrypt_chained:
 	addi sp, sp, 960
 	addi t0, zero, 0
 	addi sp, sp, -960
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 15
 27:
@@ -211,6 +213,7 @@ vg_triple_des_cbc_decrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1152,6 +1155,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi sp, sp, 1120
 	addi t0, zero, 0
 	addi sp, sp, -1120
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 17
 247:

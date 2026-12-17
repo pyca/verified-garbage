@@ -8,6 +8,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 112(t0)
 	sd s1, 120(t0)

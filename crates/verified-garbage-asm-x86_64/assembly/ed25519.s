@@ -111,8 +111,10 @@ vg_ed25519_verify_shani_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -359,8 +361,10 @@ vg_ed25519_sign_expanded_shani_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -416,8 +420,10 @@ vg_ed25519_key_pair_shani_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -550,8 +556,10 @@ vg_ed25519_verify_shani_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -798,8 +806,10 @@ vg_ed25519_sign_expanded_shani_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -855,8 +865,10 @@ vg_ed25519_key_pair_shani_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -989,8 +1001,10 @@ vg_ed25519_verify_shani:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -1237,8 +1251,10 @@ vg_ed25519_sign_expanded_shani:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -1294,8 +1310,10 @@ vg_ed25519_key_pair_shani:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -1428,8 +1446,10 @@ vg_ed25519_verify_avx2_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -1676,8 +1696,10 @@ vg_ed25519_sign_expanded_avx2_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -1733,8 +1755,10 @@ vg_ed25519_key_pair_avx2_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -1867,8 +1891,10 @@ vg_ed25519_verify_avx2_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -2115,8 +2141,10 @@ vg_ed25519_sign_expanded_avx2_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -2172,8 +2200,10 @@ vg_ed25519_key_pair_avx2_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -2306,8 +2336,10 @@ vg_ed25519_verify_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -2554,8 +2586,10 @@ vg_ed25519_sign_expanded_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -2611,8 +2645,10 @@ vg_ed25519_key_pair_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -2745,8 +2781,10 @@ vg_ed25519_verify_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
@@ -2993,8 +3031,10 @@ vg_ed25519_sign_expanded_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -3050,8 +3090,10 @@ vg_ed25519_key_pair_ifma:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -3184,8 +3226,10 @@ vg_ed25519_verify_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
@@ -3437,8 +3481,10 @@ vg_ed25519_sign_expanded_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -3494,8 +3540,10 @@ vg_ed25519_key_pair_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -3628,8 +3676,10 @@ vg_ed25519_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 176
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
@@ -3881,8 +3931,10 @@ vg_ed25519_sign_expanded:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+216], xmm0
@@ -3946,8 +3998,10 @@ vg_ed25519_key_pair:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1624
+	or qword ptr [rsp], 0
 	mov ecx, 1600
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0

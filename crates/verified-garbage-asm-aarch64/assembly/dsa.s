@@ -58,6 +58,7 @@ vg_dsa_parameter_search_init:
 
 vg_dsa_sign_random_prevalidated:
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	add x15, sp, #40
 	str x0, [x15, #0]
 	add x15, sp, #48
@@ -360,6 +361,7 @@ vg_dsa_sign_random_prevalidated:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0
@@ -2257,6 +2259,7 @@ vg_dsa_verify_prevalidated:
 
 vg_dsa_generate_key:
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	add x15, sp, #40
 	str x0, [x15, #0]
 	add x15, sp, #48
@@ -2540,6 +2543,7 @@ vg_dsa_generate_key:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0
@@ -2929,6 +2933,7 @@ vg_dsa_derive_key:
 
 vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_sha1_init}
 	add x16, x16, {vg_sha1_init}
@@ -2956,6 +2961,7 @@ vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #832
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #13, lsl #0
@@ -2973,6 +2979,7 @@ vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
 
 vg_dsa_parameter_search:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_sha1_init}
 	add x16, x16, {vg_sha1_init}
@@ -3000,6 +3007,7 @@ vg_dsa_parameter_search:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #832
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #13, lsl #0

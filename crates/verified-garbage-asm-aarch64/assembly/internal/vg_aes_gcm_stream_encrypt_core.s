@@ -6,6 +6,7 @@
 
 vg_aes_gcm_stream_encrypt_core:
 	sub sp, sp, #2560
+	ldr xzr, [sp]
 	add x7, sp, #0
 	stp x20, x21, [x7, #136]
 	stp x22, x23, [x7, #152]

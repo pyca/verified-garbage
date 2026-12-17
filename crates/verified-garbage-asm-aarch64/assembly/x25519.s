@@ -129,6 +129,7 @@ vg_x25519_exchange:
 	mov v15.d[1], x3
 	add w0, w0, #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

@@ -404,7 +404,8 @@ theorem pro_ok : WP isa (.block expandPro) (allocated eFr s) (EI w s 0) := by
       Spill.saveMem s.mem (State.addr (fb s)) s.gpr eSaved := by
     rw [h12, u₁.mem]
     exact Spill.saveMem_congr _ _ _ fun p hp' => by
-      rw [u₁.other _ (by revert p; decide)]; rfl
+      have h : p.1 ≠ .r12 := by revert p; decide
+      rw [u₁.other _ h, allocated_gpr _ _ h]
   have hsa : ∀ (i : Nat), i < 2 → (Spill.saveMem s.mem (State.addr (fb s)) s.gpr eSaved).readW (stackArgAddr s i) 32 =
       stackArg s i := fun i hi => by
     have hc : (argR s).Contains (stackArgAddr s i) (32 / 8) := by

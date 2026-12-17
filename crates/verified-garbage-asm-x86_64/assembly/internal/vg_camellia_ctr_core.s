@@ -6,6 +6,7 @@
 
 vg_camellia_ctr_core:
 	sub rsp, 3280
+	or qword ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9

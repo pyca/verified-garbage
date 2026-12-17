@@ -40,6 +40,8 @@ vg_sm3_init:
 
 vg_sm3_update:
 	sub sp, sp, #168
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #168]
@@ -168,6 +170,8 @@ vg_sm3_update:
 	ldr lr, [r3, #136]
 	add sp, sp, #168
 	sub sp, sp, #168
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #5
@@ -197,6 +201,8 @@ vg_sm3_update:
 
 vg_sm3_finalize:
 	sub sp, sp, #168
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #168]
@@ -296,6 +302,8 @@ vg_sm3_finalize:
 	ldr lr, [r3, #136]
 	add sp, sp, #168
 	sub sp, sp, #168
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #5

@@ -52,6 +52,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed_umaal(out: *mut 
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #104]
 str lr, [r12, #0]
@@ -109,6 +111,8 @@ add sp, sp, #96
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #3776
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #118
@@ -180,6 +184,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed_umaal(out: *mut 
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #64]
 str lr, [r12, #0]
@@ -219,6 +225,8 @@ add sp, sp, #56
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #352
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #11
@@ -290,6 +298,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed(out: *mut u8, ou
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #104]
 str lr, [r12, #0]
@@ -347,6 +357,8 @@ add sp, sp, #96
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #3776
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #118
@@ -412,6 +424,8 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed(out: *mut u8, ou
     core::arch::naked_asm!(
         r"push {{r10, lr}}
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #64]
 str lr, [r12, #0]
@@ -451,6 +465,8 @@ add sp, sp, #56
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
 sub sp, sp, #352
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #11

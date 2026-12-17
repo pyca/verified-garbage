@@ -8,6 +8,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi a5, sp, 0
 	addi t0, zero, 40
 	bltu a2, t0, 20f
@@ -4479,6 +4480,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	addi sp, sp, 80
 	addi t0, zero, 0
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -4514,6 +4516,7 @@ vg_ecdsa_brainpoolp320r1_sign:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s0, 8(t0)
@@ -5101,6 +5104,7 @@ vg_ecdsa_brainpoolp320r1_sign:
 	addi sp, sp, 512
 	addi t0, zero, 0
 	addi sp, sp, -1024
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 16
 26:

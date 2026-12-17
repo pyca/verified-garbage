@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_private_checked_precomputed() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAbSKgiOwkgYjtCIHI7gyByO8QgcjsFIJI7RiCSO4EgiqhDKJtok6ir6KQouTDwF/k48PTBOFAgvOhVqHzocDuA8Ag7iPAAOzDwEjsGIAA7OPASO0YgADsw8CI7hiAAOzjwIjvGIAA7MPAyOwYgIDs48DI7RiAgOzDwQjuGICA7OPBCO8YgIDsw8FI7BiBAOzjwUjtGIEioIjtJIKkw8Bf5OPD0yDtA8GE4N5ABNTMwASA5qU"
+.base64 "EwEBgRMBAbQDMAEAioIjsJIGI7QiByO4MgcjvEIHI7BSCSO0YgkjuBIIqoQyibaJOoq+ikKLkw8Bf5OPD0wThQILzoVah86HA7gPAIO4jwADsw8BI7BiAAOzjwEjtGIAA7MPAiO4YgADs48CI7xiAAOzDwMjsGICA7OPAyO0YgIDsw8EI7hiAgOzjwQjvGICA7MPBSOwYgQDs48FI7RiBIqCI7SSCpMPAX+Tjw9Mg7QPBhODeQATUzMAEgOalA=="
 call {vg_rsa_private_crt_precomputed}
 .base64 "ioKDtIIKioIjvKIIkw8Bf5OPD0wDtQ8Gk4UCSxOGeQANggYG"
 20:

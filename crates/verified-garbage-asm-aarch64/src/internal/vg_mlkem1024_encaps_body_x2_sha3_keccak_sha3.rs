@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3() {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf9000bfe,0x4e083d10,0xf9000ff0",
+        r".inst 0xd10083ff,0xf94003ff,0xf9000bfe,0x4e083d10,0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_sha3}")),
         r".inst 0x4e081e08",

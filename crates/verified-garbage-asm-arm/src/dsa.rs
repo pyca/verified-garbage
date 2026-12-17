@@ -122,6 +122,8 @@ pub const VG_DSA_SIGN_RANDOM_PREVALIDATED_UMAAL_FEATURES: verified_garbage_cpu::
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated_umaal(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #112
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -419,6 +421,8 @@ ldr lr, [r11, #32]
 ldr r11, [r11, #28]
 add sp, sp, #112
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -2030,6 +2034,8 @@ pub const VG_DSA_GENERATE_KEY_UMAAL_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key_umaal(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #112
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -2312,6 +2318,8 @@ ldr lr, [r11, #32]
 ldr r11, [r11, #28]
 add sp, sp, #112
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -8778,6 +8786,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #112
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -9075,6 +9085,8 @@ ldr lr, [r11, #32]
 ldr r11, [r11, #28]
 add sp, sp, #112
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -10668,6 +10680,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #112
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -10950,6 +10964,8 @@ ldr lr, [r11, #32]
 ldr r11, [r11, #28]
 add sp, sp, #112
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -18391,6 +18407,8 @@ pub const VG_DSA_PARAMETER_SEARCH_UMAAL_FEATURES: verified_garbage_cpu::Features
 pub(crate) unsafe extern "C" fn vg_dsa_parameter_search_umaal(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -22096,6 +22114,8 @@ ldr r11, [sp, #28]
 ldr lr, [sp, #32]
 add sp, sp, #128
 sub sp, sp, #352
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #11
@@ -22153,6 +22173,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -25858,6 +25880,8 @@ ldr r11, [sp, #28]
 ldr lr, [sp, #32]
 add sp, sp, #128
 sub sp, sp, #352
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #11

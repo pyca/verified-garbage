@@ -36,9 +36,9 @@ pub(crate) unsafe extern "sysv64" fn vg_md5_init(state: *mut [u8; 80]) {
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_md5_update(state: *mut [u8; 80], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEmJ4EmDwAg="
+        r#".base64 "SIPsOEiDDCQASYngSYPACA=="
 call {vg_md5_update_scratch}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIg+xASIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIgwwkAEiD7EBIgwwkAEiDxEBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
     )
@@ -60,9 +60,9 @@ call {vg_md5_update_scratch}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_md5_finalize(state: *mut [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiJ4UiDwQg="
+        r#".base64 "SIPsOEiDDCQASInhSIPBCA=="
 call {vg_md5_finalize_scratch}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIg+xASIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIgwwkAEiD7EBIgwwkAEiDxEBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
     )

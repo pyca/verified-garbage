@@ -6,6 +6,8 @@
 
 vg_camellia_expand_key:
 	sub sp, sp, #2720
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #2472]
 	str r5, [r3, #2476]
@@ -2318,6 +2320,8 @@ vg_camellia_expand_key:
 	ldr lr, [r12, #2504]
 	add sp, sp, #2720
 	sub sp, sp, #2720
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #85
@@ -2350,6 +2354,8 @@ vg_camellia_ecb_encrypt:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #2832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #88
@@ -2386,6 +2392,8 @@ vg_camellia_ecb_decrypt:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #2832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #88

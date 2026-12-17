@@ -9,6 +9,7 @@ vg_sm4_ctr:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1590,6 +1591,7 @@ vg_sm4_ctr:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 239:
@@ -1605,6 +1607,7 @@ vg_sm4_ctr:
 	addi t2, t2, -1
 	bnez t2, 239b
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 240:
@@ -1651,6 +1654,7 @@ vg_sm4_ctr_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	sd ra, 0(a4)
 	sd s1, 8(a4)
@@ -1713,6 +1717,7 @@ vg_sm4_ctr_final:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 22:
@@ -1728,6 +1733,7 @@ vg_sm4_ctr_final:
 	addi t2, t2, -1
 	bnez t2, 22b
 	addi sp, sp, -1280
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 20
 23:

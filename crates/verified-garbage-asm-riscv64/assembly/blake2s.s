@@ -181,6 +181,7 @@ vg_blake2s_update:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -336
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	addi t0, a4, 7
 	andi t0, t0, -8
@@ -284,6 +285,7 @@ vg_blake2s_update:
 	addi sp, sp, 336
 	addi t0, zero, 0
 	addi sp, sp, -336
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 5
 214:
@@ -324,6 +326,7 @@ vg_blake2s_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -336
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi t0, a3, 7
 	andi t0, t0, -8
@@ -436,6 +439,7 @@ vg_blake2s_finalize:
 	addi sp, sp, 336
 	addi t0, zero, 0
 	addi sp, sp, -336
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 5
 24:

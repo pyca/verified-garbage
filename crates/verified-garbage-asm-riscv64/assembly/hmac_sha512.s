@@ -8,6 +8,7 @@ vg_hmac_sha512_init:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -304
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 256(t0)
 	sd s7, 264(t0)
@@ -146,6 +147,7 @@ vg_hmac_sha512_init:
 	addi sp, sp, 304
 	addi t0, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 3
@@ -194,6 +196,7 @@ vg_hmac_sha512_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 64(t0)
 	sd s7, 72(t0)
@@ -354,6 +357,7 @@ vg_hmac_sha512_finalize:
 	addi sp, sp, 112
 	addi t0, zero, 0
 	addi sp, sp, -320
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 5
 20:

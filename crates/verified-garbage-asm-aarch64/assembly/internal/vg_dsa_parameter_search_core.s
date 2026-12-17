@@ -6,6 +6,7 @@
 
 vg_dsa_parameter_search_core:
 	sub sp, sp, #480
+	ldr xzr, [sp]
 	str x19, [sp, #304]
 	str x20, [sp, #312]
 	str x21, [sp, #320]

@@ -3507,6 +3507,7 @@ vg_mldsa87_keygen:
 	ld s11, 1352(s11)
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 276:
@@ -3622,6 +3623,7 @@ vg_mldsa87_pk_tr:
 	ld s11, 1352(s11)
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -3662,6 +3664,7 @@ vg_mldsa87_prepare_verifying_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s8, 1024(a3)
 	sd s9, 1032(a3)
@@ -3947,6 +3950,7 @@ vg_mldsa87_prepare_verifying_key:
 	addi sp, sp, 1072
 	addi t0, zero, 0
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 16
 210:
@@ -3991,6 +3995,7 @@ vg_mldsa87_prepare_signing_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s8, 1024(a3)
 	sd s9, 1032(a3)
@@ -4849,6 +4854,7 @@ vg_mldsa87_prepare_signing_key:
 	addi sp, sp, 1072
 	addi t0, zero, 0
 	addi sp, sp, -1072
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 16
 225:
@@ -4901,6 +4907,7 @@ vg_mldsa87_sign:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -4954,6 +4961,7 @@ vg_mldsa87_sign_prepared:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5002,6 +5010,7 @@ vg_mldsa87_sign_message:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5052,6 +5061,7 @@ vg_mldsa87_sign_message_prepared:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5105,6 +5115,7 @@ vg_mldsa87_sign_message_deterministic:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5158,6 +5169,7 @@ vg_mldsa87_sign_message_prepared_deterministic:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5210,6 +5222,7 @@ vg_mldsa87_verify:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5263,6 +5276,7 @@ vg_mldsa87_verify_prepared:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 20:
@@ -5413,6 +5427,7 @@ vg_mldsa87_verify_message_cached:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 22:
@@ -5563,6 +5578,7 @@ vg_mldsa87_verify_message_prepared:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -1184
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
 22:

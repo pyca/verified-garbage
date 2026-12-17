@@ -313,6 +313,7 @@ vg_ffdh_check_domain:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
+	or dword ptr [esp], 0
 	mov eax, 0
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+88]
@@ -782,6 +783,7 @@ vg_ffdh_check_domain:
 	jne 273b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -1066,6 +1068,7 @@ vg_ffdh_check_domain:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-252]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1106,6 +1109,7 @@ vg_ffdh_check_public:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
+	or dword ptr [esp], 0
 	mov eax, 0
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+88]
@@ -1508,6 +1512,7 @@ vg_ffdh_check_public:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-252]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -1548,6 +1553,7 @@ vg_ffdh_check_private:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
+	or dword ptr [esp], 0
 	mov eax, 0
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+88]
@@ -2354,6 +2360,7 @@ vg_ffdh_check_private:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-252]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2394,6 +2401,7 @@ vg_ffdh_exchange:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+80]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+96]
@@ -2785,6 +2793,7 @@ vg_ffdh_exchange:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-252]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -2825,6 +2834,7 @@ vg_ffdh_derive_public:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+80]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+96]
@@ -3650,6 +3660,7 @@ vg_ffdh_derive_public:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-252]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3748,6 +3759,7 @@ vg_ffdh_generate_key_precompute:
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
 	lea esp, [esp-76]
+	or dword ptr [esp], 0
 	mov eax, 0
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+96]
@@ -3799,6 +3811,7 @@ vg_ffdh_generate_key_precompute:
 	pop ecx
 	mov DWORD PTR [ebx+16], eax
 	lea esp, [esp-16]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+68]
@@ -4411,6 +4424,7 @@ vg_ffdh_generate_key_precompute:
 	jne 262b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4506,6 +4520,7 @@ vg_ffdh_generate_key_precompute:
 	jne 264b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4572,6 +4587,7 @@ vg_ffdh_generate_key_precompute:
 	mov DWORD PTR [edi+68], eax
 266:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4676,6 +4692,7 @@ vg_ffdh_generate_key_precompute:
 	jne 269b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4747,6 +4764,7 @@ vg_ffdh_generate_key_precompute:
 	mov DWORD PTR [edi+68], eax
 271:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4851,6 +4869,7 @@ vg_ffdh_generate_key_precompute:
 	jne 274b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -4922,6 +4941,7 @@ vg_ffdh_generate_key_precompute:
 	mov DWORD PTR [edi+68], eax
 276:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5026,6 +5046,7 @@ vg_ffdh_generate_key_precompute:
 	jne 279b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5097,6 +5118,7 @@ vg_ffdh_generate_key_precompute:
 	mov DWORD PTR [edi+68], eax
 281:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5201,6 +5223,7 @@ vg_ffdh_generate_key_precompute:
 	jne 284b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
 	and edx, -8
@@ -5277,6 +5300,7 @@ vg_ffdh_generate_key_precompute:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-252]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -5352,6 +5376,7 @@ vg_ffdh_generate_key_search_cached:
 	cmp eax, ecx
 	jb 25f
 	lea esp, [esp-52]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esi+36]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esi+16]
@@ -5532,6 +5557,7 @@ vg_ffdh_generate_key_search_cached:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-308]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -5717,6 +5743,7 @@ vg_ffdh_generate_parameters:
 	cmp eax, ecx
 	jb 23f
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esi+36]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esi+8]
@@ -5893,6 +5920,7 @@ vg_ffdh_generate_parameters:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-292]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

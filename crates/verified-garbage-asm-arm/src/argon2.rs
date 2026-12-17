@@ -32,6 +32,8 @@ pub(crate) unsafe extern "C" fn vg_argon2(kind: u32, password: *const u8, passwo
         r"push {{r0, r1, r2, r3}}
 push {{r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}}
 sub sp, sp, #144
+ldr r12, [sp]
+mov r12, #0
 add r11, sp, #0
 ldr r0, [r11, #212]
 lsl r2, r0, #2
@@ -3740,6 +3742,8 @@ ldr lr, [sp, #36]
 ldr r3, [sp], #40
 ldr r0, [sp], #16
 sub sp, sp, #240
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #7

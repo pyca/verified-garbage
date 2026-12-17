@@ -110,6 +110,8 @@ vg_blake2b_init:
 
 vg_blake2b_update:
 	sub sp, sp, #256
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #256]
@@ -251,6 +253,8 @@ vg_blake2b_update:
 	ldr lr, [r3, #232]
 	add sp, sp, #256
 	sub sp, sp, #272
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -282,6 +286,8 @@ vg_blake2b_update:
 
 vg_blake2b_finalize:
 	sub sp, sp, #256
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #256]
@@ -379,6 +385,8 @@ vg_blake2b_finalize:
 	ldr lr, [r3, #232]
 	add sp, sp, #256
 	sub sp, sp, #272
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8

@@ -9,6 +9,7 @@ vg_cmac_aes_init:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -272
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi t0, a3, 2047
 	addi t0, t0, 136
@@ -74,6 +75,7 @@ vg_cmac_aes_init:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 20:
@@ -89,6 +91,7 @@ vg_cmac_aes_init:
 	addi t2, t2, -1
 	bnez t2, 20b
 	addi sp, sp, -256
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 4
 21:
@@ -130,6 +133,7 @@ vg_cmac_aes_absorb:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -272
+	ld zero, 0(sp)
 	addi a5, sp, 0
 	addi t0, a5, 2047
 	addi t0, t0, 136
@@ -236,6 +240,7 @@ vg_cmac_aes_absorb:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 212:
@@ -251,6 +256,7 @@ vg_cmac_aes_absorb:
 	addi t2, t2, -1
 	bnez t2, 212b
 	addi sp, sp, -256
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 4
 213:
@@ -292,6 +298,7 @@ vg_cmac_aes_finish:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -272
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	lbu t1, 272(a0)
 	sb t1, 0(a3)
@@ -351,6 +358,7 @@ vg_cmac_aes_finish:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 21:
@@ -366,6 +374,7 @@ vg_cmac_aes_finish:
 	addi t2, t2, -1
 	bnez t2, 21b
 	addi sp, sp, -256
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 4
 22:

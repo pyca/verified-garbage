@@ -54,6 +54,7 @@ vg_mlkem768_check_ek:
 
 vg_mlkem768_encaps_x2_sha3_keccak_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x4, [sp, #8]
 	bl {vg_mlkem768_encaps_body_x2_sha3_keccak_sha3}
@@ -69,6 +70,7 @@ vg_mlkem768_encaps_x2_sha3_keccak_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -89,6 +91,7 @@ vg_mlkem768_encaps_x2_sha3_keccak_sha3:
 
 vg_mlkem768_encaps_h_x2_sha3_keccak_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x5, [sp, #8]
 	bl {vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3}
@@ -104,6 +107,7 @@ vg_mlkem768_encaps_h_x2_sha3_keccak_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -124,6 +128,7 @@ vg_mlkem768_encaps_h_x2_sha3_keccak_sha3:
 
 vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x3, [sp, #8]
 	bl {vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3}
@@ -139,6 +144,7 @@ vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -159,6 +165,7 @@ vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3:
 
 vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x3, [sp, #8]
 	bl {vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3}
@@ -174,6 +181,7 @@ vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -194,6 +202,7 @@ vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3:
 
 vg_mlkem768_encaps_x2_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x4, [sp, #8]
 	bl {vg_mlkem768_encaps_body_x2_sha3}
@@ -209,6 +218,7 @@ vg_mlkem768_encaps_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -229,6 +239,7 @@ vg_mlkem768_encaps_x2_sha3:
 
 vg_mlkem768_encaps_h_x2_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x5, [sp, #8]
 	bl {vg_mlkem768_encaps_h_body_x2_sha3}
@@ -244,6 +255,7 @@ vg_mlkem768_encaps_h_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -264,6 +276,7 @@ vg_mlkem768_encaps_h_x2_sha3:
 
 vg_mlkem768_keygen_matrix_x2_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x3, [sp, #8]
 	bl {vg_mlkem768_keygen_matrix_body_x2_sha3}
@@ -279,6 +292,7 @@ vg_mlkem768_keygen_matrix_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -299,6 +313,7 @@ vg_mlkem768_keygen_matrix_x2_sha3:
 
 vg_mlkem768_decaps_matrix_x2_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x3, [sp, #8]
 	bl {vg_mlkem768_decaps_matrix_body_x2_sha3}
@@ -314,6 +329,7 @@ vg_mlkem768_decaps_matrix_x2_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -334,6 +350,7 @@ vg_mlkem768_decaps_matrix_x2_sha3:
 
 vg_mlkem768_encaps:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x4, [sp, #8]
 	bl {vg_mlkem768_encaps_body}
@@ -350,6 +367,7 @@ vg_mlkem768_encaps:
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -370,6 +388,7 @@ vg_mlkem768_encaps:
 
 vg_mlkem768_encaps_h:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x5, [sp, #8]
 	bl {vg_mlkem768_encaps_h_body}
@@ -386,6 +405,7 @@ vg_mlkem768_encaps_h:
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -406,6 +426,7 @@ vg_mlkem768_encaps_h:
 
 vg_mlkem768_keygen_matrix:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x3, [sp, #8]
 	bl {vg_mlkem768_keygen_matrix_body}
@@ -422,6 +443,7 @@ vg_mlkem768_keygen_matrix:
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -442,6 +464,7 @@ vg_mlkem768_keygen_matrix:
 
 vg_mlkem768_decaps_matrix:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x3, [sp, #8]
 	bl {vg_mlkem768_decaps_matrix_body}
@@ -458,6 +481,7 @@ vg_mlkem768_decaps_matrix:
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
 	sub sp, sp, #192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

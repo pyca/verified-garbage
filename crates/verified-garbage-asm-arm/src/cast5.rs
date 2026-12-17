@@ -1237,6 +1237,8 @@ bl {vg_cast5_ecb_encrypt_entry}
 ldr lr, [sp, #4]
 ldr r12, [sp], #8
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -1278,6 +1280,8 @@ bl {vg_cast5_ecb_decrypt_entry}
 ldr lr, [sp, #4]
 ldr r12, [sp], #8
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]

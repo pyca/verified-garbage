@@ -6,6 +6,7 @@
 
 vg_ecdsa_p521_verify_ifma:
 	sub rsp, 88
+	or qword ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -1544,8 +1545,10 @@ vg_ecdsa_p521_verify_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
@@ -1565,6 +1568,7 @@ vg_ecdsa_p521_verify_ifma:
 
 vg_ecdsa_p521_verify_avx2:
 	sub rsp, 88
+	or qword ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -2999,8 +3003,10 @@ vg_ecdsa_p521_verify_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
@@ -3020,6 +3026,7 @@ vg_ecdsa_p521_verify_avx2:
 
 vg_ecdsa_p521_verify:
 	sub rsp, 88
+	or qword ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -3188,8 +3195,10 @@ vg_ecdsa_p521_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -3212,6 +3221,7 @@ vg_ecdsa_p521_verify:
 
 vg_ecdsa_p521_sign_ifma:
 	sub rsp, 16
+	or qword ptr [rsp], 0
 	lea rax, {vg_ecdsa_p521_sign_k_ifma}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
@@ -3252,8 +3262,10 @@ vg_ecdsa_p521_sign_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 656
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+624], ymm0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
@@ -3290,6 +3302,7 @@ vg_ecdsa_p521_sign_ifma:
 
 vg_ecdsa_p521_sign_avx2:
 	sub rsp, 16
+	or qword ptr [rsp], 0
 	lea rax, {vg_ecdsa_p521_sign_k_avx2_noadx}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
@@ -3314,8 +3327,10 @@ vg_ecdsa_p521_sign_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 656
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+624], ymm0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
@@ -3352,6 +3367,7 @@ vg_ecdsa_p521_sign_avx2:
 
 vg_ecdsa_p521_sign:
 	sub rsp, 16
+	or qword ptr [rsp], 0
 	lea rax, {vg_ecdsa_p521_sign_k}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
@@ -3376,8 +3392,10 @@ vg_ecdsa_p521_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 656
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+640], xmm0
 	movdqu XMMWORD PTR [rsp+624], xmm0
 	movdqu XMMWORD PTR [rsp+608], xmm0

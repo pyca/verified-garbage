@@ -6,6 +6,7 @@
 
 vg_mlkem768_decaps_matrix_body:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	umov x16, v8.d[0]
 	str x16, [sp, #24]

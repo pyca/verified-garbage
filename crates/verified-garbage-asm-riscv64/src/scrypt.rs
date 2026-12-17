@@ -26,7 +26,7 @@ pub(crate) unsafe extern "C" fn vg_scrypt(password: *const u8, password_len: usi
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EXGKgiOwEgAjtDIBI7iiACO8sgAjsOICI7TyAiO4AgMjvBIDlokFRx4I"
+.base64 "EXEDMAEAioIjsBIAI7QyASO4ogAjvLIAI7DiAiO08gIjuAIDI7wSA5aJBUceCA=="
 call {vg_pbkdf2_hmac_sha256_core}
 .base64 "A7WJAiOwqQSDsokCA7OJA7PiYgADs4kQs+JiAJPycgA="
 beqz t0, 20f
@@ -45,7 +45,7 @@ bnez t0, 23b
 21:
 .base64 "A7UJAYO1iQEDtokCg7YJA54GBUeDt4kRA7gJEg=="
 call {vg_pbkdf2_hmac_sha256_core}
-.base64 "g7AJAIO5iQARYYFCEwEBsgqDzUM="
+.base64 "g7AJAIO5iQARYYFCEwEBsgMwAQAKg81D"
 24:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 24b

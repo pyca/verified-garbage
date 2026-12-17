@@ -787,6 +787,7 @@ vg_sha512_update:
 21:
 	addi t0, zero, 0
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 226:
@@ -824,6 +825,7 @@ vg_sha512_update:
 	j 23b
 20:
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 144(t0)
 	sd s1, 152(t0)
@@ -939,6 +941,7 @@ vg_sha512_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 144(t0)
 	sd s1, 152(t0)
@@ -1335,6 +1338,7 @@ vg_sha512_finalize:
 	addi sp, sp, 208
 	addi t0, zero, 0
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 27:
@@ -1375,6 +1379,7 @@ vg_sha384_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 144(t0)
 	sd s1, 152(t0)
@@ -1695,6 +1700,7 @@ vg_sha384_finalize:
 	addi sp, sp, 208
 	addi t0, zero, 0
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 27:
@@ -1735,6 +1741,7 @@ vg_sha512_256_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 144(t0)
 	sd s1, 152(t0)
@@ -1979,6 +1986,7 @@ vg_sha512_256_finalize:
 	addi sp, sp, 208
 	addi t0, zero, 0
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 27:
@@ -2019,6 +2027,7 @@ vg_sha512_224_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 144(t0)
 	sd s1, 152(t0)
@@ -2243,6 +2252,7 @@ vg_sha512_224_finalize:
 	addi sp, sp, 208
 	addi t0, zero, 0
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 27:
@@ -2283,6 +2293,7 @@ vg_sha384_digest:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -240
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 192(t0)
 	sd s7, 200(t0)
@@ -2339,6 +2350,7 @@ vg_sha384_digest:
 	addi sp, sp, 240
 	addi t0, zero, 0
 	addi sp, sp, -448
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 3
@@ -2387,6 +2399,7 @@ vg_sha512_digest:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -240
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 192(t0)
 	sd s7, 200(t0)
@@ -2443,6 +2456,7 @@ vg_sha512_digest:
 	addi sp, sp, 240
 	addi t0, zero, 0
 	addi sp, sp, -448
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 3
@@ -2491,6 +2505,7 @@ vg_sha512_224_digest:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -240
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 192(t0)
 	sd s7, 200(t0)
@@ -2547,6 +2562,7 @@ vg_sha512_224_digest:
 	addi sp, sp, 240
 	addi t0, zero, 0
 	addi sp, sp, -448
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 3
@@ -2595,6 +2611,7 @@ vg_sha512_256_digest:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -240
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 192(t0)
 	sd s7, 200(t0)
@@ -2651,6 +2668,7 @@ vg_sha512_256_digest:
 	addi sp, sp, 240
 	addi t0, zero, 0
 	addi sp, sp, -448
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 3

@@ -8,6 +8,7 @@ vg_keccak_pad:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	add t1, a0, a2
@@ -20,6 +21,7 @@ vg_keccak_pad:
 	xori t2, t2, 128
 	sb t2, 0(t1)
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
 	addi sp, sp, 512

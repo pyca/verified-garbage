@@ -7,6 +7,8 @@
 vg_rsa_oaep_encrypt_precomputed_body:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	ldr r8, [sp, #232]
 	ldr r8, [r8, #24]
 	add r12, sp, #0

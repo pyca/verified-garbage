@@ -456,6 +456,7 @@ vg_ffdh_generate_key_search_cached:
 	csel x12, x14, x13, hs
 	cbz x12, 25f
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	ldr x12, [sp, #104]
 	ldr x13, [sp, #112]
 	ldr x0, [x19, #40]
@@ -629,6 +630,7 @@ vg_ffdh_generate_key_search_cached:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -3368,6 +3370,7 @@ vg_ffdh_generate_parameters:
 	ldr x9, [x19, #0]
 	cbz x9, 21f
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	ldr x0, [x19, #40]
 	ldr x1, [x19, #48]
 	ldr x2, [x19, #56]
@@ -3481,6 +3484,7 @@ vg_ffdh_generate_parameters:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

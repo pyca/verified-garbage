@@ -6,6 +6,8 @@
 
 vg_chacha20_poly1305_seal_umaal:
 	sub sp, sp, #656
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #656]
@@ -201,6 +203,8 @@ vg_chacha20_poly1305_seal_umaal:
 	ldr lr, [r12, #496]
 	add sp, sp, #656
 	sub sp, sp, #664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #20
@@ -234,6 +238,8 @@ vg_chacha20_poly1305_seal_umaal:
 
 vg_chacha20_poly1305_open_umaal:
 	sub sp, sp, #656
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #656]
@@ -465,6 +471,8 @@ vg_chacha20_poly1305_open_umaal:
 	ldr lr, [r12, #496]
 	add sp, sp, #656
 	sub sp, sp, #664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #20
@@ -497,6 +505,8 @@ vg_chacha20_poly1305_open_umaal:
 
 vg_chacha20_poly1305_open_to_umaal:
 	sub sp, sp, #664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #24]
 	ldr lr, [sp, #664]
@@ -732,6 +742,8 @@ vg_chacha20_poly1305_open_to_umaal:
 	ldr lr, [r12, #496]
 	add sp, sp, #664
 	sub sp, sp, #672
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #21
@@ -758,6 +770,8 @@ vg_chacha20_poly1305_open_to_umaal:
 
 vg_chacha20_poly1305_seal_gather_umaal:
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	str r0, [r12, #16]
@@ -815,6 +829,8 @@ vg_chacha20_poly1305_seal_gather_umaal:
 	ldr lr, [r12, #12]
 	add sp, sp, #32
 	sub sp, sp, #696
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #21
@@ -848,6 +864,8 @@ vg_chacha20_poly1305_seal_gather_umaal:
 
 vg_chacha20_poly1305_seal:
 	sub sp, sp, #656
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #656]
@@ -1043,6 +1061,8 @@ vg_chacha20_poly1305_seal:
 	ldr lr, [r12, #496]
 	add sp, sp, #656
 	sub sp, sp, #664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #20
@@ -1076,6 +1096,8 @@ vg_chacha20_poly1305_seal:
 
 vg_chacha20_poly1305_open:
 	sub sp, sp, #656
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #656]
@@ -1307,6 +1329,8 @@ vg_chacha20_poly1305_open:
 	ldr lr, [r12, #496]
 	add sp, sp, #656
 	sub sp, sp, #664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #20
@@ -1339,6 +1363,8 @@ vg_chacha20_poly1305_open:
 
 vg_chacha20_poly1305_open_to:
 	sub sp, sp, #664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #24]
 	ldr lr, [sp, #664]
@@ -1574,6 +1600,8 @@ vg_chacha20_poly1305_open_to:
 	ldr lr, [r12, #496]
 	add sp, sp, #664
 	sub sp, sp, #672
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #21
@@ -1600,6 +1628,8 @@ vg_chacha20_poly1305_open_to:
 
 vg_chacha20_poly1305_seal_gather:
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	str r0, [r12, #16]
@@ -1657,6 +1687,8 @@ vg_chacha20_poly1305_seal_gather:
 	ldr lr, [r12, #12]
 	add sp, sp, #32
 	sub sp, sp, #696
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #21

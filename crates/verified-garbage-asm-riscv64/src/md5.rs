@@ -41,7 +41,7 @@ pub(crate) unsafe extern "C" fn vg_md5_update(state: *mut [u8; 80], count: u64, 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXGKgiO4EgQjvJIEI7AiByO0MgcjuEIHI7xSByOwYgmqhBaJsok2ipP69QM="
+.base64 "dXEDMAEAioIjuBIEI7ySBCOwIgcjtDIHI7hCByO8UgcjsGIJqoQWibKJNoqT+vUD"
 beqz s4, 20f
 21:
 .base64 "gUI="
@@ -103,7 +103,7 @@ call {vg_md5_compress}
 220:
 bnez s4, 21b
 20:
-.base64 "gzAJBYM0iQWDOYkGAzoJB4M6iQcDOwkIAzkJBklhgUJ1cQqDiUM="
+.base64 "gzAJBYM0iQWDOYkGAzoJB4M6iQcDOwkIAzkJBklhgUJ1cQMwAQAKg4lD"
 221:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 221b
@@ -132,7 +132,7 @@ pub(crate) unsafe extern "C" fn vg_md5_finalize(state: *mut [u8; 80], count: u64
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXGKgiO4EgQjvJIEI7AiByO0MgcjuEIHI7xSByOwYgmqhBaJsokuipN6+gMTAwAIM45UASMIbgCFChOLegATW2sA"
+.base64 "dXEDMAEAioIjuBIEI7ySBCOwIgcjtDIHI7hCByO8UgcjsGIJqoQWibKJLoqTevoDEwMACDOOVAEjCG4AhQoTi3oAE1trAA=="
 20:
 .base64 "kwMABA=="
 beqz s6, 21f
@@ -155,7 +155,7 @@ j 26f
 call {vg_md5_compress}
 .base64 "gUp9Gw=="
 beqz s6, 20b
-.base64 "A8MEAIPDFACiAzNjcwCDwyQAwgMzY3MAg8M0AOIDM2NzACOAaQCTU4MAo4B5AJNTAwEjgXkAk1ODAaOBeQADw0QAg8NUAKIDM2NzAIPDZADCAzNjcwCDw3QA4gMzY3MAI4JpAJNTgwCjgnkAk1MDASODeQCTU4MBo4N5AAPDhACDw5QAogMzY3MAg8OkAMIDM2NzAIPDtADiAzNjcwAjhGkAk1ODAKOEeQCTUwMBI4V5AJNTgwGjhXkAA8PEAIPD1ACiAzNjcwCDw+QAwgMzY3MAg8P0AOIDM2NzACOGaQCTU4MAo4Z5AJNTAwEjh3kAk1ODAaOHeQCDMAkFgzSJBYM5iQYDOgkHgzqJBwM7CQgDOQkGSWGBQnVxCoOJQw=="
+.base64 "A8MEAIPDFACiAzNjcwCDwyQAwgMzY3MAg8M0AOIDM2NzACOAaQCTU4MAo4B5AJNTAwEjgXkAk1ODAaOBeQADw0QAg8NUAKIDM2NzAIPDZADCAzNjcwCDw3QA4gMzY3MAI4JpAJNTgwCjgnkAk1MDASODeQCTU4MBo4N5AAPDhACDw5QAogMzY3MAg8OkAMIDM2NzAIPDtADiAzNjcwAjhGkAk1ODAKOEeQCTUwMBI4V5AJNTgwGjhXkAA8PEAIPD1ACiAzNjcwCDw+QAwgMzY3MAg8P0AOIDM2NzACOGaQCTU4MAo4Z5AJNTAwEjh3kAk1ODAaOHeQCDMAkFgzSJBYM5iQYDOgkHgzqJBwM7CQgDOQkGSWGBQnVxAzABAAqDiUM="
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b

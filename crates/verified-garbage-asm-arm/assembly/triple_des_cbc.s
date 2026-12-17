@@ -6,6 +6,8 @@
 
 vg_triple_des_cbc_encrypt_chained:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -68,6 +70,8 @@ vg_triple_des_cbc_encrypt_chained:
 	ldr r8, [r8, #16]
 	add sp, sp, #64
 	sub sp, sp, #1088
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #34
@@ -95,6 +99,8 @@ vg_triple_des_cbc_encrypt_chained:
 
 vg_triple_des_cbc_decrypt_chained:
 	sub sp, sp, #1040
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -187,6 +193,8 @@ vg_triple_des_cbc_decrypt_chained:
 	ldr lr, [r3, #392]
 	add sp, sp, #1040
 	sub sp, sp, #1040
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #32

@@ -6,6 +6,7 @@
 
 vg_triple_des_expand_key:
 	sub rsp, 520
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -125,7 +126,9 @@ vg_triple_des_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	sub rsp, 520
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 520
 	add rsp, 8
@@ -142,6 +145,7 @@ vg_triple_des_expand_key:
 
 vg_triple_des_ecb_encrypt_avx512:
 	sub rsp, 1032
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 512
@@ -255,8 +259,10 @@ vg_triple_des_ecb_encrypt_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1040
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+1008], ymm0
 	vmovdqu YMMWORD PTR [rsp+976], ymm0
 	vmovdqu YMMWORD PTR [rsp+944], ymm0
@@ -304,6 +310,7 @@ vg_triple_des_ecb_encrypt_avx512:
 
 vg_triple_des_ecb_encrypt_avx2:
 	sub rsp, 1032
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 256
@@ -373,8 +380,10 @@ vg_triple_des_ecb_encrypt_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1040
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+1008], ymm0
 	vmovdqu YMMWORD PTR [rsp+976], ymm0
 	vmovdqu YMMWORD PTR [rsp+944], ymm0
@@ -422,6 +431,7 @@ vg_triple_des_ecb_encrypt_avx2:
 
 vg_triple_des_ecb_encrypt:
 	sub rsp, 1032
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_triple_des_ecb_encrypt_scratch}
@@ -444,8 +454,10 @@ vg_triple_des_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1040
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+1024], xmm0
 	movdqu XMMWORD PTR [rsp+1008], xmm0
 	movdqu XMMWORD PTR [rsp+992], xmm0
@@ -524,6 +536,7 @@ vg_triple_des_ecb_encrypt:
 
 vg_triple_des_ecb_decrypt_avx512:
 	sub rsp, 1032
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 512
@@ -637,8 +650,10 @@ vg_triple_des_ecb_decrypt_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1040
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+1008], ymm0
 	vmovdqu YMMWORD PTR [rsp+976], ymm0
 	vmovdqu YMMWORD PTR [rsp+944], ymm0
@@ -686,6 +701,7 @@ vg_triple_des_ecb_decrypt_avx512:
 
 vg_triple_des_ecb_decrypt_avx2:
 	sub rsp, 1032
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 256
@@ -755,8 +771,10 @@ vg_triple_des_ecb_decrypt_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1040
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+1008], ymm0
 	vmovdqu YMMWORD PTR [rsp+976], ymm0
 	vmovdqu YMMWORD PTR [rsp+944], ymm0
@@ -804,6 +822,7 @@ vg_triple_des_ecb_decrypt_avx2:
 
 vg_triple_des_ecb_decrypt:
 	sub rsp, 1032
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_triple_des_ecb_decrypt_scratch}
@@ -826,8 +845,10 @@ vg_triple_des_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1040
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+1024], xmm0
 	movdqu XMMWORD PTR [rsp+1008], xmm0
 	movdqu XMMWORD PTR [rsp+992], xmm0

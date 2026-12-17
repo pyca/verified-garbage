@@ -334,7 +334,8 @@ theorem upd_args {rate : Nat} (hre : encodable (BitVec.ofNat 32 rate) = true) {s
       exact ⟨_, by simp [stackArgAddr], Region.contains_self _ _⟩))
     fun t ⟨trd, twr, tsp, tf, t0, t4, t8, tr0, tr1, tr2, tr3, tpr⟩ => ?_
   simp only [allocated] at t4
-  exact ⟨trd, twr, tsp, tf, t0, by rw [t4, h16]; rfl, t8, tr0, tr1, tr2, tr3, tpr⟩
+  exact ⟨trd, twr, tsp, tf, t0, by rw [t4, h16]; rfl, t8, tr0, tr1, tr2, tr3,
+    fun r hr hlr => (tpr r hr hlr).trans (allocated_gpr_preserved _ _ hr)⟩
 
 theorem upd_pre {rate : Nat} (hr : rate ∈ rates) {s t : State} (hs : (updateArm rate).pre s)
     (hI : UpdAt rate s t) :
@@ -621,7 +622,8 @@ theorem xp_args {X : Xof} (hre : encodable (BitVec.ofNat 32 X.rate) = true) {s :
   exact WP.mono (xp_block hre (u := allocated 648 s) List.mem_cons_self (by
       show (s.sp - BitVec.ofNat 32 648).toNat + 648 ≤ 2 ^ 32; omega_using [hE]))
     fun t ⟨trd, twr, tsp, tf, t0, t4, tr0, tr1, tr2, tr3, tpr⟩ =>
-      ⟨trd, twr, tsp, tf, t0, t4, tr0, tr1, tr2, tr3, tpr⟩
+      ⟨trd, twr, tsp, tf, t0, t4, tr0, tr1, tr2, tr3,
+        fun r hr hlr => (tpr r hr hlr).trans (allocated_gpr_preserved _ _ hr)⟩
 
 def xpRd (s : State) : List Region := [⟨State.addr (s.sp - BitVec.ofNat 32 648 + BitVec.ofNat 32 0), 4⟩]
 def xpWr (s : State) : List Region :=
@@ -902,7 +904,8 @@ theorem xs_args {X : Xof} (hre : encodable (BitVec.ofNat 32 X.rate) = true) {s :
   exact WP.mono (xs_block hre (u := allocated 656 s) List.mem_cons_self (by
       show (s.sp - BitVec.ofNat 32 656).toNat + 656 ≤ 2 ^ 32; omega_using [hE]))
     fun t ⟨trd, twr, tsp, tf, t0, t4, t8, tr0, tr1, tr2, tr3, tpr⟩ =>
-      ⟨trd, twr, tsp, tf, t0, t4, t8, tr0, tr1, tr2, tr3, tpr⟩
+      ⟨trd, twr, tsp, tf, t0, t4, t8, tr0, tr1, tr2, tr3,
+        fun r hr hlr => (tpr r hr hlr).trans (allocated_gpr_preserved _ _ hr)⟩
 
 def xsRd (s : State) : List Region := [⟨State.addr (s.sp - BitVec.ofNat 32 656 + BitVec.ofNat 32 0), 8⟩]
 def xsWr (s : State) : List Region :=
@@ -1207,7 +1210,8 @@ theorem fp_args {H : Spec.Sha3.HashFn} (hre : encodable (BitVec.ofNat 32 H.rate)
   exact WP.mono (fp_block hre (u := allocated 664 s) List.mem_cons_self (by
       show (fE s).toNat + 664 ≤ 2 ^ 32; omega_using [hE]))
     fun t ⟨trd, twr, tsp, tf, t0, t8, t12, t16, tr0, tr1, tr2, tr3, tpr⟩ =>
-      ⟨trd, twr, tsp, tf, t0, t8, t12, t16, tr0, tr1, tr2, tr3, tpr⟩
+      ⟨trd, twr, tsp, tf, t0, t8, t12, t16, tr0, tr1, tr2, tr3,
+        fun r hr hlr => (tpr r hr hlr).trans (allocated_gpr_preserved _ _ hr)⟩
 
 def fpRd (s : State) : List Region := [⟨State.addr (fE s + BitVec.ofNat 32 0), 4⟩]
 def fpWr (s : State) : List Region :=

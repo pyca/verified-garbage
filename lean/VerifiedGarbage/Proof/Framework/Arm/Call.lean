@@ -75,11 +75,26 @@ theorem WP.call {n : String} {c : Prog isa} {k : Contract isa}
       rw [State.withRegions_withRegions, ← hr, ← hwr]; rfl
     rw [this]; exact hpost
 
-/-- The state after reserving a contiguous stack buffer. -/
+/-- The state after reserving a contiguous stack buffer, whose probe zeroes `r12`. -/
 def allocated (bytes : Nat) (s : State) : State :=
-  { s with
+  { s.setReg .r12 0 with
     sp := s.sp - BitVec.ofNat 32 bytes
     wr := ⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr }
+
+theorem allocated_gpr (bytes : Nat) (s : State) {q : Reg} (hq : q ≠ .r12) :
+    (allocated bytes s).gpr q = s.gpr q := by
+  simp only [allocated, State.setReg, hq, ite_false]
+
+@[simp] theorem allocated_r12 (bytes : Nat) (s : State) : (allocated bytes s).gpr .r12 = 0 := by
+  simp only [allocated, State.setReg, ite_true]
+
+theorem ne_r12_of_preserved {q : Reg} (h : q ∈ preserved) : q ≠ .r12 := by
+  rintro rfl; revert h; decide
+
+/-- `allocated` keeps the registers the calling convention preserves. -/
+theorem allocated_gpr_preserved (bytes : Nat) (s : State) {q : Reg} (hq : q ∈ preserved) :
+    (allocated bytes s).gpr q = s.gpr q :=
+  allocated_gpr bytes s (ne_r12_of_preserved hq)
 
 /-- The state after releasing that buffer, but for its memory and unknowns (`WP.alloc`). -/
 def freed (bytes : Nat) (s : State) : State :=

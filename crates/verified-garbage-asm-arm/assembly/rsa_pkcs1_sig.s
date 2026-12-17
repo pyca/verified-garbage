@@ -7,6 +7,8 @@
 vg_rsa_pkcs1_sign_precomputed_umaal:
 	push {r10, lr}
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #88]
 	str lr, [r12, #0]
@@ -56,6 +58,8 @@ vg_rsa_pkcs1_sign_precomputed_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #4080
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #127
@@ -76,6 +80,8 @@ vg_rsa_pkcs1_sign_precomputed_umaal:
 	str r2, [r12, #8]
 	str r2, [r12, #12]
 	sub sp, sp, #672
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #21
@@ -104,6 +110,8 @@ vg_rsa_pkcs1_sign_precomputed_umaal:
 vg_rsa_pkcs1_verify_precomputed_umaal:
 	push {r10, lr}
 	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #48]
 	str lr, [r12, #0]
@@ -133,6 +141,8 @@ vg_rsa_pkcs1_verify_precomputed_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #2288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #71
@@ -164,6 +174,8 @@ vg_rsa_pkcs1_verify_precomputed_umaal:
 vg_rsa_pkcs1_recover_precomputed_umaal:
 	push {r10, lr}
 	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #48]
 	str lr, [r12, #0]
@@ -193,6 +205,8 @@ vg_rsa_pkcs1_recover_precomputed_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #2288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #71
@@ -224,6 +238,8 @@ vg_rsa_pkcs1_recover_precomputed_umaal:
 vg_rsa_pkcs1_sign_precomputed:
 	push {r10, lr}
 	sub sp, sp, #80
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #88]
 	str lr, [r12, #0]
@@ -273,6 +289,8 @@ vg_rsa_pkcs1_sign_precomputed:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #4080
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #127
@@ -293,6 +311,8 @@ vg_rsa_pkcs1_sign_precomputed:
 	str r2, [r12, #8]
 	str r2, [r12, #12]
 	sub sp, sp, #672
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #21
@@ -321,6 +341,8 @@ vg_rsa_pkcs1_sign_precomputed:
 vg_rsa_pkcs1_verify_precomputed:
 	push {r10, lr}
 	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #48]
 	str lr, [r12, #0]
@@ -350,6 +372,8 @@ vg_rsa_pkcs1_verify_precomputed:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #2288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #71
@@ -381,6 +405,8 @@ vg_rsa_pkcs1_verify_precomputed:
 vg_rsa_pkcs1_recover_precomputed:
 	push {r10, lr}
 	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #48]
 	str lr, [r12, #0]
@@ -410,6 +436,8 @@ vg_rsa_pkcs1_recover_precomputed:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #2288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #71

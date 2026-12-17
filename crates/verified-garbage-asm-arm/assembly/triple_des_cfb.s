@@ -6,6 +6,8 @@
 
 vg_triple_des_cfb64_encrypt:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -68,6 +70,8 @@ vg_triple_des_cfb64_encrypt:
 	ldr r8, [r8, #16]
 	add sp, sp, #64
 	sub sp, sp, #1088
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #34
@@ -95,6 +99,8 @@ vg_triple_des_cfb64_encrypt:
 
 vg_triple_des_cfb64_decrypt:
 	sub sp, sp, #1040
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -185,6 +191,8 @@ vg_triple_des_cfb64_decrypt:
 	ldr lr, [r3, #392]
 	add sp, sp, #1040
 	sub sp, sp, #1040
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #32
@@ -216,6 +224,8 @@ vg_triple_des_cfb64_decrypt:
 
 vg_triple_des_cfb64_encrypt_final:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -294,6 +304,8 @@ vg_triple_des_cfb64_encrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #64
 	sub sp, sp, #1088
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #34
@@ -321,6 +333,8 @@ vg_triple_des_cfb64_encrypt_final:
 
 vg_triple_des_cfb64_decrypt_final:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -403,6 +417,8 @@ vg_triple_des_cfb64_decrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #64
 	sub sp, sp, #1088
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #34

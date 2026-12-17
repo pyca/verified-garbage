@@ -22,6 +22,8 @@
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #96]
@@ -2274,6 +2276,8 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 add sp, sp, #96
 sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #3
@@ -2340,6 +2344,8 @@ pub const VG_ECDSA_P521_VERIFY_UMAAL_FEATURES: verified_garbage_cpu::Features = 
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify_umaal(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #96]
@@ -4592,6 +4598,8 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 add sp, sp, #96
 sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #3
@@ -4669,6 +4677,8 @@ ldr r12, [sp], #8
 ldr lr, [sp, #4]
 ldr r12, [sp], #8
 sub sp, sp, #560
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #17
@@ -4743,6 +4753,8 @@ ldr r12, [sp], #8
 ldr lr, [sp, #4]
 ldr r12, [sp], #8
 sub sp, sp, #560
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #17

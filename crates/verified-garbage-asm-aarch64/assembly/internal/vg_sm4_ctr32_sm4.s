@@ -6,6 +6,7 @@
 
 vg_sm4_ctr32_sm4:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]

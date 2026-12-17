@@ -39,6 +39,8 @@ vg_poly1305_init:
 
 vg_poly1305_update_umaal:
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #144]
@@ -310,6 +312,8 @@ vg_poly1305_update_umaal:
 	ldr r11, [r12, #28]
 	add sp, sp, #144
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -341,6 +345,8 @@ vg_poly1305_update_umaal:
 
 vg_poly1305_finalize_umaal:
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #144]
@@ -514,6 +520,8 @@ vg_poly1305_finalize_umaal:
 	ldr r11, [r12, #28]
 	add sp, sp, #144
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -545,6 +553,8 @@ vg_poly1305_finalize_umaal:
 
 vg_poly1305_update:
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #144]
@@ -1659,6 +1669,8 @@ vg_poly1305_update:
 	ldr r11, [r12, #28]
 	add sp, sp, #144
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -1690,6 +1702,8 @@ vg_poly1305_update:
 
 vg_poly1305_finalize:
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #144]
@@ -2388,6 +2402,8 @@ vg_poly1305_finalize:
 	ldr r11, [r12, #28]
 	add sp, sp, #144
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4

@@ -6,6 +6,8 @@
 
 vg_sm4_ecb:
 	sub sp, sp, #1472
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8

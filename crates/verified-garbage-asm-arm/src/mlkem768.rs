@@ -26,6 +26,8 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_encaps(ek: *const [u8; 1184], m: *co
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #24]
 str lr, [r12, #0]
@@ -45,6 +47,8 @@ ldr r6, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -93,6 +97,8 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h(ek: *const [u8; 1184], h: *
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #24]
 str lr, [r12, #0]
@@ -114,6 +120,8 @@ ldr r6, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -173,6 +181,8 @@ ldr r6, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -229,6 +239,8 @@ ldr r6, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]

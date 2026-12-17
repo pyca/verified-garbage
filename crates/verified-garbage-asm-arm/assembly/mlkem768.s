@@ -7,6 +7,8 @@
 vg_mlkem768_encaps:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #24]
 	str lr, [r12, #0]
@@ -26,6 +28,8 @@ vg_mlkem768_encaps:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -48,6 +52,8 @@ vg_mlkem768_encaps:
 vg_mlkem768_encaps_h:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #24]
 	str lr, [r12, #0]
@@ -69,6 +75,8 @@ vg_mlkem768_encaps_h:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -105,6 +113,8 @@ vg_mlkem768_keygen_matrix:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -139,6 +149,8 @@ vg_mlkem768_decaps_matrix:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

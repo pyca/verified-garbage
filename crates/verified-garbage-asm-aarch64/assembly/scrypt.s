@@ -7,6 +7,7 @@
 vg_scrypt_sha2:
 	str x30, [sp, #-16]!
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	add x15, sp, #0
 	str x0, [x15, #8]
 	str x1, [x15, #16]
@@ -58,6 +59,7 @@ vg_scrypt_sha2:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -70,6 +72,7 @@ vg_scrypt_sha2:
 vg_scrypt:
 	str x30, [sp, #-16]!
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	add x15, sp, #0
 	str x0, [x15, #8]
 	str x1, [x15, #16]
@@ -121,6 +124,7 @@ vg_scrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #96
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

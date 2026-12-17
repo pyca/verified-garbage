@@ -55,6 +55,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_md5_update(state: *mut [u8; 80], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #128]
@@ -183,6 +185,8 @@ ldr r11, [r3, #92]
 ldr lr, [r3, #96]
 add sp, sp, #128
 sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4
@@ -228,6 +232,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_md5_finalize(state: *mut [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #128]
@@ -309,6 +315,8 @@ ldr r11, [r3, #92]
 ldr lr, [r3, #96]
 add sp, sp, #128
 sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #4

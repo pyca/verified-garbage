@@ -13,11 +13,11 @@ pub(crate) unsafe extern "C" fn vg_rsa_prime_search() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "NXGKj4OyDwoDs48Kg7MPCwO+jwuDPg4AI7CPAn6ECPQM+BD8NOA45DzoIzwEBSMwFAcjNFQGIzhkBiM8dAYjOMQJIzDUAQzkk571AK6eIzjUAQFPIzzkASMw5AlBEQbk"
+.base64 "NXEDMAEAio+Dsg8KA7OPCoOzDwsDvo8Lgz4OACOwjwJ+hAj0DPgQ/DTgOOQ86CM8BAUjMBQHIzRUBiM4ZAYjPHQGIzjECSMw1AEM5JOe9QCuniM41AEBTyM85AEjMOQJQREG5A=="
 20:
 .base64 "AzMEAA=="
 beqz t1, 21f
-.base64 "AREIdAx4EHw0YDhkPGgDOIQFgzgEBgMzhAaDMwQHAz6EB4qCI7BiACO0cgAjuMIB"
+.base64 "AREDMAEACHQMeBB8NGA4ZDxoAziEBYM4BAYDM4QGgzMEBwM+hAeKgiOwYgAjtHIAI7jCAQ=="
 call {vg_rsa_keygen_candidate}
 .base64 "BWETEwUCE1MDAgM+hAODMw4Akw7z/w=="
 beqz t4, 23f

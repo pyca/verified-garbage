@@ -6,6 +6,7 @@
 
 vg_aes_gcm_siv_seal_aes_sha3:
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	add x16, sp, #0
 	add x17, sp, #16
 	str x17, [x16, #0]
@@ -546,6 +547,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
@@ -566,6 +568,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 
 vg_aes_gcm_siv_open_aes_sha3:
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	add x16, sp, #0
 	add x17, sp, #16
 	str x17, [x16, #0]
@@ -2157,6 +2160,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
@@ -2177,6 +2181,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 
 vg_aes_gcm_siv_seal_aes:
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	add x16, sp, #0
 	add x17, sp, #16
 	str x17, [x16, #0]
@@ -2729,6 +2734,7 @@ vg_aes_gcm_siv_seal_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
@@ -2749,6 +2755,7 @@ vg_aes_gcm_siv_seal_aes:
 
 vg_aes_gcm_siv_open_aes:
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	add x16, sp, #0
 	add x17, sp, #16
 	str x17, [x16, #0]
@@ -4412,6 +4419,7 @@ vg_aes_gcm_siv_open_aes:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #2288
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
@@ -4432,6 +4440,7 @@ vg_aes_gcm_siv_open_aes:
 
 vg_aes_gcm_siv_seal:
 	sub sp, sp, #3824
+	ldr xzr, [sp]
 	add x16, sp, #0
 	add x17, sp, #16
 	str x17, [x16, #0]
@@ -4715,6 +4724,7 @@ vg_aes_gcm_siv_seal:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #3824
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
@@ -4735,6 +4745,7 @@ vg_aes_gcm_siv_seal:
 
 vg_aes_gcm_siv_open:
 	sub sp, sp, #3824
+	ldr xzr, [sp]
 	add x16, sp, #0
 	add x17, sp, #16
 	str x17, [x16, #0]
@@ -5057,6 +5068,7 @@ vg_aes_gcm_siv_open:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #3824
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0

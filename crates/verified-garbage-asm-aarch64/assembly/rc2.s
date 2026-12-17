@@ -6,6 +6,7 @@
 
 vg_rc2_cbc_init:
 	sub sp, sp, #576
+	ldr xzr, [sp]
 	add x6, sp, #0
 	sub x8, x1, #1
 	lsr x8, x8, #7
@@ -82,6 +83,7 @@ vg_rc2_cbc_init:
 	movi v2.2d, #0
 	movi v3.2d, #0
 	sub sp, sp, #592
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

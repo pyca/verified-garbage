@@ -6,6 +6,7 @@
 
 vg_slhdsa_shake_128s_keygen_sha3_apple:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
@@ -18,6 +19,7 @@ vg_slhdsa_shake_128s_keygen_sha3_apple:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -29,6 +31,7 @@ vg_slhdsa_shake_128s_keygen_sha3_apple:
 
 vg_slhdsa_shake_128s_sign_sha3_apple:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
@@ -50,6 +53,7 @@ vg_slhdsa_shake_128s_sign_sha3_apple:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -62,6 +66,7 @@ vg_slhdsa_shake_128s_sign_sha3_apple:
 
 vg_slhdsa_shake_128s_sign_deterministic_sha3_apple:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
@@ -83,6 +88,7 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3_apple:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -95,6 +101,7 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3_apple:
 
 vg_slhdsa_shake_128s_verify_sha3_apple:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_slhdsa_shake_thash2_n16_sha3_apple}
 	add x16, x16, {vg_slhdsa_shake_thash2_n16_sha3_apple}
@@ -119,6 +126,7 @@ vg_slhdsa_shake_128s_verify_sha3_apple:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -131,6 +139,7 @@ vg_slhdsa_shake_128s_verify_sha3_apple:
 
 vg_slhdsa_shake_128s_keygen_sha3:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3}
@@ -143,6 +152,7 @@ vg_slhdsa_shake_128s_keygen_sha3:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -154,6 +164,7 @@ vg_slhdsa_shake_128s_keygen_sha3:
 
 vg_slhdsa_shake_128s_sign_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3}
@@ -175,6 +186,7 @@ vg_slhdsa_shake_128s_sign_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -187,6 +199,7 @@ vg_slhdsa_shake_128s_sign_sha3:
 
 vg_slhdsa_shake_128s_sign_deterministic_sha3:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3}
@@ -208,6 +221,7 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -220,6 +234,7 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3:
 
 vg_slhdsa_shake_128s_verify_sha3:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_slhdsa_shake_thash2_n16_sha3}
 	add x16, x16, {vg_slhdsa_shake_thash2_n16_sha3}
@@ -244,6 +259,7 @@ vg_slhdsa_shake_128s_verify_sha3:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -256,6 +272,7 @@ vg_slhdsa_shake_128s_verify_sha3:
 
 vg_slhdsa_shake_128s_keygen:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_slhdsa_shake_thash4_n16}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16}
@@ -268,6 +285,7 @@ vg_slhdsa_shake_128s_keygen:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -279,6 +297,7 @@ vg_slhdsa_shake_128s_keygen:
 
 vg_slhdsa_shake_128s_sign:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16}
@@ -300,6 +319,7 @@ vg_slhdsa_shake_128s_sign:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -312,6 +332,7 @@ vg_slhdsa_shake_128s_sign:
 
 vg_slhdsa_shake_128s_sign_deterministic:
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16}
@@ -333,6 +354,7 @@ vg_slhdsa_shake_128s_sign_deterministic:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -345,6 +367,7 @@ vg_slhdsa_shake_128s_sign_deterministic:
 
 vg_slhdsa_shake_128s_verify:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_slhdsa_shake_thash2_n16}
 	add x16, x16, {vg_slhdsa_shake_thash2_n16}
@@ -369,6 +392,7 @@ vg_slhdsa_shake_128s_verify:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

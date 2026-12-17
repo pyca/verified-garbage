@@ -25,7 +25,7 @@ pub const VG_ECDSA_P521_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_ifma(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsWEmJ4UmDwQhIg/pC"
+        r#".base64 "SIPsWEiDDCQASYnhSYPBCEiD+kI="
 jb 20f
 .base64 "TYnLukIAAAA="
 22:
@@ -150,7 +150,7 @@ jmp 221f
 call {vg_p521_joint}
 221:
 call {vg_ecdsa_p521_verify_tail_adx}
-.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIPscMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhIgwwkAEyJHCRIg+xwSIMMJADF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -196,7 +196,7 @@ pub const VG_ECDSA_P521_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_avx2(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsWEmJ4UmDwQhIg/pC"
+        r#".base64 "SIPsWEiDDCQASYnhSYPBCEiD+kI="
 jb 20f
 .base64 "TYnLukIAAAA="
 22:
@@ -321,7 +321,7 @@ jmp 221f
 call {vg_p521_joint}
 221:
 call {vg_ecdsa_p521_verify_tail}
-.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIPscMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgwwkAEyJHCRIg+xwSIMMJADF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -363,7 +363,7 @@ call {vg_ecdsa_p521_verify_tail}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsWEmJ4UmDwQhIg/pC"
+        r#".base64 "SIPsWEiDDCQASYnhSYPBCEiD+kI="
 jb 20f
 .base64 "TYnLukIAAAA="
 22:
@@ -397,7 +397,7 @@ call {vg_inv9}
 call {vg_ecdsa_p521_verify_uv}
 call {vg_p521_joint}
 call {vg_ecdsa_p521_verify_tail}
-.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPscPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgwwkAEyJHCRIg+xwSIMMJADzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -436,11 +436,11 @@ pub const VG_ECDSA_P521_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_ifma(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsEA=="
+        r#".base64 "SIPsEEiDDCQA"
 lea rax, [rip + {vg_ecdsa_p521_sign_k_ifma}]
 .base64 "SIkEJLgIAAAASIlEJAg="
 call {vg_ecdsa_rfc6979_sign_q66}
-.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHskAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEkAIAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhIgwwkAEyJHCRIgeyQAgAASIMMJADF/n+EJHACAADF/n+EJFACAADF/n+EJDACAADF/n+EJBACAADF/n+EJPABAADF/n+EJNABAADF/n+EJLABAADF/n+EJJABAADF/n+EJHABAADF/n+EJFABAADF/n+EJDABAADF/n+EJBABAADF/n+EJPAAAADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxJACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ecdsa_rfc6979_sign_q66 = sym super::ecdsa_p521::vg_ecdsa_rfc6979_sign_q66::vg_ecdsa_rfc6979_sign_q66,
         vg_ecdsa_p521_sign_k_ifma = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k_ifma::vg_ecdsa_p521_sign_k_ifma,
@@ -473,11 +473,11 @@ pub const VG_ECDSA_P521_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_avx2(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsEA=="
+        r#".base64 "SIPsEEiDDCQA"
 lea rax, [rip + {vg_ecdsa_p521_sign_k_avx2_noadx}]
 .base64 "SIkEJLgIAAAASIlEJAg="
 call {vg_ecdsa_rfc6979_sign_q66}
-.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHskAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEkAIAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgwwkAEyJHCRIgeyQAgAASIMMJADF/n+EJHACAADF/n+EJFACAADF/n+EJDACAADF/n+EJBACAADF/n+EJPABAADF/n+EJNABAADF/n+EJLABAADF/n+EJJABAADF/n+EJHABAADF/n+EJFABAADF/n+EJDABAADF/n+EJBABAADF/n+EJPAAAADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxJACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ecdsa_rfc6979_sign_q66 = sym super::ecdsa_p521::vg_ecdsa_rfc6979_sign_q66::vg_ecdsa_rfc6979_sign_q66,
         vg_ecdsa_p521_sign_k_avx2_noadx = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k_avx2_noadx::vg_ecdsa_p521_sign_k_avx2_noadx,
@@ -506,11 +506,11 @@ call {vg_ecdsa_rfc6979_sign_q66}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsEA=="
+        r#".base64 "SIPsEEiDDCQA"
 lea rax, [rip + {vg_ecdsa_p521_sign_k}]
 .base64 "SIkEJLgIAAAASIlEJAg="
 call {vg_ecdsa_rfc6979_sign_q66}
-.base64 "SIPEEGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHskAIAAPMPf4QkgAIAAPMPf4QkcAIAAPMPf4QkYAIAAPMPf4QkUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEkAIAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEEGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgwwkAEyJHCRIgeyQAgAASIMMJADzD3+EJIACAADzD3+EJHACAADzD3+EJGACAADzD3+EJFACAADzD3+EJEACAADzD3+EJDACAADzD3+EJCACAADzD3+EJBACAADzD3+EJAACAADzD3+EJPABAADzD3+EJOABAADzD3+EJNABAADzD3+EJMABAADzD3+EJLABAADzD3+EJKABAADzD3+EJJABAADzD3+EJIABAADzD3+EJHABAADzD3+EJGABAADzD3+EJFABAADzD3+EJEABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxJACAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_ecdsa_rfc6979_sign_q66 = sym super::ecdsa_p521::vg_ecdsa_rfc6979_sign_q66::vg_ecdsa_rfc6979_sign_q66,
         vg_ecdsa_p521_sign_k = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k::vg_ecdsa_p521_sign_k,

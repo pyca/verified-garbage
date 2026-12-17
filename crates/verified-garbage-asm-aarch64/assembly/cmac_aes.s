@@ -6,6 +6,7 @@
 
 vg_cmac_aes_absorb_aes:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	add x5, sp, #0
 	str x19, [x5, #8]
 	str x20, [x5, #16]
@@ -137,6 +138,7 @@ vg_cmac_aes_absorb_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -147,6 +149,7 @@ vg_cmac_aes_absorb_aes:
 
 vg_cmac_aes_absorb:
 	sub sp, sp, #2240
+	ldr xzr, [sp]
 	add x5, sp, #0
 	str x19, [x5, #8]
 	str x20, [x5, #16]
@@ -285,6 +288,7 @@ vg_cmac_aes_absorb:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2240
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
@@ -302,6 +306,7 @@ vg_cmac_aes_absorb:
 
 vg_cmac_aes_init_aes:
 	sub sp, sp, #544
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x19, [x3, #0]
 	str x20, [x3, #8]
@@ -371,6 +376,7 @@ vg_cmac_aes_init_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #544
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #8, lsl #0
@@ -390,6 +396,7 @@ vg_cmac_aes_init_aes:
 
 vg_cmac_aes_finish_aes:
 	sub sp, sp, #144
+	ldr xzr, [sp]
 	add x4, sp, #0
 	ldr x9, [x0, #272]
 	str x9, [x3, #0]
@@ -452,6 +459,7 @@ vg_cmac_aes_finish_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -469,6 +477,7 @@ vg_cmac_aes_finish_aes:
 
 vg_cmac_aes_init:
 	sub sp, sp, #2208
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x19, [x3, #0]
 	str x20, [x3, #8]
@@ -537,6 +546,7 @@ vg_cmac_aes_init:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2208
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #34, lsl #0
@@ -556,6 +566,7 @@ vg_cmac_aes_init:
 
 vg_cmac_aes_finish:
 	sub sp, sp, #2192
+	ldr xzr, [sp]
 	add x4, sp, #0
 	ldr x9, [x0, #272]
 	str x9, [x3, #0]
@@ -619,6 +630,7 @@ vg_cmac_aes_finish:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2192
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #34, lsl #0

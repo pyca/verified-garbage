@@ -8,6 +8,7 @@ vg_hmac_sha224_init:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 128(t0)
 	sd s7, 136(t0)
@@ -130,6 +131,7 @@ vg_hmac_sha224_init:
 	addi sp, sp, 176
 	addi t0, zero, 0
 	addi sp, sp, -320
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -178,6 +180,7 @@ vg_hmac_sha224_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 32(t0)
 	sd s7, 40(t0)
@@ -274,6 +277,7 @@ vg_hmac_sha224_finalize:
 	addi sp, sp, 80
 	addi t0, zero, 0
 	addi sp, sp, -224
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 20:

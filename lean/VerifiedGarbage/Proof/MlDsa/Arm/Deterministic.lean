@@ -279,7 +279,7 @@ theorem site_facts {s : State} (hs : (detC k L W pre post (st + 32) leak).pre s)
   have fS := setMem_frame hF
   have hsite : siteSt s = setSt (uSt s) := rfl
   rw [hsite]
-  refine ⟨hrun, hsp, hrd', hwr', hsy.trans rfl, fun q h1 h2 => (hg q h1 h2).trans rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hrun, hsp, hrd', hwr', hsy.trans rfl, fun q h1 h2 => (hg q h1 h2).trans (cwsU_gpr _ _ h2), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hm]
     refine Frame.trans (Frame.sub f0 fun r hr => ?_) (Frame.sub fS fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr

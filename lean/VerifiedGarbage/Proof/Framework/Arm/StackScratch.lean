@@ -528,10 +528,11 @@ theorem below_disjoint (p : Addr) (c : Nat) {a n b k : Nat} (ha : a ≤ c) (hb :
   Offset.sep_below p c ha hb h hn hk x (by simp only [Region.Contains] at h₁; omega_using [h₁])
     (by simp only [Region.Contains] at h₂; omega_using [h₂])
 
-/-- The state after the push of `withStackScratch`'s frame. -/
+/-- The state after the push of `withStackScratch`'s frame, whose probe zeroes `r12`. -/
 def allocState (bytes : Nat) (s : State) : State :=
-  { s with sp := s.sp - BitVec.ofNat 32 bytes,
-           wr := ⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr }
+  { s.setReg .r12 0 with
+    sp := s.sp - BitVec.ofNat 32 bytes,
+    wr := ⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr }
 
 @[simp] theorem allocState_sp (bytes : Nat) (s : State) :
     (allocState bytes s).sp = s.sp - BitVec.ofNat 32 bytes := rfl
@@ -539,7 +540,11 @@ def allocState (bytes : Nat) (s : State) : State :=
 @[simp] theorem allocState_rd (bytes : Nat) (s : State) : (allocState bytes s).rd = s.rd := rfl
 @[simp] theorem allocState_wr (bytes : Nat) (s : State) :
     (allocState bytes s).wr = ⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr := rfl
-@[simp] theorem allocState_gpr (bytes : Nat) (s : State) : (allocState bytes s).gpr = s.gpr := rfl
+theorem allocState_gpr (bytes : Nat) (s : State) {q : Reg} (hq : q ≠ .r12) :
+    (allocState bytes s).gpr q = s.gpr q := by
+  simp only [allocState, State.setReg, hq, ite_false]
+@[simp] theorem allocState_r12 (bytes : Nat) (s : State) : (allocState bytes s).gpr .r12 = 0 := by
+  simp only [allocState, State.setReg, ite_true]
 
 /-- The regions of the contract with the buffer, from the state after
 `setArgs`: the buffers, the buffer, the lists of slices, and the stack
@@ -608,7 +613,7 @@ theorem argsState_run {s : State} (hs : (sig.contract abi pre post wa (stack + b
       exact Offset.contains_base _ (by omega_using [hj]) (by omega_using [ho, hj])
   obtain ⟨hrun, hrd', hwr', hsp', hg, hf, hv, hl⟩ := setArgs_run (bytes := bytes) (m := m) (u := u)
     (by rw [hE]; omega_using [hN, hfit, hsb]) (by omega_using [hb1]) himm ho hargs (List.mem_cons_self ..)
-  refine ⟨hrun, hrd', hwr', hsp', fun q hq => hg q hq, hf, fun j hj => ?_, ?_⟩
+  refine ⟨hrun, hrd', hwr', hsp', fun q hq => (hg q hq).trans (allocState_gpr _ _ hq), hf, fun j hj => ?_, ?_⟩
   · show (setArgsState bytes m u).mem.readW
       (State.addr ((setArgsState bytes m u).sp + BitVec.ofNat 32 (4 * j))) 32 = _
     rw [hsp']

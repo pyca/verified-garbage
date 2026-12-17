@@ -704,6 +704,7 @@ vg_ec_brainpoolp256r1_compress_public_key:
 	mov edi, DWORD PTR [edx+8]
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
@@ -3262,6 +3263,7 @@ vg_ec_brainpoolp256r1_decompress_public_key:
 	mov edi, DWORD PTR [edx+8]
 	pxor xmm0, xmm0
 	lea esp, [esp-32]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]

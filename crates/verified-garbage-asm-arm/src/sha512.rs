@@ -307,6 +307,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha512_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #288]
@@ -435,6 +437,8 @@ ldr r11, [r3, #252]
 ldr lr, [r3, #256]
 add sp, sp, #288
 sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #9
@@ -481,6 +485,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha512_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #288]
@@ -609,6 +615,8 @@ ldr r11, [r3, #252]
 ldr lr, [r3, #256]
 add sp, sp, #288
 sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #9
@@ -655,6 +663,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha384_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #288]
@@ -771,6 +781,8 @@ ldr r11, [r3, #252]
 ldr lr, [r3, #256]
 add sp, sp, #288
 sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #9
@@ -817,6 +829,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha512_256_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #288]
@@ -921,6 +935,8 @@ ldr r11, [r3, #252]
 ldr lr, [r3, #256]
 add sp, sp, #288
 sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #9
@@ -967,6 +983,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha512_224_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #288]
@@ -1068,6 +1086,8 @@ ldr r11, [r3, #252]
 ldr lr, [r3, #256]
 add sp, sp, #288
 sub sp, sp, #288
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #9
@@ -1112,6 +1132,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha384_digest(data: *const u8, len: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #568
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 mov r12, r3
 str r4, [r12, #272]
@@ -1170,6 +1192,8 @@ ldr lr, [r11, #300]
 ldr r11, [r11, #304]
 add sp, sp, #568
 sub sp, sp, #584
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #18
@@ -1218,6 +1242,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha512_digest(data: *const u8, len: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #568
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 mov r12, r3
 str r4, [r12, #272]
@@ -1276,6 +1302,8 @@ ldr lr, [r11, #300]
 ldr r11, [r11, #304]
 add sp, sp, #568
 sub sp, sp, #584
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #18
@@ -1324,6 +1352,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha512_224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #568
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 mov r12, r3
 str r4, [r12, #272]
@@ -1382,6 +1412,8 @@ ldr lr, [r11, #300]
 ldr r11, [r11, #304]
 add sp, sp, #568
 sub sp, sp, #584
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #18
@@ -1430,6 +1462,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha512_256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #568
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 mov r12, r3
 str r4, [r12, #272]
@@ -1488,6 +1522,8 @@ ldr lr, [r11, #300]
 ldr r11, [r11, #304]
 add sp, sp, #568
 sub sp, sp, #584
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #18

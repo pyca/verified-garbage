@@ -7,6 +7,7 @@
 vg_ed25519_key_pair_sha512:
 	str x30, [sp, #-16]!
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x0, [sp, #0]
 	str x1, [sp, #8]
 	str x3, [sp, #16]
@@ -25,6 +26,7 @@ vg_ed25519_key_pair_sha512:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #944
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -46,6 +48,7 @@ vg_ed25519_key_pair_sha512:
 vg_ed25519_key_pair:
 	str x30, [sp, #-16]!
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x0, [sp, #0]
 	str x1, [sp, #8]
 	str x3, [sp, #16]
@@ -64,6 +67,7 @@ vg_ed25519_key_pair:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #944
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -84,6 +88,7 @@ vg_ed25519_key_pair:
 
 vg_ed25519_sign_expanded_sha512:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_sha512_update_scratch_sha512}
 	add x16, x16, {vg_sha512_update_scratch_sha512}
@@ -99,6 +104,7 @@ vg_ed25519_sign_expanded_sha512:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #384
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -116,6 +122,7 @@ vg_ed25519_sign_expanded_sha512:
 
 vg_ed25519_sign_expanded:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_sha512_update_scratch}
 	add x16, x16, {vg_sha512_update_scratch}
@@ -131,6 +138,7 @@ vg_ed25519_sign_expanded:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #384
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -148,6 +156,7 @@ vg_ed25519_sign_expanded:
 
 vg_ed25519_verify_sha512:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_sha512_update_scratch_sha512}
 	add x16, x16, {vg_sha512_update_scratch_sha512}
@@ -163,6 +172,7 @@ vg_ed25519_verify_sha512:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #384
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -180,6 +190,7 @@ vg_ed25519_verify_sha512:
 
 vg_ed25519_verify:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #16]
 	adrp x16, {vg_sha512_update_scratch}
 	add x16, x16, {vg_sha512_update_scratch}
@@ -195,6 +206,7 @@ vg_ed25519_verify:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #384
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0

@@ -314,7 +314,7 @@ theorem candidateRun_ok (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
       change t.gpr r = s.gpr r
       obtain ⟨k₁, k₂, k₃⟩ := searchKept hr
       rw [kept r k₁ k₂]
-      exact rest.gpr r k₃
+      exact (rest.gpr r k₃).trans (allocated_gpr_preserved _ _ k₁)
     · change t.wr.tail = s.wr
       rw [wr, rest.wr]
       rfl

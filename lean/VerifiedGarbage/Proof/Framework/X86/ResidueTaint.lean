@@ -251,13 +251,15 @@ def step (τ : T) (i : Instr) : Option T :=
 that may differ being `sec`. -/
 def opened (τ : T) (n b : Nat) (sec : Nat) : T := { τ with sp := τ.sp - b, stk := n :: τ.stk, sec := sec }
 
-/-- A frame of `b` bytes, below the others; of the registers `rs` (`push`),
+/-- A frame of `b` bytes, below the others, after which the flags are undefined
+(`alloc`, whose probe writes them); of the registers `rs` (`push`),
 whose bytes are public if every one of them is; of `symPush`'s word, public
 (the next unknown), its register secret (`syms` is not compared); or an
 MCDT frame, whose two words it stores are public. -/
 def push (τ : T) : Instr → Option T
   | .alloc b =>
-    if τ.ok && Nat.ble b τ.sp && Nat.beq (b % 4) 0 && Nat.blt 0 b then some (opened τ b b τ.sec) else none
+    if τ.ok && Nat.ble b τ.sp && Nat.beq (b % 4) 0 && Nat.blt 0 b then some (setF (opened τ b b τ.sec) false)
+    else none
   | .push rs =>
     let n := 4 * rs.length
     if τ.ok && Nat.ble n τ.sp && Nat.blt 0 n then

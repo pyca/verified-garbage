@@ -19,7 +19,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_encrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10743ff,0x910003e4,0x9100000e,0x9100008f
+        r".inst 0xd10743ff,0xf94003ff,0x910003e4,0x9100000e,0x9100008f
 cbz x3, 20f
 .inst 0x910003c9
 bl {vg_triple_des_prep}
@@ -34,7 +34,7 @@ cbnz x3, 21b
 20:
 .inst 0x910743ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10743ff,0x6f00e41f,0x910003e9,0xd28000ea
+.inst 0x9100013e,0xd2800000,0xd10743ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ea
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
@@ -62,7 +62,7 @@ cbnz x10, 22b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_decrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11183ff,0x910003e4,0x9100146d,0xd344fdad
+        r".inst 0xd11183ff,0xf94003ff,0x910003e4,0x9100146d,0xd344fdad
 cbz x13, 20f
 .inst 0x91000085,0xf90200b3,0xf90204b4,0xf90208b5,0xf9020cb6,0xf90210b7,0xf90214b8,0xf90218b9
 .inst 0xf9021cba,0xf90220bb,0xf90224bc,0xf9400026,0xf90228a6
@@ -121,7 +121,7 @@ cbnz x3, 212b
 21:
 .inst 0x911183ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11183ff,0x6f00e41f,0x910003e9,0xd280022a
+.inst 0x9100013e,0xd2800000,0xd11183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280022a
 213:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 213b

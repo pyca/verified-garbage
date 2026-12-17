@@ -36,7 +36,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_
 .option arch, +m, +c
 .base64 "ioKDsgIAs4KyQA=="
 bnez t0, 20f
-.base64 "EwEBgR1xioIjuJIAI7wiASOwMgMjtEIDI7gSAq6EExkHAhNZCQK+iUKKMoe2h0aIroiTDwF/k48PBgOzjwAjsGIAA7MPASO0YgADto8Bg7YPAhOFggSmhQ=="
+.base64 "EwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKuhBMZBwITWQkCvolCijKHtodGiK6Ikw8Bf5OPDwYDs48AI7BiAAOzDwEjtGIAA7aPAYO2DwIThYIEpoU="
 call {vg_rsa_public_precomputed_checked}
 .base64 "ioIjvKICk4WCRCaGyoZOh9KHNo4="
 beqz t3, 22f
@@ -218,11 +218,11 @@ j 21f
 20:
 .base64 "AUU="
 21:
-.base64 "gUITAQGBQREKg5MDAAI="
+.base64 "gUITAQGBQREDMAEACoOTAwAC"
 259:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 259b
-.base64 "XXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwRhYUEBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
@@ -263,7 +263,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, o
 .option arch, +m, +c
 .base64 "ioKDsgIAs4LSQA=="
 bnez t0, 20f
-.base64 "EwEBgR1xioIjuJIAI7wiASOwMgMjtEIDI7gSAqqELom2iRMaCAITWgoCRoi2iJMPAX+Tjw8GA7OPACOwYgADsw8BI7RiAAO2jwGDtg8CE4WCBM6F"
+.base64 "EwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKqhC6JtokTGggCE1oKAkaItoiTDwF/k48PBgOzjwAjsGIAA7MPASO0YgADto8Bg7YPAhOFggTOhQ=="
 call {vg_rsa_public_precomputed_checked}
 .base64 "ioIjvKICk4WCRE6G0obKhxOHggROlzMHJ0E2jg=="
 beqz t3, 22f
@@ -461,11 +461,11 @@ j 21f
 bnez t5, 262b
 .base64 "AUU="
 21:
-.base64 "gUITAQGBQREKg5MDAAI="
+.base64 "gUITAQGBQREDMAEACoOTAwAC"
 263:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 263b
-.base64 "XXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwRhYUEBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
@@ -507,7 +507,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBtoqCI7iSBiO8IgcjsDIJI7RCCSO4UgkjvBIIqoQyibaJOoq+ipMPAUqThQIKToaTFggCgZJGh4O3DwA2jg=="
+.base64 "EwEBtgMwAQCKgiO4kgYjvCIHI7AyCSO0QgkjuFIJI7wSCKqEMom2iTqKvoqTDwFKk4UCCk6GkxYIAoGSRoeDtw8ANo4="
 beqz t3, 20f
 .base64 "E472/w=="
 beqz t3, 22f
@@ -686,15 +686,15 @@ j 255f
 .base64 "I4BVAIUFfR8="
 bnez t5, 257b
 255:
-.base64 "ioKDtAIHA7mCB4O5AggDuoIIg7oCCYOwggkTAQFKgUITAQGBQREKg5MDAAI="
+.base64 "ioKDtAIHA7mCB4O5AggDuoIIg7oCCYOwggkTAQFKgUITAQGBQREDMAEACoOTAwAC"
 258:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 258b
-.base64 "EwEBgUERCoOTAwAC"
+.base64 "EwEBgUERAzABAAqDkwMAAg=="
 259:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 259b
-.base64 "TXEKg5VD"
+.base64 "TXEDMAEACoOVQw=="
 260:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 260b

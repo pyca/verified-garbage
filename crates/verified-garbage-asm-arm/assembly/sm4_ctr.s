@@ -6,6 +6,8 @@
 
 vg_sm4_ctr:
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -157,6 +159,8 @@ vg_sm4_ctr:
 	ldr lr, [r12, #1488]
 	add sp, sp, #1520
 	sub sp, sp, #1520
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #47
@@ -188,6 +192,8 @@ vg_sm4_ctr:
 
 vg_sm4_ctr_final:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -248,6 +254,8 @@ vg_sm4_ctr_final:
 	ldr lr, [r12, #32]
 	add sp, sp, #64
 	sub sp, sp, #1584
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #49

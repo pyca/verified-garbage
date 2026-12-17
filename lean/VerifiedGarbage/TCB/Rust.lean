@@ -2052,6 +2052,83 @@ def checkStack (as : List EmitArtifact) : Except String Unit :=
         throw s!"{t}: the calls and frames of {a.name} take {n} bytes of stack, but its contract \
           is for {a.stack}"
 
+/-- The bytes of the guard below a stack that faults when the stack overflows: at
+least a page, of 4096 bytes on every target (Linux's default for a thread's
+stack, and what Rust's `std` and Windows add, are a page or more). -/
+def guardBytes : Nat := 4096
+
+/-- What each push of a frame in `c`, and in the functions it calls or may call
+indirectly, takes and accesses of the stack: its bytes (`Emitter.frameBytes`)
+and how far above the stack pointer it leaves is the lowest byte it accesses
+(`Emitter.frameAccess`). But those of the functions `seen` names, which have
+been gone through before: with the names of those and of the functions `c`
+calls. -/
+def framesSeen (T : EmitTarget) :
+    Prog T.isa → List String → List (Nat × Option Nat) × List String
+  | .block _, seen => ([], seen)
+  | .seq a b, seen | .ite _ a b, seen =>
+    let (x, seen) := framesSeen T a seen
+    let (y, seen) := framesSeen T b seen
+    (x ++ y, seen)
+  | .loop b _, seen => framesSeen T b seen
+  | .call n b, seen => if seen.contains n then ([], seen) else framesSeen T b (n :: seen)
+  | .frame i b _, seen =>
+    let (x, seen) := framesSeen T b seen
+    ((T.frameBytes i, T.frameAccess i) :: x, seen)
+  | .icall _ n b next, seen =>
+    let (x, seen) := if seen.contains n then ([], seen) else framesSeen T b (n :: seen)
+    let (y, seen) := framesSeen T next seen
+    (x ++ y, seen)
+
+/-- The frames `frames` of a target `t`, each with the function it is in, its bytes
+and the offset above its bottom at which it accesses the stack it takes, go
+no further below what has been accessed than the guard below the stack
+(`guardBytes`), when each is pushed below another or below a call. If `K` is
+the largest offset above the stack pointer it leaves at which any of them
+accesses the stack, and the stack has been accessed down to `K` bytes above
+the stack pointer, a push of `n` bytes that accesses `k` bytes above the
+stack pointer it leaves accesses at most `n - k + K` bytes below what was. -/
+def checkFrames (t : String) (frames : List (String × Nat × Option Nat)) : Except String Unit := do
+  let K := frames.foldl (fun m (_, _, k) => max m (k.getD 0)) 0
+  for (f, n, k) in frames do
+    let some k := k
+      | throw s!"{t}: a frame of {n} bytes in {f} accesses none of the stack it takes \
+          (`Emitter.frameAccess`), so frames that nest could reach past the guard page below \
+          the stack"
+    unless n - k + K ≤ guardBytes do
+      throw s!"{t}: a frame of {n} bytes in {f} accesses the stack it takes {k} bytes above \
+        its bottom, which with the {K} bytes of another frame is more than the {guardBytes} \
+        bytes of the guard page below the stack"
+
+/-- No artifact goes past the guard below the stack (`guardBytes`) before an access
+faults in it, which could write memory that is not the stack's: each frame it
+pushes, in its code or a function it calls, accesses the stack it takes as it
+takes it, within `guardBytes` of what was accessed before (`checkFrames`, of
+every frame of the target's artifacts and of a call that takes stack, which
+stores the return address at the stack pointer it leaves). Only the push of a
+frame and a call move the stack pointer down (`Artifact.spSafe`), and the code
+accesses no memory below it (no region is there, `Code.frame`), so the lowest
+byte accessed stays within `K` bytes above the stack pointer, if it is when
+the artifact is entered: on x86 and x86-64 the call stores the return address
+at the stack pointer; on the other targets, this is assumed of the code that
+calls it, which the emitter does not see. The models make each frame less than
+a page, and the printers access the stack that frames that would store
+nothing take: `alloc` on RISC-V and AArch64 is followed by a load of the
+stack pointer's lowest bytes into the zero register, on Arm by a load of them
+into `r12`, which it then zeroes, and `alloc` on x86 and `subRsp` on x86-64
+by an `or` of them with 0. After `checkCalls`. -/
+def checkProbes (as : List EmitArtifact) : Except String Unit :=
+  (distinct as (·.target.name)).forM fun t => do
+    let mut seen : List String := []
+    let mut frames : List (String × Nat × Option Nat) := []
+    for a in as do
+      unless a.target.name == t do continue
+      let (x, s) := framesSeen a.target a.code seen
+      seen := s
+      frames := frames ++ x.map (a.name, ·)
+      if 0 < a.target.callBytes then frames := frames ++ [(a.name, a.target.callBytes, some 0)]
+    checkFrames t frames
+
 /-- The first lines of the dispatcher of a function some of whose
 implementations need Intel's mitigation of MCDT (`needsMcdt`), or
 nothing. -/
@@ -2605,6 +2682,7 @@ def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   forMPar ps checkEncodable
   forMPar l.hs checkEncodableInternal
   checkStack as
+  checkProbes as
   forMPar as checkLayout
   forMPar as checkWritten
   forMPar as checkChoice

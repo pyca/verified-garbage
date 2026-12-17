@@ -6,6 +6,7 @@
 
 vg_aes_expand_key:
 	sub sp, sp, #512
+	ldr xzr, [sp]
 	add x3, sp, #0
 	adrp x6, {VG_AES_SBOX}
 	add x6, x6, {VG_AES_SBOX}
@@ -174,6 +175,7 @@ vg_aes_expand_key:
 
 vg_aes_expand_key_aes:
 	sub sp, sp, #512
+	ldr xzr, [sp]
 	add x3, sp, #0
 	movi v0.2d, #0
 	sub x9, x1, #24

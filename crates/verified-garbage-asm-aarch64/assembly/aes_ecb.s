@@ -696,6 +696,7 @@ vg_aes_ecb_decrypt_aes:
 
 vg_aes_ecb_encrypt:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x4, [sp, #8]
 	bl {vg_aes_encrypt_blocks_neon}
@@ -746,6 +747,7 @@ vg_aes_ecb_encrypt:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -755,6 +757,7 @@ vg_aes_ecb_encrypt:
 
 vg_aes_ecb_decrypt:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x4, [sp, #8]
 	bl {vg_aes_decrypt_blocks_neon}
@@ -805,6 +808,7 @@ vg_aes_ecb_decrypt:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

@@ -8,6 +8,7 @@ vg_aes_expand_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
 	addi a5, a5, 7

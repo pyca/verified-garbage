@@ -6,6 +6,8 @@
 
 vg_aes_siv_init:
 	sub sp, sp, #2560
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #2176]
 	str r5, [r3, #2180]
@@ -36,6 +38,8 @@ vg_aes_siv_init:
 	ldr r11, [r11, #2188]
 	add sp, sp, #2560
 	sub sp, sp, #2576
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #80
@@ -67,6 +71,8 @@ vg_aes_siv_init:
 
 vg_aes_siv_encrypt:
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #2608]
@@ -438,6 +444,8 @@ vg_aes_siv_encrypt:
 	ldr r11, [r11, #156]
 	add sp, sp, #2608
 	sub sp, sp, #2624
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #82
@@ -465,6 +473,8 @@ vg_aes_siv_encrypt:
 
 vg_aes_siv_decrypt:
 	sub sp, sp, #2608
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #2608]
@@ -873,6 +883,8 @@ vg_aes_siv_decrypt:
 	ldr r11, [r11, #156]
 	add sp, sp, #2608
 	sub sp, sp, #2624
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #82

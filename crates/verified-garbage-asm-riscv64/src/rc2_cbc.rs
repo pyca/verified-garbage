@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_rc2_cbc_encrypt_chained(schedule: *const [u8;
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXEKhyMwlxAjNCcRIzg3ESM8RxEjNGcTIzgXEiMwVxOqhC6Jsok2irqK"
+.base64 "AXEDMAEACocjMJcQIzQnESM4NxEjPEcRIzRnEyM4FxIjMFcTqoQuibKJNoq6ig=="
 beqz s4, 20f
 21:
 .base64 "g8IJAIPIGQCiCLPiEgGDyCkAwgiz4hIBg8g5AOIIs+ISAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECE7PiYgCDQwkAg0gZAKIIs+MTAYNIKQDCCLPjEwGDSDkA4giz4xMBA0NJAINIWQCiCDNjEwGDSGkAwggzYxMBg0h5AOIIM2MTAQITs+NjALPCcgAjgFkAk9iCAKOAGQGT2AIBI4EZAZPYggGjgRkBE9MCAiOCaQCTWIMAo4IZAZNYAwEjgxkBk1iDAaODGQEmhc6FVoY="
@@ -58,7 +58,7 @@ pub(crate) unsafe extern "C" fn vg_rc2_cbc_decrypt_chained(schedule: *const [u8;
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXEKhyMwlxAjNCcRIzg3ESM8RxEjNGcTIzgXEiMwVxOqhC6Jsok2irqK"
+.base64 "AXEDMAEACocjMJcQIzQnESM4NxEjPEcRIzRnEyM4FxIjMFcTqoQuibKJNoq6ig=="
 beqz s4, 20f
 21:
 .base64 "A8sJAIPIGQCiCDNrGwGDyCkAwggzaxsBg8g5AOIIM2sbAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECEzNrawAmhc6FVoY="

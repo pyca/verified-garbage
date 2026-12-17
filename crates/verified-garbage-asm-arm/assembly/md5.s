@@ -28,6 +28,8 @@ vg_md5_init:
 
 vg_md5_update:
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #128]
@@ -156,6 +158,8 @@ vg_md5_update:
 	ldr lr, [r3, #96]
 	add sp, sp, #128
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -183,6 +187,8 @@ vg_md5_update:
 
 vg_md5_finalize:
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #128]
@@ -264,6 +270,8 @@ vg_md5_finalize:
 	ldr lr, [r3, #96]
 	add sp, sp, #128
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4

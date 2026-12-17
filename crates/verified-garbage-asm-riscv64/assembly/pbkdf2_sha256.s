@@ -8,7 +8,9 @@ vg_pbkdf2_hmac_sha256:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -240
+	ld zero, 0(sp)
 	addi sp, sp, -432
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s1, 8(t0)
@@ -156,6 +158,7 @@ vg_pbkdf2_hmac_sha256:
 	addi sp, sp, 240
 	addi t0, zero, 0
 	addi sp, sp, -992
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 15
 24:

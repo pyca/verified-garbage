@@ -6,6 +6,8 @@
 
 vg_camellia_cfb128_encrypt:
 	sub sp, sp, #2816
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #2816]
@@ -99,6 +101,8 @@ vg_camellia_cfb128_encrypt:
 	ldr r8, [r8, #16]
 	add sp, sp, #2816
 	sub sp, sp, #2832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #88
@@ -130,6 +134,8 @@ vg_camellia_cfb128_encrypt:
 
 vg_camellia_cfb128_decrypt:
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #88]
@@ -163,6 +169,8 @@ vg_camellia_cfb128_decrypt:
 	str r9, [r8, #52]
 	cmp r7, #0
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	lsr r9, r7, #3
 	cmp r9, #0
 	beq 20f
@@ -696,6 +704,8 @@ vg_camellia_cfb128_decrypt:
 	ldr r8, [r8, #16]
 	add sp, sp, #88
 	sub sp, sp, #3040
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #95
@@ -723,6 +733,8 @@ vg_camellia_cfb128_decrypt:
 
 vg_camellia_cfb128_encrypt_final:
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #88]
@@ -825,6 +837,8 @@ vg_camellia_cfb128_encrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #88
 	sub sp, sp, #2912
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #91
@@ -852,6 +866,8 @@ vg_camellia_cfb128_encrypt_final:
 
 vg_camellia_cfb128_decrypt_final:
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #88]
@@ -962,6 +978,8 @@ vg_camellia_cfb128_decrypt_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #88
 	sub sp, sp, #2912
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #91

@@ -103,6 +103,7 @@ vg_sha224_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 80(t0)
 	sd s1, 88(t0)
@@ -304,6 +305,7 @@ vg_sha224_finalize:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 27:
@@ -344,6 +346,7 @@ vg_sha224_digest:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 96(t0)
 	sd s7, 104(t0)
@@ -388,6 +391,7 @@ vg_sha224_digest:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -288
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -531,6 +535,7 @@ vg_sha256_update:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 80(t0)
 	sd s1, 88(t0)
@@ -640,6 +645,7 @@ vg_sha256_update:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 221:
@@ -680,6 +686,7 @@ vg_sha256_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 80(t0)
 	sd s1, 88(t0)
@@ -899,6 +906,7 @@ vg_sha256_finalize:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 27:
@@ -939,6 +947,7 @@ vg_sha256_digest:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 96(t0)
 	sd s7, 104(t0)
@@ -983,6 +992,7 @@ vg_sha256_digest:
 	addi sp, sp, 144
 	addi t0, zero, 0
 	addi sp, sp, -288
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2

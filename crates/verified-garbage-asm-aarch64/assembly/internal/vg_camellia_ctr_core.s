@@ -6,6 +6,7 @@
 
 vg_camellia_ctr_core:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x5, sp, #0
 	add x5, x5, #0
 	str x19, [x5, #3248]

@@ -12,6 +12,7 @@ vg_sha3_224_update:
 	addi a2, a1, 0
 	addi a1, zero, 144
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -90,6 +91,7 @@ vg_sha3_224_update:
 26:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
@@ -108,6 +110,7 @@ vg_sha3_224_update:
 	addi sp, sp, 48
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -155,6 +158,7 @@ vg_sha3_224_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd ra, 0(a3)
 	sd s2, 8(a3)
@@ -180,6 +184,7 @@ vg_sha3_224_finalize:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -240,6 +245,7 @@ vg_sha3_256_update:
 	addi a2, a1, 0
 	addi a1, zero, 136
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -318,6 +324,7 @@ vg_sha3_256_update:
 26:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
@@ -336,6 +343,7 @@ vg_sha3_256_update:
 	addi sp, sp, 48
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -383,6 +391,7 @@ vg_sha3_256_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd ra, 0(a3)
 	sd s2, 8(a3)
@@ -408,6 +417,7 @@ vg_sha3_256_finalize:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -468,6 +478,7 @@ vg_sha3_384_update:
 	addi a2, a1, 0
 	addi a1, zero, 104
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -546,6 +557,7 @@ vg_sha3_384_update:
 26:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
@@ -564,6 +576,7 @@ vg_sha3_384_update:
 	addi sp, sp, 48
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -611,6 +624,7 @@ vg_sha3_384_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd ra, 0(a3)
 	sd s2, 8(a3)
@@ -636,6 +650,7 @@ vg_sha3_384_finalize:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -696,6 +711,7 @@ vg_sha3_512_update:
 	addi a2, a1, 0
 	addi a1, zero, 72
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -774,6 +790,7 @@ vg_sha3_512_update:
 26:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
@@ -792,6 +809,7 @@ vg_sha3_512_update:
 	addi sp, sp, 48
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -839,6 +857,7 @@ vg_sha3_512_finalize:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd ra, 0(a3)
 	sd s2, 8(a3)
@@ -864,6 +883,7 @@ vg_sha3_512_finalize:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -1200
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -924,6 +944,7 @@ vg_shake128_update:
 	addi a2, a1, 0
 	addi a1, zero, 168
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -1002,6 +1023,7 @@ vg_shake128_update:
 26:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
@@ -1020,6 +1042,7 @@ vg_shake128_update:
 	addi sp, sp, 48
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -1070,6 +1093,7 @@ vg_shake128_finalize:
 	addi a1, zero, 168
 	addi a3, zero, 31
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	add t1, a0, a2
@@ -1082,6 +1106,7 @@ vg_shake128_finalize:
 	xori t2, t2, 128
 	sb t2, 0(t1)
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
 	addi sp, sp, 512
@@ -1090,6 +1115,7 @@ vg_shake128_finalize:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1136
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -1138,6 +1164,7 @@ vg_shake128_squeeze:
 	addi a2, a1, 0
 	addi a1, zero, 168
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -1158,6 +1185,7 @@ vg_shake128_squeeze:
 22:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
@@ -1221,6 +1249,7 @@ vg_shake128_squeeze:
 	addi sp, sp, 48
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -1271,6 +1300,7 @@ vg_shake256_finalize:
 	addi a1, zero, 136
 	addi a3, zero, 31
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	add t1, a0, a2
@@ -1283,6 +1313,7 @@ vg_shake256_finalize:
 	xori t2, t2, 128
 	sb t2, 0(t1)
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
 	addi sp, sp, 512
@@ -1291,6 +1322,7 @@ vg_shake256_finalize:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -1136
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6
@@ -1339,6 +1371,7 @@ vg_shake256_squeeze:
 	addi a2, a1, 0
 	addi a1, zero, 136
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd s2, 8(t0)
@@ -1359,6 +1392,7 @@ vg_shake256_squeeze:
 22:
 	addi s4, zero, 0
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
@@ -1422,6 +1456,7 @@ vg_shake256_squeeze:
 	addi sp, sp, 48
 	addi t0, zero, 0
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 192
 	addi t2, zero, 6

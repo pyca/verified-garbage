@@ -6,6 +6,7 @@
 
 vg_dsa_parameter_search_3072:
 	sub rsp, 48
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -13,7 +14,9 @@ vg_dsa_parameter_search_3072:
 	mov QWORD PTR [rsp+32], r14
 	mov QWORD PTR [rsp+40], r15
 	sub rsp, 32
+	or qword ptr [rsp], 0
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp+232], rax
 	mov QWORD PTR [rsp+240], r10
 	mov QWORD PTR [rsp+248], r11

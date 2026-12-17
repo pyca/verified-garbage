@@ -11,6 +11,8 @@ vg_hmac_md5_init:
 	cmp r12, #0
 	bne 20f
 	sub sp, sp, #416
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -138,6 +140,8 @@ vg_hmac_md5_init:
 	add sp, sp, #416
 21:
 	sub sp, sp, #1088
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #34
@@ -163,6 +167,8 @@ vg_hmac_md5_init:
 	bx lr
 20:
 	sub sp, sp, #1056
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -239,6 +245,8 @@ vg_hmac_md5_init:
 
 vg_hmac_md5_finalize:
 	sub sp, sp, #416
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #416]
@@ -319,6 +327,8 @@ vg_hmac_md5_finalize:
 	ldr r11, [r11, #144]
 	add sp, sp, #416
 	sub sp, sp, #432
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #13

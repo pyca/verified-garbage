@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_miller_rabin_round() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "HXGKgyOwgwAjtJMAI7gjASO8MwEjsEMDI7RTAyO4YwMjvHMDI7CDBSO0kwUjuKMFI7yzBZMIBRCDMgUDk5oyAMEKAzOFA5ODCPAjvBMKgU19WpODvQCzg1MDM4YTAcaH1pfWl9aX1pfWl9aX1pfWl9aXRohWmFaYVphWmFaYVphWmFaYVpg+jsKOMoUWjw=="
+.base64 "HXEDMAEAioMjsIMAI7STACO4IwEjvDMBI7BDAyO0UwMjuGMDI7xzAyOwgwUjtJMFI7ijBSO8swWTCAUQgzIFA5OaMgDBCgMzhQOTgwjwI7wTCoFNfVqTg70As4NTAzOGEwHGh9aX1pfWl9aX1pfWl9aX1pfWl0aIVphWmFaYVphWmFaYVphWmFaYPo7CjjKFFo8="
 20:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 20b

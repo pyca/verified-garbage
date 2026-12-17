@@ -6,6 +6,7 @@
 
 vg_dsa_generate_key:
 	lea esp, [esp-120]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp+44], ebx
 	mov DWORD PTR [esp+48], esi
 	mov DWORD PTR [esp+52], edi
@@ -232,6 +233,7 @@ vg_dsa_generate_key:
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp+32], eax
 	lea esp, [esp-4]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [eax+8256], ebx
 	mov DWORD PTR [eax+8260], ebp
@@ -3047,6 +3049,7 @@ vg_dsa_generate_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-232]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -7648,6 +7651,7 @@ vg_dsa_derive_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-108]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -12953,6 +12957,7 @@ vg_dsa_validate_private_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-108]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -12978,6 +12983,7 @@ vg_dsa_validate_private_key:
 
 vg_dsa_sign_random_prevalidated:
 	lea esp, [esp-120]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp+44], ebx
 	mov DWORD PTR [esp+48], esi
 	mov DWORD PTR [esp+52], edi
@@ -13255,6 +13261,7 @@ vg_dsa_sign_random_prevalidated:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-236]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -17927,6 +17934,7 @@ vg_dsa_validate_public_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-108]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -19228,6 +19236,7 @@ vg_dsa_verify_prevalidated:
 	mov edi, DWORD PTR [edi+8268]
 	pxor xmm0, xmm0
 	lea esp, [esp-112]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -20424,6 +20433,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-272]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -21545,6 +21555,7 @@ vg_dsa_parameter_search:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-272]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

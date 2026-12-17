@@ -190,7 +190,7 @@ cbnz x3, 25b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ecb_encrypt(schedule: *const [u8; 240], rounds: usize, data: *mut [u8; 16], n: usize, scratch: *mut [u64; 256]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e4
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_aes_encrypt_blocks_neon}
 .inst 0xf9000be0,0xf94007e0,0xd2810001
 bl {vg_zeroize}
@@ -199,7 +199,8 @@ bl {vg_zeroize}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd10083ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -223,7 +224,7 @@ bl {vg_zeroize}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ecb_decrypt(schedule: *const [u8; 240], rounds: usize, data: *mut [u8; 16], n: usize, scratch: *mut [u64; 256]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf90003fe,0xf90007e4
+        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_aes_decrypt_blocks_neon}
 .inst 0xf9000be0,0xf94007e0,0xd2810001
 bl {vg_zeroize}
@@ -232,7 +233,8 @@ bl {vg_zeroize}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd10083ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_aes_decrypt_blocks_neon = sym super::aes::vg_aes_decrypt_blocks_neon::vg_aes_decrypt_blocks_neon,
         vg_zeroize = sym super::zeroize::vg_zeroize,

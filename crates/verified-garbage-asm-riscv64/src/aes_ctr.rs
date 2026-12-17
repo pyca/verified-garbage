@@ -65,7 +65,7 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr_final(schedule: *const [u8; 240], rou
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "XXEKiCMwGAAjNJgAIzgoASM8OAEjMEgDIzRYAyM4aAMjPHgDqoQuirKKPovCi5NSRwATk0IAM4lmALMJZ0AWhw=="
+.base64 "XXEDMAEACogjMBgAIzSYACM4KAEjPDgBIzBIAyM0WAMjOGgDIzx4A6qELoqyij6LwouTUkcAE5NCADOJZgCzCWdAFoc="
 call {vg_aes_ctr_core}
 beqz s3, 20f
 .base64 "gUIjsFsEI7RbBCaF0oVWhpOGCwQFR9qH"

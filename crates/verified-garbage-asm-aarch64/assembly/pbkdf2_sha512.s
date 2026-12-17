@@ -6,6 +6,7 @@
 
 vg_pbkdf2_hmac_sha512_sha512:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_sha512_update_scratch_sha512}
 	add x16, x16, {vg_sha512_update_scratch_sha512}
@@ -30,6 +31,7 @@ vg_pbkdf2_hmac_sha512_sha512:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3488
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #54, lsl #0
@@ -49,6 +51,7 @@ vg_pbkdf2_hmac_sha512_sha512:
 
 vg_pbkdf2_hmac_sha512:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_sha512_update_scratch}
 	add x16, x16, {vg_sha512_update_scratch}
@@ -73,6 +76,7 @@ vg_pbkdf2_hmac_sha512:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3488
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #54, lsl #0

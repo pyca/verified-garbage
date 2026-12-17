@@ -7,6 +7,8 @@
 vg_rsa_pss_sign_precomputed_umaal:
 	push {r10, lr}
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #96]
 	str lr, [r12, #0]
@@ -62,6 +64,8 @@ vg_rsa_pss_sign_precomputed_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #3776
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #118
@@ -89,6 +93,8 @@ vg_rsa_pss_sign_precomputed_umaal:
 vg_rsa_pss_verify_precomputed_umaal:
 	push {r10, lr}
 	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #56]
 	str lr, [r12, #0]
@@ -124,6 +130,8 @@ vg_rsa_pss_verify_precomputed_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #344
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
@@ -157,6 +165,8 @@ vg_rsa_pss_verify_precomputed_umaal:
 vg_rsa_pss_sign_precomputed:
 	push {r10, lr}
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #96]
 	str lr, [r12, #0]
@@ -212,6 +222,8 @@ vg_rsa_pss_sign_precomputed:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #3776
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #118
@@ -239,6 +251,8 @@ vg_rsa_pss_sign_precomputed:
 vg_rsa_pss_verify_precomputed:
 	push {r10, lr}
 	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #56]
 	str lr, [r12, #0]
@@ -274,6 +288,8 @@ vg_rsa_pss_verify_precomputed:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	sub sp, sp, #344
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10

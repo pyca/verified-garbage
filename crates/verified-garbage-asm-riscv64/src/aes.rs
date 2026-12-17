@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn vg_aes_expand_key(key: *const u8, key_len: usize
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXGKhraHnQfhmyOwhxQjtJcUI7gnFSO8NxUjsEcXI7RXFyO4ZxcjvHcXI7CHGSO0lxkjuKcZI7y3GbcCAACBIoISNwMBARsDExACExNTAwKz4mIAI7BXGi6H"
+.base64 "AXEDMAEAioa2h50H4ZsjsIcUI7SXFCO4JxUjvDcVI7BHFyO0VxcjuGcXI7x3FyOwhxkjtJcZI7inGSO8txm3AgAAgSKCEjcDAQEbAxMQAhMTUwMCs+JiACOwVxouhw=="
 20:
 .base64 "g0IFACMAVgCDQhUAowBWAINCJQAjAVYAg0I1AKMBVgCDQkUAIwJWAINCVQCjAlYAg0JlACMDVgCDQnUAowNWACEFIQbhFQ=="
 bnez a1, 20b

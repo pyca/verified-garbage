@@ -300,7 +300,7 @@ call {vg_keccak_absorb}
 call {vg_keccak_pad}
 .base64 "AUZuhZMFgAiTBgwEEwcABA=="
 call {vg_keccak_squeeze}
-.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3CoPJQw=="
+.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3AzABAAqDyUM="
 229:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 229b
@@ -350,7 +350,7 @@ call {vg_keccak_absorb}
 call {vg_keccak_pad}
 .base64 "AUZuhZMFgAjihhMHAAQ="
 call {vg_keccak_squeeze}
-.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3CoPJQw=="
+.base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3AzABAAqDyUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -382,7 +382,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key(pk: *const [u8;
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBvYqGI7CGQSO0lkEjuKZBI7y2QSOwFkIyjK6MKo22jTcFAAAqhWqVtwUAAK6F5pU3BgAAEwYGUg=="
+.base64 "EwEBvQMwAQCKhiOwhkEjtJZBI7imQSO8tkEjsBZCMoyujCqNto03BQAAKoVqlbcFAACuheaVNwYAABMGBlI="
 20:
 .base64 "g0YFACOA1QAFBYUFfRY="
 bnez a2, 20b
@@ -422,7 +422,7 @@ bnez a2, 24b
 25:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 25b
-.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBQ4FCEwEBvQqDwUM="
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBQ4FCEwEBvQMwAQAKg8FD"
 26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
@@ -454,7 +454,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key(sk: *const [u8; 2
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBvYqGI7CGQSO0lkEjuKZBI7y2QSOwFkIyjK6MKo22jTcFAAAqhWqVtwUAAK6F5pUFZhMGBqA="
+.base64 "EwEBvQMwAQCKhiOwhkEjtJZBI7imQSO8tkEjsBZCMoyujCqNto03BQAAKoVqlbcFAACuheaVBWYTBgag"
 20:
 .base64 "g0YFACOA1QAFBYUFfRY="
 bnez a2, 20b
@@ -558,7 +558,7 @@ bnez a2, 212b
 213:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 213b
-.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBQ4FCEwEBvQqDwUM="
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBQ4FCEwEBvQMwAQAKg8FD"
 214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
@@ -595,7 +595,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *cons
 .option arch, +m, +c
 .base64 "QREG5KqHAUg="
 call {vg_mldsa44_sign_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -632,7 +632,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared(sk: *const [u8; 14848],
 .option arch, +m, +c
 .base64 "QREG5IVnk4cHoKqXDWhCiA=="
 call {vg_mldsa44_sign_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -669,7 +669,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], m
 .option arch, +m, +c
 .base64 "QREG5A=="
 call {vg_mldsa44_sign_message_core}
-.base64 "omBBAYFCEwEBtQqDyUM="
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -707,7 +707,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared(sk: *const [u8;
 .option arch, +m, +c
 .base64 "QREG5A=="
 call {vg_mldsa44_sign_message_prepared_core}
-.base64 "omBBAYFCEwEBtQqDyUM="
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -744,7 +744,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const
 lla a5, {VG_MLDSA_ZERO_RND}
 .base64 "QREG5A=="
 call {vg_mldsa44_sign_message_core}
-.base64 "omBBAYFCEwEBtQqDyUM="
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -783,7 +783,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic(s
 lla a5, {VG_MLDSA_ZERO_RND}
 .base64 "QREG5A=="
 call {vg_mldsa44_sign_message_prepared_core}
-.base64 "omBBAYFCEwEBtQqDyUM="
+.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -817,7 +817,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify(pk: *const [u8; 1312], mu: *co
 .option arch, +m, +c
 .base64 "QREG5CqHgUc="
 call {vg_mldsa44_verify_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -851,7 +851,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared(pk: *const [u8; 5408]
 .option arch, +m, +c
 .base64 "QREG5DcHAAATBwdSKpeFZ76H"
 call {vg_mldsa44_verify_with_cache}
-.base64 "omBBAYFCEwEBtgqDyUM="
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -906,7 +906,7 @@ call {vg_keccak_squeeze}
 call {vg_mldsa44_verify_core}
 .base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
 21:
-.base64 "gUITAQG2CoPJQw=="
+.base64 "gUITAQG2AzABAAqDyUM="
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
@@ -965,7 +965,7 @@ call {vg_keccak_squeeze}
 call {vg_mldsa44_verify_prepared_core}
 .base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
 21:
-.base64 "gUITAQG2CoPJQw=="
+.base64 "gUITAQG2AzABAAqDyUM="
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b

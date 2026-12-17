@@ -189,6 +189,7 @@ vg_slhdsa_sha2_128s_keygen_sha2:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -634,6 +635,7 @@ vg_slhdsa_sha2_128s_sign_sha2:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -701,6 +703,7 @@ vg_slhdsa_sha2_128s_sign_deterministic_sha2:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -1047,6 +1050,7 @@ vg_slhdsa_sha2_128s_verify_sha2:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -1240,6 +1244,7 @@ vg_slhdsa_sha2_128s_keygen:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -1685,6 +1690,7 @@ vg_slhdsa_sha2_128s_sign:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -1752,6 +1758,7 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -2098,6 +2105,7 @@ vg_slhdsa_sha2_128s_verify:
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #48
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

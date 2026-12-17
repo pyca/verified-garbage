@@ -199,6 +199,7 @@ vg_dsa_comb_prepare_32_5:
 	mov esi, 6
 213:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -261,6 +262,7 @@ vg_dsa_comb_prepare_32_5:
 	mov eax, 1
 	mov DWORD PTR [edi+3704], eax
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -281,6 +283,7 @@ vg_dsa_comb_prepare_32_5:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -334,6 +337,7 @@ vg_dsa_comb_prepare_32_5:
 	mov esi, 32
 220:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -418,6 +422,7 @@ vg_dsa_comb_prepare_32_5:
 	sub ebx, 1
 	jne 224b
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -472,6 +477,7 @@ vg_dsa_comb_prepare_32_5:
 	mov esi, 32
 227:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -554,6 +560,7 @@ vg_dsa_comb_prepare_32_5:
 	sub ebx, 1
 	jne 229b
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax
@@ -588,6 +595,7 @@ vg_dsa_comb_prepare_32_5:
 	mov eax, 1
 	mov DWORD PTR [edi+3704], eax
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 593
 	mov DWORD PTR [esp+4], eax

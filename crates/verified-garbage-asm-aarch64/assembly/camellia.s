@@ -6,6 +6,7 @@
 
 vg_camellia_expand_key:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x5, x3, #0
 	add x3, x1, #0
@@ -885,6 +886,7 @@ vg_camellia_expand_key:
 
 vg_camellia_ecb_encrypt:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #3248]
@@ -989,6 +991,7 @@ vg_camellia_ecb_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0
@@ -1007,6 +1010,7 @@ vg_camellia_ecb_encrypt:
 
 vg_camellia_ecb_decrypt:
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #3248]
@@ -1111,6 +1115,7 @@ vg_camellia_ecb_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3344
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0

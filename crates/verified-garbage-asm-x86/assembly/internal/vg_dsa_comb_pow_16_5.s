@@ -72,6 +72,7 @@ vg_dsa_comb_pow_16_5:
 	mov esi, 32
 22:
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -468,6 +469,7 @@ vg_dsa_comb_pow_16_5:
 	cmp ebp, eax
 	jne 24b
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax
@@ -502,6 +504,7 @@ vg_dsa_comb_pow_16_5:
 	mov eax, 1
 	mov DWORD PTR [edi+1912], eax
 	lea esp, [esp-36]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp], edi
 	mov eax, 305
 	mov DWORD PTR [esp+4], eax

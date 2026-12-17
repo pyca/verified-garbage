@@ -6,6 +6,8 @@
 
 vg_cmac_aes_init:
 	sub sp, sp, #2304
+	ldr r12, [sp]
+	mov r12, #0
 	add r3, sp, #0
 	str r4, [r3, #2176]
 	str r5, [r3, #2180]
@@ -35,6 +37,8 @@ vg_cmac_aes_init:
 	ldr r5, [r5, #2180]
 	add sp, sp, #2304
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #72
@@ -66,6 +70,8 @@ vg_cmac_aes_init:
 
 vg_cmac_aes_absorb:
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #2320]
@@ -183,6 +189,8 @@ vg_cmac_aes_absorb:
 	ldr r10, [r10, #2200]
 	add sp, sp, #2320
 	sub sp, sp, #2336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #73
@@ -210,6 +218,8 @@ vg_cmac_aes_absorb:
 
 vg_cmac_aes_finish:
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #2320]
@@ -251,6 +261,8 @@ vg_cmac_aes_finish:
 	ldr r5, [r5, #2180]
 	add sp, sp, #2320
 	sub sp, sp, #2336
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #73

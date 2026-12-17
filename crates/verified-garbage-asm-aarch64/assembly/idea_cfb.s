@@ -6,6 +6,7 @@
 
 vg_idea_cfb64_encrypt:
 	sub sp, sp, #208
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #112]
@@ -113,6 +114,7 @@ vg_idea_cfb64_encrypt:
 
 vg_idea_cfb64_decrypt:
 	sub sp, sp, #208
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #112]
@@ -222,6 +224,7 @@ vg_idea_cfb64_decrypt:
 
 vg_idea_cfb64_encrypt_final:
 	sub sp, sp, #208
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #112]
@@ -343,6 +346,7 @@ vg_idea_cfb64_encrypt_final:
 
 vg_idea_cfb64_decrypt_final:
 	sub sp, sp, #208
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #112]

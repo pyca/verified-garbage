@@ -20,7 +20,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0x910003e3",
+        r".inst 0xd10803ff,0xf94003ff,0x910003e3",
         concat!("adrp x6, ", vg_sym_page!("{VG_AES_SBOX}")),
         concat!("add x6, x6, ", vg_sym_pageoff!("{VG_AES_SBOX}")),
         r".inst 0x3dc000d0,0x3dc004d1,0x3dc008d2,0x3dc00cd3,0x3dc010d4,0x3dc014d5,0x3dc018d6,0x3dc01cd7
@@ -88,7 +88,7 @@ pub const VG_AES_EXPAND_KEY_AES_FEATURES: verified_garbage_cpu::Features = verif
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_expand_key_aes(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0x910003e3,0x6f00e400,0xd1006029,0xd100802a
+        r".inst 0xd10803ff,0xf94003ff,0x910003e3,0x6f00e400,0xd1006029,0xd100802a
 cbz x9, 20f
 cbz x10, 22f
 .inst 0xb9400004,0xb9000044,0xb9400405,0xb9000445,0xb9400806,0xb9000846,0xb9400c07,0xb9000c47

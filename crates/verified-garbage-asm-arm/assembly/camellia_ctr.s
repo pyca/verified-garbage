@@ -7,6 +7,8 @@
 vg_camellia_ctr:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #24]
 	str lr, [r12, #0]
@@ -16,6 +18,8 @@ vg_camellia_ctr:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #3072
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #96
@@ -43,6 +47,8 @@ vg_camellia_ctr:
 
 vg_camellia_ctr_final:
 	sub sp, sp, #72
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #72]
@@ -112,6 +118,8 @@ vg_camellia_ctr_final:
 	ldr lr, [r12, #32]
 	add sp, sp, #72
 	sub sp, sp, #3120
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #97

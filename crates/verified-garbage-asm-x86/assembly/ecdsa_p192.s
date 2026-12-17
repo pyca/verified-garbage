@@ -6,6 +6,7 @@
 
 vg_ecdsa_p192_verify:
 	lea esp, [esp-108]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+112]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+116]
@@ -3094,6 +3095,7 @@ vg_ecdsa_p192_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-132]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -3119,6 +3121,7 @@ vg_ecdsa_p192_verify:
 
 vg_ecdsa_p192_sign:
 	lea esp, [esp-512]
+	or dword ptr [esp], 0
 	mov DWORD PTR [esp+128], ebx
 	mov DWORD PTR [esp+132], esi
 	mov DWORD PTR [esp+136], edi
@@ -4130,6 +4133,7 @@ vg_ecdsa_p192_sign:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-612]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

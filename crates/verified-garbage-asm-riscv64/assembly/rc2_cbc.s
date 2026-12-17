@@ -8,6 +8,7 @@ vg_rc2_cbc_encrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	sd s1, 256(a4)
 	sd s2, 264(a4)
@@ -174,6 +175,7 @@ vg_rc2_cbc_decrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	sd s1, 256(a4)
 	sd s2, 264(a4)

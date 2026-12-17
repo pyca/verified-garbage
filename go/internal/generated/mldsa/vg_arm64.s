@@ -1586,6 +1586,7 @@ GLOBL VG_MLDSA_ETA4_PACK<>(SB), RODATA|NOPTR, $32
 TEXT vg_mldsa44_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_mask3_sha3<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -1607,6 +1608,7 @@ TEXT vg_mldsa44_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $112, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1619,6 +1621,7 @@ TEXT vg_mldsa44_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_mask3_sha3<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -1638,6 +1641,7 @@ TEXT vg_mldsa65_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $112, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1650,6 +1654,7 @@ TEXT vg_mldsa65_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_mask3_sha3<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -1671,6 +1676,7 @@ TEXT vg_mldsa87_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $112, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1683,6 +1689,7 @@ TEXT vg_mldsa87_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_mask3<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -1704,6 +1711,7 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $112, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1716,6 +1724,7 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_mask3<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -1735,6 +1744,7 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $112, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1747,6 +1757,7 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_mask3<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -1768,6 +1779,7 @@ TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $112, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1836,6 +1848,7 @@ TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1902,6 +1915,7 @@ TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1968,6 +1982,7 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -1978,12 +1993,16 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f9	// str x25, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fa	// str x26, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fb	// str x27, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000019	// add x25, x0, #0
 	WORD $0x9100003a	// add x26, x1, #0
@@ -2037,6 +2056,7 @@ L20:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2048,12 +2068,16 @@ L20:
 TEXT vg_mldsa44_prepare_signing_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f9	// str x25, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fa	// str x26, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fb	// str x27, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000019	// add x25, x0, #0
 	WORD $0x9100003a	// add x26, x1, #0
@@ -2209,6 +2233,7 @@ L20:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2220,12 +2245,16 @@ L20:
 TEXT vg_mldsa65_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f9	// str x25, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fa	// str x26, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fb	// str x27, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000019	// add x25, x0, #0
 	WORD $0x9100003a	// add x26, x1, #0
@@ -2295,6 +2324,7 @@ L20:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2306,12 +2336,16 @@ L20:
 TEXT vg_mldsa65_prepare_signing_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f9	// str x25, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fa	// str x26, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fb	// str x27, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000019	// add x25, x0, #0
 	WORD $0x9100003a	// add x26, x1, #0
@@ -2524,6 +2558,7 @@ L20:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2535,12 +2570,16 @@ L20:
 TEXT vg_mldsa87_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f9	// str x25, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fa	// str x26, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fb	// str x27, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000019	// add x25, x0, #0
 	WORD $0x9100003a	// add x26, x1, #0
@@ -2628,6 +2667,7 @@ L20:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2639,12 +2679,16 @@ L20:
 TEXT vg_mldsa87_prepare_signing_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f9	// str x25, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fa	// str x26, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fb	// str x27, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000019	// add x25, x0, #0
 	WORD $0x9100003a	// add x26, x1, #0
@@ -2926,6 +2970,7 @@ L20:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2937,6 +2982,7 @@ L20:
 TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000005	// add x5, x0, #0
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -2948,6 +2994,7 @@ TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2959,6 +3006,7 @@ TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91280005	// add x5, x0, #2560
 	WORD $0xd2860006	// movz x6, #12288, lsl #0
@@ -2970,6 +3018,7 @@ TEXT vg_mldsa44_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -2981,6 +3030,7 @@ TEXT vg_mldsa44_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000005	// add x5, x0, #0
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -2992,6 +3042,7 @@ TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3003,6 +3054,7 @@ TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x913f0005	// add x5, x0, #4032
 	WORD $0xd2888006	// movz x6, #17408, lsl #0
@@ -3014,6 +3066,7 @@ TEXT vg_mldsa65_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3025,6 +3078,7 @@ TEXT vg_mldsa65_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000005	// add x5, x0, #0
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3036,6 +3090,7 @@ TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3047,6 +3102,7 @@ TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xd2826405	// movz x5, #4896, lsl #0
 	WORD $0x8b050005	// add x5, x0, x5
@@ -3059,6 +3115,7 @@ TEXT vg_mldsa87_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3070,6 +3127,7 @@ TEXT vg_mldsa87_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000005	// add x5, x0, #0
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3081,6 +3139,7 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3092,6 +3151,7 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91280005	// add x5, x0, #2560
 	WORD $0xd2860006	// movz x6, #12288, lsl #0
@@ -3103,6 +3163,7 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3114,6 +3175,7 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000005	// add x5, x0, #0
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3125,6 +3187,7 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3136,6 +3199,7 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x913f0005	// add x5, x0, #4032
 	WORD $0xd2888006	// movz x6, #17408, lsl #0
@@ -3147,6 +3211,7 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3158,6 +3223,7 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000005	// add x5, x0, #0
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3169,6 +3235,7 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3180,6 +3247,7 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xd2826405	// movz x5, #4896, lsl #0
 	WORD $0x8b050005	// add x5, x0, x5
@@ -3192,6 +3260,7 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $96, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -3203,6 +3272,7 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3220,6 +3290,7 @@ TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3237,6 +3308,7 @@ TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3254,6 +3326,7 @@ TEXT vg_mldsa44_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3271,6 +3344,7 @@ TEXT vg_mldsa44_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3288,6 +3362,7 @@ TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3305,6 +3380,7 @@ TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3322,6 +3398,7 @@ TEXT vg_mldsa65_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3339,6 +3416,7 @@ TEXT vg_mldsa65_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3356,6 +3434,7 @@ TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3373,6 +3452,7 @@ TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3390,6 +3470,7 @@ TEXT vg_mldsa87_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3407,6 +3488,7 @@ TEXT vg_mldsa87_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3424,6 +3506,7 @@ TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3441,6 +3524,7 @@ TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3458,6 +3542,7 @@ TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3475,6 +3560,7 @@ TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3492,6 +3578,7 @@ TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3509,6 +3596,7 @@ TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3526,6 +3614,7 @@ TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3543,6 +3632,7 @@ TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3560,6 +3650,7 @@ TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3577,6 +3668,7 @@ TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90013fe	// str x30, [sp, #32]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3594,6 +3686,7 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $144, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3611,6 +3704,7 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3632,6 +3726,7 @@ TEXT vg_mldsa44_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3650,6 +3745,7 @@ TEXT vg_mldsa44_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3671,6 +3767,7 @@ TEXT vg_mldsa44_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3689,6 +3786,7 @@ TEXT vg_mldsa44_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3708,6 +3806,7 @@ TEXT vg_mldsa65_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3726,6 +3825,7 @@ TEXT vg_mldsa65_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3745,6 +3845,7 @@ TEXT vg_mldsa65_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3763,6 +3864,7 @@ TEXT vg_mldsa65_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3784,6 +3886,7 @@ TEXT vg_mldsa87_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3802,6 +3905,7 @@ TEXT vg_mldsa87_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3823,6 +3927,7 @@ TEXT vg_mldsa87_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3841,6 +3946,7 @@ TEXT vg_mldsa87_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3862,6 +3968,7 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3880,6 +3987,7 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3901,6 +4009,7 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3919,6 +4028,7 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3938,6 +4048,7 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3956,6 +4067,7 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -3975,6 +4087,7 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -3993,6 +4106,7 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4014,6 +4128,7 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4032,6 +4147,7 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4053,6 +4169,7 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $160, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4071,6 +4188,7 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4094,6 +4212,7 @@ TEXT vg_mldsa44_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4117,6 +4236,7 @@ TEXT vg_mldsa44_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa44_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4140,6 +4260,7 @@ TEXT vg_mldsa44_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4163,6 +4284,7 @@ TEXT vg_mldsa44_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 TEXT vg_mldsa65_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4184,6 +4306,7 @@ TEXT vg_mldsa65_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $224, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4206,6 +4329,7 @@ TEXT vg_mldsa65_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa65_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4227,6 +4351,7 @@ TEXT vg_mldsa65_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $224, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4249,6 +4374,7 @@ TEXT vg_mldsa65_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 TEXT vg_mldsa87_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4272,6 +4398,7 @@ TEXT vg_mldsa87_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4295,6 +4422,7 @@ TEXT vg_mldsa87_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa87_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4318,6 +4446,7 @@ TEXT vg_mldsa87_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4341,6 +4470,7 @@ TEXT vg_mldsa87_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4364,6 +4494,7 @@ TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4387,6 +4518,7 @@ TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4410,6 +4542,7 @@ TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4433,6 +4566,7 @@ TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4454,6 +4588,7 @@ TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $224, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4476,6 +4611,7 @@ TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9001bfe	// str x30, [sp, #48]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4497,6 +4633,7 @@ TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $224, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4519,6 +4656,7 @@ TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4542,6 +4680,7 @@ TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -4565,6 +4704,7 @@ TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90023fe	// str x30, [sp, #64]
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	WORD $0xf90003f0	// str x16, [sp, #0]
@@ -4588,6 +4728,7 @@ TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $240, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -5228,6 +5369,7 @@ L210:
 TEXT vg_keccak_absorb_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90100b3	// str x19, [x5, #512]
 	WORD $0xf90104b4	// str x20, [x5, #520]
@@ -5521,6 +5663,7 @@ L21:
 TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x4e080fdb	// dup v27.2d, x30
 	MOVD $VG_KECCAK_RC<>(SB), R16
 	WORD $0x4e080e1c	// dup v28.2d, x16
@@ -8269,6 +8412,7 @@ TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x8b020009	// add x9, x0, x2
 	WORD $0x3940012a	// ldrb w10, [x9, #0]
@@ -8289,6 +8433,7 @@ TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_keccak_squeeze_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90100b3	// str x19, [x5, #512]
 	WORD $0xf90104b4	// str x20, [x5, #520]
@@ -16958,8 +17103,10 @@ L21:
 TEXT vg_mldsa44_sign_with_cache_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x910000b5	// add x21, x5, #0
 	WORD $0x910000d6	// add x22, x6, #0
@@ -20768,8 +20915,10 @@ L22:
 TEXT vg_mldsa65_sign_with_cache_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x910000b5	// add x21, x5, #0
 	WORD $0x910000d6	// add x22, x6, #0
@@ -22192,8 +22341,10 @@ L20:
 TEXT vg_mldsa87_sign_with_cache_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x910000b5	// add x21, x5, #0
 	WORD $0x910000d6	// add x22, x6, #0
@@ -24036,8 +24187,10 @@ L21:
 TEXT vg_mldsa44_sign_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x910000b5	// add x21, x5, #0
 	WORD $0x910000d6	// add x22, x6, #0
@@ -24998,8 +25151,10 @@ L21:
 TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x910000b5	// add x21, x5, #0
 	WORD $0x910000d6	// add x22, x6, #0
@@ -26095,8 +26250,10 @@ L21:
 TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x910000b5	// add x21, x5, #0
 	WORD $0x910000d6	// add x22, x6, #0
@@ -27887,6 +28044,7 @@ L21:
 TEXT vg_mldsa44_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000004	// add x4, x0, #0
 	WORD $0xd2800005	// movz x5, #0, lsl #0
@@ -27898,8 +28056,10 @@ TEXT vg_mldsa44_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x91000095	// add x21, x4, #0
 	WORD $0x910000b6	// add x22, x5, #0
@@ -29206,6 +29366,7 @@ L21:
 TEXT vg_mldsa44_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91148004	// add x4, x0, #1312
 	WORD $0xd2820005	// movz x5, #4096, lsl #0
@@ -29217,6 +29378,7 @@ TEXT vg_mldsa44_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000004	// add x4, x0, #0
 	WORD $0xd2800005	// movz x5, #0, lsl #0
@@ -29228,8 +29390,10 @@ TEXT vg_mldsa65_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x91000095	// add x21, x4, #0
 	WORD $0x910000b6	// add x22, x5, #0
@@ -29986,6 +30150,7 @@ L20:
 TEXT vg_mldsa65_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x911e8004	// add x4, x0, #1952
 	WORD $0xd2830005	// movz x5, #6144, lsl #0
@@ -29997,6 +30162,7 @@ TEXT vg_mldsa65_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91000004	// add x4, x0, #0
 	WORD $0xd2800005	// movz x5, #0, lsl #0
@@ -30008,8 +30174,10 @@ TEXT vg_mldsa87_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f5	// str x21, [sp, #0]
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003f6	// str x22, [sp, #0]
 	WORD $0x91000095	// add x21, x4, #0
 	WORD $0x910000b6	// add x22, x5, #0
@@ -31159,6 +31327,7 @@ L20:
 TEXT vg_mldsa87_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0x91288004	// add x4, x0, #2592
 	WORD $0xd2840005	// movz x5, #8192, lsl #0

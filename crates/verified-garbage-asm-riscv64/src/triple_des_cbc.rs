@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_cbc_encrypt_chained(schedule: *con
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBxIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD7wjsB8A"
+.base64 "EwEBxAMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZMPCn+Tjw+8I7AfAA=="
 call {vg_triple_des_prepare}
 .base64 "kw8Kf5OPD7yDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -46,7 +46,7 @@ bnez s3, 25b
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "EwEBPIFCEwEBxAqDvUM="
+.base64 "EwEBPIFCEwEBxAMwAQAKg71D"
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
@@ -76,7 +76,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_cbc_decrypt_chained(schedule: *con
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBuoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD8YjsB8A"
+.base64 "EwEBugMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZMPCn+Tjw/GI7AfAA=="
 call {vg_triple_des_modes_prepare_decrypt}
 .base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -261,7 +261,7 @@ bnez s3, 245b
 246:
 .base64 "IzBTACED/RM="
 bnez t2, 246b
-.base64 "EwEBRoFCEwEBugqDxUM="
+.base64 "EwEBRoFCEwEBugMwAQAKg8VD"
 247:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 247b

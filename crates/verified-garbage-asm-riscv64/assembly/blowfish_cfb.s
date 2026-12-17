@@ -8,8 +8,11 @@ vg_blowfish_cfb64_encrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -202,6 +205,7 @@ vg_blowfish_cfb64_encrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 27:
@@ -218,6 +222,7 @@ vg_blowfish_cfb64_encrypt:
 	bnez t2, 27b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 28:
@@ -233,6 +238,7 @@ vg_blowfish_cfb64_encrypt:
 	addi t2, t2, -1
 	bnez t2, 28b
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 29:
@@ -277,8 +283,11 @@ vg_blowfish_cfb64_decrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -272
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -617,6 +626,7 @@ vg_blowfish_cfb64_decrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 215:
@@ -633,6 +643,7 @@ vg_blowfish_cfb64_decrypt:
 	bnez t2, 215b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 216:
@@ -648,6 +659,7 @@ vg_blowfish_cfb64_decrypt:
 	addi t2, t2, -1
 	bnez t2, 216b
 	addi sp, sp, -240
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 217:
@@ -696,8 +708,11 @@ vg_blowfish_cfb64_encrypt_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -928,6 +943,7 @@ vg_blowfish_cfb64_encrypt_final:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 213:
@@ -944,6 +960,7 @@ vg_blowfish_cfb64_encrypt_final:
 	bnez t2, 213b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 214:
@@ -959,6 +976,7 @@ vg_blowfish_cfb64_encrypt_final:
 	addi t2, t2, -1
 	bnez t2, 214b
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 215:
@@ -1003,8 +1021,11 @@ vg_blowfish_cfb64_decrypt_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1235,6 +1256,7 @@ vg_blowfish_cfb64_decrypt_final:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 213:
@@ -1251,6 +1273,7 @@ vg_blowfish_cfb64_decrypt_final:
 	bnez t2, 213b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 214:
@@ -1266,6 +1289,7 @@ vg_blowfish_cfb64_decrypt_final:
 	addi t2, t2, -1
 	bnez t2, 214b
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 215:

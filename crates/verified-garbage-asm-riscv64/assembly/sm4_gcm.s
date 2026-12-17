@@ -9,6 +9,7 @@ vg_sm4_gcm_init:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a2, sp, 0
 	sd s0, 128(a2)
 	sd s1, 136(a2)
@@ -55,6 +56,7 @@ vg_sm4_gcm_init:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 20:
@@ -71,6 +73,7 @@ vg_sm4_gcm_init:
 	bnez t2, 20b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 21:
@@ -86,6 +89,7 @@ vg_sm4_gcm_init:
 	addi t2, t2, -1
 	bnez t2, 21b
 	addi sp, sp, -1712
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 26
 22:
@@ -135,6 +139,7 @@ vg_sm4_gcm_seal:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 8
 	sd t1, 0(t0)
@@ -709,6 +714,7 @@ vg_sm4_gcm_seal:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 250:
@@ -725,6 +731,7 @@ vg_sm4_gcm_seal:
 	bnez t2, 250b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 251:
@@ -740,6 +747,7 @@ vg_sm4_gcm_seal:
 	addi t2, t2, -1
 	bnez t2, 251b
 	addi sp, sp, -1728
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 27
 252:
@@ -783,6 +791,7 @@ vg_sm4_gcm_open:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 544(t1)
@@ -1395,6 +1404,7 @@ vg_sm4_gcm_open:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 260:
@@ -1411,6 +1421,7 @@ vg_sm4_gcm_open:
 	bnez t2, 260b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 261:
@@ -1426,6 +1437,7 @@ vg_sm4_gcm_open:
 	addi t2, t2, -1
 	bnez t2, 261b
 	addi sp, sp, -1728
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 27
 262:
@@ -1469,6 +1481,7 @@ vg_sm4_gcm_stream_encrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a6, sp, 0
 	sd s0, 128(a6)
 	sd s1, 136(a6)
@@ -1674,6 +1687,7 @@ vg_sm4_gcm_stream_encrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 225:
@@ -1690,6 +1704,7 @@ vg_sm4_gcm_stream_encrypt:
 	bnez t2, 225b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 226:
@@ -1705,6 +1720,7 @@ vg_sm4_gcm_stream_encrypt:
 	addi t2, t2, -1
 	bnez t2, 226b
 	addi sp, sp, -1712
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 26
 227:
@@ -1754,6 +1770,7 @@ vg_sm4_gcm_stream_decrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a6, sp, 0
 	sd s0, 128(a6)
 	sd s1, 136(a6)
@@ -1959,6 +1976,7 @@ vg_sm4_gcm_stream_decrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 225:
@@ -1975,6 +1993,7 @@ vg_sm4_gcm_stream_decrypt:
 	bnez t2, 225b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 226:
@@ -1990,6 +2009,7 @@ vg_sm4_gcm_stream_decrypt:
 	addi t2, t2, -1
 	bnez t2, 226b
 	addi sp, sp, -1712
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 26
 227:
@@ -2039,6 +2059,7 @@ vg_sm4_gcm_stream_finish:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a5, sp, 0
 	sd s0, 128(a5)
 	sd s1, 136(a5)
@@ -2188,6 +2209,7 @@ vg_sm4_gcm_stream_finish:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 24:
@@ -2204,6 +2226,7 @@ vg_sm4_gcm_stream_finish:
 	bnez t2, 24b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 25:
@@ -2219,6 +2242,7 @@ vg_sm4_gcm_stream_finish:
 	addi t2, t2, -1
 	bnez t2, 25b
 	addi sp, sp, -1712
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 26
 26:
@@ -2268,6 +2292,7 @@ vg_sm4_gcm_stream_verify:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a6, sp, 0
 	sd s0, 128(a6)
 	sd s1, 136(a6)
@@ -2446,6 +2471,7 @@ vg_sm4_gcm_stream_verify:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 213:
@@ -2462,6 +2488,7 @@ vg_sm4_gcm_stream_verify:
 	bnez t2, 213b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 214:
@@ -2477,6 +2504,7 @@ vg_sm4_gcm_stream_verify:
 	addi t2, t2, -1
 	bnez t2, 214b
 	addi sp, sp, -1712
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 26
 215:

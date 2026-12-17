@@ -425,6 +425,7 @@ vg_blowfish_expand_key:
 
 vg_blowfish_ecb_encrypt:
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str q8, [x3, #128]
 	str q9, [x3, #144]
@@ -543,6 +544,7 @@ vg_blowfish_ecb_encrypt:
 
 vg_blowfish_ecb_decrypt:
 	sub sp, sp, #256
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str q8, [x3, #128]
 	str q9, [x3, #144]

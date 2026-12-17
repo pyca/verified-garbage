@@ -6,6 +6,8 @@
 
 vg_idea_ofb:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -80,6 +82,8 @@ vg_idea_ofb:
 	str r2, [r12, #52]
 	add sp, sp, #64
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -104,6 +108,8 @@ vg_idea_ofb:
 
 vg_idea_ofb_final:
 	sub sp, sp, #64
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -194,6 +200,8 @@ vg_idea_ofb_final:
 	str r2, [r12, #52]
 	add sp, sp, #64
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

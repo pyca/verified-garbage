@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt_core() {
     core::arch::naked_asm!(
         r"sub sp, sp, #1024
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 cmp r2, #0
 beq 20f

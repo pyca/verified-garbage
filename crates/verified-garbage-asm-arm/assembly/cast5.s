@@ -1201,6 +1201,8 @@ vg_cast5_ecb_encrypt:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -1222,6 +1224,8 @@ vg_cast5_ecb_decrypt:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

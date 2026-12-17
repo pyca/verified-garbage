@@ -10,6 +10,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-2112]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+2164]
 	cmp eax, DWORD PTR [esp+2136]
 	jne 20f
@@ -87,6 +88,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2228]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2176], xmm0
 	movdqu XMMWORD PTR [esp+2192], xmm0
 	movdqu XMMWORD PTR [esp+2208], xmm0
@@ -122,6 +124,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-2112]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+2164]
 	cmp eax, DWORD PTR [esp+2144]
 	jne 20f
@@ -237,6 +240,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-2228]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp+2176], xmm0
 	movdqu XMMWORD PTR [esp+2192], xmm0
 	movdqu XMMWORD PTR [esp+2208], xmm0
@@ -272,6 +276,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	push esi
 	push edi
 	lea esp, [esp-1120]
+	or dword ptr [esp], 0
 	mov edi, esp
 	add edi, 96
 	mov ecx, DWORD PTR [esp+1152]
@@ -360,6 +365,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
@@ -375,6 +381,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	jne 24b
 	mov ecx, 0
 	lea esp, [esp-504]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0

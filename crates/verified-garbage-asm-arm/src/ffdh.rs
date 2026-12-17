@@ -31,6 +31,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_precompute_umaal(ctx: *mut 
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #4]
 str r2, [r12, #24]
@@ -141,6 +143,8 @@ add r1, r1, #64
 str r1, [r0, #208]
 25:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -157,6 +161,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 25b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -169,6 +175,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -181,6 +189,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -193,6 +203,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -205,6 +217,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -217,6 +231,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -481,6 +497,8 @@ bne 237b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #4
 mov lr, #7
@@ -493,6 +511,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #1
 mov lr, #4
@@ -559,6 +579,8 @@ add r12, sp, #0
 str r3, [r12, #68]
 241:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #5
@@ -629,6 +651,8 @@ subs lr, lr, #1
 bne 244b
 mov r0, r5
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #1
 mov lr, #5
@@ -691,6 +715,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -797,6 +823,8 @@ adc r11, r11, #0
 cmp r11, #0
 beq 25f
 sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
 ldr r0, [r4, #40]
 ldr r1, [r4, #16]
 ldr r2, [r4, #48]
@@ -979,6 +1007,8 @@ ldr r11, [sp, #12]
 ldr lr, [sp, #20]
 ldr r4, [sp], #24
 sub sp, sp, #240
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #7
@@ -1032,6 +1062,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_precompute(ctx: *mut u64, c
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #4]
 str r2, [r12, #24]
@@ -1142,6 +1174,8 @@ add r1, r1, #64
 str r1, [r0, #208]
 25:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -1158,6 +1192,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 25b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -1170,6 +1206,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -1182,6 +1220,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -1194,6 +1234,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -1206,6 +1248,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -1218,6 +1262,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -1482,6 +1528,8 @@ bne 237b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #4
 mov lr, #7
@@ -1494,6 +1542,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #1
 mov lr, #4
@@ -1560,6 +1610,8 @@ add r12, sp, #0
 str r3, [r12, #68]
 241:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #5
@@ -1630,6 +1682,8 @@ subs lr, lr, #1
 bne 244b
 mov r0, r5
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #6
 mov r3, #1
 mov lr, #5
@@ -1692,6 +1746,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -1792,6 +1848,8 @@ adc r11, r11, #0
 cmp r11, #0
 beq 25f
 sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
 ldr r0, [r4, #40]
 ldr r1, [r4, #16]
 ldr r2, [r4, #48]
@@ -1974,6 +2032,8 @@ ldr r11, [sp, #12]
 ldr lr, [sp, #20]
 ldr r4, [sp], #24
 sub sp, sp, #240
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #7
@@ -2037,6 +2097,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_derive_public_umaal(y: *mut u8, y_len: u
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #4]
 str r2, [r12, #24]
@@ -2171,6 +2233,8 @@ add r1, r1, #64
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -2187,6 +2251,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2199,6 +2265,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2211,6 +2279,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2223,6 +2293,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2235,6 +2307,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2247,6 +2321,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2617,6 +2693,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -2677,6 +2755,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_derive_public(y: *mut u8, y_len: usize, 
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #4]
 str r2, [r12, #24]
@@ -2811,6 +2891,8 @@ add r1, r1, #64
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -2827,6 +2909,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2839,6 +2923,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2851,6 +2937,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2863,6 +2951,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2875,6 +2965,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2887,6 +2979,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3257,6 +3351,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -3318,6 +3414,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_check_domain_umaal(domain: *const u8, do
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #24]
 str r1, [r12, #28]
@@ -3487,6 +3585,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 215:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -3503,6 +3603,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 215b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3515,6 +3617,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3527,6 +3631,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3539,6 +3645,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3551,6 +3659,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3563,6 +3673,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3911,6 +4023,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 239:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -3927,6 +4041,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 239b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3939,6 +4055,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3951,6 +4069,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3963,6 +4083,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3975,6 +4097,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -3987,6 +4111,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4040,6 +4166,8 @@ bne 242b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -4052,6 +4180,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #7
@@ -4217,6 +4347,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 253:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -4233,6 +4365,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 253b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4245,6 +4379,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4257,6 +4393,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4269,6 +4407,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4281,6 +4421,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4293,6 +4435,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4449,6 +4593,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -4516,6 +4662,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_check_private_umaal(domain: *const u8, d
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #24]
 str r1, [r12, #28]
@@ -4642,6 +4790,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -4658,6 +4808,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4670,6 +4822,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4682,6 +4836,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4694,6 +4850,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4706,6 +4864,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -4718,6 +4878,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -5388,6 +5550,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -5452,6 +5616,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_check_public_umaal(domain: *const u8, do
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #24]
 str r1, [r12, #28]
@@ -5574,6 +5740,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -5590,6 +5758,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -5602,6 +5772,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -5614,6 +5786,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -5626,6 +5800,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -5638,6 +5814,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -5650,6 +5828,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -5927,6 +6107,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -5982,6 +6164,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_check_domain(domain: *const u8, domain_l
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #24]
 str r1, [r12, #28]
@@ -6151,6 +6335,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 215:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -6167,6 +6353,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 215b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6179,6 +6367,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6191,6 +6381,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6203,6 +6395,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6215,6 +6409,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6227,6 +6423,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6575,6 +6773,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 239:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -6591,6 +6791,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 239b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6603,6 +6805,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6615,6 +6819,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6627,6 +6833,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6639,6 +6847,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6651,6 +6861,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6704,6 +6916,8 @@ bne 242b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -6716,6 +6930,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #7
@@ -6881,6 +7097,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 253:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -6897,6 +7115,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 253b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6909,6 +7129,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6921,6 +7143,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6933,6 +7157,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6945,6 +7171,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -6957,6 +7185,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -7113,6 +7343,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -7174,6 +7406,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_check_private(domain: *const u8, domain_
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #24]
 str r1, [r12, #28]
@@ -7300,6 +7534,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -7316,6 +7552,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -7328,6 +7566,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -7340,6 +7580,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -7352,6 +7594,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -7364,6 +7608,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -7376,6 +7622,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8046,6 +8294,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -8104,6 +8354,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_check_public(domain: *const u8, domain_l
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #24]
 str r1, [r12, #28]
@@ -8226,6 +8478,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -8242,6 +8496,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8254,6 +8510,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8266,6 +8524,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8278,6 +8538,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8290,6 +8552,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8302,6 +8566,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8579,6 +8845,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -8647,6 +8915,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_exchange_umaal(out: *mut u8, out_len: us
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #4]
 str r2, [r12, #24]
@@ -8783,6 +9053,8 @@ add r1, r1, #64
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -8799,6 +9071,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8811,6 +9085,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8823,6 +9099,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8835,6 +9113,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8847,6 +9127,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -8859,6 +9141,8 @@ bl {vg_rsa_mont_mul_umaal}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -9034,6 +9318,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -9096,6 +9382,8 @@ pub(crate) unsafe extern "C" fn vg_ffdh_exchange(out: *mut u8, out_len: usize, d
     core::arch::naked_asm!(
         r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r0, [r12, #4]
 str r2, [r12, #24]
@@ -9232,6 +9520,8 @@ add r1, r1, #64
 str r1, [r0, #208]
 27:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -9248,6 +9538,8 @@ subs r1, r1, #1
 str r1, [r0, #208]
 bne 27b
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -9260,6 +9552,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -9272,6 +9566,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -9284,6 +9580,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -9296,6 +9594,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -9308,6 +9608,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -9483,6 +9785,8 @@ ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -9758,6 +10062,8 @@ adc r11, r11, #0
 cmp r11, #0
 beq 23f
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 ldr r0, [r4, #40]
 ldr r1, [r4, #8]
 add r2, r4, #112
@@ -9936,6 +10242,8 @@ ldr r11, [sp, #12]
 ldr lr, [sp, #20]
 ldr r4, [sp], #24
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -10021,6 +10329,8 @@ adc r11, r11, #0
 cmp r11, #0
 beq 23f
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 ldr r0, [r4, #40]
 ldr r1, [r4, #8]
 add r2, r4, #112
@@ -10199,6 +10509,8 @@ ldr r11, [sp, #12]
 ldr lr, [sp, #20]
 ldr r4, [sp], #24
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8

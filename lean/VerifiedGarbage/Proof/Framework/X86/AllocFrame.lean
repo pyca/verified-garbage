@@ -19,9 +19,10 @@ access no memory.
 
 namespace VG.X86
 
-/-- The state after a frame's allocation of `bytes` bytes. -/
+/-- The state after a frame's allocation of `bytes` bytes, whose probe leaves the
+flags undefined. -/
 def allocFrame (bytes : Nat) (s : State) : State :=
-  { s.setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
+  { (s.setFlags none none none none).setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
     wr := ⟨(s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64, bytes⟩ :: s.wr }
 
 /-- The state after the frame's freeing of `bytes` bytes, from the state `s` its body ends in. -/
@@ -30,14 +31,14 @@ def freed (bytes : Nat) (s : State) : State :=
 
 @[simp] theorem allocFrame_esp (bytes : Nat) (s : State) :
     (allocFrame bytes s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 bytes := by
-  simp [allocFrame, State.setReg]
+  simp [allocFrame, State.setReg, State.setFlags]
 @[simp] theorem allocFrame_mem (bytes : Nat) (s : State) : (allocFrame bytes s).mem = s.mem := rfl
 @[simp] theorem allocFrame_rd (bytes : Nat) (s : State) : (allocFrame bytes s).rd = s.rd := rfl
 @[simp] theorem allocFrame_wr (bytes : Nat) (s : State) :
     (allocFrame bytes s).wr = ⟨(s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64, bytes⟩ :: s.wr := rfl
 theorem allocFrame_gpr (bytes : Nat) (s : State) {q : Reg} (h : q ≠ .esp) :
     (allocFrame bytes s).gpr q = s.gpr q := by
-  simp [allocFrame, State.setReg, h]
+  simp [allocFrame, State.setReg, State.setFlags, h]
 
 @[simp] theorem freed_esp (bytes : Nat) (s : State) :
     (freed bytes s).gpr .esp = s.gpr .esp + BitVec.ofNat 32 bytes := by

@@ -8,6 +8,7 @@ vg_rsa_pss_verify_precomputed:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 16(t0)
 	sd s1, 24(t0)
@@ -1063,6 +1064,7 @@ vg_rsa_pss_verify_precomputed:
 	addi sp, sp, 128
 	addi t0, zero, 0
 	addi sp, sp, -336
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 5
 259:
@@ -1103,6 +1105,7 @@ vg_rsa_pss_sign_precomputed:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 16(t0)
 	sd s1, 24(t0)
@@ -1623,6 +1626,7 @@ vg_rsa_pss_sign_precomputed:
 	and a2, a2, t2
 	sb a2, 0(a1)
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t6, sp, 240
 	ld t1, 1376(s0)
@@ -1720,6 +1724,7 @@ vg_rsa_pss_sign_precomputed:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 231:
@@ -1735,6 +1740,7 @@ vg_rsa_pss_sign_precomputed:
 	addi t2, t2, -1
 	bnez t2, 231b
 	addi sp, sp, -1440
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 22
 232:

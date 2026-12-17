@@ -4818,6 +4818,7 @@ vg_ffdh_generate_key_search_cached:
 	ld t1, 16(s0)
 	bltu t0, t1, 25f
 	addi sp, sp, -48
+	ld zero, 0(sp)
 	addi t3, sp, 104
 	ld t4, 0(t3)
 	ld t5, 8(t3)
@@ -4991,6 +4992,7 @@ vg_ffdh_generate_key_search_cached:
 	ld s0, 32(s0)
 	addi t0, zero, 0
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -5047,6 +5049,7 @@ vg_ffdh_generate_parameters:
 	ld t0, 0(s0)
 	beqz t0, 21f
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	ld a0, 40(s0)
 	ld a1, 48(s0)
 	ld a2, 56(s0)
@@ -5161,6 +5164,7 @@ vg_ffdh_generate_parameters:
 	ld s0, 32(s0)
 	addi t0, zero, 0
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 211:

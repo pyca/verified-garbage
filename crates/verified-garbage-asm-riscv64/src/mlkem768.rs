@@ -26,11 +26,11 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_encaps(ek: *const [u8; 1184], m: *co
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ARGKgiOwEgAjtOIA"
+.base64 "AREDMAEAioIjsBIAI7TiAA=="
 call {vg_mlkem768_encaps_body}
 .base64 "ioIjuKIAA7WCAKFl"
 call {vg_zeroize}
-.base64 "ioIDtQIBg7ACAAVhgUITAQG1CoPJQw=="
+.base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -67,11 +67,11 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h(ek: *const [u8; 1184], h: *
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ARGKgiOwEgAjtPIA"
+.base64 "AREDMAEAioIjsBIAI7TyAA=="
 call {vg_mlkem768_encaps_h_body}
 .base64 "ioIjuKIAA7WCAKFl"
 call {vg_zeroize}
-.base64 "ioIDtQIBg7ACAAVhgUITAQG1CoPJQw=="
+.base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -105,11 +105,11 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix(seed: *const [u8; 64],
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ARGKgiOwEgAjtNIA"
+.base64 "AREDMAEAioIjsBIAI7TSAA=="
 call {vg_mlkem768_keygen_body}
 .base64 "ioIjuKIAA7WCAKFl"
 call {vg_zeroize}
-.base64 "ioIDtQIBg7ACAAVhgUITAQG1CoPJQw=="
+.base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -142,11 +142,11 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix(dk: *const [u8; 7016],
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ARGKgiOwEgAjtNIA"
+.base64 "AREDMAEAioIjsBIAI7TSAA=="
 call {vg_mlkem768_decaps_body}
 .base64 "ioIjuKIAA7WCAKFl"
 call {vg_zeroize}
-.base64 "ioIDtQIBg7ACAAVhgUITAQG1CoPJQw=="
+.base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b

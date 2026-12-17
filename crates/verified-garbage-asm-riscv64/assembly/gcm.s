@@ -9,6 +9,7 @@ vg_aes_gcm_init:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s0, 128(a3)
 	sd s1, 136(a3)
@@ -60,6 +61,7 @@ vg_aes_gcm_init:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 20:
@@ -75,6 +77,7 @@ vg_aes_gcm_init:
 	addi t2, t2, -1
 	bnez t2, 20b
 	addi sp, sp, -512
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 8
 21:
@@ -116,6 +119,7 @@ vg_aes_gcm_stream_init:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	sd s0, 128(a4)
 	sd s1, 136(a4)
@@ -350,6 +354,7 @@ vg_aes_gcm_stream_init:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -368,6 +373,7 @@ vg_aes_gcm_stream_init:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -385,6 +391,7 @@ vg_aes_gcm_stream_init:
 	bnez t2, 216b
 	addi t1, sp, 0
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -429,6 +436,7 @@ vg_aes_gcm_stream_aad:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a5, sp, 0
 	sd s0, 128(a5)
 	sd s1, 136(a5)
@@ -532,6 +540,7 @@ vg_aes_gcm_stream_aad:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -550,6 +559,7 @@ vg_aes_gcm_stream_aad:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -567,6 +577,7 @@ vg_aes_gcm_stream_aad:
 	bnez t2, 212b
 	addi t1, sp, 0
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -611,6 +622,7 @@ vg_aes_gcm_bitslice:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi a2, sp, 0
 	addi a5, a2, 0
 	addi a5, a5, 7
@@ -1116,6 +1128,7 @@ vg_aes_gcm_bitslice:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -1158,6 +1171,7 @@ vg_aes_gcm_stream_encrypt_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 8
 	sd t1, 0(t0)
@@ -1371,6 +1385,7 @@ vg_aes_gcm_stream_encrypt_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -1389,6 +1404,7 @@ vg_aes_gcm_stream_encrypt_bitsliced:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -1406,6 +1422,7 @@ vg_aes_gcm_stream_encrypt_bitsliced:
 	bnez t2, 226b
 	addi t1, sp, 0
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -1451,6 +1468,7 @@ vg_aes_gcm_stream_decrypt_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 8
 	sd t1, 0(t0)
@@ -1664,6 +1682,7 @@ vg_aes_gcm_stream_decrypt_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -1682,6 +1701,7 @@ vg_aes_gcm_stream_decrypt_bitsliced:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -1699,6 +1719,7 @@ vg_aes_gcm_stream_decrypt_bitsliced:
 	bnez t2, 226b
 	addi t1, sp, 0
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -1744,6 +1765,7 @@ vg_aes_gcm_stream_finish_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -528
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	addi t2, a6, 0
 	addi a6, a7, 0
@@ -1899,6 +1921,7 @@ vg_aes_gcm_stream_finish_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -1917,6 +1940,7 @@ vg_aes_gcm_stream_finish_bitsliced:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -1934,6 +1958,7 @@ vg_aes_gcm_stream_finish_bitsliced:
 	bnez t2, 25b
 	addi t1, sp, 0
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -1978,6 +2003,7 @@ vg_aes_gcm_stream_verify_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -544
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 8
 	sd t1, 0(t0)
@@ -2165,6 +2191,7 @@ vg_aes_gcm_stream_verify_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -2183,6 +2210,7 @@ vg_aes_gcm_stream_verify_bitsliced:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -2200,6 +2228,7 @@ vg_aes_gcm_stream_verify_bitsliced:
 	bnez t2, 214b
 	addi t1, sp, 0
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -2245,6 +2274,7 @@ vg_aes_gcm_open_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -560
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 560(t1)
@@ -2869,6 +2899,7 @@ vg_aes_gcm_open_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -2887,6 +2918,7 @@ vg_aes_gcm_open_bitsliced:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -2904,6 +2936,7 @@ vg_aes_gcm_open_bitsliced:
 	bnez t2, 261b
 	addi t1, sp, 0
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -2951,6 +2984,7 @@ vg_aes_gcm_open_to_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -576
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 576(t1)
@@ -3605,6 +3639,7 @@ vg_aes_gcm_open_to_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -3623,6 +3658,7 @@ vg_aes_gcm_open_to_bitsliced:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -3640,6 +3676,7 @@ vg_aes_gcm_open_to_bitsliced:
 	bnez t2, 265b
 	addi t1, sp, 0
 	addi sp, sp, -160
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -3689,6 +3726,7 @@ vg_aes_gcm_seal_gather_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -576
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 576(t1)
@@ -4352,6 +4390,7 @@ vg_aes_gcm_seal_gather_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -4370,6 +4409,7 @@ vg_aes_gcm_seal_gather_bitsliced:
 	addi t1, sp, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -4387,6 +4427,7 @@ vg_aes_gcm_seal_gather_bitsliced:
 	bnez t2, 253b
 	addi t1, sp, 0
 	addi sp, sp, -160
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 2
@@ -4436,6 +4477,7 @@ vg_aes_gcm_seal_contiguous_bitsliced:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -576
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 2032
 	ld t1, 576(t1)
@@ -5283,6 +5325,7 @@ vg_aes_gcm_seal_contiguous_bitsliced:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 32
@@ -5300,6 +5343,7 @@ vg_aes_gcm_seal_contiguous_bitsliced:
 	bnez t2, 267b
 	addi t1, sp, 0
 	addi sp, sp, -672
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t1, sp, 0
 	addi t2, zero, 10

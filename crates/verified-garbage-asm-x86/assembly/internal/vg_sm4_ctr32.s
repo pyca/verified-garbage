@@ -6,6 +6,7 @@
 
 vg_sm4_ctr32:
 	lea esp, [esp-1496]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1504]

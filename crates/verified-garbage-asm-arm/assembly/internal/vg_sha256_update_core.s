@@ -6,6 +6,8 @@
 
 vg_sha256_update_core:
 	sub sp, sp, #624
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #624]

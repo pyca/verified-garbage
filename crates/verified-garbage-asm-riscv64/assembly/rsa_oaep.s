@@ -8,6 +8,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 16(t0)
 	sd s1, 24(t0)
@@ -28,6 +29,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi s2, a0, 0
 	addi s3, a2, 0
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t6, sp, 240
 	sd a7, 0(t0)
@@ -432,6 +434,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 214:
@@ -447,6 +450,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi t2, t2, -1
 	bnez t2, 214b
 	addi sp, sp, -1440
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 22
 215:
@@ -491,6 +495,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -128
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s0, 16(t0)
 	sd s1, 24(t0)
@@ -822,6 +827,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi sp, sp, 128
 	addi t0, zero, 0
 	addi sp, sp, -336
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 5
 216:

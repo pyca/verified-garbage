@@ -8,6 +8,7 @@ vg_keccak_f1600:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -608
+	ld zero, 0(sp)
 	addi t6, sp, 0
 	sd s0, 592(t6)
 	sd s1, 600(t6)

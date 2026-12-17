@@ -57,7 +57,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_generate(key: *mut u8, key_len: usize, us
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "WXEKgyM0gwQahAjgEOgU7BjwHPQjOAQDIzwUA4O1iAADuAgDDOSBQiMwVAQTljUAk5ZVADaWk5ZFABOXNQC6lg1HYhezR+gABUczt+cAs4bmAjaWMOxBEQbkCGAo8AxkigUs9CxwMHSBRg=="
+.base64 "WXEDMAEACoMjNIMEGoQI4BDoFOwY8Bz0IzgEAyM8FAODtYgAA7gIAwzkgUIjMFQEE5Y1AJOWVQA2lpOWRQATlzUAupYNR2IXs0foAAVHM7fnALOG5gI2ljDsQREG5AhgKPAMZIoFLPQscDB0gUY="
 20:
 .base64 "I4DVAIUFfRY="
 bnez a2, 20b
@@ -66,7 +66,7 @@ bnez a2, 20b
 .base64 "I4DVAIUFfRY="
 bnez a2, 21b
 22:
-.base64 "ARGDM4QDCHAsYBB0FHgNjQqDIzCjACM0wwAjONMAIzxzAIMzhAMDswMCDGSTlyUACGCqlzOIZQIzhQcBEGiThgMDIUeDOIQBgzIEBJaY"
+.base64 "AREDMAEAgzOEAwhwLGAQdBR4DY0KgyMwowAjNMMAIzjTACM8cwCDM4QDA7MDAgxkk5clAAhgqpcziGUCM4UHARBok4YDAyFHgziEAYMyBASWmA=="
 call {vg_rsa_prime_search}
 .base64 "BWECFQGRAzMEAQMzAwCDMwQEmpMjMHQE"
 beqz a0, 23f
@@ -75,7 +75,7 @@ beqz t2, 25f
 beqz t1, 27f
 .base64 "gzOEAwOzAwI="
 beqz t1, 29f
-.base64 "XXEIYAxkgzOEAxB0FHgTlyUAk5cVAD6XKpezB7cAM4i3AJOIAwOhQgqDIzDjACM0swAjOPMAIzyzACMwAwMjNLMCIzgTAyM8UwIjMMMEIzTTBBxkCGCTlRcAMwa1AK6GMwe2ADMI9wC+iA=="
+.base64 "XXEDMAEACGAMZIMzhAMQdBR4E5clAJOXFQA+lyqXswe3ADOItwCTiAMDoUIKgyMw4wAjNLMAIzjzACM8swAjMAMDIzSzAiM4EwMjPFMCIzDDBCM00wQcZAhgk5UXADMGtQCuhjMHtgAzCPcAvog="
 call {vg_rsa_keygen_key}
 .base64 "YWECFQGREwP1/w=="
 beqz t1, 211f
@@ -126,7 +126,7 @@ j 24f
 24:
 .base64 "AzgEBXEY"
 beqz a6, 22b
-.base64 "omBBARBoNGAU4ihoIGRlYYFCEwEB1wqDqUM="
+.base64 "omBBARBoNGAU4ihoIGRlYYFCEwEB1wMwAQAKg6lD"
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b

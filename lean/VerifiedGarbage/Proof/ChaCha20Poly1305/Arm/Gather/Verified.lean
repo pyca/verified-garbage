@@ -519,7 +519,7 @@ theorem entered_wp {s : State} (h : Lay s) : WP isa entry (allocated 32 s) (Ente
     lre.trans (h.sa' 1 36 (by decide) rfl), fun r hr => ?_, spe, rde, wre⟩
   simp only [gatherRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   obtain ⟨h₀, -, h₂, -, h₁₂, hl⟩ := hr
-  exact ge r h₀ h₂ h₁₂ hl
+  exact (ge r h₀ h₂ h₁₂ hl).trans (allocated_gpr _ _ h₁₂)
 
 /-- `gather`'s precondition after the entry. -/
 theorem gatherPre_of {s e : State} (h : Lay s) (he : Entered s e) : GatherPre e (Src s) (Dst s) (Cnt s) (L s) := by

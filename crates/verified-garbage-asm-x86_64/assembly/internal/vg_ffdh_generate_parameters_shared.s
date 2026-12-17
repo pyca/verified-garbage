@@ -28,6 +28,7 @@ vg_ffdh_generate_parameters_shared:
 	test rax, rax
 	je 21f
 	sub rsp, 32
+	or qword ptr [rsp], 0
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+48]
 	mov rdx, QWORD PTR [r12+56]

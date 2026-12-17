@@ -136,8 +136,10 @@ vg_ed448_public_key_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 104
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -290,8 +292,10 @@ vg_ed448_public_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 104
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -733,8 +737,10 @@ vg_ed448_sign_cached_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 464
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+448], xmm0
 	movdqu XMMWORD PTR [rsp+432], xmm0
 	movdqu XMMWORD PTR [rsp+416], xmm0
@@ -1198,8 +1204,10 @@ vg_ed448_sign_cached:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 464
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+448], xmm0
 	movdqu XMMWORD PTR [rsp+432], xmm0
 	movdqu XMMWORD PTR [rsp+416], xmm0
@@ -1441,8 +1449,10 @@ vg_ed448_verify_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 272
+	or qword ptr [rsp], 0
 	mov ecx, 256
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -1664,8 +1674,10 @@ vg_ed448_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 272
+	or qword ptr [rsp], 0
 	mov ecx, 256
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0

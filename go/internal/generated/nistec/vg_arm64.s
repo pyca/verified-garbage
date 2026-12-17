@@ -29860,6 +29860,7 @@ L21:
 TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x910003e5	// add x5, sp, #0
 	WORD $0xd347fc4a	// lsr x10, x2, #7
 	WORD $0xd2800feb	// movz x11, #127, lsl #0
@@ -30973,6 +30974,7 @@ L217:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]
@@ -30984,6 +30986,7 @@ L217:
 TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x910003e5	// add x5, sp, #0
 	WORD $0xd347fc4a	// lsr x10, x2, #7
 	WORD $0xd2800feb	// movz x11, #127, lsl #0
@@ -32981,6 +32984,7 @@ L217:
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $80, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0xad007d3f	// stp q31, q31, [x9, #0]

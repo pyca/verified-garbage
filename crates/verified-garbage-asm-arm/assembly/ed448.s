@@ -8,7 +8,11 @@ vg_ed448_public_key_umaal:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -300,6 +304,8 @@ vg_ed448_public_key_umaal:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -335,7 +341,11 @@ vg_ed448_sign_cached_umaal:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -959,6 +969,8 @@ vg_ed448_sign_cached_umaal:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -1000,7 +1012,11 @@ vg_ed448_verify_umaal:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -1198,6 +1214,8 @@ vg_ed448_verify_umaal:
 	ldr lr, [sp], #4
 21:
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -1232,7 +1250,11 @@ vg_ed448_public_key:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -1524,6 +1546,8 @@ vg_ed448_public_key:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -1559,7 +1583,11 @@ vg_ed448_sign_cached:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -2183,6 +2211,8 @@ vg_ed448_sign_cached:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8
@@ -2224,7 +2254,11 @@ vg_ed448_verify:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248
@@ -2422,6 +2456,8 @@ vg_ed448_verify:
 	ldr lr, [sp], #4
 21:
 	sub sp, sp, #280
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #8

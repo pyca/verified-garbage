@@ -7,6 +7,7 @@
 vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2:
 	str x30, [sp, #-16]!
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x9, sp, #0
 	str x0, [x9, #112]
 	str x2, [x9, #120]

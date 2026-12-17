@@ -9,6 +9,7 @@ vg_rsa_private_checked_precomputed:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 96(t0)
 	sd s2, 104(t0)

@@ -43,6 +43,7 @@ vg_aes_ofb_final:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -64
+	ld zero, 0(sp)
 	addi a6, sp, 0
 	sd ra, 0(a6)
 	sd s1, 8(a6)

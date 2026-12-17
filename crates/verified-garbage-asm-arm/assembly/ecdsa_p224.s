@@ -6,6 +6,8 @@
 
 vg_ecdsa_p224_verify:
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #96]
@@ -1167,6 +1169,8 @@ vg_ecdsa_p224_verify:
 	ldr lr, [r12, #32]
 	add sp, sp, #96
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
@@ -1193,6 +1197,8 @@ vg_ecdsa_p224_verify:
 
 vg_ecdsa_p224_verify_umaal:
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #96]
@@ -2354,6 +2360,8 @@ vg_ecdsa_p224_verify_umaal:
 	ldr lr, [r12, #32]
 	add sp, sp, #96
 	sub sp, sp, #96
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
@@ -2393,6 +2401,8 @@ vg_ecdsa_p224_sign:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #560
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #17
@@ -2436,6 +2446,8 @@ vg_ecdsa_p224_sign_umaal:
 	ldr lr, [sp, #4]
 	ldr r12, [sp], #8
 	sub sp, sp, #560
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #17

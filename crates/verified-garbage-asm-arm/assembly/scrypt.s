@@ -72,6 +72,8 @@ vg_scrypt:
 	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

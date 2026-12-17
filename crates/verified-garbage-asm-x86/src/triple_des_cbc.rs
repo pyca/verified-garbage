@@ -25,7 +25,7 @@ pub const VG_TRIPLE_DES_CBC_ENCRYPT_CHAINED_SSSE3_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_encrypt_chained_ssse3(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkLPz//4uEJNgDAACJRCQEi4Qk3AMAAIlEJAiLhCTgAwAAiUQkDIuEJOQDAACJRCQQieCDwBiJRCQUi0QkFImYiAMAAImwjAMAAIm4kAMAAImolAMAAInHi3QkCIsGiYegAwAAi0YEiYekAwAA"
+        r#".base64 "jaQkLPz//4MMJACLhCTYAwAAiUQkBIuEJNwDAACJRCQIi4Qk4AMAAIlEJAyLhCTkAwAAiUQkEIngg8AYiUQkFItEJBSJmIgDAACJsIwDAACJuJADAACJqJQDAACJx4t0JAiLBomHoAMAAItGBImHpAMAAA=="
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -49,7 +49,7 @@ jne 23b
 .base64 "8w9/fxCLdyCLTxDBzh/ByR+J8NHoMcglVVVVVTHBwcgfMcaJyMHoCDHwJf8A/wAxxsHIGDHBicjB6AIx8CUzMzMzMcbByB4xwYnwwegQMcgl//8AADHBwcgQMcaJ8MHoBDHIJQ8PDw8xwcHIHDHGD84PyYl3CIlPDIu3mAMAAIuvnAMAAItHCImHoAMAAItHDImHpAMAAItHCIkGi0cMiUYEg8YIg+0BibeYAwAAia+cAwAA"
 jne 22b
 21:
-.base64 "i3QkCIuHoAMAAIkGi4ekAwAAiUYEi5+IAwAAi7eMAwAAi6+UAwAAi7+QAwAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAA8w9/hCSYAgAA8w9/hCSoAgAA8w9/hCS4AgAA8w9/hCTIAgAA8w9/hCTYAgAA8w9/hCToAgAA8w9/hCT4AgAA8w9/hCQIAwAA8w9/hCQYAwAA8w9/hCQoAwAA8w9/hCQ4AwAA8w9/hCRIAwAA8w9/hCRYAwAA8w9/hCRoAwAA8w9/hCR4AwAA8w9/hCSIAwAA8w9/hCSYAwAA8w9/hCSoAwAA8w9/hCS4AwAAjaQk1AMAAI2kJBz8//+5AAAAAIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJImMJNgDAACJjCTcAwAAiYwk4AMAAI2kJOQDAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCIuHoAMAAIkGi4ekAwAAiUYEi5+IAwAAi7eMAwAAi6+UAwAAi7+QAwAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAA8w9/hCSYAgAA8w9/hCSoAgAA8w9/hCS4AgAA8w9/hCTIAgAA8w9/hCTYAgAA8w9/hCToAgAA8w9/hCT4AgAA8w9/hCQIAwAA8w9/hCQYAwAA8w9/hCQoAwAA8w9/hCQ4AwAA8w9/hCRIAwAA8w9/hCRYAwAA8w9/hCRoAwAA8w9/hCR4AwAA8w9/hCSIAwAA8w9/hCSYAwAA8w9/hCSoAwAA8w9/hCS4AwAAjaQk1AMAAI2kJBz8//+DDCQAuQAAAACJTCQQiUwkFIlMJBiJTCQciUwkIIlMJCSJjCTYAwAAiYwk3AMAAImMJOADAACNpCTkAwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         VG_TRIPLE_DES_SSSE3 = sym super::consts::VG_TRIPLE_DES_SSSE3,
     )
@@ -73,7 +73,7 @@ jne 22b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_encrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkOPz//4uEJMwDAACJRCQEi4Qk0AMAAIlEJAiLhCTUAwAAiUQkDIuEJNgDAACJRCQQieCDwBiJRCQUi0QkFImYiAMAAImwjAMAAIm4kAMAAImolAMAAInHi3QkCIsGiYegAwAAi0YEiYekAwAAi0wkBIn6gcIIAgAA"
+        r#".base64 "jaQkOPz//4MMJACLhCTMAwAAiUQkBIuEJNADAACJRCQIi4Qk1AMAAIlEJAyLhCTYAwAAiUQkEIngg8AYiUQkFItEJBSJmIgDAACJsIwDAACJuJADAACJqJQDAACJx4t0JAiLBomHoAMAAItGBImHpAMAAItMJASJ+oHCCAIAAA=="
 call {vg_triple_des_copy_schedule}
 .base64 "i0QkDImHmAMAAItEJBCJh5wDAACFwA=="
 je 20f
@@ -87,7 +87,7 @@ jne 21b
 22:
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 22b
-.base64 "uQAAAACNpCTIAwAAjaQkKPz//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjaQk2AMAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCTIAwAAjaQkKPz//4MMJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJNgDAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_triple_des_copy_schedule = sym super::triple_des::vg_triple_des_copy_schedule::vg_triple_des_copy_schedule,
         vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
@@ -112,7 +112,7 @@ jne 22b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_decrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkMPv//4uEJNQEAACJRCQEi4Qk2AQAAIlEJAiLhCTcBAAAiUQkDIuEJOAEAACJRCQQieCDwBiJRCQUi0QkFImYkAQAAImwlAQAAIm4mAQAAImonAQAAInHi3QkCIsGiYeoBAAAi0YEiYesBAAAi0wkBIn6gcIQAwAA"
+        r#".base64 "jaQkMPv//4MMJACLhCTUBAAAiUQkBIuEJNgEAACJRCQIi4Qk3AQAAIlEJAyLhCTgBAAAiUQkEIngg8AYiUQkFItEJBSJmJAEAACJsJQEAACJuJgEAACJqJwEAACJx4t0JAiLBomHqAQAAItGBImHrAQAAItMJASJ+oHCEAMAAA=="
 call {vg_triple_des_copy_schedule}
 .base64 "i0QkDImHoAQAAItEJBCJh6QEAACFwIuHpAQAAIP4IA=="
 jb 20f
@@ -166,7 +166,7 @@ jne 211b
 212:
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 212b
-.base64 "uQAAAACNpCTQBAAAjaQkIPv//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjaQk4AQAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCTQBAAAjaQkIPv//4MMJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJOAEAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_triple_des_copy_schedule = sym super::triple_des::vg_triple_des_copy_schedule::vg_triple_des_copy_schedule,
         vg_triple_des_decrypt_batch = sym super::triple_des::vg_triple_des_decrypt_batch::vg_triple_des_decrypt_batch,

@@ -99,12 +99,12 @@ theorem execBlock_keep {α : Type} (get : M.State → α) {ok : M.Instr → Prop
     rw [ih (fun i hi => hc i (List.mem_cons_of_mem _ hi)) h2, hexec (hc i (List.mem_cons_self ..)) he]
 
 /-- A value `get` that every instruction satisfying `ok` keeps, that every
-frame whose pop satisfies `ok` restores, and (unless the code makes no call)
-that every call restores, is the same after code whose instructions all
+frame whose push and pop satisfy `ok` restores, and (unless the code makes no
+call) that every call restores, is the same after code whose instructions all
 satisfy `ok`. -/
-theorem Exec.keep {α : Type} (get : M.State → α) {ok : M.Instr → Prop}
+theorem Exec.keepFrames {α : Type} (get : M.State → α) {ok : M.Instr → Prop}
     (hexec : ∀ {i s s'}, ok i → M.exec i s = some s' → get s' = get s)
-    (hframe : ∀ {i j s s₁ s₂ s'}, ok j → M.push i s = some s₁ → M.pop j s₁ s₂ = some s' →
+    (hframe : ∀ {i j s s₁ s₂ s'}, ok i → ok j → M.push i s = some s₁ → M.pop j s₁ s₂ = some s' →
       get s₂ = get s₁ → get s' = get s)
     {c : Prog M} (hc : ∀ i ∈ instrs c, ok i)
     (hcall : c.noCalls = true ∨ ∀ s s₁ s₂ s', M.call s = some s₁ → M.ret s₁ s₂ = some s' →
@@ -131,7 +131,8 @@ theorem Exec.keep {α : Type} (get : M.State → α) {ok : M.Instr → Prop}
   | frame hp _ hq ih =>
     rcases hcall with hn | hk
     · simp [Code.noCalls] at hn
-    · exact hframe (hc _ (by simp [instrs])) hp hq (ih (fun i hi => hc i (by simp [instrs, hi])) (.inr hk))
+    · exact hframe (hc _ (by simp [instrs])) (hc _ (by simp [instrs])) hp hq
+        (ih (fun i hi => hc i (by simp [instrs, hi])) (.inr hk))
   | icall _ hc₁ _ hr ih =>
     rcases hcall with hn | hk
     · simp [Code.noCalls] at hn
@@ -141,6 +142,17 @@ theorem Exec.keep {α : Type} (get : M.State → α) {ok : M.Instr → Prop}
     rcases hcall with hn | hk
     · simp [Code.noCalls] at hn
     · exact ih (fun i hi => hc i (List.mem_cons_of_mem _ (List.mem_append_right _ hi))) (.inr hk)
+
+/-- `Exec.keepFrames`, for a value every frame whose pop satisfies `ok` restores. -/
+theorem Exec.keep {α : Type} (get : M.State → α) {ok : M.Instr → Prop}
+    (hexec : ∀ {i s s'}, ok i → M.exec i s = some s' → get s' = get s)
+    (hframe : ∀ {i j s s₁ s₂ s'}, ok j → M.push i s = some s₁ → M.pop j s₁ s₂ = some s' →
+      get s₂ = get s₁ → get s' = get s)
+    {c : Prog M} (hc : ∀ i ∈ instrs c, ok i)
+    (hcall : c.noCalls = true ∨ ∀ s s₁ s₂ s', M.call s = some s₁ → M.ret s₁ s₂ = some s' →
+      get s₂ = get s₁ → get s' = get s)
+    {s s' : M.State} {t : List Leak} (h : Exec M c s t s') : get s' = get s :=
+  Exec.keepFrames get hexec (fun _ => hframe) hc hcall h
 
 namespace RegionModel
 

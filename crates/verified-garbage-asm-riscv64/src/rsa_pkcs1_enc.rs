@@ -40,7 +40,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed(out: *mut u8, o
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "cXGKghODAgsDMwMAI7BiABODAgsDM4MAI7RiABODAgsDMwMBI7hiABODAgsDM4MBI7xiABODAgsDMwMCI7BiAhODAgsDM4MCI7RiAhODAgsDMwMDI7hiAhODAgsDM4MDI7xiAhODAgsDMwMEI7BiBBODAgsDM4MEI7RiBBODAgsDMwMFI7hiBBODAgsDM4MFI7xiBBODAgsDMwMGI7BiBhODAgsDM4MGI7RiBhODAgsDMwMHI7hiBhODAgsDM4MHI7xiBhODAgsDMwMII7BiCCO0EggjuKIII7yyCCOwwgo="
+.base64 "cXEDMAEAioITgwILAzMDACOwYgATgwILAzODACO0YgATgwILAzMDASO4YgATgwILAzODASO8YgATgwILAzMDAiOwYgITgwILAzODAiO0YgITgwILAzMDAyO4YgITgwILAzODAyO8YgITgwILAzMDBCOwYgQTgwILAzODBCO0YgQTgwILAzMDBSO4YgQTgwILAzODBSO8YgQTgwILAzMDBiOwYgYTgwILAzODBiO0YgYTgwILAzMDByO4YgYTgwILAzODByO8YgYTgwILAzMDCCOwYggjtBIII7iiCCO8sggjsMIK"
 call {vg_rsa_pkcs1_decrypt_precomputed_body}
 .base64 "ioKDuAIJg7+CCQO4ghEDvgIKAz4OADOOz0GzBfgBfo+BQg=="
 20:
@@ -62,11 +62,11 @@ bnez t5, 22b
 24:
 .base64 "g0IHACOAVQAFB4UF/Rc="
 bnez a5, 24b
-.base64 "ioKDsIIITWGBQhMBAYFBEQqDkwMAAg=="
+.base64 "ioKDsIIITWGBQhMBAYFBEQMwAQAKg5MDAAI="
 25:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 25b
-.base64 "EwEBnQqD4UM="
+.base64 "EwEBnQMwAQAKg+FD"
 26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
@@ -110,7 +110,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_random(out: *mut u8, out_le
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgR1xioIjuJIAI7wiASOwMgMjtEIDI7gSApMPAX+Tjw8Gg7MPAAO+jwCDvg8BMw93QJME3/8Tg4IEgUMBTw=="
+.base64 "EwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKTDwF/k48PBoOzDwADvo8Ag74PATMPd0CTBN//E4OCBIFDAU8="
 bnez t4, 20f
 j 21f
 20:
@@ -158,7 +158,7 @@ j 216f
 .base64 "ioKDtAIBA7mCAYO5AgIDuoICg7ACAw=="
 j 28f
 27:
-.base64 "IzB2AIFCIzRWALqFNoa6hj6HwodGiJMPAX+Tjw8Gg7gPAIOzjwEDvg8Cg76PAgO/DwN5cYqCI7BiACO0kgAjuHIAI7zCASOw0gMjtOID"
+.base64 "IzB2AIFCIzRWALqFNoa6hj6HwodGiJMPAX+Tjw8Gg7gPAIOzjwEDvg8Cg76PAgO/DwN5cQMwAQCKgiOwYgAjtJIAI7hyACO8wgEjsNIDI7TiAw=="
 call {vg_rsa_pkcs1_encrypt_precomputed}
 .base64 "RWGJQjOFokCKgpOFggQmj4FC"
 217:
@@ -166,15 +166,15 @@ call {vg_rsa_pkcs1_encrypt_precomputed}
 bnez t5, 217b
 .base64 "ioKDtAIBA7mCAYO5AgIDuoICg7ACAw=="
 28:
-.base64 "JWETAQF/gUITAQGBQREKg5MDAAI="
+.base64 "JWETAQF/gUITAQGBQREDMAEACoOTAwAC"
 218:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 218b
-.base64 "EwEBgUERCoOTAwAC"
+.base64 "EwEBgUERAzABAAqDkwMAAg=="
 219:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 219b
-.base64 "VXEKg41D"
+.base64 "VXEDMAEACoONQw=="
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b

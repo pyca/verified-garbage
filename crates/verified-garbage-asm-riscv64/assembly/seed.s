@@ -8,6 +8,7 @@ vg_seed_expand_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1040
+	ld zero, 0(sp)
 	addi a2, sp, 0
 	addi a5, a2, 0
 	sd s0, 936(a5)
@@ -1168,6 +1169,7 @@ vg_seed_expand_key:
 	addi sp, sp, 1040
 	addi t0, zero, 0
 	addi sp, sp, -1040
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 1032(t1)
 	addi sp, sp, 1040
@@ -1194,6 +1196,7 @@ vg_seed_ecb_encrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1040
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
 	sd s0, 936(a5)
@@ -3715,6 +3718,7 @@ vg_seed_ecb_encrypt:
 	addi sp, sp, 1040
 	addi t0, zero, 0
 	addi sp, sp, -1040
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 1032(t1)
 	addi sp, sp, 1040
@@ -3741,6 +3745,7 @@ vg_seed_ecb_decrypt:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -1040
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
 	sd s0, 936(a5)
@@ -6262,6 +6267,7 @@ vg_seed_ecb_decrypt:
 	addi sp, sp, 1040
 	addi t0, zero, 0
 	addi sp, sp, -1040
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 1032(t1)
 	addi sp, sp, 1040

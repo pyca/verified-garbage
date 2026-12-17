@@ -6,6 +6,8 @@
 
 vg_sm4_gcm_init:
 	sub sp, sp, #768
+	ldr r12, [sp]
+	mov r12, #0
 	add r2, sp, #0
 	str r4, [r2, #128]
 	str r5, [r2, #132]
@@ -47,6 +49,8 @@ vg_sm4_gcm_init:
 	ldr r11, [r11, #156]
 	add sp, sp, #768
 	sub sp, sp, #2288
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #71
@@ -78,6 +82,8 @@ vg_sm4_gcm_init:
 
 vg_sm4_gcm_seal:
 	sub sp, sp, #800
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #20]
 	ldr lr, [sp, #800]
@@ -610,6 +616,8 @@ vg_sm4_gcm_seal:
 	ldr r11, [r11, #156]
 	add sp, sp, #800
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #72
@@ -641,6 +649,8 @@ vg_sm4_gcm_seal:
 
 vg_sm4_gcm_open:
 	sub sp, sp, #800
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #24]
 	ldr lr, [sp, #800]
@@ -1234,6 +1244,8 @@ vg_sm4_gcm_open:
 	ldr r11, [r11, #156]
 	add sp, sp, #800
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #72
@@ -1264,6 +1276,8 @@ vg_sm4_gcm_open:
 
 vg_sm4_gcm_stream_encrypt:
 	sub sp, sp, #800
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #20]
 	ldr lr, [sp, #800]
@@ -1494,6 +1508,8 @@ vg_sm4_gcm_stream_encrypt:
 	ldr r11, [r11, #156]
 	add sp, sp, #800
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #72
@@ -1525,6 +1541,8 @@ vg_sm4_gcm_stream_encrypt:
 
 vg_sm4_gcm_stream_decrypt:
 	sub sp, sp, #800
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #20]
 	ldr lr, [sp, #800]
@@ -1755,6 +1773,8 @@ vg_sm4_gcm_stream_decrypt:
 	ldr r11, [r11, #156]
 	add sp, sp, #800
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #72
@@ -1786,6 +1806,8 @@ vg_sm4_gcm_stream_decrypt:
 
 vg_sm4_gcm_stream_finish:
 	sub sp, sp, #800
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #800]
@@ -1911,6 +1933,8 @@ vg_sm4_gcm_stream_finish:
 	ldr r11, [r11, #156]
 	add sp, sp, #800
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #72
@@ -1942,6 +1966,8 @@ vg_sm4_gcm_stream_finish:
 
 vg_sm4_gcm_stream_verify:
 	sub sp, sp, #800
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #20]
 	ldr lr, [sp, #800]
@@ -2123,6 +2149,8 @@ vg_sm4_gcm_stream_verify:
 	ldr r11, [r11, #156]
 	add sp, sp, #800
 	sub sp, sp, #2320
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #72

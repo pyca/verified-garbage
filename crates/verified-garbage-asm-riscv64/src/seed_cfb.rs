@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_seed_cfb128_encrypt(schedule: *const [u8; 128
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBuoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
+.base64 "EwEBugMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PxiOwHwA="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -46,7 +46,7 @@ bnez s3, 25b
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "EwEBRoFCEwEBugqDxUM="
+.base64 "EwEBRoFCEwEBugMwAQAKg8VD"
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
@@ -76,7 +76,7 @@ pub(crate) unsafe extern "C" fn vg_seed_cfb128_decrypt(schedule: *const [u8; 128
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBq4qCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/VI7AfAA=="
+.base64 "EwEBqwMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48P1SOwHwA="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD9WDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -229,7 +229,7 @@ bnez s3, 237b
 238:
 .base64 "IzBTACED/RM="
 bnez t2, 238b
-.base64 "EwEBVYFCEwEBqwqD1UM="
+.base64 "EwEBVYFCEwEBqwMwAQAKg9VD"
 239:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 239b
@@ -259,7 +259,7 @@ pub(crate) unsafe extern "C" fn vg_seed_cfb128_encrypt_final(schedule: *const [u
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBuoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
+.base64 "EwEBugMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PxiOwHwA="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -302,7 +302,7 @@ bnez s3, 28b
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBRoFCEwEBugqDxUM="
+.base64 "EwEBRoFCEwEBugMwAQAKg8VD"
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
@@ -332,7 +332,7 @@ pub(crate) unsafe extern "C" fn vg_seed_cfb128_decrypt_final(schedule: *const [u
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBuoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
+.base64 "EwEBugMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PxiOwHwA="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -375,7 +375,7 @@ bnez s3, 28b
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBRoFCEwEBugqDxUM="
+.base64 "EwEBRoFCEwEBugMwAQAKg8VD"
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b

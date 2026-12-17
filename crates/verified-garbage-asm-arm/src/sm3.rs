@@ -67,6 +67,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm3_update(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #168
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #168]
@@ -195,6 +197,8 @@ ldr r11, [r3, #132]
 ldr lr, [r3, #136]
 add sp, sp, #168
 sub sp, sp, #168
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5
@@ -242,6 +246,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sm3_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #168
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #168]
@@ -341,6 +347,8 @@ ldr r11, [r3, #132]
 ldr lr, [r3, #136]
 add sp, sp, #168
 sub sp, sp, #168
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #5

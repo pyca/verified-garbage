@@ -6,6 +6,7 @@
 
 vg_rsa_prime_search:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x14, sp, #0
 	ldr x8, [x14, #160]
 	ldr x9, [x14, #168]
@@ -39,6 +40,7 @@ vg_rsa_prime_search:
 	ldr x9, [x19, #0]
 	cbz x9, 21f
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	ldr x0, [x19, #40]
 	ldr x1, [x19, #48]
 	ldr x2, [x19, #56]

@@ -1006,6 +1006,7 @@ L20:
 TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e4	// str x4, [sp, #8]
 	BL vg_mlkem768_encaps_body_x2_sha3<>(SB)
@@ -1021,6 +1022,7 @@ TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1041,6 +1043,7 @@ TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e5	// str x5, [sp, #8]
 	BL vg_mlkem768_encaps_h_body_x2_sha3<>(SB)
@@ -1056,6 +1059,7 @@ TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1076,6 +1080,7 @@ TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB)
@@ -1091,6 +1096,7 @@ TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1111,6 +1117,7 @@ TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB)
@@ -1126,6 +1133,7 @@ TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1146,6 +1154,7 @@ TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e4	// str x4, [sp, #8]
 	BL vg_mlkem1024_encaps_body_x2_sha3<>(SB)
@@ -1161,6 +1170,7 @@ TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1181,6 +1191,7 @@ TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e5	// str x5, [sp, #8]
 	BL vg_mlkem1024_encaps_h_body_x2_sha3<>(SB)
@@ -1196,6 +1207,7 @@ TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1216,6 +1228,7 @@ TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB)
@@ -1231,6 +1244,7 @@ TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1251,6 +1265,7 @@ TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB)
@@ -1266,6 +1281,7 @@ TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1286,6 +1302,7 @@ TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e4	// str x4, [sp, #8]
 	BL vg_mlkem768_encaps_body<>(SB)
@@ -1302,6 +1319,7 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1322,6 +1340,7 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e5	// str x5, [sp, #8]
 	BL vg_mlkem768_encaps_h_body<>(SB)
@@ -1338,6 +1357,7 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1358,6 +1378,7 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem768_keygen_matrix_body<>(SB)
@@ -1374,6 +1395,7 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1394,6 +1416,7 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem768_decaps_matrix_body<>(SB)
@@ -1410,6 +1433,7 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1430,6 +1454,7 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e4	// str x4, [sp, #8]
 	BL vg_mlkem1024_encaps_body<>(SB)
@@ -1446,6 +1471,7 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1466,6 +1492,7 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e5	// str x5, [sp, #8]
 	BL vg_mlkem1024_encaps_h_body<>(SB)
@@ -1482,6 +1509,7 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1502,6 +1530,7 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem1024_keygen_matrix_body<>(SB)
@@ -1518,6 +1547,7 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1538,6 +1568,7 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf90003fe	// str x30, [sp, #0]
 	WORD $0xf90007e3	// str x3, [sp, #8]
 	BL vg_mlkem1024_decaps_matrix_body<>(SB)
@@ -1554,6 +1585,7 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6e1807e8	// mov v8.d[1], v31.d[0]
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $192, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	WORD $0x910003e9	// add x9, sp, #0
 	WORD $0x3d80013f	// str q31, [x9, #0]
@@ -1622,6 +1654,7 @@ L20:
 TEXT vg_mlkem768_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -8442,6 +8475,7 @@ TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x91000083	// add x3, x4, #0
 	WORD $0x910000a4	// add x4, x5, #0
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -8461,6 +8495,7 @@ TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -10811,6 +10846,7 @@ TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0x4e080fdb	// dup v27.2d, x30
 	MOVD $VG_KECCAK_RC<>(SB), R16
 	WORD $0x4e080e1c	// dup v28.2d, x16
@@ -13437,6 +13473,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -17599,6 +17636,7 @@ L214:
 TEXT vg_mlkem1024_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -19535,6 +19573,7 @@ TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x91000083	// add x3, x4, #0
 	WORD $0x910000a4	// add x4, x5, #0
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -19554,6 +19593,7 @@ TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -21483,6 +21523,7 @@ L232:
 TEXT vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -23851,6 +23892,7 @@ L20:
 TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -24453,6 +24495,7 @@ TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x91000083	// add x3, x4, #0
 	WORD $0x910000a4	// add x4, x5, #0
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -24472,6 +24515,7 @@ TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -24491,6 +24535,7 @@ TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -24510,6 +24555,7 @@ TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -24533,6 +24579,7 @@ TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x91000083	// add x3, x4, #0
 	WORD $0x910000a4	// add x4, x5, #0
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -24552,6 +24599,7 @@ TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]
@@ -24571,6 +24619,7 @@ TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
+	WORD $0xf94003ff	// ldr xzr, [sp]
 	WORD $0xf9000bfe	// str x30, [sp, #16]
 	WORD $0x4e083d10	// umov x16, v8.d[0]
 	WORD $0xf9000ff0	// str x16, [sp, #24]

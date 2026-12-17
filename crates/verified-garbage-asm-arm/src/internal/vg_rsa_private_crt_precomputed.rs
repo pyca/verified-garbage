@@ -515,6 +515,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 231:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -534,6 +536,8 @@ mov r1, #6
 str r1, [r0, #208]
 232:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -669,6 +673,8 @@ bne 240b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -829,6 +835,8 @@ subs lr, lr, #1
 bne 249b
 mov r0, r5
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #4
@@ -841,6 +849,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #7
@@ -1192,6 +1202,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 271:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -1211,6 +1223,8 @@ mov r1, #6
 str r1, [r0, #208]
 272:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -1353,6 +1367,8 @@ bne 280b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -1513,6 +1529,8 @@ subs lr, lr, #1
 bne 289b
 mov r0, r5
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #4
@@ -1525,6 +1543,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #7
@@ -1885,6 +1905,8 @@ add r1, r1, r1, lsl #6
 str r1, [r0, #208]
 2111:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #7
 mov lr, #4
@@ -1904,6 +1926,8 @@ mov r1, #6
 str r1, [r0, #208]
 2112:
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #4
 mov r3, #4
 mov lr, #4
@@ -2022,6 +2046,8 @@ bne 2119b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -2182,6 +2208,8 @@ subs lr, lr, #1
 bne 2128b
 mov r0, r5
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #4
@@ -2194,6 +2222,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #7
@@ -2393,6 +2423,8 @@ bne 2140b
 str r5, [r4, #0]
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -2553,6 +2585,8 @@ subs lr, lr, #1
 bne 2149b
 mov r0, r5
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #4
@@ -2565,6 +2599,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #5
 mov lr, #7
@@ -2851,6 +2887,8 @@ subs lr, lr, #1
 bne 2165b
 mov r0, r5
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #1
 mov r3, #1
 mov lr, #4
@@ -2863,6 +2901,8 @@ bl {vg_rsa_mont_mul}
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 mov r2, #5
 mov r3, #6
 mov lr, #1

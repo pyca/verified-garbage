@@ -6,6 +6,7 @@
 
 vg_pbkdf2_hmac_sha512_256_core:
 	sub sp, sp, #3408
+	ldr xzr, [sp]
 	add x7, sp, #0
 	add x10, x4, #0
 	add x4, x7, #0

@@ -3489,6 +3489,8 @@ ldr r10, [r3, #864]
 ldr r11, [r3, #868]
 ldr lr, [r3, #872]
 sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -3644,6 +3646,8 @@ ldr r10, [r3, #864]
 ldr r11, [r3, #868]
 ldr lr, [r3, #872]
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -3816,6 +3820,8 @@ ldr r8, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -4392,6 +4398,8 @@ ldr r8, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -4452,6 +4460,8 @@ ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -4512,6 +4522,8 @@ ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -4562,6 +4574,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], m
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #32]
 str lr, [r12, #0]
@@ -4577,6 +4591,8 @@ add sp, sp, #16
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #88
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #2
@@ -4635,6 +4651,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared(sk: *const [u8;
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #32]
 str lr, [r12, #0]
@@ -4650,6 +4668,8 @@ add sp, sp, #16
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #88
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #2
@@ -4705,6 +4725,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #32]
 str lr, [r12, #0]
@@ -4723,6 +4745,8 @@ add sp, sp, #16
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #88
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #2
@@ -4780,6 +4804,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic(s
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #32]
 str lr, [r12, #0]
@@ -4798,6 +4824,8 @@ add sp, sp, #16
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #88
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #2
@@ -4860,6 +4888,8 @@ ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -4918,6 +4948,8 @@ ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -5125,6 +5157,8 @@ b 21f
 mov r0, #2
 21:
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -5336,6 +5370,8 @@ b 21f
 mov r0, #2
 21:
 sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]

@@ -8,6 +8,7 @@ vg_ed25519_key_pair:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
 	sd a0, 8(t0)
@@ -27,6 +28,7 @@ vg_ed25519_key_pair:
 	addi sp, sp, 32
 	addi t0, zero, 0
 	addi sp, sp, -480
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 7
 20:
@@ -69,6 +71,7 @@ vg_ed25519_sign_expanded:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -288
+	ld zero, 0(sp)
 	addi a6, sp, 0
 	sd s1, 224(a6)
 	sd s7, 232(a6)
@@ -381,6 +384,7 @@ vg_ed25519_sign_expanded:
 	addi sp, sp, 288
 	addi t0, zero, 0
 	addi sp, sp, -496
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 7
 21:
@@ -425,6 +429,7 @@ vg_ed25519_verify:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -272
+	ld zero, 0(sp)
 	addi a5, sp, 0
 	sd s7, 224(a5)
 	sd s8, 232(a5)
@@ -670,6 +675,7 @@ vg_ed25519_verify:
 	addi sp, sp, 272
 	addi t0, zero, 0
 	addi sp, sp, -480
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 7
 20:

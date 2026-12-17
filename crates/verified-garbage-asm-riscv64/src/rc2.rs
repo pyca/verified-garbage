@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn vg_rc2_cbc_init(key: *const u8, key_len: usize, 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB2gqIk4L1/5PScgA="
+.base64 "EwEB2gMwAQAKiJOC9f+T0nIA"
 bnez t0, 20f
 .base64 "kwL2/5PSogA="
 bnez t0, 22f
@@ -49,7 +49,7 @@ call {vg_rc2_expand_key}
 27:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 27b
-.base64 "EwEBJoFCEwEB2gqDIzBTJCM0UyQjOFMkIzxTJBMBASaBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPASWCgA=="
+.base64 "EwEBJoFCEwEB2gMwAQAKgyMwUyQjNFMkIzhTJCM8UyQTAQEmgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
 .p2align 6
 .option pop"#,
         vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,

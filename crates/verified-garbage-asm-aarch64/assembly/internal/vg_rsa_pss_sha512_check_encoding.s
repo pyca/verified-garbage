@@ -6,6 +6,7 @@
 
 vg_rsa_pss_sha512_check_encoding:
 	sub sp, sp, #336
+	ldr xzr, [sp]
 	add w5, w5, #0
 	add x16, sp, #0
 	str x19, [x16, #96]
@@ -136,6 +137,7 @@ vg_rsa_pss_sha512_check_encoding:
 	and x11, x11, x12
 	orr x26, x26, x11
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x9, sp, #0
 	add x10, x20, #512
 	str x10, [x9, #96]

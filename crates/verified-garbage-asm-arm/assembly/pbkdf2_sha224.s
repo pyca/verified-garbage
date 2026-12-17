@@ -6,6 +6,8 @@
 
 vg_pbkdf2_hmac_sha224:
 	sub sp, sp, #1632
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #16]
 	ldr lr, [sp, #1632]
@@ -199,6 +201,8 @@ vg_pbkdf2_hmac_sha224:
 	ldr r11, [r11, #864]
 	add sp, sp, #1632
 	sub sp, sp, #1664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #52

@@ -8,6 +8,7 @@ vg_chacha20_poly1305_seal:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -624
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	addi t6, a4, 0
 	addi t0, a7, 7
@@ -265,6 +266,7 @@ vg_chacha20_poly1305_open:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -624
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	addi t6, a4, 0
 	addi t0, a7, 7
@@ -603,6 +605,7 @@ vg_chacha20_poly1305_open_to:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -640
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	addi t1, t0, 640
 	ld t1, 0(t1)
@@ -927,6 +930,7 @@ vg_chacha20_poly1305_open_to:
 	addi sp, sp, 640
 	addi t0, zero, 0
 	addi sp, sp, -640
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -1025,6 +1029,7 @@ vg_chacha20_poly1305_seal_gather:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -640
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 624(t1)
 	sd t0, 632(t1)

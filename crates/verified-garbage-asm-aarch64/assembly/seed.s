@@ -6,6 +6,7 @@
 
 vg_seed_expand_key:
 	sub sp, sp, #976
+	ldr xzr, [sp]
 	add x2, sp, #0
 	add x5, x2, #0
 	str x19, [x5, #896]
@@ -298,6 +299,7 @@ vg_seed_expand_key:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #976
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #15, lsl #0
@@ -316,6 +318,7 @@ vg_seed_expand_key:
 
 vg_seed_ecb_encrypt:
 	sub sp, sp, #1456
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x13, x2, #1
 	lsr x13, x13, #3
@@ -439,6 +442,7 @@ vg_seed_ecb_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1472
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #23, lsl #0
@@ -456,6 +460,7 @@ vg_seed_ecb_encrypt:
 
 vg_seed_ecb_decrypt:
 	sub sp, sp, #1456
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x13, x2, #1
 	lsr x13, x13, #3
@@ -580,6 +585,7 @@ vg_seed_ecb_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1472
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #23, lsl #0

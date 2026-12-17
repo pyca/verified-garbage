@@ -9,6 +9,7 @@ vg_sm4_expand_key:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1136
+	ld zero, 0(sp)
 	addi a2, sp, 0
 	addi a5, a2, 0
 	addi t0, a5, 2040
@@ -178,6 +179,7 @@ vg_sm4_ecb_encrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1136
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
 	addi t0, a5, 2040
@@ -886,6 +888,7 @@ vg_sm4_ecb_decrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1136
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
 	addi t0, a5, 2040

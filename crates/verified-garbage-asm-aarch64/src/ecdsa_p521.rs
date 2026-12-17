@@ -21,7 +21,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify_neon(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10143ff,0x910003e5,0xd347fc4a,0xd2800feb,0x8a0b004c,0x9100f98c,0xd347fd8c,0xaa0c014b
+        r".inst 0xd10143ff,0xf94003ff,0x910003e5,0xd347fc4a,0xd2800feb,0x8a0b004c,0x9100f98c,0xd347fd8c
+.inst 0xaa0c014b
 cbnz x11, 20f
 b 21f
 20:
@@ -344,8 +345,8 @@ bl {vg_p521_prod_mod_p}
 .inst 0xaa020021,0xeb0100f0,0xda0700e2,0xf9465001,0x8a020021,0xf9065001,0xf9465003,0xa9405013
 .inst 0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
-.inst 0x910143ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
@@ -385,7 +386,8 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10143ff,0x910003e5,0xd347fc4a,0xd2800feb,0x8a0b004c,0x9100f98c,0xd347fd8c,0xaa0c014b
+        r".inst 0xd10143ff,0xf94003ff,0x910003e5,0xd347fc4a,0xd2800feb,0x8a0b004c,0x9100f98c,0xd347fd8c
+.inst 0xaa0c014b
 cbnz x11, 20f
 b 21f
 20:
@@ -703,8 +705,8 @@ bl {vg_p521_prod_mod_p}
 .inst 0xaa020021,0xeb0100f0,0xda0700e2,0xf9465001,0x8a020021,0xf9065001,0xf9465003,0xa9405013
 .inst 0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
-.inst 0x910143ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
+.inst 0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
@@ -745,10 +747,10 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_sign(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf94010a6,0xf94014a7,0xf81f0ffe,0xd10983ff,0x910003ef,0xf90069e0,0xf90065e1,0xf90061e2
-.inst 0xf9005de4,0xf9006de6,0xf90071e7,0xf9012de5,0x910003ef,0xd280000e,0xf900a1ee,0xf900a5ee
-.inst 0xf900a9ee,0xf900adee,0xf900b1ee,0xf900b5ee,0xf900b9ee,0xf900bdee,0xf900c1ee,0xf9406fed
-.inst 0xd2800849,0xeb0901aa,0x9a8d212d,0x91060bec,0xcb0d018c,0xf94063eb
+        r".inst 0xf94010a6,0xf94014a7,0xf81f0ffe,0xd10983ff,0xf94003ff,0x910003ef,0xf90069e0,0xf90065e1
+.inst 0xf90061e2,0xf9005de4,0xf9006de6,0xf90071e7,0xf9012de5,0x910003ef,0xd280000e,0xf900a1ee
+.inst 0xf900a5ee,0xf900a9ee,0xf900adee,0xf900b1ee,0xf900b5ee,0xf900b9ee,0xf900bdee,0xf900c1ee
+.inst 0xf9406fed,0xd2800849,0xeb0901aa,0x9a8d212d,0x91060bec,0xcb0d018c,0xf94063eb
 20:
 .inst 0x3940016a,0x3900018a,0x9100056b,0x9100058c,0xd10005ad
 cbnz x13, 20b
@@ -869,7 +871,7 @@ cbnz x13, 213b
 cbnz x12, 27b
 .inst 0x910983ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10a03ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x9100013e,0x11000000,0xd10a03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
 214:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 214b

@@ -6,6 +6,7 @@
 
 vg_ecdsa_brainpoolp256r1_verify:
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	add x5, sp, #0
 	lsr x10, x2, #7
 	movz x11, #127, lsl #0
@@ -960,6 +961,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #80
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -974,6 +976,7 @@ vg_ecdsa_brainpoolp256r1_sign:
 	ldr x7, [x5, #40]
 	str x30, [sp, #-16]!
 	sub sp, sp, #608
+	ldr xzr, [sp]
 	add x15, sp, #0
 	str x0, [x15, #208]
 	str x1, [x15, #200]
@@ -1433,6 +1436,7 @@ vg_ecdsa_brainpoolp256r1_sign:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0

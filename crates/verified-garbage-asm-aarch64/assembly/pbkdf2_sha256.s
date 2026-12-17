@@ -6,6 +6,7 @@
 
 vg_pbkdf2_hmac_sha256_sha2:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_sha256_update_scratch_sha2}
 	add x16, x16, {vg_sha256_update_scratch_sha2}
@@ -30,6 +31,7 @@ vg_pbkdf2_hmac_sha256_sha2:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1680
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #26, lsl #0
@@ -48,6 +50,7 @@ vg_pbkdf2_hmac_sha256_sha2:
 
 vg_pbkdf2_hmac_sha256:
 	sub sp, sp, #64
+	ldr xzr, [sp]
 	str x30, [sp, #48]
 	adrp x16, {vg_sha256_update_scratch}
 	add x16, x16, {vg_sha256_update_scratch}
@@ -72,6 +75,7 @@ vg_pbkdf2_hmac_sha256:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1680
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #26, lsl #0

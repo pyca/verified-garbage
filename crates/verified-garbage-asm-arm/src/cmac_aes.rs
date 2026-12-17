@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #2304
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #2176]
 str r5, [r3, #2180]
@@ -49,6 +51,8 @@ ldr lr, [r5, #2188]
 ldr r5, [r5, #2180]
 add sp, sp, #2304
 sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #72
@@ -99,6 +103,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #12]
 ldr lr, [sp, #2320]
@@ -216,6 +222,8 @@ ldr lr, [r10, #2204]
 ldr r10, [r10, #2200]
 add sp, sp, #2320
 sub sp, sp, #2336
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #73
@@ -262,6 +270,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #2320
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #2320]
@@ -303,6 +313,8 @@ ldr lr, [r5, #2184]
 ldr r5, [r5, #2180]
 add sp, sp, #2320
 sub sp, sp, #2336
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #73

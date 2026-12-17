@@ -665,8 +665,10 @@ vg_ec_secp256k1_public_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
 	add rsp, 8

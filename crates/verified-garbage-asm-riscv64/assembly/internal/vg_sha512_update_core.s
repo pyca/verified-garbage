@@ -26,6 +26,7 @@ vg_sha512_update_core:
 	j 23b
 20:
 	addi sp, sp, -208
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 144(t0)
 	sd s1, 152(t0)

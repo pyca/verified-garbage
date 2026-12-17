@@ -133,6 +133,7 @@ vg_x448_exchange:
 	addi sp, sp, 16
 	addi t0, zero, 0
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)

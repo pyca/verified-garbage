@@ -8,8 +8,11 @@ vg_blowfish_cbc_encrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -176
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -184,6 +187,7 @@ vg_blowfish_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 27:
@@ -200,6 +204,7 @@ vg_blowfish_cbc_encrypt_chained:
 	bnez t2, 27b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 28:
@@ -215,6 +220,7 @@ vg_blowfish_cbc_encrypt_chained:
 	addi t2, t2, -1
 	bnez t2, 28b
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 29:
@@ -259,8 +265,11 @@ vg_blowfish_cbc_decrypt_chained:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -272
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -615,6 +624,7 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 215:
@@ -631,6 +641,7 @@ vg_blowfish_cbc_decrypt_chained:
 	bnez t2, 215b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 216:
@@ -646,6 +657,7 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t2, t2, -1
 	bnez t2, 216b
 	addi sp, sp, -240
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 3
 217:

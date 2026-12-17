@@ -11,6 +11,8 @@ vg_hmac_sha224_init:
 	cmp r12, #0
 	bne 20f
 	sub sp, sp, #864
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -138,6 +140,8 @@ vg_hmac_sha224_init:
 	add sp, sp, #864
 21:
 	sub sp, sp, #1664
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #52
@@ -163,6 +167,8 @@ vg_hmac_sha224_init:
 	bx lr
 20:
 	sub sp, sp, #1632
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #4]
 	add lr, sp, #8
@@ -239,6 +245,8 @@ vg_hmac_sha224_init:
 
 vg_hmac_sha224_finalize:
 	sub sp, sp, #864
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #864]
@@ -353,6 +361,8 @@ vg_hmac_sha224_finalize:
 	ldr r11, [r11, #192]
 	add sp, sp, #864
 	sub sp, sp, #880
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #27

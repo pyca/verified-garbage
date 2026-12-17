@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_idea_cbc_encrypt_chained(schedule: *const [u8
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "OXGKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZNyOQA="
+.base64 "OXEDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCMomTcjkA"
 beqz t0, 20f
 beqz s3, 22f
 23:
@@ -40,7 +40,7 @@ bnez s3, 25b
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "IWGBQjlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiFhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IWGBQjlxAzABAAqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIhYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
     )
@@ -64,7 +64,7 @@ pub(crate) unsafe extern "C" fn vg_idea_cbc_decrypt_chained(schedule: *const [u8
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "OXGKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgIyiZNyOQA="
+.base64 "OXEDMAEAioIjsJIAI7QiASO4MgEjvEIBFoquhC6JtomDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCMomTcjkA"
 beqz t0, 20f
 beqz s3, 22f
 23:
@@ -83,7 +83,7 @@ bnez s3, 25b
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "IWGBQjlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiFhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IWGBQjlxAzABAAqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIhYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
     )

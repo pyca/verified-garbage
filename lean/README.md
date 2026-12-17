@@ -149,6 +149,16 @@ faults unless the stack pointer and regions are as the push left them, loads
 one register and removes the region. Frames are nested by construction, so
 the stack pointer is always back where it was, and the stack a function's
 calls and frames use is part of its contract (`Sig.contract`'s `stack`).
+Each frame is less than a page, and is accessed as it is taken: every push
+stores at or near the stack pointer it leaves, and every allocation of a
+buffer is followed by a *probe*, an access at the new stack pointer that
+changes no state the model has ("Probes" in each target's
+`TCB/<ISA>/Print.lean`). So frames that nest, in one function or across
+calls, never reach past the guard page below the stack without touching it,
+however deep they go: the emitter checks every frame against the guard
+page's size (`Rust.checkProbes`), assuming only that the caller has
+accessed its stack down to the stack pointer when it calls an artifact
+(which on x86 and x86-64 the call's push of the return address does).
 
 Instructions outside a target's baseline ISA (e.g. SHA-NI) name the CPU
 features they need (`ISA.requires`, transcribed from the vendor manual). An
@@ -199,6 +209,7 @@ only proven against a spec and TCB that were reviewed and merged beforehand.
 | Terminates, never faults, accesses only the memory it may | `TCB/` (`Verified`) |
 | Keeps callee-saved registers, the stack pointer and the return address | `TCB/` (`Verified`, `Artifact.spSafe`) |
 | Takes no more stack than its contract and documentation say | `TCB/` (the emitter, `Rust.checkStack`) |
+| Reaches no further down the stack than a guard page without accessing it | `TCB/` (the emitter, `Rust.checkProbes`) |
 | Branches and addresses depend only on public data and the contract's `leak` | `TCB/` (`ConstantTime`) |
 | Leaves no secrets in registers, flags or its stack | `TCB/` (`NoResidue`) |
 | Outputs its `Api` declares public reveal nothing else (`Api.publicOut`) | `TCB/` (`Artifact.publicOutOk`) |

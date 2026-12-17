@@ -95,6 +95,8 @@ lsr r0, r3, #31
 eor r0, r0, #1
 ldr lr, [sp], #4
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -209,6 +211,8 @@ lsr r0, r3, #31
 eor r0, r0, #1
 ldr lr, [sp], #4
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]

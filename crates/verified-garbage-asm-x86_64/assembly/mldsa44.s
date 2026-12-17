@@ -6,6 +6,7 @@
 
 vg_mldsa44_keygen_avx512:
 	sub rsp, 88
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_dot4_avx512}
@@ -64,8 +65,10 @@ vg_mldsa44_keygen_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+88], ymm0
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
@@ -87,6 +90,7 @@ vg_mldsa44_keygen_avx512:
 
 vg_mldsa44_keygen_avx2:
 	sub rsp, 88
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_dot4_avx2}
@@ -129,8 +133,10 @@ vg_mldsa44_keygen_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+88], ymm0
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
@@ -151,6 +157,7 @@ vg_mldsa44_keygen_avx2:
 
 vg_mldsa44_keygen:
 	sub rsp, 88
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_dot4}
@@ -193,8 +200,10 @@ vg_mldsa44_keygen:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+104], xmm0
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
@@ -306,8 +315,10 @@ vg_mldsa44_pk_tr_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -414,8 +425,10 @@ vg_mldsa44_pk_tr:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -518,8 +531,10 @@ vg_mldsa44_prepare_verifying_key_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -738,8 +753,10 @@ vg_mldsa44_prepare_signing_key_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -842,8 +859,10 @@ vg_mldsa44_prepare_verifying_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -1062,8 +1081,10 @@ vg_mldsa44_prepare_signing_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 24
@@ -1116,8 +1137,10 @@ vg_mldsa44_sign_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 192
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
 	vmovdqu YMMWORD PTR [rsp+96], ymm0
@@ -1175,8 +1198,10 @@ vg_mldsa44_sign_prepared_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 192
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
 	vmovdqu YMMWORD PTR [rsp+96], ymm0
@@ -1218,8 +1243,10 @@ vg_mldsa44_sign_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 192
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
 	vmovdqu YMMWORD PTR [rsp+96], ymm0
@@ -1260,8 +1287,10 @@ vg_mldsa44_sign_prepared_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 192
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
 	vmovdqu YMMWORD PTR [rsp+96], ymm0
@@ -1302,8 +1331,10 @@ vg_mldsa44_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 192
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+176], xmm0
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
@@ -1350,8 +1381,10 @@ vg_mldsa44_sign_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 192
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+176], xmm0
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
@@ -1379,6 +1412,7 @@ vg_mldsa44_sign_prepared:
 
 vg_mldsa44_sign_message_avx512:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+40]
@@ -1419,8 +1453,10 @@ vg_mldsa44_sign_message_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1447,6 +1483,7 @@ vg_mldsa44_sign_message_avx512:
 
 vg_mldsa44_sign_message_prepared_avx512:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+40]
@@ -1487,8 +1524,10 @@ vg_mldsa44_sign_message_prepared_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1515,6 +1554,7 @@ vg_mldsa44_sign_message_prepared_avx512:
 
 vg_mldsa44_sign_message_avx2:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+40]
@@ -1539,8 +1579,10 @@ vg_mldsa44_sign_message_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
@@ -1566,6 +1608,7 @@ vg_mldsa44_sign_message_avx2:
 
 vg_mldsa44_sign_message_prepared_avx2:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+40]
@@ -1590,8 +1633,10 @@ vg_mldsa44_sign_message_prepared_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
@@ -1617,6 +1662,7 @@ vg_mldsa44_sign_message_prepared_avx2:
 
 vg_mldsa44_sign_message:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+40]
@@ -1641,8 +1687,10 @@ vg_mldsa44_sign_message:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -1669,6 +1717,7 @@ vg_mldsa44_sign_message:
 
 vg_mldsa44_sign_message_prepared:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+40]
@@ -1693,8 +1742,10 @@ vg_mldsa44_sign_message_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -1721,6 +1772,7 @@ vg_mldsa44_sign_message_prepared:
 
 vg_mldsa44_sign_message_deterministic_avx512:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -1761,8 +1813,10 @@ vg_mldsa44_sign_message_deterministic_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1789,6 +1843,7 @@ vg_mldsa44_sign_message_deterministic_avx512:
 
 vg_mldsa44_sign_message_prepared_deterministic_avx512:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -1829,8 +1884,10 @@ vg_mldsa44_sign_message_prepared_deterministic_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1857,6 +1914,7 @@ vg_mldsa44_sign_message_prepared_deterministic_avx512:
 
 vg_mldsa44_sign_message_deterministic_avx2:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -1881,8 +1939,10 @@ vg_mldsa44_sign_message_deterministic_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1908,6 +1968,7 @@ vg_mldsa44_sign_message_deterministic_avx2:
 
 vg_mldsa44_sign_message_prepared_deterministic_avx2:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -1932,8 +1993,10 @@ vg_mldsa44_sign_message_prepared_deterministic_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1959,6 +2022,7 @@ vg_mldsa44_sign_message_prepared_deterministic_avx2:
 
 vg_mldsa44_sign_message_deterministic:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -1983,8 +2047,10 @@ vg_mldsa44_sign_message_deterministic:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -2011,6 +2077,7 @@ vg_mldsa44_sign_message_deterministic:
 
 vg_mldsa44_sign_message_prepared_deterministic:
 	sub rsp, 24
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -2035,8 +2102,10 @@ vg_mldsa44_sign_message_prepared_deterministic:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 296
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -2063,6 +2132,7 @@ vg_mldsa44_sign_message_prepared_deterministic:
 
 vg_mldsa44_verify_avx512:
 	sub rsp, 184
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
@@ -2123,8 +2193,10 @@ vg_mldsa44_verify_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
@@ -2148,6 +2220,7 @@ vg_mldsa44_verify_avx512:
 
 vg_mldsa44_verify_prepared_avx512:
 	sub rsp, 184
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
@@ -2208,8 +2281,10 @@ vg_mldsa44_verify_prepared_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
@@ -2233,6 +2308,7 @@ vg_mldsa44_verify_prepared_avx512:
 
 vg_mldsa44_verify_avx2:
 	sub rsp, 184
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -2277,8 +2353,10 @@ vg_mldsa44_verify_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
@@ -2301,6 +2379,7 @@ vg_mldsa44_verify_avx2:
 
 vg_mldsa44_verify_prepared_avx2:
 	sub rsp, 184
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -2345,8 +2424,10 @@ vg_mldsa44_verify_prepared_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
@@ -2369,6 +2450,7 @@ vg_mldsa44_verify_prepared_avx2:
 
 vg_mldsa44_verify:
 	sub rsp, 184
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_inv_ntt}
@@ -2413,8 +2495,10 @@ vg_mldsa44_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
 	movdqu XMMWORD PTR [rsp+176], xmm0
@@ -2444,6 +2528,7 @@ vg_mldsa44_verify:
 
 vg_mldsa44_verify_prepared:
 	sub rsp, 184
+	or qword ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_inv_ntt}
@@ -2488,8 +2573,10 @@ vg_mldsa44_verify_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 224
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
 	movdqu XMMWORD PTR [rsp+176], xmm0
@@ -2519,6 +2606,7 @@ vg_mldsa44_verify_prepared:
 
 vg_mldsa44_verify_message_cached_avx512:
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+136]
@@ -2583,8 +2671,10 @@ vg_mldsa44_verify_message_cached_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 360
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -2613,6 +2703,7 @@ vg_mldsa44_verify_message_cached_avx512:
 
 vg_mldsa44_verify_message_prepared_avx512:
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+136]
@@ -2677,8 +2768,10 @@ vg_mldsa44_verify_message_prepared_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 360
+	or qword ptr [rsp], 0
 	mov ecx, 256
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -2707,6 +2800,7 @@ vg_mldsa44_verify_message_prepared_avx512:
 
 vg_mldsa44_verify_message_cached_avx2:
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+136]
@@ -2755,8 +2849,10 @@ vg_mldsa44_verify_message_cached_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 360
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+328], ymm0
 	vmovdqu YMMWORD PTR [rsp+296], ymm0
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
@@ -2784,6 +2880,7 @@ vg_mldsa44_verify_message_cached_avx2:
 
 vg_mldsa44_verify_message_prepared_avx2:
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+136]
@@ -2832,8 +2929,10 @@ vg_mldsa44_verify_message_prepared_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 360
+	or qword ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+328], ymm0
 	vmovdqu YMMWORD PTR [rsp+296], ymm0
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
@@ -2861,6 +2960,7 @@ vg_mldsa44_verify_message_prepared_avx2:
 
 vg_mldsa44_verify_message_cached:
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+136]
@@ -2909,8 +3009,10 @@ vg_mldsa44_verify_message_cached:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 360
+	or qword ptr [rsp], 0
 	mov ecx, 320
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -2937,6 +3039,7 @@ vg_mldsa44_verify_message_cached:
 
 vg_mldsa44_verify_message_prepared:
 	sub rsp, 120
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+136]
@@ -2985,8 +3088,10 @@ vg_mldsa44_verify_message_prepared:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 360
+	or qword ptr [rsp], 0
 	mov ecx, 320
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0

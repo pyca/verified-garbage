@@ -6,6 +6,7 @@
 
 vg_sha3_224_update_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -13,6 +14,7 @@ vg_sha3_224_update_sha3:
 	add x2, x1, #0
 	movz x1, #144, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -149,6 +151,7 @@ vg_sha3_224_update_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -169,6 +172,7 @@ vg_sha3_224_update_sha3:
 
 vg_sha3_224_finalize_sha3:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -239,6 +243,7 @@ vg_sha3_224_finalize_sha3:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -257,6 +262,7 @@ vg_sha3_224_finalize_sha3:
 
 vg_sha3_256_update_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -264,6 +270,7 @@ vg_sha3_256_update_sha3:
 	add x2, x1, #0
 	movz x1, #136, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -400,6 +407,7 @@ vg_sha3_256_update_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -420,6 +428,7 @@ vg_sha3_256_update_sha3:
 
 vg_sha3_256_finalize_sha3:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -490,6 +499,7 @@ vg_sha3_256_finalize_sha3:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -508,6 +518,7 @@ vg_sha3_256_finalize_sha3:
 
 vg_sha3_384_update_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -515,6 +526,7 @@ vg_sha3_384_update_sha3:
 	add x2, x1, #0
 	movz x1, #104, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -651,6 +663,7 @@ vg_sha3_384_update_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -671,6 +684,7 @@ vg_sha3_384_update_sha3:
 
 vg_sha3_384_finalize_sha3:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -741,6 +755,7 @@ vg_sha3_384_finalize_sha3:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -759,6 +774,7 @@ vg_sha3_384_finalize_sha3:
 
 vg_sha3_512_update_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -766,6 +782,7 @@ vg_sha3_512_update_sha3:
 	add x2, x1, #0
 	movz x1, #72, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -902,6 +919,7 @@ vg_sha3_512_update_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -922,6 +940,7 @@ vg_sha3_512_update_sha3:
 
 vg_sha3_512_finalize_sha3:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -992,6 +1011,7 @@ vg_sha3_512_finalize_sha3:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -1010,6 +1030,7 @@ vg_sha3_512_finalize_sha3:
 
 vg_shake128_update_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -1017,6 +1038,7 @@ vg_shake128_update_sha3:
 	add x2, x1, #0
 	movz x1, #168, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -1153,6 +1175,7 @@ vg_shake128_update_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -1173,12 +1196,14 @@ vg_shake128_update_sha3:
 
 vg_shake128_finalize_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x2, sp, #0
 	add x4, x2, #0
 	add x2, x1, #0
 	movz x1, #168, lsl #0
 	movz x3, #31, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x9, x0, x2
 	ldrb w10, [x9, #0]
@@ -1239,6 +1264,7 @@ vg_shake128_finalize_sha3:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -1259,6 +1285,7 @@ vg_shake128_finalize_sha3:
 
 vg_shake128_squeeze_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -1266,6 +1293,7 @@ vg_shake128_squeeze_sha3:
 	add x2, x1, #0
 	movz x1, #168, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -1367,6 +1395,7 @@ vg_shake128_squeeze_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -1387,12 +1416,14 @@ vg_shake128_squeeze_sha3:
 
 vg_shake256_finalize_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x2, sp, #0
 	add x4, x2, #0
 	add x2, x1, #0
 	movz x1, #136, lsl #0
 	movz x3, #31, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x9, x0, x2
 	ldrb w10, [x9, #0]
@@ -1453,6 +1484,7 @@ vg_shake256_finalize_sha3:
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -1473,6 +1505,7 @@ vg_shake256_finalize_sha3:
 
 vg_shake256_squeeze_sha3:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -1480,6 +1513,7 @@ vg_shake256_squeeze_sha3:
 	add x2, x1, #0
 	movz x1, #136, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -1581,6 +1615,7 @@ vg_shake256_squeeze_sha3:
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -1601,6 +1636,7 @@ vg_shake256_squeeze_sha3:
 
 vg_sha3_224_update:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -1608,6 +1644,7 @@ vg_sha3_224_update:
 	add x2, x1, #0
 	movz x1, #144, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -1743,6 +1780,7 @@ vg_sha3_224_update:
 	movi v31.2d, #0
 	tst x1, x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -1763,6 +1801,7 @@ vg_sha3_224_update:
 
 vg_sha3_224_finalize:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -1832,6 +1871,7 @@ vg_sha3_224_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -1850,6 +1890,7 @@ vg_sha3_224_finalize:
 
 vg_sha3_256_update:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -1857,6 +1898,7 @@ vg_sha3_256_update:
 	add x2, x1, #0
 	movz x1, #136, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -1992,6 +2034,7 @@ vg_sha3_256_update:
 	movi v31.2d, #0
 	tst x1, x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -2012,6 +2055,7 @@ vg_sha3_256_update:
 
 vg_sha3_256_finalize:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -2081,6 +2125,7 @@ vg_sha3_256_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -2099,6 +2144,7 @@ vg_sha3_256_finalize:
 
 vg_sha3_384_update:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -2106,6 +2152,7 @@ vg_sha3_384_update:
 	add x2, x1, #0
 	movz x1, #104, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -2241,6 +2288,7 @@ vg_sha3_384_update:
 	movi v31.2d, #0
 	tst x1, x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -2261,6 +2309,7 @@ vg_sha3_384_update:
 
 vg_sha3_384_finalize:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -2330,6 +2379,7 @@ vg_sha3_384_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -2348,6 +2398,7 @@ vg_sha3_384_finalize:
 
 vg_sha3_512_update:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -2355,6 +2406,7 @@ vg_sha3_512_update:
 	add x2, x1, #0
 	movz x1, #72, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -2490,6 +2542,7 @@ vg_sha3_512_update:
 	movi v31.2d, #0
 	tst x1, x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -2510,6 +2563,7 @@ vg_sha3_512_update:
 
 vg_sha3_512_finalize:
 	sub sp, sp, #672
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [x3, #664]
 	str x19, [x3, #640]
@@ -2579,6 +2633,7 @@ vg_sha3_512_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #720
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -2597,6 +2652,7 @@ vg_sha3_512_finalize:
 
 vg_shake128_update:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -2604,6 +2660,7 @@ vg_shake128_update:
 	add x2, x1, #0
 	movz x1, #168, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -2739,6 +2796,7 @@ vg_shake128_update:
 	movi v31.2d, #0
 	tst x1, x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -2759,12 +2817,14 @@ vg_shake128_update:
 
 vg_shake128_finalize:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x2, sp, #0
 	add x4, x2, #0
 	add x2, x1, #0
 	movz x1, #168, lsl #0
 	movz x3, #31, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x9, x0, x2
 	ldrb w10, [x9, #0]
@@ -2825,6 +2885,7 @@ vg_shake128_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -2845,6 +2906,7 @@ vg_shake128_finalize:
 
 vg_shake128_squeeze:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -2852,6 +2914,7 @@ vg_shake128_squeeze:
 	add x2, x1, #0
 	movz x1, #168, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -2952,6 +3015,7 @@ vg_shake128_squeeze:
 	movi v31.2d, #0
 	tst x1, x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -2972,12 +3036,14 @@ vg_shake128_squeeze:
 
 vg_shake256_finalize:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x2, sp, #0
 	add x4, x2, #0
 	add x2, x1, #0
 	movz x1, #136, lsl #0
 	movz x3, #31, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x9, x0, x2
 	ldrb w10, [x9, #0]
@@ -3038,6 +3104,7 @@ vg_shake256_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -3058,6 +3125,7 @@ vg_shake256_finalize:
 
 vg_shake256_squeeze:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	add x4, x3, #0
@@ -3065,6 +3133,7 @@ vg_shake256_squeeze:
 	add x2, x1, #0
 	movz x1, #136, lsl #0
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
@@ -3165,6 +3234,7 @@ vg_shake256_squeeze:
 	movi v31.2d, #0
 	tst x1, x1
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0

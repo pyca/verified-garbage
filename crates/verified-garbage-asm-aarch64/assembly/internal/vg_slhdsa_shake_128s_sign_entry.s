@@ -6,6 +6,7 @@
 
 vg_slhdsa_shake_128s_sign_entry:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	bl {vg_slhdsa_shake_128s_sign_body}
 	ldr x30, [sp, #0]

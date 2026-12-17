@@ -6,6 +6,7 @@
 
 vg_rsa_pss_sha1_encode:
 	sub sp, sp, #336
+	ldr xzr, [sp]
 	add x16, sp, #0
 	str x19, [x16, #96]
 	str x20, [x16, #104]
@@ -277,6 +278,7 @@ vg_rsa_pss_sha1_encode:
 	movz x10, #188, lsl #0
 	strb w10, [x9, #0]
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x9, sp, #0
 	add x10, x20, #512
 	str x10, [x9, #96]

@@ -25,6 +25,8 @@
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #3792
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #20]
 ldr lr, [sp, #3792]
@@ -519,6 +521,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #3792
 sub sp, sp, #3808
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #119
@@ -571,6 +575,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #3792
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #20]
 ldr lr, [sp, #3792]
@@ -1100,6 +1106,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #3792
 sub sp, sp, #3808
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #119

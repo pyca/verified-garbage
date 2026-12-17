@@ -1463,17 +1463,19 @@ theorem alloc_sound {τ τ' : T} {b : Nat} {s₁ s₂ s₁' s₂' : State} (ha :
   have h := ha hok
   have hsz := size_frame h0 h4
   have hb' : size b ≤ τ.sp := by rw [hsz]; exact hb
-  have he : ∀ s : State, ({ s.setReg .esp (s.gpr .esp - BitVec.ofNat 32 b) with
+  have he : ∀ s : State, ({ (s.setFlags none none none none).setReg .esp (s.gpr .esp - BitVec.ofNat 32 b) with
       wr := ⟨(s.gpr .esp - BitVec.ofNat 32 b).setWidth 64, b⟩ :: s.wr } : State).gpr .esp =
-      s.gpr .esp - BitVec.ofNat 32 (size b) := fun s => by rw [hsz]; simp [State.setReg]
-  have hg : ∀ s : State, ∀ r, r ≠ .esp → ({ s.setReg .esp (s.gpr .esp - BitVec.ofNat 32 b) with
+      s.gpr .esp - BitVec.ofNat 32 (size b) := fun s => by rw [hsz]; simp [State.setReg, State.setFlags]
+  have hg : ∀ s : State, ∀ r, r ≠ .esp → ({ (s.setFlags none none none none).setReg .esp
+      (s.gpr .esp - BitVec.ofNat 32 b) with
       wr := ⟨(s.gpr .esp - BitVec.ofNat 32 b).setWidth 64, b⟩ :: s.wr } : State).gpr r = s.gpr r :=
-    fun s r hr => RegUpd.gpr_setReg_of_ne _ _ hr
-  refine open_ok (n := b) h hb' (by simp only [opened, hsz]) rfl rfl rfl rfl (he s₁) (he s₂)
+    fun s r hr => by rw [RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_setFlags]
+  refine open_ok (n := b) h hb' (by simp only [setF, opened, hsz]) rfl rfl rfl rfl (he s₁) (he s₂)
     (by simp only [Nat.ne_of_gt h0, ↓reduceIte, hsz, List.singleton_append])
     (by simp only [Nat.ne_of_gt h0, ↓reduceIte, hsz, List.singleton_append]) rfl rfl
     (fun _ _ => rfl) (fun _ _ => rfl) (fun x hx hs => ?_) (fun _ _ _ h => h)
-    (pub_esp (τ := τ) h (by rw [he, he, h.sp]) (hg s₁) (hg s₂)) h.fl h.px (wp_esp (τ := τ) h (hg s₁) (hg s₂)) h.unk h.mm h.mmx
+    (pub_esp (τ := τ) h (by rw [he, he, h.sp]) (hg s₁) (hg s₂)) (fun hf => absurd hf Bool.false_ne_true) h.px
+    (wp_esp (τ := τ) h (hg s₁) (hg s₂)) h.unk h.mm h.mmx
     h.mxcsr h.mcdt
   exact h.win_eq (h.below_win hb' hx).1 hs
 

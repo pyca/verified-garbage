@@ -182,6 +182,7 @@ vg_sha512_256_init:
 
 vg_sha384_finalize_sha512:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -312,6 +313,7 @@ vg_sha384_finalize_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -329,6 +331,7 @@ vg_sha384_finalize_sha512:
 
 vg_sha384_digest_sha512:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -553,6 +556,7 @@ vg_sha384_digest_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -570,6 +574,7 @@ vg_sha384_digest_sha512:
 
 vg_sha384_finalize:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -690,6 +695,7 @@ vg_sha384_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -707,6 +713,7 @@ vg_sha384_finalize:
 
 vg_sha384_digest:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -923,6 +930,7 @@ vg_sha384_digest:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -940,6 +948,7 @@ vg_sha384_digest:
 
 vg_sha512_update_sha512:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x4, #640]
@@ -1115,6 +1124,7 @@ vg_sha512_update_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -1132,6 +1142,7 @@ vg_sha512_update_sha512:
 
 vg_sha512_finalize_sha512:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -1268,6 +1279,7 @@ vg_sha512_finalize_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -1285,6 +1297,7 @@ vg_sha512_finalize_sha512:
 
 vg_sha512_digest_sha512:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -1515,6 +1528,7 @@ vg_sha512_digest_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -1532,6 +1546,7 @@ vg_sha512_digest_sha512:
 
 vg_sha512_update:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x4, #640]
@@ -1696,6 +1711,7 @@ vg_sha512_update:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -1713,6 +1729,7 @@ vg_sha512_update:
 
 vg_sha512_finalize:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -1839,6 +1856,7 @@ vg_sha512_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -1856,6 +1874,7 @@ vg_sha512_finalize:
 
 vg_sha512_digest:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -2078,6 +2097,7 @@ vg_sha512_digest:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -2095,6 +2115,7 @@ vg_sha512_digest:
 
 vg_sha512_224_finalize_sha512:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -2219,6 +2240,7 @@ vg_sha512_224_finalize_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -2236,6 +2258,7 @@ vg_sha512_224_finalize_sha512:
 
 vg_sha512_224_digest_sha512:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -2454,6 +2477,7 @@ vg_sha512_224_digest_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -2471,6 +2495,7 @@ vg_sha512_224_digest_sha512:
 
 vg_sha512_224_finalize:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -2585,6 +2610,7 @@ vg_sha512_224_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -2602,6 +2628,7 @@ vg_sha512_224_finalize:
 
 vg_sha512_224_digest:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -2812,6 +2839,7 @@ vg_sha512_224_digest:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -2829,6 +2857,7 @@ vg_sha512_224_digest:
 
 vg_sha512_256_finalize_sha512:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -2953,6 +2982,7 @@ vg_sha512_256_finalize_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -2970,6 +3000,7 @@ vg_sha512_256_finalize_sha512:
 
 vg_sha512_256_digest_sha512:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -3188,6 +3219,7 @@ vg_sha512_256_digest_sha512:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0
@@ -3205,6 +3237,7 @@ vg_sha512_256_digest_sha512:
 
 vg_sha512_256_finalize:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #640]
@@ -3319,6 +3352,7 @@ vg_sha512_256_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #704
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #11, lsl #0
@@ -3336,6 +3370,7 @@ vg_sha512_256_finalize:
 
 vg_sha512_256_digest:
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	add x10, sp, #832
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -3546,6 +3581,7 @@ vg_sha512_256_digest:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #896
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #14, lsl #0

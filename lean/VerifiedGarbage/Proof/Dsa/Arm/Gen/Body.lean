@@ -1047,11 +1047,13 @@ theorem entry_ok {σ : State} (hpre : CIn σ) :
     fun u₂ gp₂ rd₂ wr₂ sp₂ mm₂ => ?_
   have mem₂ : u₂.mem = Spill.saveMem σ.mem (State.addr (mkG σ).sp) σ.gpr VG.Impl.Dsa.Arm.Generation.saved := by
     rw [mm₂, e1.r12, h0.mem]
-    exact Spill.saveMem_congr _ _ _ fun p hp => h0.other _ (saved_ne12 p hp)
+    exact Spill.saveMem_congr _ _ _ fun p hp =>
+      (h0.other _ (saved_ne12 p hp)).trans (allocated_gpr _ _ (saved_ne12 p hp))
   have e2 : EI σ u₂ := ⟨sp₂.trans e1.sp, rd₂.trans e1.rd, wr₂.trans e1.wr, by rw [gp₂]; exact e1.r12, by
     rw [mem₂]; exact Spill.saveMem_frame_of _ _ List.mem_cons_self _ _ fun p hp =>
       inF p.2 (by have := saved_ok p hp; simp only [F]; omega_arith)⟩
-  have g₂ : ∀ r, r ≠ .r12 → u₂.gpr r = σ.gpr r := fun r hr => by rw [gp₂]; exact h0.other _ hr
+  have g₂ : ∀ r, r ≠ .r12 → u₂.gpr r = σ.gpr r := fun r hr => by
+    rw [gp₂]; exact (h0.other _ hr).trans (allocated_gpr _ _ hr)
   refine e2.st hpre (o := fOut) (by decide) .r0 fun u₃ m₃ => ?_
   have e3 := e2.of_st hpre (by decide) m₃
   refine e3.st hpre (o := fUsedP) (by decide) .r2 fun u₄ m₄ => ?_

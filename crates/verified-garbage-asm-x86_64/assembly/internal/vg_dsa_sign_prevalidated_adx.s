@@ -6,6 +6,7 @@
 
 vg_dsa_sign_prevalidated_adx:
 	sub rsp, 56
+	or qword ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]

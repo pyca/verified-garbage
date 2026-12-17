@@ -20,12 +20,16 @@
 pub(crate) unsafe extern "C" fn vg_sha3_224_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r"sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
 str lr, [r12, #0]
 ldr lr, [sp, #4]
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r3, [r12, #0]
@@ -39,6 +43,8 @@ ldr lr, [sp, #8]
 add sp, sp, #16
 add sp, sp, #648
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -90,6 +96,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha3_224_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r0, [r12, #12]
@@ -113,6 +121,8 @@ bl {vg_keccak_squeeze_scratch}
 ldr lr, [sp, #8]
 add sp, sp, #664
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -165,12 +175,16 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha3_256_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r"sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
 str lr, [r12, #0]
 ldr lr, [sp, #4]
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r3, [r12, #0]
@@ -184,6 +198,8 @@ ldr lr, [sp, #8]
 add sp, sp, #16
 add sp, sp, #648
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -235,6 +251,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha3_256_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r0, [r12, #12]
@@ -258,6 +276,8 @@ bl {vg_keccak_squeeze_scratch}
 ldr lr, [sp, #8]
 add sp, sp, #664
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -310,12 +330,16 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha3_384_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r"sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
 str lr, [r12, #0]
 ldr lr, [sp, #4]
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r3, [r12, #0]
@@ -329,6 +353,8 @@ ldr lr, [sp, #8]
 add sp, sp, #16
 add sp, sp, #648
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -380,6 +406,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha3_384_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r0, [r12, #12]
@@ -403,6 +431,8 @@ bl {vg_keccak_squeeze_scratch}
 ldr lr, [sp, #8]
 add sp, sp, #664
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -455,12 +485,16 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha3_512_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r"sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
 str lr, [r12, #0]
 ldr lr, [sp, #4]
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r3, [r12, #0]
@@ -474,6 +508,8 @@ ldr lr, [sp, #8]
 add sp, sp, #16
 add sp, sp, #648
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -525,6 +561,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_sha3_512_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r0, [r12, #12]
@@ -548,6 +586,8 @@ bl {vg_keccak_squeeze_scratch}
 ldr lr, [sp, #8]
 add sp, sp, #664
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -600,12 +640,16 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_shake128_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r"sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
 str lr, [r12, #0]
 ldr lr, [sp, #4]
 sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r3, [r12, #0]
@@ -619,6 +663,8 @@ ldr lr, [sp, #8]
 add sp, sp, #16
 add sp, sp, #648
 sub sp, sp, #664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -667,6 +713,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_shake128_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -678,6 +726,8 @@ bl {vg_keccak_pad_scratch}
 ldr lr, [sp, #4]
 add sp, sp, #648
 sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -725,6 +775,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r"sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r3, [r12, #0]
@@ -737,6 +789,8 @@ bl {vg_keccak_squeeze_scratch}
 ldr lr, [sp, #8]
 add sp, sp, #656
 sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -783,6 +837,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_shake256_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -794,6 +850,8 @@ bl {vg_keccak_pad_scratch}
 ldr lr, [sp, #4]
 add sp, sp, #648
 sub sp, sp, #648
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20
@@ -841,6 +899,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r"sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 str r3, [r12, #0]
@@ -853,6 +913,8 @@ bl {vg_keccak_squeeze_scratch}
 ldr lr, [sp, #8]
 add sp, sp, #656
 sub sp, sp, #656
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #20

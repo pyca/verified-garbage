@@ -8,6 +8,7 @@ vg_rsa_prime_search:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -160
+	ld zero, 0(sp)
 	addi t6, sp, 0
 	ld t0, 160(t6)
 	ld t1, 168(t6)
@@ -42,6 +43,7 @@ vg_rsa_prime_search:
 	ld t1, 0(s0)
 	beqz t1, 21f
 	addi sp, sp, -32
+	ld zero, 0(sp)
 	ld a0, 40(s0)
 	ld a1, 48(s0)
 	ld a2, 56(s0)

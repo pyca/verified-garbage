@@ -9,6 +9,7 @@ vg_camellia_expand_key:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
 	addi a3, a1, 0
@@ -3779,6 +3780,7 @@ vg_camellia_ecb_encrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	addi a5, a4, 0
 	sd s0, 640(a5)
@@ -4281,6 +4283,7 @@ vg_camellia_ecb_decrypt:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -1168
+	ld zero, 0(sp)
 	addi a4, sp, 0
 	addi a5, a4, 0
 	sd s0, 640(a5)

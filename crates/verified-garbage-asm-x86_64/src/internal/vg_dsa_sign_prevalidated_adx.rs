@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_sign_prevalidated_adx() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAhIi0QkUEiJRCQQSItEJFhIiUQkGEiLRCRgSIlEJCA="
+        r#".base64 "SIPsOEiDDCQASItEJEBIiQQkSItEJEhIiUQkCEiLRCRQSIlEJBBIi0QkWEiJRCQYSItEJGBIiUQkIA=="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]

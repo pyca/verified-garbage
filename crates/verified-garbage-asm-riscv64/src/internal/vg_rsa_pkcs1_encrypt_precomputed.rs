@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_precomputed() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgR1xioIjuJIAI7wiASOwMgMjtEIDI7gSAqqENom6iT6KAUMjhGIECUOjhGIEkw8Bf5OPDwaDsw8AA76PAJOOogQBTw=="
+.base64 "EwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKqhDaJuok+igFDI4RiBAlDo4RiBJMPAX+Tjw8Gg7MPAAO+jwCTjqIEAU8="
 20:
 .base64 "A8MDACOAbgB9ExNT8wMzb28AhQOFDn0e"
 bnez t3, 20b

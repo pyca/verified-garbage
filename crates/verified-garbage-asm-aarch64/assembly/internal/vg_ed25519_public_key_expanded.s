@@ -7,6 +7,7 @@
 vg_ed25519_public_key_expanded:
 	str x30, [sp, #-16]!
 	sub sp, sp, #320
+	ldr xzr, [sp]
 	add x15, sp, #256
 	str x0, [x15, #0]
 	add x15, sp, #264

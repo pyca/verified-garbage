@@ -1998,6 +1998,7 @@ vg_aes_cbc_encrypt_aes:
 
 vg_aes_cbc_encrypt:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x5, [sp, #8]
 	bl {vg_aes_cbc_encrypt_unwiped}
@@ -2048,6 +2049,7 @@ vg_aes_cbc_encrypt:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
@@ -2057,6 +2059,7 @@ vg_aes_cbc_encrypt:
 
 vg_aes_cbc_decrypt:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	str x5, [sp, #8]
 	bl {vg_aes_cbc_decrypt_unwiped}
@@ -2105,6 +2108,7 @@ vg_aes_cbc_decrypt:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]

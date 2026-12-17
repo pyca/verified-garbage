@@ -6,6 +6,7 @@
 
 vg_cmac_triple_des_stream_init:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x3, sp, #0
 	movz x9, #0, lsl #0
 	str x9, [x0, #400]
@@ -61,6 +62,7 @@ vg_cmac_triple_des_stream_init:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -78,6 +80,7 @@ vg_cmac_triple_des_stream_init:
 
 vg_cmac_triple_des_absorb:
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x19, [x4, #640]
 	str x20, [x4, #648]
@@ -233,6 +236,7 @@ vg_cmac_triple_des_absorb:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #688
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0
@@ -253,6 +257,7 @@ vg_cmac_triple_des_absorb:
 
 vg_cmac_triple_des_finish:
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	add x3, sp, #0
 	ldr x9, [x0, #400]
 	str x9, [x2, #0]
@@ -323,6 +328,7 @@ vg_cmac_triple_des_finish:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #640
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #10, lsl #0

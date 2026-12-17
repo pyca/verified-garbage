@@ -24,9 +24,10 @@ private def initial : State where
 
 private def reserved := push (.alloc 224) initial
 
+-- Allocation leaves memory and the flags unchanged, and zeroes `r12` (its probe).
 #guard (reserved.map fun s =>
-  (s.sp, s.wr, s.gpr .r0, s.n, s.z, s.c, s.v, s.mem 0xf20)) ==
-    some (0xf20, [⟨0xf20, 224⟩, ⟨0x9000, 64⟩], 42, true, false, true, false, 0xa5)
+  (s.sp, s.wr, s.gpr .r0, s.gpr .r12, s.n, s.z, s.c, s.v, s.mem 0xf20)) ==
+    some (0xf20, [⟨0xf20, 224⟩, ⟨0x9000, 64⟩], 42, 0, true, false, true, false, 0xa5)
 #guard (reserved.map fun s => decide (InRegions s.wr 0xf20 64)) == some true
 #guard (reserved.bind fun s => s.store32 0xffc 0).isSome
 #guard (reserved.bind fun s => s.store32 0xffd 0).isNone
@@ -61,7 +62,7 @@ private def reserved := push (.alloc 224) initial
 #guard (exec (.addSp .r3 256) initial).isNone
 #guard ((exec (.addSp .r3 16) { initial with sp := 0xfffffff0 }).map
   fun s => s.gpr .r3) == some 0
-#guard Instr.asm (.alloc 224) == ["sub sp, sp, #224"]
+#guard Instr.asm (.alloc 224) == ["sub sp, sp, #224", "ldr r12, [sp]", "mov r12, #0"]
 #guard Instr.asm (.free 224) == ["add sp, sp, #224"]
 #guard Instr.asm (.addSp .r3 192) == ["add r3, sp, #192"]
 

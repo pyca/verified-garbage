@@ -6,6 +6,8 @@
 
 vg_seed_expand_key:
 	sub sp, sp, #752
+	ldr r12, [sp]
+	mov r12, #0
 	add r2, sp, #0
 	str r4, [r2, #704]
 	str r5, [r2, #708]
@@ -378,6 +380,8 @@ vg_seed_expand_key:
 	ldr lr, [r12, #736]
 	add sp, sp, #752
 	sub sp, sp, #752
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #23
@@ -414,6 +418,8 @@ vg_seed_ecb_encrypt:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #760
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #23
@@ -452,6 +458,8 @@ vg_seed_ecb_decrypt:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #760
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #23

@@ -6,6 +6,7 @@
 
 vg_ecdsa_brainpoolp384r1_verify:
 	sub rsp, 88
+	or qword ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -675,8 +676,10 @@ vg_ecdsa_brainpoolp384r1_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 104
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -699,6 +702,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 
 vg_ecdsa_brainpoolp384r1_sign:
 	sub rsp, 64
+	or qword ptr [rsp], 0
 	lea rax, {vg_ecdsa_brainpoolp384r1_sign_k}
 	mov QWORD PTR [rsp], rax
 	mov eax, 128
@@ -735,8 +739,10 @@ vg_ecdsa_brainpoolp384r1_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	or qword ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 704
+	or qword ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+688], xmm0
 	movdqu XMMWORD PTR [rsp+672], xmm0
 	movdqu XMMWORD PTR [rsp+656], xmm0

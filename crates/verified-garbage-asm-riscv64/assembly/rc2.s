@@ -8,6 +8,7 @@ vg_rc2_cbc_init:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -608
+	ld zero, 0(sp)
 	addi a6, sp, 0
 	addi t0, a1, -1
 	srli t0, t0, 7
@@ -95,6 +96,7 @@ vg_rc2_cbc_init:
 	addi sp, sp, 608
 	addi t0, zero, 0
 	addi sp, sp, -608
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 576(t1)
 	sd t0, 584(t1)

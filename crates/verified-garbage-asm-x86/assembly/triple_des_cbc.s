@@ -6,6 +6,7 @@
 
 vg_triple_des_cbc_encrypt_chained_ssse3:
 	lea esp, [esp-980]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+984]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+988]
@@ -570,6 +571,7 @@ vg_triple_des_cbc_encrypt_chained_ssse3:
 	movdqu XMMWORD PTR [esp+952], xmm0
 	lea esp, [esp+980]
 	lea esp, [esp-996]
+	or dword ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
@@ -597,6 +599,7 @@ vg_triple_des_cbc_encrypt_chained_ssse3:
 
 vg_triple_des_cbc_encrypt_chained:
 	lea esp, [esp-968]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+972]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+976]
@@ -697,6 +700,7 @@ vg_triple_des_cbc_encrypt_chained:
 	mov ecx, 0
 	lea esp, [esp+968]
 	lea esp, [esp-984]
+	or dword ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
@@ -725,6 +729,7 @@ vg_triple_des_cbc_encrypt_chained:
 
 vg_triple_des_cbc_decrypt_chained:
 	lea esp, [esp-1232]
+	or dword ptr [esp], 0
 	mov eax, DWORD PTR [esp+1236]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+1240]
@@ -2050,6 +2055,7 @@ vg_triple_des_cbc_decrypt_chained:
 	mov ecx, 0
 	lea esp, [esp+1232]
 	lea esp, [esp-1248]
+	or dword ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx

@@ -6,6 +6,7 @@
 
 vg_keccak_f1600_lanes:
 	sub sp, sp, #32
+	ldr xzr, [sp]
 	dup v27.2d, x30
 	adrp x16, {VG_KECCAK_RC}
 	add x16, x16, {VG_KECCAK_RC}

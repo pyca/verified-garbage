@@ -6,6 +6,7 @@
 
 vg_aes_ccm_seal_aes:
 	sub sp, sp, #416
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #416]
 	str x17, [x16, #0]
@@ -354,6 +355,7 @@ vg_aes_ccm_seal_aes:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #416
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -373,6 +375,7 @@ vg_aes_ccm_seal_aes:
 
 vg_aes_ccm_open_aes:
 	sub sp, sp, #416
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #416]
 	str x17, [x16, #0]
@@ -773,6 +776,7 @@ vg_aes_ccm_open_aes:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #416
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
@@ -792,6 +796,7 @@ vg_aes_ccm_open_aes:
 
 vg_aes_ccm_seal:
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #2592]
 	str x17, [x16, #0]
@@ -1141,6 +1146,7 @@ vg_aes_ccm_seal:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0
@@ -1160,6 +1166,7 @@ vg_aes_ccm_seal:
 
 vg_aes_ccm_open:
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	add x16, sp, #0
 	ldr x17, [sp, #2592]
 	str x17, [x16, #0]
@@ -1561,6 +1568,7 @@ vg_aes_ccm_open:
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #2592
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0

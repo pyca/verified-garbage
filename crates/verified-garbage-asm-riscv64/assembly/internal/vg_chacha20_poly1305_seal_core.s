@@ -8,6 +8,7 @@ vg_chacha20_poly1305_seal_core:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -624
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	addi t6, a4, 0
 	addi t0, a7, 7

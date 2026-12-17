@@ -6,6 +6,7 @@
 
 vg_dsa_probable_prime_160:
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	str x30, [sp, #144]
 	str x0, [sp, #40]
 	str x2, [sp, #112]

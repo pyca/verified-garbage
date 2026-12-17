@@ -409,19 +409,19 @@ theorem below_disjoint (p : Addr) (c : Nat) {a n b k : Nat} (ha : a ≤ c) (hb :
 
 /-- The state after the push of `withStackScratch`'s frame. -/
 def allocState (bytes : Nat) (s : State) : State :=
-  { s.setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
+  { (s.setFlags none none none none).setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
     wr := ⟨(s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64, bytes⟩ :: s.wr }
 
 @[simp] theorem allocState_esp (bytes : Nat) (s : State) :
     (allocState bytes s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 bytes := by
-  simp [allocState, State.setReg]
+  simp [allocState, State.setReg, State.setFlags]
 @[simp] theorem allocState_mem (bytes : Nat) (s : State) : (allocState bytes s).mem = s.mem := rfl
 @[simp] theorem allocState_rd (bytes : Nat) (s : State) : (allocState bytes s).rd = s.rd := rfl
 @[simp] theorem allocState_wr (bytes : Nat) (s : State) :
     (allocState bytes s).wr = ⟨(s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64, bytes⟩ :: s.wr := rfl
 theorem allocState_gpr (bytes : Nat) (s : State) {q : Reg} (h : q ≠ .esp) :
     (allocState bytes s).gpr q = s.gpr q := by
-  simp [allocState, State.setReg, h]
+  simp [allocState, State.setReg, State.setFlags, h]
 
 /-- The regions of the contract with the buffer, from the state after
 `setArgs`: the buffers, the buffer, the lists of slices, and the arguments in

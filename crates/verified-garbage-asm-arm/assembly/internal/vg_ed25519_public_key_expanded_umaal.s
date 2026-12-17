@@ -8,7 +8,11 @@ vg_ed25519_public_key_expanded_umaal:
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
 	sub sp, sp, #248
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #248
 	str r0, [r12, #0]
 	add r12, sp, #248

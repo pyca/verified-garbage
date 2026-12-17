@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_blowfish_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 4168]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #0]
 str r5, [r3, #4]
@@ -782,6 +784,8 @@ ldr r11, [r3, #28]
 ldr lr, [r3, #32]
 add sp, sp, #96
 sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #3
@@ -826,6 +830,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_encrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #256
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #0]
 str r5, [r3, #4]
@@ -1168,6 +1174,8 @@ ldr r11, [r3, #28]
 ldr lr, [r3, #32]
 add sp, sp, #256
 sub sp, sp, #256
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -1211,6 +1219,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_decrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #256
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #0]
 str r5, [r3, #4]
@@ -1553,6 +1563,8 @@ ldr r11, [r3, #28]
 ldr lr, [r3, #32]
 add sp, sp, #256
 sub sp, sp, #256
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8

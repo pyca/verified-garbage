@@ -421,6 +421,7 @@ vg_sm4_ecb_decrypt_sm4:
 
 vg_sm4_ecb_encrypt:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x13, x2, #1
 	lsr x13, x13, #3
@@ -603,6 +604,7 @@ vg_sm4_ecb_encrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0
@@ -620,6 +622,7 @@ vg_sm4_ecb_encrypt:
 
 vg_sm4_ecb_decrypt:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x3, sp, #0
 	add x13, x2, #1
 	lsr x13, x13, #3
@@ -803,6 +806,7 @@ vg_sm4_ecb_decrypt:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0

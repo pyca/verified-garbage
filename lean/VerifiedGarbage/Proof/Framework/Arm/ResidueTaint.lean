@@ -191,10 +191,13 @@ def step (τ : T) (i : Instr) : Option T :=
     | none => stepB τ i
   else none
 
-/-- A frame of `b` bytes, below the others; or of the registers `rs`
-(`push`), whose bytes are public if every one of them is. -/
+/-- A frame of `b` bytes, below the others, whose probe leaves `r12` public
+(zero); or of the registers `rs` (`push`), whose bytes are public if every
+one of them is. -/
 def push (τ : T) : Instr → Option T
-  | .alloc b => if τ.ok && Nat.ble b τ.sp then some { τ with sp := τ.sp - b, nf := τ.nf + 1 } else none
+  | .alloc b =>
+    if τ.ok && Nat.ble b τ.sp then some (setR { τ with sp := τ.sp - b, nf := τ.nf + 1 } .r12 true none none)
+    else none
   | .push rs =>
     if τ.ok && Nat.ble (4 * rs.length) τ.sp then
       let n := 4 * rs.length

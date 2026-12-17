@@ -6,6 +6,8 @@
 
 vg_camellia_ofb:
 	sub sp, sp, #2816
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #2816]
@@ -91,6 +93,8 @@ vg_camellia_ofb:
 	ldr r8, [r8, #16]
 	add sp, sp, #2816
 	sub sp, sp, #2832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #88
@@ -122,6 +126,8 @@ vg_camellia_ofb:
 
 vg_camellia_ofb_final:
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #88]
@@ -216,6 +222,8 @@ vg_camellia_ofb_final:
 	ldr r8, [r8, #16]
 	add sp, sp, #88
 	sub sp, sp, #2912
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #91

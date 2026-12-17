@@ -797,6 +797,7 @@ vg_ec_brainpoolp320r1_public_key:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-24]
+	or dword ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx

@@ -9,6 +9,7 @@ vg_rsa_pkcs1_encrypt_precomputed:
 	.option arch, +m, +c
 	addi sp, sp, -2032
 	addi sp, sp, -96
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 16(t0)
 	sd s2, 24(t0)

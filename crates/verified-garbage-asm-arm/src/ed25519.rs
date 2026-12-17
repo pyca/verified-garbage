@@ -40,6 +40,8 @@ bl {vg_ed25519_public_key_expanded_umaal}
 ldr r3, [sp], #12
 ldr lr, [sp], #4
 sub sp, sp, #600
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #18
@@ -103,7 +105,11 @@ pub(crate) unsafe extern "C" fn vg_ed25519_sign_expanded_umaal(out: *mut [u8; 64
         r"push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -522,6 +528,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -587,7 +595,11 @@ pub(crate) unsafe extern "C" fn vg_ed25519_verify_umaal(pk: *const [u8; 32], mes
 push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -706,6 +718,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -774,6 +788,8 @@ bl {vg_ed25519_public_key_expanded}
 ldr r3, [sp], #12
 ldr lr, [sp], #4
 sub sp, sp, #600
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #18
@@ -831,7 +847,11 @@ pub(crate) unsafe extern "C" fn vg_ed25519_sign_expanded(out: *mut [u8; 64], exp
         r"push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -1250,6 +1270,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -1309,7 +1331,11 @@ pub(crate) unsafe extern "C" fn vg_ed25519_verify(pk: *const [u8; 32], message: 
 push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -1428,6 +1454,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8

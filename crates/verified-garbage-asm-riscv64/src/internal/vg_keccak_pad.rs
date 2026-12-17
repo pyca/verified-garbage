@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_keccak_pad() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QRGKgiOwEgAzA8UAg0MDALPD0wAjAHMAMwO1AH0Tg0MDAJPDAwgjAHMAAXGKhQ=="
+.base64 "QREDMAEAioIjsBIAMwPFAINDAwCzw9MAIwBzADMDtQB9E4NDAwCTwwMIIwBzAAFxAzABAIqF"
 call {vg_keccak_f1600}
 .base64 "EwEBIIqCg7ACAEEBgoA="
 .p2align 6

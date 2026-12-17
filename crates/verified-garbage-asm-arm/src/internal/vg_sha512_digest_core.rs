@@ -12,6 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_sha512_digest_core() {
     core::arch::naked_asm!(
         r"sub sp, sp, #568
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 mov r12, r3
 str r4, [r12, #272]

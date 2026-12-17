@@ -82,6 +82,8 @@ vg_dsa_parameter_search_init:
 
 vg_dsa_sign_random_prevalidated_umaal:
 	sub sp, sp, #112
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -379,6 +381,8 @@ vg_dsa_sign_random_prevalidated_umaal:
 	ldr r11, [r11, #28]
 	add sp, sp, #112
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -1864,6 +1868,8 @@ vg_dsa_derive_key_umaal:
 
 vg_dsa_generate_key_umaal:
 	sub sp, sp, #112
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -2146,6 +2152,8 @@ vg_dsa_generate_key_umaal:
 	ldr r11, [r11, #28]
 	add sp, sp, #112
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -8498,6 +8506,8 @@ vg_dsa_verify_prevalidated_umaal:
 
 vg_dsa_sign_random_prevalidated:
 	sub sp, sp, #112
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -8795,6 +8805,8 @@ vg_dsa_sign_random_prevalidated:
 	ldr r11, [r11, #28]
 	add sp, sp, #112
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -10280,6 +10292,8 @@ vg_dsa_derive_key:
 
 vg_dsa_generate_key:
 	sub sp, sp, #112
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -10562,6 +10576,8 @@ vg_dsa_generate_key:
 	ldr r11, [r11, #28]
 	add sp, sp, #112
 	sub sp, sp, #144
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
@@ -17894,6 +17910,8 @@ vg_dsa_verify_prevalidated:
 
 vg_dsa_parameter_search_umaal:
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -21599,6 +21617,8 @@ vg_dsa_parameter_search_umaal:
 	ldr lr, [sp, #32]
 	add sp, sp, #128
 	sub sp, sp, #352
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #11
@@ -21625,6 +21645,8 @@ vg_dsa_parameter_search_umaal:
 
 vg_dsa_parameter_search:
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -25330,6 +25352,8 @@ vg_dsa_parameter_search:
 	ldr lr, [sp, #32]
 	add sp, sp, #128
 	sub sp, sp, #352
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #11

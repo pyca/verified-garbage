@@ -8,8 +8,11 @@ vg_blowfish_expand_key:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	lla t1, {VG_BLOWFISH_INIT}
 	addi t0, a7, 0
@@ -151,6 +154,7 @@ vg_blowfish_expand_key:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 216:
@@ -167,6 +171,7 @@ vg_blowfish_expand_key:
 	bnez t2, 216b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 217:
@@ -182,6 +187,7 @@ vg_blowfish_expand_key:
 	addi t2, t2, -1
 	bnez t2, 217b
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -222,6 +228,7 @@ vg_blowfish_ecb_encrypt:
 	.option arch, +m, +c
 	beqz a2, 20f
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -234,8 +241,11 @@ vg_blowfish_ecb_encrypt:
 	sd s9, 64(t0)
 	sd s10, 72(t0)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	addi t0, a7, 0
 	addi t4, zero, 1042
@@ -398,6 +408,7 @@ vg_blowfish_ecb_encrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 26:
@@ -414,6 +425,7 @@ vg_blowfish_ecb_encrypt:
 	bnez t2, 26b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 27:
@@ -429,6 +441,7 @@ vg_blowfish_ecb_encrypt:
 	addi t2, t2, -1
 	bnez t2, 27b
 	addi sp, sp, -160
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 28:
@@ -476,6 +489,7 @@ vg_blowfish_ecb_decrypt:
 	.option arch, +m, +c
 	beqz a2, 20f
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -488,8 +502,11 @@ vg_blowfish_ecb_decrypt:
 	sd s9, 64(t0)
 	sd s10, 72(t0)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -2032
+	ld zero, 0(sp)
 	addi sp, sp, -112
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	addi t0, a7, 0
 	addi t4, zero, 1042
@@ -691,6 +708,7 @@ vg_blowfish_ecb_decrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 26:
@@ -707,6 +725,7 @@ vg_blowfish_ecb_decrypt:
 	bnez t2, 26b
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 27:
@@ -722,6 +741,7 @@ vg_blowfish_ecb_decrypt:
 	addi t2, t2, -1
 	bnez t2, 27b
 	addi sp, sp, -160
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 2
 28:

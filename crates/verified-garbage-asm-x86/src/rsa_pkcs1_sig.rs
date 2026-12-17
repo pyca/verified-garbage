@@ -34,7 +34,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJMD3//+LhCR0CAAAO4QkWAgAAA=="
+        r#".base64 "U1VWV42kJMD3//+DDCQAi4QkdAgAADuEJFgIAAA="
 jne 20f
 .base64 "ieCDwECJBCSLhCRYCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRcCAAAiUQkEIuEJGAIAACJRCQUi4QkcAgAAIlEJBiLhCRYCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
@@ -55,7 +55,7 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "jaQkQAgAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJEz3///zD3+EJIAIAADzD3+EJJAIAADzD3+EJKAIAACJjCSwCAAAieGBwYAIAAA="
+.base64 "jaQkQAgAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJEz3//+DDCQA8w9/hCSACAAA8w9/hCSQCAAA8w9/hCSgCAAAiYwksAgAAInhgcGACAAA"
 25:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 25b
@@ -98,7 +98,7 @@ jne 25b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJMD3//+LhCR0CAAAO4QkYAgAAA=="
+        r#".base64 "U1VWV42kJMD3//+DDCQAi4QkdAgAADuEJGAIAAA="
 jne 20f
 .base64 "ieCDwECJBCSLhCRgCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRkCAAAiUQkEIuEJGgIAACJRCQUi4QkcAgAAIlEJBiLhCRgCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
@@ -129,7 +129,7 @@ jmp 21f
 .base64 "iAaDxgGD6QE="
 jne 27b
 21:
-.base64 "jaQkQAgAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJEz3///zD3+EJIAIAADzD3+EJJAIAADzD3+EJKAIAACJjCSwCAAAieGBwYAIAAA="
+.base64 "jaQkQAgAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJEz3//+DDCQA8w9/hCSACAAA8w9/hCSQCAAA8w9/hCSgCAAAiYwksAgAAInhgcGACAAA"
 28:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 28b
@@ -175,7 +175,7 @@ jne 28b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJKD7//+J54PHYIuMJIAEAACLlCSMBAAAi7QkkAQAAIusJJQEAAA="
+        r#".base64 "U1VWV42kJKD7//+DDCQAieeDx2CLjCSABAAAi5QkjAQAAIu0JJAEAACLrCSUBAAA"
 call {vg_rsa_pkcs1_encode}
 .base64 "g/gA"
 je 20f
@@ -193,11 +193,11 @@ jmp 21f
 .base64 "iAaDxgGD6QE="
 jne 23b
 21:
-.base64 "jaQkYAQAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJBDw///zD3+EJMAPAADzD3+EJNAPAADzD3+EJOAPAACJ4YHBwA8AAA=="
+.base64 "jaQkYAQAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJBDw//+DDCQA8w9/hCTADwAA8w9/hCTQDwAA8w9/hCTgDwAAieGBwcAPAAA="
 24:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 24b
-.base64 "uQAAAACNpCQI/v//8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAADzD3+EJCABAADzD3+EJDABAADzD3+EJEABAADzD3+EJFABAADzD3+EJGABAADzD3+EJHABAADzD3+EJIABAADzD3+EJJABAADzD3+EJKABAADzD3+EJLABAADzD3+EJMABAADzD3+EJNABAADzD3+EJOABAACJjCTwAQAAiYwk9AEAAI2kJPgBAACNpCTwDwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCQI/v//gwwkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAA8w9/hCTAAQAA8w9/hCTQAQAA8w9/hCTgAQAAiYwk8AEAAImMJPQBAACNpCT4AQAAjaQk8A8AALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,

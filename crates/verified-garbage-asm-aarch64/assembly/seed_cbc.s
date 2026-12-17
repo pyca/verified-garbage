@@ -6,6 +6,7 @@
 
 vg_seed_cbc_encrypt_chained:
 	sub sp, sp, #1456
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #1360]
@@ -112,6 +113,7 @@ vg_seed_cbc_encrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1456
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #22, lsl #0
@@ -132,6 +134,7 @@ vg_seed_cbc_encrypt_chained:
 
 vg_seed_cbc_decrypt_chained:
 	sub sp, sp, #1456
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x13, x3, #1
 	lsr x13, x13, #3
@@ -417,6 +420,7 @@ vg_seed_cbc_decrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1456
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #22, lsl #0

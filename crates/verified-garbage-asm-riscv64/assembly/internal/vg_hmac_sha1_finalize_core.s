@@ -8,6 +8,7 @@ vg_hmac_sha1_finalize_core:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -80
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 24(t0)
 	sd s7, 32(t0)

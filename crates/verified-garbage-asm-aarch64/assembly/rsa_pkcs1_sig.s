@@ -6,6 +6,7 @@
 
 vg_rsa_pkcs1_sign_precomputed:
 	sub sp, sp, #1152
+	ldr xzr, [sp]
 	add x16, sp, #0
 	str x19, [x16, #112]
 	str x30, [x16, #120]
@@ -80,7 +81,9 @@ vg_rsa_pkcs1_sign_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #320
+	ldr xzr, [sp]
 	sub sp, sp, #4080
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #68, lsl #0
@@ -105,6 +108,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	sub x8, x8, x1
 	cbnz x8, 20f
 	sub sp, sp, #2128
+	ldr xzr, [sp]
 	add x16, sp, #0
 	str x19, [x16, #16]
 	str x20, [x16, #24]
@@ -176,6 +180,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #2144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #33, lsl #0
@@ -198,6 +203,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	sub x8, x8, x3
 	cbnz x8, 20f
 	sub sp, sp, #2128
+	ldr xzr, [sp]
 	add x16, sp, #0
 	str x19, [x16, #16]
 	str x20, [x16, #24]
@@ -313,6 +319,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #2144
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #33, lsl #0

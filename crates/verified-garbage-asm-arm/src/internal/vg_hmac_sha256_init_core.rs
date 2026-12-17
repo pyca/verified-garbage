@@ -17,6 +17,8 @@ adc r12, r12, #0
 cmp r12, #0
 bne 20f
 sub sp, sp, #864
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -146,6 +148,8 @@ add sp, sp, #864
 bx lr
 20:
 sub sp, sp, #1632
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8

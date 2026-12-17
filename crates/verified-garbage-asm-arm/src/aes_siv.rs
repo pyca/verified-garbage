@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_aes_siv_init(key: *const u8, key_len: usize, ctx: *mut [u64; 64]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #2560
+ldr r12, [sp]
+mov r12, #0
 add r3, sp, #0
 str r4, [r3, #2176]
 str r5, [r3, #2180]
@@ -50,6 +52,8 @@ ldr lr, [r11, #2192]
 ldr r11, [r11, #2188]
 add sp, sp, #2560
 sub sp, sp, #2576
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #80
@@ -102,6 +106,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_aes_siv_encrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #2608
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #2608]
@@ -473,6 +479,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #2608
 sub sp, sp, #2624
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #82
@@ -522,6 +530,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_aes_siv_decrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #2608
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #2608]
@@ -930,6 +940,8 @@ ldr lr, [r11, #160]
 ldr r11, [r11, #156]
 add sp, sp, #2608
 sub sp, sp, #2624
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #82

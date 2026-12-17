@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_seed_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #80
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -102,6 +104,8 @@ ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #80
 sub sp, sp, #832
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #26
@@ -147,6 +151,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_seed_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #80
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -177,6 +183,8 @@ ldr r9, [r5, #12]
 str r9, [r8, #52]
 cmp r7, #0
 sub sp, sp, #128
+ldr r12, [sp]
+mov r12, #0
 lsr r9, r7, #3
 cmp r9, #0
 beq 20f
@@ -706,6 +714,8 @@ ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #80
 sub sp, sp, #960
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #30

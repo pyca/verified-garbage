@@ -1430,6 +1430,8 @@ vg_mldsa44_keygen:
 	ldr r11, [r3, #868]
 	ldr lr, [r3, #872]
 	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -1554,6 +1556,8 @@ vg_mldsa44_pk_tr:
 	ldr r11, [r3, #868]
 	ldr lr, [r3, #872]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -1649,6 +1653,8 @@ vg_mldsa44_prepare_verifying_key:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -1962,6 +1968,8 @@ vg_mldsa44_prepare_signing_key:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -1998,6 +2006,8 @@ vg_mldsa44_sign:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -2034,6 +2044,8 @@ vg_mldsa44_sign_prepared:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -2060,6 +2072,8 @@ vg_mldsa44_sign_prepared:
 vg_mldsa44_sign_message:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #32]
 	str lr, [r12, #0]
@@ -2075,6 +2089,8 @@ vg_mldsa44_sign_message:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2
@@ -2108,6 +2124,8 @@ vg_mldsa44_sign_message:
 vg_mldsa44_sign_message_prepared:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #32]
 	str lr, [r12, #0]
@@ -2123,6 +2141,8 @@ vg_mldsa44_sign_message_prepared:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2
@@ -2156,6 +2176,8 @@ vg_mldsa44_sign_message_prepared:
 vg_mldsa44_sign_message_deterministic:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #32]
 	str lr, [r12, #0]
@@ -2174,6 +2196,8 @@ vg_mldsa44_sign_message_deterministic:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2
@@ -2207,6 +2231,8 @@ vg_mldsa44_sign_message_deterministic:
 vg_mldsa44_sign_message_prepared_deterministic:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #32]
 	str lr, [r12, #0]
@@ -2225,6 +2251,8 @@ vg_mldsa44_sign_message_prepared_deterministic:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2
@@ -2266,6 +2294,8 @@ vg_mldsa44_verify:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -2303,6 +2333,8 @@ vg_mldsa44_verify_prepared:
 	mov lr, r4
 	ldr r4, [sp], #8
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -2487,6 +2519,8 @@ vg_mldsa44_verify_message_cached:
 	mov r0, #2
 21:
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -2671,6 +2705,8 @@ vg_mldsa44_verify_message_prepared:
 	mov r0, #2
 21:
 	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

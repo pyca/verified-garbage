@@ -11,6 +11,7 @@ vg_rc4_init:
 	srli t2, t2, 8
 	bnez t2, 20f
 	addi sp, sp, -256
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	addi a3, zero, 0
 22:
@@ -994,6 +995,7 @@ vg_rc4_apply:
 	addi t6, zero, 0
 	beqz a2, 20f
 	addi sp, sp, -256
+	ld zero, 0(sp)
 	addi a7, sp, 0
 	lbu t0, 0(a0)
 	sb t0, 0(a7)

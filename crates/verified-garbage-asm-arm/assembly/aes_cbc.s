@@ -7,6 +7,8 @@
 vg_aes_cbc_encrypt:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #24]
 	str lr, [r12, #0]
@@ -28,6 +30,8 @@ vg_aes_cbc_encrypt:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -51,6 +55,8 @@ vg_aes_cbc_encrypt:
 vg_aes_cbc_decrypt:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	ldr lr, [sp, #24]
 	str lr, [r12, #0]
@@ -72,6 +78,8 @@ vg_aes_cbc_decrypt:
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]

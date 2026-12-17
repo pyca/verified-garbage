@@ -6,6 +6,7 @@
 
 vg_sha512_digest_avx2_core:
 	sub rsp, 1592
+	or qword ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192

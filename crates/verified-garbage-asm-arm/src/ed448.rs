@@ -28,7 +28,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_public_key_umaal(out: *mut [u8; 57], se
         r"push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -320,6 +324,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -388,7 +394,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_sign_cached_umaal(out: *mut [u8; 114], 
         r"push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -1012,6 +1022,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -1084,7 +1096,11 @@ b 21f
 push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -1282,6 +1298,8 @@ ldr r12, [sp], #4
 ldr lr, [sp], #4
 21:
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -1339,7 +1357,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_public_key(out: *mut [u8; 57], seed: *c
         r"push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -1631,6 +1653,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -1693,7 +1717,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_sign_cached(out: *mut [u8; 114], seed: 
         r"push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -2317,6 +2345,8 @@ add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
@@ -2383,7 +2413,11 @@ b 21f
 push {{lr}}
 push {{r12}}
 sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
 sub sp, sp, #248
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #248
 str r0, [r12, #0]
 add r12, sp, #248
@@ -2581,6 +2615,8 @@ ldr r12, [sp], #4
 ldr lr, [sp], #4
 21:
 sub sp, sp, #280
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #8

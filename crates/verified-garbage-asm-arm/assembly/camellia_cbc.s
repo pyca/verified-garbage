@@ -6,6 +6,8 @@
 
 vg_camellia_cbc_encrypt_chained:
 	sub sp, sp, #2816
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #2816]
@@ -99,6 +101,8 @@ vg_camellia_cbc_encrypt_chained:
 	ldr r8, [r8, #16]
 	add sp, sp, #2816
 	sub sp, sp, #2832
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #88
@@ -130,6 +134,8 @@ vg_camellia_cbc_encrypt_chained:
 
 vg_camellia_cbc_decrypt_chained:
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #8]
 	ldr lr, [sp, #88]
@@ -163,6 +169,8 @@ vg_camellia_cbc_decrypt_chained:
 	str r9, [r8, #52]
 	cmp r7, #0
 	sub sp, sp, #128
+	ldr r12, [sp]
+	mov r12, #0
 	lsr r9, r7, #3
 	cmp r9, #0
 	beq 20f
@@ -696,6 +704,8 @@ vg_camellia_cbc_decrypt_chained:
 	ldr r8, [r8, #16]
 	add sp, sp, #88
 	sub sp, sp, #3040
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #95

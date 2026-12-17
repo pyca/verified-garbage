@@ -22,6 +22,8 @@ pub(crate) unsafe extern "C" fn vg_camellia_ctr(schedule: *const [u8; 272], roun
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 ldr lr, [sp, #24]
 str lr, [r12, #0]
@@ -31,6 +33,8 @@ add sp, sp, #8
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #3072
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #96
@@ -77,6 +81,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #72
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #8]
 ldr lr, [sp, #72]
@@ -146,6 +152,8 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 add sp, sp, #72
 sub sp, sp, #3120
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #97

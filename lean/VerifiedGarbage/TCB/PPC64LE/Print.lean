@@ -177,5 +177,9 @@ def emitter : Emitter isa where
     | .push _ => 48
     | .alloc bytes => bytes
     | _ => 0
+  -- `stdu` stores the back chain at the new stack pointer.
+  frameAccess
+    | .push _ | .alloc _ => some 0
+    | _ => none
 
 end VG.PPC64LE

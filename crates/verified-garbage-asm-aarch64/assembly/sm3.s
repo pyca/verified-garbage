@@ -34,6 +34,7 @@ vg_sm3_init:
 
 vg_sm3_update_sm3:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x4, #64]
@@ -200,6 +201,7 @@ vg_sm3_update_sm3:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -216,6 +218,7 @@ vg_sm3_update_sm3:
 
 vg_sm3_finalize_sm3:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #64]
@@ -340,6 +343,7 @@ vg_sm3_finalize_sm3:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -356,6 +360,7 @@ vg_sm3_finalize_sm3:
 
 vg_sm3_update:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x4, #64]
@@ -513,6 +518,7 @@ vg_sm3_update:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -529,6 +535,7 @@ vg_sm3_update:
 
 vg_sm3_finalize:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #64]
@@ -645,6 +652,7 @@ vg_sm3_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #128
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]

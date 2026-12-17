@@ -6,6 +6,7 @@
 
 vg_sm4_cbc_encrypt_chained_sm4:
 	sub sp, sp, #112
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #16]
@@ -116,6 +117,7 @@ vg_sm4_cbc_encrypt_chained_sm4:
 
 vg_sm4_cbc_encrypt_chained:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #3168]
@@ -193,6 +195,7 @@ vg_sm4_cbc_encrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0
@@ -210,6 +213,7 @@ vg_sm4_cbc_encrypt_chained:
 
 vg_sm4_cbc_decrypt_chained_sm4:
 	sub sp, sp, #224
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x5, x4, #0
 	str x19, [x5, #128]
@@ -474,6 +478,7 @@ vg_sm4_cbc_decrypt_chained_sm4:
 
 vg_sm4_cbc_decrypt_chained:
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	add x4, sp, #0
 	add x13, x3, #1
 	lsr x13, x13, #3
@@ -707,6 +712,7 @@ vg_sm4_cbc_decrypt_chained:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #3264
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #51, lsl #0

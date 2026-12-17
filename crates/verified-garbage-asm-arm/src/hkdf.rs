@@ -23,6 +23,8 @@
 pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #3424
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #3408]
 ldr lr, [r3, #0]
@@ -38,6 +40,8 @@ add r12, sp, #0
 ldr lr, [r12, #3408]
 add sp, sp, #3424
 sub sp, sp, #3456
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #108
@@ -86,6 +90,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #3824
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -137,6 +143,8 @@ ldr r10, [r12, #16]
 ldr lr, [r12, #20]
 add sp, sp, #3824
 sub sp, sp, #3856
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #120
@@ -190,6 +198,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
         r"sub sp, sp, #2176
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str r4, [r12, #0]
 str r5, [r12, #4]
@@ -318,6 +328,8 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 add sp, sp, #2176
 sub sp, sp, #2208
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #69

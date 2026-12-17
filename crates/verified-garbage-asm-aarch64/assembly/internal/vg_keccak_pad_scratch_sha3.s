@@ -6,6 +6,7 @@
 
 vg_keccak_pad_scratch_sha3:
 	sub sp, sp, #16
+	ldr xzr, [sp]
 	str x30, [sp, #0]
 	add x9, x0, x2
 	ldrb w10, [x9, #0]

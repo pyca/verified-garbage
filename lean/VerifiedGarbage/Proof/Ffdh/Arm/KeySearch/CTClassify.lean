@@ -1250,7 +1250,7 @@ theorem attemptRun_ok (backend : VG.Proof.Ffdh.Arm.KeyBackend sampling) : Attemp
   · intro r hr
     change t.gpr r = s.gpr r
     rw [kept r (by revert r hr; decide) (by revert r hr; decide)]
-    exact rest.gpr r (by revert r hr; decide)
+    exact (rest.gpr r (by revert r hr; decide)).trans (allocated_gpr _ _ (by revert r hr; decide))
   · have result := call_post h room args spU memU (selected_attempt_post.mp post)
     have out := result.output
     rw [← xeq, ← yeq] at out

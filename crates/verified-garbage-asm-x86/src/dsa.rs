@@ -25,7 +25,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQkiIlcJCyJdCQwiXwkNIlsJDi4AAAAAIlEJDyJRCRUi4QkiAAAAIkEJIuEJIwAAACJRCQEi4QkkAAAAIlEJAiLhCSUAAAAiUQkDIuEJKAAAACJRCQQi4QkpAAAAIlEJBQ="
+        r#".base64 "jWQkiIMMJACJXCQsiXQkMIl8JDSJbCQ4uAAAAACJRCQ8iUQkVIuEJIgAAACJBCSLhCSMAAAAiUQkBIuEJJAAAACJRCQIi4QklAAAAIlEJAyLhCSgAAAAiUQkEIuEJKQAAACJRCQU"
 call {vg_dsa_check_parameters}
 .base64 "g/gA"
 je 20f
@@ -138,7 +138,7 @@ je 226b
 je 237f
 jmp 238f
 237:
-.base64 "i0QkfIkEJIuEJIAAAACJRCQEi4QkiAAAAIlEJAiLhCSMAAAAiUQkDIuEJJAAAACJRCQQieCDwFiJRCQUi4QklAAAAIlEJBiLhCSgAAAAiUQkHIuEJKQAAACJRCQgjWQk/ItEJCCJmEAgAACJqEQgAACJsEggAACJuEwgAACJx4tEJASJhyAgAACLRCQMiYcAIAAAi0QkFImHJCAAAItEJByJhyggAACLRCQUiYcsIAAAi0QkGImHGCAAAIuHACAAAAOHJCAAAImHBCAAAAOHKCAAAImHCCAAAAOHJCAAAImHDCAAAAOHJCAAAImHECAAAIuHJCAAAD2AAAAA"
+.base64 "i0QkfIkEJIuEJIAAAACJRCQEi4QkiAAAAIlEJAiLhCSMAAAAiUQkDIuEJJAAAACJRCQQieCDwFiJRCQUi4QklAAAAIlEJBiLhCSgAAAAiUQkHIuEJKQAAACJRCQgjWQk/IMMJACLRCQgiZhAIAAAiahEIAAAibBIIAAAibhMIAAAiceLRCQEiYcgIAAAi0QkDImHACAAAItEJBSJhyQgAACLRCQciYcoIAAAi0QkFImHLCAAAItEJBiJhxggAACLhwAgAAADhyQgAACJhwQgAAADhyggAACJhwggAAADhyQgAACJhwwgAAADhyQgAACJhxAgAACLhyQgAAA9gAAAAA=="
 je 239f
 .base64 "uAAAAACD+AE="
 jmp 240f
@@ -942,7 +942,7 @@ jmp 2243f
 .base64 "iAaDxgGD6QE="
 jne 2244b
 2243:
-.base64 "uAAAAACJRCRYiUQkXIlEJGCJRCRkiUQkaIlEJGyJRCRwiUQkdIuUJIQAAACLRCQ8iQK4AAAAAIlCBItcJCyLdCQwi3wkNItsJDiLRCRUjWQkeGYP78C5AAAAAI2kJBj////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAImMJOAAAACJjCTkAAAAjaQk6AAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "uAAAAACJRCRYiUQkXIlEJGCJRCRkiUQkaIlEJGyJRCRwiUQkdIuUJIQAAACLRCQ8iQK4AAAAAIlCBItcJCyLdCQwi3wkNItsJDiLRCRUjWQkeGYP78C5AAAAAI2kJBj///+DDCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAACJjCTgAAAAiYwk5AAAAI2kJOgAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_comb_pow_32_5 = sym super::dsa::vg_dsa_comb_pow_32_5::vg_dsa_comb_pow_32_5,
@@ -2241,7 +2241,7 @@ jmp 2275f
 jne 2317b
 2275:
 23:
-.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklIMMJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUIlMJGCJTCRkiUwkaI1kJGy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
         vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
@@ -3701,7 +3701,7 @@ jmp 2307f
 .base64 "uAAAAAA="
 2307:
 23:
-.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklIMMJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUIlMJGCJTCRkiUwkaI1kJGy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
         vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
@@ -3735,7 +3735,7 @@ jmp 2307f
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQkiIlcJCyJdCQwiXwkNIlsJDi4AAAAAIlEJDy4CAAAAIlEJEC4AAAAAIlEJFiJRCRciUQkYIlEJGSJRCRoiUQkbIlEJHCJRCR0i7QkiAAAAAO0JJAAAACLjCSUAAAAuwAAAAC6AAAAAA=="
+        r#".base64 "jWQkiIMMJACJXCQsiXQkMIl8JDSJbCQ4uAAAAACJRCQ8uAgAAACJRCRAuAAAAACJRCRYiUQkXIlEJGCJRCRkiUQkaIlEJGyJRCRwiUQkdIu0JIgAAAADtCSQAAAAi4wklAAAALsAAAAAugAAAAA="
 20:
 .base64 "D7YGhds="
 je 21f
@@ -3874,7 +3874,7 @@ jmp 244f
 .base64 "iAaDxgGD6QE="
 jne 245b
 244:
-.base64 "uAAAAACJRCRYiUQkXIlEJGCJRCRkiUQkaIlEJGyJRCRwiUQkdIuUJIQAAACLRCQ8iQK4AAAAAIlCBItcJCyLdCQwi3wkNItsJDiLRCRUjWQkeGYP78C5AAAAAI2kJBT////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAImMJOAAAACJjCTkAAAAiYwk6AAAAI2kJOwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uAAAAACJRCRYiUQkXIlEJGCJRCRkiUQkaIlEJGyJRCRwiUQkdIuUJIQAAACLRCQ8iQK4AAAAAIlCBItcJCyLdCQwi3wkNItsJDiLRCRUjWQkeGYP78C5AAAAAI2kJBT///+DDCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAACJjCTgAAAAiYwk5AAAAImMJOgAAACNpCTsAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
     )
@@ -5170,7 +5170,7 @@ jmp 2275f
 .base64 "uAAAAAA="
 2275:
 23:
-.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklIMMJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUIlMJGCJTCRkiUwkaI1kJGy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
         vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
@@ -5602,7 +5602,7 @@ jmp 285f
 .base64 "uAAAAAA="
 285:
 23:
-.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwI1kJJDzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYI1kJHC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwI1kJJCDDCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGCNZCRwugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_dsa_shape_p_256 = sym super::dsa::vg_dsa_shape_p_256::vg_dsa_shape_p_256,
         vg_dsa_shape_q_20 = sym super::dsa::vg_dsa_shape_q_20::vg_dsa_shape_q_20,
@@ -6022,7 +6022,7 @@ jmp 285f
 .base64 "ugAAAAC5AAAAAIufEBwAAIkTiUsYuAAAAACJQwSJQxyLnwwcAACJQwSLhxwcAACJA7gBAAAA"
 285:
 21:
-.base64 "izwki3QkBItsJAhbW1tbZg/vwI2kJPD+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAI2kJBABAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "izwki3QkBItsJAhbW1tbZg/vwI2kJPD+//+DDCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAACNpCQQAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_dsa_parameter_search_q256_sha256_shani = sym super::dsa::vg_dsa_parameter_search_q256_sha256_shani::vg_dsa_parameter_search_q256_sha256_shani,
         vg_sha1_compress_shani = sym super::sha1::vg_sha1_compress_shani::vg_sha1_compress_shani,
@@ -6392,7 +6392,7 @@ jmp 285f
 .base64 "ugAAAAC5AAAAAIufEBwAAIkTiUsYuAAAAACJQwSJQxyLnwwcAACJQwSLhxwcAACJA7gBAAAA"
 285:
 21:
-.base64 "izwki3QkBItsJAhbW1tbZg/vwI2kJPD+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAI2kJBABAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "izwki3QkBItsJAhbW1tbZg/vwI2kJPD+//+DDCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAACNpCQQAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_dsa_parameter_search_q256 = sym super::dsa::vg_dsa_parameter_search_q256::vg_dsa_parameter_search_q256,
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,

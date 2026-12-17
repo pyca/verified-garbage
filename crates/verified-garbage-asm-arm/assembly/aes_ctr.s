@@ -82,6 +82,8 @@ vg_aes_ctr:
 	ldr lr, [r10, #2092]
 	ldr r10, [r10, #2088]
 	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -98,6 +100,8 @@ vg_aes_ctr:
 
 vg_aes_ctr_final:
 	sub sp, sp, #72
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	str lr, [r12, #12]
 	ldr lr, [sp, #72]
@@ -172,6 +176,8 @@ vg_aes_ctr_final:
 	ldr lr, [r12, #32]
 	add sp, sp, #72
 	sub sp, sp, #88
+	ldr r12, [sp]
+	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2

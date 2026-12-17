@@ -21,6 +21,8 @@
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #1632
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #16]
 ldr lr, [sp, #1632]
@@ -214,6 +216,8 @@ ldr lr, [r11, #860]
 ldr r11, [r11, #864]
 add sp, sp, #1632
 sub sp, sp, #1664
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #52

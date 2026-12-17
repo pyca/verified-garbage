@@ -28,6 +28,7 @@ vg_sha256_init:
 
 vg_sha224_finalize_sha2:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #112]
@@ -158,6 +159,7 @@ vg_sha224_finalize_sha2:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #176
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -177,6 +179,7 @@ vg_sha224_finalize_sha2:
 
 vg_sha224_digest_sha2:
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x10, sp, #208
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -363,6 +366,7 @@ vg_sha224_digest_sha2:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0
@@ -381,6 +385,7 @@ vg_sha224_digest_sha2:
 
 vg_sha224_finalize:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #112]
@@ -501,6 +506,7 @@ vg_sha224_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #176
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -520,6 +526,7 @@ vg_sha224_finalize:
 
 vg_sha224_digest:
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x10, sp, #208
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -698,6 +705,7 @@ vg_sha224_digest:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0
@@ -716,6 +724,7 @@ vg_sha224_digest:
 
 vg_sha256_update_sha2:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x4, #112]
@@ -891,6 +900,7 @@ vg_sha256_update_sha2:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #176
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -910,6 +920,7 @@ vg_sha256_update_sha2:
 
 vg_sha256_finalize_sha2:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #112]
@@ -1025,6 +1036,7 @@ vg_sha256_finalize_sha2:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #176
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1044,6 +1056,7 @@ vg_sha256_finalize_sha2:
 
 vg_sha256_digest_sha2:
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x10, sp, #208
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -1215,6 +1228,7 @@ vg_sha256_digest_sha2:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0
@@ -1233,6 +1247,7 @@ vg_sha256_digest_sha2:
 
 vg_sha256_update:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x4, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x4, #112]
@@ -1397,6 +1412,7 @@ vg_sha256_update:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #176
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1416,6 +1432,7 @@ vg_sha256_update:
 
 vg_sha256_finalize:
 	sub sp, sp, #160
+	ldr xzr, [sp]
 	add x3, sp, #0
 	str x30, [sp, #-16]!
 	str x19, [x3, #112]
@@ -1523,6 +1540,7 @@ vg_sha256_finalize:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #176
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -1542,6 +1560,7 @@ vg_sha256_finalize:
 
 vg_sha256_digest:
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x10, sp, #208
 	stp x19, x21, [x10, #0]
 	stp x22, x25, [x10, #16]
@@ -1705,6 +1724,7 @@ vg_sha256_digest:
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #4, lsl #0

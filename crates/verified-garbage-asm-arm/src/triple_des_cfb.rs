@@ -20,6 +20,8 @@
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_encrypt(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #64
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -82,6 +84,8 @@ ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #64
 sub sp, sp, #1088
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #34
@@ -127,6 +131,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_decrypt(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #1040
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -217,6 +223,8 @@ ldr r11, [r3, #388]
 ldr lr, [r3, #392]
 add sp, sp, #1040
 sub sp, sp, #1040
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #32
@@ -267,6 +275,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_encrypt_final(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #64
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -345,6 +355,8 @@ ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #64
 sub sp, sp, #1088
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #34
@@ -390,6 +402,8 @@ bx lr
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_decrypt_final(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r"sub sp, sp, #64
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 str lr, [r12, #4]
 add lr, sp, #8
@@ -472,6 +486,8 @@ ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #64
 sub sp, sp, #1088
+ldr r12, [sp]
+mov r12, #0
 add r12, sp, #0
 mov r2, #0
 mov r3, #34

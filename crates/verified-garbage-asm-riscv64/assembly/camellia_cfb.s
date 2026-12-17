@@ -15,6 +15,7 @@ vg_camellia_cfb128_encrypt:
 	beqz t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -319,6 +320,7 @@ vg_camellia_cfb128_encrypt:
 20:
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -623,6 +625,7 @@ vg_camellia_cfb128_encrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 216:
@@ -638,6 +641,7 @@ vg_camellia_cfb128_encrypt:
 	addi t2, t2, -1
 	bnez t2, 216b
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 19
 217:
@@ -685,6 +689,7 @@ vg_camellia_cfb128_decrypt:
 	beqz t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -1655,6 +1660,7 @@ vg_camellia_cfb128_decrypt:
 20:
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -2625,6 +2631,7 @@ vg_camellia_cfb128_decrypt:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 264:
@@ -2640,6 +2647,7 @@ vg_camellia_cfb128_decrypt:
 	addi t2, t2, -1
 	bnez t2, 264b
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 19
 265:
@@ -2687,6 +2695,7 @@ vg_camellia_cfb128_encrypt_final:
 	beqz t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -3037,6 +3046,7 @@ vg_camellia_cfb128_encrypt_final:
 20:
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -3387,6 +3397,7 @@ vg_camellia_cfb128_encrypt_final:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 228:
@@ -3402,6 +3413,7 @@ vg_camellia_cfb128_encrypt_final:
 	addi t2, t2, -1
 	bnez t2, 228b
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 19
 229:
@@ -3449,6 +3461,7 @@ vg_camellia_cfb128_decrypt_final:
 	beqz t0, 20f
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -3799,6 +3812,7 @@ vg_camellia_cfb128_decrypt_final:
 20:
 	addi sp, sp, -2032
 	addi sp, sp, -1232
+	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -4149,6 +4163,7 @@ vg_camellia_cfb128_decrypt_final:
 	addi t0, zero, 0
 	addi sp, sp, -2032
 	addi sp, sp, -16
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 32
 228:
@@ -4164,6 +4179,7 @@ vg_camellia_cfb128_decrypt_final:
 	addi t2, t2, -1
 	bnez t2, 228b
 	addi sp, sp, -1216
+	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 19
 229:

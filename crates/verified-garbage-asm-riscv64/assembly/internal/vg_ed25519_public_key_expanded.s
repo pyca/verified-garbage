@@ -8,6 +8,7 @@ vg_ed25519_public_key_expanded:
 	.option push
 	.option arch, +m, +c
 	addi sp, sp, -144
+	ld zero, 0(sp)
 	addi a3, sp, 0
 	sd s7, 96(a3)
 	sd s8, 104(a3)

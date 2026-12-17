@@ -13,6 +13,7 @@ vg_argon2:
 	str x24, [sp, #-16]!
 	str x30, [sp, #-16]!
 	sub sp, sp, #272
+	ldr xzr, [sp]
 	add x19, sp, #0
 	ldr x8, [sp, #384]
 	str x8, [x19, #192]
@@ -1677,6 +1678,7 @@ vg_argon2:
 	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #400
+	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0

@@ -487,9 +487,19 @@ All of these forms are baseline ARMv7/Thumb-2; no optional CPU feature is
 required. Frame sizes must be positive multiples of 8, preserving the ABI's
 alignment, and less than a page, so that an allocation does not move SP past
 a guard page below the stack. Allocation cannot underflow and grants one
-contiguous region without initializing memory. Release requires the exact
-region and unchanged SP and permissions, and loses the frame's bytes (`lose`,
-see `pop`). Neither changes flags.
+contiguous region without initializing memory. The printed allocation then
+loads the frame's lowest word into `r12` and zeroes `r12` (`ldr r12, [sp]`,
+`mov r12, #0`: DDI 0406C A8.8.63 "LDR (immediate, ARM)", encoding A1, and
+A8.8.62 "LDR (immediate, Thumb)", encoding T3, `R[t] = MemU[address,4]` with
+`address = R[n]`; A8.8.102 "MOV (immediate)", encodings A1 and T2 with `S =
+0`, `R[d] = imm32`, which changes no flag), so that the stack is accessed as it
+is taken, and frames that nest, in one function or across calls, never reach
+past the guard page before an access faults in it (`Rust.checkProbes`). ARMv7
+has no register that discards a load, and a store would change memory; `r12`
+(`ip`), the AAPCS's intra-procedure-call scratch register, which no function
+preserves, then holds 0, which the model gives it, and nothing of the stack.
+Release requires the exact region and unchanged SP and permissions, and loses
+the frame's bytes (`lose`, see `pop`). Neither changes flags.
 -/
 
 /-- The push of a frame, DDI 0406C A8.8.133 "PUSH" (= `STMDB sp!`):
@@ -503,7 +513,7 @@ def push : Instr → State → Option State
     if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 bytes) ∧
         bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 32 bytes
-      some { s with sp := sp, wr := ⟨State.addr sp, bytes⟩ :: s.wr }
+      some { s.setReg .r12 0 with sp := sp, wr := ⟨State.addr sp, bytes⟩ :: s.wr }
     else none
   | .push rs, s =>
     let n := 4 * rs.length

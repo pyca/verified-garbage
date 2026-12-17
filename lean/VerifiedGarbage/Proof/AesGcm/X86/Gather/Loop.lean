@@ -979,9 +979,10 @@ theorem gather_wp (t : State) {Src Dst : BitVec 32} {cnt L : Nat} (h : GatherPre
 
 /-! ## A frame of stack -/
 
-/-- The state after reserving `bytes` bytes of stack. -/
+/-- The state after reserving `bytes` bytes of stack, whose probe leaves the
+flags undefined. -/
 def allocated (bytes : Nat) (s : State) : State :=
-  { s.setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
+  { (s.setFlags none none none none).setReg .esp (s.gpr .esp - BitVec.ofNat 32 bytes) with
     wr := ⟨w64 (s.gpr .esp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr }
 
 /-- The state after releasing them. -/
@@ -1015,7 +1016,7 @@ theorem WP.alloc {bytes : Nat} {body : Prog isa} {s : State} {Q : State → Prop
 @[simp] theorem allocated_esp (n : Nat) (s : State) : (allocated n s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 n := by
   simp [allocated, gpr_setReg]
 theorem allocated_gpr (n : Nat) (s : State) {r : Reg} (h : r ≠ .esp) : (allocated n s).gpr r = s.gpr r := by
-  simp [allocated, gpr_setReg, h]
+  simp [allocated, gpr_setReg, h, State.setFlags]
 @[simp] theorem allocated_mem (n : Nat) (s : State) : (allocated n s).mem = s.mem := rfl
 @[simp] theorem allocated_rd (n : Nat) (s : State) : (allocated n s).rd = s.rd := rfl
 @[simp] theorem allocated_wr (n : Nat) (s : State) :

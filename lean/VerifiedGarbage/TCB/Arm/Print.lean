@@ -25,6 +25,14 @@ to `2 ^ k` bytes (`naked_asm!` gives each function a section of its own), so
 `align k` as a function's first instruction places its start on that
 boundary with no padding before it. The printer refuses any `k` but 4, 5 and
 6 (16-, 32- and 64-byte boundaries), as AArch64's does.
+
+## Probes
+
+After it moves the stack pointer, `alloc` loads the lowest word of its frame
+into `r12` and zeroes `r12` (`ldr r12, [sp]`, `mov r12, #0`, see `push` in
+`Isa.lean`), so that the stack it takes is accessed as it takes it
+(`Rust.checkProbes`). Its address is `sp`'s, which is public, and in the
+frame, which is writable.
 -/
 
 @[expose] public section
@@ -69,7 +77,7 @@ def Instr.asm : Instr → List String
   | .ldrb t n off => [s!"ldrb {t.name}, [{n.name}, #{off}]"]
   | .strb t n off => [s!"strb {t.name}, [{n.name}, #{off}]"]
   | .addSp d imm => [s!"add {d.name}, sp, #{imm}"]
-  | .alloc bytes => [s!"sub sp, sp, #{bytes}"]
+  | .alloc bytes => [s!"sub sp, sp, #{bytes}", "ldr r12, [sp]", "mov r12, #0"]
   | .free bytes => [s!"add sp, sp, #{bytes}"]
   | .ldrSp t off => [s!"ldr {t.name}, [sp, #{off}]"]
   | .blx m => [s!"blx {m.name}"]
@@ -144,5 +152,8 @@ def emitter : Emitter isa where
     | .push rs => 4 * rs.length
     | .alloc bytes => bytes
     | _ => 0
+  frameAccess
+    | .push _ | .alloc _ => some 0
+    | _ => none
 
 end VG.Arm

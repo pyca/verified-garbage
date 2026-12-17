@@ -6,6 +6,7 @@
 
 vg_dsa_check_parameters:
 	sub rsp, 56
+	or qword ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_mont_mul}
