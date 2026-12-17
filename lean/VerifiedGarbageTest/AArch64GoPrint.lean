@@ -159,4 +159,8 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard (AArch64Go.printer.unencodable (.blr .x16)).isNone
 #guard (AArch64Go.printer.unencodable (.blr .x28)).isSome
 
+-- The return is Go's `RET`, text with no word of the model's: the one
+-- instruction not held to the model's encoding.
+#guard AArch64Go.printer.ret = [.text "RET"]
+
 end VG.Test.AArch64Go

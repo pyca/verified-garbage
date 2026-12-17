@@ -37,7 +37,8 @@ one table. Go's syntax, as "A Quick Guide to Go's Assembler" and
 
 Go's assembler encodes each of them as the model's encoder
 (`TCB/AArch64/Encode.lean`) does: every instruction is one word, and Go's
-the one Arm's manual gives for its operands. An instruction the assembler of
+the one Arm's manual gives for its operands. The one exception is `RET`
+(below), which is not held to the model's encoding. An instruction the assembler of
 Go 1.27, the oldest Go the module supports (`go/go.mod`: the oldest whose
 assembler records `alloc`'s frames, below), does not have (`goMissing`:
 `sqdmulh`, `sqrdmulh`, `movi`, …; and an instruction by element but `dup` and
@@ -63,9 +64,15 @@ instructions is what the assembler and linker must see:
 * the address of a table of constants (`adrSym`), `MOVD $name<>(SB), Rd`,
   of a file-local symbol, which the assembler writes as `ADRP` and `ADD`,
   as the model's `adrSym` is;
-* the return, `RET`, and the alignment `align k`, `PCALIGN $2^k`, which
-  Go's assembler fills with `NOOP`s, as the model's `align` is
-  (`TCB/AArch64/Print.lean`).
+* the return, `RET`, which alone is not held to the model's encoding
+  (`retWord`, `ret` of `x30`): it is Go's return, which the assembler
+  assembles as the function's `TEXT` asks, after the epilogue of a frame
+  it gave the function (`cmd/internal/obj/arm64/obj7.go`, `preprocess`),
+  and as `ret` alone in a `NOFRAME` function, as the emitter writes every
+  function (`TCB/AArch64/Go/Emit.lean`). So it is text (`Line.text`),
+  with no word of the model's;
+* the alignment `align k`, `PCALIGN $2^k`, which Go's assembler fills with
+  `NOOP`s, as the model's `align` is (`TCB/AArch64/Print.lean`).
 
 The printer is partial, and the emitter refuses code with an instruction it
 refuses (`Printer.unencodable`):
@@ -258,7 +265,8 @@ def printer : Printer isa where
     | .nonzero .x r => [.text s!"CBNZ {r.go}, {goLabel l}"]
     | .nonzero .w r => [.text s!"CBNZW {r.go}, {goLabel l}"]
   jump l := s!"JMP {goLabel l}"
-  ret := [.code "RET" (wordBytes retWord)]
+  -- Not held to the model's `ret` word (see the module docs).
+  ret := [.text "RET"]
   -- `CALL` is Go's `BL`: both are `obj.ACALL` (`cmd/internal/obj/arm64/a.out.go`,
   -- `ABL = obj.ACALL`), as `JMP` and `B` are `obj.AJMP`.
   call := "CALL"

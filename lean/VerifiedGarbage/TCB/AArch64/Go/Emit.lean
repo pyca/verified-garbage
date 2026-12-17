@@ -18,6 +18,9 @@ Each verified function is a file-local `NOSPLIT|NOFRAME|TOPFRAME` function.
 Its code writes the stack pointer only in its frames (`alloc`, `free`; the
 printer refuses the other forms), which the printer writes as `SUB`/`ADD`
 of `RSP`, which the assembler records in its `pcsp` table.
+With `NOFRAME` the assembler gives it no frame: no prologue, and no epilogue
+before its `RET`, which is then `ret` alone (`RET` in
+`TCB/AArch64/Go/Print.lean`).
 
 Who sets PSTATE.DIT, the mode of the target (`AArch64.abi`'s `mode`), for
 code Go calls is Go's runtime (`Rust.ModeOwner.runtime`;
