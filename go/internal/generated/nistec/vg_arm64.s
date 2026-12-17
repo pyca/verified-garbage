@@ -26516,7 +26516,7 @@ TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R25, R30), 48(R4)	// =997803a9
 	ADD $0, R0, R20	// =14000091
 	ADD $0, R4, R0	// =80000091
-	BL vg_p384_setup<>(SB)
+	CALL vg_p384_setup<>(SB)
 	MOVD 56(R0), R30	// =1e1c40f9
 	MOVZ $(48<<0), R19	// =130680d2
 	MOVZ $(1<<0), R5	// =250080d2
@@ -26550,7 +26550,7 @@ L20:
 	AND R5, R2, R2	// =4200058a
 	MOVB R2, 2231(R17)	// =22de2239
 	CBNZ R19, L20
-	BL vg_p384_comb<>(SB)
+	CALL vg_p384_comb<>(SB)
 	MOVD 64(R0), R1	// =012040f9
 	MOVD R1, 3816(R0)	// =017407f9
 	MOVD 72(R0), R1	// =012440f9
@@ -26596,31 +26596,31 @@ L20:
 	MOVK $(1<<32), R1	// =2100c0f2
 	MOVD R1, 3960(R0)	// =01bc07f9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv6<>(SB)
+	CALL vg_inv6<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1696<<0), R1	// =01d480d2
 	MOVZ $(736<<0), R2	// =025c80d2
 	MOVZ $(1456<<0), R3	// =03b680d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1744<<0), R1	// =01da80d2
 	MOVZ $(1696<<0), R2	// =02d480d2
 	MOVZ $(256<<0), R3	// =032080d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1888<<0), R1	// =01ec80d2
 	MOVZ $(784<<0), R2	// =026280d2
 	MOVZ $(1456<<0), R3	// =03b680d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2128<<0), R1	// =010a81d2
 	MOVZ $(1888<<0), R2	// =02ec80d2
 	MOVZ $(256<<0), R3	// =032080d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 1600(R0), R1	// =012043f9
@@ -26738,7 +26738,7 @@ L20:
 	MOVZ $(1<<0), R1	// =210080d2
 	AND R1, R3, R0	// =6000018a
 	ADD $0, R30, R9	// =c9030091
-	BL vg_clear_regs<>(SB)
+	CALL vg_clear_regs<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
 	RET	// =c0035fd6
@@ -26754,7 +26754,7 @@ TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R25, R30), 48(R4)	// =997803a9
 	ADD $0, R0, R20	// =14000091
 	ADD $0, R4, R0	// =80000091
-	BL vg_p521_setup<>(SB)
+	CALL vg_p521_setup<>(SB)
 	MOVD 56(R0), R30	// =1e1c40f9
 	MOVZ $(72<<0), R19	// =130980d2
 	MOVZ $(1<<0), R5	// =250080d2
@@ -26788,7 +26788,7 @@ L20:
 	AND R5, R2, R2	// =4200058a
 	MOVB R2, 3311(R17)	// =22be3339
 	CBNZ R19, L20
-	BL vg_p521_comb<>(SB)
+	CALL vg_p521_comb<>(SB)
 	MOVD 64(R0), R1	// =012040f9
 	MOVD R1, 5728(R0)	// =01300bf9
 	MOVD 72(R0), R1	// =012440f9
@@ -26840,31 +26840,31 @@ L20:
 	MOVZ $(1<<0), R1	// =210080d2
 	MOVD R1, 5944(R0)	// =019c0bf9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv9<>(SB)
+	CALL vg_inv9<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2512<<0), R1	// =013a81d2
 	MOVZ $(1072<<0), R2	// =028680d2
 	MOVZ $(2152<<0), R3	// =030d81d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2584<<0), R1	// =014381d2
 	MOVZ $(2512<<0), R2	// =023a81d2
 	MOVZ $(352<<0), R3	// =032c80d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2800<<0), R1	// =015e81d2
 	MOVZ $(1144<<0), R2	// =028f80d2
 	MOVZ $(2152<<0), R3	// =030d81d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(3160<<0), R1	// =018b81d2
 	MOVZ $(2800<<0), R2	// =025e81d2
 	MOVZ $(352<<0), R3	// =032c80d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 2368(R0), R1	// =01a044f9
@@ -27045,7 +27045,7 @@ L20:
 	MOVZ $(1<<0), R1	// =210080d2
 	AND R1, R3, R0	// =6000018a
 	ADD $0, R30, R9	// =c9030091
-	BL vg_clear_regs<>(SB)
+	CALL vg_clear_regs<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
 	RET	// =c0035fd6
@@ -27062,7 +27062,7 @@ TEXT vg_ecdh_p384<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R25, R30), 48(R4)	// =997803a9
 	ADD $0, R0, R20	// =14000091
 	ADD $0, R4, R0	// =80000091
-	BL vg_p384_setup<>(SB)
+	CALL vg_p384_setup<>(SB)
 	MOVD 56(R0), R30	// =1e1c40f9
 	MOVZ $(48<<0), R19	// =130680d2
 	MOVZ $(1<<0), R5	// =250080d2
@@ -27171,7 +27171,7 @@ L20:
 	AND R2, R1, R1	// =2100028a
 	MOVD R1, 2176(R0)	// =014004f9
 	VMOV R30, V28.D[0]	// =dc1f084e
-	BL vg_p384_check_point<>(SB)
+	CALL vg_p384_check_point<>(SB)
 	VMOV V28.D[0], R30	// =9e3f084e
 	MOVD 304(R0), R1	// =019840f9
 	MOVD R1, 4720(R0)	// =013809f9
@@ -27214,577 +27214,577 @@ L20:
 	MOVD R26, 3960(R0)	// =1abc07f9
 	MOVD R27, 3968(R0)	// =1bc007f9
 	VMOV R20, V30.D[1]	// =9e1e184e
-	BL vg_p384_table_head<>(SB)
+	CALL vg_p384_table_head<>(SB)
 	ADD $1152, R0, R26	// =1a001291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2208, R0, R27	// =1b802291
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1152, R0, R26	// =1a001291
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2208, R0, R26	// =1a802291
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2256, R0, R27	// =1b402391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2304, R0, R26	// =1a002491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2304, R0, R27	// =1b002491
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2352, R0, R26	// =1ac02491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1152, R0, R27	// =1b001291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1200, R0, R26	// =1ac01291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2304, R0, R27	// =1b002491
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1200, R0, R26	// =1ac01291
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2304, R0, R26	// =1a002491
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2352, R0, R27	// =1bc02491
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2400, R0, R26	// =1a802591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2400, R0, R27	// =1b802591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2448, R0, R26	// =1a402691
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1200, R0, R27	// =1bc01291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1248, R0, R26	// =1a801391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2400, R0, R27	// =1b802591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1248, R0, R26	// =1a801391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2400, R0, R26	// =1a802591
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2448, R0, R27	// =1b402691
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2496, R0, R26	// =1a002791
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2496, R0, R27	// =1b002791
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2544, R0, R26	// =1ac02791
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1248, R0, R27	// =1b801391
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1296, R0, R26	// =1a401491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2496, R0, R27	// =1b002791
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1296, R0, R26	// =1a401491
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2496, R0, R26	// =1a002791
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2544, R0, R27	// =1bc02791
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2592, R0, R26	// =1a802891
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2592, R0, R27	// =1b802891
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2640, R0, R26	// =1a402991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1296, R0, R27	// =1b401491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1344, R0, R26	// =1a001591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2592, R0, R27	// =1b802891
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1344, R0, R26	// =1a001591
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2592, R0, R26	// =1a802891
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2640, R0, R27	// =1b402991
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2688, R0, R26	// =1a002a91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2688, R0, R27	// =1b002a91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2736, R0, R26	// =1ac02a91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1344, R0, R27	// =1b001591
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1392, R0, R26	// =1ac01591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2688, R0, R27	// =1b002a91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1392, R0, R26	// =1ac01591
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2688, R0, R26	// =1a002a91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2736, R0, R27	// =1bc02a91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2784, R0, R26	// =1a802b91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2784, R0, R27	// =1b802b91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2832, R0, R26	// =1a402c91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1392, R0, R27	// =1bc01591
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1440, R0, R26	// =1a801691
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2784, R0, R27	// =1b802b91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1440, R0, R26	// =1a801691
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2784, R0, R26	// =1a802b91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2832, R0, R27	// =1b402c91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2880, R0, R26	// =1a002d91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2880, R0, R27	// =1b002d91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2928, R0, R26	// =1ac02d91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1440, R0, R27	// =1b801691
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1488, R0, R26	// =1a401791
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2880, R0, R27	// =1b002d91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1488, R0, R26	// =1a401791
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2880, R0, R26	// =1a002d91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2928, R0, R27	// =1bc02d91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2976, R0, R26	// =1a802e91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2976, R0, R27	// =1b802e91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $3024, R0, R26	// =1a402f91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1488, R0, R27	// =1b401791
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	VMOV V30.D[1], R20	// =d43f184e
 	MOVD 3960(R0), R26	// =1abc47f9
 	MOVD 3968(R0), R27	// =1bc047f9
@@ -27847,7 +27847,7 @@ L20:
 	MOVK $(1<<32), R1	// =2100c0f2
 	MOVD R1, 3960(R0)	// =01bc07f9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv6<>(SB)
+	CALL vg_inv6<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1456(R0), R1	// =01d842f9
 	MOVD R1, 4672(R0)	// =012009f9
@@ -27894,203 +27894,203 @@ L20:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2976, R0, R26	// =1a802e91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2976, R0, R26	// =1a802e91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $3024, R0, R26	// =1a402f91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $3024, R0, R26	// =1a402f91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1488, R0, R27	// =1b401791
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2880, R0, R26	// =1a002d91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2880, R0, R26	// =1a002d91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2928, R0, R26	// =1ac02d91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2928, R0, R26	// =1ac02d91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1440, R0, R27	// =1b801691
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2784, R0, R26	// =1a802b91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2784, R0, R26	// =1a802b91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2832, R0, R26	// =1a402c91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2832, R0, R26	// =1a402c91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1392, R0, R27	// =1bc01591
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2688, R0, R26	// =1a002a91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2688, R0, R26	// =1a002a91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2736, R0, R26	// =1ac02a91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2736, R0, R26	// =1ac02a91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1344, R0, R27	// =1b001591
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2592, R0, R26	// =1a802891
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2592, R0, R26	// =1a802891
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2640, R0, R26	// =1a402991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2640, R0, R26	// =1a402991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1296, R0, R27	// =1b401491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2496, R0, R26	// =1a002791
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2496, R0, R26	// =1a002791
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2544, R0, R26	// =1ac02791
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2544, R0, R26	// =1ac02791
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1248, R0, R27	// =1b801391
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2400, R0, R26	// =1a802591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2400, R0, R26	// =1a802591
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2448, R0, R26	// =1a402691
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2448, R0, R26	// =1a402691
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1200, R0, R27	// =1bc01291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2304, R0, R26	// =1a002491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2304, R0, R26	// =1a002491
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2352, R0, R26	// =1ac02491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2352, R0, R26	// =1ac02491
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1152, R0, R27	// =1b001291
-	BL vg_p384_plain_mul<>(SB)
-	BL vg_p384_table_back<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_table_back<>(SB)
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	ADD $480, R0, R26	// =1a800791
 	LDP 0(R26), (R17, R22)	// =515b40a9
@@ -28147,17 +28147,17 @@ L20:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $672, R0, R26	// =1a800a91
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $720, R0, R26	// =1a400b91
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	MOVZ $(77<<0), R16	// =b00980d2
 	VMOV R16, V30.D[0]	// =1e1e084e
 L21:
@@ -28473,86 +28473,86 @@ L21:
 	STP (R12, R13), 32(R26)	// =4c3702a9
 	VMOV R4, V30.D[0]	// =9e1c084e
 	VMOV R5, V30.D[1]	// =be1c184e
-	BL vg_p384_plain_double<>(SB)
-	BL vg_p384_plain_double<>(SB)
-	BL vg_p384_plain_double<>(SB)
-	BL vg_p384_plain_double<>(SB)
-	BL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_double<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $480, R0, R26	// =1a800791
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $528, R0, R26	// =1a400891
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $192, R0, R26	// =1a000391
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_sqr_add<>(SB)
+	CALL vg_p384_plain_sqr_add<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $384, R0, R26	// =1a000691
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul_wide<>(SB)
+	CALL vg_p384_plain_mul_wide<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $192, R0, R26	// =1a000391
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_mul_add<>(SB)
+	CALL vg_p384_plain_mul_add<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	SUB $1, R16, R16	// =100600d1
 	VMOV R16, V30.D[0]	// =1e1e084e
@@ -28561,7 +28561,7 @@ L21:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	VMOV V30.D[1], R20	// =d43f184e
 	MOVD 3960(R0), R26	// =1abc47f9
 	MOVD 3968(R0), R27	// =1bc047f9
@@ -28636,19 +28636,19 @@ L21:
 	MOVK $(1<<32), R1	// =2100c0f2
 	MOVD R1, 3960(R0)	// =01bc07f9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv6<>(SB)
+	CALL vg_inv6<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1696<<0), R1	// =01d480d2
 	MOVZ $(736<<0), R2	// =025c80d2
 	MOVZ $(1456<<0), R3	// =03b680d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1744<<0), R1	// =01da80d2
 	MOVZ $(1696<<0), R2	// =02d480d2
 	MOVZ $(256<<0), R3	// =032080d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 1600(R0), R1	// =012043f9
@@ -28738,7 +28738,7 @@ L21:
 	MOVZ $(1<<0), R1	// =210080d2
 	AND R1, R3, R0	// =6000018a
 	ADD $0, R30, R9	// =c9030091
-	BL vg_clear_regs<>(SB)
+	CALL vg_clear_regs<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
 	RET	// =c0035fd6
@@ -28755,7 +28755,7 @@ TEXT vg_ecdh_p521<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R25, R30), 48(R4)	// =997803a9
 	ADD $0, R0, R20	// =14000091
 	ADD $0, R4, R0	// =80000091
-	BL vg_p521_setup<>(SB)
+	CALL vg_p521_setup<>(SB)
 	MOVD 56(R0), R30	// =1e1c40f9
 	MOVZ $(72<<0), R19	// =130980d2
 	MOVZ $(1<<0), R5	// =250080d2
@@ -28891,9 +28891,9 @@ L20:
 	AND R2, R1, R1	// =2100028a
 	MOVD R1, 3232(R0)	// =015006f9
 	VMOV R30, V28.D[0]	// =dc1f084e
-	BL vg_p521_check_point<>(SB)
+	CALL vg_p521_check_point<>(SB)
 	VMOV V28.D[0], R30	// =9e3f084e
-	BL vg_p521_ecdh_table58<>(SB)
+	CALL vg_p521_ecdh_table58<>(SB)
 	MOVD 2296(R0), R1	// =017c44f9
 	MOVD R1, 5392(R0)	// =01880af9
 	MOVD 2304(R0), R1	// =018044f9
@@ -28937,7 +28937,7 @@ L20:
 	VMOV R20, V30.D[1]	// =9e1e184e
 	MOVZ $(16<<0), R16	// =100280d2
 	VMOV R16, V26.D[0]	// =1a1e084e
-	BL vg_p521_tback58<>(SB)
+	CALL vg_p521_tback58<>(SB)
 	ADD $1296, R0, R27	// =1b401491
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -29024,12 +29024,12 @@ L20:
 	MOVZ $(104<<0), R16	// =100d80d2
 	VMOV R16, V30.D[0]	// =1e1e084e
 L21:
-	BL vg_p521_ecdh_digit58<>(SB)
-	BL vg_p521_dbl58<>(SB)
-	BL vg_p521_dbl58<>(SB)
-	BL vg_p521_dbl58<>(SB)
-	BL vg_p521_dbl58<>(SB)
-	BL vg_p521_dbl58<>(SB)
+	CALL vg_p521_ecdh_digit58<>(SB)
+	CALL vg_p521_dbl58<>(SB)
+	CALL vg_p521_dbl58<>(SB)
+	CALL vg_p521_dbl58<>(SB)
+	CALL vg_p521_dbl58<>(SB)
+	CALL vg_p521_dbl58<>(SB)
 	ADD $432, R0, R27	// =1bc00691
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -29037,7 +29037,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -29051,7 +29051,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -29065,7 +29065,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -29079,7 +29079,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -29124,7 +29124,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -29163,7 +29163,7 @@ L21:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $648, R0, R27	// =1b200a91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -29208,7 +29208,7 @@ L21:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $648, R0, R27	// =1b200a91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -29222,7 +29222,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -29313,7 +29313,7 @@ L21:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p521_sqr58_add<>(SB)
+	CALL vg_p521_sqr58_add<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -29327,7 +29327,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -29431,7 +29431,7 @@ L21:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58_add<>(SB)
+	CALL vg_p521_mul58_add<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	SUB $1, R16, R16	// =100600d1
 	VMOV R16, V30.D[0]	// =1e1e084e
@@ -29443,7 +29443,7 @@ L21:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -29708,19 +29708,19 @@ L21:
 	MOVZ $(1<<0), R1	// =210080d2
 	MOVD R1, 5944(R0)	// =019c0bf9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv9<>(SB)
+	CALL vg_inv9<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2512<<0), R1	// =013a81d2
 	MOVZ $(1072<<0), R2	// =028680d2
 	MOVZ $(2152<<0), R3	// =030d81d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2584<<0), R1	// =014381d2
 	MOVZ $(2512<<0), R2	// =023a81d2
 	MOVZ $(352<<0), R3	// =032c80d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 2368(R0), R1	// =01a044f9
@@ -29852,7 +29852,7 @@ L21:
 	MOVZ $(1<<0), R1	// =210080d2
 	AND R1, R3, R0	// =6000018a
 	ADD $0, R30, R9	// =c9030091
-	BL vg_clear_regs<>(SB)
+	CALL vg_clear_regs<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
 	RET	// =c0035fd6
@@ -29908,7 +29908,7 @@ L22:
 	STP (R25, R30), 48(R4)	// =997803a9
 	ADD $0, R0, R20	// =14000091
 	ADD $0, R4, R0	// =80000091
-	BL vg_p384_setup<>(SB)
+	CALL vg_p384_setup<>(SB)
 	MOVD 56(R0), R30	// =1e1c40f9
 	MOVZ $(48<<0), R19	// =130680d2
 	MOVZ $(1<<0), R5	// =250080d2
@@ -30035,7 +30035,7 @@ L24:
 	AND R2, R1, R1	// =2100028a
 	MOVD R1, 2176(R0)	// =014004f9
 	VMOV R30, V28.D[0]	// =dc1f084e
-	BL vg_p384_check_point<>(SB)
+	CALL vg_p384_check_point<>(SB)
 	VMOV V28.D[0], R30	// =9e3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 1552(R0), R1	// =010843f9
@@ -30119,7 +30119,7 @@ L24:
 	MOVZ $(1840<<0), R1	// =01e680d2
 	MOVZ $(1504<<0), R2	// =02bc80d2
 	MOVZ $(544<<0), R3	// =034480d2
-	BL vg_p384_mul_mod_n<>(SB)
+	CALL vg_p384_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 112(R0), R1	// =013840f9
 	MOVD R1, 3816(R0)	// =017407f9
@@ -30181,43 +30181,43 @@ L24:
 	MOVK $(28372<<48), R1	// =81daedf2
 	MOVD R1, 3960(R0)	// =01bc07f9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv6<>(SB)
+	CALL vg_inv6<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1984<<0), R1	// =01f880d2
 	MOVZ $(1600<<0), R2	// =02c880d2
 	MOVZ $(544<<0), R3	// =034480d2
-	BL vg_p384_mul_mod_n<>(SB)
+	CALL vg_p384_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1936<<0), R1	// =01f280d2
 	MOVZ $(1552<<0), R2	// =02c280d2
 	MOVZ $(544<<0), R3	// =034480d2
-	BL vg_p384_mul_mod_n<>(SB)
+	CALL vg_p384_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2032<<0), R1	// =01fe80d2
 	MOVZ $(1984<<0), R2	// =02f880d2
 	MOVZ $(1456<<0), R3	// =03b680d2
-	BL vg_p384_mul_mod_n<>(SB)
+	CALL vg_p384_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2080<<0), R1	// =010481d2
 	MOVZ $(1936<<0), R2	// =02f280d2
 	MOVZ $(1456<<0), R3	// =03b680d2
-	BL vg_p384_mul_mod_n<>(SB)
+	CALL vg_p384_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1696<<0), R1	// =01d480d2
 	MOVZ $(2032<<0), R2	// =02fe80d2
 	MOVZ $(256<<0), R3	// =032080d2
-	BL vg_p384_mul_mod_n<>(SB)
+	CALL vg_p384_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1744<<0), R1	// =01da80d2
 	MOVZ $(2080<<0), R2	// =020481d2
 	MOVZ $(256<<0), R3	// =032080d2
-	BL vg_p384_mul_mod_n<>(SB)
+	CALL vg_p384_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 304(R0), R1	// =019840f9
 	MOVD R1, 4720(R0)	// =013809f9
@@ -30260,17 +30260,17 @@ L24:
 	MOVD R26, 3960(R0)	// =1abc07f9
 	MOVD R27, 3968(R0)	// =1bc007f9
 	VMOV R20, V30.D[1]	// =9e1e184e
-	BL vg_p384_table_head<>(SB)
+	CALL vg_p384_table_head<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	VMOV V30.D[1], R20	// =d43f184e
 	MOVD 3960(R0), R26	// =1abc47f9
 	MOVD 3968(R0), R27	// =1bc047f9
@@ -30333,7 +30333,7 @@ L24:
 	MOVK $(1<<32), R1	// =2100c0f2
 	MOVD R1, 3960(R0)	// =01bc07f9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv6<>(SB)
+	CALL vg_inv6<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1456(R0), R1	// =01d842f9
 	MOVD R1, 4672(R0)	// =012009f9
@@ -30442,7 +30442,7 @@ L210:
 	MOVD R26, 3960(R0)	// =1abc07f9
 	MOVD R27, 3968(R0)	// =1bc007f9
 	VMOV R20, V30.D[1]	// =9e1e184e
-	BL vg_p384_table_back<>(SB)
+	CALL vg_p384_table_back<>(SB)
 	WORD $0xd2800001	// movz x1, #0, lsl #0	// =010080d2
 	WORD $0xd2800002	// movz x2, #0, lsl #0	// =020080d2
 	ADD $0, R0, R26	// =1a000091
@@ -30466,7 +30466,7 @@ L210:
 	MOVZ $(385<<0), R16	// =303080d2
 	VMOV R16, V30.D[0]	// =1e1e084e
 L211:
-	BL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_double<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	MOVZ $(1393<<0), R3	// =23ae80d2
 	SUB R3, R0, R3	// =030003cb
@@ -30527,7 +30527,7 @@ L212:
 	STP (R17, R22), 0(R26)	// =515b00a9
 	STP (R23, R11), 16(R26)	// =572f01a9
 	STP (R12, R13), 32(R26)	// =4c3702a9
-	BL vg_p384_joint_add<>(SB)
+	CALL vg_p384_joint_add<>(SB)
 L213:
 	VMOV V30.D[0], R16	// =d03f084e
 	MOVZ $(946<<0), R3	// =437680d2
@@ -30590,7 +30590,7 @@ L214:
 	STP (R17, R22), 0(R26)	// =515b00a9
 	STP (R23, R11), 16(R26)	// =572f01a9
 	STP (R12, R13), 32(R26)	// =4c3702a9
-	BL vg_p384_joint_add<>(SB)
+	CALL vg_p384_joint_add<>(SB)
 L215:
 	VMOV V30.D[0], R16	// =d03f084e
 	SUB $1, R16, R16	// =100600d1
@@ -30622,17 +30622,17 @@ L216:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $96, R0, R27	// =1b800191
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 L217:
 	VMOV V30.D[1], R20	// =d43f184e
 	MOVD 3960(R0), R26	// =1abc47f9
@@ -30740,13 +30740,13 @@ L217:
 	MOVZ $(1696<<0), R1	// =01d480d2
 	MOVZ $(1552<<0), R2	// =02c280d2
 	MOVZ $(1696<<0), R3	// =03d480d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1744<<0), R1	// =01da80d2
 	MOVZ $(1696<<0), R2	// =02d480d2
 	MOVZ $(832<<0), R3	// =036880d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 736(R0), R8	// =087041f9
@@ -30841,7 +30841,7 @@ L217:
 	MOVZ $(1744<<0), R1	// =01da80d2
 	MOVZ $(1696<<0), R2	// =02d480d2
 	MOVZ $(832<<0), R3	// =036880d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 736(R0), R8	// =087041f9
@@ -30970,7 +30970,7 @@ L217:
 	AND R1, R3, R0	// =6000018a
 	ADD $80, RSP	// =ff430191
 	ADD $0, R30, R9	// =c9030091
-	BL vg_clear_regs<>(SB)
+	CALL vg_clear_regs<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
 	SUB $80, RSP	// =ff4301d1
@@ -31672,7 +31672,7 @@ L26:
 	AND R2, R1, R1	// =2100028a
 	MOVD R1, 3232(R0)	// =015006f9
 	VMOV R30, V28.D[0]	// =dc1f084e
-	BL vg_p521_check_point<>(SB)
+	CALL vg_p521_check_point<>(SB)
 	VMOV V28.D[0], R30	// =9e3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 2296(R0), R1	// =017c44f9
@@ -31786,7 +31786,7 @@ L26:
 	MOVZ $(2728<<0), R1	// =015581d2
 	MOVZ $(2224<<0), R2	// =021681d2
 	MOVZ $(784<<0), R3	// =036280d2
-	BL vg_p521_mul_mod_n<>(SB)
+	CALL vg_p521_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 136(R0), R1	// =014440f9
 	MOVD R1, 5728(R0)	// =01300bf9
@@ -31872,45 +31872,45 @@ L26:
 	MOVK $(7471<<48), R1	// =e1a5e3f2
 	MOVD R1, 5944(R0)	// =019c0bf9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv9<>(SB)
+	CALL vg_inv9<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2944<<0), R1	// =017081d2
 	MOVZ $(2368<<0), R2	// =022881d2
 	MOVZ $(784<<0), R3	// =036280d2
-	BL vg_p521_mul_mod_n<>(SB)
+	CALL vg_p521_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2872<<0), R1	// =016781d2
 	MOVZ $(2296<<0), R2	// =021f81d2
 	MOVZ $(784<<0), R3	// =036280d2
-	BL vg_p521_mul_mod_n<>(SB)
+	CALL vg_p521_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(3016<<0), R1	// =017981d2
 	MOVZ $(2944<<0), R2	// =027081d2
 	MOVZ $(2152<<0), R3	// =030d81d2
-	BL vg_p521_mul_mod_n<>(SB)
+	CALL vg_p521_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(3088<<0), R1	// =018281d2
 	MOVZ $(2872<<0), R2	// =026781d2
 	MOVZ $(2152<<0), R3	// =030d81d2
-	BL vg_p521_mul_mod_n<>(SB)
+	CALL vg_p521_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2512<<0), R1	// =013a81d2
 	MOVZ $(3016<<0), R2	// =027981d2
 	MOVZ $(352<<0), R3	// =032c80d2
-	BL vg_p521_mul_mod_n<>(SB)
+	CALL vg_p521_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2584<<0), R1	// =014381d2
 	MOVZ $(3088<<0), R2	// =028281d2
 	MOVZ $(352<<0), R3	// =032c80d2
-	BL vg_p521_mul_mod_n<>(SB)
+	CALL vg_p521_mul_mod_n<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
-	BL vg_p521_verify_table58<>(SB)
+	CALL vg_p521_verify_table58<>(SB)
 	ADD $2048, R0, R0	// =00002091
 	ADD $2048, R0, R0	// =00002091
 	MOVD R26, 3960(R0)	// =1abc07f9
@@ -31918,7 +31918,7 @@ L26:
 	VMOV R20, V30.D[1]	// =9e1e184e
 	MOVZ $(8<<0), R16	// =100180d2
 	VMOV R16, V26.D[0]	// =1a1e084e
-	BL vg_p521_tback58<>(SB)
+	CALL vg_p521_tback58<>(SB)
 	WORD $0xd2800010	// movz x16, #0, lsl #0	// =100080d2
 	MOVD R16, 1080(R0)	// =101c02f9
 	MOVD R16, 288(R0)	// =109000f9
@@ -31951,7 +31951,7 @@ L26:
 	MOVZ $(522<<0), R16	// =504180d2
 	VMOV R16, V30.D[0]	// =1e1e084e
 L27:
-	BL vg_p521_dbl58<>(SB)
+	CALL vg_p521_dbl58<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	MOVZ $(793<<0), R17	// =316380d2
 	SUB R17, R0, R17	// =110011cb
@@ -32072,10 +32072,10 @@ L28:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	JMP L211
 L210:
-	BL vg_p521_madd58<>(SB)
+	CALL vg_p521_madd58<>(SB)
 L211:
 L29:
 	VMOV V30.D[0], R16	// =d03f084e
@@ -32240,10 +32240,10 @@ L212:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	JMP L215
 L214:
-	BL vg_p521_madd58<>(SB)
+	CALL vg_p521_madd58<>(SB)
 L215:
 L213:
 	VMOV V30.D[0], R16	// =d03f084e
@@ -32257,7 +32257,7 @@ L213:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $432, R0, R27	// =1bc00691
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -32271,7 +32271,7 @@ L213:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -32285,7 +32285,7 @@ L213:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -32627,7 +32627,7 @@ L213:
 	CBNZ R2, L216
 	JMP L217
 L216:
-	BL vg_p521_verify_slow<>(SB)
+	CALL vg_p521_verify_slow<>(SB)
 L217:
 	WORD $0xd2e00001	// movz x1, #0, lsl #48	// =0100e0d2
 	MOVD R1, 2512(R0)	// =01e804f9
@@ -32700,13 +32700,13 @@ L217:
 	MOVZ $(2512<<0), R1	// =013a81d2
 	MOVZ $(2296<<0), R2	// =021f81d2
 	MOVZ $(2512<<0), R3	// =033a81d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2584<<0), R1	// =014381d2
 	MOVZ $(2512<<0), R2	// =023a81d2
 	MOVZ $(1216<<0), R3	// =039880d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1072(R0), R8	// =081842f9
 	MOVD 1080(R0), R9	// =091c42f9
@@ -32820,7 +32820,7 @@ L217:
 	MOVZ $(2584<<0), R1	// =014381d2
 	MOVZ $(2512<<0), R2	// =023a81d2
 	MOVZ $(1216<<0), R3	// =039880d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1072(R0), R8	// =081842f9
 	MOVD 1080(R0), R9	// =091c42f9
@@ -32980,7 +32980,7 @@ L217:
 	AND R1, R3, R0	// =6000018a
 	ADD $80, RSP	// =ff430191
 	ADD $0, R30, R9	// =c9030091
-	BL vg_clear_regs<>(SB)
+	CALL vg_clear_regs<>(SB)
 	ADD $0, R9, R30	// =3e010091
 	ADDW $0, R0, R0	// =00000011
 	SUB $80, RSP	// =ff4301d1
@@ -33518,7 +33518,7 @@ L20:
 	MOVD R9, 1472(R0)	// =09e002f9
 	MOVZ $(57<<0), R16	// =300780d2
 	VMOV R16, V30.D[0]	// =1e1e084e
-	BL vg_p384_comb_point<>(SB)
+	CALL vg_p384_comb_point<>(SB)
 	ADD $480, R0, R26	// =1a800791
 	LDP 0(R26), (R17, R22)	// =515b40a9
 	LDP 16(R26), (R23, R11)	// =572f41a9
@@ -33547,7 +33547,7 @@ L20:
 	VMOV V30.D[0], R16	// =d03f084e
 	SUB $1, R16, R16	// =100600d1
 	VMOV R16, V30.D[0]	// =1e1e084e
-	BL vg_p384_comb_point<>(SB)
+	CALL vg_p384_comb_point<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	SUB $1, R16, R16	// =100600d1
 	VMOV R16, V30.D[0]	// =1e1e084e
@@ -33568,62 +33568,62 @@ L22:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $96, R0, R27	// =1b800191
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul_3_2<>(SB)
+	CALL vg_p384_plain_mul_3_2<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $384, R0, R26	// =1a000691
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p384_plain_mul_wide<>(SB)
+	CALL vg_p384_plain_mul_wide<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sqr_add<>(SB)
+	CALL vg_p384_plain_sqr_add<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul_add<>(SB)
+	CALL vg_p384_plain_mul_add<>(SB)
 L23:
 	VMOV V30.D[0], R2	// =c23f084e
 	LSL $3, R2, R3	// =43f07dd3
@@ -33701,7 +33701,7 @@ L23:
 	VBIT V18.B16, V16.B16, V5.B16	// =051eb26e
 	ADD $384, R16, R16	// =10020691
 	VMOV R16, V29.D[1]	// =1d1e184e
-	BL vg_p384_comb_madd<>(SB)
+	CALL vg_p384_comb_madd<>(SB)
 	ADD $480, R0, R16	// =10800791
 	FMOVQ F0, 0(R16)	// =0002803d
 	FMOVQ F1, 16(R16)	// =0106803d
@@ -33745,17 +33745,17 @@ L23:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $96, R0, R27	// =1b800191
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	VMOV V30.D[1], R20	// =d43f184e
 	MOVD 3960(R0), R26	// =1abc47f9
 	MOVD 3968(R0), R27	// =1bc047f9
@@ -38672,7 +38672,7 @@ L20:
 	WORD $0xd2800006	// movz x6, #0, lsl #0	// =060080d2
 	MOVZ $(1<<0), R7	// =270080d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_divsteps59<>(SB)
+	CALL vg_divsteps59<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	WORD $0xd280000c	// movz x12, #0, lsl #0	// =0c0080d2
 	ADD $3376, R0, R2	// =02c03491
@@ -38680,7 +38680,7 @@ L20:
 	ADD $3712, R0, R8	// =08003a91
 	MOVZ $(7<<0), R9	// =e90080d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	MOVD 3712(R0), R2	// =024047f9
 	MOVD 3720(R0), R3	// =034447f9
@@ -38722,7 +38722,7 @@ L20:
 	ADD $3712, R0, R8	// =08003a91
 	MOVZ $(7<<0), R9	// =e90080d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	ORR R4, R4, R16	// =900004aa
 	ORR R5, R5, R17	// =b10005aa
@@ -38792,7 +38792,7 @@ L20:
 	ADD $3712, R0, R8	// =08003a91
 	MOVZ $(7<<0), R9	// =e90080d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	MOVD 3712(R0), R2	// =024047f9
 	MOVD 3960(R0), R17	// =11bc47f9
@@ -38887,7 +38887,7 @@ L20:
 	ADD $3712, R0, R8	// =08003a91
 	MOVZ $(7<<0), R9	// =e90080d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	ORR R4, R4, R16	// =900004aa
 	ORR R5, R5, R17	// =b10005aa
@@ -41337,7 +41337,7 @@ L20:
 	MOVD R11, 2800(R0)	// =0b7805f9
 	MOVZ $(76<<0), R16	// =900980d2
 	VMOV R16, V30.D[0]	// =1e1e084e
-	BL vg_p521_comb_point<>(SB)
+	CALL vg_p521_comb_point<>(SB)
 	ADD $936, R0, R27	// =1ba00e91
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -41385,11 +41385,11 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	SUB $1, R16, R16	// =100600d1
 	VMOV R16, V30.D[0]	// =1e1e084e
-	BL vg_p521_comb_point<>(SB)
+	CALL vg_p521_comb_point<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	SUB $1, R16, R16	// =100600d1
 	VMOV R16, V30.D[0]	// =1e1e084e
@@ -41422,7 +41422,7 @@ L22:
 	LSL $1, R8, R8	// =08f97fd3
 	LSL $1, R9, R9	// =29f97fd3
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41445,7 +41445,7 @@ L22:
 	LSL $1, R8, R8	// =08f97fd3
 	LSL $1, R9, R9	// =29f97fd3
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41459,7 +41459,7 @@ L22:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $720, R0, R27	// =1b400b91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41522,7 +41522,7 @@ L22:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $792, R0, R27	// =1b600c91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $360, R0, R27	// =1ba00591
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41536,7 +41536,7 @@ L22:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $1080, R0, R27	// =1be01091
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41550,7 +41550,7 @@ L22:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $648, R0, R27	// =1b200a91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41564,7 +41564,7 @@ L22:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $720, R0, R27	// =1b400b91
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -41627,7 +41627,7 @@ L22:
 	LSL $1, R9, R16	// =30f97fd3
 	ADD R16, R9, R9	// =2901108b
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p521_sqr58_add<>(SB)
+	CALL vg_p521_sqr58_add<>(SB)
 	ADD $1080, R0, R27	// =1be01091
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -41718,7 +41718,7 @@ L22:
 	LSL $1, R9, R16	// =30f97fd3
 	ADD R16, R9, R9	// =2901108b
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58_add<>(SB)
+	CALL vg_p521_mul58_add<>(SB)
 L23:
 	VMOV V30.D[0], R17	// =d13f084e
 	LSL $3, R17, R10	// =2af27dd3
@@ -41779,7 +41779,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_mul58_select<>(SB)
+	CALL vg_p521_mul58_select<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41793,7 +41793,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_mul58_select<>(SB)
+	CALL vg_p521_mul58_select<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -41832,7 +41832,7 @@ L23:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $720, R0, R27	// =1b400b91
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $720, R0, R27	// =1b400b91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41877,7 +41877,7 @@ L23:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $792, R0, R27	// =1b600c91
-	BL vg_p521_mul58_select<>(SB)
+	CALL vg_p521_mul58_select<>(SB)
 	ADD $720, R0, R27	// =1b400b91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41891,7 +41891,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $1080, R0, R27	// =1be01091
-	BL vg_p521_mul58_select<>(SB)
+	CALL vg_p521_mul58_select<>(SB)
 	ADD $720, R0, R27	// =1b400b91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41905,7 +41905,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58_select<>(SB)
+	CALL vg_p521_mul58_select<>(SB)
 	ADD $792, R0, R27	// =1b600c91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41919,7 +41919,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58_select<>(SB)
+	CALL vg_p521_mul58_select<>(SB)
 	ADD $792, R0, R27	// =1b600c91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -41933,7 +41933,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $720, R0, R27	// =1b400b91
-	BL vg_p521_mul58_select<>(SB)
+	CALL vg_p521_mul58_select<>(SB)
 	ADD $792, R0, R27	// =1b600c91
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -42024,7 +42024,7 @@ L23:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p521_sqr58_add<>(SB)
+	CALL vg_p521_sqr58_add<>(SB)
 	ADD $720, R0, R27	// =1b400b91
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -42128,7 +42128,7 @@ L23:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58_add<>(SB)
+	CALL vg_p521_mul58_add<>(SB)
 	ADD $936, R0, R16	// =10a00e91
 	FMOVQ F0, 0(R16)	// =0002803d
 	FMOVQ F1, 16(R16)	// =0106803d
@@ -42197,7 +42197,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $432, R0, R27	// =1bc00691
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -42211,7 +42211,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -42225,7 +42225,7 @@ L23:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $720, R0, R27	// =1b400b91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -44916,7 +44916,7 @@ L20:
 	WORD $0xd2800006	// movz x6, #0, lsl #0	// =060080d2
 	MOVZ $(1<<0), R7	// =270080d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_divsteps59<>(SB)
+	CALL vg_divsteps59<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	WORD $0xd280000c	// movz x12, #0, lsl #0	// =0c0080d2
 	MOVZ $(5032<<0), R2	// =027582d2
@@ -44927,7 +44927,7 @@ L20:
 	ADD R0, R8, R8	// =0801008b
 	MOVZ $(10<<0), R9	// =490180d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	MOVD 5512(R0), R2	// =02c44af9
 	MOVD 5520(R0), R3	// =03c84af9
@@ -44984,7 +44984,7 @@ L20:
 	ADD R0, R8, R8	// =0801008b
 	MOVZ $(10<<0), R9	// =490180d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	ORR R4, R4, R16	// =900004aa
 	ORR R5, R5, R17	// =b10005aa
@@ -45081,7 +45081,7 @@ L20:
 	ADD R0, R8, R8	// =0801008b
 	MOVZ $(10<<0), R9	// =490180d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	MOVD 5512(R0), R2	// =02c44af9
 	MOVD 5944(R0), R17	// =119c4bf9
@@ -45212,7 +45212,7 @@ L20:
 	ADD R0, R8, R8	// =0801008b
 	MOVZ $(10<<0), R9	// =490180d2
 	VMOV R30, V31.D[0]	// =df1f084e
-	BL vg_inv_lin<>(SB)
+	CALL vg_inv_lin<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	ORR R4, R4, R16	// =900004aa
 	ORR R5, R5, R17	// =b10005aa
@@ -46171,37 +46171,37 @@ TEXT vg_p384_check_point<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVZ $(1696<<0), R1	// =01d480d2
 	MOVZ $(1648<<0), R2	// =02ce80d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1744<<0), R1	// =01da80d2
 	MOVZ $(1792<<0), R2	// =02e080d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1840<<0), R1	// =01e680d2
 	MOVZ $(1744<<0), R2	// =02da80d2
 	MOVZ $(1744<<0), R3	// =03da80d2
-	BL vg_p384_sqr_mod_p<>(SB)
+	CALL vg_p384_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2032<<0), R1	// =01fe80d2
 	MOVZ $(1696<<0), R2	// =02d480d2
 	MOVZ $(1696<<0), R3	// =03d480d2
-	BL vg_p384_sqr_mod_p<>(SB)
+	CALL vg_p384_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2080<<0), R1	// =010481d2
 	MOVZ $(2032<<0), R2	// =02fe80d2
 	MOVZ $(1696<<0), R3	// =03d480d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2032<<0), R1	// =01fe80d2
 	MOVZ $(352<<0), R2	// =022c80d2
 	MOVZ $(1696<<0), R3	// =03d480d2
-	BL vg_p384_mul_mod_p<>(SB)
+	CALL vg_p384_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	WORD $0xd2800007	// movz x7, #0, lsl #0	// =070080d2
 	MOVD 2080(R0), R8	// =081044f9
@@ -46669,523 +46669,523 @@ TEXT vg_p384_table_head<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $672, R0, R26	// =1a800a91
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $720, R0, R26	// =1a400b91
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1536, R0, R26	// =1a001891
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $672, R0, R26	// =1a800a91
 	ADD $624, R0, R27	// =1bc00991
-	BL vg_p384_plain_mul<>(SB)
-	BL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_double<>(SB)
 	ADD $1536, R0, R26	// =1a001891
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1536, R0, R26	// =1a001891
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1584, R0, R26	// =1ac01891
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $192, R0, R26	// =1a000391
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $816, R0, R26	// =1ac00c91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1536, R0, R27	// =1b001891
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $816, R0, R26	// =1ac00c91
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1536, R0, R26	// =1a001891
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $1584, R0, R27	// =1bc01891
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1632, R0, R26	// =1a801991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1632, R0, R27	// =1b801991
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1680, R0, R26	// =1a401a91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $816, R0, R27	// =1bc00c91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $864, R0, R26	// =1a800d91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1632, R0, R27	// =1b801991
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $864, R0, R26	// =1a800d91
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1632, R0, R26	// =1a801991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $1680, R0, R27	// =1b401a91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1728, R0, R26	// =1a001b91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1728, R0, R27	// =1b001b91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1776, R0, R26	// =1ac01b91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $864, R0, R27	// =1b800d91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $912, R0, R26	// =1a400e91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1728, R0, R27	// =1b001b91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $912, R0, R26	// =1a400e91
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1728, R0, R26	// =1a001b91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $1776, R0, R27	// =1bc01b91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1824, R0, R26	// =1a801c91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1824, R0, R27	// =1b801c91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1872, R0, R26	// =1a401d91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $912, R0, R27	// =1b400e91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $960, R0, R26	// =1a000f91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1824, R0, R27	// =1b801c91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $960, R0, R26	// =1a000f91
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1824, R0, R26	// =1a801c91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $1872, R0, R27	// =1b401d91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1920, R0, R26	// =1a001e91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1920, R0, R27	// =1b001e91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1968, R0, R26	// =1ac01e91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $960, R0, R27	// =1b000f91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1008, R0, R26	// =1ac00f91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $1920, R0, R27	// =1b001e91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1008, R0, R26	// =1ac00f91
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1920, R0, R26	// =1a001e91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $1968, R0, R27	// =1bc01e91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2016, R0, R26	// =1a801f91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2016, R0, R27	// =1b801f91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2064, R0, R26	// =1a402091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1008, R0, R27	// =1bc00f91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1056, R0, R26	// =1a801091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2016, R0, R27	// =1b801f91
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1056, R0, R26	// =1a801091
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2016, R0, R26	// =1a801f91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2064, R0, R27	// =1b402091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2112, R0, R26	// =1a002191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2112, R0, R27	// =1b002191
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2160, R0, R26	// =1ac02191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1056, R0, R27	// =1b801091
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1104, R0, R26	// =1a401191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2112, R0, R27	// =1b002191
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1104, R0, R26	// =1a401191
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2112, R0, R26	// =1a002191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $2160, R0, R27	// =1bc02191
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $336, R0, R26	// =1a400591
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2208, R0, R26	// =1a802291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $336, R0, R27	// =1b400591
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $2208, R0, R27	// =1b802291
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26	// =1a800491
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $240, R0, R26	// =1ac00391
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2256, R0, R26	// =1a402391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $288, R0, R26	// =1a800491
 	ADD $48, R0, R27	// =1bc00091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $1104, R0, R27	// =1b401191
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	RET	// =c0035fd6
 
@@ -49093,197 +49093,197 @@ TEXT vg_p384_table_back<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2208, R0, R26	// =1a802291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2208, R0, R26	// =1a802291
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2256, R0, R26	// =1a402391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2256, R0, R26	// =1a402391
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1104, R0, R27	// =1b401191
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2112, R0, R26	// =1a002191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2112, R0, R26	// =1a002191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2160, R0, R26	// =1ac02191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2160, R0, R26	// =1ac02191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1056, R0, R27	// =1b801091
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $2016, R0, R26	// =1a801f91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2016, R0, R26	// =1a801f91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $2064, R0, R26	// =1a402091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $2064, R0, R26	// =1a402091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $1008, R0, R27	// =1bc00f91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1920, R0, R26	// =1a001e91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1920, R0, R26	// =1a001e91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1968, R0, R26	// =1ac01e91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1968, R0, R26	// =1ac01e91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $960, R0, R27	// =1b000f91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1824, R0, R26	// =1a801c91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1824, R0, R26	// =1a801c91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1872, R0, R26	// =1a401d91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1872, R0, R26	// =1a401d91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $912, R0, R27	// =1b400e91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1728, R0, R26	// =1a001b91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1728, R0, R26	// =1a001b91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1776, R0, R26	// =1ac01b91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1776, R0, R26	// =1ac01b91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $864, R0, R27	// =1b800d91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1632, R0, R26	// =1a801991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1632, R0, R26	// =1a801991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1680, R0, R26	// =1a401a91
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1680, R0, R26	// =1a401a91
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26	// =1a000991
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $816, R0, R27	// =1bc00c91
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $1536, R0, R26	// =1a001891
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1536, R0, R26	// =1a001891
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $576, R0, R26	// =1a000991
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $1584, R0, R26	// =1ac01891
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $1584, R0, R26	// =1ac01891
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	RET	// =c0035fd6
 
@@ -49362,37 +49362,37 @@ TEXT vg_p521_check_point<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVZ $(2512<<0), R1	// =013a81d2
 	MOVZ $(2440<<0), R2	// =023181d2
 	MOVZ $(2872<<0), R3	// =036781d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2584<<0), R1	// =014381d2
 	MOVZ $(2656<<0), R2	// =024c81d2
 	MOVZ $(2872<<0), R3	// =036781d2
-	BL vg_p521_mul_mod_p<>(SB)
+	CALL vg_p521_mul_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2728<<0), R1	// =015581d2
 	MOVZ $(2584<<0), R2	// =024381d2
 	MOVZ $(2584<<0), R3	// =034381d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(3016<<0), R1	// =017981d2
 	MOVZ $(2512<<0), R2	// =023a81d2
 	MOVZ $(2512<<0), R3	// =033a81d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(3088<<0), R1	// =018281d2
 	MOVZ $(3016<<0), R2	// =027981d2
 	MOVZ $(2512<<0), R3	// =033a81d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(3016<<0), R1	// =017981d2
 	MOVZ $(496<<0), R2	// =023e80d2
 	MOVZ $(2512<<0), R3	// =033a81d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 3088(R0), R8	// =080846f9
 	MOVD 3096(R0), R9	// =090c46f9
@@ -50467,7 +50467,7 @@ TEXT vg_p521_ecdh_table58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV R20, V30.D[1]	// =9e1e184e
 	MOVZ $(16<<0), R16	// =100280d2
 	VMOV R16, V26.D[0]	// =1a1e084e
-	BL vg_p521_tfwd58<>(SB)
+	CALL vg_p521_tfwd58<>(SB)
 	VMOV V30.D[1], R20	// =d43f184e
 	MOVD 5328(R0), R26	// =1a684af9
 	MOVD 5336(R0), R27	// =1b6c4af9
@@ -50584,7 +50584,7 @@ TEXT vg_p521_ecdh_table58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVZ $(1<<0), R1	// =210080d2
 	MOVD R1, 5944(R0)	// =019c0bf9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv9<>(SB)
+	CALL vg_inv9<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 2152(R0), R1	// =013444f9
 	MOVD R1, 5248(R0)	// =01400af9
@@ -50709,7 +50709,7 @@ TEXT vg_p521_tfwd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R16, 480(R0)	// =10f000f9
 	MOVD R16, 488(R0)	// =10f400f9
 	MOVD R16, 496(R0)	// =10f800f9
-	BL vg_p521_dbl58<>(SB)
+	CALL vg_p521_dbl58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -50741,7 +50741,7 @@ TEXT vg_p521_tfwd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LSL $1, R8, R8	// =08f97fd3
 	LSL $1, R9, R9	// =29f97fd3
 	ADD $792, R0, R27	// =1b600c91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -50786,7 +50786,7 @@ TEXT vg_p521_tfwd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	VMOV V26.D[0], R16	// =503f084e
 	SUB $1, R16, R16	// =100600d1
 	VMOV R16, V30.D[0]	// =1e1e084e
@@ -50829,7 +50829,7 @@ L20:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -50843,7 +50843,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -50857,7 +50857,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -50939,7 +50939,7 @@ L20:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $720, R0, R27	// =1b400b91
-	BL vg_p521_sqr58_add<>(SB)
+	CALL vg_p521_sqr58_add<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -50984,7 +50984,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -51088,7 +51088,7 @@ L20:
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $792, R0, R27	// =1b600c91
-	BL vg_p521_mul58_add<>(SB)
+	CALL vg_p521_mul58_add<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -51133,7 +51133,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	VMOV V26.D[0], R17	// =513f084e
 	SUB R16, R17, R16	// =300210cb
@@ -51247,7 +51247,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $360, R0, R27	// =1ba00591
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -51255,7 +51255,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -51324,7 +51324,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD 496(R0), R16	// =10f840f9
 	ADD R16, R9, R9	// =2901108b
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_sqr58_add<>(SB)
+	CALL vg_p521_sqr58_add<>(SB)
 	ADD $288, R0, R27	// =1b800491
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -51387,7 +51387,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -51410,7 +51410,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $720, R0, R27	// =1b400b91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -51427,7 +51427,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LSL $1, R8, R8	// =08f97fd3
 	LSL $1, R9, R9	// =29f97fd3
 	ADD $792, R0, R27	// =1b600c91
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $720, R0, R27	// =1b400b91
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -51490,7 +51490,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LSL $1, R9, R16	// =30f97fd3
 	ADD R16, R9, R9	// =2901108b
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p521_sqr58_add<>(SB)
+	CALL vg_p521_sqr58_add<>(SB)
 	ADD $792, R0, R27	// =1b600c91
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -51590,7 +51590,7 @@ TEXT vg_p521_dbl58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LSL $1, R9, R16	// =30f97fd3
 	ADD R16, R9, R9	// =2901108b
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58_add<>(SB)
+	CALL vg_p521_mul58_add<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	RET	// =c0035fd6
 
@@ -51715,7 +51715,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $432, R0, R27	// =1bc00691
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -51723,7 +51723,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -51737,7 +51737,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $720, R0, R27	// =1b400b91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -51751,7 +51751,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -51765,7 +51765,7 @@ L20:
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $792, R0, R27	// =1b600c91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	VMOV V30.D[0], R16	// =d03f084e
 	MOVZ $(216<<0), R17	// =111b80d2
 	MUL R17, R16, R16	// =107e119b
@@ -52776,77 +52776,77 @@ L20:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $480, R0, R26	// =1a800791
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $528, R0, R26	// =1a400891
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $192, R0, R26	// =1a000391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $192, R0, R27	// =1b000391
-	BL vg_p384_plain_sub<>(SB)
+	CALL vg_p384_plain_sub<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $96, R0, R26	// =1a800191
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul<>(SB)
+	CALL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26	// =1a400291
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $144, R0, R26	// =1a400291
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_mul_neg<>(SB)
+	CALL vg_p384_plain_mul_neg<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $192, R0, R26	// =1a000391
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_sqr_add<>(SB)
+	CALL vg_p384_plain_sqr_add<>(SB)
 	ADD $0, R0, R26	// =1a000091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $0, R0, R26	// =1a000091
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_add<>(SB)
+	CALL vg_p384_plain_add<>(SB)
 	ADD $384, R0, R26	// =1a000691
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $48, R0, R26	// =1ac00091
 	ADD $144, R0, R27	// =1b400291
-	BL vg_p384_plain_mul_wide<>(SB)
+	CALL vg_p384_plain_mul_wide<>(SB)
 	ADD $48, R0, R26	// =1ac00091
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $192, R0, R26	// =1a000391
 	ADD $240, R0, R27	// =1bc00391
-	BL vg_p384_plain_mul_add<>(SB)
+	CALL vg_p384_plain_mul_add<>(SB)
 	ADD $96, R0, R26	// =1a800191
 	LDP 0(R26), (R17, R22)	// =515b40a9
 	LDP 16(R26), (R23, R11)	// =572f41a9
@@ -52863,7 +52863,7 @@ L20:
 	VMOV R26, V22.D[0]	// =561f084e
 	ADD $192, R0, R26	// =1a000391
 	ADD $0, R0, R27	// =1b000091
-	BL vg_p384_plain_sqr<>(SB)
+	CALL vg_p384_plain_sqr<>(SB)
 	ADD $240, R0, R26	// =1ac00391
 	LDP 0(R26), (R17, R22)	// =515b40a9
 	LDP 16(R26), (R23, R11)	// =572f41a9
@@ -52900,7 +52900,7 @@ L20:
 	STP (R2, R2), 32(R26)	// =420b02a9
 	MOVZ $(1<<0), R1	// =210080d2
 	MOVD R1, 576(R0)	// =012001f9
-	BL vg_p384_plain_double<>(SB)
+	CALL vg_p384_plain_double<>(SB)
 	JMP L24
 L23:
 	WORD $0xd2800001	// movz x1, #0, lsl #0	// =010080d2
@@ -54022,7 +54022,7 @@ TEXT vg_p521_verify_table58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV R20, V30.D[1]	// =9e1e184e
 	MOVZ $(8<<0), R16	// =100180d2
 	VMOV R16, V26.D[0]	// =1a1e084e
-	BL vg_p521_tfwd58<>(SB)
+	CALL vg_p521_tfwd58<>(SB)
 	VMOV V30.D[1], R20	// =d43f184e
 	MOVD 3960(R0), R26	// =1abc47f9
 	MOVD 3968(R0), R27	// =1bc047f9
@@ -54139,7 +54139,7 @@ TEXT vg_p521_verify_table58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVZ $(1<<0), R1	// =210080d2
 	MOVD R1, 5944(R0)	// =019c0bf9
 	VMOV R30, V29.D[0]	// =dd1f084e
-	BL vg_inv9<>(SB)
+	CALL vg_inv9<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 2152(R0), R1	// =013444f9
 	MOVD R1, 5248(R0)	// =01400af9
@@ -54280,7 +54280,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -54294,7 +54294,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -54308,7 +54308,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $576, R0, R27	// =1b000991
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -54322,7 +54322,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $576, R0, R27	// =1b000991
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -54367,7 +54367,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $432, R0, R27	// =1bc00691
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -54406,7 +54406,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_sqr58<>(SB)
+	CALL vg_p521_sqr58<>(SB)
 	ADD $648, R0, R27	// =1b200a91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -54451,7 +54451,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $648, R0, R27	// =1b200a91
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -54465,7 +54465,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $648, R0, R27	// =1b200a91
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -54556,7 +54556,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $288, R0, R27	// =1b800491
-	BL vg_p521_sqr58_add<>(SB)
+	CALL vg_p521_sqr58_add<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R10, R11)	// =6a2f40a9
 	LDP 16(R27), (R12, R13)	// =6c3741a9
@@ -54570,7 +54570,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	LDP 48(R27), (R7, R8)	// =672343a9
 	MOVD 64(R27), R9	// =692340f9
 	ADD $504, R0, R27	// =1be00791
-	BL vg_p521_mul58<>(SB)
+	CALL vg_p521_mul58<>(SB)
 	ADD $504, R0, R27	// =1be00791
 	LDP 0(R27), (R1, R2)	// =610b40a9
 	LDP 16(R27), (R3, R4)	// =631341a9
@@ -54674,7 +54674,7 @@ TEXT vg_p521_madd58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD R23, R9, R9	// =2901178b
 	SUB R16, R9, R9	// =290110cb
 	ADD $360, R0, R27	// =1ba00591
-	BL vg_p521_mul58_add<>(SB)
+	CALL vg_p521_mul58_add<>(SB)
 	VMOV V31.D[0], R30	// =fe3f084e
 	RET	// =c0035fd6
 
@@ -54903,163 +54903,163 @@ L25:
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(2800<<0), R2	// =025e81d2
 	MOVZ $(2800<<0), R3	// =035e81d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1792<<0), R1	// =01e080d2
 	MOVZ $(3160<<0), R2	// =028b81d2
 	MOVZ $(3160<<0), R3	// =038b81d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1144<<0), R1	// =018f80d2
 	MOVZ $(1792<<0), R2	// =02e080d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1072<<0), R1	// =018680d2
 	MOVZ $(2800<<0), R2	// =025e81d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1072, R0, R5	// =05c01091
 	ADD $1072, R0, R3	// =03c01091
 	ADD $1072, R0, R4	// =04c01091
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1072, R0, R5	// =05c01091
 	ADD $1072, R0, R3	// =03c01091
 	ADD $1072, R0, R4	// =04c01091
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1864, R0, R5	// =05201d91
 	ADD $1720, R0, R3	// =03e01a91
 	ADD $424, R0, R4	// =04a00691
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1936, R0, R5	// =05401e91
 	ADD $1864, R0, R3	// =03201d91
 	ADD $1864, R0, R4	// =04201d91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1864, R0, R5	// =05201d91
 	ADD $1936, R0, R3	// =03401e91
 	ADD $1864, R0, R4	// =04201d91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1504<<0), R1	// =01bc80d2
 	MOVZ $(1864<<0), R2	// =02e980d2
 	MOVZ $(1864<<0), R3	// =03e980d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1504, R0, R5	// =05801791
 	ADD $1504, R0, R3	// =03801791
 	ADD $1072, R0, R4	// =04c01091
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1504, R0, R5	// =05801791
 	ADD $1504, R0, R3	// =03801791
 	ADD $1072, R0, R4	// =04c01091
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1936, R0, R5	// =05401e91
 	ADD $1072, R0, R3	// =03c01091
 	ADD $1504, R0, R4	// =04801791
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1576<<0), R1	// =01c580d2
 	MOVZ $(1864<<0), R2	// =02e980d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1144, R0, R5	// =05e01191
 	ADD $1144, R0, R3	// =03e01191
 	ADD $1144, R0, R4	// =04e01191
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1144, R0, R5	// =05e01191
 	ADD $1144, R0, R3	// =03e01191
 	ADD $1144, R0, R4	// =04e01191
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1144, R0, R5	// =05e01191
 	ADD $1144, R0, R3	// =03e01191
 	ADD $1144, R0, R4	// =04e01191
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1576, R0, R5	// =05a01891
 	ADD $1576, R0, R3	// =03a01891
 	ADD $1144, R0, R4	// =04e01191
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1216, R0, R5	// =05001391
 	ADD $3160, R0, R3	// =03603191
 	ADD $3160, R0, R4	// =04603191
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	VMOV V30.D[0], R30	// =de3f084e
 L26:
 	VMOV R30, V30.D[0]	// =de1f084e
 	ADD $1720, R0, R5	// =05e01a91
 	ADD $1504, R0, R3	// =03801791
 	ADD $1072, R0, R4	// =04c01091
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1792<<0), R1	// =01e080d2
 	MOVZ $(1720<<0), R2	// =02d780d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1216<<0), R1	// =019880d2
 	MOVZ $(1216<<0), R2	// =029880d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1504<<0), R1	// =01bc80d2
 	MOVZ $(1504<<0), R2	// =02bc80d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1936<<0), R1	// =01f280d2
 	MOVZ $(1072<<0), R2	// =028680d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $2008, R0, R5	// =05601f91
 	ADD $1576, R0, R3	// =03a01891
 	ADD $1144, R0, R4	// =04e01191
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2080<<0), R1	// =010481d2
 	MOVZ $(2008<<0), R2	// =02fb80d2
 	MOVZ $(2008<<0), R3	// =03fb80d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1864, R0, R5	// =05201d91
 	ADD $1504, R0, R3	// =03801791
 	ADD $1936, R0, R4	// =04401e91
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1576<<0), R1	// =01c580d2
 	MOVZ $(1576<<0), R2	// =02c580d2
 	MOVZ $(1864<<0), R3	// =03e980d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1072, R0, R5	// =05c01091
 	ADD $2080, R0, R3	// =03802091
 	ADD $1504, R0, R4	// =04801791
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1072, R0, R5	// =05c01091
 	ADD $1072, R0, R3	// =03c01091
 	ADD $1936, R0, R4	// =04401e91
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1144, R0, R5	// =05e01191
 	ADD $1504, R0, R3	// =03801791
 	ADD $1072, R0, R4	// =04c01091
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1144<<0), R1	// =018f80d2
 	MOVZ $(2008<<0), R2	// =02fb80d2
 	MOVZ $(1144<<0), R3	// =038f80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1144, R0, R5	// =05e01191
 	ADD $1144, R0, R3	// =03e01191
 	ADD $1576, R0, R4	// =04a01891
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV V30.D[0], R30	// =de3f084e
 	MOVD 1072(R0), R4	// =041842f9
 	MOVD R4, 5176(R20)	// =841e0af9
@@ -55148,13 +55148,13 @@ L27:
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(1864<<0), R2	// =02e980d2
 	MOVZ $(1864<<0), R3	// =03e980d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1792<<0), R1	// =01e080d2
 	MOVZ $(1864<<0), R2	// =02e980d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1720(R0), R4	// =045c43f9
 	MOVD R4, 6904(R20)	// =847e0df9
@@ -55228,15 +55228,15 @@ L27:
 	MOVD R1, 1280(R0)	// =018002f9
 	MOVZ $(521<<0), R19	// =334180d2
 	VMOV R30, V30.D[1]	// =de1f184e
-	BL vg_ecdsa_p521_verify_digits<>(SB)
+	CALL vg_ecdsa_p521_verify_digits<>(SB)
 	VMOV V30.D[1], R30	// =de3f184e
 L28:
 	SUB $1, R19, R19	// =730600d1
 	VMOV R30, V31.D[1]	// =df1f184e
-	BL vg_p521_window_double<>(SB)
+	CALL vg_p521_window_double<>(SB)
 	VMOV V31.D[1], R30	// =fe3f184e
 	VMOV R30, V30.D[1]	// =de1f184e
-	BL vg_ecdsa_p521_verify_digits<>(SB)
+	CALL vg_ecdsa_p521_verify_digits<>(SB)
 	VMOV V30.D[1], R30	// =de3f184e
 	CBNZ R19, L28
 	MOVD 1072(R0), R1	// =011842f9
@@ -55297,19 +55297,19 @@ L28:
 	MOVZ $(1072<<0), R1	// =018680d2
 	MOVZ $(1504<<0), R2	// =02bc80d2
 	MOVZ $(1648<<0), R3	// =03ce80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(1648<<0), R2	// =02ce80d2
 	MOVZ $(1648<<0), R3	// =03ce80d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1216<<0), R1	// =019880d2
 	MOVZ $(1720<<0), R2	// =02d780d2
 	MOVZ $(1648<<0), R3	// =03ce80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1576(R0), R8	// =081443f9
 	MOVD 1584(R0), R9	// =091843f9
@@ -55852,37 +55852,37 @@ L23:
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(1432<<0), R2	// =02b380d2
 	MOVZ $(1432<<0), R3	// =03b380d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1864<<0), R1	// =01e980d2
 	MOVZ $(1288<<0), R2	// =02a180d2
 	MOVZ $(1144<<0), R3	// =038f80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1936<<0), R1	// =01f280d2
 	MOVZ $(1504<<0), R2	// =02bc80d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2008<<0), R1	// =01fb80d2
 	MOVZ $(1360<<0), R2	// =02aa80d2
 	MOVZ $(1216<<0), R3	// =039880d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2080<<0), R1	// =010481d2
 	MOVZ $(1576<<0), R2	// =02c580d2
 	MOVZ $(1432<<0), R3	// =03b380d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2080<<0), R1	// =010481d2
 	MOVZ $(2080<<0), R2	// =020481d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1936(R0), R8	// =08c843f9
 	MOVD 1944(R0), R9	// =09cc43f9
@@ -56006,25 +56006,25 @@ L23:
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(1936<<0), R2	// =02f280d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1792<<0), R1	// =01e080d2
 	MOVZ $(1720<<0), R2	// =02d780d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1864<<0), R1	// =01e980d2
 	MOVZ $(1864<<0), R2	// =02e980d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1072<<0), R1	// =018680d2
 	MOVZ $(2080<<0), R2	// =020481d2
 	MOVZ $(2080<<0), R3	// =030481d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1072(R0), R8	// =081842f9
 	MOVD 1080(R0), R9	// =091c42f9
@@ -56222,13 +56222,13 @@ L23:
 	MOVZ $(1144<<0), R1	// =018f80d2
 	MOVZ $(2080<<0), R2	// =020481d2
 	MOVZ $(1144<<0), R3	// =038f80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2008<<0), R1	// =01fb80d2
 	MOVZ $(2008<<0), R2	// =02fb80d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1144(R0), R8	// =083c42f9
 	MOVD 1152(R0), R9	// =094042f9
@@ -56282,13 +56282,13 @@ L23:
 	MOVZ $(1216<<0), R1	// =019880d2
 	MOVZ $(1432<<0), R2	// =02b380d2
 	MOVZ $(1648<<0), R3	// =03ce80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1216<<0), R1	// =019880d2
 	MOVZ $(1216<<0), R2	// =029880d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	JMP L29
 L28:
@@ -56402,7 +56402,7 @@ L210:
 	MOVD 1496(R0), R1	// =01ec42f9
 	MOVD R1, 1280(R0)	// =018002f9
 	VMOV R30, V31.D[1]	// =df1f184e
-	BL vg_p521_window_double<>(SB)
+	CALL vg_p521_window_double<>(SB)
 	VMOV V31.D[1], R30	// =fe3f184e
 L211:
 L29:
@@ -56782,25 +56782,25 @@ L215:
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(1432<<0), R2	// =02b380d2
 	MOVZ $(1432<<0), R3	// =03b380d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1936<<0), R1	// =01f280d2
 	MOVZ $(1504<<0), R2	// =02bc80d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2080<<0), R1	// =010481d2
 	MOVZ $(1576<<0), R2	// =02c580d2
 	MOVZ $(1432<<0), R3	// =03b380d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2080<<0), R1	// =010481d2
 	MOVZ $(2080<<0), R2	// =020481d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1936(R0), R8	// =08c843f9
 	MOVD 1944(R0), R9	// =09cc43f9
@@ -56924,25 +56924,25 @@ L215:
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(1936<<0), R2	// =02f280d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1792<<0), R1	// =01e080d2
 	MOVZ $(1720<<0), R2	// =02d780d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1864<<0), R1	// =01e980d2
 	MOVZ $(1864<<0), R2	// =02e980d2
 	MOVZ $(1720<<0), R3	// =03d780d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1072<<0), R1	// =018680d2
 	MOVZ $(2080<<0), R2	// =020481d2
 	MOVZ $(2080<<0), R3	// =030481d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1072(R0), R8	// =081842f9
 	MOVD 1080(R0), R9	// =091c42f9
@@ -57140,13 +57140,13 @@ L215:
 	MOVZ $(1144<<0), R1	// =018f80d2
 	MOVZ $(2080<<0), R2	// =020481d2
 	MOVZ $(1144<<0), R3	// =038f80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(2008<<0), R1	// =01fb80d2
 	MOVZ $(2008<<0), R2	// =02fb80d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	MOVD 1144(R0), R8	// =083c42f9
 	MOVD 1152(R0), R9	// =094042f9
@@ -57200,7 +57200,7 @@ L215:
 	MOVZ $(1216<<0), R1	// =019880d2
 	MOVZ $(1432<<0), R2	// =02b380d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	JMP L219
 L218:
@@ -57314,7 +57314,7 @@ L220:
 	MOVD 1496(R0), R1	// =01ec42f9
 	MOVD R1, 1280(R0)	// =018002f9
 	VMOV R30, V31.D[1]	// =df1f184e
-	BL vg_p521_window_double<>(SB)
+	CALL vg_p521_window_double<>(SB)
 	VMOV V31.D[1], R30	// =fe3f184e
 L221:
 L219:
@@ -57385,122 +57385,122 @@ TEXT vg_p521_window_double<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVZ $(1720<<0), R1	// =01d780d2
 	MOVZ $(1216<<0), R2	// =029880d2
 	MOVZ $(1216<<0), R3	// =039880d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1792<<0), R1	// =01e080d2
 	MOVZ $(1144<<0), R2	// =028f80d2
 	MOVZ $(1144<<0), R3	// =038f80d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1216, R0, R5	// =05001391
 	ADD $1144, R0, R3	// =03e01191
 	ADD $1216, R0, R4	// =04001391
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1936, R0, R5	// =05401e91
 	ADD $1072, R0, R3	// =03c01091
 	ADD $1720, R0, R4	// =04e01a91
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1864<<0), R1	// =01e980d2
 	MOVZ $(1072<<0), R2	// =028680d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1072, R0, R5	// =05c01091
 	ADD $1072, R0, R3	// =03c01091
 	ADD $1720, R0, R4	// =04e01a91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1216<<0), R1	// =019880d2
 	MOVZ $(1216<<0), R2	// =029880d2
 	MOVZ $(1216<<0), R3	// =039880d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1936<<0), R1	// =01f280d2
 	MOVZ $(1936<<0), R2	// =02f280d2
 	MOVZ $(1072<<0), R3	// =038680d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1216, R0, R5	// =05001391
 	ADD $1216, R0, R3	// =03001391
 	ADD $1792, R0, R4	// =04001c91
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1216, R0, R5	// =05001391
 	ADD $1216, R0, R3	// =03001391
 	ADD $1720, R0, R4	// =04e01a91
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $2080, R0, R5	// =05802091
 	ADD $1936, R0, R3	// =03401e91
 	ADD $1936, R0, R4	// =04401e91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1936, R0, R5	// =05401e91
 	ADD $2080, R0, R3	// =03802091
 	ADD $1936, R0, R4	// =04401e91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1792<<0), R1	// =01e080d2
 	MOVZ $(1792<<0), R2	// =02e080d2
 	MOVZ $(1792<<0), R3	// =03e080d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $2008, R0, R5	// =05601f91
 	ADD $1864, R0, R3	// =03201d91
 	ADD $1864, R0, R4	// =04201d91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $2008, R0, R5	// =05601f91
 	ADD $2008, R0, R3	// =03601f91
 	ADD $2008, R0, R4	// =04601f91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $2008, R0, R5	// =05601f91
 	ADD $2008, R0, R3	// =03601f91
 	ADD $2008, R0, R4	// =04601f91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1072<<0), R1	// =018680d2
 	MOVZ $(1936<<0), R2	// =02f280d2
 	MOVZ $(1936<<0), R3	// =03f280d2
-	BL vg_p521_sqr_mod_p<>(SB)
+	CALL vg_p521_sqr_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1864, R0, R5	// =05201d91
 	ADD $1864, R0, R3	// =03201d91
 	ADD $1864, R0, R4	// =04201d91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1864, R0, R5	// =05201d91
 	ADD $1864, R0, R3	// =03201d91
 	ADD $1864, R0, R4	// =04201d91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1072, R0, R5	// =05c01091
 	ADD $1072, R0, R3	// =03c01091
 	ADD $2008, R0, R4	// =04601f91
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	ADD $1792, R0, R5	// =05001c91
 	ADD $1792, R0, R3	// =03001c91
 	ADD $1792, R0, R4	// =04001c91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1792, R0, R5	// =05001c91
 	ADD $1792, R0, R3	// =03001c91
 	ADD $1792, R0, R4	// =04001c91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1792, R0, R5	// =05001c91
 	ADD $1792, R0, R3	// =03001c91
 	ADD $1792, R0, R4	// =04001c91
-	BL vg_p521_add_mod_p<>(SB)
+	CALL vg_p521_add_mod_p<>(SB)
 	ADD $1144, R0, R5	// =05e01191
 	ADD $1864, R0, R3	// =03201d91
 	ADD $1072, R0, R4	// =04c01091
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV R30, V29.D[0]	// =dd1f084e
 	MOVZ $(1144<<0), R1	// =018f80d2
 	MOVZ $(1936<<0), R2	// =02f280d2
 	MOVZ $(1144<<0), R3	// =038f80d2
-	BL vg_p521_prod_mod_p<>(SB)
+	CALL vg_p521_prod_mod_p<>(SB)
 	VMOV V29.D[0], R30	// =be3f084e
 	ADD $1144, R0, R5	// =05e01191
 	ADD $1144, R0, R3	// =03e01191
 	ADD $1792, R0, R4	// =04001c91
-	BL vg_p521_sub_mod_p<>(SB)
+	CALL vg_p521_sub_mod_p<>(SB)
 	VMOV V28.D[0], R30	// =9e3f084e
 	RET	// =c0035fd6
 
@@ -57510,7 +57510,7 @@ TEXT ·vgECP384PublicKey(SB), NOSPLIT, $16-28
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
-	BL vg_ec_p384_public_key<>(SB)
+	CALL vg_ec_p384_public_key<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+24(FP)
 	RET
@@ -57521,7 +57521,7 @@ TEXT ·vgECP521PublicKey(SB), NOSPLIT, $16-28
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
-	BL vg_ec_p521_public_key<>(SB)
+	CALL vg_ec_p521_public_key<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+24(FP)
 	RET
@@ -57533,7 +57533,7 @@ TEXT ·vgECDHP384(SB), NOSPLIT, $16-36
 	MOVD peer+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
-	BL vg_ecdh_p384<>(SB)
+	CALL vg_ecdh_p384<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
 	RET
@@ -57545,7 +57545,7 @@ TEXT ·vgECDHP521(SB), NOSPLIT, $16-36
 	MOVD peer+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
-	BL vg_ecdh_p521<>(SB)
+	CALL vg_ecdh_p521<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
 	RET
@@ -57558,7 +57558,7 @@ TEXT ·vgECDSAP384Verify(SB), NOSPLIT, $16-52
 	MOVD sig+32(FP), R3
 	MOVD scratch+40(FP), R4
 	SUB $16, RSP
-	BL vg_ecdsa_p384_verify<>(SB)
+	CALL vg_ecdsa_p384_verify<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)
 	RET
@@ -57571,7 +57571,7 @@ TEXT ·vgECDSAP521Verify(SB), NOSPLIT, $16-52
 	MOVD sig+32(FP), R3
 	MOVD scratch+40(FP), R4
 	SUB $16, RSP
-	BL vg_ecdsa_p521_verify<>(SB)
+	CALL vg_ecdsa_p521_verify<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)
 	RET

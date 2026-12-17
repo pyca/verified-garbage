@@ -36,7 +36,7 @@ would look for it (at `0(RSP)` with a frame open, in `R30` without one:
 followed it would read a word of the frame or a register as a return
 address, which could be secret, and Go 1.27's throws "traceback stuck"
 where it reads the address of the instruction it is at, which a sample
-taken right after a `BL` made with no frame open does. With `TOPFRAME`, a
+taken right after a `CALL` made with no frame open does. With `TOPFRAME`, a
 CPU profile's sample taken in the code has the function it is in and
 nothing above it; the stub and its Go callers are in every other sample.
 No other unwinding starts inside the code: the garbage collector never
@@ -85,7 +85,7 @@ contracts let it write anything below its stack pointer
    address, which stage A sets to `sp`, each in a slot of 8 bytes, and
    Apple's arm64 ABI puts the layouts `AArch64.abi` models at the same
    offsets: `pairedNarrowStack`);
-4. calls the function (`BL`);
+4. calls the function (`CALL`, Go's `bl`);
 5. moves the stack pointer back (`ADD $S, RSP`), and stores the result, if
    the function returns one (`MOVW R0, ret+off(FP)`).
 
@@ -153,7 +153,7 @@ def stub (fn : String) (frame : Frame) (_enter : Option String) : String :=
   String.join loads ++ String.join (stack.map fun ((w, o), reg) => load w o reg) ++
   s!"\tSUB ${below}, RSP\n" ++
   String.join (stack.zipIdx.map fun ((_, reg), i) => s!"\tMOVD {reg.go}, {8 * i}(RSP)\n") ++
-  s!"\tBL {local_ fn}\n\tADD ${below}, RSP\n" ++
+  s!"\tCALL {local_ fn}\n\tADD ${below}, RSP\n" ++
   (match frame.ret with | some r => s!"\tMOVW R0, ret+{r}(FP)\n" | none => "") ++ "\tRET\n"
 
 /-- Go's ABI0 on arm64, for the Go emitter. -/

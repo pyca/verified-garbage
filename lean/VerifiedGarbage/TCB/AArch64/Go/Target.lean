@@ -13,7 +13,7 @@ public import VerifiedGarbage.TCB.AArch64.Target
 file-local `TEXT name<>(SB)`, and each exported one is reached from Go
 through a generated ABI0 stub (`TEXT ·name(SB)`), which loads the arguments
 from the Go argument frame (`FP`) into the AAPCS64 argument registers, calls
-the function with `BL`, and stores its result. So the code is the same code,
+the function with `CALL` (Go's `bl`), and stores its result. So the code is the same code,
 with the same ISA model (`AArch64.isa`), argument registers and result
 register (`AArch64.abi`), as the AAPCS64 target (`TCB/AArch64/Target.lean`),
 and returns without secret residue in the same sense (`AArch64.NoResidue`):
@@ -53,7 +53,7 @@ same tree:
   name `R28` (it is `g`).
 * **`R29` is not modelled**, as on AAPCS64 (`TCB/AArch64/Target.lean`): no
   instruction of the model writes it.
-* **The return address.** The stub calls the function with `BL`, which
+* **The return address.** The stub calls the function with `CALL`, which
   puts the return address in `R30`, and the function returns with `RET`
   to it, as on AAPCS64: so `x30` is unchanged on return, which
   `abiPreserved` requires.

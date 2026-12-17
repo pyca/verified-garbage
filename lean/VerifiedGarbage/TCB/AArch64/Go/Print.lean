@@ -57,8 +57,9 @@ instructions is what the assembler and linker must see:
   stub (`TCB/AArch64/Go/Emit.lean`, "Stack");
 * the branches (`CBZ`, `CBNZ`, and their 32-bit forms `CBZW`, `CBNZW`, and
   `JMP`) to Go labels, local to their `TEXT` (`L20`, … for the structured
-  code's `20:`, …, `TCB/Print.lean`), and the call (`BL name<>(SB)`) of a
-  file-local function, which the assembler and linker lay out;
+  code's `20:`, …, `TCB/Print.lean`), and the call (`CALL name<>(SB)`,
+  Go's name of `bl`, which assembles to the same word) of a file-local
+  function, which the assembler and linker lay out;
 * the address of a table of constants (`adrSym`), `MOVD $name<>(SB), Rd`,
   of a file-local symbol, which the assembler writes as `ADRP` and `ADD`,
   as the model's `adrSym` is;
@@ -258,7 +259,9 @@ def printer : Printer isa where
     | .nonzero .w r => [.text s!"CBNZW {r.go}, {goLabel l}"]
   jump l := s!"JMP {goLabel l}"
   ret := [.code "RET" (wordBytes retWord)]
-  call := "BL"
+  -- `CALL` is Go's `BL`: both are `obj.ACALL` (`cmd/internal/obj/arm64/a.out.go`,
+  -- `ABL = obj.ACALL`), as `JMP` and `B` are `obj.AJMP`.
+  call := "CALL"
   -- The address of a file-local symbol: `MOVD $<name><>(SB), <reg>`, which
   -- the emitter writes from the register's name and the symbol.
   symLines

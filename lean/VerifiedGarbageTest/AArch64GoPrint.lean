@@ -101,7 +101,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tMOVD p_base+16(FP), R2\n\
    \tMOVD p_len+24(FP), R3\n\
    \tSUB $16, RSP\n\
-   \tBL vg_f<>(SB)\n\
+   \tCALL vg_f<>(SB)\n\
    \tADD $16, RSP\n\
    \tMOVW R0, ret+40(FP)\n\
    \tRET\n"
@@ -115,7 +115,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tMOVD a+0(FP), R0\n\
    \tMOVWU n+8(FP), R1\n\
    \tSUB $16, RSP\n\
-   \tBL vg_g<>(SB)\n\
+   \tCALL vg_g<>(SB)\n\
    \tADD $16, RSP\n\
    \tRET\n"
 
@@ -142,7 +142,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tSUB $32, RSP\n\
    \tMOVD R9, 0(RSP)\n\
    \tMOVD R10, 8(RSP)\n\
-   \tBL vg_s<>(SB)\n\
+   \tCALL vg_s<>(SB)\n\
    \tADD $32, RSP\n\
    \tRET\n"
 -- The stub's stack grows with its stack arguments: 48 bytes with none.
