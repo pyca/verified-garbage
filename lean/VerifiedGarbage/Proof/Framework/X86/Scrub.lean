@@ -143,7 +143,8 @@ theorem exec_keep {i : Instr} {s s' : State} (h : exec i s = some s') :
     split at h <;> [skip; cases h]
     split at h <;> [skip; cases h]
     cases h; exact ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩
-  | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
+  | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | callr _ | mmxEnter | emms
+  | mcdtEnter _ | mcdtLeave =>
     simp only [reduceExec, reduceCtorEq] at h
 
 theorem pushRegs_keep (s : State) (rs : List Reg) :
@@ -165,68 +166,72 @@ def pushUk : Instr → Nat
   | .symPush .. => 1
   | _ => 0
 
-/-- How many of the unknowns a frame's pop uses. -/
-def popUk : Instr → Nat
-  | .free bytes => bytes / 2
-  | .pop _ k => 2 * k
-  | .mcdtLeave => 6
-  | _ => 0
-
 /-- What a frame's push leaves: it uses `pushUk i` unknowns, keeps MXCSR,
 and, but for an MMX frame's, the MMX registers and mode; it adds a region
-of `L` bytes at the head of `wr`, and opens an MCDT frame if and only if
-`L = 9`. -/
+of `L` bytes at the head of `wr`, at `esp` unless `L` is a multiple of 4, and
+opens an MCDT frame if and only if `L = 9`. -/
 theorem push_keep {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     s₁.unknowns = (fun n => s.unknowns (n + pushUk i)) ∧ s₁.mxcsr = s.mxcsr ∧
       (i.isMmx = false → s₁.mm = s.mm ∧ s₁.mmx = s.mmx) ∧
-      ∃ a L, s₁.wr = ⟨a, L⟩ :: s.wr ∧ s₁.mcdt = s.mcdt + (if L = 9 then 1 else 0) := by
+      ∃ a L, s₁.wr = ⟨a, L⟩ :: s.wr ∧ s₁.mcdt = s.mcdt + (if L = 9 then 1 else 0) ∧
+        (L % 4 = 0 ∨ a = (s₁.gpr .esp).setWidth 64) := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   case symPush d name =>
     split at h <;> cases h
     exact ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩, _, _, rfl, by
-      simp only [show (4 : Nat) ≠ 9 by decide, ite_false, Nat.add_zero]; rfl⟩
+      simp only [show (4 : Nat) ≠ 9 by decide, ite_false, Nat.add_zero]; rfl, .inl rfl⟩
   case mmxEnter =>
     split at h <;> cases h
     exact ⟨rfl, rfl, fun h => by simp [Instr.isMmx] at h, _, _, rfl, by
-      simp only [show (0 : Nat) ≠ 9 by decide, ite_false, Nat.add_zero]⟩
+      simp only [show (0 : Nat) ≠ 9 by decide, ite_false, Nat.add_zero], .inl rfl⟩
   case mcdtEnter d =>
     split at h <;> cases h
-    exact ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩, _, _, rfl, by simp only [ite_true]⟩
+    rename_i hc
+    exact ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩, _, _, rfl, by simp only [ite_true],
+      .inr (by simp only [State.setReg, Ne.symm hc.1, ↓reduceIte])⟩
   case alloc bytes =>
     split at h <;> cases h
     rename_i hc
     exact ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩, _, _, rfl, by
-      simp only [show bytes ≠ 9 by omega_using [hc.2.2.1], ite_false, Nat.add_zero]; rfl⟩
+      simp only [show bytes ≠ 9 by omega_using [hc.2.2.1], ite_false, Nat.add_zero]; rfl, .inl hc.2.2.1⟩
+  case allocDyn r t m =>
+    split at h <;> cases h
+    rename_i hc
+    exact ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩, _, _, rfl, by
+      simp only [show (s.gpr r).toNat ≠ 9 by omega_using [hc.2.2.1], ite_false, Nat.add_zero]; rfl,
+      .inl hc.2.2.1⟩
   case push rs =>
     split at h <;> cases h
     obtain ⟨u, m, x, c, d⟩ := pushRegs_keep s rs
     exact ⟨u, c, fun _ => ⟨m, x⟩, _, _, rfl, by
-      simp only [show 4 * rs.length ≠ 9 by omega_using [], ite_false, Nat.add_zero]; exact d⟩
+      simp only [show 4 * rs.length ≠ 9 by omega_using [], ite_false, Nat.add_zero]; exact d,
+      .inl (by omega_using [])⟩
 
-/-- What a frame's pop leaves: it uses `popUk j` unknowns, keeps MXCSR,
-and, but for an MMX frame's, the MMX registers and mode; it closes an MCDT
-frame if and only if the region at the head of `wr` has `L = 9` bytes. -/
+/-- What a frame's pop leaves: it keeps MXCSR, and, but for an MMX frame's,
+the MMX registers and mode; it closes an MCDT frame if and only if the
+region at the head of `wr` has `L = 9` bytes, if it is at `esp` unless `L`
+is a multiple of 4 (`push_keep`). -/
 theorem pop_keep {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
-    s'.unknowns = (fun n => s₂.unknowns (n + popUk j)) ∧ s'.mxcsr = s₂.mxcsr ∧
-      (j.isMmx = false → s'.mm = s₂.mm ∧ s'.mmx = s₂.mmx) ∧
-      ∀ a L, s₁.wr.head? = some ⟨a, L⟩ → s'.mcdt = s₂.mcdt - (if L = 9 then 1 else 0) := by
+    s'.mxcsr = s₂.mxcsr ∧ (j.isMmx = false → s'.mm = s₂.mm ∧ s'.mmx = s₂.mmx) ∧
+      ∀ a L, s₁.wr.head? = some ⟨a, L⟩ → (L % 4 = 0 ∨ a = (s₁.gpr .esp).setWidth 64) →
+        s'.mcdt = s₂.mcdt - (if L = 9 then 1 else 0) := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   case emms =>
     split at h <;> cases h
     rename_i hc
-    refine ⟨rfl, rfl, fun h => by simp [Instr.isMmx] at h, fun a L hL => ?_⟩
+    refine ⟨rfl, fun h => by simp [Instr.isMmx] at h, fun a L hL _ => ?_⟩
     rw [hc.2.2.2, Option.some.injEq, Region.mk.injEq] at hL
     simp [← hL.2]
   case mcdtLeave =>
     split at h <;> cases h
     rename_i hc
-    refine ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩, fun a L hL => ?_⟩
+    refine ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun a L hL _ => ?_⟩
     rw [hc.2.2.2.1, Option.some.injEq, Region.mk.injEq] at hL
     simp [← hL.2]
   case free bytes =>
     split at h <;> cases h
     rename_i hc
-    refine ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩, fun a L hL => ?_⟩
+    refine ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun a L hL _ => ?_⟩
     rw [hc.2.2.2.2.2, Option.some.injEq, Region.mk.injEq] at hL
     simp only [← hL.2, show bytes ≠ 9 by omega_using [hc.2.2.1], ite_false, Nat.sub_zero]
     rfl
@@ -234,10 +239,105 @@ theorem pop_keep {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = s
     split at h <;> cases h
     rename_i hc
     obtain ⟨u, m, x, c, d⟩ := popReg_keep s₂ r k
-    refine ⟨rfl, c, fun _ => ⟨m, x⟩, fun a L hL => ?_⟩
+    refine ⟨c, fun _ => ⟨m, x⟩, fun a L hL _ => ?_⟩
     rw [hc.2.2.2.2, Option.some.injEq, Region.mk.injEq] at hL
     simp only [← hL.2, show 4 * k ≠ 9 by omega_using [], ite_false, Nat.sub_zero]
     exact d
+  case freeDyn =>
+    cases hd : s₁.wr.head? with
+    | none => simp only [hd, reduceCtorEq] at h
+    | some f =>
+      obtain ⟨b, v⟩ := f
+      simp only [hd] at h
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun a L hL hL' => ?_⟩
+      rw [Option.some.injEq, Region.mk.injEq] at hL
+      obtain ⟨rfl, rfl⟩ := hL
+      have h9 : v ≠ 9 := fun e => by
+        rcases hL' with hL' | hL'
+        · omega_using [hL', e]
+        · exact setWidth_add4_ne _ (hc.1.symm.trans hL')
+      simp only [h9, ite_false, Nat.sub_zero]
+      rfl
+
+/-- A frame's pop uses the unknowns of half the bytes it moves `esp` by,
+the `n` of `pop_eq`. -/
+theorem pop_unknowns {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
+    ∃ n l, l + popOff j ≤ n ∧ n < l + popOff j + 4 ∧
+      (popOff j = 0 ∧ n % 4 = 0 ∨ popOff j ≠ 0 ∧ n = l + popOff j) ∧
+      s₁.wr.head? = some ⟨(s₁.gpr .esp + BitVec.ofNat 32 (popOff j)).setWidth 64, l⟩ ∧
+      s'.unknowns = fun m => s₂.unknowns (m + n / 2) := by
+  cases j <;> simp only [isa, pop, reduceCtorEq, popOff, BitVec.add_zero, Nat.add_zero,
+    true_and, false_and, false_or] at h ⊢
+  case emms =>
+    split at h <;> cases h
+    rename_i hc
+    exact ⟨0, 0, by omega_using [], by omega_using [], by omega_using [], hc.2.2.2, rfl⟩
+  case mcdtLeave =>
+    split at h <;> cases h
+    rename_i hc
+    exact ⟨12, 9, by omega_using [], by omega_using [], by omega_using [], hc.2.2.2.1, rfl⟩
+  case pop d k =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨4 * k, 4 * k, by omega_using [], by omega_using [], by omega_using [], hc.2.2.2.2, ?_⟩
+    rw [show 4 * k / 2 = 2 * k by omega_using []]
+  case free bytes =>
+    split at h <;> cases h
+    rename_i hc
+    exact ⟨bytes, bytes, by omega_using [], by omega_using [], by omega_using [hc.2.2.1], hc.2.2.2.2.2, rfl⟩
+  case freeDyn =>
+    cases hd : s₁.wr.head? with
+    | none => simp only [hd, reduceCtorEq] at h
+    | some f =>
+      obtain ⟨b, v⟩ := f
+      simp only [hd] at h
+      split at h <;> cases h
+      rename_i hc
+      exact ⟨v + 4, v, by omega_using [], by omega_using [], ⟨by decide, rfl⟩, by rw [hc.1]; rfl, rfl⟩
+
+/-- A frame uses, in its pop, the unknowns of half the bytes its push moved
+`esp` by. -/
+theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s = some s₁)
+    (hq : isa.pop j s₁ s₂ = some s') :
+    s'.unknowns = fun m => s₂.unknowns (m + (s.gpr .esp - s₁.gpr .esp).toNat / 2) := by
+  obtain ⟨k, l, hl₁, hl₂, hl₃, -, w₁, -, e₁, hk⟩ := push_eq hp
+  obtain ⟨n, l', hl₁', hl₂', hl₃', h₃, hu⟩ := pop_unknowns hq
+  have hn := frame_off hl₁ hl₂ hl₃ hl₁' hl₂' hl₃' w₁ h₃
+  have hd : (s.gpr .esp - s₁.gpr .esp).toNat = 4 * k := by
+    rw [e₁, BitVec.sub_eq_iff_eq_add.mpr (by rw [BitVec.add_comm, BitVec.sub_add_cancel]),
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk, (s.gpr Reg.esp).isLt])]
+  rw [hu, hd, hn]
+
+/-- Two pushes of the same instruction from the same `esp` that leak the
+same addresses move it to the same place. -/
+theorem push_esp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s = some s₁)
+    (h' : isa.push i s' = some s₁') (hs : s.gpr .esp = s'.gpr .esp)
+    (ha : (isa.addrs i s).map Leak.addr = (isa.addrs i s').map Leak.addr) :
+    s₁.gpr .esp = s₁'.gpr .esp := by
+  cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
+    split at h' <;> cases h'
+  case allocDyn r _ _ _ _ =>
+    change [Leak.addr ((s.gpr .esp - (s.gpr r + 4)).setWidth 64)] =
+      [Leak.addr ((s'.gpr .esp - (s'.gpr r + 4)).setWidth 64)] at ha
+    simp only [List.cons.injEq, Leak.addr.injEq, and_true] at ha
+    have ha' := congrArg (BitVec.setWidth 32) ha
+    simp only [BitVec.setWidth_setWidth_of_le _ (show 32 ≤ 64 by decide), BitVec.setWidth_eq] at ha'
+    simp only [State.setReg, ite_true]
+    rw [BitVec.ofNat_add, BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.ofNat_toNat,
+      BitVec.setWidth_eq, BitVec.setWidth_eq]
+    exact ha'
+  case symPush d _ hc _ =>
+    simp only [State.setReg, Ne.symm hc.1, ↓reduceIte, hs]
+  case mcdtEnter d hc _ =>
+    simp only [State.setReg, Ne.symm hc.1, ↓reduceIte, hs]
+  case alloc =>
+    simp only [State.setReg, ite_true, hs]
+  case push rs _ _ =>
+    show (pushRegs s rs).gpr .esp = (pushRegs s' rs).gpr .esp
+    rw [(pushRegs_eq s rs).2.2.1, (pushRegs_eq s' rs).2.2.1, hs]
+  case mmxEnter => exact hs
 
 theorem ret_keep {s₁ s₂ s' : State} (h : isa.ret s₁ s₂ = some s') :
     s'.unknowns = s₂.unknowns ∧ s'.mm = s₂.mm ∧ s'.mmx = s₂.mmx ∧ s'.mxcsr = s₂.mxcsr ∧
@@ -283,9 +383,9 @@ theorem Exec.keep {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c 
     have hi : i.isMmx = false := hm i (by simp [instrs])
     have hj : j.isMmx = false := hm j (by simp [instrs])
     obtain ⟨a, b, c, d⟩ := ih fun k hk => hm k (by simp [instrs, hk])
-    obtain ⟨-, pc, pm, A, L, pw, pd⟩ := push_keep p
-    obtain ⟨-, qc, qm, qd⟩ := pop_keep q
-    have qd' := qd A L (by rw [pw]; rfl)
+    obtain ⟨-, pc, pm, A, L, pw, pd, pa⟩ := push_keep p
+    obtain ⟨qc, qm, qd⟩ := pop_keep q
+    have qd' := qd A L (by rw [pw]; rfl) pa
     refine ⟨((qm hj).1.trans a).trans (pm hi).1, ((qm hj).2.trans b).trans (pm hi).2,
       (qc.trans c).trans pc, ?_⟩
     rw [qd', d, pd]
@@ -362,68 +462,72 @@ called indirectly (`inames`) have the same addresses, and whose traces agree
 up to what follows them, have the same trace and end with the same
 unknowns. -/
 theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ : Exec isa c s₁ t₁ s₁') :
-    ∀ {s₂ s₂' : State} {t₂ r₁ r₂ : List Leak}, Exec isa c s₂ t₂ s₂' →
+    ∀ {s₂ s₂' : State} {t₂ r₁ r₂ : List Leak}, Exec isa c s₂ t₂ s₂' → NoSp c → s₁.gpr .esp = s₂.gpr .esp →
       (∀ n ∈ inames c, isa.fnAddr s₁ n = isa.fnAddr s₂ n) →
       t₁ ++ r₁ = t₂ ++ r₂ → s₁.unknowns = s₂.unknowns → t₁ = t₂ ∧ s₁'.unknowns = s₂'.unknowns := by
   induction e₁ with
   | block h =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ _ ht hu
+    intro s₂ s₂' t₂ r₁ r₂ e₂ _ _ _ ht hu
     cases e₂ with
     | block h' =>
       obtain ⟨hl, hk⟩ := execBlock_path h h'
       exact ⟨(List.append_inj ht hl).1, hk hu⟩
   | seq x₁ _ ih₁ ih₂ =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | seq a b =>
       simp only [List.append_assoc] at ht
-      obtain ⟨rfl, hm⟩ := ih₁ a (fun n hn => hf n (List.mem_append_left _ hn)) ht hu
-      obtain ⟨rfl, he⟩ := ih₂ b (fun n hn => (Exec.fnAddr x₁ n).trans
+      have hc₁ : NoSp _ := fun i hi => hc i (List.mem_append_left _ hi)
+      obtain ⟨rfl, hm⟩ := ih₁ a hc₁ hsp (fun n hn => hf n (List.mem_append_left _ hn)) ht hu
+      obtain ⟨rfl, he⟩ := ih₂ b (fun i hi => hc i (List.mem_append_right _ hi))
+        (by rw [Exec.gpr hc₁ x₁, Exec.gpr hc₁ a, hsp]) (fun n hn => (Exec.fnAddr x₁ n).trans
         ((hf n (List.mem_append_right _ hn)).trans (Exec.fnAddr a n).symm)) (List.append_cancel_left ht) hm
       exact ⟨rfl, he⟩
   | iteT _ _ ih =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | iteT _ b =>
       simp only [List.cons_append, List.cons.injEq, true_and] at ht
-      obtain ⟨rfl, he⟩ := ih b (fun n hn => hf n (List.mem_append_left _ hn)) ht hu
+      obtain ⟨rfl, he⟩ := ih b (fun i hi => hc i (List.mem_append_left _ hi)) hsp
+        (fun n hn => hf n (List.mem_append_left _ hn)) ht hu
       exact ⟨rfl, he⟩
     | iteF _ b => simp at ht
   | iteF _ _ ih =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | iteT _ b => simp at ht
     | iteF _ b =>
       simp only [List.cons_append, List.cons.injEq, true_and] at ht
-      obtain ⟨rfl, he⟩ := ih b (fun n hn => hf n (List.mem_append_right _ hn)) ht hu
+      obtain ⟨rfl, he⟩ := ih b (fun i hi => hc i (List.mem_append_right _ hi)) hsp
+        (fun n hn => hf n (List.mem_append_right _ hn)) ht hu
       exact ⟨rfl, he⟩
   | loopExit _ _ ih =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | loopExit b _ =>
       simp only [List.append_assoc] at ht
-      obtain ⟨rfl, he⟩ := ih b hf ht hu
+      obtain ⟨rfl, he⟩ := ih b hc hsp hf ht hu
       exact ⟨rfl, he⟩
     | loopNext b _ _ =>
       simp only [List.append_assoc, List.cons_append] at ht
-      obtain ⟨rfl, -⟩ := ih b hf ht hu
+      obtain ⟨rfl, -⟩ := ih b hc hsp hf ht hu
       simp at ht
-  | loopNext x₁ _ _ ih₁ ih₂ =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+  | @loopNext body _ _ _ _ _ _ x₁ _ _ ih₁ ih₂ =>
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | loopExit b _ =>
       simp only [List.append_assoc, List.cons_append] at ht
-      obtain ⟨rfl, -⟩ := ih₁ b hf ht hu
+      obtain ⟨rfl, -⟩ := ih₁ b hc hsp hf ht hu
       simp at ht
     | loopNext b _ l =>
       simp only [List.append_assoc, List.cons_append] at ht
-      obtain ⟨rfl, hm⟩ := ih₁ b hf ht hu
+      obtain ⟨rfl, hm⟩ := ih₁ b hc hsp hf ht hu
       simp only [List.append_cancel_left_eq, List.cons.injEq, true_and] at ht
-      obtain ⟨rfl, he⟩ := ih₂ l (fun n hn => (Exec.fnAddr x₁ n).trans ((hf n hn).trans (Exec.fnAddr b n).symm))
+      obtain ⟨rfl, he⟩ := ih₂ l hc (by rw [Exec.gpr (c := body) hc x₁, Exec.gpr (c := body) hc b, hsp]) (fun n hn => (Exec.fnAddr x₁ n).trans ((hf n hn).trans (Exec.fnAddr b n).symm))
         ht hm
       exact ⟨rfl, he⟩
   | call k _ q ih =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | call k' b q' =>
       rw [call_callEntry, Option.some.injEq] at k k'
@@ -431,27 +535,29 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       rw [callAddrs_map, retAddrs_map, callAddrs_map, retAddrs_map] at ht ⊢
       simp only [List.cons_append, List.nil_append, List.append_assoc, List.cons.injEq] at ht ⊢
       obtain ⟨ha, ht⟩ := ht
-      obtain ⟨rfl, hm⟩ := ih b hf ht (by simp only [State.callEntry, hu])
+      obtain ⟨rfl, hm⟩ := ih b hc (by simp only [State.callEntry, State.setReg, ite_true, hsp]) hf ht
+        (by simp only [State.callEntry, hu])
       have hb := List.append_cancel_left ht
       simp only [List.cons.injEq] at hb
       refine ⟨?_, by rw [(ret_keep q).1, (ret_keep q').1, hm]⟩
       simp only [ha, hb.1, and_self]
-  | frame p _ q ih =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+  | @frame _ _ _ s₀ _ _ _ _ p _ q ih =>
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | frame p' b q' =>
       simp only [List.append_assoc] at ht
       obtain ⟨ha, ht⟩ := List.append_inj ht (by simp only [List.length_map]; exact addrs_length _ _ _)
-      obtain ⟨rfl, hm⟩ := ih b (fun n hn => by
+      have hsp₁ := push_esp_addrs p p' hsp ha
+      obtain ⟨rfl, hm⟩ := ih b (fun x hx => hc x (by simp [instrs, hx])) hsp₁ (fun n hn => by
           show (_ : BitVec 32).setWidth 64 = (_ : BitVec 32).setWidth 64
           rw [push_syms p, push_syms p']; exact hf n hn)
         ht (by rw [(push_keep p).1, (push_keep p').1, hu])
       have ht' := List.append_cancel_left ht
       obtain ⟨hb, -⟩ := List.append_inj ht' (by simp only [List.length_map]; exact addrs_length _ _ _)
       rw [ha, hb]
-      exact ⟨rfl, by rw [(pop_keep q).1, (pop_keep q').1, hm]⟩
+      exact ⟨rfl, by rw [frame_unknowns p q, frame_unknowns p' q', hm, hsp, hsp₁]⟩
   | @icall i _ _ _ s₀ _ s₂ _ _ hi₁ k _ q ih =>
-    intro s₀' s₂' t₂ r₁ r₂ e₂ hf ht hu
+    intro s₀' s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     have hn := hf _ (List.mem_cons_self ..)
     cases e₂ with
     | icall hi₂ k' b q' =>
@@ -461,13 +567,15 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       simp only [List.cons_append, List.nil_append, List.append_assoc] at ht ⊢
       obtain ⟨h₀, ht⟩ := List.append_inj ht (by simp only [List.length_map]; exact addrs_length _ _ _)
       simp only [List.cons.injEq] at ht
-      obtain ⟨hf₀, hc, ht⟩ := ht
-      obtain ⟨rfl, hm⟩ := ih b (fun n hn => hf n (List.mem_cons_of_mem _ (List.mem_append_left _ hn))) ht
+      obtain ⟨hf₀, hc₀, ht⟩ := ht
+      obtain ⟨rfl, hm⟩ := ih b (fun i hi => hc i (List.mem_cons_of_mem _ (List.mem_append_left _ hi)))
+        (by simp only [State.callEntry, State.setReg, ite_true, hsp])
+        (fun n hn => hf n (List.mem_cons_of_mem _ (List.mem_append_left _ hn))) ht
         (by simp only [State.callEntry, hu])
       have hb := List.append_cancel_left ht
       simp only [List.cons.injEq] at hb
       refine ⟨?_, by rw [(ret_keep q).1, (ret_keep q').1, hm]⟩
-      rw [h₀, hf₀, hc, hb.1]
+      rw [h₀, hf₀, hc₀, hb.1]
     | icallNext hi₂ hne₂ x₂ =>
       exfalso
       obtain ⟨a₂, rest, hi₂', ht₂⟩ := icall_trace x₂
@@ -479,10 +587,11 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       apply hne₂
       rw [← ht.1]; exact hn
   | icallNext hi₁ hne₁ x₁ ih =>
-    intro s₂ s₂' t₂ r₁ r₂ e₂ hf ht hu
+    intro s₂ s₂' t₂ r₁ r₂ e₂ hc hsp hf ht hu
     cases e₂ with
     | icallNext hi₂ hne₂ x₂ =>
-      exact ih x₂ (fun m hm => hf m (List.mem_cons_of_mem _ (List.mem_append_right _ hm))) ht hu
+      exact ih x₂ (fun i hi => hc i (List.mem_cons_of_mem _ (List.mem_append_right _ hi))) hsp
+        (fun m hm => hf m (List.mem_cons_of_mem _ (List.mem_append_right _ hm))) ht hu
     | icall hi₂ k₂ b₂ q₂ =>
       exfalso
       obtain ⟨a₁, rest, hi₁', ht₁⟩ := icall_trace x₁
@@ -1670,7 +1779,7 @@ theorem Verified.scrubAllT {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     have hsp₂ := (contract_pre_scrub hA p₂ h0).1
     -- The two runs of `c` leak the same trace, so end with the same unknowns.
     have hw : w₁.unknowns = w₂.unknowns :=
-      (Exec.path x₁ (r₁ := []) (r₂ := []) x₂ (hni s₁ s₂ (contract_pub hp))
+      (Exec.path x₁ (r₁ := []) (r₂ := []) x₂ hns osp (hni s₁ s₂ (contract_pub hp))
         (by rw [hv.2.1 s₁ s₂ a₁ a₂ w₁ w₂ p₁ p₂ hp x₁ x₂]) hu).2
     -- Each run keeps what the calling convention preserves.
     have ends : ∀ {s w v' u : State} {t : List Leak}, (sig.contract A pre post wa stack leak).pre s →

@@ -95,10 +95,10 @@ theorem RelCT.frame {r r' : Reg} {body : Prog isa} {P R : State → State → Pr
   have hsp' : ∀ {s s₂ s' : State}, isa.pop (.pop r') (pushed r s) s₂ = some s' → s₂.sp = s.sp - 16 ∧
       s'.sp = s.sp := by
     intro s s₂ s' h
-    obtain ⟨-, -, -, -, e, n, hn, e'⟩ := pop_eq h
+    obtain ⟨-, -, -, -, e, k, n, hn, e'⟩ := pop_eq h
     simp only [pushed, List.head?_cons, Option.some.injEq, Region.mk.injEq] at hn
     rw [e', e, ← hn.2]
-    exact ⟨rfl, by simp only [pushed]; bv_omega⟩
+    exact ⟨rfl, by simp only [pushed] at hn ⊢; bv_omega⟩
   cases e₁ with
   | frame p₁ b₁ q₁ =>
     cases e₂ with

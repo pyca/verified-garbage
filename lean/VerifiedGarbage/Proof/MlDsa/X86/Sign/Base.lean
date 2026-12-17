@@ -99,7 +99,7 @@ def esAddr : Instr → Bool
   | .mov .. | .alu .. => true
   | .store m _ | .store8 m _ | .movzx8 _ m => esBase m
   | .shift .. | .bswap _ | .mul _ => true
-  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
+  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtEnter _ | .mcdtLeave | .callr _ | .imul3 .. | .align _ => false
 
 /-- `i` writes neither `esp` nor `esi`, and addresses through them. -/

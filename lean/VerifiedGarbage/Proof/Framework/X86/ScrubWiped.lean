@@ -353,11 +353,11 @@ theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool} {lm : Nat}
       obtain ⟨hr₂, -⟩ := argsState_run (n := n) (e := e) p₂ hb.1
       have hal : (allocState bytes s₁).unknowns = (allocState bytes s₂).unknowns := hu
       unfold narrow State.withRegions
-      exact (Exec.path (c := .block (setArgs bytes (slots sig))) (r₁ := []) (r₂ := []) (Exec.block hr₁)
-        (Exec.block hr₂) (fun _ h => by simp [inames] at h)
-        (by rw [allocState_esp, allocState_esp, osp]) hal).2
+      exact (execBlock_path hr₁ hr₂).2 hal
     have hU : s₃₁.unknowns = s₃₂.unknowns :=
-      (Exec.path (r₁ := []) (r₂ := []) x₁ x₂ (fun _ hn' => by rw [inames_of_noCalls hn] at hn'; cases hn')
+      (Exec.path (r₁ := []) (r₂ := []) x₁ x₂ hnsp
+        (by rw [(narrow_facts (nm := "") (e := e) (n := n) hb.1 p₁).1,
+          (narrow_facts (nm := "") (e := e) (n := n) hb.1 p₂).1, osp]) (fun _ hn' => by rw [inames_of_noCalls hn] at hn'; cases hn')
         (by rw [h.2.1 _ _ _ _ _ _ (narrow_pre hb.1 hpreL p₁) (narrow_pre hb.1 hpreL p₂)
           (narrow_pub hb.1 p₁ p₂ hp hleak.toL) x₁ x₂]) hN).2
     refine Ends.outside ho k₁ k₂ fun x hx => ?_

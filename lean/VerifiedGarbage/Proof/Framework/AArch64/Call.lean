@@ -294,14 +294,40 @@ theorem push_mem {r : Reg} {s s₁ : State} (h : isa.push (.push r) s = some s�
   split at h <;> cases h; exact ⟨_, rfl, rfl, rfl⟩
 
 /-- The memory after a pop differs from the body's only in the frame it
-releases, the head of the regions the push left. -/
+releases: from the stack pointer to the end of the head of the regions the
+push left. -/
 theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
-    ∃ n, s₁.wr.head? = some ⟨s₁.sp, n⟩ ∧ Frame [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
+    ∃ r, s₁.wr.head? = some r ∧
+      Frame [⟨s₁.sp, (r.base - s₁.sp).toNat + r.len⟩] s₂.mem s'.mem := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  case freeDyn =>
+    split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      next hc =>
+        refine ⟨_, hd, ?_⟩
+        rw [show (b - s₁.sp).toNat = 16 by rw [hc.1]; bv_omega, Nat.add_comm, ← hc.2.1]
+        exact lose_frame _ _ _ _
+    · cases h
   all_goals split at h <;> cases h
-  case pop hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
-  case popPair hc => exact ⟨_, hc.2.2.2.2.2.2, hc.2.2.2.2.1 ▸ lose_frame _ _ _ _⟩
-  case free hc => exact ⟨_, hc.2.2.2.2.2, hc.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+  case pop hc =>
+    refine ⟨_, hc.2.2, ?_⟩
+    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.1]; exact lose_frame _ _ _ _
+  case popPair hc =>
+    refine ⟨_, hc.2.2.2.2.2.2, ?_⟩
+    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.2.2.2.2.1]; exact lose_frame _ _ _ _
+  case free hc =>
+    refine ⟨_, hc.2.2.2.2.2, ?_⟩
+    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.2.2.2.1]; exact lose_frame _ _ _ _
+
+/-- The pop of a frame at the stack pointer (as every frame but `allocDyn`'s
+is) changes memory only in it. -/
+theorem pop_mem_sp {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s₁ s₂ = some s')
+    (hb : s₁.wr.head? = some ⟨s₁.sp, n⟩) : Frame [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
+  obtain ⟨r, hr, f⟩ := pop_mem h
+  rw [hb, Option.some.injEq] at hr
+  subst hr
+  simpa only [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add] using f
 
 /-- A word at offset `d` of a pair frame's `bytes` bytes is in the
 `n + bytes` bytes below the stack pointer. -/
@@ -362,9 +388,8 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
       simp only [Code.aarch64Depth, Instr.frameUnits] at hd ⊢
       rw [show 16 * (b.aarch64Depth + 1) = 16 * b.aarch64Depth + 16 by omega_using []] at hd ⊢
       obtain ⟨v, m₁, w₁, p₁⟩ := push_mem hp
-      obtain ⟨n, hn, f₂⟩ := pop_mem hq
-      rw [w₁, p₁, List.head?_cons, Option.some.injEq, Region.mk.injEq] at hn
-      rw [p₁, ← hn.2] at f₂
+      have f₂ := pop_mem_sp (n := 16) hq (by rw [w₁, p₁]; rfl)
+      rw [p₁] at f₂
       have f₁ := ih (by omega_using [hd])
       rw [w₁, p₁, m₁] at f₁
       have f₀ : Frame (s₀.wr ++ [below s₀.sp (16 * b.aarch64Depth + 16)]) s₀.mem
@@ -387,9 +412,7 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
       cases hp
       have heq : 16 * (bytes / 16) = bytes := by omega_using [hc]
       simp only [Code.aarch64Depth, Instr.frameUnits, Nat.mul_add, heq] at hd ⊢
-      obtain ⟨n, hn, f₂⟩ := pop_mem hq
-      simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hn
-      rw [← hn.2] at f₂
+      have f₂ := pop_mem_sp (n := bytes) hq rfl
       have f₁ := ih (by omega_using [hd])
       have h₀ := below_pair_contains s₀.sp (d := 0) (by omega_using [hc]) hd
       rw [show s₀.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 0 = s₀.sp - BitVec.ofNat 64 bytes from
@@ -421,9 +444,7 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
       cases hp
       have heq : 16 * (bytes / 16) = bytes := by omega_using [hc]
       simp only [Code.aarch64Depth, Instr.frameUnits, Nat.mul_add, heq] at hd ⊢
-      obtain ⟨n, hn, f₂⟩ := pop_mem hq
-      simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hn
-      rw [← hn.2] at f₂
+      have f₂ := pop_mem_sp (n := bytes) hq rfl
       have f₁ := ih (by omega_using [hd])
       refine Frame.trans (Frame.sub f₁ fun r hr => ?_) (Frame.sub f₂ fun r hr => ?_)
       · simp only [List.cons_append, List.mem_cons, List.mem_append,
@@ -440,6 +461,34 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
       · simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
           below_sub (by omega_using []) hd⟩
+
+    case allocDyn r tmp max =>
+      simp only [isa, push] at hp
+      split at hp <;> [skip; cases hp]
+      rename_i hc
+      cases hp
+      obtain ⟨-, hm, -, hsp, -, -⟩ := hc
+      simp only [Code.aarch64Depth, Instr.frameUnits, Nat.mul_add] at hd ⊢
+      have hN : (s₀.gpr r).toNat + 16 ≤ 16 * ((max + 31) / 16) := by omega_using [hm]
+      obtain ⟨q, hq', f₂⟩ := pop_mem hq
+      simp only [List.head?_cons, Option.some.injEq] at hq'
+      subst hq'
+      have f₁ := ih (by omega_using [hd])
+      have f₀ : Frame (s₀.wr ++ [below s₀.sp (16 * b.aarch64Depth + 16 * ((max + 31) / 16))]) s₀.mem
+          (s₀.mem.write (s₀.sp - BitVec.ofNat 64 ((s₀.gpr r).toNat + 16)) 8 s₀.sp) :=
+        Frame.write (Frame.refl _ _) (List.mem_append_right _ (List.mem_singleton_self _)) _
+          (by simp only [Region.Contains]; bv_omega)
+      refine Frame.trans (Frame.trans f₀ (Frame.sub f₁ fun r' hr => ?_)) (Frame.sub f₂ fun r' hr => ?_)
+      · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | hr | rfl
+        · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => ?_⟩
+          simp only [Region.Contains] at hx ⊢; bv_omega
+        · exact ⟨r', List.mem_append_left _ hr, fun _ h => h⟩
+        · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => ?_⟩
+          simp only [Region.Contains] at hx ⊢; bv_omega
+      · simp only [List.mem_singleton] at hr; subst hr
+        refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => ?_⟩
+        simp only [Region.Contains] at hx ⊢; bv_omega
 
 /-- Calling verified code that may have frames: as `WP.call`, but the
 callee may also change the `16 * aarch64Depth` bytes below the stack pointer.

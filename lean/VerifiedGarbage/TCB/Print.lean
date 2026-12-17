@@ -248,11 +248,17 @@ structure Emitter (M : ISA) where
   return address it stores there, or 0 if it leaves it in a register. -/
   callBytes : Nat
   /-- The bytes of stack the push of a frame takes (`ISA.push`): by how many
-  it moves the stack pointer down. -/
+  it moves the stack pointer down; for a frame whose size is in a register
+  (`allocDyn`), the most. -/
   frameBytes : M.Instr → Nat
   /-- How far above the stack pointer it leaves is each byte of the stack that
   the push of a frame, as printed, accesses, in the order it accesses them:
-  none if it only moves the stack pointer. -/
+  none if it only moves the stack pointer. For a frame whose size is in a
+  register, those of the largest (`frameBytes`): its loop accesses the stack
+  at the bottom of each of its steps (`loopSteps`), of at most a step each
+  and all a whole step but the last, so a smaller frame's accesses are each
+  no further below the one before, the first no further below its top, than
+  the largest's first is below its top (`Rust.checkFrames`). -/
   frameAccesses : M.Instr → List Nat
 
 end VG

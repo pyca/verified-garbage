@@ -118,7 +118,11 @@ Modelling choices:
   moved in steps, each probed, so that the allocation does not move `sp`
   past a guard page below the stack ("Probes" in `Print.lean`). Below 2048,
   `addi` encodes it; from 2048 on, it is `addi`s of at most 2048 bytes each
-  (see `push`).
+  (see `push`). A frame's size may instead be in a register, at most a bound
+  (`allocDyn`): its push is a loop that moves `sp` down `loopStep` bytes at a
+  time and probes the stack at each, then stores the stack pointer before it,
+  the back chain, at the frame's bottom; its pop (`freeDyn`, `ld sp, 0(sp)`)
+  loads `sp` from there.
 * A `static` the code reads (`Artifact.consts`) is at the address
   `State.syms name`, where `name` is its name, which `lla` puts in a
   register: `auipc` of the high part of the static's distance from the
@@ -229,13 +233,24 @@ inductive Instr
   /-- `ld rd, 8(sp)` then `addi sp, sp, 16`: the pop of a frame of 16 bytes
   (see `pop`) -/
   | pop (r : Reg)
-  /-- `addi sp, sp, -bytes` (from 2048 on, `addi sp, sp, -2032` then
-  `addi sp, sp, -(bytes - 2032)`): the push of a frame of `bytes` bytes,
-  which it does not write (see `push`); `0 < bytes ≤ 4064`, a multiple of 16 -/
+  /-- `addi sp, sp, -bytes` (from 2048 on, in steps of `addi`s and probes):
+  the push of a frame of `bytes` bytes, which it does not write (see
+  `push`); `0 < bytes ≤ frameMax`, a multiple of 16 -/
   | alloc (bytes : Nat)
-  /-- `addi sp, sp, bytes` (from 2048 on, `addi sp, sp, bytes - 2032` then
-  `addi sp, sp, 2032`): the pop of a frame of `bytes` bytes (see `pop`) -/
+  /-- `addi sp, sp, bytes` (from 2048 on, `addi`s of at most 2047): the pop of
+  a frame of `bytes` bytes (see `pop`) -/
   | free (bytes : Nat)
+  /-- The push of a frame of the bytes in `r` and the 16 bytes below them that
+  hold its back chain, a loop (see `push`): `tmp` is set to the frame's
+  bottom, `sp − r − 16`, plus 2032; while `sp` is above it, `addi sp, sp,
+  -2032` and a probe; then `sp` is set to the frame's bottom, and `tmp`, the
+  back chain, to the stack pointer before it, which `sd tmp, 0(sp)` stores.
+  `r` holds a multiple of 16, more than 0 and at most `max`, is left as it
+  was, and differs from `tmp`. -/
+  | allocDyn (r tmp : Reg) (max : Nat)
+  /-- `ld sp, 0(sp)`: the pop of a frame of `allocDyn`, which loads `sp` from
+  its back chain (see `pop`) -/
+  | freeDyn
   /-- `addi rd, sp, imm` with `0 ≤ imm < 2048`: a pointer `imm` bytes above
   the stack pointer -/
   | addSp (d : Reg) (imm : Nat)
@@ -447,13 +462,19 @@ def exec : Instr → State → Option State
   | .align _, s => some s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
-  | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .jalr _, _ => none
+  | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .allocDyn .., _ | .freeDyn, _
+  | .jalr _, _ => none
 
 def addrs : Instr → State → List Addr
   | .load _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .store _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .push _, s => [s.sp - 8]
   | .pop _, s => [s.sp + 8]
+  -- The address of the back chain it stores (see `push`), from which its
+  -- probes' addresses follow.
+  | .allocDyn r _ _, s => [s.sp - (s.gpr r + 16)]
+  -- The back chain it loads.
+  | .freeDyn, s => [s.sp]
   | _, _ => []
 
 /-- RV32I, "Conditional Branches": "beq and bne take the branch if registers
@@ -495,6 +516,13 @@ the model faults. -/
 def ret (s₁ s₂ : State) : Option State :=
   if s₂.gpr .ra = s₁.gpr .ra then some s₂ else none
 
+/-- The bytes `allocDyn`'s loop moves `sp` by at each step before it probes
+the stack: the most that `addi` can both add and take away (`-2048 ≤ imm <
+2048`) and that keeps `sp` a multiple of 16; `push` stores 8 bytes above the
+stack pointer it leaves, and `2032 + 8` is less than a page
+(`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
+def loopStep : Nat := 2032
+
 /-- The push of a frame: "Integer Register-Immediate Instructions" (`addi sp,
 sp, -16`), then "Load and Store Instructions" (`sd rs, 8(sp)`). The 16 bytes
 of the frame, which hold the register (and 8 bytes it does not write),
@@ -516,8 +544,35 @@ sp, -(b - 2032)` (`-2048 ≤ -(b - 2032)`), and `free` is `addi sp, sp, r`,
 sp, 2032` for each step (`allocAddis`, `freeAddis` in `Encode.lean`): one
 step of the model, as `push` is two instructions. The stack pointer between
 them is harmless: none writes memory, nothing is stored to the frame until
-all have run, and the stack is probed after each step of `alloc`. -/
+all have run, and the stack is probed after each step of `alloc`.
+
+`allocDyn r tmp max` pushes a frame of `v + 16` bytes, where `v` is the
+value of `r` and `S` that of `sp`, in a loop: "Integer Register-Register
+Operations" (`sub tmp, sp, r`: `tmp := S − v`) and "Integer
+Register-Immediate Instructions" (`addi tmp, tmp, 2016`: the frame's bottom
+`S − v − 16` plus 2032), then, unless "Conditional Branches" (`bgeu tmp,
+sp`, unsigned) find `sp` at most `tmp`, `addi sp, sp, -2032` and a probe
+(`ld zero, 0(sp)`, "Probes" in `Print.lean`), and again, so that it moves
+`sp` `(v + 15) / 2032` times (`loopSteps loopStep (v + 16)`); then `addi sp,
+tmp, -2032` (the frame's bottom), `add tmp, sp, r` and `addi tmp, tmp, 16`
+(`tmp := S`), and "Load and Store Instructions" (`sd tmp, 0(sp)`). It
+leaves `sp` `v + 16` bytes lower, `tmp` the `sp` before it, the back chain,
+which it stores at the new `sp`, and `r` as it was. The `v` bytes 16 above the new `sp` become a writable
+region, at the head of `wr`, which it does not write; the 16 bytes below
+them, the back chain's, are in no region, so the code in the frame neither
+reads nor writes them. Faults unless `0 < v ≤ max` and `v` is a multiple of
+16, if `r` is `tmp`, or if the frame or the 2032 bytes above its bottom
+would wrap around the address space. -/
 def push : Instr → State → Option State
+  | .allocDyn r tmp max, s =>
+    let v := (s.gpr r).toNat
+    if 0 < v ∧ v ≤ max ∧ v % 16 = 0 ∧ v + 16 ≤ s.sp.toNat ∧
+        s.sp.toNat - (v + 16) + loopStep < 2 ^ 64 ∧ r ≠ tmp then
+      let sp := s.sp - BitVec.ofNat 64 (v + 16)
+      let t := s.write tmp s.sp
+      some { t with
+        sp := sp, mem := s.mem.write sp 8 s.sp, wr := ⟨sp + 16, v⟩ :: s.wr }
+    else none
   | .push r, s =>
     if 16 ≤ s.sp.toNat then
       let sp := s.sp - 16
@@ -557,8 +612,25 @@ whose head is the frame; it removes that region. `free bytes` is `addi sp,
 sp, bytes` alone (or the two `addi`s of `push`'s `alloc`), likewise for the
 frame of `alloc bytes`. The released frame's bytes are then below the stack
 pointer, and are `lose`'s: the next of the state's `unknowns`, two for each
-doubleword of the frame, say what each holds. -/
+doubleword of the frame, say what each holds.
+
+`freeDyn`, the pop of a frame of `allocDyn`, is "Load and Store
+Instructions" (`ld sp, 0(sp)`), which loads `sp` from the back chain: it
+faults unless the stack pointer and the writable regions are those the push
+left, the frame being the region at their head, of `v` bytes 16 above `sp`,
+and the back chain holds the stack pointer `v + 16` above `sp`; it removes
+the frame, whose `v + 16` bytes are then `lose`'s. -/
 def pop : Instr → State → State → Option State
+  | .freeDyn, s₁, s₂ =>
+    match s₁.wr.head? with
+    | some ⟨b, v⟩ =>
+      let sp := s₂.sp + BitVec.ofNat 64 (v + 16)
+      if b = s₁.sp + 16 ∧ s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₂.mem.read s₂.sp 8 = sp then
+        some { s₂ with
+          sp := sp, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp (v + 16) s₂.unknowns,
+          unknowns := fun n => s₂.unknowns (n + (v + 16) / 4) }
+      else none
+    | none => none
   | .pop r, s₁, s₂ =>
     if s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, 16⟩ then
       some { s₂.write r (s₂.mem.read (s₂.sp + 8) 8) with

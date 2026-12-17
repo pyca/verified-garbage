@@ -52,7 +52,7 @@ theorem exec_mxcsr {i : Instr} {s s' : State} (h : exec i s = some s') : s'.mxcs
     split at h <;> [skip; cases h]
     simp only [State.store64] at h
     split at h <;> cases h; rfl
-  | symPush | push | pop | alloc | free | mmxEnter | emms | mcdtEnter | mcdtLeave | callr =>
+  | symPush | push | pop | alloc | free | allocDyn | freeDyn | mmxEnter | emms | mcdtEnter | mcdtLeave | callr =>
     simp only [exec, reduceCtorEq] at h
   | pmuludq | pmullw | pmulhw | movdquTbl | movqTbl =>
     simp only [exec] at h
@@ -73,7 +73,7 @@ theorem pop_mxcsr {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some
     intro k; induction k with
     | zero => intro r t; rfl
     | succ k ih => intro r t; exact (ih _ _).trans rfl
-  cases j <;> simp only [pop, reduceCtorEq] at h <;> split at h <;> cases h <;>
+  cases j <;> simp only [pop, reduceCtorEq] at h <;> (repeat' split at h) <;> cases h <;>
     first | rfl | exact hp _ _ _
 
 theorem execBlock_mxcsr : ∀ {is : List Instr} {s s' : State} {t : List Leak},
@@ -221,12 +221,12 @@ theorem RelCT.frameOf {i j : Instr} {body : Prog isa} {P R : State → State →
     | frame p₂ b₂ q₂ =>
       obtain ⟨ha, hsp, hl⟩ := hpush _ _ _ _ hp p₁ p₂
       obtain ⟨rfl, -⟩ := hb _ _ _ _ _ _ ⟨_, _, hp, p₁, p₂⟩ b₁ b₂
-      obtain ⟨-, -, -, -, e₁', k₁, l₁, hk₁, hk₁', hh₁, g₁⟩ := pop_eq q₁
-      obtain ⟨-, -, -, -, e₂', k₂, l₂, hk₂, hk₂', hh₂, g₂⟩ := pop_eq q₂
+      obtain ⟨-, -, -, -, e₁', k₁, l₁, hk₁, hk₁', hc₁, hh₁, g₁⟩ := pop_eq q₁
+      obtain ⟨-, -, -, -, e₂', k₂, l₂, hk₂, hk₂', hc₂, hh₂, g₂⟩ := pop_eq q₂
       have hb' := e₁'.trans (hsp.trans e₂'.symm)
       rw [hh₁, hh₂] at hl
       simp only [Option.map_some, Option.some.injEq] at hl
-      have hk : k₁ = k₂ := by omega_using [hk₁, hk₁', hk₂, hk₂', hl]
+      have hk : k₁ = k₂ := by omega_using [hk₁, hk₁', hc₁, hk₂, hk₂', hc₂, hl]
       refine ⟨by rw [ha, hpop _ _ hb'], ?_⟩
       show s₁'.gpr .esp = s₂'.gpr .esp
       rw [g₁, g₂, hb', hk]

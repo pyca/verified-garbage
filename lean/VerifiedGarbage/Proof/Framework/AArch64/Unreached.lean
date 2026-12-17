@@ -70,6 +70,14 @@ theorem read_unreached {D : Nat} {s : State} (hA : Unreached X D s) {m : Mem} (h
   rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
   exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) hi'
 
+/-- Memories that agree off `X` hold the same `n` bytes at `a` if none of them is in `X`. -/
+theorem read_agree {m₁ m₂ : Mem} (hm : AgreeOff X m₁ m₂) {a : Addr} {n : Nat}
+    (hX : ∀ x, (Region.mk a n).Contains x 1 → ¬ X x) : m₁.read a n = m₂.read a n := by
+  refine Mem.read_congr fun i hi' => hm _ (hX _ (Region.Contains.byte (b := a) (n := n) ?_ ?_))
+  · simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl]
+  · rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
+    exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) hi'
+
 theorem load_unreached {D : Nat} {s : State} (hA : Unreached X D s) {m : Mem} (hm : AgreeOff X s.mem m)
     {a : Addr} {n : Nat} {v : BitVec (8 * n)} (h : s.load a n = some v) : (s.withMem m).load a n = some v := by
   simp only [State.load] at h ⊢
@@ -162,7 +170,8 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     cases h
     have e₂ : (s.withMem m).syms = s.syms := rfl
     exact ⟨m, by simp only [State.withMem_gpr, e₂, ite_eq_left hk]; rfl, hm⟩
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | blr _ => simp only [exec, reduceCtorEq] at h
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | blr _ => simp only [exec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
@@ -189,12 +198,18 @@ theorem Unreached.withRegions {D : Nat} {s s' : State} (h : Unreached X D s) (hr
     (hs : s'.sp = s.sp) : Unreached X D s' :=
   ⟨by rw [hr, hw]; exact h.regions, by rw [hs]; exact h.room, by rw [hs]; exact h.stack⟩
 
+/-- The word at the bottom of a frame of `n` bytes below the stack pointer is
+not in `X`. -/
+theorem Unreached.word {D n : Nat} {s : State} (hA : Unreached X D s) (h8 : 8 ≤ n) (hn : n ≤ D) :
+    ∀ x, (Region.mk (s.sp - BitVec.ofNat 64 n) 8).Contains x 1 → ¬ X x := fun x hx =>
+  hA.stack x (below_sub hn (Nat.lt_of_le_of_lt hA.room s.sp.isLt) x (Nat.le_trans hx h8))
+
 /-- Opening a frame, with other bytes in `X`; the frame's bytes are not in
 `X`, and those its body may use are below them. -/
 theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X D s) (hd : 16 * i.frameUnits ≤ D)
     {m : Mem} (hm : AgreeOff X s.mem m) (h : push i s = some s₁) :
     ∃ m₁, push i (s.withMem m) = some (s₁.withMem m₁) ∧ AgreeOff X s₁.mem m₁ ∧
-      Unreached X (D - 16 * i.frameUnits) s₁ := by
+      Unreached X (D - 16 * i.frameUnits) s₁ ∧ ∀ x, (Region.mk s₁.sp 8).Contains x 1 → ¬ X x := by
   have hlt : D < 2 ^ 64 := Nat.lt_of_le_of_lt hA.room s.sp.isLt
   cases i with
   | alloc bytes =>
@@ -204,7 +219,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
     have hb : 16 * Instr.frameUnits (.alloc bytes) = bytes := by
       simp only [Instr.frameUnits]; omega_using [hc]
     rw [hb] at hd ⊢
-    refine ⟨m, by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl, hm, ⟨?_, ?_, ?_⟩⟩
+    refine ⟨m, by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl, hm, ⟨?_, ?_, ?_⟩, ?_⟩
     · intro r hr x hx
       simp only [List.mem_append, List.mem_cons] at hr
       rcases hr with hr | rfl | hr
@@ -221,6 +236,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
       refine hA.stack x ?_
       have := below_body' s.sp (D - bytes) bytes x hx
       rwa [Nat.sub_add_cancel hd] at this
+    · exact hA.word (by omega_using [hc]) hd
   | pushPair t1 t2 bytes =>
     simp only [push] at h ⊢
     split at h <;> [rename_i hc; cases h]
@@ -231,7 +247,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
     refine ⟨(m.write (s.sp - BitVec.ofNat 64 bytes) 8 (s.gpr t1)).write
         (s.sp - BitVec.ofNat 64 bytes + 8) 8 (s.gpr t2),
       by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl,
-      (hm.write _ _ _).write _ _ _, ⟨?_, ?_, ?_⟩⟩
+      (hm.write _ _ _).write _ _ _, ⟨?_, ?_, ?_⟩, ?_⟩
     · intro r hr x hx
       simp only [List.mem_append, List.mem_cons] at hr
       rcases hr with hr | rfl | hr
@@ -248,6 +264,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
       refine hA.stack x ?_
       have := below_body' s.sp (D - bytes) bytes x hx
       rwa [Nat.sub_add_cancel hd] at this
+    · exact hA.word (by omega_using [hc]) hd
   | push r =>
     simp only [push] at h ⊢
     split at h <;> [rename_i hc; cases h]
@@ -255,7 +272,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
     have hb : 16 * Instr.frameUnits (.push r) = 16 := rfl
     rw [hb] at hd ⊢
     refine ⟨m.write (s.sp - 16) 8 (s.gpr r), by simp only [State.withMem_sp, hc, ite_true]; rfl,
-      hm.write _ _ _, ⟨?_, ?_, ?_⟩⟩
+      hm.write _ _ _, ⟨?_, ?_, ?_⟩, ?_⟩
     · intro q hq x hx
       simp only [List.mem_append, List.mem_cons] at hq
       rcases hq with hq | rfl | hq
@@ -270,11 +287,40 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
       refine hA.stack x ?_
       have := below_body' s.sp (D - 16) 16 x hx
       rwa [Nat.sub_add_cancel hd] at this
+    · exact hA.word (n := 16) (by decide) hd
+  | allocDyn r tmp max =>
+    simp only [push] at h ⊢
+    split at h <;> [rename_i hc; cases h]
+    cases h
+    have hF : (s.gpr r).toNat + 16 ≤ 16 * Instr.frameUnits (.allocDyn r tmp max) := by
+      simp only [Instr.frameUnits]; omega_using [hc.2.1]
+    have hv : (s.gpr r).toNat + 16 ≤ D := Nat.le_trans hF hd
+    refine ⟨m.write (s.sp - BitVec.ofNat 64 ((s.gpr r).toNat + 16)) 8 s.sp, (ite_eq_left hc).trans rfl,
+      hm.write _ _ _, ⟨?_, ?_, ?_⟩, ?_⟩
+    · intro q hq x hx
+      simp only [List.mem_append, List.mem_cons] at hq
+      rcases hq with hq | rfl | hq
+      · exact hA.regions q (List.mem_append_left _ hq) x hx
+      · refine hA.stack x ?_
+        have := hA.room
+        simp only [Region.Contains] at hx ⊢; bv_omega
+      · exact hA.regions q (List.mem_append_right _ hq) x hx
+    · change D - _ ≤ (s.sp - BitVec.ofNat 64 ((s.gpr r).toNat + 16)).toNat
+      have hb64 : (BitVec.ofNat 64 ((s.gpr r).toNat + 16)).toNat = (s.gpr r).toNat + 16 := by
+        rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt hc.2.2.2.1 s.sp.isLt)
+      rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, hb64]; exact hc.2.2.2.1), hb64]
+      omega_using [hA.room, hd, hF]
+    · intro x hx
+      have hx' : (below (s.sp - BitVec.ofNat 64 ((s.gpr r).toNat + 16))
+          (D - 16 * Instr.frameUnits (.allocDyn r tmp max))).Contains x 1 := hx
+      exact hA.stack x (below_sub (by omega_using [hd, hF]) hlt x (below_body' s.sp _ _ x hx'))
+    · exact hA.word (n := (s.gpr r).toNat + 16) (by omega) hv
   | _ => simp only [push, reduceCtorEq] at h
 
 /-- Closing a frame, with other bytes in `X`. -/
 theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreached X D s₂) {m₁ m₂ : Mem}
-    (hm : AgreeOff X s₂.mem m₂) (h : pop j s₁ s₂ = some s') :
+    (hm : AgreeOff X s₂.mem m₂) (hX : ∀ x, (Region.mk s₁.sp 8).Contains x 1 → ¬ X x)
+    (h : pop j s₁ s₂ = some s') :
     ∃ m', pop j (s₁.withMem m₁) (s₂.withMem m₂) = some (s'.withMem m') ∧ AgreeOff X s'.mem m' := by
   cases j with
   | free bytes =>
@@ -317,6 +363,17 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     simp only [State.withMem_sp, State.withMem_wr, hc, ne_eq, not_false_eq_true, and_self, ite_true,
       State.withMem_mem, ← hread₁, ← hread₂]
     rfl
+  | freeDyn tmp =>
+    simp only [pop] at h ⊢
+    split at h
+    · rename_i b v hd
+      split at h <;> [rename_i hc; cases h]
+      cases h
+      have hread : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 := read_agree hm (hc.2.1 ▸ hX)
+      simp only [State.withMem_wr, hd]
+      refine ⟨_, (ite_eq_left ?_).trans rfl, hm.lose _ _ _⟩
+      simp only [State.withMem_sp, State.withMem_mem]; rw [← hread]; exact hc
+    · cases h
   | _ => simp only [pop, reduceCtorEq] at h
 
 theorem execBlock_unreached {D : Nat} {is : List Instr} {s s' : State} {t : List Leak}
@@ -404,10 +461,10 @@ theorem Exec.unreached {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec i
   | frame hp hb hq ih =>
     intro D hd hA m hm
     simp only [Code.aarch64Depth, Nat.mul_add] at hd
-    obtain ⟨m₁, e₁, a₁, hA₁⟩ := push_unreached hA (by omega_using [hd]) hm hp
+    obtain ⟨m₁, e₁, a₁, hA₁, hX⟩ := push_unreached hA (by omega_using [hd]) hm hp
     obtain ⟨m₂, e₂, a₂⟩ := ih (by omega_using [hd]) hA₁ a₁
     have r := Exec.rdwr hb
-    obtain ⟨m', e', a'⟩ := pop_unreached (m₁ := m₁) (hA₁.withRegions r.1 r.2.1 r.2.2) a₂ hq
+    obtain ⟨m', e', a'⟩ := pop_unreached (m₁ := m₁) (hA₁.withRegions r.1 r.2.1 r.2.2) a₂ hX hq
     refine ⟨m', ?_, a'⟩
     have ex := Exec.frame (M := isa) (i := _) (j := _) e₁ e₂ e'
     simpa only [isa, addrs_withMem] using ex

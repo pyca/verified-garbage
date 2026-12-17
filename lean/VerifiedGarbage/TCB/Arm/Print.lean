@@ -35,16 +35,18 @@ steps (`frameSteps probeStep`), then the `mov`, so that the stack it takes is
 accessed as it takes it, a page at most below what was before
 (`Rust.checkProbes`). Its address is `sp`'s, which is public, and in the
 frame, which is writable.
+
+`allocDyn r tmp max`, whose frame's size is in `r`, is a loop: it moves `sp`
+down a page and stores a word there, a probe, while it is more than a page
+above the frame's bottom (`loopSteps`), then moves it to the bottom and
+stores the back chain there (see `push` in `Isa.lean`). Its branches and
+labels (`4` and `5`, which `Printer.lower`'s and `adrSym`'s never are) are
+text, as all of the printer's.
 -/
 
 @[expose] public section
 
 namespace VG.Arm
-
-/-- The most bytes `alloc` moves `sp` by before it probes the stack: a page,
-since every push accesses the stack at the stack pointer it leaves
-(`emitter.frameAccesses`, see "Probes" in the module docs). -/
-def probeStep : Nat := 4096
 
 def Reg.name : Reg → String
   | .r0 => "r0" | .r1 => "r1" | .r2 => "r2" | .r3 => "r3" | .r4 => "r4" | .r5 => "r5"
@@ -88,6 +90,12 @@ def Instr.asm : Instr → List String
     (frameSteps probeStep bytes).flatMap (fun b => [s!"sub sp, sp, #{b}", "ldr r12, [sp]"]) ++
       ["mov r12, #0"]
   | .free bytes => [s!"add sp, sp, #{bytes}"]
+  | .allocDyn r tmp _ => [s!"sub {tmp.name}, sp, {r.name}", s!"add {tmp.name}, {tmp.name}, #{probeStep}",
+      s!"sub {tmp.name}, {tmp.name}, #8", "b 5f", "4:", s!"sub sp, sp, #{probeStep}",
+      s!"str {tmp.name}, [sp]", "5:", s!"cmp sp, {tmp.name}", "bhi 4b", s!"mov sp, {tmp.name}",
+      s!"sub sp, sp, #{probeStep}", s!"add {tmp.name}, sp, {r.name}", s!"add {tmp.name}, {tmp.name}, #8",
+      s!"str {tmp.name}, [sp]"]
+  | .freeDyn tmp => [s!"ldr {tmp.name}, [sp]", s!"mov sp, {tmp.name}"]
   | .ldrSp t off => [s!"ldr {t.name}, [sp, #{off}]"]
   | .blx m => [s!"blx {m.name}"]
   | .push rs => [s!"push \{{", ".intercalate (rs.map Reg.name)}}"]
@@ -160,10 +168,12 @@ def emitter : Emitter isa where
   frameBytes
     | .push rs => 4 * rs.length
     | .alloc bytes => bytes
+    | .allocDyn _ _ max => max + 8
     | _ => 0
   frameAccesses
     | .push _ => [0]
     | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 8))
     | _ => []
 
 end VG.Arm

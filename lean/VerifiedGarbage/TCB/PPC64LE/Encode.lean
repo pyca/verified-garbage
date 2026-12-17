@@ -246,7 +246,19 @@ def Instr.encode : Instr → Option (List Nat)
     let a ← ds 58 0 r.index sp 32
     let b ← si16 48
     return [a, d 14 sp sp b]
-  | .alloc bytes => (frameSteps 4096 bytes).mapM fun (b : Nat) => ds 62 1 sp sp (-(b : Int))
+  | .alloc bytes => (frameSteps probeStep bytes).mapM fun (b : Nat) => ds 62 1 sp sp (-(b : Int))
+  -- `allocDyn`'s "subf" (XO, 40, `OE = 0`), "addi" (D, 14), "stdu" (DS, 62,
+  -- 1) of `r1`, "cmpl" (X, 32, `BF = 0`, `L = 1`), "subf", "addi", "stdux"
+  -- (X, 181), "add" (XO, 266), "addi" and "std" (DS, 62, 0). Its branches (`b 5f`, `bgt %cr0,
+  -- 4b`) and labels have no word: they are text, which the assembler lays out
+  -- (`Instr.textOnly`, `Print.lean`). `freeDyn` is "ld" (DS, 58, 0) of `r1`.
+  | .allocDyn r tmp _ => do
+    let t := tmp.index
+    return [x 40 t r.index sp, d 14 t t (← si16 (probeStep - 32 : Nat)),
+      ← ds 62 1 sp sp (-(probeStep : Int)), x 32 1 sp t, x 40 t sp t,
+      d 14 t t (← si16 (-(probeStep : Int))), x 181 sp sp t, x 266 t sp r.index,
+      d 14 t t (← si16 32), ← ds 62 0 t sp 0]
+  | .freeDyn => (ds 58 0 sp sp 0).map fun w => [w]
   | .free bytes => (si16 bytes).map fun v => [d 14 sp sp v]
   | .addSp t imm => (si16 imm).map fun v => [d 14 t.index sp v]
   -- "mtspr" (XFX, 467) with `SPR = 9` (CTR, its halves swapped: `0b01001

@@ -33,6 +33,13 @@ after `sub rsp` (`push`), leaves the flags undefined. Its address is `rsp`'s,
 which is public, and in the frame. It is a load of one byte, not a
 read-modify-write: nothing waits for it, and any one store before it that
 wrote the byte forwards it.
+
+`allocDyn r tmp max`, whose frame's size is in `r`, is a loop: it moves
+`rsp` down a page and probes there while it is more than a page above the
+frame's bottom (`loopSteps`), then moves it to the bottom and stores the back
+chain there, which accesses the stack at the stack pointer it leaves. Its
+branches are text, with labels of their own (`4` and `5`, which
+`Printer.lower`'s never are), as the structured code's are.
 -/
 
 @[expose] public section
@@ -422,6 +429,11 @@ def Instr.asm : Instr → List String
   | .pop r k => List.replicate k s!"pop {r.name}"
   | .subRsp bytes => (frameSteps probeStep bytes).flatMap fun b => [subRspAsm b, probeAsm]
   | .addRsp bytes => [if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}"]
+  | .allocDyn r tmp _ => [s!"mov {tmp.name}, rsp", s!"sub {tmp.name}, {r.name}",
+      s!"add {tmp.name}, {probeStep - 8}", "jmp 5f", "4:", s!"sub rsp, {probeStep}", probeAsm,
+      "5:", s!"cmp rsp, {tmp.name}", "ja 4b", s!"lea rsp, [{tmp.name} - {probeStep}]",
+      s!"lea {tmp.name}, [rsp + {r.name} + 8]", s!"mov QWORD PTR [rsp], {tmp.name}"]
+  | .freeDyn => ["pop rsp"]
 
 /-- Whether the displacement of `m` fits in the 32-bit field it is encoded
 in, which the processor sign-extends: `-2^31 ≤ disp < 2^31`. SDM Vol. 2
@@ -458,15 +470,17 @@ def Instr.memOps : Instr → List MemOp
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ => []
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
-that instruction's bytes (`encode`), a `Line.code`; its text if it has no
-encoding (`leaSym`, printed by `symLines`, or an instruction that
-`unencodable` reports, which the emitter refuses). -/
+that instruction's bytes (`encode`), a `Line.code`, but the text of a line
+with no bytes, a branch or label of `allocDyn`'s loop, which the assembler
+lays out (as `Printer.lower`'s, with labels of their own, `4` and `5`); its
+text if it has no encoding (`leaSym`, printed by `symLines`, or an
+instruction that `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List Line :=
   match i.encode with
-  | some bs => (i.asm.zip bs).map fun (t, b) => .code t b
+  | some bs => (i.asm.zip bs).map fun (t, b) => if b.isEmpty then .text t else .code t b
   | none => i.asm.map .text
 
 /-- The mnemonics of Intel's list of the instructions MXCSR-configuration-dependent
@@ -526,7 +540,10 @@ def printer : Printer isa where
   unencodable
     | .leaSym .. => none
     | i => match i.memOps.filter (!·.dispOk) with
-      | [] => if i.encode.isNone then some "an operand does not fit its field" else none
+      | [] => match i.encode with
+        | none => some "an operand does not fit its field"
+        | some bs => if i.asm.length == bs.length then none
+          else some "its text and its encoding have different numbers of instructions"
       | m :: _ => some s!"the displacement of the memory operand {m.addr} does not fit in 32 bits"
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`
@@ -551,10 +568,12 @@ def emitter : Emitter isa where
   frameBytes
     | .push rs => 8 * rs.length
     | .subRsp bytes => bytes
+    | .allocDyn _ _ max => max + 8
     | _ => 0
   frameAccesses
     | .push _ => [0]
     | .subRsp bytes => stepOffsets (frameSteps probeStep bytes)
+    | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 8))
     | _ => []
 
 end VG.X86_64

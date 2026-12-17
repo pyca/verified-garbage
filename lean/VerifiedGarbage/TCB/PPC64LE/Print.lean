@@ -20,6 +20,15 @@ writes the bytes in the module's code and the text in its assembly file
 (`Rust.template`, `Rust.assembly`), so the assembler only copies the bytes. The
 branches (`beq`, `bne`, `b`), the call (`bl`) and the address of a static
 (`symLines`) are printed as text, for the assembler and linker to lay out.
+
+`allocDyn r tmp max`, whose frame's size is in `r`, is a loop: it moves `r1`
+down a page with `stdu`, storing a back chain there, while it is more than a
+page above the frame's bottom (`loopSteps`), then moves it to the bottom
+with `stdux`, storing a back chain there, which `std` then replaces with the
+stack pointer before the push: it accesses the stack at each
+stack pointer it leaves, as `alloc` does. Its branches are text, with
+labels of their own (`4` and `5`, which `Printer.lower`'s never are), as the
+structured code's are.
 -/
 
 @[expose] public section
@@ -118,8 +127,15 @@ def Instr.asm : Instr → List String
       s!"addis {d.name}, {d.name}, ({name} - 2b)@ha", s!"addi {d.name}, {d.name}, ({name} - 2b)@l"]
   | .push r => ["stdu %r1, -48(%r1)", s!"std {r.name}, 32(%r1)"]
   | .pop r => [s!"ld {r.name}, 32(%r1)", "addi %r1, %r1, 48"]
-  | .alloc bytes => (frameSteps 4096 bytes).map fun b => s!"stdu %r1, -{b}(%r1)"
+  | .alloc bytes => (frameSteps probeStep bytes).map fun b => s!"stdu %r1, -{b}(%r1)"
   | .free bytes => [s!"addi %r1, %r1, {bytes}"]
+  | .allocDyn r tmp _ =>
+    let t := tmp.name
+    [s!"subf {t}, {r.name}, %r1", s!"addi {t}, {t}, {probeStep - 32}", "b 5f", "4:",
+      s!"stdu %r1, -{probeStep}(%r1)", "5:", s!"cmpld %cr0, %r1, {t}", "bgt %cr0, 4b",
+      s!"subf {t}, %r1, {t}", s!"addi {t}, {t}, -{probeStep}", s!"stdux %r1, %r1, {t}",
+      s!"add {t}, %r1, {r.name}", s!"addi {t}, {t}, 32", s!"std {t}, 0(%r1)"]
+  | .freeDyn => ["ld %r1, 0(%r1)"]
   | .addSp d imm => [s!"addi {d.name}, %r1, {imm}"]
 
 /-- The comparison with zero of a condition. -/
@@ -131,15 +147,30 @@ def Cond.branch : Cond → String
   | .zero .. => "beq"
   | .nonzero .. => "bne"
 
+/-- Whether a line of an instruction's text is a label or a branch, which
+only `allocDyn`'s loop has: text, with no word (`Instr.encode`), which the
+assembler lays out (as `Printer.lower`'s, with labels of their own, `4` and
+`5`). -/
+def Instr.textOnly (t : String) : Bool :=
+  t.endsWith ":" || t.startsWith "b " || t.startsWith "bgt "
+
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
-the bytes of that instruction's word (`encode`, `wordBytes`), a `Line.code`;
-its text if it has no
+the bytes of that instruction's word (`encode`, `wordBytes`), a `Line.code`,
+but a label or branch (`textOnly`), its text; its text if it has no
 encoding (`adrSym`, printed by `symLines`, or an instruction that
 `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List Line :=
   match i.encode with
-  | some ws => (i.asm.zip ws).map fun (t, w) => .code t (wordBytes w)
+  | some ws => go i.asm ws
   | none => i.asm.map .text
+where
+  go : List String → List Nat → List Line
+    | [], _ => []
+    | t :: ts, ws =>
+      if Instr.textOnly t then .text t :: go ts ws
+      else match ws with
+        | w :: ws => .code t (wordBytes w) :: go ts ws
+        | [] => [.text t]
 
 def printer : Printer isa where
   instr := Instr.code
@@ -159,7 +190,10 @@ def printer : Printer isa where
     | _ => []
   unencodable
     | .adrSym .. => none
-    | i => if i.encode.isNone then some "an operand does not fit its field" else none
+    | i => match i.encode with
+      | none => some "an operand does not fit its field"
+      | some ws => if (i.asm.filter (!Instr.textOnly ·)).length == ws.length then none
+        else some "its text and its encoding have different numbers of instructions"
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`
 and ABI string, and how documentation names its calling convention's
@@ -176,11 +210,14 @@ def emitter : Emitter isa where
   frameBytes
     | .push _ => 48
     | .alloc bytes => bytes
+    | .allocDyn _ _ max => max + 32
     | _ => 0
-  -- `stdu` stores the back chain at the new stack pointer, at each step of `alloc`.
+  -- `stdu` stores the back chain at the new stack pointer, at each step of
+  -- `alloc` and `allocDyn` (whose `stdux` stores it at the frame's bottom).
   frameAccesses
     | .push _ => [0]
-    | .alloc bytes => stepOffsets (frameSteps 4096 bytes)
+    | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 32))
     | _ => []
 
 end VG.PPC64LE

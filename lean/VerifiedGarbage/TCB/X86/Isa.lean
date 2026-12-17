@@ -99,6 +99,10 @@ Modelling choices:
   of more than a page is a `lea` and a probe for each of its steps
   (`frameSteps`), so that the allocation does not move `esp` past a guard
   page below the stack ("Probes" in `Print.lean`).
+* A frame's size may instead be in a register, at most a bound (`allocDyn`):
+  its push is a loop that moves `esp` a page at a time and probes the stack
+  at each, then stores the stack pointer before it, the back chain, at the
+  frame's bottom; its pop (`freeDyn`, `pop esp`) loads `esp` from there.
 * MMX (`TCB/X86/Mmx.lean`): the eight 64-bit MMX registers alias the x87
   data registers, and every MMX instruction but EMMS makes the x87 tag word
   all valid (SDM Vol. 1 §9.5.1). The System V i386 ABI requires the x87
@@ -217,6 +221,18 @@ inductive Instr
   /-- `lea esp, [esp + bytes]` (8D /r): the pop of a frame of `bytes` bytes
   (see `pop`) -/
   | free (bytes : Nat)
+  /-- The push of a frame of the bytes in `r` and the 4 bytes of its back
+  chain below them, a loop (see `push`): `tmp` is set to the frame's
+  bottom, `esp − r − 4`, plus a page; while `esp` is above it, `sub esp,
+  4096` and a probe; then `esp` is set to the frame's bottom, and `tmp`,
+  the back chain, to the stack pointer before it, which `mov [esp], tmp`
+  stores. `r` holds a multiple of 4, more than 0 and at most `max`, and is
+  left as it was; `r`, `tmp` and `esp` are distinct. It leaves the flags
+  undefined. -/
+  | allocDyn (r tmp : Reg) (max : Nat)
+  /-- `pop esp` (58+rd, `rd` 4): the pop of a frame of `allocDyn`, which
+  loads `esp` from its back chain (see `pop`) -/
+  | freeDyn
   /-- `mul r32` (F7 /4): the unsigned product `EDX:EAX := EAX * r32`. -/
   | mul (src : Reg)
   /-- `imul r32, r32, imm32` (`69 /r id`) with a register source: the low 32
@@ -450,7 +466,7 @@ def exec : Instr → State → Option State
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
   | .symPush .., _ | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .mmxEnter, _ | .emms, _
-  | .mcdtEnter _, _ | .mcdtLeave, _ | .callr _, _ => none
+  | .mcdtEnter _, _ | .mcdtLeave, _ | .allocDyn .., _ | .freeDyn, _ | .callr _, _ => none
 
 def addrs : Instr → State → List Addr
   | .symPush .., s => [(s.gpr .esp - 4).setWidth 64, (s.gpr .esp - 4).setWidth 64]
@@ -482,6 +498,11 @@ def addrs : Instr → State → List Addr
   | .pop _ k, s => (List.range k).map fun i =>
     (s.gpr .esp + BitVec.ofNat 32 (4 * i)).setWidth 64
   | .alloc _, _ | .free _, _ => []
+  -- The address of the back chain it stores (see `push`), from which its
+  -- probes' addresses follow.
+  | .allocDyn r _ _, s => [(s.gpr .esp - (s.gpr r + 4)).setWidth 64]
+  -- The back chain it loads.
+  | .freeDyn, s => [(s.gpr .esp).setWidth 64]
 
 /-- SDM Vol. 2, "Jcc": JE jumps if ZF = 1, JNE if ZF = 0, JB if CF = 1 and
 JAE if CF = 0. -/
@@ -531,6 +552,11 @@ def popReg (s : State) (r : Reg) : Nat → State
 /-- MXCSR with `n` MCDT frames open, its value outside them being `v`. -/
 def mcdtSaved (n : Nat) (v : BitVec 32) : BitVec 32 := if n = 0 then v else 0x1FBF
 
+/-- The most bytes `alloc` and `allocDyn` move `esp` by before they probe the
+stack: a page, since every push and call accesses the stack at the stack
+pointer it leaves (`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
+def probeStep : Nat := 4096
+
 /-- The push of a frame: `push r` for each `r` of `rs` (`pushRegs`). The
 `4 * rs.length` bytes it stores become a writable region, at the head of
 `wr`. Faults if `rs` is empty or contains `esp`, or if the frame would wrap
@@ -564,8 +590,36 @@ otherwise; `mov` sets `r` to `0x1FBF` and stores it to the word at `esp`,
 which `ldmxcsr` loads into MXCSR; `lfence` has no architectural effect. It
 opens an MCDT frame (`State.mcdt`), faulting if `r` is `esp` or if the
 frame would wrap around the address space; no flags are affected (SDM Vol.
-2, "LEA", "STMXCSR", "MOV", "LDMXCSR", "LFENCE"). -/
+2, "LEA", "STMXCSR", "MOV", "LDMXCSR", "LFENCE").
+
+Or `allocDyn r tmp max`, the push of a frame of `v + 4` bytes, where `v` is
+the value of `r` and `S` that of `esp`: "MOV" (`tmp := S`), "SUB" (`tmp :=
+S − v`) and "ADD" (`tmp := S − v + 4092`, the frame's bottom `S − v − 4`
+plus a page), then a loop of "SUB" (`esp := esp − 4096`) and a probe while
+"CMP" (`esp − tmp`) and "JA" find `esp` above `tmp`, unsigned, so that it
+runs `(v + 3) / 4096` times (`loopSteps probeStep (v + 4)`), then "LEA"
+(`esp := tmp − 4096`, the frame's bottom), "LEA" (`tmp := esp + r + 4`,
+`S`; SDM Vol. 2, "LEA—Load Effective Address", with no flags affected) and
+"MOV" (`Memory[esp] := tmp`). It leaves `esp` `v + 4` bytes lower, `tmp`
+the `esp` before it, the back chain, which it stores at the new `esp`, and
+`r` as it was. The flags, set by each `sub` and `cmp`, are left undefined,
+as for `alloc`. The `v` bytes above the back chain become a writable region,
+at the head of `wr`, which it does not write; the back chain is in no
+region, so the code in the frame neither reads nor writes it. Faults unless
+`0 < v ≤ max` and `v` is a multiple of 4, if `r`, `tmp` and `esp` are not
+distinct registers, or if the frame or the page above its bottom would wrap
+around the address space. -/
 def push : Instr → State → Option State
+  | .allocDyn r tmp max, s =>
+    let v := (s.gpr r).toNat
+    if 0 < v ∧ v ≤ max ∧ v % 4 = 0 ∧ v + 4 ≤ (s.gpr .esp).toNat ∧
+        (s.gpr .esp).toNat - (v + 4) + probeStep < 2 ^ 32 ∧
+        r ≠ tmp ∧ r ≠ .esp ∧ tmp ≠ .esp then
+      let sp := s.gpr .esp - BitVec.ofNat 32 (v + 4)
+      let t := (s.setFlags none none none none).setReg tmp (s.gpr .esp)
+      some { t.setReg .esp sp with
+        mem := s.mem.writeW (sp.setWidth 64) (s.gpr .esp), wr := ⟨(sp + 4).setWidth 64, v⟩ :: s.wr }
+    else none
   -- Intel SDM Vol. 2, CALL (near, rel32), MOV (r32, r/m32), and ADD
   -- (r32, imm32). CALL pushes the next EIP; MOV reads it; ADD adds the
   -- link-time displacement from that EIP to the static, modulo 2^32.
@@ -655,8 +709,29 @@ closes the frame, faulting unless one is open, `esp` and the writable
 regions are those the push left (`s₁`) with the frame's region of 9 bytes
 at their head, which it removes, and the word at `esp + 4` is the value
 MXCSR had before the push (`mcdtSaved`); it changes no other register, no
-memory but as `lose` says, and no flags (SDM Vol. 2, "LDMXCSR", "LFENCE", "LEA"). -/
+memory but as `lose` says, and no flags (SDM Vol. 2, "LDMXCSR", "LFENCE", "LEA").
+
+Or `pop esp` (`freeDyn`), the pop of a frame of `allocDyn`: SDM Vol. 2,
+"POP", "The POP ESP instruction increments the stack pointer (ESP) before
+data at the old top of stack is written into the destination", so it loads
+`esp` from the back chain at `esp`; no flags are affected. Faults unless
+`esp` and the writable regions are those the push left, the frame being the
+region at their head, of `v` bytes 4 above `esp`, and the back chain holds
+the stack pointer `v + 4` above `esp`; it removes the frame, whose `v + 4`
+bytes are then `lose`'s. -/
 def pop : Instr → State → State → Option State
+  | .freeDyn, s₁, s₂ =>
+    match s₁.wr.head? with
+    | some ⟨b, v⟩ =>
+      let sp := s₂.gpr .esp + BitVec.ofNat 32 (v + 4)
+      if b = (s₁.gpr .esp + 4).setWidth 64 ∧ s₂.gpr .esp = s₁.gpr .esp ∧ s₂.wr = s₁.wr ∧
+          s₂.mem.readW ((s₂.gpr .esp).setWidth 64) 32 = sp then
+        some { s₂.setReg .esp sp with
+          wr := s₂.wr.tail
+          mem := lose s₂.mem ((s₂.gpr .esp).setWidth 64) (v + 4) s₂.unknowns
+          unknowns := fun n => s₂.unknowns (n + (v + 4) / 2) }
+      else none
+    | none => none
   | .emms, s₁, s₂ =>
     if s₂.mmx ∧ s₂.gpr .esp = s₁.gpr .esp ∧ s₂.wr = s₁.wr ∧
         s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, 0⟩ then
@@ -694,11 +769,12 @@ def pop : Instr → State → State → Option State
 a frame also moves `esp`, as the push does): `mul` writes two, `eax` and
 `edx`, and stores none. -/
 def Instr.dst : Instr → Option Reg
-  | .symPush d _ | .mcdtEnter d => some d
+  | .symPush d _ | .mcdtEnter d | .allocDyn _ d _ => some d
   | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _ | .imul3 d .. => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .xop _
   | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
-  | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ | .align _ => none
+  | .alloc _ | .free _ | .freeDyn | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave
+  | .callr _ | .align _ => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m32": "Call near, absolute indirect, address

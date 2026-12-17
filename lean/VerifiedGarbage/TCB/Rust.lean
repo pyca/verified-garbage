@@ -2122,7 +2122,12 @@ by a load of the stack pointer's lowest bytes into the zero register, on Arm
 by a load of them into `r12`, which it zeroes after the last, and each step
 of `alloc` on x86 and `subRsp` on x86-64 by a `test` of its lowest byte with
 0; on PowerPC, each step of `alloc` is a `stdu`, which stores the back chain
-at the stack pointer it leaves. After `checkCalls`. -/
+at the stack pointer it leaves. The push of a frame whose size is in a
+register (`allocDyn`) is a loop that probes in the same way, or stores the
+back chain, at every step but the last (`loopSteps`), after which it stores
+the back chain at the stack pointer it leaves; its bytes and accesses are
+those of the largest frame it may push, whose gaps are the widest. After
+`checkCalls`. -/
 def checkProbes (as : List EmitArtifact) : Except String Unit :=
   (distinct as (·.target.name)).forM fun t => do
     let mut seen : List String := []

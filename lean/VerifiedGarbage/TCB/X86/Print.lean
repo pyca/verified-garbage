@@ -34,6 +34,13 @@ flags undefined. Its address is `esp`'s, which is public, and in the frame. It
 is a load of one byte, not a read-modify-write: nothing waits for it, and any
 one store before it that wrote the byte forwards it.
 
+`allocDyn r tmp max`, whose frame's size is in `r`, is a loop, as x86-64's
+is: it moves `esp` down a page and probes there while it is more than a page
+above the frame's bottom (`loopSteps`), then moves it to the bottom and
+stores the back chain there, which accesses the stack at the stack pointer
+it leaves. Its branches are text, with labels of their own (`4` and `5`,
+which `Printer.lower`'s never are), as the structured code's are.
+
 `align k` (`Isa.lean`) prints as `.p2align k`, which the assembler fills, in
 a code section, with NOPs (the GNU assembler's `.p2align`: "In a text
 section the fill is a no-op instruction"; on x86 the single-byte `NOP`, 90,
@@ -163,6 +170,11 @@ def Instr.asm : Instr → List String
   | .pop r k => List.replicate k s!"pop {r.name}"
   | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b => [s!"lea esp, [esp-{b}]", probeAsm]
   | .free bytes => [s!"lea esp, [esp+{bytes}]"]
+  | .allocDyn r tmp _ => [s!"mov {tmp.name}, esp", s!"sub {tmp.name}, {r.name}",
+      s!"add {tmp.name}, {probeStep - 4}", "jmp 5f", "4:", s!"sub esp, {probeStep}", probeAsm,
+      "5:", s!"cmp esp, {tmp.name}", "ja 4b", s!"lea esp, [{tmp.name} - {probeStep}]",
+      s!"lea {tmp.name}, [esp + {r.name} + 4]", s!"mov DWORD PTR [esp], {tmp.name}"]
+  | .freeDyn => ["pop esp"]
   | .mul r => [s!"mul {r.name}"]
   | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
   | .callr r => [s!"call {r.name}"]
@@ -191,12 +203,14 @@ def Cond.name : Cond → String
   | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae"
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
-that instruction's bytes (`encode`), a `Line.code`; its text if it has no
-encoding (`align`, `symPush`, printed by `symLines`, or an instruction that
-`unencodable` reports, which the emitter refuses). -/
+that instruction's bytes (`encode`), a `Line.code`, but the text of a line
+with no bytes, a branch or label of `allocDyn`'s loop, which the assembler
+lays out (as `Printer.lower`'s, with labels of their own, `4` and `5`); its
+text if it has no encoding (`align`, `symPush`, printed by `symLines`, or an
+instruction that `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List Line :=
   match i.encode with
-  | some bs => (i.asm.zip bs).map fun (t, b) => .code t b
+  | some bs => (i.asm.zip bs).map fun (t, b) => if b.isEmpty then .text t else .code t b
   | none => i.asm.map .text
 
 def printer : Printer isa where
@@ -231,7 +245,10 @@ def printer : Printer isa where
     | .align k =>
       if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
     | .symPush .. => none
-    | i => if i.encode.isNone then some "an operand does not fit its field" else none
+    | i => match i.encode with
+      | none => some "an operand does not fit its field"
+      | some bs => if i.asm.length == bs.length then none
+        else some "its text and its encoding have different numbers of instructions"
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`
 and ABI string, and how documentation names its calling convention's
@@ -250,12 +267,14 @@ def emitter : Emitter isa where
   frameBytes
     | .push rs => 4 * rs.length
     | .alloc bytes => bytes
+    | .allocDyn _ _ max => max + 4
     | .symPush .. => 4
     | .mcdtEnter _ => 12
     | _ => 0
   frameAccesses
     | .push _ | .symPush .. | .mcdtEnter _ => [0]
     | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 4))
     | _ => []
 
 end VG.X86

@@ -54,10 +54,14 @@ do.
 namespace VG.Test.StackDepth
 open VG
 
-/-! ## What a push takes: how far it moves the stack pointer down -/
+/-! ## What a push takes: how far it moves the stack pointer down
+
+At most its bytes (`Emitter.frameBytes`): exactly, but for a frame whose size
+is in a register (`allocDyn`), whose bytes are those of the largest it may
+push. -/
 
 theorem x86_64_push {i : X86_64.Instr} {s s' : X86_64.State} (h : X86_64.push i s = some s') :
-    s'.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (X86_64.emitter.frameBytes i) := by
+    ∃ n ≤ X86_64.emitter.frameBytes i, s'.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 n := by
   have regs : ∀ (rs : List X86_64.Reg) (s : X86_64.State),
       (X86_64.pushRegs s rs).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) := by
     intro rs
@@ -71,11 +75,13 @@ theorem x86_64_push {i : X86_64.Instr} {s s' : X86_64.State} (h : X86_64.push i 
   cases i <;> simp only [X86_64.push, reduceCtorEq] at h
   all_goals
     split at h <;> cases h
-  · exact regs _ _
-  · rfl
+  · exact ⟨_, Nat.le_refl _, regs _ _⟩
+  · exact ⟨_, Nat.le_refl _, rfl⟩
+  · rename_i hc
+    exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩
 
 theorem x86_push {i : X86.Instr} {s s' : X86.State} (h : X86.push i s = some s') :
-    s'.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (X86.emitter.frameBytes i) := by
+    ∃ n ≤ X86.emitter.frameBytes i, s'.gpr .esp = s.gpr .esp - BitVec.ofNat 32 n := by
   have regs : ∀ (rs : List X86.Reg) (s : X86.State),
       (X86.pushRegs s rs).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (4 * rs.length) := by
     intro rs
@@ -90,34 +96,43 @@ theorem x86_push {i : X86.Instr} {s s' : X86.State} (h : X86.push i s = some s')
   all_goals
     split at h <;> cases h
   all_goals first
-    | exact regs _ _
-    | rfl
-    | exact (BitVec.sub_zero _).symm
-    | (rename_i hd; exact ite_eq_right (Ne.symm hd.1))
+    | exact ⟨_, Nat.le_refl _, regs _ _⟩
+    | exact ⟨_, Nat.le_refl _, rfl⟩
+    | exact ⟨_, Nat.le_refl _, (BitVec.sub_zero _).symm⟩
+    | (rename_i hd; exact ⟨_, Nat.le_refl _, ite_eq_right (Ne.symm hd.1)⟩)
+    | (rename_i hc; exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩)
 
 theorem aarch64_push {i : AArch64.Instr} {s s' : AArch64.State} (h : AArch64.push i s = some s') :
-    s'.sp = s.sp - BitVec.ofNat 64 (AArch64.emitter.frameBytes i) := by
+    ∃ n ≤ AArch64.emitter.frameBytes i, s'.sp = s.sp - BitVec.ofNat 64 n := by
   cases i <;> simp only [AArch64.push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  all_goals rfl
+  all_goals first
+    | exact ⟨_, Nat.le_refl _, rfl⟩
+    | (rename_i hc; exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩)
 
 theorem arm_push {i : Arm.Instr} {s s' : Arm.State} (h : Arm.push i s = some s') :
-    s'.sp = s.sp - BitVec.ofNat 32 (Arm.emitter.frameBytes i) := by
+    ∃ n ≤ Arm.emitter.frameBytes i, s'.sp = s.sp - BitVec.ofNat 32 n := by
   cases i <;> simp only [Arm.push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  all_goals rfl
+  all_goals first
+    | exact ⟨_, Nat.le_refl _, rfl⟩
+    | (rename_i hc; exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩)
 
 theorem riscv64_push {i : RISCV64.Instr} {s s' : RISCV64.State} (h : RISCV64.push i s = some s') :
-    s'.sp = s.sp - BitVec.ofNat 64 (RISCV64.emitter.frameBytes i) := by
+    ∃ n ≤ RISCV64.emitter.frameBytes i, s'.sp = s.sp - BitVec.ofNat 64 n := by
   cases i <;> simp only [RISCV64.push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  all_goals rfl
+  all_goals first
+    | exact ⟨_, Nat.le_refl _, rfl⟩
+    | (rename_i hc; exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩)
 
 theorem ppc64le_push {i : PPC64LE.Instr} {s s' : PPC64LE.State} (h : PPC64LE.push i s = some s') :
-    s'.sp = s.sp - BitVec.ofNat 64 (PPC64LE.emitter.frameBytes i) := by
+    ∃ n ≤ PPC64LE.emitter.frameBytes i, s'.sp = s.sp - BitVec.ofNat 64 n := by
   cases i <;> simp only [PPC64LE.push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  all_goals rfl
+  all_goals first
+    | exact ⟨_, Nat.le_refl _, rfl⟩
+    | (rename_i hc; exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩)
 
 /-! ## What a call takes: how far it moves the stack pointer down -/
 
@@ -285,6 +300,40 @@ def ppc64s : PPC64LE.State where
 #guard X86.emitter.frameAccesses (.alloc 4100) == [4096, 0]
 #guard Arm.emitter.frameAccesses (.alloc 12288) == [8192, 4096, 0]
 
+-- A frame whose size is in a register (`allocDyn`) takes the bytes of the largest it may
+-- push, its header's included, accessed at the bottom of each step of its loop: whole
+-- steps, then what is left (`loopSteps`).
+#guard X86_64.emitter.frameBytes (.allocDyn .rdi .rax 10000) == 10008
+#guard X86_64.emitter.frameAccesses (.allocDyn .rdi .rax 10000) == [5912, 1816, 0]
+#guard X86.emitter.frameBytes (.allocDyn .edi .eax 10000) == 10004
+#guard X86.emitter.frameAccesses (.allocDyn .edi .eax 10000) == [5908, 1812, 0]
+#guard AArch64.emitter.frameBytes (.allocDyn .x0 .x9 10000) == 10016
+#guard AArch64.emitter.frameAccesses (.allocDyn .x0 .x9 10000) == [5920, 1824, 0]
+#guard Arm.emitter.frameBytes (.allocDyn .r0 .r12 10000) == 10008
+#guard Arm.emitter.frameAccesses (.allocDyn .r0 .r12 10000) == [5912, 1816, 0]
+#guard RISCV64.emitter.frameBytes (.allocDyn .a0 .t0 10000) == 10016
+#guard RISCV64.emitter.frameAccesses (.allocDyn .a0 .t0 10000) == [7984, 5952, 3920, 1888, 0]
+#guard PPC64LE.emitter.frameBytes (.allocDyn .r3 .r4 10000) == 10032
+#guard PPC64LE.emitter.frameAccesses (.allocDyn .r3 .r4 10000) == [5936, 1840, 0]
+#guard loopSteps 4096 4096 == [4096] && loopSteps 4096 4097 == [4096, 1] && loopSteps 4096 16 == [16]
+#guard loopRest 4096 8192 == 4096 && loopRest 4096 8193 == 1
+
+-- Where Arm's and PowerPC's loops store, at the bottom of each step of the largest frame
+-- (`max`, of 0x2000 bytes here), and where they store the back chain, is where their
+-- accesses say.
+#guard (Arm.push (.allocDyn .r0 .r12 0x2000) { arms with gpr := fun _ => 0x2000, sp := 0x10000 }).map
+    (fun t => ((List.range 0x2008).filter fun k => k % 4 == 0 &&
+      t.mem.readW (Arm.State.addr t.sp + BitVec.ofNat 64 k) 32 != 0).reverse) ==
+  some (Arm.emitter.frameAccesses (.allocDyn .r0 .r12 0x2000))
+#guard (PPC64LE.push (.allocDyn .r3 .r4 0x2000) { ppc64s with gpr := fun _ => 0x2000, sp := 0x10000 }).map
+    (fun t => ((List.range 0x2020).filter fun k => k % 8 == 0 &&
+      t.mem.read (t.sp + BitVec.ofNat 64 k) 8 != 0).reverse) ==
+  some (PPC64LE.emitter.frameAccesses (.allocDyn .r3 .r4 0x2000))
+-- The others store it only at the frame's bottom, and probe the rest with loads, which
+-- the printers' tests show (`Print.lean`).
+#guard (RISCV64.push (.allocDyn .a0 .t0 0x2000) { rv64s with gpr := fun _ => 0x2000, sp := 0x10008 }).map
+    (fun t => lowest t.mem t.sp 64) == some (some 0)
+
 /-! ## How far code goes below what it has accessed (`Rust.checkProbes`) -/
 
 def rv64 : EmitTarget := .of RISCV64.target RISCV64.emitter
@@ -314,6 +363,13 @@ def nested : Prog RISCV64.isa :=
   [("f", 16384, X86_64.emitter.frameAccesses (.subRsp 16384)), ("f", 8, [0])]) matches .ok _
 #guard (Rust.checkFrames "x86_64" [("f", 8192, [0]), ("f", 8, [0])]) matches .error _
 #guard (Rust.checkFrames "x86_64" [("f", 8192, [4096, 0]), ("f", 8, [0])]) matches .ok _
+-- A frame whose size is in a register, however large, each of whose steps is.
+#guard (Rust.checkFrames "riscv64"
+  [("f", 1 <<< 20, RISCV64.emitter.frameAccesses (.allocDyn .a0 .t0 ((1 <<< 20) - 16))),
+    ("f", 16, [8])]) matches .ok _
+#guard (Rust.checkFrames "x86_64"
+  [("f", 1 <<< 20, X86_64.emitter.frameAccesses (.allocDyn .rdi .rax ((1 <<< 20) - 8))),
+    ("f", 8, [0])]) matches .ok _
 #guard (Rust.checkFrames "x86_64" [("f", 8192, [4095, 0]), ("f", 8, [0])]) matches .error _
 #guard (Rust.checkFrames "x86_64" [("f", 8192, [4096, 0]), ("f", 8, [1])]) matches .error _
 -- An access above the lowest before it goes no further down.

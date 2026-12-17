@@ -76,6 +76,9 @@ def Instr.goRefused : Instr → Option String
   | .push _ | .pop _ | .pushPair .. | .popPair .. =>
     some "it moves the stack pointer in a form Go's assembler does not track"
   | .mrsDit _ | .msrDitImm _ => some "it reads or writes PSTATE.DIT, which Go keeps"
+  | .allocDyn .. | .freeDyn _ => some "its frame's size is in a register, which Go's assembler \
+      cannot record in the function's stack-pointer table (pcsp), nor its linker add up in the \
+      NOSPLIT check; take a frame of a fixed size"
   | _ => none
 
 /-- The bytes of a 32-bit instruction word, in the order they are in memory

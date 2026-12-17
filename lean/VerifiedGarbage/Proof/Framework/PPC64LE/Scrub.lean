@@ -51,10 +51,12 @@ namespace VG.PPC64LE
 
 /-! ## Stack depth -/
 
-/-- The bytes a frame's push moves `r1` down by. -/
+/-- The most bytes a frame's push moves `r1` down by: those of
+`allocDyn`'s largest frame. -/
 def frameBytes : Instr → Nat
   | .push _ => 48
   | .alloc n => n
+  | .allocDyn _ _ max => max + 32
   | _ => 0
 
 /-- How much stack below `r1` code uses at once, in bytes: its frames, of a
@@ -254,45 +256,71 @@ theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁
         simp only [List.length_append, List.length_map, hl, addrs_length i s₁ s₂]
 
 /-- A frame's push on two states with the same stack pointer, writable
-regions and unknowns, whose memories agree, gives two such states, whose
-new region is in the stack `InZ L T` if the frame is. -/
+regions and unknowns, whose memories agree, and that leaks the same
+addresses in both (which fix the size of `allocDyn`'s frame), gives two
+such states, whose new region is in the stack `InZ L T` if the frame is. -/
 theorem push_agr {R : List Region} {L T : Addr} {i : Instr} {s s' s₁ s₁' : State}
     (h : isa.push i s = some s₁) (h' : isa.push i s' = some s₁') (hsp : s.sp = s'.sp)
     (hw : s.wr = s'.wr) (hu : s.unknowns = s'.unknowns) (hA : Agr R L T s.mem s'.mem)
+    (ha : (isa.addrs i s).map Leak.addr = (isa.addrs i s').map Leak.addr)
     (hL : L.toNat + frameBytes i ≤ s.sp.toNat) (hT : s.sp.toNat ≤ T.toNat) :
     s₁.sp = s₁'.sp ∧ s₁.wr = s₁'.wr ∧ s₁.unknowns = s₁'.unknowns ∧ Agr R L T s₁.mem s₁'.mem ∧
-      s₁.sp = s.sp - BitVec.ofNat 64 (frameBytes i) ∧
+      (∃ n, n ≤ frameBytes i ∧ s₁.sp = s.sp - BitVec.ofNat 64 n) ∧
       ∃ f, s₁.wr = f :: s.wr ∧ ∀ x, f.Contains x 1 → InZ L T x := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> rw [← hsp, ← hw, ← hu] at h'
-  · split at h <;> [rename_i hc; cases h]
+  cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> rw [← hsp, ← hw] at h'
+  · rw [← hu] at h'
+    split at h <;> [rename_i hc; cases h]
     cases h; rw [ite_eq_left_of_eq_true _ _ (eq_true hc)] at h'; cases h'
-    refine ⟨rfl, rfl, rfl, (hA.write _ _ _).writeZ (fun x hx => ?_) _ _, rfl, _, rfl, fun x hx => ?_⟩
+    refine ⟨rfl, rfl, rfl, (hA.write _ _ _).writeZ (fun x hx => ?_) _ _, ⟨_, Nat.le_refl _, rfl⟩, _,
+      rfl, fun x hx => ?_⟩
     · exact frame_inZ (b := 48) (by decide) hL hT x (Nat.lt_of_lt_of_le hx (by decide))
     · simp only [Region.Contains] at hx
       exact frame_inZ (b := 48) (by decide) hL hT x hx
-  · split at h <;> [rename_i hc; cases h]
+  · rw [← hu] at h'
+    split at h <;> [rename_i hc; cases h]
     cases h; rw [ite_eq_left_of_eq_true _ _ (eq_true hc)] at h'; cases h'
-    refine ⟨rfl, rfl, rfl, hA.chainStores _ _, rfl, _, rfl, fun x hx => ?_⟩
+    refine ⟨rfl, rfl, rfl, hA.chainStores _ _, ⟨_, Nat.le_refl _, rfl⟩, _, rfl, fun x hx => ?_⟩
     simp only [Region.Contains] at hx
     exact frame_inZ hc.1 hL hT x hx
-
-/-- The unknowns a frame's release uses. -/
-def popK : Instr → Nat
-  | .pop _ => 12
-  | .free b => b / 4
-  | _ => 0
+  · rename_i r tmp max
+    change [Leak.addr (s.sp - (s.gpr r + 32))] = [Leak.addr (s'.sp - (s'.gpr r + 32))] at ha
+    simp only [List.cons.injEq, Leak.addr.injEq, and_true, ← hsp] at ha
+    have hg : s.gpr r = s'.gpr r := by bv_omega
+    split at h <;> [rename_i hc; cases h]
+    cases h; rw [hg] at hc; rw [ite_eq_left_of_eq_true _ _ (eq_true hc)] at h'; cases h'
+    rw [hg]
+    refine ⟨rfl, rfl, hu, (hA.chainStores _ _).write _ _ _, ⟨_, ?_, rfl⟩, _, rfl, fun x hx => ?_⟩
+    · exact Nat.add_le_add_right hc.2.1 32
+    · simp only [Region.Contains] at hx
+      exact frame_inZ (b := (s'.gpr r).toNat + 32) (by omega_using [hc.1])
+        (by simp only [frameBytes] at hL; omega_using [hL, hc.2.1]) hT x (by omega_using [hx])
 
 /-- A frame's release, on two states with the same stack pointer and
-unknowns, whose memories agree, gives memories that agree. -/
+unknowns, whose memories agree, after pushes that left the same writable
+regions (whose head is the frame), uses the same unknowns in both and gives
+memories that agree. -/
 theorem pop_agr {R : List Region} {L T : Addr} {j : Instr} {s₁ s₂ s' s₁' s₂' s'' : State}
     (h : isa.pop j s₁ s₂ = some s') (h' : isa.pop j s₁' s₂' = some s'') (hsp : s₂.sp = s₂'.sp)
-    (hu : s₂.unknowns = s₂'.unknowns) (hA : Agr R L T s₂.mem s₂'.mem) :
-    s'.unknowns = (fun n => s₂.unknowns (n + popK j)) ∧
-      s''.unknowns = (fun n => s₂'.unknowns (n + popK j)) ∧ Agr R L T s'.mem s''.mem := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
-    split at h' <;> cases h'
-  all_goals
-    refine ⟨rfl, rfl, ?_⟩
+    (hw : s₁.wr = s₁'.wr) (hu : s₂.unknowns = s₂'.unknowns) (hA : Agr R L T s₂.mem s₂'.mem) :
+    ∃ k, s'.unknowns = (fun n => s₂.unknowns (n + k)) ∧
+      s''.unknowns = (fun n => s₂'.unknowns (n + k)) ∧ Agr R L T s'.mem s''.mem := by
+  cases j <;> simp only [isa, pop, reduceCtorEq] at h h'
+  · split at h <;> cases h; split at h' <;> cases h'
+    refine ⟨_, rfl, rfl, ?_⟩
+    show Agr R L T (lose _ _ _ _) (lose _ _ _ _)
+    rw [hsp, hu]
+    exact hA.lose _ _ _
+  · split at h <;> cases h; split at h' <;> cases h'
+    refine ⟨_, rfl, rfl, ?_⟩
+    show Agr R L T (lose _ _ _ _) (lose _ _ _ _)
+    rw [hsp, hu]
+    exact hA.lose _ _ _
+  · rw [← hw] at h'
+    split at h <;> [skip; cases h]
+    rename_i b v hd
+    simp only [hd] at h'
+    split at h <;> cases h; split at h' <;> cases h'
+    refine ⟨_, rfl, rfl, ?_⟩
     show Agr R L T (lose _ _ _ _) (lose _ _ _ _)
     rw [hsp, hu]
     exact hA.lose _ _ _
@@ -418,23 +446,23 @@ theorem Exec.agreeS {R : List Region} {L T : Addr} {c : Prog isa} {s₁ s₁' : 
       have hl : (List.map Leak.addr (isa.addrs i s₀)).length = (List.map Leak.addr (isa.addrs i s₀')).length := by
         simp only [List.length_map, addrs_length i s₀ s₀']
       obtain ⟨h₀, ht'⟩ := List.append_inj ht hl
-      obtain ⟨sp₁, w₁, u₁, hA₁, hsp₁, f, hwf, hf⟩ :=
-        push_agr hp hp₂ hsp hw hu hA (by omega_using [hL]) hT
+      obtain ⟨sp₁, w₁, u₁, hA₁, ⟨n, hn, hsp₁⟩, f, hwf, hf⟩ :=
+        push_agr hp hp₂ hsp hw hu hA h₀ (by omega_using [hL]) hT
       have hwr₁ : WrOk R L T sf.wr := by
         rw [hwf]; intro r hr
         rcases List.mem_cons.mp hr with rfl | hr
         · exact .inr hf
         · exact hwr r hr
-      have hfb : frameBytes i ≤ s₀.sp.toNat := by omega_using [hL]
+      have hfb : n ≤ s₀.sp.toNat := by omega_using [hL, hn]
       have hsp' := toNat_sub_ofNat _ _ hfb
       obtain ⟨rfl, hu', hA'⟩ := ih _ _ b₂ (by rw [push_syms hp, push_syms hp₂]; exact hy) sp₁ w₁ u₁ hwr₁
-        (by rw [hsp₁, hsp']; omega_using [hL, hfb]) (by rw [hsp₁, hsp']; omega_using [hT, hfb]) hA₁ ht'
+        (by rw [hsp₁, hsp']; omega_using [hL, hfb, hn]) (by rw [hsp₁, hsp']; omega_using [hT, hfb]) hA₁ ht'
       have hl' : (List.map Leak.addr (isa.addrs j s₂)).length = (List.map Leak.addr (isa.addrs j s₂')).length := by
         simp only [List.length_map, addrs_length j s₂ s₂']
       have h₃ := (List.append_inj (List.append_cancel_left ht') hl').1
       obtain ⟨-, -, p₂⟩ := Exec.rdwr b₁
       obtain ⟨-, -, p₂'⟩ := Exec.rdwr b₂
-      obtain ⟨q₁, q₂, hA''⟩ := pop_agr hq hq₂ (by rw [p₂, p₂', sp₁]) hu' hA'
+      obtain ⟨_, q₁, q₂, hA''⟩ := pop_agr hq hq₂ (by rw [p₂, p₂', sp₁]) w₁ hu' hA'
       refine ⟨by rw [h₀, h₃], by rw [q₁, q₂, hu'], hA''⟩
   | @icall i _ _ _ s₀ _ _ _ _ hi₁ hc₁ _ hr₁ ih =>
     intro s₀' _ _ r₁ r₂ e₂ hf hsp hw hu hwr hL hT hA ht

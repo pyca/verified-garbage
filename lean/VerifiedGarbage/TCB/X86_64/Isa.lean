@@ -113,6 +113,10 @@ Modelling choices:
   more than a page is a `sub` for each of its steps, each followed by a
   probe of the stack, so that the allocation does not move `rsp` past a
   guard page below the stack ("Probes" in `Print.lean`).
+* A frame's size may instead be in a register, at most a bound (`allocDyn`):
+  its push is a loop that moves `rsp` a page at a time and probes the stack
+  at each, then stores the stack pointer before it, the back chain, at the
+  frame's bottom; its pop (`freeDyn`, `pop rsp`) loads `rsp` from there.
 * The SSE registers `xmm0`–`xmm15` are modelled as 128 bits each (SDM Vol. 1
   §10.2.2), and separately the upper halves (bits 255:128) of the AVX
   registers `ymm0`–`ymm15` that alias them (SDM Vol. 1 §14.1.1) and bits
@@ -555,6 +559,18 @@ inductive Instr
   `sub rsp, -128`, REX.W + 83 /5 ib): the pop of a frame of `bytes` bytes,
   leaving the flags undefined (see `pop`) -/
   | addRsp (bytes : Nat)
+  /-- The push of a frame of the bytes in `r` and the 8 bytes of its back
+  chain below them, a loop (see `push`): `tmp` is set to the frame's
+  bottom, `rsp − r − 8`, plus a page; while `rsp` is above it, `sub rsp,
+  4096` and a probe; then `rsp` is set to the frame's bottom, and `tmp`,
+  the back chain, to the stack pointer before it, which `mov [rsp], tmp`
+  stores. `r` holds a multiple of 8, more than 0 and at most `max`, and is
+  left as it was; `r`, `tmp` and `rsp` are distinct. It leaves the flags
+  undefined. -/
+  | allocDyn (r tmp : Reg) (max : Nat)
+  /-- `pop rsp` (58+rd, `rd` 4): the pop of a frame of `allocDyn`, which
+  loads `rsp` from its back chain (see `pop`) -/
+  | freeDyn
   deriving DecidableEq, Repr
 
 /-- The CPU features an instruction needs beyond the x86-64 baseline
@@ -1122,7 +1138,7 @@ def exec : Instr → State → Option State
   | .cmov cc d src, s => execCmov cc d src s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
-  | .push _, _ | .pop .., _ | .subRsp _, _ | .addRsp _, _
+  | .push _, _ | .pop .., _ | .subRsp _, _ | .addRsp _, _ | .allocDyn .., _ | .freeDyn, _
   | .callr _, _ | .callm _, _ => none
 
 def addrs : Instr → State → List Addr
@@ -1213,6 +1229,11 @@ def addrs : Instr → State → List Addr
   | .push rs, s => (List.range rs.length).map fun i => s.gpr .rsp - BitVec.ofNat 64 (8 * (i + 1))
   | .pop _ k, s => (List.range k).map fun i => s.gpr .rsp + BitVec.ofNat 64 (8 * i)
   | .subRsp _, _ | .addRsp _, _ => []
+  -- The address of the back chain it stores (see `push`), from which its
+  -- probes' addresses follow.
+  | .allocDyn r _ _, s => [s.gpr .rsp - (s.gpr r + 8)]
+  -- The back chain it loads.
+  | .freeDyn, s => [s.gpr .rsp]
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
   -- The 8 bytes it reads the address from; the address it calls is observed
@@ -1257,6 +1278,11 @@ def popReg (s : State) (r : Reg) : Nat → State
   | k + 1 =>
     popReg ((s.setReg r (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8)) r k
 
+/-- The most bytes `subRsp` and `allocDyn` move `rsp` by before they probe the
+stack: a page, since every push and call accesses the stack at the stack
+pointer it leaves (`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
+def probeStep : Nat := 4096
+
 /-- The push of a frame: `push r` for each `r` of `rs` (`pushRegs`). The
 `8 * rs.length` bytes it stores become a writable region, at the head of
 `wr`. Faults if `rs` is empty or contains `rsp`, or if the frame would wrap
@@ -1275,8 +1301,37 @@ below the caller's stack pointer, of which a contract says nothing
 `lose`'s, so a proof cannot know them either. Faults unless `0 < bytes ≤ frameMax` and `bytes` is
 a multiple of 8, or if the frame would wrap around the address space. A frame
 of more than a page is printed as a `sub` for each of its steps
-(`frameSteps`, "Probes" in `Print.lean`), which leave the same `rsp`. -/
+(`frameSteps`, "Probes" in `Print.lean`), which leave the same `rsp`.
+
+Or `allocDyn r tmp max`, the push of a frame of `v + 8` bytes, where `v` is
+the value of `r` and `S` that of `rsp`: "MOV" (`tmp := S`), "SUB" (`tmp :=
+S − v`) and "ADD" (`tmp := S − v + 4088`, the frame's bottom `S − v − 8`
+plus a page), then a loop of "SUB" (`rsp := rsp − 4096`) and a probe while
+"CMP" (`rsp − tmp`) and "JA" find `rsp` above `tmp`, unsigned, so that it
+runs `(v + 7) / 4096` times (`loopSteps probeStep (v + 8)`), then "LEA"
+(`rsp := tmp − 4096`, the frame's bottom), "LEA" (`tmp := rsp + r + 8`,
+`S`; SDM Vol. 2, "LEA—Load Effective Address": "computes the effective
+address of the second operand … and stores it in the first operand", with
+no flags affected) and "MOV" (`Memory[rsp] := tmp`). It leaves `rsp` `v + 8`
+bytes lower, `tmp` the `rsp` before it, the back chain, which it stores at
+the new `rsp`, and `r` as it was. The flags, set by each `sub` and `cmp`,
+are left undefined, as for `subRsp`. The `v` bytes above the back chain
+become a writable region, at the head of `wr`, which it does not write; the
+back chain is in no region, so the code in the frame neither reads nor
+writes it. Faults unless `0 < v ≤ max` and `v` is a multiple of 8, if `r`,
+`tmp` and `rsp` are not distinct registers, or if the frame or the page
+above its bottom would wrap around the address space. -/
 def push : Instr → State → Option State
+  | .allocDyn r tmp max, s =>
+    let v := (s.gpr r).toNat
+    if 0 < v ∧ v ≤ max ∧ v % 8 = 0 ∧ v + 8 ≤ (s.gpr .rsp).toNat ∧
+        (s.gpr .rsp).toNat - (v + 8) + probeStep < 2 ^ 64 ∧
+        r ≠ tmp ∧ r ≠ .rsp ∧ tmp ≠ .rsp then
+      let sp := s.gpr .rsp - BitVec.ofNat 64 (v + 8)
+      let t := (s.setFlags none none none none).setReg tmp (s.gpr .rsp)
+      some { t.setReg .rsp sp with
+        mem := s.mem.writeW sp (s.gpr .rsp), wr := ⟨sp + 8, v⟩ :: s.wr }
+    else none
   | .subRsp bytes, s =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ bytes ≤ (s.gpr .rsp).toNat then
       let sp := s.gpr .rsp - BitVec.ofNat 64 bytes
@@ -1326,10 +1381,29 @@ Or `add rsp, bytes` (`addRsp`; for 128 bytes `sub rsp, -128`, "SUB" and
 on `rsp` and the writable regions as `pop`, the frame having `bytes` bytes;
 it changes no other register, and leaves the flags undefined.
 
+Or `pop rsp` (`freeDyn`), the pop of a frame of `allocDyn`: SDM Vol. 2,
+"POP", "The POP ESP instruction increments the stack pointer (ESP) before
+data at the old top of stack is written into the destination", so it loads
+`rsp` from the back chain at `rsp`; no flags are affected. Faults unless
+`rsp` and the writable regions are those the push left, the frame being the
+region at their head, of `v` bytes 8 above `rsp`, and the back chain holds
+the stack pointer `v + 8` above `rsp`; it removes the frame.
+
 The released frame's bytes are then below the stack pointer, and are
 `lose`'s: the next of the state's `unknowns`, two for each quadword of the
 frame, say what each holds. -/
 def pop : Instr → State → State → Option State
+  | .freeDyn, s₁, s₂ =>
+    match s₁.wr.head? with
+    | some ⟨b, v⟩ =>
+      let sp := s₂.gpr .rsp + BitVec.ofNat 64 (v + 8)
+      if b = s₁.gpr .rsp + 8 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
+          s₂.mem.readW (s₂.gpr .rsp) 64 = sp then
+        some { s₂.setReg .rsp sp with
+          wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) (v + 8) s₂.unknowns,
+          unknowns := fun n => s₂.unknowns (n + (v + 8) / 4) }
+      else none
+    | none => none
   | .addRsp bytes, s₁, s₂ =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
         s₁.wr.head? = some ⟨s₁.gpr .rsp, bytes⟩ then
@@ -1364,7 +1438,7 @@ def Instr.dst : Instr → Option Reg
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
-  | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => none
+  | .allocDyn .. | .freeDyn | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

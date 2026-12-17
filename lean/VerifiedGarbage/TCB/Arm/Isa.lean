@@ -16,7 +16,7 @@ Modelling choices:
   (A32) and the Thumb (T32) instruction sets are modelled, so the model is
   right whichever of the two a function is assembled in.
 * Registers are `r0`–`r12` and `lr` (`r14`); `sp` is separate. Frame delimiters
-  (`push`/`pop`, `alloc`/`free`) alone write it. They, `addSp`, and
+  (`push`/`pop`, `alloc`/`free`, `allocDyn`/`freeDyn`) alone write it. They, `addSp`, and
   `ldr t, [sp, #off]` (for arguments passed on the stack)
   read it; `pc` is not an operand.
 * The stack pointer is always word-aligned (AAPCS §5.2.1.1, "SP mod 4 = 0"),
@@ -193,10 +193,21 @@ inductive Instr
   /-- Non-flag-setting `add d, sp, #imm`, with an unrotated 8-bit immediate. -/
   | addSp (d : Reg) (imm : Nat)
   /-- `sub sp, sp, #bytes`, opening an 8-byte-aligned buffer frame (`bytes` an
-  encodable immediate below 4096). -/
+  encodable immediate, at most `frameMax`). -/
   | alloc (bytes : Nat)
   /-- `add sp, sp, #bytes`, releasing that buffer frame. -/
   | free (bytes : Nat)
+  /-- The push of a frame of the bytes in `r` and the 8 bytes below them that
+  hold its back chain, a loop (see `push`): `tmp` is set to the frame's
+  bottom, `sp − r − 8`, plus a page; while `sp` is above it, `sub sp, sp,
+  #4096` and `str tmp, [sp]`; then `sp` is set to the frame's bottom, and
+  `tmp`, the back chain, to the stack pointer before it, which `str tmp,
+  [sp]` stores. `r` holds a multiple of 8, more than 0 and at most `max`, is
+  left as it was, and differs from `tmp`. -/
+  | allocDyn (r tmp : Reg) (max : Nat)
+  /-- `ldr tmp, [sp]` then `mov sp, tmp`: the pop of a frame of `allocDyn`,
+  which loads `sp` from its back chain (see `pop`) -/
+  | freeDyn (tmp : Reg)
   /-- `push {rs}`: the push of a frame (see `push`); `rs` must be in
   ascending order and not empty -/
   | push (rs : List Reg)
@@ -424,7 +435,8 @@ def exec : Instr → State → Option State
   | .align _, s => some s
   -- Frame delimiters run only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
-  | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .blx _, _ => none
+  | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .allocDyn .., _ | .freeDyn _, _
+  | .blx _, _ => none
 
 /-- The addresses of `n` consecutive words from `a`. -/
 def words (a : BitVec 32) (n : Nat) : List Addr :=
@@ -438,6 +450,11 @@ def addrs : Instr → State → List Addr
   | .ldrSp _ off, s => [State.addr (s.sp + BitVec.ofNat 32 off)]
   | .push rs, s => words (s.sp - BitVec.ofNat 32 (4 * rs.length)) rs.length
   | .pop .., s => [State.addr s.sp]
+  -- The address of the back chain it stores (see `push`), from which its
+  -- probes' addresses follow.
+  | .allocDyn r _ _, s => [State.addr (s.sp - (s.gpr r + 8))]
+  -- The back chain it loads.
+  | .freeDyn _, s => [State.addr s.sp]
   | _, _ => []
 
 def eval : Cond → State → Option Bool
@@ -511,13 +528,61 @@ Release requires the exact region and unchanged SP and permissions, and loses
 the frame's bytes (`lose`, see `pop`). Neither changes flags.
 -/
 
+/-- The most bytes `alloc` and `allocDyn` move `sp` by before they probe the
+stack: a page, since every push accesses the stack at the stack pointer it
+leaves (`emitter.frameAccesses`, see "Probes" in `Print.lean`). -/
+def probeStep : Nat := 4096
+
+/-- `m` with the value `v` that `allocDyn`'s loop stores at the bottom of
+each of its `k` whole steps below `a` (see `push`). -/
+def dynStores (m : Mem) (a v : BitVec 32) : Nat → Mem
+  | 0 => m
+  | k + 1 => (dynStores m a v k).writeW (State.addr (a - BitVec.ofNat 32 (probeStep * (k + 1)))) v
+
 /-- The push of a frame, DDI 0406C A8.8.133 "PUSH" (= `STMDB sp!`):
 `address = SP - 4*BitCount(registers)`; for each register in ascending
 order, `MemA[address,4] = R[i]; address = address + 4`; `SP = SP -
 4*BitCount(registers)`. The frame becomes a writable region, at the head of
 `wr`. Faults if the register list is not valid (`regList`) or the frame
-would wrap around the address space. -/
+would wrap around the address space.
+
+`allocDyn r tmp max` pushes a frame of `v + 8` bytes, where `v` is the value
+of `r` and `S` that of `sp`, in a loop: A8.8.226 "SUB (SP minus register)"
+(`sub tmp, sp, r`: `tmp := S − v`), A8.8.4 "ADD (immediate)" by 4096 and
+A8.8.222 "SUB (immediate)" by 8 of `tmp` (the frame's bottom `S − v − 8`
+plus a page), then A8.8.225 "SUB (SP minus immediate)" of `sp` by 4096 and
+A8.8.204/205 "STR (immediate)" of `tmp` at `[sp]` (`MemU[address,4] =
+R[t]`) while A8.8.38 "CMP (register)" (`cmp sp, tmp`: `AddWithCarry(R[n],
+NOT(R[m]), '1')`, `subFlags`) and A8.8.18 "B" with `HI` (`C == '1' && Z ==
+'0'`) find `sp` above `tmp`, unsigned, so that the loop runs `(v + 7) /
+4096` times (`loopSteps probeStep (v + 8)`); then A8.8.103/104 "MOV (register)"
+(`mov sp, tmp`, which encodings A1 and T1 allow) and "SUB (SP minus
+immediate)" by 4096 (the frame's bottom: Thumb has no `sub sp, tmp, #imm`),
+A8.8.9/10 "ADD (SP plus register)" (`add tmp, sp, r`) and "ADD (immediate)" by
+8 (`tmp := S`), and "STR (immediate)" of `tmp` at `[sp]`. Each of the
+loop's stores is a probe: it stores `tmp` at the bottom of each whole step,
+in the frame (`dynStores`). It leaves `sp` `v + 8` bytes lower, `tmp` the
+back chain, which it stores at the new `sp`, `r` as it was, and the flags
+those of the last `cmp`, when `sp` is what is left of the frame when the
+loop ends (`loopRest`) above its bottom and `tmp` a page above it. The `v`
+bytes 8 above the new `sp` become a writable region, at the head of `wr`;
+the 8 below them, the back chain's, are in no region, so the code in the
+frame neither reads nor writes them. Faults unless `0 < v ≤ max` and `v` is
+a multiple of 8 (AAPCS's alignment), if `r` is `tmp`, or if the frame or
+the page above its bottom would wrap around the address space. -/
 def push : Instr → State → Option State
+  | .allocDyn r tmp max, s =>
+    let v := (s.gpr r).toNat
+    if 0 < v ∧ v ≤ max ∧ v % 8 = 0 ∧ v + 8 ≤ s.sp.toNat ∧
+        s.sp.toNat - (v + 8) + probeStep < 2 ^ 32 ∧ r ≠ tmp then
+      let sp := s.sp - BitVec.ofNat 32 (v + 8)
+      let top := sp + BitVec.ofNat 32 probeStep
+      let t := subFlags (s.setReg tmp s.sp) (sp + BitVec.ofNat 32 (loopRest probeStep (v + 8))) top
+      some { t with
+        sp := sp
+        mem := (dynStores s.mem s.sp top ((v + 7) / probeStep)).writeW (State.addr sp) s.sp
+        wr := ⟨State.addr (sp + 8), v⟩ :: s.wr }
+    else none
   | .alloc bytes, s =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 bytes) ∧
         bytes ≤ s.sp.toNat then
@@ -566,8 +631,29 @@ at their head, has `n` bytes; it removes the frame. `free bytes` (`add sp,
 sp, #bytes`) is likewise the release of the frame of `alloc bytes`. The
 released frame's bytes are then below the stack pointer, and are `lose`'s:
 the next of the state's `unknowns`, two for each word of the frame, say what
-each holds. (`pop` loads `t` from the frame before it is released.) -/
+each holds. (`pop` loads `t` from the frame before it is released.)
+
+`freeDyn tmp`, the pop of a frame of `allocDyn`, is "LDR (immediate)" of
+`tmp` at `[sp]`, the back chain, then "MOV (register)" (`mov sp, tmp`,
+`R[d] = R[m]` with `d` = 13, which encodings A1 and T1 allow): it faults
+unless the stack pointer and the writable regions are those the push left,
+the frame being the region at their head, of `v` bytes 8 above `sp`, and
+the back chain holds the stack pointer `v + 8` above `sp`, which it leaves
+in `tmp` too; it removes the frame, whose `v + 8` bytes are then `lose`'s.
+It changes no flags. -/
 def pop : Instr → State → State → Option State
+  | .freeDyn tmp, s₁, s₂ =>
+    match s₁.wr.head? with
+    | some ⟨b, v⟩ =>
+      let sp := s₂.sp + BitVec.ofNat 32 (v + 8)
+      if b = State.addr (s₁.sp + 8) ∧ s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧
+          s₂.mem.readW (State.addr s₂.sp) 32 = sp then
+        some { s₂.setReg tmp sp with
+          sp := sp, wr := s₂.wr.tail,
+          mem := lose s₂.mem (State.addr s₂.sp) (v + 8) s₂.unknowns,
+          unknowns := fun k => s₂.unknowns (k + (v + 8) / 2) }
+      else none
+    | none => none
   | .free bytes, s₁, s₂ =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 bytes) ∧
         s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨State.addr s₁.sp, bytes⟩ then

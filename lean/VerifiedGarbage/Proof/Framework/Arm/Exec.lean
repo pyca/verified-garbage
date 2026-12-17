@@ -73,19 +73,41 @@ theorem execBlock_sp {is : List Instr} {s s' : State} {t : List Leak}
       obtain ⟨rfl, -⟩ := he'
       rw [ih h]; exact exec_sp he
 
+/-- A frame's push moves `sp` down by the frame: the region it adds, `k`
+bytes above the new `sp`, and those `k` bytes. -/
 theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
-    ∃ n, s₁.sp = s.sp - BitVec.ofNat 32 n ∧ s₁.wr.head? = some ⟨State.addr s₁.sp, n⟩ := by
+    ∃ k n, s₁.sp = s.sp - (BitVec.ofNat 32 k + BitVec.ofNat 32 n) ∧
+      s₁.wr.head? = some ⟨State.addr (s₁.sp + BitVec.ofNat 32 k), n⟩ := by
   cases i <;> simp only [push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  all_goals exact ⟨_, rfl, rfl⟩
+  case allocDyn => exact ⟨8, _, by rw [← BitVec.ofNat_add, Nat.add_comm], rfl⟩
+  all_goals exact ⟨0, _, by rw [BitVec.zero_add] <;> rfl, by rw [BitVec.add_zero] <;> rfl⟩
 
+/-- A frame's pop moves `sp` up by the frame its push made (the head of the
+regions, `k` bytes above `sp`, and those `k` bytes). -/
 theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s') :
-    s₂.sp = s₁.sp ∧ ∃ n, s₁.wr.head? = some ⟨State.addr s₁.sp, n⟩ ∧
-      s'.sp = s₂.sp + BitVec.ofNat 32 n := by
+    s₂.sp = s₁.sp ∧ ∃ k n, s₁.wr.head? = some ⟨State.addr (s₁.sp + BitVec.ofNat 32 k), n⟩ ∧
+      s'.sp = s₂.sp + (BitVec.ofNat 32 k + BitVec.ofNat 32 n) := by
   cases j <;> simp only [pop, reduceCtorEq] at h
+  case freeDyn =>
+    split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      exact ⟨hc.2.1, 8, v, by rw [hd, hc.1]; rfl, by rw [← BitVec.ofNat_add, Nat.add_comm] <;> rfl⟩
+    · cases h
   all_goals split at h <;> cases h
-  case pop r n hc => exact ⟨hc.2.2.1, _, hc.2.2.2.2, rfl⟩
-  case free bytes hc => exact ⟨hc.2.2.2.2.1, _, hc.2.2.2.2.2.2, rfl⟩
+  case pop r n hc =>
+    exact ⟨hc.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
+  case free bytes hc =>
+    exact ⟨hc.2.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
+
+private theorem addr_injExec {a b : BitVec 32} (h : State.addr a = State.addr b) : a = b := by
+  have := congrArg BitVec.toNat h
+  simp only [State.addr, BitVec.toNat_setWidth] at this
+  apply BitVec.eq_of_toNat_eq
+  rwa [Nat.mod_eq_of_lt (Nat.lt_trans a.isLt (by decide)),
+    Nat.mod_eq_of_lt (Nat.lt_trans b.isLt (by decide))] at this
 
 /-- `sp` is back where it was after any code: only frames change it. -/
 theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c s t s') :
@@ -105,10 +127,12 @@ theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c
     simp only [isa, call, ret, Option.some.injEq] at hc hr
     subst hc; obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp hr; cases h; exact ih
   | frame hp _ hq ih =>
-    obtain ⟨n, h₁, h₂⟩ := push_sp hp
-    obtain ⟨h₃, m, h₄, h₅⟩ := pop_sp hq
-    rw [h₂] at h₄; cases h₄
-    rw [h₅, ih, h₁, BitVec.sub_add_cancel]
+    obtain ⟨k, n, h₁, h₂⟩ := push_sp hp
+    obtain ⟨h₃, k', m, h₄, h₅⟩ := pop_sp hq
+    rw [h₂] at h₄
+    simp only [Option.some.injEq, Region.mk.injEq] at h₄
+    obtain ⟨hk, rfl⟩ := h₄
+    rw [h₅, ih, ← (BitVec.add_right_inj _).mp (addr_injExec hk), h₁, BitVec.sub_add_cancel]
 
 /-- Addresses do not wrap. -/
 theorem addr_add {a : BitVec 32} {k : Nat} (h : a.toNat + k < 2 ^ 32) :

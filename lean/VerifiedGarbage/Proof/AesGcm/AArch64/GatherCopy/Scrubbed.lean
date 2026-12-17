@@ -588,7 +588,9 @@ theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract)
   obtain ⟨m', am', out⟩ := NoResidue.unreached hr hd (call_pre cp₁) (call_pre cp₂') hpub' ho' hu' hA ez₁ ez₂
   -- The callee's runs leave the same unknowns.
   have htz := hv.2.1 _ _ _ _ _ _ (call_pre cp₁) (call_pre cp₂) hpub₀ ez₁ ez₂
-  obtain ⟨-, hz⟩ := Scrub.Exec.unknowns_agreeS ez₁ [] [] ez₂ (by rw [hi]; simp) hu' (by rw [htz])
+  obtain ⟨-, hz⟩ := Scrub.Exec.unknowns_agreeS ez₁ [] [] ez₂ (by rw [hi]; simp)
+    (by simp only [hn₁, hn₂, State.withRegions_sp, State.callEntry_sp, A₁.ready.sp, A₂.ready.sp, hB]) hu'
+    (by rw [htz])
   -- The frame's bytes.
   have fr : ∀ x, (FR s₁).Contains x 1 → z₁.mem x = z₂.mem x := fun x hx => by
     rw [frame_kept l₁ A₁.ready hd (by rw [← hn₁]; exact ez₁) hx,

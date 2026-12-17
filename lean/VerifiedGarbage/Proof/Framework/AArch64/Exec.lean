@@ -223,7 +223,8 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
   | ccmp sz n imm nzcv cond =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     split <;> rfl
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | blr _ => simp only [reduceExec, reduceCtorEq] at h
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | blr _ => simp only [reduceExec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
@@ -245,31 +246,35 @@ theorem execBlock_sp {is : List Instr} {s s' : State} {t : List Leak}
       obtain ⟨rfl, -⟩ := he'
       rw [ih h]; exact exec_sp he
 
-/-- Opening a frame subtracts its region's size from SP. -/
+/-- Opening a frame subtracts its size from SP: its region's, `k` bytes
+above the new SP, and those `k` bytes. -/
 theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
-    ∃ n, s₁.wr.head? = some ⟨s₁.sp, n⟩ ∧ s₁.sp = s.sp - BitVec.ofNat 64 n := by
+    ∃ k n, s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
+      s₁.sp = s.sp - (BitVec.ofNat 64 k + BitVec.ofNat 64 n) := by
   cases i <;> simp only [push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  all_goals exact ⟨_, rfl, rfl⟩
+  case allocDyn => exact ⟨16, _, rfl, by rw [← BitVec.ofNat_add, Nat.add_comm] <;> rfl⟩
+  all_goals exact ⟨0, _, by rw [BitVec.add_zero] <;> rfl, by rw [BitVec.zero_add] <;> rfl⟩
 
 /-- Closing a frame adds back exactly its region's size. -/
 theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s') :
-    s₂.sp = s₁.sp ∧ ∀ n, s₁.wr.head? = some ⟨s₁.sp, n⟩ →
-      s'.sp = s₂.sp + BitVec.ofNat 64 n := by
+    s₂.sp = s₁.sp ∧ ∃ k n, s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
+      s'.sp = s₂.sp + (BitVec.ofNat 64 k + BitVec.ofNat 64 n) := by
   cases j <;> simp only [pop, reduceCtorEq] at h
+  case freeDyn =>
+    split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      exact ⟨hc.2.1, 16, v, by rw [hd, hc.1]; rfl, by rw [← BitVec.ofNat_add, Nat.add_comm] <;> rfl⟩
+    · cases h
   all_goals split at h <;> cases h
   case pop r hc =>
-    refine ⟨hc.1, fun n hn => ?_⟩
-    have hn' : n = 16 := congrArg Region.len (Option.some.inj (hn.symm.trans hc.2.2))
-    rw [hn']; rfl
+    exact ⟨hc.1, 0, 16, by rw [BitVec.add_zero]; exact hc.2.2, by rw [BitVec.zero_add] <;> rfl⟩
   case free bytes hc =>
-    refine ⟨hc.2.2.2.1, fun n hn => ?_⟩
-    have hn' : n = bytes := congrArg Region.len (Option.some.inj (hn.symm.trans hc.2.2.2.2.2))
-    rw [hn']
+    exact ⟨hc.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
   case popPair bytes hc =>
-    refine ⟨hc.2.2.2.2.1, fun n hn => ?_⟩
-    have hn' : n = bytes := congrArg Region.len (Option.some.inj (hn.symm.trans hc.2.2.2.2.2.2))
-    rw [hn']
+    exact ⟨hc.2.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
 
 theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c s t s') :
     s'.sp = s.sp := by
@@ -288,9 +293,12 @@ theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c
     simp only [isa, call, ret, Option.some.injEq] at hc hr
     subst hc; obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp hr; cases h; exact ih
   | frame hp _ hq ih =>
-    obtain ⟨h₁, h₂⟩ := pop_sp hq
-    obtain ⟨n, hn, hs⟩ := push_sp hp
-    rw [h₂ n hn, ih, hs, BitVec.sub_add_cancel]
+    obtain ⟨h₁, k', n', hh', h₂⟩ := pop_sp hq
+    obtain ⟨k, n, hh, hs⟩ := push_sp hp
+    rw [hh] at hh'
+    simp only [Option.some.injEq, Region.mk.injEq] at hh'
+    obtain ⟨hk, rfl⟩ := hh'
+    rw [h₂, ih, ← (BitVec.add_right_inj _).mp hk, hs, BitVec.sub_add_cancel]
 
 end VG.AArch64
 

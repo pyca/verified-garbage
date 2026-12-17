@@ -71,13 +71,13 @@ theorem RegAt.call {n : String} {r : Reg} {s s' : State} (hc : isa.call s = some
   unfold RegAt at h ⊢; rw [(call_eq hc).2.2.2.2 r hl, call_syms hc]; exact h
 
 theorem RegAt.push {n : String} {r : Reg} {i : Instr} {s s' : State} (hc : isa.push i s = some s')
-    (hl : r ∉ linkRegs) (h : RegAt n r s) : RegAt n r s' := by
+    (hk : clobbers i r = false) (h : RegAt n r s) : RegAt n r s' := by
   obtain ⟨_, -, -, hg, -⟩ := push_eq hc
-  have hd : dstOf i ≠ some r := fun e => by
-    cases i <;> simp only [dstOf, reduceCtorEq, Option.some.injEq] at e
-    case alloc => subst e; exact hl (by simp [linkRegs])
-    all_goals simp only [Arm.push, reduceCtorEq] at hc
-  unfold RegAt at h ⊢; rw [hg r hd, push_syms hc]; exact h
+  unfold RegAt at h ⊢; rw [hg r (dstOf_ne_of_clobbers hk), push_syms hc]; exact h
+
+theorem KeepsReg.push {r : Reg} {i j : Instr} {b : Prog isa} (h : KeepsReg r (.frame i b j)) :
+    clobbers i r = false :=
+  h.2 i (by simp [instrs])
 
 theorem icall_reg {n : String} {r : Reg} {s : State} (hd : RegAt n r s) :
     isa.icall (.blx r) s = some (isa.fnAddr s n) := by
@@ -123,7 +123,7 @@ theorem Exec.toReg {n : String} {r : Reg} {c : Prog isa} {s s' : State} {t : Lis
       exact ⟨_, by simp only [Code.viaRegAt, ↓reduceIte]; exact Exec.callByReg hd hc e' hr⟩
     · exact ⟨_, by simp only [Code.viaRegAt, hm, ↓reduceIte]; exact Exec.call hc e' hr⟩
   | frame hp _ hq ih =>
-    obtain ⟨_, e'⟩ := ih hv.frame (RegAt.push hp hv.1 hd)
+    obtain ⟨_, e'⟩ := ih hv.frame (RegAt.push hp hv.push hd)
     exact ⟨_, Exec.frame hp e' hq⟩
   | icall h₁ h₂ e h₃ _ => exact ⟨_, Exec.icall h₁ h₂ e h₃⟩
   | icallNext h₁ h₂ e _ => exact ⟨_, Exec.icallNext h₁ h₂ e⟩
@@ -312,7 +312,7 @@ theorem Exec.ofReg₁ {n : String} {r : Reg} : ∀ (c : Prog isa), Code.icallFre
     simp only [Code.icallFree] at hc
     cases e with
     | frame hp fb hq =>
-      obtain ⟨_, o⟩ := Exec.ofReg₁ b hc hv.frame fb (RegAt.push hp hv.1 hd)
+      obtain ⟨_, o⟩ := Exec.ofReg₁ b hc hv.frame fb (RegAt.push hp hv.push hd)
       exact ⟨_, Exec.frame hp o hq⟩
   | .icall .., hc, _, _, _, _, _, _ => by simp only [Code.icallFree, Bool.false_eq_true] at hc
 
@@ -499,13 +499,13 @@ theorem Exec.ofReg₂ {n : String} {r : Reg} : ∀ (c : Prog isa), Code.icallFre
     rw [hp₁, Option.some.injEq] at hpo₁
     rw [hp₂, Option.some.injEq] at hpo₂
     subst hpo₁ hpo₂
-    obtain rfl := Exec.ofReg_det hc hvb fb₁ p₁ (RegAt.push hp₁ hvb.1 hd₁)
-    obtain rfl := Exec.ofReg_det hc hvb fb₂ p₂ (RegAt.push hp₂ hvb.1 hd₂)
+    obtain rfl := Exec.ofReg_det hc hvb fb₁ p₁ (RegAt.push hp₁ hv.push hd₁)
+    obtain rfl := Exec.ofReg_det hc hvb fb₂ p₂ (RegAt.push hp₂ hv.push hd₂)
     simp only [List.append_assoc] at h ⊢
     have hA := List.append_inj h (by simp only [List.length_map]; exact addrs_length _ _ _)
     have hT := Exec.prefix hc p₁ p₂ hA.2
     rw [hT] at hA
-    rw [hA.1, Exec.ofReg₂ b hc hvb fb₁ fb₂ (RegAt.push hp₁ hvb.1 hd₁) (RegAt.push hp₂ hvb.1 hd₂)
+    rw [hA.1, Exec.ofReg₂ b hc hvb fb₁ fb₂ (RegAt.push hp₁ hv.push hd₁) (RegAt.push hp₂ hv.push hd₂)
       (by rw [push_syms hp₁, push_syms hp₂]; exact hy) p₁ p₂ hT, List.append_cancel_left hA.2]
   | .icall .., hc, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => by
     simp only [Code.icallFree, Bool.false_eq_true] at hc

@@ -138,6 +138,11 @@ Modelling choices:
   a page is a `stdu` for each of its steps, each of which stores the back
   chain at the stack pointer it leaves (`chainStores`), so that the
   allocation does not move `r1` past a guard page below the stack.
+* A frame whose size is in a register (`allocDyn`) is pushed by a loop that
+  moves `r1` down a page at a time with `stdu`, storing the back chain at
+  each step, and then to the frame's bottom with `stdux`, which stores a back
+  chain there, then the stack pointer before the push; it is released by `freeDyn` (`ld r1,
+  0(r1)`), which reloads the stack pointer from the back chain.
 -/
 
 @[expose] public section
@@ -294,12 +299,23 @@ inductive Instr
   /-- `ld RT, 32(r1)` then `addi r1, r1, 48`: the pop of a frame of 48 bytes
   (see `pop`) -/
   | pop (r : Reg)
-  /-- `stdu r1, -bytes(r1)`: the push of a frame of `bytes` bytes whose local
-  variable space it does not write (see `push`); `32 < bytes < 4096`, a
-  multiple of 16 -/
+  /-- `stdu r1, -bytes(r1)`, a `stdu` for each step of a frame of more than
+  a page: the push of a frame of `bytes` bytes whose local variable space it
+  does not write (see `push`); `32 < bytes ≤ frameMax`, a multiple of 16 -/
   | alloc (bytes : Nat)
   /-- `addi r1, r1, bytes`: the pop of a frame of `bytes` bytes (see `pop`) -/
   | free (bytes : Nat)
+  /-- The push of a frame of the bytes in `r` and the 32-byte header below
+  them, a loop (see `push`): `tmp` is set to the frame's bottom, `r1 − r −
+  32`, plus a page; while `r1` is above it, `stdu r1, -4096(r1)`; then
+  `stdux r1, r1, tmp` with `tmp` the distance to the frame's bottom, and
+  `tmp`, the back chain, is set to the stack pointer before the push, which
+  `std tmp, 0(r1)` stores. `r` holds a multiple of 16, more than 0 and at
+  most `max`, and is left as it was; `tmp` is not `r0` and differs from
+  `r`. -/
+  | allocDyn (r tmp : Reg) (max : Nat)
+  /-- `ld r1, 0(r1)`: the pop of that frame (see `pop`) -/
+  | freeDyn
   /-- `addi RT, r1, SI` with `0 ≤ SI < 2 ^ 15`: a pointer `SI` bytes above the
   stack pointer -/
   | addSp (d : Reg) (imm : Nat)
@@ -579,7 +595,8 @@ def exec : Instr → State → Option State
     else none
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
-  | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .bctrl, _ => none
+  | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .allocDyn .., _ | .freeDyn, _
+  | .bctrl, _ => none
 
 def addrs : Instr → State → List Addr
   | .lxvd2xTbl _ _ b .., s => [s.gpr b]
@@ -593,6 +610,8 @@ def addrs : Instr → State → List Addr
   | .push _, s => [s.sp - 48, s.sp - 16]
   | .pop _, s => [s.sp + 32]
   | .alloc bytes, s => [s.sp - BitVec.ofNat 64 bytes]
+  | .allocDyn r _ _, s => [s.sp - (s.gpr r + 32)]
+  | .freeDyn, s => [s.sp]
   | _, _ => []
 
 /-- Book I §3.3.10 "Compare Logical Immediate" (`cmplwi` is `cmpli BF, 0,
@@ -623,6 +642,11 @@ instruction if `LR` is the return address the call left (`s₁`); otherwise
 the model faults. -/
 def ret (s₁ s₂ : State) : Option State :=
   if s₂.lr = s₁.lr then some s₂ else none
+
+/-- The most bytes `alloc` and `allocDyn` move the stack pointer by before
+they access the stack: a page, since every push and call accesses the stack
+at the stack pointer it leaves (`emitter.frameAccesses`, `Print.lean`). -/
+def probeStep : Nat := 4096
 
 /-- `m` with the back chains that `alloc` stores as it pushes a frame in the
 steps `steps` (`frameSteps 4096`) from the stack pointer `v`: at the bottom
@@ -661,7 +685,35 @@ back chains are in the local variable space, at the bottom of each step, a
 whole page above the frame's bottom; their addresses are the new stack
 pointer's, which the push leaks (`addrs`), plus constants. Faults unless `bytes` is a multiple of 16 with
 `32 < bytes ≤ frameMax`, or if the frame would wrap around the address space
-(`sp < bytes`). -/
+(`sp < bytes`).
+
+`allocDyn r tmp max` pushes a frame of `v + 32` bytes, where `v` is the
+value of `r` and `S` that of `r1`, in a loop: "Subtract From" (`subf tmp,
+r, r1`: `RT ← ¬(RA) + (RB) + 1`, `S − v`) and "Add Immediate" (`addi tmp,
+tmp, 4064`: the frame's bottom `S − v − 32` plus a page), then "Store
+Doubleword with Update" (`stdu r1, -4096(r1)`: `EA ← (RA) + EXTS(DS ||
+0b00)`, `MEM(EA, 8) ← (RS)`, `RA ← EA`) while "Compare Logical" (`cmpld cr0,
+r1, tmp`, `L = 1`) and "Branch Conditional" on `cr0`'s GT bit (`bgt`) find
+`r1` above `tmp`, unsigned, so that the loop runs `(v + 31) / 4096` times
+(`loopSteps probeStep (v + 32)`); then "Subtract From" (`subf tmp, r1,
+tmp`) and "Add Immediate" (`addi tmp, tmp, -4096`: the distance from `r1`
+down to the frame's bottom), "Store Doubleword with Update Indexed" (`stdux
+r1, r1, tmp`: `EA ← (RA) + (RB)`, `MEM(EA, 8) ← (RS)`, `RA ← EA`), "Add"
+(`add tmp, r1, r`) and "Add Immediate" (`addi tmp, tmp, 32`: `S`) and
+"Store Doubleword" (`std tmp, 0(r1)`). Each `stdu` and the `stdux` store the
+stack pointer before them at the stack pointer they leave, so that `r1`
+always points to a back chain (ELFv2 §2.2.2.1: the stack pointer "shall
+always point to the lowest allocated valid stack frame"): at the bottom of
+each whole step, in the frame (`chainStores`), and at the frame's bottom,
+which is the stack accessed as it is taken, where the `std` then stores the
+stack pointer before the push, the frame's back chain. It leaves `r1` `v +
+32` bytes lower, `tmp` the back chain and `r` as it was; `cr0` is not
+modelled (see `Cond`). The `v` bytes above the frame's 32-byte header become
+a writable region, at the head of `wr`, which it writes only with the back
+chains of the loop. Faults unless `0 < v ≤ max` and `v` is a multiple of 16
+(the stack pointer stays aligned), if `tmp` is `r0` (whose `addi` adds to 0,
+not to `r0`) or `r`, or if the frame or the page above its bottom would
+wrap around the address space. -/
 def push : Instr → State → Option State
   | .push r, s =>
     if 48 ≤ s.sp.toNat then
@@ -672,8 +724,17 @@ def push : Instr → State → Option State
   | .alloc bytes, s =>
     if 32 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 64 bytes
-      some { s with sp := sp, mem := chainStores (frameSteps 4096 bytes) s.mem s.sp,
+      some { s with sp := sp, mem := chainStores (frameSteps probeStep bytes) s.mem s.sp,
                     wr := ⟨sp + 32, bytes - 32⟩ :: s.wr }
+    else none
+  | .allocDyn r tmp max, s =>
+    let v := (s.gpr r).toNat
+    if 0 < v ∧ v ≤ max ∧ v % 16 = 0 ∧ v + 32 ≤ s.sp.toNat ∧
+        s.sp.toNat - (v + 32) + probeStep < 2 ^ 64 ∧ tmp ≠ .r0 ∧ r ≠ tmp then
+      let sp := s.sp - BitVec.ofNat 64 (v + 32)
+      let m := chainStores (List.replicate ((v + 31) / probeStep) probeStep) s.mem s.sp
+      let t := s.write tmp s.sp
+      some { t with sp := sp, mem := m.write sp 8 s.sp, wr := ⟨sp + 32, v⟩ :: s.wr }
     else none
   | _, _ => none
 
@@ -713,8 +774,22 @@ region. `free bytes` is "Add Immediate" alone (`addi r1, r1, bytes`: `RT ←
 released frame, its header too, is then below the stack pointer, and its
 bytes are `lose`'s: the next of the state's `unknowns`, two for each
 doubleword of the frame, say what each holds. The load reads the frame
-before it is released. -/
+before it is released. `freeDyn`, for the frame of `allocDyn`, is "Load
+Doubleword" (`ld r1, 0(r1)`) of the back chain: it faults unless the stack
+pointer and the writable regions are those the push left, the frame being
+the region at their head, of `v` bytes 32 above the stack pointer, and the
+back chain holds the stack pointer `v + 32` above it. -/
 def pop : Instr → State → State → Option State
+  | .freeDyn, s₁, s₂ =>
+    match s₁.wr.head? with
+    | some ⟨b, v⟩ =>
+      let sp := s₂.sp + BitVec.ofNat 64 (v + 32)
+      if b = s₁.sp + 32 ∧ s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₂.mem.read s₂.sp 8 = sp then
+        some { s₂ with
+          sp := sp, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp (v + 32) s₂.unknowns,
+          unknowns := fun n => s₂.unknowns (n + (v + 32) / 4) }
+      else none
+    | none => none
   | .pop r, s₁, s₂ =>
     if s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp + 32, 16⟩ then
       some { s₂.write r (s₂.mem.read (s₂.sp + 32) 8) with

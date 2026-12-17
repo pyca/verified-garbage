@@ -42,41 +42,19 @@ namespace VG.RISCV64
 
 /-! ## Stack depth -/
 
-/-- The bytes a frame's push moves `sp` down by. -/
-def frameBytes : Instr → Nat
-  | .push _ => 16
-  | .alloc n => n
-  | _ => 0
-
 /-- How much stack below `sp` code uses at once, in bytes: its frames, of
 registers (`push`) or of buffers (`alloc`). A call leaves its return address
-in `ra`, not in memory. -/
+in `ra`, not in memory. A frame counts its most bytes (`Instr.frameBytes`). -/
 def _root_.VG.Code.riscv64Depth : Prog isa → Nat
   | .block _ => 0
   | .seq a b => max a.riscv64Depth b.riscv64Depth
   | .ite _ t e => max t.riscv64Depth e.riscv64Depth
   | .loop b _ => b.riscv64Depth
   | .call _ b => b.riscv64Depth
-  | .frame i b _ => b.riscv64Depth + frameBytes i
+  | .frame i b _ => b.riscv64Depth + i.frameBytes
   | .icall _ _ b n => max b.riscv64Depth n.riscv64Depth
 
 namespace Scrub
-
-/-- A frame's push: its region, at the head of `wr`, is the `frameBytes`
-bytes below `sp`, and it changes memory only there. -/
-theorem push_frame {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    s₁.wr = below s.sp (frameBytes i) :: s.wr ∧ s₁.sp = s.sp - BitVec.ofNat 64 (frameBytes i) ∧
-      s₁.rd = s.rd ∧ s₁.gpr = s.gpr ∧ Frame [below s.sp (frameBytes i)] s.mem s₁.mem := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
-  · split at h <;> cases h
-    exact ⟨rfl, rfl, rfl, rfl, Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ (frame_contains _)⟩
-  · split at h <;> cases h
-    exact ⟨rfl, rfl, rfl, rfl, Frame.refl _ _⟩
-
-/-- A frame of `n` bytes is in the `d + n` bytes below `sp`. -/
-theorem below_frameN (sp : Addr) (n d : Nat) (hn : d + n < 2 ^ 64) :
-    Region.Sub (below sp n) (below sp (d + n)) :=
-  below_sub (by omega_using []) hn
 
 /-- The stack a frame's body uses is below the frame. -/
 theorem below_bodyN (sp : Addr) (n d : Nat) :
@@ -134,25 +112,27 @@ theorem Exec.stackFrame {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec 
     rwa [w₁, p₁, m₁] at this
   | @frame i _ b s₀ s₁ s₂ _ _ hp _ hq ih =>
     simp only [Code.riscv64Depth] at hd ⊢
-    obtain ⟨w₁, p₁, -, -, f₀⟩ := push_frame hp
-    obtain ⟨n, hn, f₂⟩ := pop_mem hq
-    have hreg : (⟨s₁.sp, n⟩ : Region) = below s₀.sp (frameBytes i) := by
-      rw [w₁, List.head?_cons, Option.some.injEq] at hn; exact hn.symm
-    rw [hreg] at f₂
+    obtain ⟨n, hn, -, -, p₁, f₀, r, w₁, hr₀, hl⟩ := push_any hp
+    obtain ⟨r', hr', f₂⟩ := pop_mem hq
+    rw [w₁, List.head?_cons, Option.some.injEq] at hr'
+    rw [← hr', hl, p₁] at f₂
+    have hsub : Region.Sub (below s₀.sp n) (below s₀.sp (b.riscv64Depth + i.frameBytes)) :=
+      below_sub (by omega_using [hn]) hd
     have f₁ := ih (by omega_using [hd])
     rw [w₁, p₁] at f₁
-    refine Frame.trans (Frame.trans (Frame.sub f₀ fun r hr => ?_) (Frame.sub f₁ fun r hr => ?_))
-      (Frame.sub f₂ fun r hr => ?_)
+    refine Frame.trans (Frame.trans (Frame.sub f₀ fun q hq => ?_) (Frame.sub f₁ fun q hq => ?_))
+      (Frame.sub f₂ fun q hq => ?_)
     rotate_left 2
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_frameN _ _ _ hd⟩
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_frameN _ _ _ hd⟩
-    · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | hr | rfl
-      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_frameN _ _ _ hd⟩
-      · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_bodyN _ _ _⟩
+    · simp only [List.mem_singleton] at hq; subst hq
+      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hsub⟩
+    · simp only [List.mem_singleton] at hq; subst hq
+      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hsub⟩
+    · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | hq | rfl
+      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => hsub x (hr₀ x hx)⟩
+      · exact ⟨q, List.mem_append_left _ hq, fun _ h => h⟩
+      · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => ?_⟩
+        exact below_sub (by omega_using [hn]) hd x (below_bodyN s₀.sp n _ x hx)
 
 /-! ## The clearing's run -/
 
@@ -1022,16 +1002,6 @@ theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁
 theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.unknowns = s.unknowns := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h <;> rfl
 
-/-- The unknowns a frame's release uses. -/
-def popK : Instr → Nat
-  | .pop _ => 4
-  | .free b => b / 4
-  | _ => 0
-
-theorem pop_unknowns {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
-    s'.unknowns = fun n => s₂.unknowns (n + popK j) := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> split at h <;> cases h <;> rfl
-
 theorem call_unknowns {s s₁ : State} (h : isa.call s = some s₁) :
     s₁.unknowns = fun n => s.unknowns (n + 8) := by
   simp only [isa, call, Option.some.injEq] at h; subst h; rfl
@@ -1056,97 +1026,103 @@ theorem icall_trace {i : Instr} {n : String} {b nx : Prog isa} {s s' : State} {t
 /-- Two runs of code from the same unknowns, whose functions called
 indirectly have the same addresses (`inames`), one of whose traces is a
 prefix of the other's continued, have the same trace and end with the same
-unknowns: each call and each frame's release uses a number of unknowns its
-instruction fixes, and the trace says which way each branch went and which
+unknowns, if they start with the same stack pointer: each call uses a number
+of unknowns its instruction fixes, and each frame's release one for every 4
+bytes of the frame, which its push's addresses fix (`frame_unknowns`,
+`push_sp_addrs`), and the trace says which way each branch went and which
 function each indirect call called. -/
 theorem Exec.unknowns_agree {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ : Exec isa c s₁ t₁ s₁') :
     ∀ {s₂ s₂' : State} {t₂ : List Leak} (r₁ r₂ : List Leak), Exec isa c s₂ t₂ s₂' →
       (∀ n ∈ inames c, s₁.syms n = s₂.syms n) →
-      s₁.unknowns = s₂.unknowns → t₁ ++ r₁ = t₂ ++ r₂ → t₁ = t₂ ∧ s₁'.unknowns = s₂'.unknowns := by
+      s₁.unknowns = s₂.unknowns → s₁.sp = s₂.sp → t₁ ++ r₁ = t₂ ++ r₂ → t₁ = t₂ ∧ s₁'.unknowns = s₂'.unknowns := by
   induction e₁ with
   | block h₁ =>
-    intro _ _ _ r₁ r₂ e₂ _ hu ht
+    intro _ _ _ r₁ r₂ e₂ _ hu _ ht
     cases e₂ with
     | block h₂ =>
       obtain ⟨hl, ha, hb⟩ := execBlock_unknowns h₁ h₂
       exact ⟨(List.append_inj ht hl).1, ha.trans (hu.trans hb.symm)⟩
   | seq x₁ _ ih₁ ih₂ =>
-    intro _ _ _ r₁ r₂ e₂ hf hu ht
+    intro _ _ _ r₁ r₂ e₂ hf hu hs ht
     simp only [inames, List.mem_append] at hf
     cases e₂ with
     | seq a₂ b₂ =>
       rw [List.append_assoc, List.append_assoc] at ht
-      obtain ⟨rfl, hu'⟩ := ih₁ _ _ a₂ (fun n hn => hf n (.inl hn)) hu ht
+      obtain ⟨rfl, hu'⟩ := ih₁ _ _ a₂ (fun n hn => hf n (.inl hn)) hu hs ht
       obtain ⟨rfl, hu''⟩ := ih₂ _ _ b₂
-        (fun n hn => by rw [Exec.syms x₁, Exec.syms a₂]; exact hf n (.inr hn)) hu' (List.append_cancel_left ht)
+        (fun n hn => by rw [Exec.syms x₁, Exec.syms a₂]; exact hf n (.inr hn)) hu'
+        (by rw [(Exec.rdwr x₁).2.2, (Exec.rdwr a₂).2.2, hs]) (List.append_cancel_left ht)
       exact ⟨rfl, hu''⟩
   | iteT _ _ ih =>
-    intro _ _ _ r₁ r₂ e₂ hf hu ht
+    intro _ _ _ r₁ r₂ e₂ hf hu hs ht
     cases e₂ with
     | iteT _ a₂ =>
       simp only [List.cons_append, List.cons.injEq, true_and] at ht
-      obtain ⟨rfl, hu'⟩ := ih _ _ a₂ (fun n hn => hf n (List.mem_append_left _ hn)) hu ht
+      obtain ⟨rfl, hu'⟩ := ih _ _ a₂ (fun n hn => hf n (List.mem_append_left _ hn)) hu hs ht
       exact ⟨rfl, hu'⟩
     | iteF _ _ => exact absurd ht branch_ne
   | iteF _ _ ih =>
-    intro _ _ _ r₁ r₂ e₂ hf hu ht
+    intro _ _ _ r₁ r₂ e₂ hf hu hs ht
     cases e₂ with
     | iteT _ _ => exact absurd ht.symm branch_ne
     | iteF _ a₂ =>
       simp only [List.cons_append, List.cons.injEq, true_and] at ht
-      obtain ⟨rfl, hu'⟩ := ih _ _ a₂ (fun n hn => hf n (List.mem_append_right _ hn)) hu ht
+      obtain ⟨rfl, hu'⟩ := ih _ _ a₂ (fun n hn => hf n (List.mem_append_right _ hn)) hu hs ht
       exact ⟨rfl, hu'⟩
   | loopExit _ _ ih =>
-    intro _ _ _ r₁ r₂ e₂ hf hu ht
+    intro _ _ _ r₁ r₂ e₂ hf hu hs ht
     cases e₂ with
     | loopExit b₂ _ =>
       rw [List.append_assoc, List.append_assoc] at ht
-      obtain ⟨rfl, hu'⟩ := ih _ _ b₂ hf hu ht
+      obtain ⟨rfl, hu'⟩ := ih _ _ b₂ hf hu hs ht
       exact ⟨rfl, hu'⟩
     | loopNext b₂ _ _ =>
       rw [List.append_assoc, List.append_assoc] at ht
-      obtain ⟨rfl, -⟩ := ih _ _ b₂ hf hu ht
+      obtain ⟨rfl, -⟩ := ih _ _ b₂ hf hu hs ht
       exact absurd (List.append_cancel_left ht).symm branch_ne
   | loopNext x₁ _ _ ih₁ ih₂ =>
-    intro _ _ _ r₁ r₂ e₂ hf hu ht
+    intro _ _ _ r₁ r₂ e₂ hf hu hs ht
     cases e₂ with
     | loopExit b₂ _ =>
       rw [List.append_assoc, List.append_assoc] at ht
-      obtain ⟨rfl, -⟩ := ih₁ _ _ b₂ hf hu ht
+      obtain ⟨rfl, -⟩ := ih₁ _ _ b₂ hf hu hs ht
       exact absurd (List.append_cancel_left ht) branch_ne
     | loopNext b₂ _ n₂ =>
       rw [List.append_assoc, List.append_assoc] at ht
-      obtain ⟨rfl, hu'⟩ := ih₁ _ _ b₂ hf hu ht
+      obtain ⟨rfl, hu'⟩ := ih₁ _ _ b₂ hf hu hs ht
       have ht' := List.append_cancel_left ht
       simp only [List.cons_append, List.cons.injEq, true_and] at ht'
-      obtain ⟨rfl, hu''⟩ := ih₂ _ _ n₂ (by rw [Exec.syms x₁, Exec.syms b₂]; exact hf) hu' ht'
+      obtain ⟨rfl, hu''⟩ := ih₂ _ _ n₂ (by rw [Exec.syms x₁, Exec.syms b₂]; exact hf) hu'
+        (by rw [(Exec.rdwr x₁).2.2, (Exec.rdwr b₂).2.2, hs]) ht'
       exact ⟨rfl, hu''⟩
   | call hc₁ _ hr ih =>
-    intro _ _ _ r₁ r₂ e₂ hf hu ht
+    intro _ _ _ r₁ r₂ e₂ hf hu hs ht
     cases e₂ with
     | call hc₂ b₂ hr₂ =>
       simp only [List.map_nil, List.nil_append, List.append_nil] at ht
       obtain ⟨rfl, hu'⟩ := ih _ _ b₂ (by rw [call_syms hc₁, call_syms hc₂]; exact hf)
-        (by rw [call_unknowns hc₁, call_unknowns hc₂, hu]) ht
+        (by rw [call_unknowns hc₁, call_unknowns hc₂, hu])
+        (by rw [(call_eq hc₁).2.2.1, (call_eq hc₂).2.2.1, hs]) ht
       rw [ret_eq hr, ret_eq hr₂]
       exact ⟨rfl, hu'⟩
-  | @frame i j _ s₀ _ s₂ _ _ hp _ hq ih =>
-    intro s₀' _ _ r₁ r₂ e₂ hf hu ht
+  | @frame i j _ s₀ s₁ s₂ _ _ hp x₁ hq ih =>
+    intro s₀' _ _ r₁ r₂ e₂ hf hu hs ht
     cases e₂ with
-    | @frame _ _ _ _ _ s₂' _ _ hp₂ b₂ hq₂ =>
+    | @frame _ _ _ _ s₁' s₂' _ _ hp₂ b₂ hq₂ =>
       rw [List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc] at ht
       have hl : (List.map Leak.addr (isa.addrs i s₀)).length = (List.map Leak.addr (isa.addrs i s₀')).length := by
         simp only [List.length_map, addrs_length i s₀ s₀']
       obtain ⟨h₀, ht'⟩ := List.append_inj ht hl
+      have hs₁ : s₁.sp = s₁'.sp := push_sp_addrs hp hp₂ hs h₀
       obtain ⟨rfl, hu'⟩ := ih _ _ b₂ (by rw [push_syms hp, push_syms hp₂]; exact hf)
-        (by rw [push_unknowns hp, push_unknowns hp₂, hu]) ht'
+        (by rw [push_unknowns hp, push_unknowns hp₂, hu]) hs₁ ht'
       have hl' : (List.map Leak.addr (isa.addrs j s₂)).length = (List.map Leak.addr (isa.addrs j s₂')).length := by
         simp only [List.length_map, addrs_length j s₂ s₂']
       have h₃ := (List.append_inj (List.append_cancel_left ht') hl').1
       refine ⟨by rw [h₀, h₃], ?_⟩
-      rw [pop_unknowns hq, pop_unknowns hq₂, hu']
+      rw [frame_unknowns hp hq, frame_unknowns hp₂ hq₂, hu', hs, hs₁]
   | @icall i _ _ _ s₀ _ s₂ _ _ hi₁ hc₁ _ hr₁ ih =>
-    intro s₀' _ _ r₁ r₂ e₂ hf hu ht
+    intro s₀' _ _ r₁ r₂ e₂ hf hu hs ht
     have hn := hf _ (List.mem_cons_self ..)
     cases e₂ with
     | @icall _ _ _ _ _ _ s₂' _ _ hi₂ hc₂ x₂ hr₂ =>
@@ -1159,7 +1135,8 @@ theorem Exec.unknowns_agree {c : Prog isa} {s₁ s₁' : State} {t₁ : List Lea
       simp only [List.map_nil, List.nil_append, List.append_nil] at ht' ⊢
       obtain ⟨rfl, hu'⟩ := ih _ _ x₂ (fun m hm => by
         rw [call_syms hc₁, call_syms hc₂]; exact hf m (by simp [inames, hm]))
-        (by rw [call_unknowns hc₁, call_unknowns hc₂, hu]) ht'
+        (by rw [call_unknowns hc₁, call_unknowns hc₂, hu])
+        (by rw [(call_eq hc₁).2.2.1, (call_eq hc₂).2.2.1, hs]) ht'
       refine ⟨by rw [h₀, ha], ?_⟩
       rw [ret_eq hr₁, ret_eq hr₂]; exact hu'
     | icallNext hi₂ hne₂ x₂ =>
@@ -1173,10 +1150,10 @@ theorem Exec.unknowns_agree {c : Prog isa} {s₁ s₁' : State} {t₁ : List Lea
       apply hne₂
       rw [← ht.1]; exact hn
   | icallNext hi₁ hne₁ x₁ ih =>
-    intro _ _ _ r₁ r₂ e₂ hf hu ht
+    intro _ _ _ r₁ r₂ e₂ hf hu hs ht
     cases e₂ with
     | icallNext hi₂ hne₂ x₂ =>
-      exact ih _ _ x₂ (fun m hm => hf m (List.mem_cons_of_mem _ (List.mem_append_right _ hm))) hu ht
+      exact ih _ _ x₂ (fun m hm => hf m (List.mem_cons_of_mem _ (List.mem_append_right _ hm))) hu hs ht
     | icall hi₂ hc₂ x₂ hr₂ =>
       exfalso
       obtain ⟨a₁, rest, hi₁', ht₁⟩ := icall_trace x₁
@@ -1306,7 +1283,7 @@ theorem Verified.scrubAll {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.pt
     obtain ⟨rd₁, wr₁, -⟩ := Exec.rdwr a₁
     obtain ⟨rd₂, wr₂, -⟩ := Exec.rdwr a₂
     -- The two runs of `c` have the same trace, so they end with the same unknowns.
-    obtain ⟨-, hU⟩ := Exec.unknowns_agree a₁ [] [] a₂ (hsy _ _ hp) hun
+    obtain ⟨-, hU⟩ := Exec.unknowns_agree a₁ [] [] a₂ (hsy _ _ hp) hun hsp
       (by rw [List.append_nil, List.append_nil]; exact hct _ _ _ _ _ _ h₁ h₂ hp a₁ a₂)
     have keep : ∀ r, r ∉ scratchRegs → r ≠ .a0 → u₁.gpr r = u₂.gpr r := by
       intro r h1 h2

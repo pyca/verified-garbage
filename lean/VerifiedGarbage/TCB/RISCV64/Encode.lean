@@ -156,9 +156,10 @@ def freeAddis (bytes : Nat) : List Int :=
   ((bytes - 2032 * k : Nat) : Int) :: List.replicate k 2032
 
 /-- The words of an instruction, in order: one for each base instruction it
-stands for, the instructions `Instr.asm` (`Print.lean`) names; `none` if an
-operand does not fit its field (see the module docs), or for `lla` and
-`align`, which are text. -/
+stands for, the instructions `Instr.asm` (`Print.lean`) names, but the
+branches and labels of `allocDyn`'s loop, which are text
+(`Instr.textOnly`); `none` if an operand does not fit its field (see the
+module docs), or for `lla` and `align`, which are text. -/
 def Instr.encode : Instr → Option (List Nat)
   | .add d n m => some [Enc.r 0 0 Enc.opReg d.num n.num m.num]
   | .sub d n m => some [Enc.r 0x20 0 Enc.opReg d.num n.num m.num]
@@ -202,6 +203,16 @@ def Instr.encode : Instr → Option (List Nat)
   | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
     return (← (allocAddis b).mapM (Enc.addi Enc.sp Enc.sp)) ++ [← Enc.ld Enc.zero Enc.sp 0]
   | .free bytes => (freeAddis bytes).mapM (Enc.addi Enc.sp Enc.sp)
+  -- `allocDyn`'s `sub` (`funct7` 0x20), `addi`s, `ld zero, 0(sp)` (the
+  -- probe), `add` and `sd`; its branches (`bgeu tmp, sp, 5f`, `j 4b`) and labels have no
+  -- word: they are text, which the assembler lays out ("Probes" in
+  -- `Print.lean`). Then `ld sp, 0(sp)`.
+  | .allocDyn r tmp _ => do
+    let step : Int := loopStep
+    return [Enc.r 0x20 0 Enc.opReg tmp.num Enc.sp r.num, ← Enc.addi tmp.num tmp.num (step - 16),
+      ← Enc.addi Enc.sp Enc.sp (-step), ← Enc.ld Enc.zero Enc.sp 0, ← Enc.addi Enc.sp tmp.num (-step),
+      Enc.r 0 0 Enc.opReg tmp.num Enc.sp r.num, ← Enc.addi tmp.num tmp.num 16, ← Enc.sd tmp.num Enc.sp 0]
+  | .freeDyn => return [← Enc.ld Enc.sp Enc.sp 0]
   | .addSp d imm => if imm < 2048 then (Enc.addi d.num Enc.sp imm).map ([·]) else none
   | .lla _ _ | .align _ => none
   -- "Unconditional Jumps": `JALR`, `funct3` 0, `rd = ra`, offset 0.

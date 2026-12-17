@@ -131,8 +131,12 @@ theorem push_withMx (i : Instr) (s : State) (m : BitVec 32) :
 
 theorem pop_withMx (i : Instr) (s₁ s₂ : State) (m₁ m₂ : BitVec 32) :
     pop i (s₁.withMx m₁) (s₂.withMx m₂) = (pop i s₁ s₂).map (State.withMx · m₂) := by
-  cases i <;> simp only [pop, Option.map_none] <;>
-    simp only [popReg_withMx, apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl
+  cases i
+  case freeDyn =>
+    rcases hh : s₁.wr.head? with _ | ⟨b, v⟩ <;>
+      simp only [pop, hh, apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl
+  all_goals (simp only [pop, Option.map_none] <;>
+    simp only [popReg_withMx, apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl)
 
 theorem ret_withMx (s₁ s₂ : State) (m₁ m₂ : BitVec 32) :
     ret (s₁.withMx m₁) (s₂.withMx m₂) = (ret s₁ s₂).map (State.withMx · m₂) := by

@@ -33,12 +33,11 @@ of the wiped words of the outer frame, then of the inner. -/
 def wipe2Tr (sp : BitVec 32) (a b : Nat) : List Leak :=
   wipeBodyTr (sp - BitVec.ofNat 32 a) a ++ wipeBodyTr (sp - BitVec.ofNat 32 a - BitVec.ofNat 32 b) b
 
-/-- Two releases of a frame from states with the same unknowns leave the
-same unknowns. -/
-theorem pop_unknowns_congr {j : Instr} {a₁ b₁ c₁ a₂ b₂ c₂ : State} (h₁ : isa.pop j a₁ b₁ = some c₁)
-    (h₂ : isa.pop j a₂ b₂ = some c₂) (hu : b₁.unknowns = b₂.unknowns) : c₁.unknowns = c₂.unknowns := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h₁ h₂ <;> split at h₁ <;> split at h₂ <;>
-    simp only [Option.some.injEq, reduceCtorEq] at h₁ h₂ <;> subst h₁ h₂ <;> simp only [hu]
+/-- Two releases of a frame by `free n` from states with the same unknowns
+leave the same unknowns. -/
+theorem pop_unknowns_congr {n : Nat} {a₁ b₁ c₁ a₂ b₂ c₂ : State} (h₁ : isa.pop (.free n) a₁ b₁ = some c₁)
+    (h₂ : isa.pop (.free n) a₂ b₂ = some c₂) (hu : b₁.unknowns = b₂.unknowns) : c₁.unknowns = c₂.unknowns :=
+  pop_unknowns h₁ h₂ ((pop_free_len h₁).trans (pop_free_len h₂).symm) hu
 
 /-- A run of `wipeBelow2 a b` from `w`: it leaves the registers but `r12`,
 `r2` and `r3`, the regions and the stack pointer as they were, changes the
@@ -244,7 +243,7 @@ theorem Verified.scrubAll2S {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     -- The two runs of `c` leak the same trace, so end with the same unknowns.
     have hw : w₁.unknowns = w₂.unknowns :=
       (Exec.pathS x₁ (r₁ := []) (r₂ := []) x₂ (hsy s₁ s₂ hp)
-        (by rw [hv.2.1 s₁ s₂ a₁ a₂ w₁ w₂ p₁ p₂ hp x₁ x₂]) hu).2
+        (by rw [hv.2.1 s₁ s₂ a₁ a₂ w₁ w₂ p₁ p₂ hp x₁ x₂]) osp hu).2
     -- Each run keeps what the calling convention preserves.
     have abi₁ : ∀ r ∈ preserved, w₁.gpr r = s₁.gpr r := by
       obtain ⟨t', w', a', habi, -⟩ := hv.1 s₁ p₁
@@ -274,10 +273,12 @@ theorem Verified.scrubAll2S {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
         have hva : va₁.mem x = va₂.mem x := by
           rcases belowA_split hsp₁ hb' with ho' | hi'
           · exact (vaz₁ x ho').trans (vaz₂ x (osp ▸ ho')).symm
-          · exact pop_mem_congr hpb₁ hpb₂ (by rw [vbsp₁, vbsp₂, osp]) hvb
+          · exact pop_mem_congr hpb₁ hpb₂ ((pop_free_len hpb₁).trans (pop_free_len hpb₂).symm)
+              (by rw [vbsp₁, vbsp₂, osp]) hvb
               ((vbz₁ x hi').trans (vbz₂ x (osp ▸ hi')).symm)
         rw [hm₁, hm₂]
-        exact pop_mem_congr hpa₁ hpa₂ (by rw [vasp₁, vasp₂, osp]) (pop_unknowns_congr hpb₁ hpb₂ hvb) hva
+        exact pop_mem_congr hpa₁ hpa₂ ((pop_free_len hpa₁).trans (pop_free_len hpa₂).symm)
+          (by rw [vasp₁, vasp₂, osp]) (pop_unknowns_congr hpb₁ hpb₂ hvb) hva
       · rw [keep₁ x hb', keep₂ x (osp ▸ hb'),
           f₁ x fun r hr => by
             rcases List.mem_append.mp hr with hr | hr

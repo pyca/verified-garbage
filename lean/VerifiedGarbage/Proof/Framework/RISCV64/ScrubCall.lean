@@ -47,9 +47,6 @@ evaluates an implementation's code.
 
 namespace VG.RISCV64
 
-theorem frameBytes_eq (i : Instr) : Instr.frameBytes i = frameBytes i := by
-  cases i <;> rfl
-
 /-- The depth the proofs bound a function's frames by (`sdepth`) is the
 depth the cleanup zeroes (`Code.riscv64Depth`). -/
 theorem sdepth_eq (c : Prog isa) : sdepth c = c.riscv64Depth := by
@@ -58,7 +55,7 @@ theorem sdepth_eq (c : Prog isa) : sdepth c = c.riscv64Depth := by
   | seq _ _ iha ihb | ite _ _ _ iha ihb | icall _ _ _ _ iha ihb =>
     simp only [sdepth, Code.riscv64Depth, iha, ihb]
   | loop _ _ ih | call _ _ ih => simp only [sdepth, Code.riscv64Depth, ih]
-  | frame i _ _ ih => simp only [sdepth, Code.riscv64Depth, ih, frameBytes_eq, Nat.add_comm]
+  | frame i _ _ ih => simp only [sdepth, Code.riscv64Depth, ih, Nat.add_comm]
 
 theorem depth_le_of_sdepth {c : Prog isa} {n : Nat} (h : sdepth c ≤ n) : c.riscv64Depth ≤ n :=
   sdepth_eq c ▸ h
@@ -144,7 +141,7 @@ theorem depth_le (h : Fill n N a b) : b.riscv64Depth ≤ a.riscv64Depth + n := b
   | refl | block => exact Nat.le_add_right _ _
   | hole hd => simp only [Code.riscv64Depth, Nat.zero_add]; exact (of_calleeSide hd).1
   | budget hd =>
-    simp only [holeStub, Code.riscv64Depth, frameBytes, Nat.zero_add]
+    simp only [holeStub, Code.riscv64Depth, Instr.frameBytes, Nat.zero_add]
     exact Nat.le_trans (of_calleeSide hd).1 (Nat.le_add_right _ _)
   | icalls i hts =>
     simp only [Code.riscv64Depth, Nat.zero_add]

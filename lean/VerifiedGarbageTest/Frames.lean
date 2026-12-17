@@ -279,4 +279,123 @@ def rvAlloc : Option RISCV64.State := RISCV64.push (.alloc 112) rv
 -- Neither is an instruction of a block.
 #guard (RISCV64.exec (.alloc 112) rv).isNone && (RISCV64.exec (.free 112) rv).isNone
 
+/-! ## Frames whose size is in a register (`allocDyn`, `freeDyn`)
+
+Each pushes a frame of the bytes in a register and a header below them that
+holds the back chain, the stack pointer before the push, which the pop loads
+back. Here 0x2000 bytes from a stack pointer of 0x10000: the loop takes two
+whole pages, then what is left. -/
+
+def x64d : X86_64.State := (x64.setReg .rdi 0x2000).setReg .rsp 0x10000
+def x64Dyn : Option X86_64.State := X86_64.push (.allocDyn .rdi .rax 0x4000) x64d
+
+-- `rsp` 0x2008 lower, the back chain at it, the 0x2000 bytes above it a region; `rax` the
+-- back chain, `rdi` as it was.
+#guard (x64Dyn.map fun s => (s.gpr .rsp, s.mem.readW 0xdff8 64, s.gpr .rax, s.gpr .rdi,
+    s.wr.map (·.base), s.wr.map (·.len))) ==
+  some (0xdff8, 0x10000, 0x10000, 0x2000, [0xe000, 0x8000], [0x2000, 8])
+#guard X86_64.addrs (.allocDyn .rdi .rax 0x4000) x64d == [0xdff8]
+-- `pop rsp` loads the back chain and removes the region; it faults unless the back chain,
+-- `rsp` and the regions are those the push left.
+#guard (x64Dyn.bind fun s₁ => (X86_64.pop .freeDyn s₁ s₁).map fun s =>
+    (s.gpr .rsp, s.wr.map (·.base))) == some (0x10000, [0x8000])
+#guard (x64Dyn.bind fun s₁ => X86_64.pop .freeDyn s₁ { s₁ with mem := s₁.mem.writeW 0xdff8 (0x10008 : BitVec 64) }).isNone
+#guard (x64Dyn.bind fun s₁ => X86_64.pop .freeDyn s₁ (s₁.setReg .rsp 0xe000)).isNone
+#guard (x64Dyn.bind fun s₁ => X86_64.pop .freeDyn s₁ { s₁ with wr := s₁.wr.tail }).isNone
+#guard (X86_64.pop .freeDyn x64d x64d).isNone
+-- The push faults unless the size is a multiple of 8, more than 0 and at most `max`, its
+-- registers differ and are not `rsp`, and the frame does not wrap around.
+#guard (X86_64.push (.allocDyn .rdi .rax 0x1ff8) x64d).isNone
+#guard (X86_64.push (.allocDyn .rdi .rax 0x2000) x64d).isSome
+#guard (X86_64.push (.allocDyn .rdi .rax 0x4000) (x64d.setReg .rdi 0)).isNone
+#guard (X86_64.push (.allocDyn .rdi .rax 0x4000) (x64d.setReg .rdi 0x2004)).isNone
+#guard (X86_64.push (.allocDyn .rdi .rdi 0x4000) x64d).isNone
+#guard (X86_64.push (.allocDyn .rdi .rsp 0x4000) x64d).isNone
+#guard (X86_64.push (.allocDyn .rdi .rax 0x4000) (x64d.setReg .rsp 0x2000)).isNone
+-- Nor may the page above the frame's bottom, which the loop compares `rsp` with.
+#guard (X86_64.push (.allocDyn .rdi .rax 0x4000) ((x64d.setReg .rdi 8).setReg .rsp (0 - 0xff8))).isSome
+#guard (X86_64.push (.allocDyn .rdi .rax 0x4000) ((x64d.setReg .rdi 8).setReg .rsp (0 - 0xff0))).isNone
+#guard (X86_64.exec (.allocDyn .rdi .rax 0x4000) x64d).isNone && (X86_64.exec .freeDyn x64d).isNone
+
+def x86d : X86.State :=
+  { x86 with gpr := fun r => if r = .esp then 0x10000 else if r = .edi then 0x2000 else 0 }
+def x86Dyn : Option X86.State := X86.push (.allocDyn .edi .eax 0x4000) x86d
+
+#guard (x86Dyn.map fun s => (s.gpr .esp, s.mem.readW 0xdffc 32, s.gpr .eax, s.gpr .edi,
+    s.wr.map (·.base), s.wr.map (·.len))) ==
+  some (0xdffc, 0x10000, 0x10000, 0x2000, [0xe000], [0x2000])
+#guard (x86Dyn.bind fun s₁ => (X86.pop .freeDyn s₁ s₁).map fun s =>
+    (s.gpr .esp, s.wr.length)) == some (0x10000, 0)
+#guard (x86Dyn.bind fun s₁ => X86.pop .freeDyn s₁ { s₁ with mem := s₁.mem.writeW 0xdffc (0 : BitVec 32) }).isNone
+#guard (X86.push (.allocDyn .edi .eax 0x4000) { x86d with gpr := fun r => if r = .esp then 0x10000 else if r = .edi then 0x2002 else 0 }).isNone
+#guard (X86.push (.allocDyn .edi .edi 0x4000) x86d).isNone
+#guard (X86.push (.allocDyn .edi .eax 0x1000) x86d).isNone
+
+def a64d : AArch64.State := { a64 with gpr := fun r => if r = .x0 then 0x2000 else 0, sp := 0x10000 }
+def a64Dyn : Option AArch64.State := AArch64.push (.allocDyn .x0 .x9 0x4000) a64d
+
+#guard (a64Dyn.map fun s => (s.sp, s.mem.read 0xdff0 8, s.gpr .x9, s.gpr .x0,
+    s.wr.map (·.base), s.wr.map (·.len))) ==
+  some (0xdff0, 0x10000, 0x10000, 0x2000, [0xe000, 0x8000], [0x2000, 8])
+-- NZCV of the last `cmp sp, x9`: 0xe000 − 0xeff0, negative, with a borrow.
+#guard (a64Dyn.map fun s => (s.nf, s.zf, s.c, s.vf)) == some (true, false, false, false)
+-- `ldr x9, [sp]` and `mov sp, x9`: `x9` and `sp` the back chain.
+#guard (a64Dyn.bind fun s₁ => (AArch64.pop (.freeDyn .x10) s₁ s₁).map fun s =>
+    (s.sp, s.gpr .x10, s.wr.map (·.base))) == some (0x10000, 0x10000, [0x8000])
+#guard (a64Dyn.bind fun s₁ => AArch64.pop (.freeDyn .x10) s₁ { s₁ with mem := s₁.mem.write 0xdff0 8 0 }).isNone
+#guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with gpr := fun _ => 0x2008 }).isNone
+#guard (AArch64.push (.allocDyn .x0 .x0 0x4000) a64d).isNone
+#guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with sp := 0x2000 }).isNone
+#guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with gpr := fun _ => 16, sp := 0 - 0xff0 }).isSome
+#guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with gpr := fun _ => 16, sp := 0 - 0xfe0 }).isNone
+
+def armd : Arm.State := { arm with gpr := fun r => if r = .r0 then 0x2000 else 0, sp := 0x10000 }
+def armDyn : Option Arm.State := Arm.push (.allocDyn .r0 .r12 0x4000) armd
+
+-- The frame's bottom holds the back chain, each whole step's bottom the page above the
+-- frame's bottom, which `r12` holds in the loop; the flags those of the last `cmp sp, r12`.
+#guard (armDyn.map fun s => (s.sp, [0xdff8, 0xe000, 0xf000].map (s.mem.readW · 32), s.gpr .r12,
+    s.gpr .r0, s.wr.map (·.base), s.wr.map (·.len), s.n, s.z, s.c, s.v)) ==
+  some (0xdff8, [0x10000, 0xeff8, 0xeff8], 0x10000, 0x2000, [0xe000], [0x2000], true, false, false,
+    false)
+#guard (armDyn.bind fun s₁ => (Arm.pop (.freeDyn .r12) s₁ s₁).map fun s =>
+    (s.sp, s.gpr .r12, s.wr.length)) == some (0x10000, 0x10000, 0)
+#guard (armDyn.bind fun s₁ => Arm.pop (.freeDyn .r12) s₁ { s₁ with mem := s₁.mem.writeW 0xdff8 (0 : BitVec 32) }).isNone
+#guard (Arm.push (.allocDyn .r0 .r12 0x4000) { armd with gpr := fun _ => 0x2004 }).isNone
+#guard (Arm.push (.allocDyn .r0 .r0 0x4000) armd).isNone
+
+def rvd : RISCV64.State := { rv with gpr := fun r => if r = .a0 then 0x2000 else 0, sp := 0x10000 }
+def rvDyn : Option RISCV64.State := RISCV64.push (.allocDyn .a0 .t0 0x4000) rvd
+
+#guard (rvDyn.map fun s => (s.sp, s.mem.read 0xdff0 8, s.gpr .t0, s.gpr .a0,
+    s.wr.map (·.base), s.wr.map (·.len))) ==
+  some (0xdff0, 0x10000, 0x10000, 0x2000, [0xe000, 0x8000], [0x2000, 8])
+-- `ld sp, 0(sp)`.
+#guard (rvDyn.bind fun s₁ => (RISCV64.pop .freeDyn s₁ s₁).map fun s =>
+    (s.sp, s.wr.map (·.base))) == some (0x10000, [0x8000])
+#guard (rvDyn.bind fun s₁ => RISCV64.pop .freeDyn s₁ { s₁ with mem := s₁.mem.write 0xdff0 8 0 }).isNone
+#guard (RISCV64.push (.allocDyn .a0 .t0 0x4000) { rvd with gpr := fun _ => 0x2008 }).isNone
+#guard (RISCV64.push (.allocDyn .a0 .a0 0x4000) rvd).isNone
+#guard (RISCV64.push (.allocDyn .a0 .t0 0x4000) { rvd with gpr := fun _ => 16, sp := 0 - 2016 }).isSome
+#guard (RISCV64.push (.allocDyn .a0 .t0 0x4000) { rvd with gpr := fun _ => 16, sp := 0 - 2000 }).isNone
+
+def ppcd : PPC64LE.State := { ppc with gpr := fun r => if r = .r3 then 0x2000 else 0, sp := 0x10000 }
+def ppcDyn : Option PPC64LE.State := PPC64LE.push (.allocDyn .r3 .r4 0x4000) ppcd
+
+-- Each `stdu` stores the stack pointer before it, and the frame's bottom holds the back chain.
+#guard (ppcDyn.map fun s => (s.sp, [0xdfe0, 0xe000, 0xf000].map (s.mem.read · 8), s.gpr .r4,
+    s.gpr .r3, s.wr.map (·.base), s.wr.map (·.len))) ==
+  some (0xdfe0, [0x10000, 0xf000, 0x10000], 0x10000, 0x2000, [0xe000, 0x8000], [0x2000, 8])
+#guard PPC64LE.addrs (.allocDyn .r3 .r4 0x4000) ppcd == [0xdfe0]
+-- `ld r1, 0(r1)`.
+#guard (ppcDyn.bind fun s₁ => (PPC64LE.pop .freeDyn s₁ s₁).map fun s =>
+    (s.sp, s.wr.map (·.base))) == some (0x10000, [0x8000])
+#guard (ppcDyn.bind fun s₁ => PPC64LE.pop .freeDyn s₁ { s₁ with mem := s₁.mem.write 0xdfe0 8 0 }).isNone
+#guard (PPC64LE.push (.allocDyn .r3 .r4 0x4000) { ppcd with gpr := fun _ => 0x2008 }).isNone
+#guard (PPC64LE.push (.allocDyn .r3 .r3 0x4000) ppcd).isNone
+-- `addi r4, r0, 4064` would add to 0, not to `r0`; `r0` may hold the size.
+#guard (PPC64LE.push (.allocDyn .r3 .r0 0x4000) ppcd).isNone
+#guard (PPC64LE.push (.allocDyn .r0 .r4 0x4000) { ppcd with gpr := fun _ => 0x2000 }).isSome
+#guard (PPC64LE.exec (.allocDyn .r3 .r4 0x4000) ppcd).isNone && (PPC64LE.exec .freeDyn ppcd).isNone
+
 end VG.Test.Frames

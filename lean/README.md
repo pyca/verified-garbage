@@ -155,7 +155,10 @@ allocation of a buffer is followed by a *probe*, an access at the new stack
 pointer that changes no state the model has, or on PowerPC the back chain
 its `stdu` stores; a buffer of more than a page is allocated in steps of at
 most a page, each probed (`frameSteps`, "Probes" in each target's
-`TCB/<ISA>/Print.lean`). So frames that nest, in one function or across
+`TCB/<ISA>/Print.lean`). A buffer whose size is only known at run time is a
+frame of its own (`allocDyn`), the bytes in a register, at most a size the
+code states: a loop takes it a page at a time, probing each, and stores the
+stack pointer before it, which its pop (`freeDyn`) loads back. So frames that nest, in one function or across
 calls, never reach past the guard page below the stack without touching it,
 however deep they go: the emitter checks every frame against the guard
 page's size (`Rust.checkProbes`), assuming only that the caller has

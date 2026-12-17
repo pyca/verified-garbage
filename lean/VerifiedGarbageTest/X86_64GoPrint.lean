@@ -46,6 +46,9 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard (X86_64Go.printer.unencodable (.callr .r11)).isNone
 #guard (X86_64Go.printer.unencodable (.callm { base := .rsp, disp := 16 })).isSome
 #guard (X86_64Go.printer.unencodable (.mov .rax (.reg .rbx))).isNone
+-- Nor does it record how a frame whose size is in a register moves `rsp`.
+#guard (X86_64Go.printer.unencodable (.allocDyn .rdi .rax 65536)).isSome
+#guard (X86_64Go.printer.unencodable .freeDyn).isSome
 
 -- The stack a function with `n` arguments on the stack may use, with its stub
 -- (its frame, the saved frame pointer, the return address and a retpoline

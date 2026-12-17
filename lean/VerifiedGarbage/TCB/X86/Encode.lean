@@ -181,15 +181,11 @@ byte ptr [esp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m =
 0. -/
 def probeBytes : List Nat := [0xF6, 0x04, 0x24, 0x00]
 
-/-- The most bytes `alloc` moves `esp` by before it probes the stack: a page,
-since every push and call accesses the stack at the stack pointer it leaves
-(`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
-def probeStep : Nat := 4096
-
 open Enc in
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
-order; `none` if an operand does not fit its field (see the module docs),
-or for `symPush` and `align`, which are text. -/
+order, and none for a branch or label of `allocDyn`'s loop; `none` if an
+operand does not fit its field (see the module docs), or for `symPush` and
+`align`, which are text. -/
 def Instr.encode : Instr → Option (List (List Nat))
   -- "MOV": `89 /r` (between registers), `B8+rd id`, `8B /r` (a load), `89 /r`
   -- (a store).
@@ -224,6 +220,23 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun (n : Nat) =>
     (memSigned (reg .esp) .esp (-(n : Int))).map fun b => [[0x8D] ++ b, probeBytes]
   | .free bytes => (memSigned (reg .esp) .esp bytes).map fun b => [[0x8D] ++ b]
+  -- `allocDyn`'s "MOV" (`89 /r`), "SUB" (`29 /r`) and "ADD" (`81 /0 id`) of
+  -- `tmp`, the loop's "SUB" of `esp` (`81 /5 id`) by `probeStep` and probe,
+  -- then "CMP" (`39 /r`), "LEA" (`8D /r`) of `esp`, and of `tmp` (its SIB
+  -- with `r` as the index and `esp` as the base, and an 8-bit displacement)
+  -- and "MOV" (a store); its jumps (`jmp 5f`, `ja 4b`) and labels have no
+  -- bytes, and are text, which the assembler lays out ("Probes" in
+  -- `Print.lean`). Then "POP" (`58+rd`) of `esp`.
+  | .allocDyn r tmp _ => do
+    let st ← memSigned (reg tmp) .esp 0
+    let lo ← memSigned (reg .esp) tmp (-(probeStep : Int))
+    let add := if tmp == .eax then [aluEax .add] ++ le 4 (probeStep - 4)
+      else [0x81] ++ rr (aluDigit .add) (reg tmp) ++ le 4 (probeStep - 4)
+    return [[0x89] ++ rr (reg .esp) (reg tmp), [aluRm .sub] ++ rr (reg r) (reg tmp), add, [], [],
+      [0x81] ++ rr (aluDigit .sub) (reg .esp) ++ le 4 probeStep, probeBytes, [],
+      [aluRm .cmp] ++ rr (reg tmp) (reg .esp), [], [0x8D] ++ lo,
+      [0x8D, 0x44 ||| reg tmp * 2 ^ 3, reg r * 2 ^ 3 ||| reg .esp, 4], [0x89] ++ st]
+  | .freeDyn => some [[0x58 + reg .esp]]
   -- "MUL" (`F7 /4`).
   | .mul r => some [[0xF7] ++ rr 4 (reg r)]
   -- "IMUL" (`69 /r id`), the three-operand form with a 32-bit immediate.

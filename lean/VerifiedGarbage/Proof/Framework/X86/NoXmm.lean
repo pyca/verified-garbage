@@ -87,7 +87,8 @@ theorem exec_xmm {i : Instr} {s s' : State} (hi : scalarI i = true) (h : exec i 
     · simp at h
   | movdquLoad | movqLoad | movdquTbl | movqTbl | xop | mop | pmuludq | pmullw | pmulhw =>
     simp [scalarI] at hi
-  | symPush | push | pop | alloc | free | callr | mmxEnter | mcdtEnter | mcdtLeave | emms =>
+  | symPush | push | pop | alloc | free | allocDyn | freeDyn | callr | mmxEnter | mcdtEnter | mcdtLeave
+  | emms =>
     simp [exec] at h
   | align k => cases h; rfl
 
@@ -121,7 +122,7 @@ theorem push_xmm {i : Instr} {s s' : State} (h : push i s = some s') : s'.xmm = 
     | (cases h; exact pushRegs_xmm _ _)
 
 theorem pop_xmm {i : Instr} {s₁ s₂ s' : State} (h : pop i s₁ s₂ = some s') : s'.xmm = s₂.xmm := by
-  cases i <;> simp only [pop] at h <;> (try split at h) <;> (try simp at h)
+  cases i <;> simp only [pop] at h <;> (try split at h) <;> (try split at h) <;> (try simp at h)
   all_goals first
     | (cases h; rfl)
     | (cases h; exact popReg_xmm _ _ _)

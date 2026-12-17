@@ -20,10 +20,12 @@ such code in a frame saving a register.
 
 namespace VG.PPC64LE
 
-/-- The bytes a frame's push moves the stack pointer down by. -/
+/-- The most bytes a frame's push moves the stack pointer down by: those of
+`allocDyn`'s largest frame. -/
 def Instr.frameBytes : Instr → Nat
   | .push _ => 48
   | .alloc n => n
+  | .allocDyn _ _ max => max + 32
   | _ => 0
 
 /-- The bytes of stack below the stack pointer that the code and its callees
@@ -93,12 +95,13 @@ theorem Frame.chainStores : ∀ (bs : List Nat) (m : Mem) (v : Addr), (∀ b ∈
     · rw [List.mem_singleton.mp hr, Nat.add_comm]; exact below_body' v b bs.sum
 
 /-- What a frame's push changes: the stack pointer moves down by the frame's
-bytes, memory changes only in them, and its region, in them, is added at the
-head of `wr`. -/
+`n` bytes, at most `frameBytes` and at most the stack pointer, memory
+changes only in them, and its region, in them, is added at the head of
+`wr`. -/
 theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    s₁.sp = s.sp - BitVec.ofNat 64 i.frameBytes ∧ 32 < i.frameBytes ∧
-      Frame [below s.sp i.frameBytes] s.mem s₁.mem ∧
-      ∃ r, s₁.wr = r :: s.wr ∧ Region.Sub r (below s.sp i.frameBytes) := by
+    ∃ n, n ≤ i.frameBytes ∧ 32 < n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
+      Frame [below s.sp n] s.mem s₁.mem ∧
+      ∃ r, s₁.wr = r :: s.wr ∧ Region.Sub r (below s.sp n) := by
   cases i with
   | push r =>
     simp only [isa, push] at h
@@ -111,7 +114,7 @@ theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
       rw [show s.sp - 48 + BitVec.ofNat 64 off - (s.sp - BitVec.ofNat 64 48) = BitVec.ofNat 64 off by
         bv_omega, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [ho])]
       omega_using [ho]
-    refine ⟨rfl, by decide, ?_, _, rfl, fun x hx => ?_⟩
+    refine ⟨48, Nat.le_refl _, by decide, hsp, rfl, ?_, _, rfl, fun x hx => ?_⟩
     · refine Frame.write (Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ ?_)
         (List.mem_singleton_self _) _ (c 32 (by omega_using []))
       simpa using c 0 (by omega_using [])
@@ -127,7 +130,7 @@ theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     obtain ⟨h1, h2, h3, h4⟩ := hc
     unfold frameMax at h2
     simp only [Instr.frameBytes]
-    refine ⟨trivial, h1, ?_, _, rfl, fun x hx => ?_⟩
+    refine ⟨n, Nat.le_refl _, h1, h4, rfl, ?_, _, rfl, fun x hx => ?_⟩
     · have hf := Frame.chainStores (frameSteps 4096 n) s.mem s.sp
         (fun b hb => by have := frameSteps_page_ge h3 b hb; omega) (by rw [frameSteps_sum]; exact h4)
       rwa [frameSteps_sum] at hf
@@ -136,6 +139,25 @@ theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
           BitVec.ofNat 64 32 by bv_omega, BitVec.toNat_add, BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt (a := 32) (by omega_using []), Nat.mod_eq_of_lt (by omega_using [h2, hx])]
       omega_using [hx]
+  | allocDyn r tmp max =>
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rename_i hc
+    obtain ⟨h0, hm, -, hsp, -, -, -⟩ := hc
+    have hk : (List.replicate (((s.gpr r).toNat + 31) / probeStep) probeStep).sum ≤
+        (s.gpr r).toNat + 32 := by
+      rw [sum_replicate]; unfold probeStep; omega_using []
+    refine ⟨(s.gpr r).toNat + 32, Nat.add_le_add_right hm 32, by omega_using [h0], hsp, rfl, ?_, _,
+      rfl, fun x hx => ?_⟩
+    · refine Frame.write ((Frame.chainStores _ s.mem s.sp (fun b hb => ?_)
+        (Nat.le_trans hk hsp)).sub fun q hq => ?_) (List.mem_singleton_self _) _ ?_
+      · rw [List.eq_of_mem_replicate hb]; decide
+      · simp only [List.mem_singleton] at hq; subst hq
+        exact ⟨_, List.mem_singleton_self _, below_sub hk (by omega_using [hsp, s.sp.isLt])⟩
+      · simp only [Region.Contains]
+        bv_omega
+    · simp only [Region.Contains] at hx ⊢
+      bv_omega
   | _ => simp [isa, push] at h
 
 /-- Code changes memory only within the regions it may write and within the
@@ -183,7 +205,7 @@ theorem Exec.frameAny {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec is
     rwa [w₁, p₁, m₁] at this
   | @frame i _ b s₀ s₁ s₂ _ _ hp _ hq ih =>
     simp only [sdepth] at hd ⊢
-    obtain ⟨p₁, h32, f₀, r, w₁, hr⟩ := push_any hp
+    obtain ⟨k, hk, h32, -, p₁, f₀, r, w₁, hr⟩ := push_any hp
     obtain ⟨n, hn, f₂⟩ := pop_mem hq
     rw [w₁, List.head?_cons, Option.some.injEq] at hn
     have hr₂ := hr
@@ -191,10 +213,10 @@ theorem Exec.frameAny {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec is
     rw [p₁] at f₂
     have f₁ := ih (by omega_using [hd])
     rw [w₁, p₁] at f₁
-    have hsub : Region.Sub (below s₀.sp i.frameBytes) (below s₀.sp (i.frameBytes + sdepth b)) :=
-      below_sub (by omega_using []) hd
+    have hsub : Region.Sub (below s₀.sp k) (below s₀.sp (i.frameBytes + sdepth b)) :=
+      below_sub (by omega_using [hk]) hd
     -- The pop's released frame: the push's header and the region above it.
-    have hfr : Region.Sub ⟨s₀.sp - BitVec.ofNat 64 i.frameBytes, n + 32⟩ (below s₀.sp i.frameBytes) :=
+    have hfr : Region.Sub ⟨s₀.sp - BitVec.ofNat 64 k, n + 32⟩ (below s₀.sp k) :=
       Region.sub_frame (Region.sub_prefix (Nat.le_of_lt h32)) hr₂
     refine Frame.trans (Frame.trans (f₀.sub fun r' hr' => ?_) (Frame.sub f₁ fun r' hr' => ?_))
       (f₂.sub fun r' hr' => ?_)
@@ -208,8 +230,8 @@ theorem Exec.frameAny {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec is
       · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => hsub x (hr x hx)⟩
       · exact ⟨r', List.mem_append_left _ hr', fun _ h => h⟩
       · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => ?_⟩
-        have := below_body' s₀.sp i.frameBytes (sdepth b) x hx
-        rwa [Nat.add_comm] at this
+        have := below_body' s₀.sp k (sdepth b) x hx
+        exact below_sub (a := k + sdepth b) (by omega_using [hk]) hd x (by rwa [Nat.add_comm] at this)
 
 /-- Calling verified code with any frames: as `WP.callF`, but the callee may
 change the `sdepth c` bytes below the stack pointer. -/

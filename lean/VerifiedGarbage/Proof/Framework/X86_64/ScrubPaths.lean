@@ -110,7 +110,7 @@ def kept (f : F) : Prog isa → Bool
   | .ite _ t e => kept f t && kept f e
   | .loop b _ => kept f b
   | .call _ b => !(regs [f]).isEmpty && kept f b
-  | .frame _ b j => !(regs [f]).isEmpty && kept f b && keep j f
+  | .frame i b j => !(regs [f]).isEmpty && keep i f && kept f b && keep j f
   | .icall .. => false
 
 /-- The facts after `c`, given `fs` before it, if every `ldmxcsr` in it
@@ -131,7 +131,7 @@ def mx : Prog isa → List F → Option (List F)
     | some g => if (fs.filter (kept · b)).all g.contains then some g else none
     | none => none
   | .call _ b, fs => (mx b (regs fs)).map regs
-  | .frame _ b j, fs => (mx b (regs fs)).map fun g => regs (g.filter (keep j))
+  | .frame i b j, fs => (mx b ((regs fs).filter (keep i))).map fun g => regs (g.filter (keep j))
   | .icall .., _ => none
 
 end RScrub.Mx

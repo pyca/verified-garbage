@@ -68,6 +68,10 @@ theorem FillB.codeOk {a b : Prog isa} (h : FillB a b) : ∀ {n : Nat}, CodeOk a 
       simp only [armStack] at hs
       obtain ⟨hs', hi'⟩ := ih (n := n - k) ⟨by omega, hi⟩
       exact ⟨by simp only [armStack]; omega, hi'⟩
+    | allocDyn _ _ k =>
+      simp only [armStack] at hs
+      obtain ⟨hs', hi'⟩ := ih (n := n - (k + 8)) ⟨by omega, hi⟩
+      exact ⟨by simp only [armStack]; omega, hi'⟩
     | _ => exact ih ⟨hs, hi⟩
 
 /-- Proves `FillB a b` of a function's code with stubs (`a`, its holes

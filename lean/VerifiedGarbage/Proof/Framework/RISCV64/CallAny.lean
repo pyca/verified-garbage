@@ -20,12 +20,6 @@ proven on narrower permissions.
 
 namespace VG.RISCV64
 
-/-- The bytes a frame's push moves the stack pointer down by. -/
-def Instr.frameBytes : Instr → Nat
-  | .push _ => 16
-  | .alloc n => n
-  | _ => 0
-
 /-- The bytes of stack below the stack pointer that the code and its callees
 use. -/
 def sdepth : Prog isa → Nat
@@ -45,32 +39,6 @@ theorem below_body' (sp : Addr) (a n : Nat) :
   rw [show x - (sp - BitVec.ofNat 64 (n + a)) = x - (sp - BitVec.ofNat 64 a - BitVec.ofNat 64 n) by
     rw [BitVec.ofNat_add]; bv_omega]
   omega_using [hx]
-
-/-- What a frame's push changes: the stack pointer moves down by the frame's
-bytes, memory changes only in them, and its region, in them, is added at the
-head of `wr`. -/
-theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    s₁.sp = s.sp - BitVec.ofNat 64 i.frameBytes ∧ 0 < i.frameBytes ∧
-      Frame [below s.sp i.frameBytes] s.mem s₁.mem ∧
-      ∃ r, s₁.wr = r :: s.wr ∧ Region.Sub r (below s.sp i.frameBytes) := by
-  cases i with
-  | push r =>
-    simp only [isa, push] at h
-    split at h <;> cases h
-    simp only [Instr.frameBytes]
-    refine ⟨rfl, by decide, ?_, _, rfl, fun x hx => hx⟩
-    refine Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ ?_
-    simp only [Region.Contains]
-    rw [show s.sp - 16 + 8 - (s.sp - BitVec.ofNat 64 16) = BitVec.ofNat 64 8 by bv_omega]
-    decide
-  | alloc n =>
-    simp only [isa, push] at h
-    split at h <;> cases h
-    rename_i hc
-    obtain ⟨h1, -, -, -⟩ := hc
-    simp only [Instr.frameBytes]
-    exact ⟨trivial, h1, Frame.refl _ _, _, rfl, fun x hx => hx⟩
-  | _ => simp [isa, push] at h
 
 /-- Code changes memory only within the regions it may write and within the
 `sdepth c` bytes below the stack pointer (its frames). -/
@@ -117,19 +85,19 @@ theorem Exec.frameAny {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec is
     rwa [w₁, p₁, m₁] at this
   | @frame i _ b s₀ s₁ s₂ _ _ hp _ hq ih =>
     simp only [sdepth] at hd ⊢
-    obtain ⟨p₁, -, f₀, r, w₁, hr⟩ := push_any hp
-    obtain ⟨n, hn, f₂⟩ := pop_mem hq
-    rw [w₁, List.head?_cons, Option.some.injEq] at hn
-    rw [← hn] at f₂
+    obtain ⟨n, hn, -, -, p₁, f₀, r, w₁, hr, hl⟩ := push_any hp
+    obtain ⟨r', hr', f₂⟩ := pop_mem hq
+    rw [w₁, List.head?_cons, Option.some.injEq] at hr'
+    rw [← hr', hl, p₁] at f₂
     have f₁ := ih (by omega_using [hd])
     rw [w₁, p₁] at f₁
-    have hsub : Region.Sub (below s₀.sp i.frameBytes) (below s₀.sp (i.frameBytes + sdepth b)) :=
-      below_sub (by omega_using []) hd
+    have hsub : Region.Sub (below s₀.sp n) (below s₀.sp (i.frameBytes + sdepth b)) :=
+      below_sub (by omega_using [hn]) hd
     refine Frame.trans (Frame.trans (f₀.sub fun r' hr' => ?_) (Frame.sub f₁ fun r' hr' => ?_))
       (f₂.sub fun r' hr' => ?_)
     rotate_left 2
     · simp only [List.mem_singleton] at hr'; subst hr'
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => hsub x (hr x hx)⟩
+      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hsub⟩
     · simp only [List.mem_singleton] at hr'; subst hr'
       exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hsub⟩
     · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr'
@@ -137,8 +105,8 @@ theorem Exec.frameAny {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec is
       · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => hsub x (hr x hx)⟩
       · exact ⟨r', List.mem_append_left _ hr', fun _ h => h⟩
       · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => ?_⟩
-        have := below_body' s₀.sp i.frameBytes (sdepth b) x hx
-        rwa [Nat.add_comm] at this
+        have := below_body' s₀.sp n (sdepth b) x hx
+        exact below_sub (by omega_using [hn]) hd x this
 
 /-- Calling verified code with any frames: as `WP.callF`, but the callee may
 change the `sdepth c` bytes below the stack pointer. -/

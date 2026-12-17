@@ -113,7 +113,8 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
     · cases e
     · exact st' (σ := { τ with kregs := τ.kregs.insert .k1 }) h e
   | xop op => cases op <;> (cases e; exact hs)
-  | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | vpcompressw _ _ _ => cases e
+  | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn
+  | vpcompressw _ _ _ => cases e
   | _ => first
     | (cases e; first | exact hs | exact nx)
     | (obtain ⟨-, rfl⟩ := some_cond e; first | exact hs | exact nx)

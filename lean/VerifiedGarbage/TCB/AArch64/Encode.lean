@@ -107,11 +107,6 @@ open Enc in
 `[sp]` (`Rn = 31`, `imm12 = 0`). -/
 def probeWord : Nat := 0xF9400000 ||| r31 * 2 ^ 5 ||| r31
 
-/-- The most bytes `alloc` moves `sp` by before it probes the stack: a page,
-since every push and call accesses the stack at the stack pointer it leaves
-(`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
-def probeStep : Nat := 4096
-
 open Enc in
 /-- `add sp, sp, #imm` (`base = 0x11000000`) or `sub sp, sp, #imm` (`base =
 0x51000000`), 64-bit: unshifted (`sh = 0`) if `imm < 4096`, else shifted
@@ -298,8 +293,10 @@ def VOp.encode : VOp → Option Nat
 
 open Enc in
 /-- The words of an instruction, in order: one for each instruction
-`Instr.asm` (`Print.lean`) names; `none` if an operand does not fit its
-field, or for the instructions printed as text (`adrSym`, `align`). -/
+`Instr.asm` (`Print.lean`) names, but the branches and labels of
+`allocDyn`'s loop, which are text (`Instr.textOnly`); `none` if an operand
+does not fit its field, or for the instructions printed as text (`adrSym`,
+`align`). -/
 def Instr.encode : Instr → Option (List Nat)
   -- "ADD (shifted register)", "SUB (shifted register)", "ADDS (shifted
   -- register)", "SUBS (shifted register)", no shift: `sf op S 01011 00 0 Rm
@@ -334,6 +331,30 @@ def Instr.encode : Instr → Option (List Nat)
   | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
     return [← spImm 0x51000000 b, probeWord]
   | .free bytes => (freeParts bytes).mapM (spImm 0x11000000)
+  -- `allocDyn`'s "ADD (immediate)" (`mov tmp, sp`), "SUB (shifted
+  -- register)" (`sf 1 0 01011 shift 0 Rm imm6 Rn Rd`, no shift) and "ADD
+  -- (immediate)" of `tmp`; the loop's "SUB (immediate)" of `sp`, shifted
+  -- (`sh = 1`, `imm12 = 1`: 4096), and probe; "CMP (extended register)",
+  -- SUBS of `xzr` (`sf 1 1 01011 00 1 Rm option imm3 Rn Rd`, `option =
+  -- 011`, UXTX, `imm3 = 0`); "SUB (immediate)" of `tmp` into `sp`, shifted
+  -- likewise; "ADD (extended register)" of `sp` and `r` and "ADD
+  -- (immediate)" of `tmp`; "STR (immediate)" of `tmp` at `[sp]`. Its branches (`b 5f`, `b.hi 4b`) and
+  -- labels have no word: they are text, which the assembler lays out
+  -- ("Probes" in `Print.lean`). Then "LDR (immediate)" of `tmp` at `[sp]`
+  -- and "ADD (immediate)" (`mov sp, tmp`).
+  | .allocDyn r tmp _ => do
+    let page := 2 ^ 22 ||| 1 * 2 ^ 10
+    let st ← ldst 0xF9000000 8 tmp.index r31 0
+    let uxtx := 3 * 2 ^ 13
+    return [← addSubImm 0x11000000 .x tmp.index r31 0, 0xCB000000 ||| rdnm tmp.index tmp.index r.index,
+      ← addSubImm 0x11000000 .x tmp.index tmp.index (probeStep - 16),
+      ← spImm 0x51000000 probeStep, probeWord, 0xEB200000 ||| uxtx ||| rdnm r31 r31 tmp.index,
+      0x51000000 ||| sf .x ||| page ||| rdnm r31 tmp.index 0,
+      0x8B200000 ||| uxtx ||| rdnm tmp.index r31 r.index,
+      ← addSubImm 0x11000000 .x tmp.index tmp.index 16] ++ st
+  | .freeDyn tmp => do
+    let ld ← ldst 0xF9400000 8 tmp.index r31 0
+    return ld ++ [← addSubImm 0x11000000 .x r31 tmp.index 0]
   -- "AND (shifted register)", "ORR (shifted register)", "EOR (shifted
   -- register)": `sf opc 01010 shift N Rm imm6 Rn Rd`; ROR is `shift = 11`;
   -- "BIC (shifted register)" is AND's with `N = 1`.

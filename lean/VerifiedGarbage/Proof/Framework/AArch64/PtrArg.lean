@@ -1041,7 +1041,8 @@ theorem noResidue_ptrArg {c : Prog isa} {rb : Nat}
     rw [narrowP_unknowns, narrowP_unknowns, hu]
   obtain ⟨-, -, g3, x3, -, c3, n3, z3, vf3, d3, vv3, m3⟩ := hr _ _ _ _ _ _ pre₁ pre₂ pub hin hU f₁ f₂
   have hU3 : s₃₁.unknowns = s₃₂.unknowns :=
-    (Exec.unknowns_agreeS f₁ [] [] f₂ (by rw [hic]; simp) hU
+    (Exec.unknowns_agreeS f₁ [] [] f₂ (by rw [hic]; simp)
+      (by simp only [narrowP, State.withRegions_sp, setPtrState_sp]; show s₁.sp - _ = s₂.sp - _; rw [hsp]) hU
       (by rw [List.append_nil, List.append_nil]; exact hv.2.1 _ _ _ _ _ _ pre₁ pre₂ pub f₁ f₂)).2
   obtain ⟨hrd₃, hwr₃, -⟩ := Exec.rdwr f₁
   obtain ⟨-, -, hbufIn⟩ := frameFacts (post := post) (leak := leak) hA hl hb h₁

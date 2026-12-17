@@ -33,7 +33,7 @@ Modelling choices:
   `x29` would not satisfy that requirement.
   https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms
 * The stack pointer is separate. Only frame delimiters (`push`/`pop`,
-  `pushPair`/`popPair` and `alloc`/`free`) write it. `addSp` computes a stack-relative pointer, and
+  `pushPair`/`popPair`, `alloc`/`free` and `allocDyn`/`freeDyn`) write it. `addSp` computes a stack-relative pointer, and
   `ldrSp` loads a 64-bit word from `[sp, #off]` (including arguments passed
   on the stack), and `strSp` stores one there (into a frame). Register number 31, SP or the zero register, is otherwise
   never an operand.
@@ -625,6 +625,16 @@ inductive Instr
   | alloc (bytes : Nat)
   /-- `add sp, sp, #bytes`, closing that frame (only `pop`). -/
   | free (bytes : Nat)
+  /-- The push of a frame of the bytes in `r` and the 16 bytes below them
+  that hold its back chain, a loop (only `push`): `tmp` is set to the
+  frame's bottom, `sp − r − 16`, plus a page; while `sp` is above it, `sub
+  sp, sp, #4096` and a probe; then `sp` is set to the frame's bottom, and
+  `tmp`, the back chain, to the stack pointer before it, which `str tmp,
+  [sp]` stores. `r` holds a multiple of 16, more than 0 and at most `max`,
+  is left as it was, and differs from `tmp`. -/
+  | allocDyn (r tmp : Reg) (max : Nat)
+  /-- `ldr tmp, [sp]` then `mov sp, tmp`, closing that frame (only `pop`). -/
+  | freeDyn (tmp : Reg)
   /-- An AdvSIMD or cryptographic instruction that writes only a vector register. -/
   | vop (op : VOp)
   /-- `ldr qt, [n, #off]` (LDR (immediate, SIMD&FP), 128-bit, unsigned offset:
@@ -1515,7 +1525,7 @@ def exec : Instr → State → Option State
   -- Frame delimiters execute only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
   | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .alloc _, _ | .free _, _
-  | .blr _, _ => none
+  | .allocDyn .., _ | .freeDyn _, _ | .blr _, _ => none
 
 def addrs : Instr → State → List Addr
   | .ldr _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
@@ -1537,6 +1547,11 @@ def addrs : Instr → State → List Addr
   | .pop _, s => [s.sp]
   | .pushPair _ _ bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]
   | .popPair .., s => [s.sp, s.sp + 8]
+  -- The address of the back chain it stores (see `push`), from which its
+  -- probes' addresses follow.
+  | .allocDyn r _ _, s => [s.sp - (s.gpr r + 16)]
+  -- The back chain it loads.
+  | .freeDyn _, s => [s.sp]
   | _, _ => []
 
 /-- DDI 0487 C6.2, "CBZ"/"CBNZ": the branch is taken iff the operand is (not) zero. -/
@@ -1568,6 +1583,11 @@ X[30, 64]; BranchTo(target)`. It returns after the call instruction if `x30`
 is the return address the call left (`s₁`); otherwise the model faults. -/
 def ret (s₁ s₂ : State) : Option State :=
   if s₂.gpr .x30 = s₁.gpr .x30 then some s₂ else none
+
+/-- The most bytes `alloc` and `allocDyn` move `sp` by before they probe the
+stack: a page, since every push and call accesses the stack at the stack
+pointer it leaves (`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
+def probeStep : Nat := 4096
 
 /-- The push of a frame, DDI 0487 C6.2 "STR (immediate)", 64-bit, pre-index
 (`str xr, [sp, #-16]!`): `address = SP[] + offset` with `offset = -16`;
@@ -1619,8 +1639,39 @@ frame would wrap around the address space. This is the shape of a frame
 whose return address (`x30`) is its lowest word, as Go's arm64 unwinder
 reads it, and Go's assembler records how it moves the stack pointer
 (as it does for `alloc`/`free`, but not for `push`/`pop`).
+
+`allocDyn r tmp max` pushes a frame of `v + 16` bytes, where `v` is the
+value of `r` and `S` that of `sp`, in a loop: "ADD (immediate)" (`mov tmp,
+sp`, `X[tmp] = SP[]`), "SUB (shifted register)" (`tmp := S − v`) and "ADD
+(immediate)" (`tmp := S − v + 4080`, the frame's bottom `S − v − 16` plus a
+page), then "SUB (immediate)" of `sp` by 4096 (`imm12 = 1`, `sh = 1`) and a
+probe while "CMP (extended register)" (SUBS of `xzr`, `cmp sp, tmp`, UXTX)
+and "B.cond" with `HI` find `sp` above `tmp`, unsigned, so that the loop
+runs `(v + 15) / 4096` times (`loopSteps probeStep (v + 16)`); then "SUB
+(immediate)" (`sub sp, tmp, #4096`, the frame's bottom), "ADD (extended
+register)" (`add tmp, sp, r`, UXTX), "ADD (immediate)" (`add tmp, tmp,
+#16`: `S`) and "STR (immediate)" of `tmp` at `[sp]`. It leaves `sp` `v + 16`
+bytes lower, `tmp` the `sp` before it, the back chain, which it stores at
+the new `sp`, `r` as it was, and NZCV those of the last `cmp`
+(`AddWithCarry(sp, NOT(tmp), 1)`, `flagsAdd`), when `sp` is what is left of
+the frame when the loop ends (`loopRest`) above its bottom and `tmp` a page
+above it. The `v` bytes 16 above the new `sp` become a writable
+region, at the head of `wr`, which it does not write; the 16 bytes below
+them, the back chain's, are in no region, so the code in the frame neither
+reads nor writes them. Faults unless `0 < v ≤ max` and `v` is a multiple of
+16 (the stack pointer stays aligned), if `r` is `tmp`, or if the frame or
+the page above its bottom would wrap around the address space.
 -/
 def push : Instr → State → Option State
+  | .allocDyn r tmp max, s =>
+    let v := (s.gpr r).toNat
+    if 0 < v ∧ v ≤ max ∧ v % 16 = 0 ∧ v + 16 ≤ s.sp.toNat ∧
+        s.sp.toNat - (v + 16) + probeStep < 2 ^ 64 ∧ r ≠ tmp then
+      let sp := s.sp - BitVec.ofNat 64 (v + 16)
+      let t := (s.write .x tmp s.sp).flagsAdd (sp + BitVec.ofNat 64 (loopRest probeStep (v + 16)))
+        (~~~(sp + BitVec.ofNat 64 probeStep)) true
+      some { t with sp := sp, mem := s.mem.write sp 8 s.sp, wr := ⟨sp + 16, v⟩ :: s.wr }
+    else none
   | .alloc bytes, s =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 64 bytes
@@ -1678,10 +1729,25 @@ for the frame of `alloc bytes`. `popPair t1 t2 bytes` (`ldp xt1, xt2,
 `X[t2] = data2`; `SP[] = address + offset`, under the conditions on `bytes`
 of `pushPair` and on the frame of `pop`; `t1 = t2` is CONSTRAINED
 UNPREDICTABLE ("LDP", "if t == t2 … CONSTRAINED UNPREDICTABLE"), so it
-faults. The released frame's bytes are then below
+faults. `freeDyn tmp`, for the frame of `allocDyn`, is "LDR (immediate)"
+of `tmp` at `[sp]`, the back chain, then "ADD (immediate)" (`mov sp, tmp`,
+`SP[] = X[tmp]`): it faults unless the stack pointer and the writable
+regions are those the push left, the frame being the region at their head,
+of `v` bytes 16 above `sp`, and the back chain holds the stack pointer `v +
+16` above `sp`, which it leaves in `tmp` too. The released frame's bytes are then below
 the stack pointer, and are `lose`'s: the next of the state's `unknowns`,
 two for each doubleword of the frame, say what each holds. -/
 def pop : Instr → State → State → Option State
+  | .freeDyn tmp, s₁, s₂ =>
+    match s₁.wr.head? with
+    | some ⟨b, v⟩ =>
+      let sp := s₂.sp + BitVec.ofNat 64 (v + 16)
+      if b = s₁.sp + 16 ∧ s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₂.mem.read s₂.sp 8 = sp then
+        some { s₂.write .x tmp sp with
+          sp := sp, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp (v + 16) s₂.unknowns,
+          unknowns := fun n => s₂.unknowns (n + (v + 16) / 4) }
+      else none
+    | none => none
   | .free bytes, s₁, s₂ =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧
         s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, bytes⟩ then

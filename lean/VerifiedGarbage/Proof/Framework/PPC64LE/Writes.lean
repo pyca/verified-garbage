@@ -118,7 +118,8 @@ theorem exec_vpr_ca {i : Instr} (h : exec i s = some s') :
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     exact ⟨fun _ _ => rfl, fun _ => rfl⟩
-  | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+    simp only [reduceExec, reduceCtorEq] at h
   | _ =>
     simp only [reduceExec] at h
     first
@@ -161,7 +162,8 @@ theorem push_vpr_ca {i : Instr} {s s' : State} (h : isa.push i s = some s') :
 
 theorem pop_vpr_ca {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     s'.vpr = s₂.vpr ∧ s'.ca = s₂.ca := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> (split at h <;> cases h) <;> exact ⟨rfl, rfl⟩
+  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> (repeat' split at h) <;> cases h <;>
+    exact ⟨rfl, rfl⟩
 
 /-- A vector register no instruction writes, and CA if no instruction writes
 it, keep their values. -/
@@ -264,7 +266,7 @@ theorem push_fsr {i : Instr} {s s' : State} (h : isa.push i s = some s') : s'.fs
   cases i <;> simp only [isa, push, reduceCtorEq] at h <;> (split at h <;> cases h) <;> rfl
 
 theorem pop_fsr {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') : s'.fsr = s₂.fsr := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> (split at h <;> cases h) <;> rfl
+  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> (repeat' split at h) <;> cases h <;> rfl
 
 /-- A register of `vs0`–`vs13` no instruction writes keeps its value: calls
 and frames change none. -/
@@ -330,7 +332,8 @@ theorem Exec.gpr_of {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i �
   | frame hp _ hq ih =>
     obtain ⟨-, -, -, hg, -⟩ := push_eq hp
     rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])),
-      ih (fun i hi => hc i (by simp [instrs, hi])) (by simpa [callFree] using hn), hg]
+      ih (fun i hi => hc i (by simp [instrs, hi])) (by simpa [callFree] using hn),
+      hg r (hc _ (by simp [instrs]))]
 
 /-! ## What code writes -/
 

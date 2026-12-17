@@ -508,7 +508,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     have e : τ.argLen = σ.argLen := h.argLen.resolve_right fun hh => by rw [hh.1] at ho; omega_using [ho]
     rw [ite_t (e ▸ ho)]
     exact ⟨_, rfl, h.upd (set_mono hw t id) h.flags (h.spBasesM t off)⟩
-  | push _ => simp only [step, reduceCtorEq] at hs
+  | push _ | allocDyn _ _ _ | freeDyn _ => simp only [step, reduceCtorEq] at hs
   | pop _ _ => simp only [step, reduceCtorEq] at hs
   | alloc _ => simp only [step, reduceCtorEq] at hs
   | free _ => simp only [step, reduceCtorEq] at hs
@@ -823,7 +823,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     σ'.regs.bits.testBit j = true := by
   cases i
   case str | strb => rw [storeStep_regs hs]; exact hr
-  case push | pop | alloc | free | umaal | blx => simp only [step, reduceCtorEq] at hs
+  case push | pop | alloc | free | allocDyn | freeDyn | umaal | blx => simp only [step, reduceCtorEq] at hs
   case cmp | align => simp only [step, Option.some.injEq] at hs; subst hs; exact hr
   all_goals
     simp only [step] at hs

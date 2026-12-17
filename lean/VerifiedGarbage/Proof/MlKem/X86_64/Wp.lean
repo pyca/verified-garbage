@@ -167,6 +167,8 @@ def writesIn (rs : List Reg) (i : Instr) : Bool :=
   | .mulx hi lo _ => rs.contains hi && rs.contains lo
   | .push _ | .subRsp _ | .addRsp _ => rs.contains .rsp
   | .pop d _ => rs.contains .rsp && rs.contains d
+  | .allocDyn _ t _ => rs.contains .rsp && rs.contains t
+  | .freeDyn => rs.contains .rsp
   | _ => match Taint.dstOf i with
     | some r => rs.contains r
     | none => true
@@ -185,6 +187,9 @@ theorem writesIn_sound {rs : List Reg} {i : Instr} (h : writesIn rs i = true) {r
   · subst hr; exact h
   · rcases hr with rfl | rfl
     exacts [h.1, h.2]
+  · rcases hr with rfl | rfl
+    exacts [h.1, h.2]
+  · subst hr; exact h
   · split at h
     · rename_i hd; rw [hr] at hd; cases hd; exact h
     · rename_i hd; rw [hr] at hd; cases hd

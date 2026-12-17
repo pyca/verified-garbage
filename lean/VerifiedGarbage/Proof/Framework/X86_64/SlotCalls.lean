@@ -64,8 +64,8 @@ inductive Slotted (slots : List (Nat × String)) : Nat → Prog isa → Prog isa
       Slotted slots off b b' → Slotted slots off (.loop b k) (.loop b' k)
   | call {off : Nat} {b b' : Prog isa} (n n' : String) :
       Slotted slots (off + 8) b b' → Slotted slots off (.call n b) (.call n' b')
-  | frame {off : Nat} {b b' : Prog isa} (i j : Instr) :
-      Slotted slots (off + i.frameBytes) b b' → Slotted slots off (.frame i b j) (.frame i b' j)
+  | frame {off : Nat} {b b' : Prog isa} (i j : Instr) (h : Slotted slots (off + i.frameBytes) b b')
+      (hi : i.dynFrame = false := by decide) : Slotted slots off (.frame i b j) (.frame i b' j)
 
 /-! ## What the code with slots keeps -/
 
@@ -79,7 +79,7 @@ theorem depth (h : Slotted slots off c c') : c'.x86_64Depth = c.x86_64Depth := b
   | slot => simp [Code.x86_64Depth]
   | slotR => simp [Code.x86_64Depth, VG.Impl.ForwardCall.X86_64.leaCall]
   | seq _ _ iha ihb | ite _ _ _ iha ihb => simp only [Code.x86_64Depth, iha, ihb]
-  | loop _ _ ih | call _ _ _ ih | frame _ _ _ ih => simp only [Code.x86_64Depth, ih]
+  | loop _ _ ih | call _ _ _ ih | frame _ _ _ _ ih => simp only [Code.x86_64Depth, ih]
 
 theorem all {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : Slotted slots off c c')
     (hc : c.all p = true)
@@ -94,7 +94,7 @@ theorem all {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : Slotte
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.all] at hc ⊢; exact ih hc
-  | frame _ _ _ ih => simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hc.1.1, ih hc.1.2⟩, hc.2⟩
+  | frame _ _ _ _ ih => simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hc.1.1, ih hc.1.2⟩, hc.2⟩
 
 theorem allInstrs {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : Slotted slots off c c')
     (hc : c.allInstrs p = true)
@@ -109,7 +109,7 @@ theorem allInstrs {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : 
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.allInstrs] at hc ⊢; exact ih hc
-  | frame _ _ _ ih =>
+  | frame _ _ _ _ ih =>
     simp only [Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hc.1.1, ih hc.1.2⟩, hc.2⟩
 
 /-- Where `c` calls nothing indirectly, `c'` calls only the slots' functions so. -/
@@ -133,7 +133,7 @@ theorem inames (h : Slotted slots off c c') (hc : UpperLock.inames c = []) :
     simp only [UpperLock.inames, List.append_eq_nil_iff] at hc
     simp only [UpperLock.inames, List.mem_append]
     exact fun n hn => hn.elim (iha hc.1 n) (ihb hc.2 n)
-  | loop _ _ ih | call _ _ _ ih | frame _ _ _ ih => exact ih hc
+  | loop _ _ ih | call _ _ _ ih | frame _ _ _ _ ih => exact ih hc
 
 end Slotted
 
@@ -192,9 +192,9 @@ theorem callEntry (h : SlotInv slots sp D off s) (hd : off + 8 ≤ D) (hD : D < 
       (below_call _ (by omega) (by omega))
 
 /-- A frame's push. -/
-theorem push (h : SlotInv slots sp D off s) {i : Instr} (hp : isa.push i s = some s') (hd : off + i.frameBytes ≤ D)
+theorem push (h : SlotInv slots sp D off s) {i : Instr} (hi : i.dynFrame = false) (hp : isa.push i s = some s') (hd : off + i.frameBytes ≤ D)
     (hD : D < 2 ^ 64) : SlotInv slots sp D (off + i.frameBytes) s' := by
-  obtain ⟨e, w, -, f⟩ := push_frame hp
+  obtain ⟨e, w, -, f⟩ := push_frame hi hp
   have hsub : Region.Sub (VG.X86_64.below (s.gpr .rsp) i.frameBytes) (VG.X86_64.below (s.gpr .rsp) (D - off)) :=
     below_sub (by omega) (by omega)
   refine ⟨by rw [e, h.rsp, BitVec.ofNat_add, BitVec.sub_sub], h.load ?_ (by omega) hD (push_syms hp) ?_, ?_, h.below⟩
@@ -468,15 +468,15 @@ theorem run₂ {off : Nat} {c c' : Prog isa} (h : Slotted slots off c c') (hc : 
     refine ⟨et, _, .call c₁ a₁ q₁, ?_⟩
     rw [ea, er]
     exact .call c₂ a₂ q₂
-  | @frame off b b' i j _ ih =>
+  | @frame off b b' i j _ hi ih =>
     simp only [Code.x86_64Depth] at hd
     have hcb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])
     cases e₁ with
     | frame c₁ f₁ q₁ =>
     cases e₂ with
     | frame c₂ f₂ q₂ =>
-    have j₁ := i₁.push c₁ (by omega) hD
-    have j₂ := i₂.push c₂ (by omega) hD
+    have j₁ := i₁.push hi c₁ (by omega) hD
+    have j₂ := i₂.push hi c₂ (by omega) hD
     have hs' : ∀ p ∈ slots, _ := fun p hp => (congrFun (push_syms c₁) p.2).trans
       ((hs p hp).trans (congrFun (push_syms c₂) p.2).symm)
     obtain ⟨ea, rfl, er, et⟩ := leak_mid (by simp only [List.length_map]; exact addrs_length _ _ _)

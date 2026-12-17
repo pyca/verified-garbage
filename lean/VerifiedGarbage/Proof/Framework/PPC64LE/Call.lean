@@ -31,7 +31,7 @@ theorem frameSteps_of_le {step b : Nat} (h0 : 0 < b) (h : b ≤ step) : frameSte
   · rw [Nat.mod_eq_of_lt h, Nat.div_eq_of_lt h, ite_eq_right_of_eq_false _ _ (eq_false (Nat.pos_iff_ne_zero.mp h0))]; rfl
   · rw [Nat.mod_self, Nat.div_self h0, ite_eq_left_of_eq_true _ _ (eq_true rfl)]; rfl
 
-private theorem sum_replicate (n a : Nat) : (List.replicate n a).sum = n * a := by
+theorem sum_replicate (n a : Nat) : (List.replicate n a).sum = n * a := by
   induction n with
   | zero => rw [List.replicate_zero, List.sum_nil, Nat.zero_mul]
   | succ n ih => rw [List.replicate_succ, List.sum_cons, ih, Nat.succ_mul, Nat.add_comm]
@@ -53,7 +53,8 @@ theorem frameSteps_page_ge {b : Nat} (hb : b % 16 = 0) : ∀ x ∈ frameSteps 40
 /-- The push of a frame of at most a page stores one back chain, the stack
 pointer before it, at the one it leaves. -/
 theorem chainStores_page {b : Nat} (h0 : 0 < b) (h : b ≤ 4096) (m : Mem) (v : Addr) :
-    chainStores (frameSteps 4096 b) m v = m.write (v - BitVec.ofNat 64 b) 8 v := by
+    chainStores (frameSteps probeStep b) m v = m.write (v - BitVec.ofNat 64 b) 8 v := by
+  show chainStores (frameSteps 4096 b) m v = _
   rw [frameSteps_of_le h0 h]; rfl
 
 /-- The state a called function starts in: the link register, `r0`, `r11`
@@ -265,12 +266,22 @@ header, the 32 bytes at the stack pointer the push left, and the region at
 the head of `wr` above it. -/
 theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     ∃ n, s₁.wr.head? = some ⟨s₁.sp + 32, n⟩ ∧ Frame [⟨s₁.sp, n + 32⟩] s₂.mem s'.mem := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> split at h <;> cases h
-  · next hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
-  · next hc =>
+  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  · split at h <;> cases h
+    next hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
+  · split at h <;> cases h
+    next hc =>
     refine ⟨_, hc.2.2.2.2.2, ?_⟩
     rw [Nat.sub_add_cancel (Nat.le_of_lt hc.1), ← hc.2.2.2.1]
     exact lose_frame _ _ _ _
+  · split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨v, by rw [hd, hc.1], ?_⟩
+      rw [← hc.2.1]
+      exact lose_frame _ _ _ _
+    · cases h
 
 /-- A region holds a released frame if it holds the frame's header and the
 region above it. -/
