@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 904 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 918 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -62,20 +62,20 @@ x86_64 vg_aes_gcm_open_to_prepared_aesni_pclmul_avx: 3 12 13 14 15
 x86_64 vg_aes_gcm_open_to_prepared_pclmul: 3 12 13 14 15
 x86_64 vg_aes_gcm_open_to_prepared_vaes_vpclmul: 3 12 13 14 15
 x86_64 vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512: 3 12 13 14 15
-x86_64 vg_aes_gcm_seal_contiguous_prepared: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul_avx: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_contiguous_prepared_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_gather_prepared: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_gather_prepared_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_gather_prepared_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_gather_prepared_aesni_pclmul_avx: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_gather_prepared_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_gather_prepared_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_seal_gather_prepared_vaes_vpclmul_avx512: 3 6 12 13 14 15
+x86_64 vg_aes_gcm_seal_contiguous_prepared: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul_avx: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_contiguous_prepared_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul_avx512: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_gather_prepared: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_gather_prepared_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_gather_prepared_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_gather_prepared_aesni_pclmul_avx: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_gather_prepared_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_gather_prepared_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_seal_gather_prepared_vaes_vpclmul_avx512: 3 12 13 14 15
 x86_64 vg_aes_gcm_siv_open: 3 12 13 14 15
 x86_64 vg_aes_gcm_siv_open_aesni: 3 12 13 14 15
 x86_64 vg_aes_gcm_siv_open_aesni_avx2: 3 12 13 14 15
