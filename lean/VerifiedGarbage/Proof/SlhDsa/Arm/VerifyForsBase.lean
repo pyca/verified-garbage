@@ -364,7 +364,7 @@ theorem index_ok (hP : VP p) {σ s₁ : State} (c : Ctx p σ) (h4 : s₁.gpr .r4
 the first tree. -/
 theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE : Env p σ.mem (σ.gpr .r0) pk a) :
     WP isa (.block (Impl.SlhDsa.Arm.Verify.fpro ++ Impl.SlhDsa.Arm.Fors.indices p.a p.k ++
-      [.mov .r7 (.imm 0), .mov .r10 (.imm 0)])) σ (TI p σ pk a (Ix p σ.mem (σ.gpr .r0)) 0) := by
+      ([.mov .r7 (.imm 0), .mov .r10 (.imm 0)] : List Instr))) σ (TI p σ pk a (Ix p σ.mem (σ.gpr .r0)) 0) := by
   have hfit := c.fit
   have hk := hP.k
   refine WP.block_append (WP.block_append ?_)

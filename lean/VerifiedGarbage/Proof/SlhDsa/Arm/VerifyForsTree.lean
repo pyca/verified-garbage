@@ -238,9 +238,9 @@ to `r2`, and Z the index's bit's complement. -/
 theorem up1_ok (hP : VP p) {σ : State} {pk a : List Byte} {I : Nat → Nat}
     (hIa : ∀ i < p.k, I i < 2 ^ p.a) {t z : Nat} (hz : z < p.a) {u : State} (hu : HI p σ pk a I t z u)
     (h8 : u.gpr .r8 = BitVec.ofNat 32 z) :
-    WP isa (.block ([Impl.SlhDsa.Arm.mov .r2 .r8] ++ Impl.SlhDsa.Arm.mulN p.n .r2 ++
-      [.dp .add .r2 .r2 (.reg .r6), .dp .add .r2 .r2 (.imm (BitVec.ofNat 32 p.n)),
-        .dp .and .r0 .r9 (.imm 1), .cmp .r0 (.imm 0)])) u fun v =>
+    WP isa (.block (([Impl.SlhDsa.Arm.mov .r2 .r8] : List Instr) ++ Impl.SlhDsa.Arm.mulN p.n .r2 ++
+      ([.dp .add .r2 .r2 (.reg .r6), .dp .add .r2 .r2 (.imm (BitVec.ofNat 32 p.n)),
+        .dp .and .r0 .r9 (.imm 1), .cmp .r0 (.imm 0)] : List Instr))) u fun v =>
       (∀ r, r ≠ .r0 → r ≠ .r2 → v.gpr r = u.gpr r) ∧ v.mem = u.mem ∧ v.sp = u.sp ∧ v.rd = u.rd ∧ v.wr = u.wr ∧
       v.gpr .r2 = σ.gpr .r1 + BitVec.ofNat 32 ((t * (p.a + 1) + (1 + z)) * p.n) ∧
       v.z = decide (leafNum p I t / 2 ^ z % 2 = 0) := by
@@ -372,7 +372,7 @@ theorem ushr1 {x : Nat} (hx : x < 2 ^ 32) : BitVec.ofNat 32 x >>> 1 = BitVec.ofN
 theorem up3_ok {S : BitVec 32} {v : State} {z L : Nat} (hL : L < 2 ^ 32) (hz : z < 15) (hn : p.n ≤ 32)
     (hfit : S.toNat + 65536 ≤ 2 ^ 32) (h4 : v.gpr .r4 = S) (h8 : v.gpr .r8 = BitVec.ofNat 32 z)
     (h9 : v.gpr .r9 = BitVec.ofNat 32 (L / 2 ^ z)) (hw : (⟨State.addr S, 65536⟩ : Region) ∈ v.wr) :
-    WP isa (.block ([.mov .r9 (.shifted .r9 .lsr 1), .dp .add .r0 .r8 (.imm 1)] ++
+    WP isa (.block (([.mov .r9 (.shifted .r9 .lsr 1), .dp .add .r0 .r8 (.imm 1)] : List Instr) ++
       setFieldR .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 24) .r0 ++ setFieldR .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 28) .r9))
       v fun w => (∀ r, r ≠ .r0 → r ≠ .r9 → r ≠ .r12 → w.gpr r = v.gpr r) ∧
         w.gpr .r9 = BitVec.ofNat 32 (L / 2 ^ (z + 1)) ∧ Keep v w ∧ Frame [⟨at' S (fA p 24), 8⟩] v.mem w.mem ∧
@@ -536,11 +536,12 @@ theorem up_step (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {I : 
 
 theorem tail_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {I : Nat → Nat} {t : Nat}
     {u : State} (hu : HI p σ pk a I t p.a u) :
-    WP isa (.block ([Impl.SlhDsa.Arm.mov .r0 .r7] ++ Impl.SlhDsa.Arm.mulN p.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++
+    WP isa (.block (([Impl.SlhDsa.Arm.mov .r0 .r7] : List Instr) ++ Impl.SlhDsa.Arm.mulN p.n .r0 ++
+      ([.dp .add .r0 .r0 (.reg .r4)] : List Instr) ++
       Impl.SlhDsa.Arm.addI .r0 (Layout.laneB 0 + (Impl.SlhDsa.Arm.Shake.layout p).msgOff) .r1 ++
       copyWords .r0 0 .r4 (Impl.SlhDsa.Arm.Verify.msgA p) (p.n / 4) ++
       Impl.SlhDsa.Arm.addI .r6 ((p.a + 1) * p.n) .r0 ++ Impl.SlhDsa.Arm.addI .r10 (2 ^ p.a) .r0 ++
-      [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm (BitVec.ofNat 32 p.k))])) u fun y =>
+      ([.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm (BitVec.ofNat 32 p.k))] : List Instr))) u fun y =>
       TI p σ pk a I (t + 1) y ∧ y.z = decide (t + 1 = p.k) := by
   have hn := hP.n32
   have hn16 := hP.n16

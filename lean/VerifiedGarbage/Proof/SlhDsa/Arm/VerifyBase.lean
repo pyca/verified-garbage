@@ -1,11 +1,14 @@
 module
 
+-- separate module: what the proofs of forsPk and xmssPk share
+
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Contracts
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Impl
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Blocks
 public import VerifiedGarbage.Proof.Framework.Arm.RelCT
 public import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.SlhDsa.VerifySpec
+public import VerifiedGarbage.Proof.Framework.Arm.Keep
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Offset
@@ -39,6 +42,7 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.Arm (Layout thashCall thashArgs)
 open VG.Proof.SlhDsa.Arm.Blocks
 open VG.Proof.SlhDsa (adrsOf)
+open VG.Proof.X25519.Arm (Rest)
 
 /-! ## The parameter sets -/
 
@@ -115,6 +119,40 @@ theorem wpLoop {body : Prog isa} {c : Cond} {I : Nat → State → Prop} {Q : St
     cases hc : cont m
     · exact .inl ⟨by rw [he, hc], hq hc⟩
     · exact .inr ⟨by rw [he, hc], g m, (hi hc).1, (hi hc).2⟩) n s hs
+
+/-- Two postconditions of the same code, which runs one way. -/
+theorem WP.and {c : Prog isa} {s : State} {P Q : State → Prop} (h₁ : WP isa c s P) (h₂ : WP isa c s Q) :
+    WP isa c s fun x => P x ∧ Q x := by
+  obtain ⟨t, s', e, hp⟩ := h₁
+  obtain ⟨t', s'', e', hq⟩ := h₂
+  obtain ⟨rfl, rfl⟩ := Exec.det e e'
+  exact ⟨t, s', e, hp, hq⟩
+
+/-- `c₁` then `c₂` in two runs, from each run's correctness (`WP` of both):
+after `c₁`, code without calls that writes only `ws`, each run is in a state
+`c₂` takes to its postcondition, which differs from one of the start only in
+`ws` (`Rest`). -/
+theorem relSeqK {A₁ A₂ : State → Prop} {c₁ c₂ : Prog isa} {Q₁ Q₂ : State → Prop} {R : State → State → Prop}
+    (ws : List Reg) (hk : writesOnly ws c₁ = true) (hn : c₁.noCalls = true)
+    (hct : RelCT isa (fun a b => A₁ a ∧ A₂ b) c₁ fun _ _ => True)
+    (h₁ : ∀ a, A₁ a → WP isa (.seq c₁ c₂) a Q₁) (h₂ : ∀ b, A₂ b → WP isa (.seq c₁ c₂) b Q₂)
+    (hr : RelCT isa (fun x y => (∃ a, A₁ a ∧ Rest ws a x ∧ WP isa c₂ x Q₁) ∧
+      (∃ b, A₂ b ∧ Rest ws b y ∧ WP isa c₂ y Q₂)) c₂ R) :
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (.seq c₁ c₂) R :=
+  relSeq hct (fun a ha => WP.mono (WP.keep ws (WP.seq_iff.mp (h₁ a ha)) hk hn) fun _ ⟨hw, hr⟩ => ⟨a, ha, hr, hw⟩)
+    (fun b hb => WP.mono (WP.keep ws (WP.seq_iff.mp (h₂ b hb)) hk hn) fun _ ⟨hw, hr⟩ => ⟨b, hb, hr, hw⟩) hr
+
+/-- `c₁` then `c₂` in two runs, from each run's correctness, with a fact
+`K` of each run's state after `c₁`. -/
+theorem relSeqT {A₁ A₂ : State → Prop} {c₁ c₂ : Prog isa} {Q₁ Q₂ : State → Prop} {R : State → State → Prop}
+    {K₁ K₂ : State → State → Prop} (hct : RelCT isa (fun a b => A₁ a ∧ A₂ b) c₁ fun _ _ => True)
+    (h₁ : ∀ a, A₁ a → WP isa (.seq c₁ c₂) a Q₁) (h₂ : ∀ b, A₂ b → WP isa (.seq c₁ c₂) b Q₂)
+    (k₁ : ∀ a, A₁ a → WP isa c₁ a (K₁ a)) (k₂ : ∀ b, A₂ b → WP isa c₁ b (K₂ b))
+    (hr : RelCT isa (fun x y => (∃ a, A₁ a ∧ K₁ a x ∧ WP isa c₂ x Q₁) ∧ (∃ b, A₂ b ∧ K₂ b y ∧ WP isa c₂ y Q₂))
+      c₂ R) :
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (.seq c₁ c₂) R :=
+  relSeq hct (fun a ha => WP.mono (WP.and (WP.seq_iff.mp (h₁ a ha)) (k₁ a ha)) fun _ ⟨hw, hk⟩ => ⟨a, ha, hk, hw⟩)
+    (fun b hb => WP.mono (WP.and (WP.seq_iff.mp (h₂ b hb)) (k₂ b hb)) fun _ ⟨hw, hk⟩ => ⟨b, hb, hk, hw⟩) hr
 
 /-- A block that accesses no memory leaks nothing. -/
 theorem execBlock_noMem {is : List Instr} (h : ∀ i ∈ is, ∀ s, addrs i s = []) :
@@ -528,6 +566,15 @@ theorem tcall_wp (T : Thash4Impl p.family p.n) (name : String) {t : State} (h4 :
     rw [this]
     simp only [key, msg, laneAt, State.withRegions_mem, State.callEntry_mem, hu.mem, g0, g2, toNat32 hl32,
       Nat.zero_mul, at0, eA]
+
+/-- What a call of `thash4` keeps. -/
+def TKeep (t t' : State) : Prop :=
+  t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.sp = t.sp ∧ ∀ r ∈ preserved, r ≠ .lr → t'.gpr r = t.gpr r
+
+theorem tcall_keep (T : Thash4Impl p.family p.n) (name : String) {t : State} (h4 : t.gpr .r4 = S)
+    (hw : (⟨State.addr S, 65536⟩ : Region) ∈ t.wr) :
+    WP isa (thashCall name T.code o st len 1) t (TKeep t) :=
+  tcall_wp ho hol hlp hlm hll hno hlo hfit T name h4 hw fun _ h₁ h₂ h₃ h₄ _ _ => ⟨h₁, h₂, h₃, h₄⟩
 
 /-- A call of `thash4` on lane 0 of the lanes at `o`, in two runs with
 `scratch` in `r4` and the same stack pointer. -/
