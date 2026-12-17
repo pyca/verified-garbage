@@ -8,15 +8,16 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.Callee
 # Keccak-f[1600] on AArch64, in general registers
 
 `core` (the internal function `vg_keccak_f1600_lanes`) is the 24 rounds on
-the lanes in their registers (`Round.lean`), with three free registers, `x16`,
-`x17` and `x30`, and the spilled lanes in a frame of 32 bytes on the stack,
-at `[sp, #8k]`. So it names no register but the lanes', `x16`, `x17` and
-`x30`, and none of them is `x28`, which Go's arm64 keeps its `g` in at every
-instruction; spilling to memory rather than to vector registers keeps
-general-to-vector moves, which compete with the rotated logical operations for
-the same units, off the rounds, and addressing the frame by `sp` leaves `x30`
-free. Its return address is in `v27` while it runs, and the address of the
-table of round constants in `v28`.
+the lanes in their registers (`Round.lean`), with two free registers, `x16`
+and `x17`, and the spilled lanes in a frame of 32 bytes on the stack, at
+`[sp, #8k]`. So it names no register but the lanes', `x16` and `x17`, and
+none of them is `x28`, which Go's arm64 keeps its `g` in at every
+instruction, or `x30`, which holds nothing but the return address: it is
+kept in `v27` while the function runs, and written back before it returns.
+Spilling to memory rather than to vector registers keeps general-to-vector
+moves, which compete with the rotated logical operations for the same units,
+off the rounds, and addressing the frame by `sp` needs no register. The
+address of the table of round constants is in `v28`.
 
 The functions around it keep the callee-saved registers they write (`x19`–`x27`
 and `x30`, not `x28`, which nothing here writes) in `v16–v25` and their own
@@ -38,7 +39,7 @@ open VG.Impl.Sha3.AArch64.RoundConstants (rcs sym)
 
 /-- The lanes spilled to the frame at `sp`. -/
 def conf : Conf where
-  temps := [.x16, .x17, .x30]
+  temps := [.x16, .x17]
   lazy := true
   sp := ⟨fun k r => .strSp r (8 * k), fun k r => .ldrSp r (8 * k)⟩
 

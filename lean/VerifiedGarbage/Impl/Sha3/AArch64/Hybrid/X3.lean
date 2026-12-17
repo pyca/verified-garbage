@@ -18,13 +18,16 @@ XORs of rotated operands at half the rate. The instructions of two vector
 rounds and of two general rounds are interleaved (`AArch64Weave.weave`); the
 loop's 12 iterations do 24 of each.
 
-`x30` points to a window of the memory of the two states, which are in
-registers: 32 bytes for the lanes the general rounds spill, the count of the
+`x17` points to a window of the memory of the two states, which are in
+registers: 40 bytes for the lanes the general rounds spill, the count of the
 iterations left, and, 48 bytes in, the iteration's two round constants. It
-advances by 16 bytes: the table ends 240 bytes in, and the callee-saved registers the code
-writes and the pointers follow it. So the function needs no stack. The
-general rounds have two free registers (`x16`, `x17`), so that no instruction
-names `x28`, which Go's arm64 keeps its `g` in at every instruction.
+advances by 16 bytes, the count moving over the second constant, which the
+iteration has used: the table ends 240 bytes in, and the callee-saved
+registers the code writes and the pointers follow it. So the function needs
+no stack. The general rounds have one free register (`x16`), and both kinds
+of rounds only read `x17`, so that no instruction names `x28`, which Go's
+arm64 keeps its `g` in at every instruction, and `x30` holds nothing but the
+return address.
 -/
 
 @[expose] public section
@@ -40,7 +43,7 @@ open VG.Impl.Sha3.AArch64.Scalar (Conf lreg keptReg)
 
 /-- ι of vector round `r` of the loop's body. -/
 def vecIota (r : Nat) : List Instr :=
-  [.ldrq .v31 .x30 48, .vop (.perm (if r = 0 then .trn1 else .trn2) .d2 .v31 .v31 .v31), .vop (.logic .eor .v0 .v0 .v31)]
+  [.ldrq .v31 .x17 48, .vop (.perm (if r = 0 then .trn1 else .trn2) .d2 .v31 .v31 .v31), .vop (.logic .eor .v0 .v0 .v31)]
 
 /-- Two vector rounds, in the order written. -/
 def vecPlain : List Instr := Sha3.Vector.round 2 8 0 ++ vecIota 0 ++ Sha3.Vector.round 2 8 1 ++ vecIota 1
@@ -55,14 +58,14 @@ def order : List Nat :=
 
 def vecBody : List Instr := schedule order vecPlain
 
-/-- The general rounds: lanes spilled to memory at `x30`. -/
+/-- The general rounds: lanes spilled to memory at `x17`. -/
 def conf : Conf where
-  temps := [.x16, .x17]
+  temps := [.x16]
   lazy := false
-  sp := ⟨fun k r => .str .x r .x30 (8 * k), fun k r => .ldr .x r .x30 (8 * k)⟩
+  sp := ⟨fun k r => .str .x r .x17 (8 * k), fun k r => .ldr .x r .x17 (8 * k)⟩
 
 /-- ι of general round `r` of the loop's body. -/
-def genIota (r : Nat) : List Instr := [.ldr .x .x16 .x30 (48 + 8 * r), .logic .eor .x .x0 .x0 .x16]
+def genIota (r : Nat) : List Instr := [.ldr .x .x16 .x17 (48 + 8 * r), .logic .eor .x .x0 .x0 .x16]
 
 /-- Two general rounds. -/
 def genBody : List Instr := conf.round 0 ++ genIota 0 ++ conf.round 1 ++ genIota 1
@@ -85,18 +88,18 @@ def loadThird : List Instr :=
   ((List.range 25).filter (· != 1)).map (fun i => .ldr .x (lreg i) .x1 (8 * i)) ++ ([.ldr .x .x1 .x1 8] : List Instr)
 
 def storeThird : List Instr :=
-  ([.ldr .x .x16 .x30 128] : List Instr) ++ (List.range 25).map fun i => .str .x (lreg i) .x16 (8 * i)
+  ([.ldr .x .x16 .x17 128] : List Instr) ++ (List.range 25).map fun i => .str .x (lreg i) .x16 (8 * i)
 
 /-- What follows the rounds in an iteration: the count moves to the next window, over a constant of this one. -/
 def next : List Instr :=
-  [.ldr .x .x16 .x30 32, .subImm .x .x16 .x16 1, .str .x .x16 .x30 48, .addImm .x .x30 .x30 16]
+  [.ldr .x .x16 .x17 40, .subImm .x .x16 .x16 1, .str .x .x16 .x17 56, .addImm .x .x17 .x17 16]
 
 def enter : List Instr :=
   Sha3.Vector.save .x2 0 ++ Neon.Pair.load .x0 ++ saveG ++ ptrs ++ rcStore ++
-  ([.movz .x .x16 12 0, .str .x .x16 .x0 32, .addImm .x .x30 .x0 0] : List Instr) ++ loadThird
+  ([.movz .x .x16 12 0, .str .x .x16 .x0 40, .addImm .x .x17 .x0 0] : List Instr) ++ loadThird
 
 def leave : List Instr :=
-  storeThird ++ ([.subImm .x .x0 .x30 192, .ldr .x .x2 .x0 328] : List Instr) ++ restoreG ++ Neon.Pair.store .x0 ++
+  storeThird ++ ([.subImm .x .x0 .x17 192, .ldr .x .x2 .x0 328] : List Instr) ++ restoreG ++ Neon.Pair.store .x0 ++
   Sha3.Vector.restore .x2 0
 
 def vector : Prog isa :=

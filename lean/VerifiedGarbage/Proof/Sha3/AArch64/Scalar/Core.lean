@@ -33,11 +33,11 @@ open VG.Impl.Sha3.AArch64.Lanes (home)
 /-- The lanes' registers hold `A`, between rounds of the same parity as the first. -/
 abbrev Lanes (s : State) (A : Spec.Sha3.State) : Prop := Gen.Lanes conf.pd 0 s A
 
-/-- The lanes spilled to the 24 bytes at `sp`, in the frame. -/
-def mode : Mode := ⟨.x28, 0, 3, [], true⟩
+/-- The lanes spilled to the 32 bytes at `sp`, the frame. -/
+def mode : Mode := ⟨.x28, 0, 4, [], true⟩
 
-/-- The registers the rounds write: all but `x28`. -/
-def writes : Nat := 0x17ffffff
+/-- The registers the rounds write: all but `x28` and `x30`. -/
+def writes : Nat := 0x07ffffff
 
 theorem rounds_ok : ∀ r < 2, Gen.ok conf.pd mode writes (conf.round r) r = true := by decide +kernel
 
@@ -49,7 +49,7 @@ structure Keep (s t : State) : Prop where
   wr : t.wr = s.wr
   sp : t.sp = s.sp
   syms : t.syms = s.syms
-  frame : Frame [⟨s.sp, 24⟩] s.mem t.mem
+  frame : Frame [⟨s.sp, 32⟩] s.mem t.mem
 
 theorem Keep.refl (s : State) : Keep s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
 
@@ -58,7 +58,7 @@ theorem Keep.trans {s t u : State} (h : Keep s t) (g : Keep t u) : Keep s u :=
     g.syms.trans h.syms, h.frame.trans (h.sp ▸ g.frame)⟩
 
 /-- The frame's slots. -/
-def Space (s : State) : Prop := ∀ k < 3, InRegions s.wr (s.sp + BitVec.ofNat 64 (8 * k)) 8
+def Space (s : State) : Prop := ∀ k < 4, InRegions s.wr (s.sp + BitVec.ofNat 64 (8 * k)) 8
 
 theorem Space.keep {s t : State} (h : Space s) (k : Keep s t) : Space t := fun i hi => by
   rw [k.sp, k.wr]; exact h i hi

@@ -247,16 +247,16 @@ structure LInv (e : State) (k : Nat) (s : State) : Prop where
   held : Held e s
   pairs : Vec.Pairs 0 s (go (2 * k) (A0 e 0)) (go (2 * k) (A0 e 1))
   third : Third 0 s (go (2 * k) (C0 e))
-  x30 : s.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 (16 * k)
-  count : s.mem.readW (e.gpr .x0 + BitVec.ofNat 64 (16 * k + 32)) 64 = BitVec.ofNat 64 (12 - k)
+  x17 : s.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 (16 * k)
+  count : s.mem.readW (e.gpr .x0 + BitVec.ofNat 64 (16 * k + 40)) 64 = BitVec.ofNat 64 (12 - k)
   table : ∀ r, 2 * k ≤ r → r < 24 → s.mem.readW (e.gpr .x0 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC r
   x28 : s.gpr .x28 = e.gpr .x28
 
 theorem step_ok {e s : State} (hp : Pre e) {k : Nat} (hk : k < 12) (h : LInv e k s) :
     WP isa (.seq (.block rounds) (.block next)) s fun t => LInv e (k + 1) t ∧ t.gpr .x16 = BitVec.ofNat 64 (12 - (k + 1)) := by
   have wr := h.held.wr
-  have at' : ∀ o, s.gpr .x30 + BitVec.ofNat 64 o = e.gpr .x0 + BitVec.ofNat 64 (16 * k + o) := fun o => by
-    rw [h.x30, BitVec.add_assoc, ← BitVec.ofNat_add]
+  have at' : ∀ o, s.gpr .x17 + BitVec.ofNat 64 o = e.gpr .x0 + BitVec.ofNat 64 (16 * k + o) := fun o => by
+    rw [h.x17, BitVec.add_assoc, ← BitVec.ofNat_add]
   refine WP.seq (WP.mono (rounds_ok (n := 2 * k) h.pairs h.third ?_ ?_ ?_) fun t ⟨p, l, x, x28', rd, wr', sp, f⟩ => ?_)
   · intro j hj; rw [at', wr]; exact hp.inP (by omega)
   · intro m hm j hj; rw [at']; exact readable (by rw [wr]; exact hp.inP (by omega))
@@ -265,42 +265,42 @@ theorem step_ok {e s : State} (hp : Pre e) {k : Nat} (hk : k < 12) (h : LInv e k
     exact h.table _ (by omega) (by omega)
   rw [← two_rounds, ← two_rounds] at p
   rw [← two_rounds] at l
-  rw [h.x30] at f
+  rw [h.x17] at f
   have fp : Frame [win e] s.mem t.mem := f.sub fun r hr => by
     rw [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by omega)⟩
   have ht : Held e t := h.held.frame fp hp.win_apart sp wr'
-  have sep : ∀ o, 16 * k + 32 ≤ o → o + 8 ≤ 400 →
+  have sep : ∀ o, 16 * k + 40 ≤ o → o + 8 ≤ 400 →
       t.mem.readW (e.gpr .x0 + BitVec.ofNat 64 o) 64 = s.mem.readW (e.gpr .x0 + BitVec.ofNat 64 o) 64 := fun o h1 h2 =>
     f.readW (r := ⟨e.gpr .x0 + BitVec.ofNat 64 o, 8⟩) (Region.contains_self _ _)
       (one (Offset.disjoint _ (by omega) (by omega) (by omega))) (by decide)
-  have x30 : t.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 (16 * k) := x.trans h.x30
-  have at'' : ∀ {u : State} o, u.gpr .x30 = t.gpr .x30 → u.gpr .x30 + BitVec.ofNat 64 o = e.gpr .x0 + BitVec.ofNat 64 (16 * k + o) :=
-    fun o hu => by rw [hu, x30, BitVec.add_assoc, ← BitVec.ofNat_add]
+  have x17 : t.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 (16 * k) := x.trans h.x17
+  have at'' : ∀ {u : State} o, u.gpr .x17 = t.gpr .x17 → u.gpr .x17 + BitVec.ofNat 64 o = e.gpr .x0 + BitVec.ofNat 64 (16 * k + o) :=
+    fun o hu => by rw [hu, x17, BitVec.add_assoc, ← BitVec.ofNat_add]
   unfold next
-  refine wp_ldr (a := e.gpr .x0 + BitVec.ofNat 64 (16 * k + 32)) ⟨by decide, by decide⟩ (at'' _ rfl)
+  refine wp_ldr (a := e.gpr .x0 + BitVec.ofNat 64 (16 * k + 40)) ⟨by decide, by decide⟩ (at'' _ rfl)
     (readable (by rw [ht.wr]; exact hp.inP (by omega))) fun t₁ d₁ => wp_subImm (by decide) fun t₂ d₂ =>
-    wp_str (a := e.gpr .x0 + BitVec.ofNat 64 (16 * k + 48)) ⟨by decide, by decide⟩
+    wp_str (a := e.gpr .x0 + BitVec.ofNat 64 (16 * k + 56)) ⟨by decide, by decide⟩
       (at'' _ (by rw [d₂.other _ (by decide), d₁.other _ (by decide)])) (by rw [d₂.wr, d₁.wr, ht.wr]; exact hp.inP (by omega))
     fun t₃ d₃ => wp_addImm (by decide) fun t₄ d₄ => wp_nil ?_
   have x16 : t₂.gpr .x16 = BitVec.ofNat 64 (12 - (k + 1)) := by
     rw [d₂.gpr, d₁.gpr, sep _ (by omega) (by omega), h.count]
     have : ∀ k < 12, BitVec.ofNat 64 (12 - k) - BitVec.ofNat 64 1 = BitVec.ofNat 64 (12 - (k + 1)) := by decide
     exact this k hk
-  have m₄ : t₄.mem = t.mem.writeW (e.gpr .x0 + BitVec.ofNat 64 (16 * k + 48)) (BitVec.ofNat 64 (12 - (k + 1))) := by
+  have m₄ : t₄.mem = t.mem.writeW (e.gpr .x0 + BitVec.ofNat 64 (16 * k + 56)) (BitVec.ofNat 64 (12 - (k + 1))) := by
     rw [d₄.mem, d₃.mem, x16, d₂.mem, d₁.mem]
   have f₄ : Frame [win e] t.mem t₄.mem := by
     rw [m₄]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega) (by omega))
   have v₄ : t₄.v = t.v := by rw [d₄.vec, d₃.vec, d₂.vec, d₁.vec]
-  have g₄ : ∀ r, r ≠ .x16 → r ≠ .x30 → t₄.gpr r = t.gpr r := fun r h1 h2 => by
+  have g₄ : ∀ r, r ≠ .x16 → r ≠ .x17 → t₄.gpr r = t.gpr r := fun r h1 h2 => by
     rw [d₄.other r h2, d₃.gpr, d₂.other r h1, d₁.other r h1]
   refine ⟨⟨?_, fun i hi => by rw [v₄]; exact p i hi, fun i hi => ?_, ?_, ?_, fun r h1 h2 => ?_, ?_⟩, by
     rw [d₄.other _ (by decide), d₃.gpr, x16]⟩
   · exact ht.frame f₄ hp.win_apart (by rw [d₄.sp, d₃.sp, d₂.sp, d₁.sp]) (by rw [d₄.wr, d₃.wr, d₂.wr, d₁.wr])
   · have hn := Scalar.reg_ne' 0 hi
-    rw [g₄ _ hn.1 hn.2.2.1]; exact l i hi
+    rw [g₄ _ hn.1 hn.2.1]; exact l i hi
   · rw [d₄.gpr, d₃.gpr, at'' _ (by rw [d₂.other _ (by decide), d₁.other _ (by decide)]), Nat.mul_add, Nat.mul_one]
-  · rw [m₄, show 16 * (k + 1) + 32 = 16 * k + 48 by omega]; exact Mem.readW_writeW_self64 _ _ _
+  · rw [m₄, show 16 * (k + 1) + 40 = 16 * k + 56 by omega]; exact Mem.readW_writeW_self64 _ _ _
   · rw [m₄, Mem.readW_writeW_sep (Offset.sep _ (by omega) (by omega) (by omega)) (by decide), sep _ (by omega) (by omega)]
     exact h.table r (by omega) h2
   · rw [g₄ _ (by decide) (by decide), x28', h.x28]
@@ -504,15 +504,15 @@ theorem enter_ok {e : State} (hp : Pre e) : WP isa (.block enter) e (LInv e 0) :
   refine WP.mono (rcStore_ok hp (by rw [g₄]) h₄.wr) fun t₅ ⟨g₅, v₅, wr₅, sp₅, rd₅, f₅, tb₅⟩ => ?_
   have h₅ := h₄.frame f₅ hp.win_apart sp₅ wr₅
   simp only [List.cons_append, List.nil_append]
-  refine wp_movz fun t₆ d₆ => wp_str (a := e.gpr .x0 + BitVec.ofNat 64 32) ⟨by decide, by decide⟩
+  refine wp_movz fun t₆ d₆ => wp_str (a := e.gpr .x0 + BitVec.ofNat 64 40) ⟨by decide, by decide⟩
     (by rw [d₆.other _ (by decide), g₅ _ (by decide), g₄]) (by rw [d₆.wr, h₅.wr]; exact hp.inP (by decide))
     fun t₇ d₇ => wp_addImm (by decide) fun t₈ d₈ => ?_
-  have m₈ : t₈.mem = t₅.mem.writeW (e.gpr .x0 + BitVec.ofNat 64 32) (12 : BitVec 64) := by
+  have m₈ : t₈.mem = t₅.mem.writeW (e.gpr .x0 + BitVec.ofNat 64 40) (12 : BitVec 64) := by
     rw [d₈.mem, d₇.mem, d₆.mem, d₆.gpr]; rfl
   have f₈ : Frame [win e] t₅.mem t₈.mem := by
     rw [m₈]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   have h₈ := h₅.frame f₈ hp.win_apart (by rw [d₈.sp, d₇.sp, d₆.sp]) (by rw [d₈.wr, d₇.wr, d₆.wr])
-  have g₈ : ∀ r, r ≠ .x16 → r ≠ .x30 → t₈.gpr r = e.gpr r := fun r h1 h2 => by
+  have g₈ : ∀ r, r ≠ .x16 → r ≠ .x17 → t₈.gpr r = e.gpr r := fun r h1 h2 => by
     rw [d₈.other r h2, d₇.gpr, d₆.other r h1, g₅ r h1, g₄]
   have S₈ : stateAt t₈.mem (e.gpr .x1) = C0 e := by
     rw [stateAt_frame f₈ (one hp.win_state), stateAt_frame f₅ (one hp.win_state), S₄]
@@ -564,20 +564,20 @@ structure Done (e s : State) : Prop where
   pair : PairAt s.mem (e.gpr .x0) (keccakF (A0 e 0)) (keccakF (A0 e 1))
   st : stateAt s.mem (e.gpr .x1) = keccakF (C0 e)
 
-theorem LInv.p1 {e s : State} (h : LInv e 12 s) : P1 e s ∧ s.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 192 :=
-  ⟨⟨h.held, pairs_iff.mpr h.pairs, h.third, h.x28⟩, h.x30⟩
+theorem LInv.p1 {e s : State} (h : LInv e 12 s) : P1 e s ∧ s.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 192 :=
+  ⟨⟨h.held, pairs_iff.mpr h.pairs, h.third, h.x28⟩, h.x17⟩
 
 theorem slot_in {e s : State} (hp : Pre e) (h : Held e s) {k : Nat} (hk : k + 8 ≤ 400) :
     InRegions (s.rd ++ s.wr) (e.gpr .x0 + BitVec.ofNat 64 k) 8 := readable (by rw [h.wr]; exact hp.inP hk)
 
-theorem l1_ok {e s : State} (hp : Pre e) (h : P1 e s ∧ s.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 192) :
-    WP isa (.block [.ldr .x .x16 .x30 128]) s fun t => P1 e t ∧ t.gpr .x16 = e.gpr .x1 ∧ t.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 192 :=
+theorem l1_ok {e s : State} (hp : Pre e) (h : P1 e s ∧ s.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 192) :
+    WP isa (.block [.ldr .x .x16 .x17 128]) s fun t => P1 e t ∧ t.gpr .x16 = e.gpr .x1 ∧ t.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 192 :=
   wp_ldr (a := e.gpr .x0 + BitVec.ofNat 64 320) ⟨by decide, by decide⟩ (by rw [h.2, BitVec.add_assoc]; rfl) (slot_in hp h.1.held (by decide))
     fun t d => wp_nil ⟨⟨h.1.held.same d.mem d.sp d.wr, fun i hi => by rw [d.vec]; exact h.1.pairs i hi, fun i hi => by
       rw [d.other _ (Scalar.reg_ne' 0 hi).1]; exact h.1.third i hi, by rw [d.other _ (by decide)]; exact h.1.x28⟩, by rw [d.gpr]; exact h.1.held.x1, by rw [d.other _ (by decide)]; exact h.2⟩
 
-theorem s1_ok {e s : State} (hp : Pre e) (h : P1 e s ∧ s.gpr .x16 = e.gpr .x1 ∧ s.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 192) :
-    WP isa (.block storeLanes) s fun t => P2 e t ∧ t.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 192 := by
+theorem s1_ok {e s : State} (hp : Pre e) (h : P1 e s ∧ s.gpr .x16 = e.gpr .x1 ∧ s.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 192) :
+    WP isa (.block storeLanes) s fun t => P2 e t ∧ t.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 192 := by
   obtain ⟨h, h16, h30⟩ := h
   refine WP.mono (?_ : WP isa (.block storeLanes) s fun t => (∀ i < 25, t.mem.readW (e.gpr .x1 + BitVec.ofNat 64 (8 * i)) 64 =
       (keccakF (C0 e))[i]!) ∧ Frame [stR (e.gpr .x1)] s.mem t.mem ∧ Mupd s t t.mem) fun t ⟨r, f, c⟩ =>
@@ -606,8 +606,8 @@ theorem s1_ok {e s : State} (hp : Pre e) (h : P1 e s ∧ s.gpr .x16 = e.gpr .x1 
         exact r i (by omega)
     · rw [d.mem]; exact f.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega) (by omega))
 
-theorem l2_ok {e s : State} (hp : Pre e) (h : P2 e s ∧ s.gpr .x30 = e.gpr .x0 + BitVec.ofNat 64 192) :
-    WP isa (.block [.subImm .x .x0 .x30 192, .ldr .x .x2 .x0 328]) s fun t =>
+theorem l2_ok {e s : State} (hp : Pre e) (h : P2 e s ∧ s.gpr .x17 = e.gpr .x0 + BitVec.ofNat 64 192) :
+    WP isa (.block [.subImm .x .x0 .x17 192, .ldr .x .x2 .x0 328]) s fun t =>
       P2 e t ∧ t.gpr .x0 = e.gpr .x0 ∧ t.gpr .x2 = e.gpr .x2 := by
   refine wp_subImm (by decide) fun t d => ?_
   have x0 : t.gpr .x0 = e.gpr .x0 := by rw [d.gpr, h.2]; exact BitVec.add_sub_cancel _ _
@@ -656,7 +656,7 @@ theorem s3_ok {e s : State} (hp : Pre e) (h : P3 e s) :
     ⟨by rw [d.sp, c.sp, h.sp], fun r hr => by rw [d.gpr, c.gpr]; exact h.gpr r hr, v, by rw [d.mem]; exact p, by
       rw [d.mem, stateAt_frame f (one hp.d01.symm)]; exact h.st⟩
 
-theorem leave_eq : leave = ([.ldr .x .x16 .x30 128] : List Instr) ++ (storeLanes ++ (([.subImm .x .x0 .x30 192, .ldr .x .x2 .x0 328] :
+theorem leave_eq : leave = ([.ldr .x .x16 .x17 128] : List Instr) ++ (storeLanes ++ (([.subImm .x .x0 .x17 192, .ldr .x .x2 .x0 328] :
     List Instr) ++ (restoreG ++ (Impl.Sha3.AArch64.Neon.Pair.store .x0 ++ Impl.Sha3.AArch64.Sha3.Vector.restore .x2 0)))) := by
   simp only [leave, storeThird, storeLanes, List.append_assoc]
 
@@ -716,10 +716,10 @@ theorem vector_rel {e₁ e₂ : State} (hp₁ : Pre e₁) (hp₂ : Pre e₂) (h0
       (fun a b h => ⟨0, rfl, by decide, h.1, h.2⟩) fun _ _ h => h
     refine RelCT.mono (relBlock (P := fun a b => n = 12 - k ∧ k < 12 ∧ LInv e₁ k a ∧ LInv e₂ k b)
       (F₁ := fun t => k < 12 ∧ n = 12 - k ∧ LInv e₁ (k + 1) t ∧ t.gpr .x16 = BitVec.ofNat 64 (12 - (k + 1)))
-      (F₂ := fun t => LInv e₂ (k + 1) t ∧ t.gpr .x16 = BitVec.ofNat 64 (12 - (k + 1))) [.x30] ?_ ⟨_, by taint_decide⟩ ?_)
+      (F₂ := fun t => LInv e₂ (k + 1) t ∧ t.gpr .x16 = BitVec.ofNat 64 (12 - (k + 1))) [.x17] ?_ ⟨_, by taint_decide⟩ ?_)
       (fun _ _ h => h) ?_
     · rintro a b ⟨_, _, ha, hb⟩
-      exact ⟨sps ha.held hb.held, by simp [ha.x30, hb.x30, h0]⟩
+      exact ⟨sps ha.held hb.held, by simp [ha.x17, hb.x17, h0]⟩
     · rintro a b ⟨hn, hk, ha, hb⟩
       exact ⟨WP.mono (step_ok hp₁ hk ha) fun t h => ⟨hk, hn, h⟩, step_ok hp₂ hk hb⟩
     · rintro a b ⟨⟨hk, hn, ha, xa⟩, hb, xb⟩
@@ -731,15 +731,15 @@ theorem vector_rel {e₁ e₂ : State} (hp₁ : Pre e₁) (hp₂ : Pre e₂) (h0
       · have : ¬ k + 1 = 12 := by simpa using h
         omega
   · rw [leave_eq]
-    refine RelCT.block_append (RelCT.seq (relBlock (F₁ := fun t => P1 e₁ t ∧ t.gpr .x16 = e₁.gpr .x1 ∧ t.gpr .x30 = e₁.gpr .x0 + BitVec.ofNat 64 192)
-      (F₂ := fun t => P1 e₂ t ∧ t.gpr .x16 = e₂.gpr .x1 ∧ t.gpr .x30 = e₂.gpr .x0 + BitVec.ofNat 64 192) [.x30]
+    refine RelCT.block_append (RelCT.seq (relBlock (F₁ := fun t => P1 e₁ t ∧ t.gpr .x16 = e₁.gpr .x1 ∧ t.gpr .x17 = e₁.gpr .x0 + BitVec.ofNat 64 192)
+      (F₂ := fun t => P1 e₂ t ∧ t.gpr .x16 = e₂.gpr .x1 ∧ t.gpr .x17 = e₂.gpr .x0 + BitVec.ofNat 64 192) [.x17]
       (fun a b h => ⟨sps h.1.held h.2.held, by simp [h.1.p1.2, h.2.p1.2, h0]⟩)
       ⟨_, by taint_decide⟩ fun a b h => ⟨l1_ok hp₁ h.1.p1, l1_ok hp₂ h.2.p1⟩) ?_)
-    refine RelCT.block_append (RelCT.seq (relBlock (F₁ := fun t => P2 e₁ t ∧ t.gpr .x30 = e₁.gpr .x0 + BitVec.ofNat 64 192)
-      (F₂ := fun t => P2 e₂ t ∧ t.gpr .x30 = e₂.gpr .x0 + BitVec.ofNat 64 192) [.x16] (fun a b h => ⟨sps h.1.1.held h.2.1.held, by
+    refine RelCT.block_append (RelCT.seq (relBlock (F₁ := fun t => P2 e₁ t ∧ t.gpr .x17 = e₁.gpr .x0 + BitVec.ofNat 64 192)
+      (F₂ := fun t => P2 e₂ t ∧ t.gpr .x17 = e₂.gpr .x0 + BitVec.ofNat 64 192) [.x16] (fun a b h => ⟨sps h.1.1.held h.2.1.held, by
       simp [h.1.2.1, h.2.2.1, h1]⟩) ⟨_, by taint_decide⟩ fun a b h => ⟨s1_ok hp₁ h.1, s1_ok hp₂ h.2⟩) ?_)
     refine RelCT.block_append (RelCT.seq (relBlock (F₁ := fun t => P2 e₁ t ∧ t.gpr .x0 = e₁.gpr .x0 ∧ t.gpr .x2 = e₁.gpr .x2)
-      (F₂ := fun t => P2 e₂ t ∧ t.gpr .x0 = e₂.gpr .x0 ∧ t.gpr .x2 = e₂.gpr .x2) [.x30] (fun a b h => ⟨sps h.1.1.held h.2.1.held, by
+      (F₂ := fun t => P2 e₂ t ∧ t.gpr .x0 = e₂.gpr .x0 ∧ t.gpr .x2 = e₂.gpr .x2) [.x17] (fun a b h => ⟨sps h.1.1.held h.2.1.held, by
       simp [h.1.2, h.2.2, h0]⟩) ⟨_, by taint_decide⟩ fun a b h => ⟨l2_ok hp₁ h.1, l2_ok hp₂ h.2⟩) ?_)
     refine RelCT.block_append (RelCT.seq (relBlock (F₁ := P3 e₁) (F₂ := P3 e₂) [.x0] (fun a b h => ⟨sps h.1.1.held h.2.1.held, by
       simp [h.1.2.1, h.2.2.1, h0]⟩) ⟨_, by taint_decide⟩ fun a b h => ⟨l3_ok hp₁ h.1, l3_ok hp₂ h.2⟩) ?_)

@@ -38,14 +38,14 @@ theorem trn2_d2 (x : BitVec 128) : VPermOp.eval .trn2 .d2 x x = ofVDwords (vdwor
   simp [VPermOp.eval, VArr.lanes, VArr.ofLanes]
 
 theorem vecIota_run {r n : Nat} (hr : r < 2) {s : State} {A B : Spec.Sha3.State}
-    (h : Vec.Pairs (r + 1) s (core A) (core B)) (hin : InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 48) 16)
-    (hrc : vdword (s.mem.read (s.gpr .x30 + BitVec.ofNat 64 48) 16) r = RC n) :
+    (h : Vec.Pairs (r + 1) s (core A) (core B)) (hin : InRegions (s.rd ++ s.wr) (s.gpr .x17 + BitVec.ofNat 64 48) 16)
+    (hrc : vdword (s.mem.read (s.gpr .x17 + BitVec.ofNat 64 48) 16) r = RC n) :
     ∃ t, runBlock isa (vecIota r) s = some t ∧ Vec.Pairs (r + 1) t (rnd A n) (rnd B n) ∧ OnlyV s t := by
-  let w := s.mem.read (s.gpr .x30 + BitVec.ofNat 64 48) 16
+  let w := s.mem.read (s.gpr .x17 + BitVec.ofNat 64 48) 16
   let s₁ := s.setV .v31 w
   let s₂ := s₁.setV .v31 (VPermOp.eval (if r = 0 then .trn1 else .trn2) .d2 (s₁.v .v31) (s₁.v .v31))
   let s₃ := s₂.setV .v0 (s₂.v .v0 ^^^ s₂.v .v31)
-  have e₁ : exec (.ldrq .v31 .x30 48) s = some s₁ := by
+  have e₁ : exec (.ldrq .v31 .x17 48) s = some s₁ := by
     simp only [exec, addr]
     rw [ite_eq_left ⟨by decide, by decide⟩]
     simp only [Option.bind_some, State.load]
@@ -68,10 +68,10 @@ theorem vecIota_run {r n : Nat} (hr : r < 2) {s : State} {A B : Spec.Sha3.State}
     rw [ite_eq_right h0, ite_eq_right h31, ite_eq_right h31]
 
 theorem vecPlain_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B)
-    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 48) 16)
-    (hrc : ∀ r < 2, vdword (s.mem.read (s.gpr .x30 + BitVec.ofNat 64 48) 16) r = RC (n + r)) :
+    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x17 + BitVec.ofNat 64 48) 16)
+    (hrc : ∀ r < 2, vdword (s.mem.read (s.gpr .x17 + BitVec.ofNat 64 48) 16) r = RC (n + r)) :
     ∃ t, runBlock isa vecPlain s = some t ∧ Vec.Pairs 0 t (rnd (rnd A n) (n + 1)) (rnd (rnd B n) (n + 1)) ∧ OnlyV s t := by
-  have keep : ∀ {t : State}, OnlyV s t → t.gpr .x30 = s.gpr .x30 ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have keep : ∀ {t : State}, OnlyV s t → t.gpr .x17 = s.gpr .x17 ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
     rintro t ⟨v, rfl⟩; exact ⟨rfl, rfl, rfl, rfl⟩
   obtain ⟨s₁, x₁, p₁, o₁⟩ := Vec.round_ok (by decide) (Neon.X2.mixed_ok 0 (by decide)) hp
   have k₁ := keep o₁
@@ -86,11 +86,11 @@ theorem vecPlain_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pai
   rw [vecPlain, List.append_assoc, List.append_assoc, runBlock_append _ _ x₁, runBlock_append _ _ x₂,
     runBlock_append _ _ x₃, x₄]
 
-theorem order_ok : Schedule.ok .x30 order vecPlain = true := by decide +kernel
+theorem order_ok : Schedule.ok .x17 order vecPlain = true := by decide +kernel
 
 theorem vecBody_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B)
-    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 48) 16)
-    (hrc : ∀ r < 2, vdword (s.mem.read (s.gpr .x30 + BitVec.ofNat 64 48) 16) r = RC (n + r)) :
+    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x17 + BitVec.ofNat 64 48) 16)
+    (hrc : ∀ r < 2, vdword (s.mem.read (s.gpr .x17 + BitVec.ofNat 64 48) 16) r = RC (n + r)) :
     ∃ t, runBlock isa vecBody s = some t ∧ Vec.Pairs 0 t (rnd (rnd A n) (n + 1)) (rnd (rnd B n) (n + 1)) ∧ OnlyV s t := by
   obtain ⟨t, x, h⟩ := vecPlain_run hp hin hrc
   exact ⟨t, (Schedule.run_eq order order_ok _).trans x, h⟩
@@ -100,39 +100,39 @@ theorem vecBody_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pair
 /-- The third state's lanes, before round `r`. -/
 abbrev Third (r : Nat) (s : State) (A : Spec.Sha3.State) : Prop := Gen.Lanes conf.pd r s A
 
-def mode : Mode := ⟨.x30, 0, 4, [], false⟩
+def mode : Mode := ⟨.x17, 0, 5, [], false⟩
 
-/-- The registers the rounds write: all but `x28` and `x30`. -/
-def writes : Nat := 0x7ffffff
+/-- The registers the rounds write: all but `x17`, `x28` and `x30`. -/
+def writes : Nat := 0x7fdffff
 
 theorem gen_rounds_ok : ∀ r < 2, Gen.ok conf.pd mode writes (conf.round r) r = true := by decide +kernel
 
 /-- What the general rounds keep. -/
 structure GKeep (s t : State) : Prop where
-  x30 : t.gpr .x30 = s.gpr .x30
+  x17 : t.gpr .x17 = s.gpr .x17
   x28 : t.gpr .x28 = s.gpr .x28
   v : t.v = s.v
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   sp : t.sp = s.sp
-  frame : Frame [⟨s.gpr .x30, 32⟩] s.mem t.mem
+  frame : Frame [⟨s.gpr .x17, 40⟩] s.mem t.mem
 
 theorem GKeep.refl (s : State) : GKeep s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
 
 theorem GKeep.trans {s t u : State} (h : GKeep s t) (g : GKeep t u) : GKeep s u :=
-  ⟨g.x30.trans h.x30, g.x28.trans h.x28, g.v.trans h.v, g.rd.trans h.rd, g.wr.trans h.wr, g.sp.trans h.sp, h.frame.trans (h.x30 ▸ g.frame)⟩
+  ⟨g.x17.trans h.x17, g.x28.trans h.x28, g.v.trans h.v, g.rd.trans h.rd, g.wr.trans h.wr, g.sp.trans h.sp, h.frame.trans (h.x17 ▸ g.frame)⟩
 
 /-- A word beyond the window's spilled lanes. -/
-theorem GKeep.word {s t : State} (h : GKeep s t) {o : Nat} (h1 : 32 ≤ o) (h2 : o < 4096) :
-    t.mem.readW (s.gpr .x30 + BitVec.ofNat 64 o) 64 = s.mem.readW (s.gpr .x30 + BitVec.ofNat 64 o) 64 :=
-  h.frame.readW (r := ⟨s.gpr .x30 + BitVec.ofNat 64 o, 8⟩) (Region.contains_self _ _) (fun r hr => by
+theorem GKeep.word {s t : State} (h : GKeep s t) {o : Nat} (h1 : 40 ≤ o) (h2 : o < 4096) :
+    t.mem.readW (s.gpr .x17 + BitVec.ofNat 64 o) 64 = s.mem.readW (s.gpr .x17 + BitVec.ofNat 64 o) 64 :=
+  h.frame.readW (r := ⟨s.gpr .x17 + BitVec.ofNat 64 o, 8⟩) (Region.contains_self _ _) (fun r hr => by
     rw [List.mem_singleton] at hr; subst hr
     exact Offset.disjoint_base _ h1 (by omega)) (by decide)
 
-theorem mode_base (s : State) : slotBase mode s = s.gpr .x30 := by simp [slotBase, mode]
+theorem mode_base (s : State) : slotBase mode s = s.gpr .x17 := by simp [slotBase, mode]
 
 theorem genRound_run {r : Nat} (hr : r < 2) {s : State} {A : Spec.Sha3.State} (hl : Third r s A)
-    (hs : ∀ k < 4, InRegions s.wr (s.gpr .x30 + BitVec.ofNat 64 (8 * k)) 8) :
+    (hs : ∀ k < 5, InRegions s.wr (s.gpr .x17 + BitVec.ofNat 64 (8 * k)) 8) :
     ∃ t, runBlock isa (conf.round r) s = some t ∧ Third (r + 1) t (core A) ∧ GKeep s t := by
   obtain ⟨t, x, l, k⟩ := Gen.round_ok (Gen.pd_lt conf) (m := mode) (w := writes) (by decide) hr (gen_rounds_ok _ hr) (s := s)
     ⟨by decide, fun k hk _ => by rw [mode_base]; exact hs k hk, by decide, .inl rfl⟩ hl
@@ -142,10 +142,10 @@ theorem genRound_run {r : Nat} (hr : r < 2) {s : State} {A : Spec.Sha3.State} (h
   exact this
 
 theorem genIota_run {r n : Nat} {s : State} {A : Spec.Sha3.State} (hl : Third (r + 1) s (core A)) (hr : r < 2)
-    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) 8)
-    (hrc : s.mem.readW (s.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC n) :
+    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) 8)
+    (hrc : s.mem.readW (s.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC n) :
     ∃ t, runBlock isa (genIota r) s = some t ∧ Third (r + 1) t (rnd A n) ∧ GKeep s t := by
-  refine Interleave.runBlock_of_WP (wp_ldr (a := s.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) ⟨by omega, by omega⟩ rfl hin
+  refine Interleave.runBlock_of_WP (wp_ldr (a := s.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) ⟨by omega, by omega⟩ rfl hin
     fun t d => wp_eor fun u e => wp_nil ⟨?_, ?_⟩)
   · refine Scalar.iota_lanes (pd := conf.pd) (by decide) hl ?_ fun q h0 h16 => ?_
     · rw [e.gpr, d.gpr, d.other _ (by decide), hrc]
@@ -158,18 +158,18 @@ theorem third_two {s : State} {A : Spec.Sha3.State} : Third 2 s A ↔ Third 0 s 
   simp only [Third, Gen.Lanes, Impl.Sha3.AArch64.Scalar.reg, home_mod 2, home_mod 0]
 
 theorem genBody_run {n : Nat} {s : State} {A : Spec.Sha3.State} (hl : Third 0 s A)
-    (hs : ∀ k < 4, InRegions s.wr (s.gpr .x30 + BitVec.ofNat 64 (8 * k)) 8)
-    (hin : ∀ r < 2, InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) 8)
-    (hrc : ∀ r < 2, s.mem.readW (s.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC (n + r)) :
+    (hs : ∀ k < 5, InRegions s.wr (s.gpr .x17 + BitVec.ofNat 64 (8 * k)) 8)
+    (hin : ∀ r < 2, InRegions (s.rd ++ s.wr) (s.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) 8)
+    (hrc : ∀ r < 2, s.mem.readW (s.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC (n + r)) :
     ∃ t, runBlock isa genBody s = some t ∧ Third 0 t (rnd (rnd A n) (n + 1)) ∧ GKeep s t := by
   have iota : ∀ {t : State} {r : Nat}, r < 2 → GKeep s t →
-      InRegions (t.rd ++ t.wr) (t.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) 8 ∧
-        t.mem.readW (t.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC (n + r) := fun {t r} hr k => by
-    rw [k.x30, k.rd, k.wr, k.word (by omega) (by omega)]; exact ⟨hin r hr, hrc r hr⟩
+      InRegions (t.rd ++ t.wr) (t.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) 8 ∧
+        t.mem.readW (t.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC (n + r) := fun {t r} hr k => by
+    rw [k.x17, k.rd, k.wr, k.word (by omega) (by omega)]; exact ⟨hin r hr, hrc r hr⟩
   obtain ⟨s₁, x₁, l₁, k₁⟩ := genRound_run (r := 0) (by decide) hl hs
   obtain ⟨s₂, x₂, l₂, k₂⟩ := genIota_run (r := 0) (n := n) l₁ (by decide) (iota (by decide) k₁).1 (iota (by decide) k₁).2
   have k := k₁.trans k₂
-  obtain ⟨s₃, x₃, l₃, k₃⟩ := genRound_run (r := 1) (by decide) l₂ fun j hj => by rw [k.x30, k.wr]; exact hs j hj
+  obtain ⟨s₃, x₃, l₃, k₃⟩ := genRound_run (r := 1) (by decide) l₂ fun j hj => by rw [k.x17, k.wr]; exact hs j hj
   have kk := k.trans k₃
   obtain ⟨s₄, x₄, l₄, k₄⟩ := genIota_run (r := 1) (n := n + 1) l₃ (by decide) (iota (by decide) kk).1 (iota (by decide) kk).2
   refine ⟨s₄, ?_, third_two.mp l₄, kk.trans k₄⟩
@@ -178,16 +178,16 @@ theorem genBody_run {n : Nat} {s : State} {A : Spec.Sha3.State} (hl : Third 0 s 
 
 /-! ## Both -/
 
-theorem indeps : Interleave.Indeps .x30 vecBody genBody := Interleave.indeps_of_check (by decide +kernel)
+theorem indeps : Interleave.Indeps .x17 vecBody genBody := Interleave.indeps_of_check (by decide +kernel)
 
 /-- Two rounds of all three states. -/
 theorem rounds_ok {n : Nat} {s : State} {A B C : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B) (hl : Third 0 s C)
-    (hs : ∀ k < 4, InRegions s.wr (s.gpr .x30 + BitVec.ofNat 64 (8 * k)) 8)
-    (hin : ∀ m, m ≤ 16 → ∀ j, j + m ≤ 16 → InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 (48 + j)) m)
-    (hrc : ∀ r < 2, s.mem.readW (s.gpr .x30 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC (n + r)) :
+    (hs : ∀ k < 5, InRegions s.wr (s.gpr .x17 + BitVec.ofNat 64 (8 * k)) 8)
+    (hin : ∀ m, m ≤ 16 → ∀ j, j + m ≤ 16 → InRegions (s.rd ++ s.wr) (s.gpr .x17 + BitVec.ofNat 64 (48 + j)) m)
+    (hrc : ∀ r < 2, s.mem.readW (s.gpr .x17 + BitVec.ofNat 64 (48 + 8 * r)) 64 = RC (n + r)) :
     WP isa (.block rounds) s fun t => Vec.Pairs 0 t (rnd (rnd A n) (n + 1)) (rnd (rnd B n) (n + 1)) ∧
-      Third 0 t (rnd (rnd C n) (n + 1)) ∧ t.gpr .x30 = s.gpr .x30 ∧ t.gpr .x28 = s.gpr .x28 ∧ t.rd = s.rd ∧
-      t.wr = s.wr ∧ t.sp = s.sp ∧ Frame [⟨s.gpr .x30, 32⟩] s.mem t.mem := by
+      Third 0 t (rnd (rnd C n) (n + 1)) ∧ t.gpr .x17 = s.gpr .x17 ∧ t.gpr .x28 = s.gpr .x28 ∧ t.rd = s.rd ∧
+      t.wr = s.wr ∧ t.sp = s.sp ∧ Frame [⟨s.gpr .x17, 40⟩] s.mem t.mem := by
   refine Interleave.WP.weave indeps ?_
   obtain ⟨t, x, pt, ot⟩ := vecBody_run (n := n) hp (hin 16 (by decide) 0 (by decide)) fun r hr => by
     rw [vdword_read16 _ _ hr, BitVec.add_assoc, ← BitVec.ofNat_add]; exact hrc r hr
@@ -198,6 +198,6 @@ theorem rounds_ok {n : Nat} {s : State} {A B C : Spec.Sha3.State} (hp : Vec.Pair
     (fun r hr => hin 8 (by decide) (8 * r) (by omega)) hrc
   refine WP.mono (WP.of_runBlock (M := isa) (Q := (· = u)) ⟨u, y, rfl⟩) fun _ e => ?_
   subst e
-  exact ⟨fun i hi => by rw [ku.v]; exact pt i hi, lu, ku.x30, ku.x28, ku.rd, ku.wr, ku.sp, ku.frame⟩
+  exact ⟨fun i hi => by rw [ku.v]; exact pt i hi, lu, ku.x17, ku.x28, ku.rd, ku.wr, ku.sp, ku.frame⟩
 
 end VG.Proof.Sha3.AArch64.Hybrid.X3

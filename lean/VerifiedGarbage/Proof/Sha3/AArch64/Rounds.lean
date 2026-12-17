@@ -94,7 +94,7 @@ def place (g : Nat) : Option Nat := (List.range 25).find? fun j => (lreg j).ctor
 /-- The lanes in their registers before round `r`. -/
 def start (pd : Nat → Nat) (r : Nat) : Eval.Env :=
   ⟨(List.range 29).map fun g => (place g).map fun j =>
-      (Form.ofLane (home r j)).rot ((64 - pd (home r j)) % 64), List.replicate 4 none⟩
+      (Form.ofLane (home r j)).rot ((64 - pd (home r j)) % 64), List.replicate 5 none⟩
 
 /-- The code `is` of round `r` computes the round, with lanes spilled as `m` says, writing only `w`. -/
 def ok (pd : Nat → Nat) (m : Mode) (w : Nat) (is : List Instr) (r : Nat) : Bool :=
