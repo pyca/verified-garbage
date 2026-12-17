@@ -440,6 +440,7 @@ theorem depth_le (f : AlignedWipe.Frame) {c : Prog isa} {n : Nat} (hc : c.x86_64
   have h16 : 16 ≤ f.bytes := by cases f <;> decide
   simp only [AlignedWipe.tail, AlignedWipe.wipeWhole, Code.x86_64Depth, Instr.frameBytes] at hf ⊢
   simp only [AlignedWipe.Frame.bytes] at hf h16
+  simp only [Nat.max_le]
   omega
 
 /-- The aligned wipe calls nothing indirectly. -/
