@@ -1646,6 +1646,39 @@ theorem VerifiedScrubbed.saveArgsPQC {c : Prog isa} {rb : Nat} {P : State → Pr
   · exact ⟨Scrub.contract_pub_rsp (ScrubAbi.abiC cs) hp.1, s₁, s₂, rfl, rfl, h₁, h₂, hp⟩
 
 
+/-- `VerifiedScrubbed.saveArgsPQC` of a contract that makes nothing more
+public: a function with tables of constants (`abiC cs`) in the frame. -/
+theorem VerifiedScrubbed.saveArgsC {c : Prog isa} {rb : Nat}
+    (h : VerifiedScrubbed target c (sig.contract (abiC cs) pre post wa stack leak) rb)
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract (abiC cs) pre post wa (stack + b + 8) leak) rb')
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
+    (hsy : ∀ s₁ s₂, (sig.contract (abiC cs) pre post wa (stack + b + 8) leak).pre s₁ →
+      (sig.contract (abiC cs) pre post wa (stack + b + 8) leak).pre s₂ →
+      (sig.contract (abiC cs) pre post wa (stack + b + 8) leak).pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
+    (hsat : ∃ s, (sig.contract (abiC cs) pre post wa (stack + b + 8) leak).pre s)
+    (hst : stack + b + 16 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (withSaveArgs b (nStack sig) c)
+      (sig.contract (abiC cs) pre post wa (stack + b + 8) leak) rb := by
+  rw [← Contract.andPub_true (sig.contract (abiC cs) pre post wa stack leak), ← Contract.andPQ_true] at h
+  have r := VerifiedScrubbed.saveArgsPQC (SymsOnly.argsOnly (Q := fun _ _ => True) (fun _ _ _ _ _ _ _ => trivial) sig)
+    h hk hm hb hsp hd hpre hpost (postOut_andPQ hpostOut) hleak
+    (fun s₁ s₂ h₁ h₂ hp => hsy s₁ s₂ h₁ h₂ hp.1) (let ⟨s, hs⟩ := hsat; ⟨s, hs, trivial⟩) hst
+  rwa [Contract.andPQ_true, Contract.andPub_true] at r
+
 /-- `VerifiedScrubbed.saveArgsPQC` of a function with no tables of constants. -/
 theorem VerifiedScrubbed.saveArgsPQ {c : Prog isa} {rb : Nat} {P : State → Prop} {Q : State → State → Prop}
     (hPQ : ArgsOnly sig P Q)

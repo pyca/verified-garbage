@@ -184,6 +184,92 @@ theorem Unscrubbed.savedArgs {api : Api} (r : Unscrubbed api target) {c : Prog i
       (api.contract abi (r.stack + b + 8)) rb :=
   Unscrubbed.savedArgsP r h hsp hd hin hic hpost hcs htb hf.toP
 
+/-! ## Functions with tables of constants -/
+
+/-- `room_of_sat` of a contract with tables of constants. -/
+theorem room_of_satC {cs : List (String × List (BitVec 64))} {sig : Sig}
+    {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {k : Nat}
+    (hm : 0 < nStack sig) (h : ∃ s, (sig.contract (abiC cs) pre post wa k leak).pre s) : k + 16 ≤ 2 ^ 64 := by
+  obtain ⟨s, hs⟩ := h
+  revert hs
+  simp only [Sig.contract]
+  split
+  · exact False.elim
+  · rintro ⟨hwf, -⟩
+    dsimp only [abiC] at hwf
+    replace hwf := hwf.1
+    have h6 : argRegs.length = 6 := rfl
+    have hp : abi.ptrBits = 64 := rfl
+    simp only [nStack, hp] at hm
+    have hl : ¬ ((sig.words 64).map (·.bits 64)).length ≤ argRegs.length := by
+      rw [List.length_map, h6]; omega
+    dsimp only [abi] at hwf
+    simp only [hl, ↓reduceIte] at hwf
+    obtain ⟨h1, h2⟩ := hwf
+    simp only [List.length_map, h6] at h2
+    have := (s.gpr .rsp).isLt
+    split at h1
+    · omega
+    · omega
+
+/-- `SaveArgsFactsP` of a function with the tables of constants `cs`
+(`abiC cs`, which is `abi.withConsts cs` but for `cs = []`). -/
+structure SaveArgsFactsC (api : Api) (cs : List (String × List (BitVec 64))) (stack b : Nat) : Prop where
+  uniform : ∃ pre post leak,
+    (∀ n, api.contract (abiC cs) n = api.sig.contract (abiC cs) pre post api.writeArgs n leak) ∧
+    PreLocalA api.sig pre ∧ PostLocalP api.sig pre post ∧ Sig.LeakLocalLP abi.ptrBits api.sig pre leak
+  args : 6 ≤ (api.sig.words abi.ptrBits).length ∧ 0 < nStack api.sig
+  frame : 8 * nStack api.sig + 8 ≤ b ∧ b < 4096 ∧ b % 16 = 8
+  sat : ∃ s, (api.contract (abiC cs) (stack + b + 8)).pre s
+
+/-- A function with tables of constants and no indirect calls, `c`, in the
+frame that saves `rbp` and copies its stack arguments: `Unscrubbed.savedArgsP`
+of its theorem. -/
+theorem VerifiedScrubbed.savedArgsC {api : Api} {cs : List (String × List (BitVec 64))} {c : Prog isa}
+    {rb rb' stack b : Nat}
+    (h : VerifiedScrubbed target c (api.contract (abiC cs) stack) rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hic : tablesCall c [] = true)
+    (hpost : PostOut (api.contract (abiC cs) (stack + b + 8)) rb')
+    (hf : SaveArgsFactsC api cs stack b) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) c)
+      (api.contract (abiC cs) (stack + b + 8)) rb := by
+  obtain ⟨⟨pre, post, leak, hu, hlp, hlq, hll⟩, ⟨hk, hm⟩, ⟨hb₁, hb₂, hb₃⟩, hsat⟩ := hf
+  rw [hu] at h hpost hsat ⊢
+  have hr := room_of_satC hm hsat
+  refine VerifiedScrubbed.saveArgsC h hk hm ⟨hb₁, hb₂, by omega⟩ hsp hd hlp hlq hpost hll
+    (fun _ _ _ _ _ n hn => ?_) hsat (by omega)
+  have := List.all_eq_true.mp hic n hn
+  simp [tableFns] at this
+
+/-- `verifiedScrubbedAll` of a function with tables of constants, in a frame
+that saves `rbp` and copies the stack arguments. -/
+theorem verifiedScrubbedAllAC {api : Api} (r : Unscrubbed api target) (v : VecLevel)
+    {cs : List (String × List (BitVec 64))} {n rb b m : Nat}
+    (hpost : ∀ k, PostOut (api.contract (abiC cs) k) (retBitsOf r))
+    (hsf : SaveArgsFactsC api cs r.stack b)
+    (hA : r.contract = api.contract (abiC cs) r.stack := by exact rfl)
+    (hs : scrubSideG r.code r.stack (retBitsOf r) v true (wipeKs (chunksA r.stack)) (chunksA r.stack)
+      (gsAll (wipeKs (chunksA r.stack))) r.tables = true := by
+      (try dsimp only [VG.X86_64.Scrub.retBitsOf]); lit_decide)
+    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (htb : r.tables = [] := by rfl) (hm : nStack api.sig = m := by rfl)
+    {kc : Contract isa}
+    (hkc : api.contract (abiC cs) (r.stack + b + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code)) kc rb := by
+  subst hkc hm
+  have hpr : PostOut r.contract (retBitsOf r) := by rw [hA]; exact hpost _
+  have h := verifiedScrubbedAll r v hpr hs hn hb
+  have hic := tablesCall_of_side hs
+  rw [htb] at hic
+  subst hn hb
+  have hin : UpperLock.inames (scrubAll v (retBitsOf r) r.stack r.code) = UpperLock.inames r.code :=
+    scrubKs_inames_eq ..
+  rw [hA] at h
+  exact VerifiedScrubbed.savedArgsC h (scrubKs_spSafe r.spSafe) (scrubKs_depth hs)
+    (by rw [tablesCall, hin]; exact hic) (hpost _) hsf
+
 /-- A contract whose `SaveArgsFacts` hold is satisfiable for less stack than
 the frame's. -/
 theorem SaveArgsFacts.sat_le {api : Api} {stack b : Nat} (h : SaveArgsFacts api stack b) {k : Nat}

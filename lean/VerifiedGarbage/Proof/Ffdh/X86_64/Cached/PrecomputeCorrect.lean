@@ -123,12 +123,13 @@ private theorem satHeld (W : List (BitVec 64)) (length : W.length = 2218) (i : N
   rw [length] at hi
   omega_using [hi, hj]
 
-private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) :
-    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(tableSym, W)]) 8).pre s := by
+private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) (n : Nat) (hn : n = 8 ∨ n = 40) :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(tableSym, W)]) n).pre s := by
   refine ⟨satState W, pre_consts.mpr ⟨?_, ?_⟩⟩
-  · sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, Spec.Ffdh.pLenValid,
+  · rcases hn with rfl | rfl <;>
+    sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, Spec.Ffdh.pLenValid,
       Spec.Ffdh.domainLenValid, Spec.Ffdh.generationPrecomputedWords, Spec.Rsa.FixedBaseComb.precomputedWords,
-      Spec.Rsa.modulusWords, Spec.Rsa.scratchWords, abi, argRegs, satArgs, satArg', satAddr']
+      Spec.Rsa.modulusWords, Spec.Rsa.scratchWords, abi, argRegs, satArgs, satArg', satAddr'] <;>
     repeat' apply And.intro
     all_goals first
       | rfl
@@ -155,10 +156,10 @@ private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) :
         rcases hq with rfl | rfl
         all_goals exact Region.disjoint_of_sep (by decide)
       · intro q hq
-        change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 8, 8⟩] : List Region) at hq
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl
-        all_goals exact Region.disjoint_of_sep (by decide)
+        change q ∈ (⟨0x8000, 8⟩ :: stackBelow (0x8000 : Addr) n : List Region) at hq
+        rcases hn with rfl | rfl <;>
+        simp only [stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hq <;>
+        rcases hq with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
     · intro r hr
       simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
       obtain ⟨c, rfl, rfl⟩ := hr
@@ -166,7 +167,12 @@ private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) :
 
 theorem precompute_sat :
     ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 8).pre s :=
-  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length 8 (.inl rfl)
+
+/-- The contract for the stack of the frame that copies the stack argument. -/
+theorem precompute_sat40 :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 40).pre s :=
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length 40 (.inr rfl)
 
 end VG.Proof.Ffdh.X86_64.Cached
 
