@@ -396,6 +396,25 @@ theorem prepInhabited : preparedP 0x1000 10 witnessMem := ⟨Or.inl rfl,witnessP
 theorem powerInhabited {t : Nat} (ht : t≤48) : powerP t 0x1000 10 witnessMem :=
   ⟨Or.inl rfl,Nat.le_trans ht witnessPowers.1,witnessPowers.2⟩
 
+/-- A state meeting `sealContiguousPreparedApi`'s contract with the stack of
+the frame that saves `rbp` and copies the stack arguments. -/
+theorem apiSat2688 : ∃ s, (sealContiguousPreparedApi.contract abi 2688).pre s := by
+  refine ⟨witness false, ?_⟩
+  sig_pre [Sig.bufs.eq_7,Sig.lists.eq_7,Sig.descs.eq_7,Sig.alignedBufs.eq_7,
+      sealContiguousPreparedApi,sealContiguousPreparedContract,sealPreparedPre,sealContiguousSig,Layout.words,abi,argRegs,
+    stackFour,List.cons_append,List.nil_append,
+    witness,Gather.gatherSat,stackArg,stackArgAddr,Mem.readW,Mem.read,witnessMem]
+  simp
+  repeat' apply And.intro
+  all_goals first
+    | exact prepInhabited.2.1
+    | exact prepInhabited.2.2.1
+    | exact prepInhabited.2.2.2.1
+    | exact prepInhabited.2.2.2.2
+    | exact Or.inl rfl
+    | exact Region.disjoint_of_sep (by decide)
+    | decide
+
 theorem plainPublic {c : Prog isa} (h : Verified target c (recordContract preparedP)) :
     Verified target c apiContract :=
   Verified.leak_flag h (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
@@ -405,6 +424,11 @@ theorem onPowers {t : Nat} (ht : t=16 ∨ t=48) {a b : Prog isa}
     Verified target (Impl.Gcm.X86_64.Flag.onFlag t a b) apiContract :=
   Verified.of_onFlagCtx (.inr ht) (by decide) ha hb (fun _ _ _ _ _ _ _ _ _ _ _ p hf => ⟨p.1,hf,p.2⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ p _ => p) (fun _ _ _ _ _ _ _ _ _ _ _ => rfl) ⟨_,publicSat prepInhabited⟩
+
+theorem outputLocalAt (stack : Nat) : VG.X86_64.Scrub.PostOut (sealContiguousPreparedApi.contract abi stack) 0 :=
+  VG.X86_64.Scrub.postOut_of_local (sig:=sealContiguousSig 129) (post:=sealContiguousPost 64)
+    (leak:=some fun ctx rounds nonce nl aad al _ dst len tag => sealPreparedLeak 64 .wide ctx rounds nonce nl aad al dst len tag)
+    VG.X86_64.Scrub.ScrubAbi.plain SealBuffers.postOutputs
 
 theorem outputLocal : VG.X86_64.Scrub.PostOut apiContract 0 :=
   VG.X86_64.Scrub.postOut_of_local (sig:=sealContiguousSig 129) (post:=sealContiguousPost 64)
