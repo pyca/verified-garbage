@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_derive_key_checked() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEA=="
+        r#".base64 "SIPsOA8fQABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEA=="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_rsa_mont_mul}]

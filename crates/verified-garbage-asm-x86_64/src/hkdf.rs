@@ -22,7 +22,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsIAwAAPYEJABJictIifFIidZIgcbAAAAASInQSIn6SInHSYngTYsbQf/TSIHEIAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7DgMAAD2BCQAuQAMAAA="
+        r#".base64 "SIHsIAwAAA8fQABJictIifFIidZIgcbAAAAASInQSIn6SInHSYngTYsbQf/TSIHEIAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AgPH0AATIkcJEiB7DgMAAAPH0AAuQAMAAA="
 20:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
@@ -51,7 +51,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHswA0AAPYEJABIiRwkSIlsJAhMiWQkEEyJbCQYSInTSInNTYnETIusJMgNAABIifpIifFIiedIg8cgSInmSIHG4AAAAEmJ4EmBwKABAABNi10AQf/TSInnSIPHIEmLdShIidpIielJieBJgcCgAQAATYtdCEH/00iJ50iDxyBIieZIgcbgAAAASYtVKEgB6kyJ4UmJ4EmBwKABAABNi10QQf/TSIscJEiLbCQITItkJBBMi2wkGEiBxMANAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezYDQAA9gQkALnADQAA"
+        r#".base64 "SIHswA0AAA8fQABIiRwkSIlsJAhMiWQkEEyJbCQYSInTSInNTYnETIusJMgNAABIifpIifFIiedIg8cgSInmSIHG4AAAAEmJ4EmBwKABAABNi10AQf/TSInnSIPHIEmLdShIidpIielJieBJgcCgAQAATYtdCEH/00iJ50iDxyBIieZIgcbgAAAASYtVKEgB6kyJ4UmJ4EmBwKABAABNi10QQf/TSIscJEiLbCQITItkJBBMi2wkGEiBxMANAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wIDx9AAEyJHCRIgezYDQAADx9AALnADQAA"
 20:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 20b
@@ -81,7 +81,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsmAgAAPYEJABIiRwkSIlsJAhMiWQkEEyJbCQYTIl0JCBMiXwkKEiJdCQwSIlUJDhIiftIic1NicRNic1BvgEAAABFMf9NheQ="
+        r#".base64 "SIHsmAgAAA8fQABIiRwkSIlsJAhMiWQkEEyJbCQYTIl0JCBMiXwkKEiJdCQwSIlUJDhIiftIic1NicRNic1BvgEAAABFMf9NheQ="
 jne 20f
 jmp 21f
 20:
@@ -99,7 +99,7 @@ jne 25b
 .base64 "SAHFSSnETYt9IEmDxgFNheQ="
 jne 22b
 21:
-.base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIgcSYCAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHssAgAAPYEJAC5gAgAAA=="
+.base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIgcSYCAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA8fQABMiRwkSIHssAgAAA8fQAC5gAgAAA=="
 26:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 26b
