@@ -7,11 +7,18 @@
 vg_ffdh_generate_key_precompute_adx:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	xor eax, eax
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -1004,10 +1011,10 @@ vg_ffdh_generate_key_precompute_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1016,6 +1023,14 @@ vg_ffdh_generate_key_precompute_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1143,11 +1158,18 @@ vg_ffdh_generate_key_search_cached_adx:
 vg_ffdh_generate_key_precompute:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	xor eax, eax
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -2059,10 +2081,10 @@ vg_ffdh_generate_key_precompute:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2071,6 +2093,14 @@ vg_ffdh_generate_key_precompute:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

@@ -43,10 +43,15 @@ without multiplications included by `sh` (`R2Words`). -/
 def r2 (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block Domain.r2Head) (R2Words.choice mul sh)
 
-/-- `Spec.Ffdh.generationPrecomputeApi`'s function as emitted, over the
-Montgomery multiplication `mul`, its cleanup at the level `v`. -/
-def generationPrecompute (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+/-- `Spec.Ffdh.generationPrecomputeApi`'s function, over the Montgomery
+multiplication `mul`, with its cleanup at the level `v`. -/
+def generationPrecomputeBody (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
   scrubAll v 32 8 (Cached.Precompute.code mul (r2 mul .call))
+
+/-- `Spec.Ffdh.generationPrecomputeApi`'s function as emitted: its body in the
+frame that saves `rbp` and copies its stack argument (`withSaveArgs`). -/
+def generationPrecompute (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+  Impl.Save.X86_64.withSaveArgs 24 1 (generationPrecomputeBody v mul)
 
 /-- The Montgomery multiplication `name`, whose code is `body`, called
 through the slot `cachedKeySearch` stores above its nine stack arguments,

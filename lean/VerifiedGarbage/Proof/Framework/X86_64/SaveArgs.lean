@@ -63,7 +63,7 @@ pointer width is `abi`'s by definition: the frame's theorems are stated of
 it, and of `abi` as `abiC []` (`contract_abiC_nil`). -/
 
 /-- The regions of the tables of constants `cs` in `s`. -/
-abbrev constRegs (cs : List (String × List (BitVec 64))) (s : State) : List Region :=
+abbrev constRegsA (cs : List (String × List (BitVec 64))) (s : State) : List Region :=
   Abi.constRegions (fun name => s.syms name) cs
 
 /-- `abi.withConsts cs`, for every `cs`. -/
@@ -79,11 +79,11 @@ def abiC (cs : List (String × List (BitVec 64))) : Abi isa :=
     pub s₁ s₂ := abi.pub s₁ s₂ ∧ ∀ c ∈ cs, s₁.syms c.1 = s₂.syms c.1 }
 
 /-- What `abiC cs` requires of the tables of constants on entry. -/
-def ConstsOk (cs : List (String × List (BitVec 64))) (stack : Nat) (s : State) : Prop :=
-  s.rd.drop (s.rd.length - cs.length) = constRegs cs s ∧ Abi.constsHeld s.mem (fun name => s.syms name) cs ∧
-    (∀ t ∈ constRegs cs s, t.base.toNat + t.len ≤ 2 ^ 64 ∧ (∀ r ∈ s.wr, t.Disjoint r) ∧
+def ConstsOkA (cs : List (String × List (BitVec 64))) (stack : Nat) (s : State) : Prop :=
+  s.rd.drop (s.rd.length - cs.length) = constRegsA cs s ∧ Abi.constsHeld s.mem (fun name => s.syms name) cs ∧
+    (∀ t ∈ constRegsA cs s, t.base.toNat + t.len ≤ 2 ^ 64 ∧ (∀ r ∈ s.wr, t.Disjoint r) ∧
       ∀ r ∈ abi.reserved stack s, t.Disjoint r) ∧
-    ∀ t ∈ constRegs cs s, t.base.toNat % 64 = 0
+    ∀ t ∈ constRegsA cs s, t.base.toNat % 64 = 0
 
 theorem ScrubAbi.abiC (cs : List (String × List (BitVec 64))) : Scrub.ScrubAbi (abiC cs) := by
   refine ⟨rfl, rfl, fun _ => rfl, fun ws n s h => ?_, fun _ _ h => h.1.1, fun _ => rfl, fun _ => rfl,
@@ -108,7 +108,7 @@ variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post 
   {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
 /-- `pre_args` under `abiC cs`: the readable regions are the contract's, then
-the tables of constants (`ConstsOk`). -/
+the tables of constants (`ConstsOkA`). -/
 theorem pre_argsC {s : State} (hk : 6 ≤ (sig.words abi.ptrBits).length) :
     (sig.contract (abiC cs) pre post wa stack leak).pre s ↔
       ((stack = 0 ∨ stack ≤ (s.gpr .rsp).toNat) ∧
@@ -120,7 +120,7 @@ theorem pre_argsC {s : State} (hk : 6 ≤ (sig.words abi.ptrBits).length) :
       (∀ r ∈ (⟨s.gpr .rsp, 8⟩ :: stackBelow (s.gpr .rsp) stack : List Region),
         ∀ a ∈ allRegions sig s, r.Disjoint a.1) ∧
       (∀ a ∈ bufRegions sig s, a.1.base.toNat + a.1.len ≤ 2 ^ 64) ∧
-      (Curry.apply (sig.words abi.ptrBits) pre (allArgs sig s) s.mem ∧ ConstsOk cs stack s) := by
+      (Curry.apply (sig.words abi.ptrBits) pre (allArgs sig s) s.mem ∧ ConstsOkA cs stack s) := by
   have e := pre_args (pre := pre) (post := post) (wa := wa) (stack := stack) (leak := leak)
     (s := s.withRegions (s.rd.take (s.rd.length - cs.length)) s.wr) hk
   simp only [Sig.contract] at e
@@ -561,11 +561,11 @@ theorem constsHeld_frame {m m' : Mem} {f : String → BitVec 64} {R : List Regio
     (Offset.contains_base _ (d := 8 * i) (n := 64 / 8) (by omega) (by omega)) (hd _ ht) (by decide)]
   exact h c hc i hi
 
-/-- `ConstsOk` holds of `narrowA` for the stack without the frames. -/
+/-- `ConstsOkA` holds of `narrowA` for the stack without the frames. -/
 theorem narrowA_consts (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
     (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
     (hs : (sig.contract (abiC cs) pre post wa (stack + b + 8) leak).pre s) :
-    ConstsOk cs stack (narrowA cs sig b s) := by
+    ConstsOkA cs stack (narrowA cs sig b s) := by
   have hsb := argsRoom hk hs
   obtain ⟨-, hf⟩ := narrowA_facts hk hb hb1 hs
   have hrsp := narrowA_rsp (cs := cs) sig b s
@@ -573,7 +573,7 @@ theorem narrowA_consts (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nSt
   obtain ⟨-, hrd, -, -, -, -, -, hdrop, hheld, hdis, hal⟩ := hs
   rw [allRegions_eq hm, List.filter_append, List.map_append] at hrd
   have hmid := rd_mid (argsCopy sig b s) hrd
-  have hsy : constRegs cs (narrowA cs sig b s) = constRegs cs s := by simp only [constRegs, narrowA_syms]
+  have hsy : constRegsA cs (narrowA cs sig b s) = constRegsA cs s := by simp only [constRegsA, narrowA_syms]
   have hlt := (s.gpr .rsp).isLt
   have hbelow : below (s.gpr .rsp) (stack + b + 8) ∈ abi.reserved (stack + b + 8) s := by
     show _ ∈ (⟨s.gpr .rsp, 8⟩ :: stackBelow (s.gpr .rsp) (stack + b + 8) : List Region)
@@ -1187,7 +1187,7 @@ theorem pre_agree (hk : 6 ≤ (sig.words abi.ptrBits).length)
   have hres : abi.reserved stack s' = abi.reserved stack s := by
     show (⟨s'.gpr .rsp, 8⟩ :: stackBelow (s'.gpr .rsp) stack : List Region) = _
     rw [hg]; rfl
-  have hc : constRegs cs s' = constRegs cs s := by simp only [constRegs, hsy]
+  have hc : constRegsA cs s' = constRegsA cs s := by simp only [constRegsA, hsy]
   refine ⟨by rw [hrd, hc]; exact hdrop, ?_, by rw [hc, hwr, hres]; exact hdis, by rw [hc]; exact hal⟩
   show Abi.constsHeld s'.mem (fun name => s'.syms name) cs
   intro c hc' i hi

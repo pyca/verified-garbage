@@ -33,16 +33,17 @@ private abbrev arith := Variants.MillerRabin.X86_64.Base.variant
 abbrev expBase := Variants.FfdhExp.X86_64.base
 
 theorem precompute_verified :
-    VerifiedScrubbed target (scrubAll .sse 32 8 Impl.Ffdh.X86_64.SharedR2.precompute)
-      (Spec.Ffdh.generationPrecomputeApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi)
+    VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.precomputeSharedR2
+      (Spec.Ffdh.generationPrecomputeApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 40) 32 :=
+  verifiedScrubbedAllAC (api := Spec.Ffdh.generationPrecomputeApi)
     { code := Impl.Ffdh.X86_64.SharedR2.precompute
       verified := Cached.verifyPrecompute (by lit_decide)
         (by
           have h := Cached.precomputeInline_verified arith
           have eq : Impl.Ffdh.X86_64.SharedR2.precompute.inline = Cached.precomputeInline arith := by kernel_rfl
           exact eq.symm ▸ h) }
-    .sse (Proof.Ffdh.X86_64.Scrub.generationPrecomputeOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    .sse (fun k => Proof.Ffdh.X86_64.Scrub.generationPrecomputeOut k Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    RoundScrub.precompute_saveFacts
 
 theorem publicBase_verified :
     VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll .sse 32 8 (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)))
