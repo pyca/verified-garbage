@@ -35,14 +35,15 @@ theorem _root_.VG.Proof.Fe58.AArch64.T.env' {c : Prog isa} {m : M} {Q : M → Pr
 
 /-! ## A product and loads from the table, woven -/
 
-/-- A scalar instruction that stores only into the area, at `x0` or where the result goes. -/
-def scal1 (op : Reg) (i : Instr) : Bool :=
-  scalOk .x0 .x30 1024 i && scalOk .x0 op 1024 i || scalOk op .x30 1024 i && scalOk op .x0 1024 i
+/-- A scalar instruction that stores only into the area, at `x0` or where the result goes, and writes neither those
+nor the table's base `xt`. -/
+def scal1 (xt op : Reg) (i : Instr) : Bool :=
+  scalOk .x0 xt 4096 i && scalOk .x0 op 4096 i || scalOk op xt 1024 i && scalOk op .x0 1024 i
 
-/-- The table's next `T` bytes are apart from where the product's instructions store. -/
-structure Ap (op : Reg) (T : Nat) (s : State) : Prop where
-  x0 : TabApart .x0 .x30 1024 T s
-  op : TabApart op .x30 1024 T s
+/-- The table's next `T` bytes, at `xt`, are apart from where the product's instructions store. -/
+structure Ap (xt op : Reg) (T : Nat) (s : State) : Prop where
+  x0 : TabApart .x0 xt 4096 T s
+  op : TabApart op xt 1024 T s
 
 /-- A pair of loads or stores as two. -/
 def two : Instr → Option (Instr × Instr)
@@ -99,22 +100,22 @@ theorem two_ok {i x y : Instr} (h : two i = some (x, y)) (s : State) : exec i s 
   · cases h
 
 /-- The product's instructions: no vector registers, and stores only into the area. -/
-def scal (op : Reg) (i : Instr) : Bool := match two i with
-  | some (x, y) => scal1 op x && scal1 op y
-  | none => scal1 op i
+def scal (xt op : Reg) (i : Instr) : Bool := match two i with
+  | some (x, y) => scal1 xt op x && scal1 xt op y
+  | none => scal1 xt op i
 
 section
-variable {op : Reg} {T : Nat}
+variable {xt op : Reg} {T : Nat}
 
-theorem scal1_keeps {i : Instr} (h : scal1 op i = true) {s s' : State} (e : exec i s = some s') (a : Ap op T s) : Ap op T s' := by
-  have k : s'.gpr .x0 = s.gpr .x0 ∧ s'.gpr op = s.gpr op ∧ s'.gpr .x30 = s.gpr .x30 := by
+theorem scal1_keeps {i : Instr} (h : scal1 xt op i = true) {s s' : State} (e : exec i s = some s') (a : Ap xt op T s) : Ap xt op T s' := by
+  have k : s'.gpr .x0 = s.gpr .x0 ∧ s'.gpr op = s.gpr op ∧ s'.gpr xt = s.gpr xt := by
     simp only [scal1, Bool.or_eq_true, Bool.and_eq_true] at h
     rcases h with ⟨p, q⟩ | ⟨p, q⟩
     · exact ⟨(Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxt⟩
     · exact ⟨(Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps p e).hxt⟩
   exact ⟨fun o ho t ht => by rw [k.1, k.2.2]; exact a.x0 o ho t ht, fun o ho t ht => by rw [k.2.1, k.2.2]; exact a.op o ho t ht⟩
 
-theorem scal_keeps {i : Instr} (h : scal op i = true) {s s' : State} (e : exec i s = some s') (a : Ap op T s) : Ap op T s' := by
+theorem scal_keeps {i : Instr} (h : scal xt op i = true) {s s' : State} (e : exec i s = some s') (a : Ap xt op T s) : Ap xt op T s' := by
   unfold scal at h
   split at h
   · rename_i x y t
@@ -124,16 +125,16 @@ theorem scal_keeps {i : Instr} (h : scal op i = true) {s s' : State} (e : exec i
     | some u => rw [k] at e; exact scal1_keeps (Bool.and_eq_true_iff.mp h).2 e (scal1_keeps (Bool.and_eq_true_iff.mp h).1 k a)
   · exact scal1_keeps h e a
 
-theorem vec_keeps {i : Instr} (h : vecOk .x30 T i = true) {s s' : State} (e : exec i s = some s') (a : Ap op T s) : Ap op T s' :=
+theorem vec_keeps {i : Instr} (h : vecOk xt T i = true) {s s' : State} (e : exec i s = some s') (a : Ap xt op T s) : Ap xt op T s' :=
   ⟨Interleave.vec_preserves h s s' a.x0 e, Interleave.vec_preserves h s s' a.op e⟩
 
-theorem comm1 {x y : Instr} (hx : scal1 op x = true) (hy : vecOk .x30 T y = true) : VG.Interleave.CommuteOn isa (Ap op T) x y := fun s a => by
+theorem comm1 {x y : Instr} (hx : scal1 xt op x = true) (hy : vecOk xt T y = true) : VG.Interleave.CommuteOn isa (Ap xt op T) x y := fun s a => by
   simp only [scal1, Bool.or_eq_true, Bool.and_eq_true] at hx
   rcases hx with ⟨p, -⟩ | ⟨p, -⟩
   · exact Interleave.comm_tab p hy s a.x0
   · exact Interleave.comm_tab p hy s a.op
 
-theorem comm {x y : Instr} (hx : scal op x = true) (hy : vecOk .x30 T y = true) : VG.Interleave.CommuteOn isa (Ap op T) x y := fun s a => by
+theorem comm {x y : Instr} (hx : scal xt op x = true) (hy : vecOk xt T y = true) : VG.Interleave.CommuteOn isa (Ap xt op T) x y := fun s a => by
   unfold scal at hx
   split at hx
   · rename_i x1 x2 t
@@ -147,7 +148,7 @@ theorem comm {x y : Instr} (hx : scal op x = true) (hy : vecOk .x30 T y = true) 
   · exact comm1 hx hy s a
 
 /-- A product woven with loads from the table runs as the loads and then the product. -/
-theorem weave_ok {x y : List Instr} (hx : x.all (scal op) = true) (hy : y.all (vecOk .x30 T) = true) {s : State} (a : Ap op T s) {Q : State → Prop}
+theorem weave_ok {x y : List Instr} (hx : x.all (scal xt op) = true) (hy : y.all (vecOk xt T) = true) {s : State} (a : Ap xt op T s) {Q : State → Prop}
     (h : WP isa (.block (y ++ x)) s Q) : WP isa (.block (Impl.Weave.weave x y)) s Q :=
   VG.Interleave.WP.merge (Interleave.merge_swap (VG.Interleave.weave_merge x y))
     ⟨fun y h _ _ a e => vec_keeps (List.all_eq_true.mp hy y h) e a, fun x h _ _ a e => scal_keeps (List.all_eq_true.mp hx x h) e a,
@@ -157,29 +158,29 @@ end
 
 /-! ## A product woven with loads from a table whose base moves -/
 
-/-- The vector side of a weave whose base `x30` moves, `x30` at byte `u` of the table's `T`: AdvSIMD operations reading
-no general register, 16-byte loads at `x30` within the table, and `x30` moved on. -/
-def vecM (T : Nat) : Nat → List Instr → Bool
+/-- The vector side of a weave whose base `xt` moves, `xt` at byte `u` of the table's `T`: AdvSIMD operations reading
+no general register, 16-byte loads at `xt` within the table, and `xt` moved on. -/
+def vecM (xt : Reg) (T : Nat) : Nat → List Instr → Bool
   | _, [] => true
-  | u, .ldrq _ n off :: r => n == .x30 && decide (u + off + 16 ≤ T) && vecM T u r
-  | u, .addImm .x d n k :: r => d == .x30 && n == .x30 && decide (k < 4096) && vecM T (u + k) r
-  | u, .vop op :: r => vecOk .x30 0 (.vop op) && vecM T u r
+  | u, .ldrq _ n off :: r => n == xt && decide (u + off + 16 ≤ T) && vecM xt T u r
+  | u, .addImm .x d n k :: r => d == xt && n == xt && decide (k < 4096) && vecM xt T (u + k) r
+  | u, .vop op :: r => vecOk xt 0 (.vop op) && vecM xt T u r
   | _, _ :: _ => false
 
-/-- `x30` moved on, as a footprint. -/
-def mvFp : Interleave.Fp := Interleave.regFp (Interleave.gbit .x30) (Interleave.gbit .x30)
+/-- `xt` moved on, as a footprint. -/
+def mvFp (xt : Reg) : Interleave.Fp := Interleave.regFp (Interleave.gbit xt) (Interleave.gbit xt)
 
-/-- A product's instruction (`scal1`) that neither reads nor writes `x30`. -/
-def scalM (op : Reg) (i : Instr) : Bool :=
-  scal1 op i && ((Interleave.fp .x0 i).any fun F => F.indep .x0 mvFp) ||
-    scal1 op i && ((Interleave.fp op i).any fun F => F.indep op mvFp)
+/-- A product's instruction (`scal1`) that neither reads nor writes `xt`. -/
+def scalM (xt op : Reg) (i : Instr) : Bool :=
+  scal1 xt op i && ((Interleave.fp .x0 i).any fun F => F.indep .x0 (mvFp xt)) ||
+    scal1 xt op i && ((Interleave.fp op i).any fun F => F.indep op (mvFp xt))
 
-/-- The table's `T` bytes at `τ` are apart from the area's first 1024 bytes and from the 1024 at `op`, and `x30` is at a
+/-- The table's `T` bytes at `τ` are apart from the area's 4096 bytes and from the 1024 at `op`, and `xt` is at a
 byte `u` of the table from which the rest `r` of the vector side checks. -/
-structure ApM (op : Reg) (τ : Addr) (T : Nat) (r : List Instr) (s : State) : Prop where
-  x0 : ∀ o < 1024, ∀ o' < T, s.gpr .x0 + BitVec.ofNat 64 o ≠ τ + BitVec.ofNat 64 o'
+structure ApM (xt op : Reg) (τ : Addr) (T : Nat) (r : List Instr) (s : State) : Prop where
+  x0 : ∀ o < 4096, ∀ o' < T, s.gpr .x0 + BitVec.ofNat 64 o ≠ τ + BitVec.ofNat 64 o'
   op : ∀ o < 1024, ∀ o' < T, s.gpr op + BitVec.ofNat 64 o ≠ τ + BitVec.ofNat 64 o'
-  u : ∃ u, s.gpr .x30 = τ + BitVec.ofNat 64 u ∧ vecM T u r = true
+  u : ∃ u, s.gpr xt = τ + BitVec.ofNat 64 u ∧ vecM xt T u r = true
 
 theorem mergeExpand {c a b : List Instr} (h : VG.Interleave.Merge c a b) :
     VG.Interleave.Merge (c.flatMap expand) (a.flatMap expand) (b.flatMap expand) := by
@@ -203,19 +204,19 @@ theorem WP.expand {is : List Instr} {s : State} {Q : State → Prop} (h : WP isa
   exact WP.of_runBlock ⟨s', (runBlock_expand is s).trans h', hq⟩
 
 section
-variable {op : Reg} {τ : Addr} {T : Nat}
+variable {xt op : Reg} {τ : Addr} {T : Nat}
 
-/-- Where `x30` is, the table's rest is apart. -/
-theorem ApM.ap {r : List Instr} {s : State} (h : ApM op τ T r s) {u : Nat} (hu : s.gpr .x30 = τ + BitVec.ofNat 64 u) :
-    Ap op (T - u) s := by
-  have k : ∀ o' < T - u, s.gpr .x30 + BitVec.ofNat 64 o' = τ + BitVec.ofNat 64 (u + o') := fun o' _ => by
+/-- Where `xt` is, the table's rest is apart. -/
+theorem ApM.ap {r : List Instr} {s : State} (h : ApM xt op τ T r s) {u : Nat} (hu : s.gpr xt = τ + BitVec.ofNat 64 u) :
+    Ap xt op (T - u) s := by
+  have k : ∀ o' < T - u, s.gpr xt + BitVec.ofNat 64 o' = τ + BitVec.ofNat 64 (u + o') := fun o' _ => by
     rw [hu, BitVec.add_assoc, ← BitVec.ofNat_add]
   exact ⟨fun o ho o' ho' => by rw [k o' ho']; exact h.x0 o ho _ (by omega),
     fun o ho o' ho' => by rw [k o' ho']; exact h.op o ho _ (by omega)⟩
 
-theorem vecM_vec {u : Nat} {y : Instr} {r : List Instr} (h : vecM T u (y :: r) = true) :
-    (vecOk .x30 (T - u) y = true ∧ vecM T u r = true) ∨
-      ∃ k, y = .addImm .x .x30 .x30 k ∧ k < 4096 ∧ vecM T (u + k) r = true := by
+theorem vecM_vec {u : Nat} {y : Instr} {r : List Instr} (h : vecM xt T u (y :: r) = true) :
+    (vecOk xt (T - u) y = true ∧ vecM xt T u r = true) ∨
+      ∃ k, y = .addImm .x xt xt k ∧ k < 4096 ∧ vecM xt T (u + k) r = true := by
   cases y
   case ldrq t n off =>
     simp only [vecM, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
@@ -232,9 +233,9 @@ theorem vecM_vec {u : Nat} {y : Instr} {r : List Instr} (h : vecM T u (y :: r) =
     exact .inl ⟨by simpa only [vecOk] using h.1, h.2⟩
   all_goals simp only [vecM, Bool.false_eq_true] at h
 
-theorem scalM_keeps {i : Instr} (h : scalM op i = true) {s s' : State} (e : exec i s = some s') :
-    s'.gpr .x0 = s.gpr .x0 ∧ s'.gpr op = s.gpr op ∧ s'.gpr .x30 = s.gpr .x30 := by
-  have h1 : scal1 op i = true := by
+theorem scalM_keeps {i : Instr} (h : scalM xt op i = true) {s s' : State} (e : exec i s = some s') :
+    s'.gpr .x0 = s.gpr .x0 ∧ s'.gpr op = s.gpr op ∧ s'.gpr xt = s.gpr xt := by
+  have h1 : scal1 xt op i = true := by
     simp only [scalM, Bool.or_eq_true, Bool.and_eq_true] at h
     rcases h with ⟨p, -⟩ | ⟨p, -⟩ <;> exact p
   simp only [scal1, Bool.or_eq_true, Bool.and_eq_true] at h1
@@ -242,17 +243,17 @@ theorem scalM_keeps {i : Instr} (h : scalM op i = true) {s s' : State} (e : exec
   · exact ⟨(Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxt⟩
   · exact ⟨(Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps p e).hxt⟩
 
-theorem scalM_mv {i : Instr} (h : scalM op i = true) (k : Nat) :
-    VG.Interleave.CommuteOn isa (fun _ => True) (.addImm .x .x30 .x30 k) i := fun s _ => by
+theorem scalM_mv {i : Instr} (h : scalM xt op i = true) (k : Nat) :
+    VG.Interleave.CommuteOn isa (fun _ => True) (.addImm .x xt xt k) i := fun s _ => by
   simp only [scalM, Bool.or_eq_true, Bool.and_eq_true, Option.any_eq_true] at h
   rcases h with ⟨-, F, hF, hI⟩ | ⟨-, F, hF, hI⟩
-  · exact (exec_comm hF (xb := .x0) (j := .addImm .x .x30 .x30 k) rfl (Indep.of hI) s).symm
-  · exact (exec_comm hF (xb := op) (j := .addImm .x .x30 .x30 k) rfl (Indep.of hI) s).symm
+  · exact (exec_comm hF (xb := .x0) (j := .addImm .x xt xt k) rfl (Indep.of hI) s).symm
+  · exact (exec_comm hF (xb := op) (j := .addImm .x xt xt k) rfl (Indep.of hI) s).symm
 
-/-- A product woven with the loads from a table, `x30` moving among them: it runs as the loads and then the product.
+/-- A product woven with the loads from a table, `xt` moving among them: it runs as the loads and then the product.
 -/
-theorem weave_okM (hop : op ≠ .x30) {x y : List Instr} (hx : (x.flatMap expand).all (scalM op) = true) {s : State}
-    (a : ApM op τ T (y.flatMap expand) s) {Q : State → Prop} (h : WP isa (.block (y ++ x)) s Q) :
+theorem weave_okM (h0 : Reg.x0 ≠ xt) (hop : op ≠ xt) {x y : List Instr} (hx : (x.flatMap expand).all (scalM xt op) = true)
+    {s : State} (a : ApM xt op τ T (y.flatMap expand) s) {Q : State → Prop} (h : WP isa (.block (y ++ x)) s Q) :
     WP isa (.block (Impl.Weave.weave x y)) s Q := by
   have hm : VG.Interleave.Merge ((Impl.Weave.weave x y).flatMap expand) (y.flatMap expand) (x.flatMap expand) :=
     Interleave.merge_swap (mergeExpand (VG.Interleave.weave_merge x y))
@@ -268,16 +269,16 @@ theorem weave_okM (hop : op ≠ .x30) {x y : List Instr} (hx : (x.flatMap expand
         | some p => rw [ev] at he; cases he; rfl
       exact ⟨fun o ho o' ho' => by rw [g]; exact hs.x0 o ho o' ho', fun o ho o' ho' => by rw [g]; exact hs.op o ho o' ho',
         ⟨u, by rw [g]; exact hu, hr'⟩⟩
-    · have he' : exec (.addImm .x .x30 .x30 k) s = some (s.write .x .x30 (s.read .x .x30 + BitVec.ofNat 64 k)) :=
+    · have he' : exec (.addImm .x xt xt k) s = some (s.write .x xt (s.read .x xt + BitVec.ofNat 64 k)) :=
         ite_eq_left hk
       rw [he'] at he
       cases he
-      have g : ∀ r, r ≠ .x30 → (s.write .x .x30 (s.read .x .x30 + BitVec.ofNat 64 k)).gpr r = s.gpr r :=
+      have g : ∀ r, r ≠ xt → (s.write .x xt (s.read .x xt + BitVec.ofNat 64 k)).gpr r = s.gpr r :=
         fun r hr => RegUpd.gpr_write_of_ne s .x _ hr
-      refine ⟨fun o ho o' ho' => by rw [g _ (by decide)]; exact hs.x0 o ho o' ho',
+      refine ⟨fun o ho o' ho' => by rw [g _ h0]; exact hs.x0 o ho o' ho',
         fun o ho o' ho' => by rw [g _ hop]; exact hs.op o ho o' ho', ⟨u + k, ?_, hr'⟩⟩
       rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
-      show s.gpr .x30 + BitVec.ofNat 64 k = _
+      show s.gpr xt + BitVec.ofNat 64 k = _
       rw [hu, BitVec.add_assoc, ← BitVec.ofNat_add]
   · intro z hz r s s' hs he
     change exec z s = some s' at he
@@ -289,7 +290,7 @@ theorem weave_okM (hop : op ≠ .x30) {x y : List Instr} (hx : (x.flatMap expand
     have hz' := List.all_eq_true.mp hx z hz
     obtain ⟨u, hu, hr⟩ := hs.u
     rcases vecM_vec hr with ⟨hv, -⟩ | ⟨k, rfl, -, -⟩
-    · have h1 : scal1 op z = true := by
+    · have h1 : scal1 xt op z = true := by
         simp only [scalM, Bool.or_eq_true, Bool.and_eq_true] at hz'
         rcases hz' with ⟨p, -⟩ | ⟨p, -⟩ <;> exact p
       exact (comm1 h1 hv s (hs.ap hu)).symm

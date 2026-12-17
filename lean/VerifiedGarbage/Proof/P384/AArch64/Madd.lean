@@ -65,13 +65,13 @@ kernel_fn VG.Proof.Fe58.AArch64.Comb.scalM
 kernel_fn VG.Proof.Fe58.AArch64.Comb.vecM
 
 /-- The operations, their pairs split, store only into the area, at `x0` or `x27`, write no vector register and neither
-read nor write `x30`, so that they can be woven with the selection (`CombTable.weave_okM`). -/
-theorem maddCode_scal : (Comb.maddCode.flatMap VG.AArch64.Interleave.expand).all (VG.Proof.Fe58.AArch64.Comb.scalM .x27) = true := by
+read nor write `x19`, so that they can be woven with the selection (`CombTable.weave_okM`). -/
+theorem maddCode_scal : (Comb.maddCode.flatMap VG.AArch64.Interleave.expand).all (VG.Proof.Fe58.AArch64.Comb.scalM .x19 .x27) = true := by
   rw [show Comb.maddCode.flatMap VG.AArch64.Interleave.expand = maddCodeXLit.lit from maddCodeXLit.lit_eq]
   lit_decide
 
-/-- The selection's 60 entries, its pairs split, read the table's 6144 bytes from its fourth entry on, `x30` moving. -/
-theorem selM_vec : VG.Proof.Fe58.AArch64.Comb.vecM 6144 384 (Comb.selM.flatMap VG.AArch64.Interleave.expand) = true := by
+/-- The selection's 60 entries, its pairs split, read the table's 6144 bytes from its fourth entry on, `x19` moving. -/
+theorem selM_vec : VG.Proof.Fe58.AArch64.Comb.vecM .x19 6144 384 (Comb.selM.flatMap VG.AArch64.Interleave.expand) = true := by
   rw [show Comb.selM.flatMap VG.AArch64.Interleave.expand = selLit.lit from selLit.lit_eq]
   lit_decide
 

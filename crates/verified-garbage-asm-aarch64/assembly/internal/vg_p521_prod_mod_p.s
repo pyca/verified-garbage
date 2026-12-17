@@ -16,8 +16,8 @@ vg_p521_prod_mod_p:
 	mov v18.d[1], x26
 	mov v19.d[0], x27
 	mov v19.d[1], x19
-	mov v20.d[0], x30
-	add x30, x0, x1
+	mov v20.d[0], x20
+	add x20, x0, x1
 	add x19, x0, x2
 	add x3, x0, x3
 	add x27, x3, #0
@@ -416,15 +416,15 @@ vg_p521_prod_mod_p:
 	adcs x12, x12, x7
 	adcs x13, x13, x7
 	adc x14, x14, x7
-	str x22, [x30, #0]
-	str x23, [x30, #8]
-	str x8, [x30, #16]
-	str x9, [x30, #24]
-	str x10, [x30, #32]
-	str x11, [x30, #40]
-	str x12, [x30, #48]
-	str x13, [x30, #56]
-	str x14, [x30, #64]
+	str x22, [x20, #0]
+	str x23, [x20, #8]
+	str x8, [x20, #16]
+	str x9, [x20, #24]
+	str x10, [x20, #32]
+	str x11, [x20, #40]
+	str x12, [x20, #48]
+	str x13, [x20, #56]
+	str x14, [x20, #64]
 	umov x21, v16.d[0]
 	umov x22, v16.d[1]
 	umov x23, v17.d[0]
@@ -433,6 +433,6 @@ vg_p521_prod_mod_p:
 	umov x26, v18.d[1]
 	umov x27, v19.d[0]
 	umov x19, v19.d[1]
-	umov x30, v20.d[0]
+	umov x20, v20.d[0]
 	ret
 	.p2align 6

@@ -63,17 +63,28 @@ def start : List Instr :=
   (List.range 9).flatMap (fun i => [.ldrq (Q i) T0 (16 * i), .vop (.logic .and (Q i) (Q i) .v18)]) ++
   [.addImm .x T0 T0 144, .vop (.ins .d2 .v29 1 T0)]
 
-/-- Nine entries, from where `x30` is. -/
-def sel9 : List Instr :=
+/-- Nine entries, from where `p` is. -/
+def sel9 (p : Reg) : List Instr :=
   (List.range 9).flatMap fun e => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
-    (List.range 9).flatMap fun i => [.ldrq .v17 .x30 (144 * e + 16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]
+    (List.range 9).flatMap fun i => [.ldrq .v17 p (144 * e + 16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]
 
-/-- `x30` kept, and at the next entry. -/
-def enter : List Instr := [.vop (.ins .d2 .v29 0 .x30), .umov .x .x30 .v29 1]
-def leave : List Instr := [.addImm .x .x30 .x30 1296, .vop (.ins .d2 .v29 1 .x30), .umov .x .x30 .v29 0]
+/-- Where a product woven with the selection puts its result: slot 16, from which it is copied to `OP`. -/
+def PS : Nat := 1152
+
+/-- `OP` kept, and at the next entry: the product, which puts its result at `x0`, uses every other register but `x28`
+and `x30`, which holds nothing but the return address. -/
+def enter : List Instr := [.vop (.ins .d2 .v29 0 OP), .umov .x OP .v29 1]
+
+/-- The result copied from slot 16 to `OP`. -/
+def copy : List Instr :=
+  .addImm .x T2 .x0 PS :: ((List.range 4).flatMap (fun j => [.ldp T0 T1 T2 (16 * j), .stp T0 T1 OP (16 * j)]) ++
+    [.ldr .x T0 T2 64, .str .x T0 OP 64])
+
+/-- `OP` at the entry after the nine, and back, and the result copied to it. -/
+def leave : List Instr := [.addImm .x OP OP 1296, .vop (.ins .d2 .v29 1 OP), .umov .x OP .v29 0] ++ copy
 
 /-- A product, and the selection's next nine entries. -/
-def mulS : Prog isa := .call "vg_p521_mul58_select" (.block (enter ++ Impl.Weave.weave (mulC false) sel9 ++ leave))
+def mulS : Prog isa := .call "vg_p521_mul58_select" (.block (enter ++ Impl.Weave.weave (mulC false .x0 PS) (sel9 OP) ++ leave))
 
 /-- The entry selected, whose coordinates the table holds as limbs, into slots 13 and 14, negated for a negative digit.
 -/
@@ -84,9 +95,9 @@ def finish : List Instr :=
 /-- The next digit's point into slots 13 and 14. -/
 def point : Prog isa :=
   .call "vg_p521_comb_point" <|
-  .seq (.block (hdig ++ start ++ enter ++ ([.movz .x T1 7 0] : List Instr))) <|
-  .seq (.loop (.block (sel9 ++ ([.addImm .x .x30 .x30 1296, .subImm .x T1 T1 1] : List Instr))) (.nonzero .x T1)) <|
-  .block (([.umov .x .x30 .v29 0] : List Instr) ++ finish)
+  .seq (.block (hdig ++ start ++ ([.movz .x T1 7 0] : List Instr))) <|
+  .seq (.loop (.block (sel9 T0 ++ ([.addImm .x T0 T0 1296, .subImm .x T1 T1 1] : List Instr))) (.nonzero .x T1)) <|
+  .block finish
 
 /-- A product, with the selection's next entries. -/
 def stepS (s : Step) : Prog isa :=

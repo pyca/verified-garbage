@@ -93,9 +93,14 @@ def carry (ad : Bool) (k : Nat) (P : Reg := OP) (o : Nat := 0) : List Instr :=
   (if k = 0 then [] else [.adds .x AL AL PE, .adc .x AH AH HP]) ++
   [and58 T0 AL, .extr .x PE AH AL 58, .str .x T0 P (o + 8 * k), .lsr .x HP AH 58]
 
-/-- Twice what the last column leaves, into limbs 0 and 1. -/
+/-- Twice what the last column leaves, into limbs 0 and 1: by a pair of loads and a pair of stores, or, beyond their
+reach (`o > 504`), two of each. -/
 def wrap (P : Reg := OP) (o : Nat := 0) : List Instr :=
-  [.ldp T0 T1 P o, .extr .x HP HP PE 57, .lsl .x PE PE 1, and58 PE PE, .add .x T0 T0 PE, .add .x T1 T1 HP, .stp T0 T1 P o]
+  if o ≤ 504 then
+    [.ldp T0 T1 P o, .extr .x HP HP PE 57, .lsl .x PE PE 1, and58 PE PE, .add .x T0 T0 PE, .add .x T1 T1 HP, .stp T0 T1 P o]
+  else
+    [.ldr .x T0 P o, .ldr .x T1 P (o + 8), .extr .x HP HP PE 57, .lsl .x PE PE 1, and58 PE PE, .add .x T0 T0 PE,
+      .add .x T1 T1 HP, .str .x T0 P o, .str .x T1 P (o + 8)]
 
 /-- The product of `A` and `B`, and for `ad` the number at `VAD`, to `[P, #o]`: where `OP` is, by default. -/
 def mulC (ad : Bool) (P : Reg := OP) (o : Nat := 0) : List Instr :=

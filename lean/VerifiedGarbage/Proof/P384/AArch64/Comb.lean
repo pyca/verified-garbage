@@ -31,7 +31,7 @@ open VG.Impl.Fe58.AArch64 (cnt next)
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Mont.AArch64.P384Field
 open VG.Proof.Ed25519.AArch64 (Keeps read_x)
 open VG.Proof.Fe58.AArch64 (T M Env Ar Fr look Kp Kv ex run ix_at nW M.set M.setV M.put M.ln M.vs M.vn ins_ex kp_set cmeq_dup2 bit_mask cnt_ok next_ok)
-open VG.Proof.Fe58.AArch64.Comb (Tn Vs ldq_ok Ap ApM weave_okM ln29 bif_mask weave_ok mag mag_le dS dS_next mag_b)
+open VG.Proof.Fe58.AArch64.Comb (Tn Vs ldq_ok ApM weave_okM ln29 bif_mask mag mag_le dS dS_next mag_b)
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.OddComb
 open VG.Proof.Weierstrass.AArch64.HambDigits (T.ldr T.str T.iteZ dec_w hW hW_lt hW_v_idx hW_v_neg)
 
@@ -175,20 +175,20 @@ theorem sel_ok {τ : Addr} {x : BitVec 64} {e n : Nat} {p : Reg} {m : M} (H : Tn
     (fun t ht m' ⟨I', k⟩ => T.mono (sel1_ok (by rw [k.e]; exact H) (by omega) (by omega) (by rw [k.g]; exact hn) I') fun _ ⟨J, k'⟩ => ⟨J, k.trans k'⟩)
     ⟨I, rfl, rfl, rfl, fun _ _ => rfl⟩
 
-/-- The mixed addition's 60 entries from the fourth, `x30` moving. -/
-theorem selM_ok {τ : Addr} {x : BitVec 64} {m : M} (H : Tn 6144 b m.e τ) (hn : m.g .x30 = τ + BitVec.ofNat 64 (96 * 4)) (I : Se τ x 4 m) :
-    T b (.block selM) m fun m' => Se τ x 64 m' ∧ m'.e = m.e ∧ Kv [.x30] cselV nW m m' := by
-  refine T.app (T.mono (T.each (fun c m' => c ≤ 5 ∧ m'.g .x30 = τ + BitVec.ofNat 64 (96 * (4 + 10 * c)) ∧ Se τ x (4 + 10 * c) m' ∧ m'.e = m.e ∧
-      Kv [.x30] cselV nW m m') (fun c hc m1 ⟨_, p1, S1, e1, k1⟩ => ?_) ⟨by decide, hn, I, rfl, Kv.refl _ _ _ _⟩) fun m1 ⟨_, p1, S1, e1, k1⟩ => ?_)
+/-- The mixed addition's 60 entries from the fourth, `x19` moving. -/
+theorem selM_ok {τ : Addr} {x : BitVec 64} {m : M} (H : Tn 6144 b m.e τ) (hn : m.g .x19 = τ + BitVec.ofNat 64 (96 * 4)) (I : Se τ x 4 m) :
+    T b (.block selM) m fun m' => Se τ x 64 m' ∧ m'.e = m.e ∧ Kv [.x19] cselV nW m m' := by
+  refine T.app (T.mono (T.each (fun c m' => c ≤ 5 ∧ m'.g .x19 = τ + BitVec.ofNat 64 (96 * (4 + 10 * c)) ∧ Se τ x (4 + 10 * c) m' ∧ m'.e = m.e ∧
+      Kv [.x19] cselV nW m m') (fun c hc m1 ⟨_, p1, S1, e1, k1⟩ => ?_) ⟨by decide, hn, I, rfl, Kv.refl _ _ _ _⟩) fun m1 ⟨_, p1, S1, e1, k1⟩ => ?_)
   · refine T.app (T.mono (sel_ok (n := 10) (by rw [e1]; exact H) (by decide) (by omega) p1 S1) fun m2 ⟨S2, k2⟩ => ?_)
-    refine T.run (m' := m2.set .x30 (m2.g .x30 + 960#64)) rfl ⟨by omega, ?_, ⟨S2.a, S2.c, S2.o, S2.q⟩, k2.e.trans e1, ?_⟩
-    · show m2.g .x30 + BitVec.ofNat 64 960 = _
+    refine T.run (m' := m2.set .x19 (m2.g .x19 + 960#64)) rfl ⟨by omega, ?_, ⟨S2.a, S2.c, S2.o, S2.q⟩, k2.e.trans e1, ?_⟩
+    · show m2.g .x19 + BitVec.ofNat 64 960 = _
       rw [k2.g, p1, BitVec.add_assoc, ← BitVec.ofNat_add]
       exact congrArg (fun z => τ + BitVec.ofNat 64 z) (by omega)
-    · exact k1.trans (rs' := [.x30]) (vs' := cselV) (W' := nW) ⟨fun r hr => (ite_eq_right fun e => hr (by rw [e]; decide)).trans (congrFun k2.g r),
+    · exact k1.trans (rs' := [.x19]) (vs' := cselV) (W' := nW) ⟨fun r hr => (ite_eq_right fun e => hr (by rw [e]; decide)).trans (congrFun k2.g r),
         fun r hr => k2.v r hr, fun j _ => congrFun k2.w j⟩ (fun _ h => h) (fun _ h => h) fun _ h => h
   · refine T.mono (sel_ok (n := 10) (by rw [e1]; exact H) (by decide) (by decide) p1 S1) fun m2 ⟨S2, k2⟩ => ⟨S2, k2.e.trans e1, ?_⟩
-    exact k1.trans (rs' := [.x30]) (vs' := cselV) (W' := nW) ⟨fun r _ => congrFun k2.g r, fun r hr => k2.v r hr, fun j _ => congrFun k2.w j⟩
+    exact k1.trans (rs' := [.x19]) (vs' := cselV) (W' := nW) ⟨fun r _ => congrFun k2.g r, fun r hr => k2.v r hr, fun j _ => congrFun k2.w j⟩
       (fun _ h => h) (fun _ h => h) fun _ h => h
 
 /-! ## The mixed addition, woven with the selection -/
@@ -207,21 +207,6 @@ theorem Sp.kvo {τ : Addr} {x : BitVec 64} {e : Nat} {m m' : M} (h : Sp b τ x e
   obtain ⟨⟨a, c, o, q⟩, p, H⟩ := h
   exact ⟨⟨by rw [hv _ (by decide)]; exact a, by rw [hv _ (by decide)]; exact c, by rw [hv _ (by decide)]; exact o,
     fun i hi => by rw [hv _ ((by decide : ∀ i < 6, Q i ∉ [OV]) i hi), he]; exact q i hi⟩, by rw [hv _ (by decide)]; exact p, by rw [he]; exact H⟩
-
-/-- The table's next `T` bytes at `x30` are apart from the area's first 1024 bytes and from the 1024 at `op`, which is at
-word `u` of it. -/
-theorem ap_of {τ : Addr} {e u T : Nat} {op : Reg} {s : State} (H : Tn 6144 b (look b s).e τ) (h0 : (look b s).g .x0 = b)
-    (ho : (look b s).g op = b + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 4096) (he : 96 * e + T ≤ 6144)
-    (hn : (look b s).g .x30 = τ + BitVec.ofNat 64 (96 * e)) : Ap op T s := by
-  have k (v : Nat) (hv : v < 4096) (t : Nat) (ht : t < T) : b + BitVec.ofNat 64 v ≠ s.gpr .x30 + BitVec.ofNat 64 t := fun c => by
-    have a := H.ap (96 * e + t) (by omega)
-    rw [BitVec.ofNat_add, ← BitVec.add_assoc, ← hn] at a
-    have a' : 4096 ≤ (s.gpr .x30 + BitVec.ofNat 64 t - b).toNat := a
-    rw [← c, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat] at a'
-    omega
-  refine ⟨fun o ho t ht c => k o (by omega) t ht ?_, fun o ho' t ht c => k (u + o) (by omega) t ht ?_⟩
-  · rw [← c]; exact congrArg (· + _) h0.symm
-  · rw [← c, BitVec.ofNat_add, ← BitVec.add_assoc]; exact congrArg (· + _) ho.symm
 
 abbrev spV : List VReg := .v29 :: OV :: cselV
 
@@ -248,10 +233,10 @@ structure Acc (n : Nat) (A : J3 C.p) (m : M) : Prop where
   zzz : ev C.p m (n + 3) = A.Z * A.Z * A.Z
   le : ∀ j < 4, sl m (n + j) ≤ p
 
-/-- The table's 6144 bytes at `τ` are apart from the area, and `x30` at its fourth entry. -/
+/-- The table's 6144 bytes at `τ` are apart from the area, and `x19` at its fourth entry. -/
 theorem apM_of {τ : Addr} {s : State} (H : Tn 6144 b (look b s).e τ) (h0 : (look b s).g .x0 = b)
-    (h27 : (look b s).g .x27 = b + BitVec.ofNat 64 480) (hn : (look b s).g .x30 = τ + BitVec.ofNat 64 (96 * 4)) :
-    ApM .x27 τ 6144 (selM.flatMap expand) s := by
+    (h27 : (look b s).g .x27 = b + BitVec.ofNat 64 480) (hn : (look b s).g .x19 = τ + BitVec.ofNat 64 (96 * 4)) :
+    ApM .x19 .x27 τ 6144 (selM.flatMap expand) s := by
   have k (v : Nat) (hv : v < 4096) (t : Nat) (ht : t < 6144) : b + BitVec.ofNat 64 v ≠ τ + BitVec.ofNat 64 t := fun c => by
     have a : 4096 ≤ (τ + BitVec.ofNat 64 t - b).toNat := H.ap t ht
     rw [← c, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat] at a
@@ -262,10 +247,10 @@ theorem apM_of {τ : Addr} {s : State} (H : Tn 6144 b (look b s).e τ) (h0 : (lo
 
 /-- The operations woven with the selection run as the selection and then the operations. -/
 theorem weave_m {τ : Addr} {m : M} (H : Tn 6144 b m.e τ) (h0 : m.g .x0 = b) (h27 : m.g .x27 = b + BitVec.ofNat 64 480)
-    (hn : m.g .x30 = τ + BitVec.ofNat 64 (96 * 4)) {Q : M → Prop} (h : T b (.block (selM ++ maddCode)) m Q) :
+    (hn : m.g .x19 = τ + BitVec.ofNat 64 (96 * 4)) {Q : M → Prop} (h : T b (.block (selM ++ maddCode)) m Q) :
     T b (.block (Impl.Weave.weave maddCode selM)) m Q := fun s hs hm => by
   subst hm
-  exact weave_okM (by decide) maddCode_scal (apM_of H h0 h27 hn) (h s hs rfl)
+  exact weave_okM (by decide) (by decide) maddCode_scal (apM_of H h0 h27 hn) (h s hs rfl)
 
 /-- The mixed addition: the point in slots 10 and 11 added to the accumulator, in place, while the selection of the
 next entry reads its last 60 entries. -/
@@ -274,12 +259,12 @@ theorem madd_ok (H : Crv C) {τ : Addr} {x : BitVec 64} {m : M} (h0 : m.g .x0 = 
       m'.e = m.e ∧ Kv stepR spV (fun j => j < 84) m m' := by
   refine T.callE fun n gn vn wn en => ?_
   rw [List.append_assoc, List.append_assoc]
-  -- `x30` into lane 0 of `v29`, and at the next entry.
-  obtain ⟨n1, hn1⟩ : ∃ n1, (n.setV .v29 (setLane (n.v .v29) 64 0 (n.g .x30))).set .x30 ((setLane (n.v .v29) 64 0 (n.g .x30)).extractLsb' (64 * 1) 64) = n1 := ⟨_, rfl⟩
+  -- `x19` into lane 0 of `v29`, and at the next entry.
+  obtain ⟨n1, hn1⟩ : ∃ n1, (n.setV .v29 (setLane (n.v .v29) 64 0 (n.g .x19))).set .x19 ((setLane (n.v .v29) 64 0 (n.g .x19)).extractLsb' (64 * 1) 64) = n1 := ⟨_, rfl⟩
   refine T.app (T.cons (ins_ex (by decide)) (T.cons (m' := n1) (by rw [← hn1]; rfl) (T.nil ?_)))
-  have p1 : n1.g .x30 = τ + BitVec.ofNat 64 (96 * 4) := by rw [← hn1, vn]; exact ((ln29 _ _ (by decide) (by decide)).trans (ite_eq_right (by decide))).trans I.p
-  have l1 : (n1.v .v29).extractLsb' (64 * 0) 64 = n.g .x30 := by rw [← hn1]; exact (ln29 _ _ (by decide) (by decide)).trans (ite_eq_left rfl)
-  have g1 : ∀ r, r ≠ .x30 → n1.g r = n.g r := fun r hr => by rw [← hn1]; exact ite_eq_right hr
+  have p1 : n1.g .x19 = τ + BitVec.ofNat 64 (96 * 4) := by rw [← hn1, vn]; exact ((ln29 _ _ (by decide) (by decide)).trans (ite_eq_right (by decide))).trans I.p
+  have l1 : (n1.v .v29).extractLsb' (64 * 0) 64 = n.g .x19 := by rw [← hn1]; exact (ln29 _ _ (by decide) (by decide)).trans (ite_eq_left rfl)
+  have g1 : ∀ r, r ≠ .x19 → n1.g r = n.g r := fun r hr => by rw [← hn1]; exact ite_eq_right hr
   have v1 : ∀ r, r ≠ .v29 → n1.v r = m.v r := fun r hr => by rw [← hn1, ← vn]; exact ite_eq_right hr
   have w1 : n1.w = m.w := by rw [← hn1, ← wn]; rfl
   have e1 : n1.e = m.e := by rw [← hn1, ← en]; rfl
@@ -294,7 +279,7 @@ theorem madd_ok (H : Crv C) {τ : Addr} {x : BitVec 64} {m : M} (h0 : m.g .x0 = 
   have w2 : n2.w = m.w := by rw [← hn2]; exact w1
   have e2 : n2.e = m.e := by rw [← hn2]; exact e1
   have x2 : n2.g .x0 = b := (g2 _ (by decide)).trans x1
-  have q2 : n2.g .x30 = τ + BitVec.ofNat 64 (96 * 4) := (g2 _ (by decide)).trans p1
+  have q2 : n2.g .x19 = τ + BitVec.ofNat 64 (96 * 4) := (g2 _ (by decide)).trans p1
   have H2 : Tn 6144 b n2.e τ := by rw [e2]; exact I.H
   clear hn2
   have S2 : Se τ x 4 n2 := ⟨by rw [v2, v1 _ (by decide)]; exact I.s.a, by rw [v2, v1 _ (by decide)]; exact I.s.c, by rw [v2, v1 _ (by decide)]; exact I.s.o,
@@ -316,10 +301,10 @@ theorem madd_ok (H : Crv C) {τ : Addr} {x : BitVec 64} {m : M} (h0 : m.g .x0 = 
     · exact hB 10 (by decide) (by decide)
     · exact hB 11 (by decide) (by decide)
   refine T.x27 a3 (T.mono (maddB_ok H.p (half_ok H) (V := [0, 1, 2, 3, 10, 11]) x3 hB3 (by decide)) fun m4 ⟨b4, e4, r4, ee4, k4⟩ => ?_)
-  -- `x30` back.
-  refine T.cons (m' := m4.set .x30 ((m4.v .v29).extractLsb' (64 * 0) 64)) (by simp only [ex, show 0 < 2 by decide, ite_true]) (T.nil ⟨?_, ?_⟩)
-  · simp only [M.set, ite_true]
-    rw [k4.v _ (by simp), k3.v _ (by decide), v2]; exact l1
+  -- `x19` back.
+  refine T.cons (m' := m4.set .x19 ((m4.v .v29).extractLsb' (64 * 0) 64)) (by simp only [ex, show 0 < 2 by decide, ite_true]) (T.nil ⟨?_, ?_⟩)
+  · simp only [M.set, show Reg.x30 ≠ .x19 by decide, ite_false]
+    rw [r4, k3.g _ (by decide), g2 _ (by decide), g1 _ (by decide)]
   have ev3 : ev C.p m3 = ev C.p m := funext fun j => congrArg (Fin.ofNat C.p) (sl_congr w3)
   have E := maddIP_ev (h := hf C) (ev C.p m) A hA.x hA.y hA.zz hA.zzz
   have mv : ∀ j < 4, j ∈ maddV [0, 1, 2, 3, 10, 11] := by decide
@@ -331,10 +316,14 @@ theorem madd_ok (H : Crv C) {τ : Addr} {x : BitVec 64} {m : M} (h0 : m.g .x0 = 
   · have v4 : m4.v = m3.v := funext fun r => k4.v r (by simp)
     exact ⟨by rw [M.set, v4]; exact S3.a, by rw [M.set, v4]; exact S3.c, by rw [M.set, v4]; exact S3.o, fun i hi => by rw [M.set, v4, ee4]; exact S3.q i hi⟩
   · exact ee4.trans (e3.trans e2)
-  · have h30 : r ≠ .x30 := fun e => hr (by rw [e]; decide)
-    simp only [M.set, h30, ite_false]
-    rw [k4.g r hr, k3.g r (fun h => h30 (List.mem_singleton.mp h)), g2 r (fun e => hr (by rw [e]; decide)), g1 r h30]
-    exact gn r h30 (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide))
+  · by_cases h19 : r = .x19
+    · subst h19
+      simp only [M.set, ite_true]
+      rw [k4.v _ (by simp), k3.v _ (by decide), v2, l1]
+      exact gn _ (by decide) (by decide) (by decide)
+    simp only [M.set, h19, ite_false]
+    rw [k4.g r hr, k3.g r (fun h => h19 (List.mem_singleton.mp h)), g2 r (fun e => hr (by rw [e]; decide)), g1 r h19]
+    exact gn r (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide))
   · show m4.v r = m.v r
     rw [k4.v r (by simp), k3.v r (fun h => hr (.tail _ (.tail _ h))), v2]
     exact v1 r (fun e => hr (by rw [e]; exact .head _))

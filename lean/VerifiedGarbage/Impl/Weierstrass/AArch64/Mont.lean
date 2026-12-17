@@ -29,9 +29,10 @@ The inline products (`Impl/Mont/AArch64.lean`) keep only four words of `[b]`
 in registers and load the rest, and multiply by P-384's modulus word by word:
 the function has the callee-saved registers to spare, and one multiplication
 per round of P-384's reduction instead of thirteen, which pays for its call.
-The function writes neither `x19` nor `x20`, which callers keep public across
-a call (loop counters and pointers), leaves `x0 = ws`, and writes only `[o]`
-of `ws`. Every address is `ws` plus a constant or one of the offsets (plus a
+The function leaves `x19` and `x20` as it found them, which callers keep
+public across a call (loop counters and pointers): with nine words it keeps
+its own pointers in them, public too, and restores them. It leaves `x0 = ws`,
+and writes only `[o]` of `ws`. Every address is `ws` plus a constant or one of the offsets (plus a
 constant), so only the pointer and the offsets may affect timing.
 -/
 
@@ -79,9 +80,9 @@ register under Go's ABI). -/
 def raF (n : Nat) : Reg := if n ≤ 6 then .x27 else .x19
 
 /-- The pointer to `[o]`: `x19` (not `x28`, the goroutine's register under
-Go's ABI), or `x30` for nine words, saved like the callee-saved registers, for
-want of another. -/
-def roF (n : Nat) : Reg := if n ≤ 6 then .x19 else .x30
+Go's ABI), or `x20` for nine words, saved like the callee-saved registers
+(not `x30`, which holds nothing but the return address). -/
+def roF (n : Nat) : Reg := if n ≤ 6 then .x19 else .x20
 
 /-- The distinct words of `m`, in order. -/
 def mDistinct (n m : Nat) : List (BitVec 64) :=

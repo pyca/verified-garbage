@@ -8,8 +8,10 @@ public import VerifiedGarbage.Spec.EcKey.P521
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 meta import VerifiedGarbage.Proof.Framework.LitShare
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 meta import VerifiedGarbage.Impl.EcKey.Compressed.AArch64
 meta import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
@@ -39,7 +41,8 @@ materialize_shared baseline := code
 
  theorem ct : ConstantTime isa (compressContract Spec.P521.curve).pre
     (compressContract Spec.P521.curve).pub code := by
-  apply VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2])
+  -- With lanes: P-521's field functions save the caller's `x19` and `x20` in lanes and restore them.
+  apply VG.AArch64.LaneTaint.constantTime (Taint.ofRegs [.x0, .x1, .x2])
   · intro s₁ s₂ _ _ hp
     obtain ⟨hsp, hout, hpk, hws⟩ := hp
     refine ⟨hsp, ?_⟩

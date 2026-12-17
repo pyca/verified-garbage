@@ -732,7 +732,7 @@ lanes (`saves_ok`) and computes its pointers (`ptrsF_ok`); its body
 (`csubM_ok`) and stores it; then it restores the registers (`mulFnS_ok`). The
 function keeps the callee-saved registers, `x30`, `sp` and the low halves of
 `v8`–`v15` (`abiPreserved`), changes the memory only at `[o]` (`Kept`), and
-leaves `x0 = ws`, `x19` and `x20`.
+leaves `x0 = ws`.
 -/
 
 @[expose] public section
@@ -840,7 +840,7 @@ structure Regs (n : Nat) : Prop where
   snd : (saved n).Nodup
   spres : ∀ r ∈ saved n, r ∈ preserved
   pres : ∀ r ∈ preserved, r ∉ saved n → r ∉ bodyW n ∧ r ≠ roF n ∧ r ≠ raF n
-  keep0 : ∀ r ∈ [Reg.x0, .x20], r ∉ bodyW n ∧ r ∉ saved n ∧ r ≠ roF n ∧ r ≠ raF n
+  keep0 : ∀ r ∈ [Reg.x0], r ∉ bodyW n ∧ r ∉ saved n ∧ r ≠ roF n ∧ r ≠ raF n
   nro : roF n ∉ bodyW n
 
 theorem regs_ok : ∀ n, (n = 6 ∨ n = 9) → Regs n := by

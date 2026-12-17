@@ -67,17 +67,18 @@ def sel (p : Reg) (n : Nat) : List Instr :=
     (List.range 3).flatMap fun j => [.ldpq .v17 .v16 p (96 * e + 32 * j), .vop (.bsel .bit (Q (2 * j)) .v17 .v18),
       .vop (.bsel .bit (Q (2 * j + 1)) .v16 .v18)]
 
-/-- The mixed addition's 60 entries from `x30`, ten at a time, `x30` moved on between them. -/
+/-- The mixed addition's 60 entries from `x19`, ten at a time, `x19` moved on between them. -/
 def selM : List Instr :=
-  (List.range 5).flatMap (fun _ => sel .x30 10 ++ ([.addImm .x .x30 .x30 960] : List Instr)) ++ sel .x30 10
+  (List.range 5).flatMap (fun _ => sel .x19 10 ++ ([.addImm .x .x19 .x19 960] : List Instr)) ++ sel .x19 10
 
 /-- The selection's start, with the first four entries: the next one is at `x16`, and where that is also in lane 1 of `v29`. -/
 def start : List Instr :=
   [.movz .x .x2 1 0, .vop (.dup .d2 .v24 .x1), .vop (.dup .d2 .v20 .x2), .vop (.movi0 .v19)] ++ (List.range 6).map (fun i => .vop (.movi0 (Q i))) ++
   sel .x16 4 ++ [.addImm .x .x16 .x16 384, .vop (.ins .d2 .v29 1 .x16)]
 
-/-- `x30` kept, and at the next entry. -/
-def enter : List Instr := [.vop (.ins .d2 .v29 0 .x30), .umov .x .x30 .v29 1]
+/-- `x19` kept, and at the next entry: the mixed addition writes no other register its caller keeps, and leaves `x30`
+the return address. -/
+def enter : List Instr := [.vop (.ins .d2 .v29 0 .x19), .umov .x .x19 .v29 1]
 
 /-- Slot `n`'s address: from `x0` for slots below 10, from `x27 = x0 + 480` for the others, so that every pair of its
 words is in reach of `ldp` and `stp`. -/
@@ -108,10 +109,10 @@ def maddIP : List Step := [
 /-- The mixed addition's operations inline. -/
 def maddCode : List Instr := maddIP.flatMap stepAt
 
-/-- The mixed addition, a function, woven with the selection's last 60 entries from `x30` (`selM`), `x27` at slot 10. -/
+/-- The mixed addition, a function, woven with the selection's last 60 entries from `x19` (`selM`), `x27` at slot 10. -/
 def madd : Prog isa :=
   .call "vg_p384_comb_madd" (.block (enter ++ [.addImm .x .x27 .x0 480] ++ Impl.Weave.weave maddCode selM ++
-    [.umov .x .x30 .v29 0]))
+    [.umov .x .x19 .v29 0]))
 
 /-- The entry selected in slots 10 and 11, negated for a negative digit. -/
 def finish : List Instr :=
