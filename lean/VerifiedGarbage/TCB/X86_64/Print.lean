@@ -21,8 +21,9 @@ printed as text, for the assembler and linker to lay out.
 ## Probes
 
 After it moves the stack pointer, `subRsp` probes the stack it takes, `test
-byte ptr [rsp], 0` (`probeAsm`, `probeBytes`), so that the stack is accessed as
-it is taken, and frames that nest, in one function or across calls, never reach
+byte ptr [rsp], 0` (`probeAsm`, `probeBytes`); a frame of more than a page is
+a `sub` and a probe for each of its steps (`frameSteps probeStep`), so that the
+stack is accessed as it is taken, a page at most below what was before, and frames that nest, in one function or across calls, never reach
 past the guard page below the stack before an access faults in it
 (`Rust.checkProbes`). The model has no such instruction, which it would not see
 (SDM Vol. 2, "TEST—Logical Compare"): `TEMP := SRC1 AND SRC2` only sets the
@@ -320,6 +321,11 @@ def Cond.name : Cond → String
 /-- The probe after `sub rsp, bytes` (see "Probes" in the module docs). -/
 def probeAsm : String := "test byte ptr [rsp], 0"
 
+/-- The `sub` of `rsp` by `bytes`; for 128 bytes, `add rsp, -128`, whose
+immediate fits in a byte (see `Instr.subRsp`). -/
+def subRspAsm (bytes : Nat) : String :=
+  if bytes = 128 then "add rsp, -128" else s!"sub rsp, {bytes}"
+
 def Instr.asm : Instr → List String
   | .mov d s => [s!"mov {d.name}, {s.str}"]
   | .store m r => [s!"mov {m.str}, {r.name}"]
@@ -414,7 +420,7 @@ def Instr.asm : Instr → List String
   | .cmov c d s => [s!"cmov{c.name} {d.name}, {s.str}"]
   | .push rs => rs.map fun r => s!"push {r.name}"
   | .pop r k => List.replicate k s!"pop {r.name}"
-  | .subRsp bytes => [if bytes = 128 then "add rsp, -128" else s!"sub rsp, {bytes}", probeAsm]
+  | .subRsp bytes => (frameSteps probeStep bytes).flatMap fun b => [subRspAsm b, probeAsm]
   | .addRsp bytes => [if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}"]
 
 /-- Whether the displacement of `m` fits in the 32-bit field it is encoded
@@ -546,8 +552,9 @@ def emitter : Emitter isa where
     | .push rs => 8 * rs.length
     | .subRsp bytes => bytes
     | _ => 0
-  frameAccess
-    | .push _ | .subRsp _ => some 0
-    | _ => none
+  frameAccesses
+    | .push _ => [0]
+    | .subRsp bytes => stepOffsets (frameSteps probeStep bytes)
+    | _ => []
 
 end VG.X86_64

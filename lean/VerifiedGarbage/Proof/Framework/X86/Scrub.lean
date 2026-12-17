@@ -1448,7 +1448,7 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), (∀ b ∈ cs, 0 < b ∧ b <
     have hQ : (u.gpr .esp - BitVec.ofNat 32 b).setWidth 64 = (u.gpr .esp).setWidth 64 - BitVec.ofNat 64 b :=
       Taint.sub_setWidth (by omega_using [hs])
     have hpush : isa.push (.alloc b) u = some (allocFrame b u) := by
-      simp only [isa, push, hb0, hb1, hb4, show b ≤ (u.gpr .esp).toNat by omega_using [hs], and_self, ite_true]
+      simp only [isa, push, hb0, (show b ≤ frameMax by unfold frameMax; omega_using [hb1]), hb4, show b ≤ (u.gpr .esp).toNat by omega_using [hs], and_self, ite_true]
       rfl
     obtain ⟨s₂, hblk, m₂, k₂, c₂⟩ := zeroFrameP_run (u.gpr .esp - BitVec.ofNat 32 b) b
       (by omega_using [hq, hp, hs]) hb4 (allocFrame b u) h0
@@ -1468,7 +1468,7 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), (∀ b ∈ cs, 0 < b ∧ b <
         mem := lose s₃.mem ((s₃.gpr .esp).setWidth 64) b s₃.unknowns
         unknowns := fun n => s₃.unknowns (n + b / 2) } := by
       simp only [isa, pop]
-      refine ite_eq_left ⟨hb0, hb1, hb4, by rw [sp₃, allocFrame_esp], wr₃, ?_⟩
+      refine ite_eq_left ⟨hb0, (show b ≤ frameMax by unfold frameMax; omega_using [hb1]), hb4, by rw [sp₃, allocFrame_esp], wr₃, ?_⟩
       simp
     have ef := Exec.frame (M := isa) (i := Instr.alloc b) (j := Instr.free b) hpush (.seq hblk he) hpop
     rw [show (isa.addrs (.alloc b) u).map Leak.addr = [] from rfl, List.nil_append,

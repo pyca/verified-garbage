@@ -246,7 +246,7 @@ def Instr.encode : Instr → Option (List Nat)
     let a ← ds 58 0 r.index sp 32
     let b ← si16 48
     return [a, d 14 sp sp b]
-  | .alloc bytes => (ds 62 1 sp sp (-(bytes : Int))).map ([·])
+  | .alloc bytes => (frameSteps 4096 bytes).mapM fun (b : Nat) => ds 62 1 sp sp (-(b : Int))
   | .free bytes => (si16 bytes).map fun v => [d 14 sp sp v]
   | .addSp t imm => (si16 imm).map fun v => [d 14 t.index sp v]
   -- "mtspr" (XFX, 467) with `SPR = 9` (CTR, its halves swapped: `0b01001

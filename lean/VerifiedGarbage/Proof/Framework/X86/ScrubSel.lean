@@ -99,7 +99,7 @@ theorem wipeSel_run {n : Nat} (hn : 0 < n ∧ n < 4096 ∧ n % 4 = 0) (ws : List
     let a : State := { (w.setFlags none none none none).setReg .esp (w.gpr .esp - BitVec.ofNat 32 n) with
       wr := ⟨(w.gpr .esp - BitVec.ofNat 32 n).setWidth 64, n⟩ :: w.wr }
     have ha : isa.push (.alloc n) w = some a := by
-      simp only [isa, X86.push, h0, h1, h4, hsp, and_self, ite_true]; rfl
+      simp only [isa, X86.push, h0, (show n ≤ frameMax by unfold frameMax; omega_using [h1]), h4, hsp, and_self, ite_true]; rfl
     let u₀ := a.setReg .ecx 0
     have hesp : u₀.gpr .esp = w.gpr .esp - BitVec.ofNat 32 n := by simp [u₀, a, State.setReg, State.setFlags]
     have hset : execBlock isa [.mov .ecx (.imm 0)] a = some (u₀, []) := rfl
@@ -114,7 +114,7 @@ theorem wipeSel_run {n : Nat} (hn : 0 < n ∧ n < 4096 ∧ n % 4 = 0) (ws : List
     have hfr : isa.pop (.free n) a v = some { v.setReg .esp (v.gpr .esp + BitVec.ofNat 32 n) with
         wr := v.wr.tail, mem := lose v.mem ((v.gpr .esp).setWidth 64) n v.unknowns,
         unknowns := fun k => v.unknowns (k + n / 2) } := by
-      simp only [isa, X86.pop, h0, h1, h4, v, u₀, a, RegUpd.gpr_setReg_of_ne _ _ (show Reg.esp ≠ .ecx by decide),
+      simp only [isa, X86.pop, h0, (show n ≤ frameMax by unfold frameMax; omega_using [h1]), h4, v, u₀, a, RegUpd.gpr_setReg_of_ne _ _ (show Reg.esp ≠ .ecx by decide),
         RegUpd.wr_setReg, List.head?_cons, and_self, ite_true, RegUpd.gpr_setReg_self]
     refine ⟨_, by simpa [addrs, wipeSel, wipeSelTr] using Exec.frame ha (Exec.block hblk) hfr,
       ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_⟩

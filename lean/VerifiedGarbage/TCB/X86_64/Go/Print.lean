@@ -74,7 +74,8 @@ see (see the module docs), one for each instruction of its text
 def frameGo : Instr → Option (List String)
   | .push rs => some (rs.map fun r => s!"PUSHQ {r.go}")
   | .pop r k => some (List.replicate k s!"POPQ {r.go}")
-  | .subRsp bytes => some [s!"ADJSP ${bytes}", bytesLine probeAsm probeBytes]
+  | .subRsp bytes => some <| (frameSteps probeStep bytes).flatMap fun b =>
+    [s!"ADJSP ${b}", bytesLine probeAsm probeBytes]
   | .addRsp bytes => some [s!"ADJSP $-{bytes}"]
   | _ => none
 

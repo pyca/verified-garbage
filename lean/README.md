@@ -149,10 +149,12 @@ faults unless the stack pointer and regions are as the push left them, loads
 one register and removes the region. Frames are nested by construction, so
 the stack pointer is always back where it was, and the stack a function's
 calls and frames use is part of its contract (`Sig.contract`'s `stack`).
-Each frame is less than a page, and is accessed as it is taken: every push
-stores at or near the stack pointer it leaves, and every allocation of a
-buffer is followed by a *probe*, an access at the new stack pointer that
-changes no state the model has ("Probes" in each target's
+Each frame is at most four pages (`frameMax`), and is accessed as it is
+taken: every push stores at or near the stack pointer it leaves, and every
+allocation of a buffer is followed by a *probe*, an access at the new stack
+pointer that changes no state the model has, or on PowerPC the back chain
+its `stdu` stores; a buffer of more than a page is allocated in steps of at
+most a page, each probed (`frameSteps`, "Probes" in each target's
 `TCB/<ISA>/Print.lean`). So frames that nest, in one function or across
 calls, never reach past the guard page below the stack without touching it,
 however deep they go: the emitter checks every frame against the guard

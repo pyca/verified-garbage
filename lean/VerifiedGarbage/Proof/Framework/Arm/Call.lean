@@ -117,12 +117,12 @@ theorem WP.alloc {bytes : Nat} {body : Prog isa} {s : State} {Q : State → Prop
   obtain ⟨t, s₂, he, hq⟩ := hb
   obtain ⟨-, hw, hp⟩ := Exec.rdwr he
   have ha : isa.push (.alloc bytes) s = some (allocated bytes s) := by
-    simp only [isa, push, hn.1, hn.2.1, hn.2.2.1, hn.2.2.2, hsp, and_self, ite_true]
+    simp only [isa, push, hn.1, (show bytes ≤ frameMax by unfold frameMax; omega), hn.2.2.1, hn.2.2.2, hsp, and_self, ite_true]
     rfl
   have hf : isa.pop (.free bytes) (allocated bytes s) s₂ = some { freed bytes s₂ with
       mem := lose s₂.mem (State.addr s₂.sp) bytes s₂.unknowns,
       unknowns := fun k => s₂.unknowns (k + bytes / 2) } := by
-    simp only [freed, isa, pop, hn.1, hn.2.1, hn.2.2.1, hn.2.2.2, hp, hw, allocated,
+    simp only [freed, isa, pop, hn.1, (show bytes ≤ frameMax by unfold frameMax; omega), hn.2.2.1, hn.2.2.2, hp, hw, allocated,
       List.head?_cons, and_self, ite_true]
   have hl : Frame [⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩] s₂.mem
       (lose s₂.mem (State.addr s₂.sp) bytes s₂.unknowns) := by

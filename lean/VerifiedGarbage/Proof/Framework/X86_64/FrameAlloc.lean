@@ -46,13 +46,13 @@ theorem sub_push {bytes : Nat} (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 
     (hl : bytes ≤ (s.gpr .rsp).toNat) :
     isa.push (.subRsp bytes) s = some (allocState bytes s) := by
   simp only [isa, push]
-  exact ite_eq_left ⟨hb.1, hb.2.1, hb.2.2, hl⟩
+  exact ite_eq_left ⟨hb.1, by unfold frameMax; omega, hb.2.2, hl⟩
 
 theorem add_lost {bytes : Nat} (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0) {s t : State}
     (hsp : t.gpr .rsp = (allocState bytes s).gpr .rsp) (hwr : t.wr = (allocState bytes s).wr) :
     isa.pop (.addRsp bytes) (allocState bytes s) t = some (freeLost bytes t.undefFlags) := by
   simp only [isa, pop]
-  exact ite_eq_left ⟨hb.1, hb.2.1, hb.2.2, hsp, hwr, rfl⟩
+  exact ite_eq_left ⟨hb.1, by unfold frameMax; omega, hb.2.2, hsp, hwr, rfl⟩
 
 /-- A frame of `bytes` bytes: its body runs from `allocState bytes s`, ends
 with the frame's `rsp` and permissions, and the `add` leads to

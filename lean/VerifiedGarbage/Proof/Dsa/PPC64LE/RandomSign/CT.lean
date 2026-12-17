@@ -1053,10 +1053,10 @@ theorem qb_eq {s₁ s₂ : State} (h₁ : rsContract.pre s₁) (eL : rlOf s₁ =
 /-! ## The frame and the scan of q -/
 
 theorem st_alloc {n : Nat} {body : Prog isa} {s₁ s₂ : State} (hsp : s₁.sp = s₂.sp)
-    (h : SameTrace isa body (allocated n s₁) (allocated n s₂)) :
+    (h : SameTrace isa body (allocated n s₁) (allocated n s₂)) (hn : n ≤ 4096 := by decide) :
     SameTrace isa (.frame (.alloc n) body (.free n)) s₁ s₂ :=
   SameTrace.of_relCT (RelCT.alloc (P := fun a b => a = s₁ ∧ b = s₂) (fun _ _ ⟨e₁, e₂⟩ => by subst e₁ e₂; exact hsp)
-    (h.to_relCT.mono (fun a b ⟨_, _, ⟨e₁, e₂⟩, ea, eb⟩ => by subst e₁ e₂; exact ⟨ea, eb⟩) fun _ _ h => h))
+    (h.to_relCT.mono (fun a b ⟨_, _, ⟨e₁, e₂⟩, ea, eb⟩ => by subst e₁ e₂; exact ⟨ea, eb⟩) fun _ _ h => h) hn)
     ⟨rfl, rfl⟩
 
 /-- Two states of the body with the same call's data agree on its registers. -/

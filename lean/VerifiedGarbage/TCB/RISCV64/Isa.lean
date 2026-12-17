@@ -114,9 +114,10 @@ Modelling choices:
   region. A frame may instead allocate a buffer on the stack (`alloc`,
   `addi sp, sp, -bytes`), released by its pop (`free`, `addi sp, sp,
   bytes`), whose `bytes` bytes become a writable region. `bytes` is a
-  multiple of 16 of at most 4064: less than a page, so that the allocation
-  does not move `sp` past a guard page below the stack. Below 2048, `addi`
-  encodes it; from 2048 on, it is two `addi`s of at most 2032 bytes each
+  multiple of 16 of at most `frameMax`; a frame of more than 4080 bytes is
+  moved in steps, each probed, so that the allocation does not move `sp`
+  past a guard page below the stack ("Probes" in `Print.lean`). Below 2048,
+  `addi` encodes it; from 2048 on, it is `addi`s of at most 2048 bytes each
   (see `push`).
 * A `static` the code reads (`Artifact.consts`) is at the address
   `State.syms name`, where `name` is its name, which `lla` puts in a
@@ -506,15 +507,16 @@ the 8 bytes of `push`'s frame that it does not write, they hold what memory
 held there before, below the stack pointer: bytes of which the contract says
 nothing (`Abi.reserved`), or those of a frame the function released, which
 are `lose`'s, so a proof cannot know them either. Faults unless `bytes` is a multiple of 16 with
-`0 < bytes ≤ 4064`, or if the frame would wrap around the address space
+`0 < bytes ≤ frameMax`, or if the frame would wrap around the address space
 (`sp < bytes`). Below 2048, `-bytes` is an encodable immediate, and so is
-`bytes` for `free`. From 2048 on, `alloc` is two instructions, `addi sp, sp,
--2032` then `addi sp, sp, -(bytes - 2032)` (`-2048 ≤ -(bytes - 2032)`), and
-`free` is `addi sp, sp, bytes - 2032` then `addi sp, sp, 2032`
-(`bytes - 2032 < 2048`): one step of the model, as `push` is two
-instructions. The stack pointer between them is harmless: neither writes
-memory, nothing is stored to the frame until both have run, and each moves
-`sp` by less than a page, as does the whole frame. -/
+`bytes` for `free`. From 2048 on, each step of `alloc` (`frameSteps`, of at
+most 4080 bytes) is two instructions, `addi sp, sp, -2032` then `addi sp,
+sp, -(b - 2032)` (`-2048 ≤ -(b - 2032)`), and `free` is `addi sp, sp, r`,
+`r` what is left over beyond steps of 2032 (`16 ≤ r < 2048`), then `addi sp,
+sp, 2032` for each step (`allocAddis`, `freeAddis` in `Encode.lean`): one
+step of the model, as `push` is two instructions. The stack pointer between
+them is harmless: none writes memory, nothing is stored to the frame until
+all have run, and the stack is probed after each step of `alloc`. -/
 def push : Instr → State → Option State
   | .push r, s =>
     if 16 ≤ s.sp.toNat then
@@ -522,7 +524,7 @@ def push : Instr → State → Option State
       some { s with sp := sp, mem := s.mem.write (sp + 8) 8 (s.gpr r), wr := ⟨sp, 16⟩ :: s.wr }
     else none
   | .alloc bytes, s =>
-    if 0 < bytes ∧ bytes ≤ 4064 ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 64 bytes
       some { s with sp := sp, wr := ⟨sp, bytes⟩ :: s.wr }
     else none
@@ -564,7 +566,7 @@ def pop : Instr → State → State → Option State
         unknowns := fun n => s₂.unknowns (n + 4) }
     else none
   | .free bytes, s₁, s₂ =>
-    if 0 < bytes ∧ bytes ≤ 4064 ∧ bytes % 16 = 0 ∧
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧
         s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, bytes⟩ then
       some { s₂ with
         sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,

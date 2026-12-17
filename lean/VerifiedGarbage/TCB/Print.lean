@@ -250,9 +250,9 @@ structure Emitter (M : ISA) where
   /-- The bytes of stack the push of a frame takes (`ISA.push`): by how many
   it moves the stack pointer down. -/
   frameBytes : M.Instr → Nat
-  /-- Whether the push of a frame, as printed, accesses its memory, and how far
-  above the stack pointer it leaves is the lowest byte it does: `none` if it only
-  moves the stack pointer. -/
-  frameAccess : M.Instr → Option Nat
+  /-- How far above the stack pointer it leaves is each byte of the stack that
+  the push of a frame, as printed, accesses, in the order it accesses them:
+  none if it only moves the stack pointer. -/
+  frameAccesses : M.Instr → List Nat
 
 end VG

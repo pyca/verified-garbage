@@ -493,7 +493,7 @@ theorem withStackScratchC_run {c : Prog isa} (hcl : ScratchOnStack sig) (hN : ns
   -- The frame's push.
   have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
     simp only [isa, push]
-    exact ite_eq_left ⟨by omega_using [hb1], hb2, hb3, hb4, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨by omega_using [hb1], (show bytes ≤ frameMax by unfold frameMax; omega_using [hb2]), hb3, hb4, by omega_using [hsb]⟩
   -- `setArgs` from the frame's push in `s`: its run without the tables' regions, widened.
   have hset := Exec.widen (Exec.block hrun) (rd := s.rd)
     (wr := ⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr)
@@ -566,7 +566,7 @@ theorem withStackScratchC_run {c : Prog isa} (hcl : ScratchOnStack sig) (hN : ns
       (s₃.withRegions s.rd (⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, allocState_sp, allocState_wr,
-      hsp₃, List.head?_cons, show 0 < bytes by omega_using [hb1], hb2, hb3, hb4, and_self, ite_true,
+      hsp₃, List.head?_cons, show 0 < bytes by omega_using [hb1], (show bytes ≤ frameMax by unfold frameMax; omega_using [hb2]), hb3, hb4, and_self, ite_true,
       List.tail_cons, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq hset hw) hpop

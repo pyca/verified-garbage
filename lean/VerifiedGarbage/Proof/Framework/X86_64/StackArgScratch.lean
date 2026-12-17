@@ -804,9 +804,10 @@ theorem withStackArgScratch_runMem {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptr
   obtain ⟨⟨hwf, -⟩, hrd, hwr, -, hres, -, -⟩ := hs
   have hsb : stack + bytes ≤ (s.gpr .rsp).toNat := by rcases hwf with h | h <;> omega_using [h]
   -- The frame's push and `setArgs`.
+  have hbM : bytes ≤ frameMax := by unfold frameMax; omega_using [hb1]
   have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
-    exact ite_eq_left ⟨by omega_using [hb], hb1, hb2, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨by omega_using [hb], hbM, hb2, by omega_using [hsb]⟩
   -- The regions of `narrowS`: the buffers, and the frame's buffer and copies.
   have hF : ∀ {a k : Nat}, a ≤ bytes → bytes - a + k ≤ bytes →
       Covers [⟨s.gpr .rsp - BitVec.ofNat 64 a, k⟩] (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr) :=
@@ -870,7 +871,7 @@ theorem withStackArgScratch_runMem {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptr
       (s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr]
-    refine ite_eq_left ⟨by omega_using [hb], hb1, hb2, ?_, rfl, ?_⟩
+    refine ite_eq_left ⟨by omega_using [hb], hbM, hb2, ?_, rfl, ?_⟩
     · rw [hrsp₃]; simp [allocState, State.setReg, State.setFlags]
     · simp [allocState, State.setReg, State.setFlags]
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop

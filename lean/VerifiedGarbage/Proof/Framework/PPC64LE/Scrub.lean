@@ -148,6 +148,12 @@ theorem Agr.write {m₁ m₂ : Mem} (h : Agr R L T m₁ m₂) (a : Addr) (n : Na
   · rfl
   · exact h x hx hz
 
+/-- The back chains of a frame's push. -/
+theorem Agr.chainStores : ∀ (bs : List Nat) {m₁ m₂ : Mem} (v : Addr), Agr R L T m₁ m₂ →
+    Agr R L T (chainStores bs m₁ v) (chainStores bs m₂ v)
+  | [], _, _, _, h => h
+  | _ :: bs, _, _, _, h => Agr.chainStores bs _ (h.write _ _ _)
+
 /-- Writes of different values within the stack `InZ L T`. -/
 theorem Agr.writeZ {m₁ m₂ : Mem} (h : Agr R L T m₁ m₂) {a : Addr} {n : Nat}
     (ha : ∀ x, (x - a).toNat < n → InZ L T x) (v₁ v₂ : BitVec (8 * n)) :
@@ -266,7 +272,7 @@ theorem push_agr {R : List Region} {L T : Addr} {i : Instr} {s s' s₁ s₁' : S
       exact frame_inZ (b := 48) (by decide) hL hT x hx
   · split at h <;> [rename_i hc; cases h]
     cases h; rw [ite_eq_left_of_eq_true _ _ (eq_true hc)] at h'; cases h'
-    refine ⟨rfl, rfl, rfl, hA.write _ _ _, rfl, _, rfl, fun x hx => ?_⟩
+    refine ⟨rfl, rfl, rfl, hA.chainStores _ _, rfl, _, rfl, fun x hx => ?_⟩
     simp only [Region.Contains] at hx
     exact frame_inZ hc.1 hL hT x hx
 
@@ -507,7 +513,8 @@ theorem frame_push {b : Nat} (hb : FrameOk b) (u : State) (hs : b ≤ u.sp.toNat
       mem := u.mem.write (u.sp - BitVec.ofNat 64 b) 8 u.sp,
       wr := ⟨u.sp - BitVec.ofNat 64 b + 32, b - 32⟩ :: u.wr } := by
   obtain ⟨h1, h2, h3⟩ := hb
-  simp only [isa, push, h1, h2, h3, hs, and_self, ite_true]
+  simp only [isa, push, h1, (show b ≤ frameMax by unfold frameMax; omega), h3, hs, and_self, ite_true,
+    chainStores_page (b := b) (by omega) (by omega)]
 
 theorem frame_pop {b : Nat} (hb : FrameOk b) {s₁ s₃ : State} (hsp : s₃.sp = s₁.sp) (hw : s₃.wr = s₁.wr)
     (hh : s₁.wr.head? = some ⟨s₁.sp + 32, b - 32⟩) :
@@ -515,7 +522,8 @@ theorem frame_pop {b : Nat} (hb : FrameOk b) {s₁ s₃ : State} (hsp : s₃.sp 
       sp := s₃.sp + BitVec.ofNat 64 b, wr := s₃.wr.tail,
       mem := lose s₃.mem s₃.sp b s₃.unknowns, unknowns := fun n => s₃.unknowns (n + b / 4) } := by
   obtain ⟨h1, h2, h3⟩ := hb
-  simp only [isa, pop, h1, h2, h3, hsp, hw, hh, and_self, ite_true]
+  simp only [isa, pop, h1, (show b ≤ frameMax by unfold frameMax; omega), h3, hsp, hw, hh, and_self,
+    ite_true]
 
 /-- `wipeFrame b` from `r1 = p`: it leaves `frameM` in memory, uses `b / 4`
 unknowns, and changes no register but `r12`. -/

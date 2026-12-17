@@ -529,7 +529,7 @@ def wtrace (c : Cfg) (s : State) : List Leak :=
 theorem wpush (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat) (hb : c.wrapBytes < 4096) :
     isa.push (.subRsp c.wrapBytes) s = some (allocState c.wrapBytes s) := by
   simp only [isa, push, allocState]
-  exact ite_eq_left ⟨by rw [wrapBytes_eq]; omega, hb, by rw [wrapBytes_eq]; omega, by omega⟩
+  exact ite_eq_left ⟨by rw [wrapBytes_eq]; omega, (show c.wrapBytes ≤ frameMax by unfold frameMax; omega_using [hb]), by rw [wrapBytes_eq]; omega, by omega⟩
 
 theorem wstores (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat) :
     execBlock isa (storeAddrs 0 [c.coreN] ++ c.dataStores) (allocState c.wrapBytes s) =
@@ -795,7 +795,7 @@ theorem wrap_exec (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).t
     have h6 : (allocState c.wrapBytes s).wr.head? = some ⟨(allocState c.wrapBytes s).gpr .rsp, c.wrapBytes⟩ := by
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
-    rw [ite_eq_left ⟨by omega, hb, by omega, h4, h5, h6⟩]
+    rw [ite_eq_left ⟨by omega, (show c.wrapBytes ≤ frameMax by unfold frameMax; omega_using [hb]), by omega, h4, h5, h6⟩]
     simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
     rfl
   have hx := Exec.frame (wpush c hs hb) (Exec.seq (Exec.block (wstores c hs))

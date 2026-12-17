@@ -21,8 +21,10 @@ and linker to lay out.
 ## Probes
 
 After it moves the stack pointer, `alloc` probes the stack it takes, `test byte
-ptr [esp], 0` (`probeAsm`, `probeBytes`), as x86-64's `subRsp` does, so that the
-stack is accessed as it is taken, and frames that nest, in one function or
+ptr [esp], 0` (`probeAsm`, `probeBytes`), as x86-64's `subRsp` does; a frame of
+more than a page is a `lea` and a probe for each of its steps (`frameSteps
+probeStep`), so that the stack is accessed as it is taken, a page at most below
+what was before, and frames that nest, in one function or
 across calls, never reach past the guard page below the stack before an access
 faults in it (`Rust.checkProbes`). The model's `alloc` is both instructions (SDM
 Vol. 2, "TEST—Logical Compare"): `TEMP := SRC1 AND SRC2` only sets the flags,
@@ -159,7 +161,7 @@ def Instr.asm : Instr → List String
   | .store8 m r => [s!"mov {m.str8}, {r.name}"]
   | .push rs => rs.map fun r => s!"push {r.name}"
   | .pop r k => List.replicate k s!"pop {r.name}"
-  | .alloc bytes => [s!"lea esp, [esp-{bytes}]", probeAsm]
+  | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b => [s!"lea esp, [esp-{b}]", probeAsm]
   | .free bytes => [s!"lea esp, [esp+{bytes}]"]
   | .mul r => [s!"mul {r.name}"]
   | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
@@ -251,8 +253,9 @@ def emitter : Emitter isa where
     | .symPush .. => 4
     | .mcdtEnter _ => 12
     | _ => 0
-  frameAccess
-    | .push _ | .symPush .. | .mcdtEnter _ | .alloc _ => some 0
-    | _ => none
+  frameAccesses
+    | .push _ | .symPush .. | .mcdtEnter _ => [0]
+    | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | _ => []
 
 end VG.X86

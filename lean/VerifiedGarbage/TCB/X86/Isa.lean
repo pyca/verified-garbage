@@ -95,9 +95,10 @@ Modelling choices:
   `subRsp` does, so that frames that nest are each accessed as they are
   taken (`Rust.checkProbes`): it writes the flags, which the model leaves
   undefined (`none`), as after x86-64's. `bytes` is positive, a multiple of
-  4 and less than 4096, as for the frames of the x86-64 and AArch64 models:
-  less than a page, so that the allocation does not move `esp` past a guard
-  page below the stack.
+  4 and at most `frameMax`, as for the frames of the other models; a frame
+  of more than a page is a `lea` and a probe for each of its steps
+  (`frameSteps`), so that the allocation does not move `esp` past a guard
+  page below the stack ("Probes" in `Print.lean`).
 * MMX (`TCB/X86/Mmx.lean`): the eight 64-bit MMX registers alias the x87
   data registers, and every MMX instruction but EMMS makes the x87 tag word
   all valid (SDM Vol. 1 §9.5.1). The System V i386 ABI requires the x87
@@ -211,7 +212,7 @@ inductive Instr
   `k > 0`, and `r` is not `esp` -/
   | pop (r : Reg) (k : Nat)
   /-- `lea esp, [esp - bytes]` (8D /r): the push of a frame of `bytes` bytes
-  that it does not write (see `push`); `0 < bytes < 4096`, a multiple of 4 -/
+  that it does not write (see `push`); `0 < bytes ≤ frameMax`, a multiple of 4 -/
   | alloc (bytes : Nat)
   /-- `lea esp, [esp + bytes]` (8D /r): the pop of a frame of `bytes` bytes
   (see `pop`) -/
@@ -546,8 +547,10 @@ head of `wr`, which it does not change: they hold what memory held there, as the
 bytes a call or a push stores below `esp` before it does: bytes in the stack
 below the caller's stack pointer, of which a contract says nothing
 (`Abi.reserved`), or those of a frame the function released, which are
-`lose`'s, so a proof cannot know them either. Faults unless `0 < bytes < 4096` and `bytes` is a
-multiple of 4, or if the frame would wrap around the address space.
+`lose`'s, so a proof cannot know them either. Faults unless `0 < bytes ≤ frameMax` and `bytes` is
+a multiple of 4, or if the frame would wrap around the address space. A frame
+of more than a page is printed as both instructions for each of its steps
+(`frameSteps`, "Probes" in `Print.lean`), which leave the same `esp`.
 
 Or the push of an MMX frame (`mmxEnter`, no instruction): a frame of no
 bytes (the empty region at `esp`, at the head of `wr`; `esp` and memory
@@ -591,7 +594,7 @@ def push : Instr → State → Option State
         mcdt := s.mcdt + 1, wr := ⟨sp.setWidth 64, 9⟩ :: s.wr }
     else none
   | .alloc bytes, s =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 4 = 0 ∧ bytes ≤ (s.gpr .esp).toNat then
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 4 = 0 ∧ bytes ≤ (s.gpr .esp).toNat then
       let sp := s.gpr .esp - BitVec.ofNat 32 bytes
       some { (s.setFlags none none none none).setReg .esp sp with wr := ⟨sp.setWidth 64, bytes⟩ :: s.wr }
     else none
@@ -670,7 +673,7 @@ def pop : Instr → State → State → Option State
         unknowns := fun n => s₂.unknowns (n + 6) }
     else none
   | .free bytes, s₁, s₂ =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 4 = 0 ∧ s₂.gpr .esp = s₁.gpr .esp ∧ s₂.wr = s₁.wr ∧
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 4 = 0 ∧ s₂.gpr .esp = s₁.gpr .esp ∧ s₂.wr = s₁.wr ∧
         s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, bytes⟩ then
       some { s₂.setReg .esp (s₂.gpr .esp + BitVec.ofNat 32 bytes) with
         wr := s₂.wr.tail

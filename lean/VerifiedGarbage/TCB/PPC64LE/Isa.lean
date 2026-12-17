@@ -133,9 +133,11 @@ Modelling choices:
   -bytes(r1)`), released by its pop (`free`, `addi r1, r1, bytes`): the
   frame is the 32-byte header of the ELFv2 minimum frame (as for `push`)
   followed by `bytes - 32` bytes of local variable space, which becomes a
-  writable region. `bytes` is a multiple of 16, more than 32 and less than
-  4096, as for the frames of the other models: less than a page, so that
-  the allocation does not move `r1` past a guard page below the stack.
+  writable region. `bytes` is a multiple of 16, more than 32 and at most
+  `frameMax`, as for the frames of the other models; a frame of more than
+  a page is a `stdu` for each of its steps, each of which stores the back
+  chain at the stack pointer it leaves (`chainStores`), so that the
+  allocation does not move `r1` past a guard page below the stack.
 -/
 
 @[expose] public section
@@ -622,6 +624,15 @@ the model faults. -/
 def ret (s₁ s₂ : State) : Option State :=
   if s₂.lr = s₁.lr then some s₂ else none
 
+/-- `m` with the back chains that `alloc` stores as it pushes a frame in the
+steps `steps` (`frameSteps 4096`) from the stack pointer `v`: at the bottom
+of each step, the stack pointer before it (see `push`). -/
+def chainStores : List Nat → Mem → Addr → Mem
+  | [], m, _ => m
+  | b :: bs, m, v =>
+    let a := v - BitVec.ofNat 64 b
+    chainStores bs (m.write a 8 v) a
+
 /-- The push of a frame: Book I §3.3.3, "Store Doubleword with Update"
 (`stdu r1, -48(r1)`: `EA ← (RA) + EXTS(DS || 0b00)`, `MEM(EA, 8) ← (RS)`,
 `RA ← EA`, so the stack pointer moves down by 48 and the old stack pointer,
@@ -633,16 +644,24 @@ variable space, which holds the register (and 8 bytes it does not write)
 and becomes a writable region, at the head of `wr`. Faults if the frame
 would wrap around the address space (`sp < 48`).
 
-`alloc bytes` is "Store Doubleword with Update" alone (`stdu r1,
--bytes(r1)`, its `DS` field `-bytes / 4`): it stores the back chain at the
-new stack pointer, and the `bytes - 32` bytes above the header become a
-writable region, at the head of `wr`, which it does not write: like the 8
-bytes of `push`'s local variable space that it does not write, they hold
-what memory held there before, below the stack pointer: bytes of which the
-contract says nothing (`Abi.reserved`), or those of a frame the function
-released, which are `lose`'s, so a proof cannot know them either. Faults unless `bytes` is a multiple
-of 16 with `32 < bytes < 4096`, or if the frame would wrap around the
-address space (`sp < bytes`). -/
+`alloc bytes` is "Store Doubleword with Update" (`stdu r1,
+-bytes(r1)`, its `DS` field `-bytes / 4`): it stores the back chain, the
+stack pointer before it, at the new stack pointer, and the `bytes - 32` bytes above the header become a
+writable region, at the head of `wr`, which it does not write but for the
+back chains of a frame of more than a page: like the 8 bytes of `push`'s local variable space that it
+does not write, they hold what memory held there before, below the stack
+pointer: bytes of which the contract says nothing (`Abi.reserved`), or those
+of a frame the function released, which are `lose`'s, so a proof cannot know
+them either. A frame of more than a page is a `stdu` for each of its steps
+(`frameSteps 4096`), each of which stores the stack pointer before it at the
+one it leaves (`chainStores`): the frame is then a chain of frames, the
+lowest of which is the frame's header, whose back chain is the stack pointer
+a page above it, so that the stack is accessed as it is taken. The other
+back chains are in the local variable space, at the bottom of each step, a
+whole page above the frame's bottom; their addresses are the new stack
+pointer's, which the push leaks (`addrs`), plus constants. Faults unless `bytes` is a multiple of 16 with
+`32 < bytes ≤ frameMax`, or if the frame would wrap around the address space
+(`sp < bytes`). -/
 def push : Instr → State → Option State
   | .push r, s =>
     if 48 ≤ s.sp.toNat then
@@ -651,9 +670,10 @@ def push : Instr → State → Option State
                     wr := ⟨sp + 32, 16⟩ :: s.wr }
     else none
   | .alloc bytes, s =>
-    if 32 < bytes ∧ bytes < 4096 ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
+    if 32 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 64 bytes
-      some { s with sp := sp, mem := s.mem.write sp 8 s.sp, wr := ⟨sp + 32, bytes - 32⟩ :: s.wr }
+      some { s with sp := sp, mem := chainStores (frameSteps 4096 bytes) s.mem s.sp,
+                    wr := ⟨sp + 32, bytes - 32⟩ :: s.wr }
     else none
   | _, _ => none
 
@@ -702,7 +722,7 @@ def pop : Instr → State → State → Option State
         unknowns := fun n => s₂.unknowns (n + 12) }
     else none
   | .free bytes, s₁, s₂ =>
-    if 32 < bytes ∧ bytes < 4096 ∧ bytes % 16 = 0 ∧
+    if 32 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧
         s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp + 32, bytes - 32⟩ then
       some { s₂ with
         sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,

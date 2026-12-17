@@ -478,7 +478,7 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), (∀ b ∈ cs, 0 < b ∧ b �
     have hq : (u.sp - BitVec.ofNat 64 b).toNat = u.sp.toNat - b := toNat_sub_ofNat _ _ (by omega_using [hs])
     have hpush : isa.push (.alloc b) u =
         some { u with sp := u.sp - BitVec.ofNat 64 b, wr := ⟨u.sp - BitVec.ofNat 64 b, b⟩ :: u.wr } := by
-      have h1 : b ≤ 4064 := by omega_using [hb]
+      have h1 : b ≤ frameMax := by unfold frameMax; omega_using [hb]
       have h2 : b ≤ u.sp.toNat := by omega_using [hs]
       simp only [isa, push, hb0, h1, hb16, h2, and_self, ite_true]
     generalize hs₁ : ({ u with sp := u.sp - BitVec.ofNat 64 b, wr := ⟨u.sp - BitVec.ofNat 64 b, b⟩ :: u.wr } :
@@ -503,7 +503,7 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), (∀ b ∈ cs, 0 < b ∧ b �
     have hpop : isa.pop (.free b) s₁ s₃ = some { s₃ with
         sp := s₃.sp + BitVec.ofNat 64 b, wr := s₃.wr.tail,
         mem := lose s₃.mem s₃.sp b s₃.unknowns, unknowns := fun n => s₃.unknowns (n + b / 4) } := by
-      have h1 : b ≤ 4064 := by omega_using [hb]
+      have h1 : b ≤ frameMax := by unfold frameMax; omega_using [hb]
       have hw : s₃.wr = s₁.wr := by rw [← hs₃, ← hs₂]
       have hsp : s₃.sp = s₁.sp := by rw [← hs₃]; exact hs₂sp.trans hs₁sp.symm
       simp only [isa, pop, hb0, h1, hb16, hsp, hw, hs₁wr, hs₁sp, List.head?_cons, and_self, ite_true]

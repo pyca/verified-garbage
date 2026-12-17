@@ -480,15 +480,24 @@ https://documentation-service.arm.com/static/668bf4af69e89f01e39c4cd2
 
 The immediates of `addSp` are below 256, encodable without rotation in A32
 and with T32 modified immediates. Those of `alloc` and `free`, the frame's
-size, are below 4096 and A32 modified immediates (`encodable`): T32 encodes
-every such value (`SUBW`/`ADDW`, encoding T3, a 12-bit immediate), so the
-assembler picks an encoding of the same meaning in either instruction set.
+size, are A32 modified immediates (`encodable`): T32 encodes every such
+value (one below 4096 as `SUBW`/`ADDW`, encoding T3, a 12-bit immediate,
+and every other as a T32 modified immediate, whose rotated form is any
+8-bit value with its top bit set shifted left by 1 to 24 bits: A6.3.2,
+"Modified immediate constants in Thumb instructions"), so the assembler picks
+an encoding of the same meaning in either instruction set. A frame of more
+than a page is printed as a `sub` of each of its steps (`frameSteps`), each
+then the probe below: 4096, and the rest below a page, which is encodable
+too, since it is a run of the bits of an 8-bit value rotated by an even
+amount, starting at an even bit (A5.2.4, "Modified immediate constants in
+ARM instructions").
 All of these forms are baseline ARMv7/Thumb-2; no optional CPU feature is
 required. Frame sizes must be positive multiples of 8, preserving the ABI's
-alignment, and less than a page, so that an allocation does not move SP past
-a guard page below the stack. Allocation cannot underflow and grants one
+alignment, and at most `frameMax`, each page probed, so that an allocation
+does not move SP past a guard page below the stack ("Probes" in
+`Print.lean`). Allocation cannot underflow and grants one
 contiguous region without initializing memory. The printed allocation then
-loads the frame's lowest word into `r12` and zeroes `r12` (`ldr r12, [sp]`,
+loads the frame's lowest word into `r12` (at each step) and zeroes `r12` (`ldr r12, [sp]`,
 `mov r12, #0`: DDI 0406C A8.8.63 "LDR (immediate, ARM)", encoding A1, and
 A8.8.62 "LDR (immediate, Thumb)", encoding T3, `R[t] = MemU[address,4]` with
 `address = R[n]`; A8.8.102 "MOV (immediate)", encodings A1 and T2 with `S =
@@ -510,7 +519,7 @@ order, `MemA[address,4] = R[i]; address = address + 4`; `SP = SP -
 would wrap around the address space. -/
 def push : Instr → State → Option State
   | .alloc bytes, s =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 bytes) ∧
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 bytes) ∧
         bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 32 bytes
       some { s.setReg .r12 0 with sp := sp, wr := ⟨State.addr sp, bytes⟩ :: s.wr }
@@ -560,7 +569,7 @@ the next of the state's `unknowns`, two for each word of the frame, say what
 each holds. (`pop` loads `t` from the frame before it is released.) -/
 def pop : Instr → State → State → Option State
   | .free bytes, s₁, s₂ =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 bytes) ∧
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 bytes) ∧
         s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨State.addr s₁.sp, bytes⟩ then
       some { s₂ with
         sp := s₂.sp + BitVec.ofNat 32 bytes, wr := s₂.wr.tail,

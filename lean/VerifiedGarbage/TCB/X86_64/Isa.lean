@@ -109,9 +109,10 @@ Modelling choices:
   which records how they move the stack pointer. Neither writes memory.
   They write the flags, which the model leaves undefined (`none`),
   whichever of the two forms it is. `bytes` is positive, a multiple of 8
-  and less than 4096, as for the frames of the AArch64 model: less than a
-  page, so that the allocation does not move `rsp` past a guard page below
-  the stack.
+  and at most `frameMax`, as for the frames of the other models; a frame of
+  more than a page is a `sub` for each of its steps, each followed by a
+  probe of the stack, so that the allocation does not move `rsp` past a
+  guard page below the stack ("Probes" in `Print.lean`).
 * The SSE registers `xmm0`–`xmm15` are modelled as 128 bits each (SDM Vol. 1
   §10.2.2), and separately the upper halves (bits 255:128) of the AVX
   registers `ymm0`–`ymm15` that alias them (SDM Vol. 1 §14.1.1) and bits
@@ -548,7 +549,7 @@ inductive Instr
   /-- `sub rsp, bytes` (REX.W + 83 /5 ib or REX.W + 81 /5 id; for 128 bytes
   `add rsp, -128`, REX.W + 83 /0 ib): the push of a frame of `bytes` bytes
   that it does not write, leaving the flags undefined (see `push`);
-  `0 < bytes < 4096`, a multiple of 8 -/
+  `0 < bytes ≤ frameMax`, a multiple of 8 -/
   | subRsp (bytes : Nat)
   /-- `add rsp, bytes` (REX.W + 83 /0 ib or REX.W + 81 /0 id; for 128 bytes
   `sub rsp, -128`, REX.W + 83 /5 ib): the pop of a frame of `bytes` bytes,
@@ -1271,11 +1272,13 @@ head of `wr`, which it does not write: they hold what memory held there, as the
 bytes a call or a push stores below `rsp` before it does: bytes in the stack
 below the caller's stack pointer, of which a contract says nothing
 (`Abi.reserved`), or those of a frame the function released, which are
-`lose`'s, so a proof cannot know them either. Faults unless `0 < bytes < 4096` and `bytes` is a
-multiple of 8, or if the frame would wrap around the address space. -/
+`lose`'s, so a proof cannot know them either. Faults unless `0 < bytes ≤ frameMax` and `bytes` is
+a multiple of 8, or if the frame would wrap around the address space. A frame
+of more than a page is printed as a `sub` for each of its steps
+(`frameSteps`, "Probes" in `Print.lean`), which leave the same `rsp`. -/
 def push : Instr → State → Option State
   | .subRsp bytes, s =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ bytes ≤ (s.gpr .rsp).toNat then
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ bytes ≤ (s.gpr .rsp).toNat then
       let sp := s.gpr .rsp - BitVec.ofNat 64 bytes
       some { (s.setFlags none none none none).setReg .rsp sp with wr := ⟨sp, bytes⟩ :: s.wr }
     else none
@@ -1328,7 +1331,7 @@ The released frame's bytes are then below the stack pointer, and are
 frame, say what each holds. -/
 def pop : Instr → State → State → Option State
   | .addRsp bytes, s₁, s₂ =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
         s₁.wr.head? = some ⟨s₁.gpr .rsp, bytes⟩ then
       some { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
         wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) bytes s₂.unknowns,

@@ -45,7 +45,9 @@ private def reserved := push (.alloc 256) initial
 -- Immediate encoding, alignment, positivity and no-underflow restrictions.
 #guard (push (.alloc 0) initial).isNone
 #guard (push (.alloc 24) initial).isNone
-#guard (push (.alloc 4096) initial).isNone
+#guard (push (.alloc 4096) initial).isSome
+#guard (push (.alloc 16384) { initial with sp := 0x10000 }).isSome
+#guard (push (.alloc 16400) { initial with sp := 0x10000 }).isNone
 #guard (push (.alloc 256) { initial with sp := 128 }).isNone
 #guard (push (.alloc 4080) initial).isSome
 #guard (exec (.alloc 256) initial).isNone
@@ -61,6 +63,16 @@ private def reserved := push (.alloc 256) initial
 #guard Instr.asm (.alloc 256) == ["sub sp, sp, #256", "ldr xzr, [sp]"]
 #guard Instr.encode (.alloc 256) == some [0xd10403ff, 0xf94003ff]
 #guard Instr.asm (.free 256) == ["add sp, sp, #256"]
+-- A frame of more than a page: a `sub` and a probe for each of its steps, what is
+-- left over beyond pages first; its release, an `add` of its pages, shifted, and
+-- one of the rest (the words are LLVM 18's, `llvm-mc -triple=aarch64
+-- -show-encoding`).
+#guard Instr.asm (.alloc 8208) ==
+  ["sub sp, sp, #16", "ldr xzr, [sp]", "sub sp, sp, #4096", "ldr xzr, [sp]", "sub sp, sp, #4096", "ldr xzr, [sp]"]
+#guard Instr.encode (.alloc 8208) == some [0xd10043ff, 0xf94003ff, 0xd14007ff, 0xf94003ff, 0xd14007ff, 0xf94003ff]
+#guard Instr.asm (.free 8208) == ["add sp, sp, #8192", "add sp, sp, #16"]
+#guard Instr.encode (.free 8208) == some [0x91400bff, 0x910043ff]
+#guard Instr.encode (.free 8192) == some [0x91400bff]
 #guard Instr.asm (.addSp .x3 192) == ["add x3, sp, #192"]
 
 #guard ([Instr.alloc 256, .free 256, .addSp .x3 192].all (·.requires.isEmpty))

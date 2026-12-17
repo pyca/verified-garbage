@@ -30,7 +30,9 @@ boundary with no padding before it. The printer refuses any `k` but 4, 5 and
 
 After it moves the stack pointer, `alloc` loads the lowest word of its frame
 into `r12` and zeroes `r12` (`ldr r12, [sp]`, `mov r12, #0`, see `push` in
-`Isa.lean`), so that the stack it takes is accessed as it takes it
+`Isa.lean`); a frame of more than a page is a `sub` and a load for each of its
+steps (`frameSteps probeStep`), then the `mov`, so that the stack it takes is
+accessed as it takes it, a page at most below what was before
 (`Rust.checkProbes`). Its address is `sp`'s, which is public, and in the
 frame, which is writable.
 -/
@@ -38,6 +40,11 @@ frame, which is writable.
 @[expose] public section
 
 namespace VG.Arm
+
+/-- The most bytes `alloc` moves `sp` by before it probes the stack: a page,
+since every push accesses the stack at the stack pointer it leaves
+(`emitter.frameAccesses`, see "Probes" in the module docs). -/
+def probeStep : Nat := 4096
 
 def Reg.name : Reg → String
   | .r0 => "r0" | .r1 => "r1" | .r2 => "r2" | .r3 => "r3" | .r4 => "r4" | .r5 => "r5"
@@ -77,7 +84,9 @@ def Instr.asm : Instr → List String
   | .ldrb t n off => [s!"ldrb {t.name}, [{n.name}, #{off}]"]
   | .strb t n off => [s!"strb {t.name}, [{n.name}, #{off}]"]
   | .addSp d imm => [s!"add {d.name}, sp, #{imm}"]
-  | .alloc bytes => [s!"sub sp, sp, #{bytes}", "ldr r12, [sp]", "mov r12, #0"]
+  | .alloc bytes =>
+    (frameSteps probeStep bytes).flatMap (fun b => [s!"sub sp, sp, #{b}", "ldr r12, [sp]"]) ++
+      ["mov r12, #0"]
   | .free bytes => [s!"add sp, sp, #{bytes}"]
   | .ldrSp t off => [s!"ldr {t.name}, [sp, #{off}]"]
   | .blx m => [s!"blx {m.name}"]
@@ -152,8 +161,9 @@ def emitter : Emitter isa where
     | .push rs => 4 * rs.length
     | .alloc bytes => bytes
     | _ => 0
-  frameAccess
-    | .push _ | .alloc _ => some 0
-    | _ => none
+  frameAccesses
+    | .push _ => [0]
+    | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | _ => []
 
 end VG.Arm

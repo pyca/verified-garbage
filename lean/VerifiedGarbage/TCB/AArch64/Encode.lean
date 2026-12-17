@@ -102,6 +102,34 @@ def v2 (base : Nat) (d n : VReg) : Nat := base ||| n.index * 2 ^ 5 ||| d.index
 end Enc
 
 open Enc in
+/-- `ldr xzr, [sp]`, the probe after each step of `alloc` ("Probes" in
+`Print.lean`): "LDR (immediate)", unsigned offset, of `xzr` (`Rt = 31`) at
+`[sp]` (`Rn = 31`, `imm12 = 0`). -/
+def probeWord : Nat := 0xF9400000 ||| r31 * 2 ^ 5 ||| r31
+
+/-- The most bytes `alloc` moves `sp` by before it probes the stack: a page,
+since every push and call accesses the stack at the stack pointer it leaves
+(`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
+def probeStep : Nat := 4096
+
+open Enc in
+/-- `add sp, sp, #imm` (`base = 0x11000000`) or `sub sp, sp, #imm` (`base =
+0x51000000`), 64-bit: unshifted (`sh = 0`) if `imm < 4096`, else shifted
+(`sh = 1`, bit 22: `imm = imm12 << 12`) if `imm` is a multiple of 4096 below
+2²⁴. -/
+def spImm (base imm : Nat) : Option Nat :=
+  if imm < 4096 then addSubImm base .x r31 r31 imm
+  else if imm % 4096 = 0 ∧ imm / 4096 < 4096 then
+    some (base ||| sf .x ||| 2 ^ 22 ||| imm / 4096 * 2 ^ 10 ||| r31 * 2 ^ 5 ||| r31)
+  else none
+
+/-- The immediates of the `add`s that release a frame of `bytes` bytes: its
+whole pages, shifted, then the rest. -/
+def freeParts (bytes : Nat) : List Nat :=
+  (if bytes < 4096 then [] else [bytes / 4096 * 4096]) ++
+    (if bytes % 4096 = 0 then [] else [bytes % 4096])
+
+open Enc in
 /-- The word of an AdvSIMD or cryptographic instruction (C7.2), its 128-bit
 (`Q = 1`) form but where the arrangement is 64-bit (`umull`, `umlal`,
 `pmull` of the low halves); `none` if an operand does not fit its field. -/
@@ -301,10 +329,11 @@ def Instr.encode : Instr → Option (List Nat)
   | .addImm sz d n imm => (addSubImm 0x11000000 sz d.index n.index imm).map ([·])
   | .subImm sz d n imm => (addSubImm 0x51000000 sz d.index n.index imm).map ([·])
   | .addSp d imm => (addSubImm 0x11000000 .x d.index r31 imm).map ([·])
-  -- "SUB (immediate)" of `sp`, then the probe ("Probes" in `Print.lean`): "LDR
-  -- (immediate)", unsigned offset, of `xzr` (`Rt = 31`) at `[sp]` (`Rn = 31`).
-  | .alloc bytes => do return (← addSubImm 0x51000000 .x r31 r31 bytes) :: (← ldst 0xF9400000 8 r31 r31 0)
-  | .free bytes => (addSubImm 0x11000000 .x r31 r31 bytes).map ([·])
+  -- "SUB (immediate)" of `sp`, then the probe ("Probes" in `Print.lean`),
+  -- `probeWord`, for each step of the frame; "ADD (immediate)" of `sp`.
+  | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
+    return [← spImm 0x51000000 b, probeWord]
+  | .free bytes => (freeParts bytes).mapM (spImm 0x11000000)
   -- "AND (shifted register)", "ORR (shifted register)", "EOR (shifted
   -- register)": `sf opc 01010 shift N Rm imm6 Rn Rd`; ROR is `shift = 11`;
   -- "BIC (shifted register)" is AND's with `N = 1`.

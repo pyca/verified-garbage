@@ -203,7 +203,7 @@ theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State) (G 
     have hq : (u.sp - BitVec.ofNat 64 b).toNat = u.sp.toNat - b := toNat_sub_ofNat _ _ (by omega_using [hs])
     have hpush : isa.push (.alloc b) u =
         some { u with sp := u.sp - BitVec.ofNat 64 b, wr := ⟨u.sp - BitVec.ofNat 64 b, b⟩ :: u.wr } := by
-      have h1 : b ≤ 4064 := by omega_using [hb]
+      have h1 : b ≤ frameMax := by unfold frameMax; omega_using [hb]
       have h2 : b ≤ u.sp.toNat := by omega_using [hs]
       simp only [isa, push, hb0, h1, hb16, h2, and_self, ite_true]
     generalize hs₁ : ({ u with sp := u.sp - BitVec.ofNat 64 b, wr := ⟨u.sp - BitVec.ofNat 64 b, b⟩ :: u.wr } :
@@ -230,7 +230,7 @@ theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State) (G 
     have hs₂m : s₂.mem = zeroRuns (u.sp - BitVec.ofNat 64 b) rs u.mem := by rw [← hs₂, hs₁m]
     -- The looped frame, from the registers `G`.
     have hpushG : isa.push (.alloc b) { u with gpr := G } = some { s₁ with gpr := G } := by
-      have h1 : b ≤ 4064 := by omega_using [hb]
+      have h1 : b ≤ frameMax := by unfold frameMax; omega_using [hb]
       have h2 : b ≤ u.sp.toNat := by omega_using [hs]
       rw [← hs₁]
       simp only [isa, push, hb0, h1, hb16, h2, and_self, ite_true]
@@ -259,7 +259,7 @@ theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State) (G 
     have hpop : isa.pop (.free b) s₁ s₃ = some { s₃ with
         sp := s₃.sp + BitVec.ofNat 64 b, wr := s₃.wr.tail,
         mem := lose s₃.mem s₃.sp b s₃.unknowns, unknowns := fun n => s₃.unknowns (n + b / 4) } := by
-      have h1 : b ≤ 4064 := by omega_using [hb]
+      have h1 : b ≤ frameMax := by unfold frameMax; omega_using [hb]
       have hw : s₃.wr = s₁.wr := by rw [← hs₃, ← hs₂]; rfl
       have hsp : s₃.sp = s₁.sp := by rw [← hs₃]; exact hs₂sp.trans hs₁sp.symm
       simp only [isa, pop, hb0, h1, hb16, hsp, hw, hs₁wr, hs₁sp, List.head?_cons, and_self, ite_true]
@@ -267,7 +267,7 @@ theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State) (G 
         some { s₂ with
           gpr := g', sp := s₂.sp + BitVec.ofNat 64 b, wr := s₂.wr.tail,
           mem := lose m s₂.sp b U, unknowns := fun n => U (n + b / 4) } := by
-      have h1 : b ≤ 4064 := by omega_using [hb]
+      have h1 : b ≤ frameMax := by unfold frameMax; omega_using [hb]
       have hw : s₂.wr = s₁.wr := by rw [← hs₂]; rfl
       simp only [isa, pop, hb0, h1, hb16, hs₂sp, hw, hs₁wr, hs₁sp, List.head?_cons, and_self, ite_true]
     have efG := Exec.frame (M := isa) (i := Instr.alloc b) (j := Instr.free b) hpushG

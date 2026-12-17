@@ -1278,7 +1278,7 @@ theorem generation_alloc {s : State} {bytes : Nat}
     (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0) (hl : bytes ≤ (s.gpr .rsp).toNat) :
     isa.push (.subRsp bytes) s = some (allocState bytes s) := by
   simp only [isa, push, allocState]
-  exact ite_eq_left ⟨hb.1, hb.2.1, hb.2.2, hl⟩
+  exact ite_eq_left ⟨hb.1, by unfold frameMax; omega_using [hb.2.1], hb.2.2, hl⟩
 
 theorem generation_free_rsp {s u v : State} {bytes : Nat}
     (h : isa.pop (.addRsp bytes) (allocState bytes s) u = some v) : v.gpr .rsp = s.gpr .rsp := by

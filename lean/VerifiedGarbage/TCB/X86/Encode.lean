@@ -181,6 +181,11 @@ byte ptr [esp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m =
 0. -/
 def probeBytes : List Nat := [0xF6, 0x04, 0x24, 0x00]
 
+/-- The most bytes `alloc` moves `esp` by before it probes the stack: a page,
+since every push and call accesses the stack at the stack pointer it leaves
+(`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
+def probeStep : Nat := 4096
+
 open Enc in
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
 order; `none` if an operand does not fit its field (see the module docs),
@@ -216,7 +221,8 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .pop r k => some (List.replicate k [0x58 + reg r])
   -- "LEA" (`8D /r`) of `[esp - bytes]`, then the probe (`probeBytes`), and of
   -- `[esp + bytes]`.
-  | .alloc bytes => (memSigned (reg .esp) .esp (-(bytes : Int))).map fun b => [[0x8D] ++ b, probeBytes]
+  | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun (n : Nat) =>
+    (memSigned (reg .esp) .esp (-(n : Int))).map fun b => [[0x8D] ++ b, probeBytes]
   | .free bytes => (memSigned (reg .esp) .esp bytes).map fun b => [[0x8D] ++ b]
   -- "MUL" (`F7 /4`).
   | .mul r => some [[0xF7] ++ rr 4 (reg r)]

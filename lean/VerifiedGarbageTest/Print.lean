@@ -757,9 +757,11 @@ def jumped {M : ISA} : Prog M := .seq (.block []) (.block [])
 #guard [RISCV64.Instr.addi .a0 .a0 2048, .addi .a0 .a0 (-2049), .li .a0 4096,
     .addiw .a0 .a0 2048, .logicImm .and .a0 .a0 (-2049), .shift .sll .d .a0 .a0 64,
     .shift .sra .w .a0 .a0 32, .load .d .a0 .a0 2048, .store .b .a0 .a0 2048, .addSp .a0 2048,
-    .alloc 4096, .free 4096].all (·.unencodable.isSome)
+    ].all (·.unencodable.isSome)
 #guard RISCV64.Instr.unencodable (.lla .a0 "VG_TABLE") == none
 #guard RISCV64.Instr.unencodable (.alloc 4064) == none
+#guard RISCV64.Instr.unencodable (.alloc 16384) == none
+#guard RISCV64.Instr.unencodable (.free 16384) == none
 -- RISC-V alignment padding: `.p2align k`, as text (the assembler lays out
 -- the padding with `nop` and `c.nop`), ahead of a loop's label, and refused
 -- for any `k` but 4, 5 and 6; a NOP in the model that requires no feature.
@@ -853,6 +855,14 @@ example (s : RISCV64.State) : RISCV64.addrs (.align 5) s = [] := rfl
 #guard RISCV64.Instr.asm (.free 2304) == ["addi sp, sp, 272", "addi sp, sp, 2032"]
 #guard RISCV64.Instr.asm (.alloc 2032) == ["addi sp, sp, -2032", "ld zero, 0(sp)"]
 #guard RISCV64.Instr.asm (.alloc 16) == ["addi sp, sp, -16", "ld zero, 0(sp)"]
+-- A frame of more than 4080 bytes: the `addi`s and a load for each of its steps, what
+-- is left over beyond steps of 4080 bytes first; its release, what is left over
+-- beyond steps of 2032 bytes, then those steps.
+#guard RISCV64.Instr.asm (.alloc 8224) == ["addi sp, sp, -64", "ld zero, 0(sp)",
+  "addi sp, sp, -2032", "addi sp, sp, -2048", "ld zero, 0(sp)",
+  "addi sp, sp, -2032", "addi sp, sp, -2048", "ld zero, 0(sp)"]
+#guard RISCV64.Instr.asm (.free 8224) ==
+  ["addi sp, sp, 96", "addi sp, sp, 2032", "addi sp, sp, 2032", "addi sp, sp, 2032", "addi sp, sp, 2032"]
 
 -- The address of a static (RISC-V): `lla` of its symbol, a `sym` operand,
 -- which the assembler expands to `auipc` and `addi`. `asm` gives the text
@@ -1061,6 +1071,13 @@ instructions. -/
   "        r\"addis %r4, %r4, ({VG_TABLE} - 2b)@ha\",\n"
 #guard Rust.line PPC64LE.printer.call (.sym "addi %r4, %r4, (" .ppcLo "VG_TABLE") ==
   "        r\"addi %r4, %r4, ({VG_TABLE} - 2b)@l\",\n"
+-- A frame of more than a page: a `stdu` for each of its steps, what is left over
+-- beyond pages first; its release, one `addi` (the words are LLVM 18's, `llvm-mc
+-- -triple=powerpc64le -show-encoding`).
+#guard PPC64LE.Instr.asm (.alloc 9216) ==
+  ["stdu %r1, -1024(%r1)", "stdu %r1, -4096(%r1)", "stdu %r1, -4096(%r1)"]
+#guard PPC64LE.Instr.encode (.alloc 9216) == some [0xf821fc01, 0xf821f001, 0xf821f001]
+#guard PPC64LE.Instr.encode (.free 9216) == some [0x38212400]
 #guard PPC64LE.Instr.asm (.adrSym .r4 "VG_TABLE") == [
   "bcl 20, 31, 2f", "2:", "mflr %r4", "addis %r4, %r4, (VG_TABLE - 2b)@ha",
   "addi %r4, %r4, (VG_TABLE - 2b)@l"]

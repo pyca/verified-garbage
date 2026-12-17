@@ -764,7 +764,7 @@ theorem wipe_run (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) 
     let q := p - BitVec.ofNat 64 b
     let u₁ : State := { (u.setFlags none none none none).setReg .rsp q with wr := ⟨q, b⟩ :: u.wr }
     have hpush : isa.push (.subRsp b) u = some u₁ := by
-      simp only [isa, push, u₁, q, p]; rw [ite_eq_left ⟨hb0, hb4, hb8, by omega_using [hs]⟩]
+      simp only [isa, push, u₁, q, p]; rw [ite_eq_left ⟨hb0, (by unfold frameMax; omega), hb8, by omega_using [hs]⟩]
     have hq : u₁.gpr .rsp = q := by simp [u₁, State.setReg]
     obtain ⟨m₁, u₂, he₁, hd, hl, hz₁, hu₁⟩ := chunk_run lm lp w ks bs.sum b (by omega_using [hb4]) hb8 u₁ (by rw [hq]; simp [u₁])
       (by simpa [u₁, State.setReg, State.setFlags] using hx) (by simpa [u₁, State.setReg, State.setFlags] using hy)
@@ -838,7 +838,7 @@ theorem wipe_run (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) 
         wr := s₃.wr.tail, mem := lose s₃.mem (s₃.gpr .rsp) b s₃.unknowns,
         unknowns := fun n => s₃.unknowns (n + b / 4) } := by
       simp only [isa, pop]
-      exact ite_eq_left ⟨hb0, hb4, hb8, hd₃.gpr .rsp (by decide), by show u₃.wr = _; rw [hd₃.eq],
+      exact ite_eq_left ⟨hb0, (by unfold frameMax; omega), hb8, hd₃.gpr .rsp (by decide), by show u₃.wr = _; rw [hd₃.eq],
         by simp [u₁, State.setReg]⟩
     have hs₃ : s₃.gpr .rsp = q := (hd₃.gpr .rsp (by decide)).trans hq
     let u' : State := { u with

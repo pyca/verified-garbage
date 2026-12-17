@@ -118,7 +118,7 @@ def Instr.asm : Instr → List String
       s!"addis {d.name}, {d.name}, ({name} - 2b)@ha", s!"addi {d.name}, {d.name}, ({name} - 2b)@l"]
   | .push r => ["stdu %r1, -48(%r1)", s!"std {r.name}, 32(%r1)"]
   | .pop r => [s!"ld {r.name}, 32(%r1)", "addi %r1, %r1, 48"]
-  | .alloc bytes => [s!"stdu %r1, -{bytes}(%r1)"]
+  | .alloc bytes => (frameSteps 4096 bytes).map fun b => s!"stdu %r1, -{b}(%r1)"
   | .free bytes => [s!"addi %r1, %r1, {bytes}"]
   | .addSp d imm => [s!"addi {d.name}, %r1, {imm}"]
 
@@ -177,9 +177,10 @@ def emitter : Emitter isa where
     | .push _ => 48
     | .alloc bytes => bytes
     | _ => 0
-  -- `stdu` stores the back chain at the new stack pointer.
-  frameAccess
-    | .push _ | .alloc _ => some 0
-    | _ => none
+  -- `stdu` stores the back chain at the new stack pointer, at each step of `alloc`.
+  frameAccesses
+    | .push _ => [0]
+    | .alloc bytes => stepOffsets (frameSteps 4096 bytes)
+    | _ => []
 
 end VG.PPC64LE

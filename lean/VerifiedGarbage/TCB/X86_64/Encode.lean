@@ -571,6 +571,11 @@ def E5Op.encode : E5Op → Option (List Nat)
 (`0x04`), a SIB byte of base `rsp` and no index (`0x24`), and the immediate 0. -/
 def probeBytes : List Nat := [0xF6, 0x04, 0x24, 0x00]
 
+/-- The most bytes `subRsp` moves `rsp` by before it probes the stack: a page,
+since every push and call accesses the stack at the stack pointer it leaves
+(`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
+def probeStep : Nat := 4096
+
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
 order; `none` if an operand does not fit its field (see the module docs),
 or for `leaSym`, which is text. -/
@@ -771,10 +776,11 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "SUB" (`REX.W 83 /5 ib`, `REX.W 81 /5 id`) of `rsp` and `bytes`, and "ADD"
   -- (`REX.W 83 /0 ib`, `REX.W 81 /0 id`); for 128 bytes, `add rsp, -128` and
   -- `sub rsp, -128`, whose immediates fit in a byte (see `Instr.subRsp`).
-  -- Then the probe ("Probes" in `Print.lean`), `probeBytes`.
-  | .subRsp bytes => do
-    let sub ← if bytes = 128 then Enc.alu true .add .rsp (.imm (BitVec.ofInt 32 (-128)))
-      else Enc.alu true .sub .rsp (.imm (BitVec.ofNat 32 bytes))
+  -- Each followed by the probe, for each step of the frame ("Probes" in
+  -- `Print.lean`), `probeBytes`.
+  | .subRsp bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
+    let sub ← if b = 128 then Enc.alu true .add .rsp (.imm (BitVec.ofInt 32 (-128)))
+      else Enc.alu true .sub .rsp (.imm (BitVec.ofNat 32 b))
     return [sub, probeBytes]
   | .addRsp bytes =>
     (if bytes = 128 then Enc.alu true .sub .rsp (.imm (BitVec.ofInt 32 (-128)))

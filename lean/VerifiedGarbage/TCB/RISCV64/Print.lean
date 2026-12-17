@@ -17,14 +17,16 @@ the text in its assembly file (`Rust.template`, `Rust.assembly`), so the
 assembler only copies the bytes. The text
 (`Instr.asm`) is the base instruction the model's semantics describes, with
 registers written by their ABI names (`a0`, `sp`, `zero`); a frame of 2048
-bytes or more (`alloc`, `free`) is its two `addi`s (see `push` in
-`Isa.lean`).
+bytes or more (`alloc`, `free`) is its `addi`s (`allocAddis`, `freeAddis`,
+see `push` in `Isa.lean`).
 
 ## Probes
 
 After it moves the stack pointer, an `alloc` loads the lowest doubleword of its
-frame into `zero` (`ld zero, 0(sp)`), so that the stack it takes is accessed as
-it takes it, and frames that nest, in one function or across calls, never reach
+frame into `zero` (`ld zero, 0(sp)`); a frame of more than `probeStep` bytes is
+the `addi`s and a load for each of its steps (`frameSteps probeStep`), so that
+the stack it takes is accessed as it takes it, at most a page below what was
+before, and frames that nest, in one function or across calls, never reach
 past the guard page below the stack before an access faults in it
 (`Rust.checkProbes`). The model has no such load, which it would not see: it
 changes no memory, and no register, since `zero` discards it (RV32I, "Load and
@@ -108,12 +110,9 @@ def Instr.asm : Instr → List String
   | .store wd t n off => [s!"{wd.store} {t.name}, {off}({n.name})"]
   | .push r => ["addi sp, sp, -16", s!"sd {r.name}, 8(sp)"]
   | .pop r => [s!"ld {r.name}, 8(sp)", "addi sp, sp, 16"]
-  | .alloc bytes =>
-    (if bytes < 2048 then [s!"addi sp, sp, -{bytes}"]
-      else ["addi sp, sp, -2032", s!"addi sp, sp, -{bytes - 2032}"]) ++ ["ld zero, 0(sp)"]
-  | .free bytes =>
-    if bytes < 2048 then [s!"addi sp, sp, {bytes}"]
-    else [s!"addi sp, sp, {bytes - 2032}", "addi sp, sp, 2032"]
+  | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b =>
+    (allocAddis b).map (fun i => s!"addi sp, sp, {i}") ++ ["ld zero, 0(sp)"]
+  | .free bytes => (freeAddis bytes).map fun i => s!"addi sp, sp, {i}"
   | .addSp d imm => [s!"addi {d.name}, sp, {imm}"]
   | .lla d name => [s!"lla {d.name}, {name}"]
   | .jalr n => [s!"jalr ra, 0({n.name})"]
@@ -180,9 +179,9 @@ def emitter : Emitter isa where
     | .push _ => 16
     | .alloc bytes => bytes
     | _ => 0
-  frameAccess
-    | .push _ => some 8
-    | .alloc _ => some 0
-    | _ => none
+  frameAccesses
+    | .push _ => [8]
+    | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | _ => []
 
 end VG.RISCV64

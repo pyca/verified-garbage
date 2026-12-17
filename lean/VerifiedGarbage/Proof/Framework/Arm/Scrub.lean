@@ -1024,12 +1024,12 @@ theorem wipeBelow_run {n : Nat} (hn : FrameOk n) (w : State) (hsp : n ≤ w.sp.t
   obtain ⟨v, hb, vrd, vwr, vsp, vun, vreg, vf, vz⟩ := wipeBody_run ⟨h0, h1, h8, henc⟩ a (belowA w.sp n)
     (by rw [hR]; simp [a, allocated]) hR (by simp only [a, allocated]; rw [hsub]; omega)
   have ha : isa.push (.alloc n) w = some a := by
-    simp only [isa, push, h0, h1, h8, henc, hsp, and_self, ite_true]
+    simp only [isa, push, h0, (show n ≤ frameMax by unfold frameMax; omega_using [h1]), h8, henc, hsp, and_self, ite_true]
     rfl
   have hfr : isa.pop (.free n) a v = some { v with
       sp := v.sp + BitVec.ofNat 32 n, wr := v.wr.tail,
       mem := lose v.mem (State.addr v.sp) n v.unknowns, unknowns := fun k => v.unknowns (k + n / 2) } := by
-    simp only [isa, pop, h0, h1, h8, henc, vsp, vwr, a, allocated, List.head?_cons, and_self, ite_true]
+    simp only [isa, pop, h0, (show n ≤ frameMax by unfold frameMax; omega_using [h1]), h8, henc, vsp, vwr, a, allocated, List.head?_cons, and_self, ite_true]
   refine ⟨_, v, by simpa [addrs, wipeBelow, a, allocated] using Exec.frame ha hb hfr,
     ?_, ?_, ?_, fun r hr12 hr2 hr3 => ?_, ?_, hfr, by rw [vsp]; rfl, by rw [vun]; rfl, fun x hx => vz x ?_⟩
   · simp [vrd, a, allocated, State.setReg]

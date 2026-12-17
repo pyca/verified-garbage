@@ -69,6 +69,29 @@ theorem below_body' (sp : Addr) (a n : Nat) :
     rw [BitVec.ofNat_add]; bv_omega]
   omega_using [hx]
 
+/-- The back chains of a frame's push, whose steps are at least 8 bytes
+each, are in the frame. -/
+theorem Frame.chainStores : ∀ (bs : List Nat) (m : Mem) (v : Addr), (∀ b ∈ bs, 8 ≤ b) →
+    bs.sum ≤ v.toNat → Frame [below v bs.sum] m (chainStores bs m v)
+  | [], _, _, _, _ => Frame.refl _ _
+  | b :: bs, m, v, h8, hs => by
+    rw [List.sum_cons] at hs ⊢
+    have hv : (v - BitVec.ofNat 64 b).toNat = v.toNat - b := by
+      have := v.isLt
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := b) (by omega_using [hs]),
+        show 2 ^ 64 - b + v.toNat = (v.toNat - b) + 2 ^ 64 by omega_using [hs], Nat.add_mod_right,
+        Nat.mod_eq_of_lt (by omega_using [])]
+    have ih := Frame.chainStores bs (m.write (v - BitVec.ofNat 64 b) 8 v) (v - BitVec.ofNat 64 b)
+      (fun b' h => h8 b' (List.mem_cons_of_mem _ h)) (by omega_using [hs, hv])
+    refine Frame.trans (Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ ?_)
+      (Frame.sub ih fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
+    · have hb : 8 ≤ b := h8 b (List.mem_cons_self ..)
+      simp only [Region.Contains]
+      rw [show v - BitVec.ofNat 64 b - (v - BitVec.ofNat 64 (b + bs.sum)) = BitVec.ofNat 64 bs.sum by
+        rw [BitVec.ofNat_add]; bv_omega, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := v.isLt; omega)]
+      omega
+    · rw [List.mem_singleton.mp hr, Nat.add_comm]; exact below_body' v b bs.sum
+
 /-- What a frame's push changes: the stack pointer moves down by the frame's
 bytes, memory changes only in them, and its region, in them, is added at the
 head of `wr`. -/
@@ -101,13 +124,13 @@ theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     simp only [isa, push] at h
     split at h <;> cases h
     rename_i hc
-    obtain ⟨h1, h2, -, h4⟩ := hc
+    obtain ⟨h1, h2, h3, h4⟩ := hc
+    unfold frameMax at h2
     simp only [Instr.frameBytes]
     refine ⟨trivial, h1, ?_, _, rfl, fun x hx => ?_⟩
-    · refine Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ ?_
-      simp only [Region.Contains]
-      rw [BitVec.sub_self, BitVec.toNat_zero]
-      omega_using [h1]
+    · have hf := Frame.chainStores (frameSteps 4096 n) s.mem s.sp
+        (fun b hb => by have := frameSteps_page_ge h3 b hb; omega) (by rw [frameSteps_sum]; exact h4)
+      rwa [frameSteps_sum] at hf
     · simp only [Region.Contains] at hx ⊢
       rw [show x - (s.sp - BitVec.ofNat 64 n) = (x - (s.sp - BitVec.ofNat 64 n + 32)) +
           BitVec.ofNat 64 32 by bv_omega, BitVec.toNat_add, BitVec.toNat_ofNat,

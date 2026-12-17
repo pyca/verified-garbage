@@ -47,11 +47,13 @@ private def reserved := push (.subRsp 256) initial
 #guard (reserved.bind fun s => (pop (.pop .rcx 32) s s).map fun t => (t.gpr .rsp, t.wr)) ==
     some (0x1000, initial.wr)
 
--- Size: positive, a multiple of 8, less than 4096; no wrapping.
+-- Size: positive, a multiple of 8, at most `frameMax`; no wrapping.
 #guard (push (.subRsp 0) initial).isNone
 #guard (push (.subRsp 12) initial).isNone
-#guard (push (.subRsp 4096) initial).isNone
+#guard (push (.subRsp 4096) initial).isSome
 #guard (push (.subRsp 4088) initial).isSome
+#guard (push (.subRsp 16384) (initial.setReg .rsp 0x10000)).isSome
+#guard (push (.subRsp 16392) (initial.setReg .rsp 0x10000)).isNone
 #guard (push (.subRsp 256) (initial.setReg .rsp 128)).isNone
 #guard (push (.subRsp 128) (initial.setReg .rsp 128)).isSome
 #guard (exec (.subRsp 256) initial).isNone
@@ -73,6 +75,15 @@ private def reserved := push (.subRsp 256) initial
 #guard Instr.asm (.addRsp 256) == ["add rsp, 256"]
 #guard Instr.asm (.subRsp 128) == ["add rsp, -128", "test byte ptr [rsp], 0"]
 #guard Instr.asm (.addRsp 128) == ["sub rsp, -128"]
+-- A frame of more than a page: a `sub` and a probe for each of its steps, what is
+-- left over beyond pages first (the encodings are LLVM 18's, `llvm-mc
+-- -triple=x86_64 -show-encoding`); its release, one `add`.
+#guard Instr.asm (.subRsp 8200) == ["sub rsp, 8", "test byte ptr [rsp], 0", "sub rsp, 4096",
+  "test byte ptr [rsp], 0", "sub rsp, 4096", "test byte ptr [rsp], 0"]
+#guard Instr.asm (.subRsp 4096) == ["sub rsp, 4096", "test byte ptr [rsp], 0"]
+#guard Instr.encode (.subRsp 4224) == some [[0x48, 0x83, 0xc4, 0x80], [0xf6, 0x04, 0x24, 0x00],
+  [0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00], [0xf6, 0x04, 0x24, 0x00]]
+#guard Instr.encode (.addRsp 16384) == some [[0x48, 0x81, 0xc4, 0x00, 0x40, 0x00, 0x00]]
 #guard ([Instr.subRsp 256, .addRsp 256].all (·.requires.isEmpty))
 #guard isa.writesSp (.subRsp 256) == false
 #guard isa.writesSp (.addRsp 256) == false

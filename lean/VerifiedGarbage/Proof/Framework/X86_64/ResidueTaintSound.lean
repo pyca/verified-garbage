@@ -1670,7 +1670,7 @@ structure AllocFx (b : Nat) (s s' : State) : Prop where
   wr : s'.wr = ⟨s.gpr .rsp - BitVec.ofNat 64 b, b⟩ :: s.wr
   unk : s'.unknowns = s.unknowns
   mem : s'.mem = s.mem
-  lt : b < 4096
+  lt : b ≤ frameMax
   kreg : s'.kreg = s.kreg
 
 theorem subRspFx {b : Nat} {s s' : State} (h : isa.push (.subRsp b) s = some s') :

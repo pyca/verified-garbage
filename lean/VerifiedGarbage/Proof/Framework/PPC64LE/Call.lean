@@ -24,6 +24,38 @@ frame's region.
 
 namespace VG.PPC64LE
 
+/-- A frame of at most a page is one step. -/
+theorem frameSteps_of_le {step b : Nat} (h0 : 0 < b) (h : b ≤ step) : frameSteps step b = [b] := by
+  unfold frameSteps
+  rcases Nat.lt_or_eq_of_le h with h | rfl
+  · rw [Nat.mod_eq_of_lt h, Nat.div_eq_of_lt h, ite_eq_right_of_eq_false _ _ (eq_false (Nat.pos_iff_ne_zero.mp h0))]; rfl
+  · rw [Nat.mod_self, Nat.div_self h0, ite_eq_left_of_eq_true _ _ (eq_true rfl)]; rfl
+
+private theorem sum_replicate (n a : Nat) : (List.replicate n a).sum = n * a := by
+  induction n with
+  | zero => rw [List.replicate_zero, List.sum_nil, Nat.zero_mul]
+  | succ n ih => rw [List.replicate_succ, List.sum_cons, ih, Nat.succ_mul, Nat.add_comm]
+
+/-- A frame's steps make up the frame. -/
+theorem frameSteps_sum (step b : Nat) : (frameSteps step b).sum = b := by
+  unfold frameSteps
+  have := Nat.mod_add_div b step
+  split <;> rw [List.sum_append, sum_replicate] <;> simp only [List.sum_cons, List.sum_nil] <;>
+    rw [Nat.mul_comm] <;> omega
+
+/-- Each step of a frame, a multiple of 16 bytes, is at least 16 bytes. -/
+theorem frameSteps_page_ge {b : Nat} (hb : b % 16 = 0) : ∀ x ∈ frameSteps 4096 b, 16 ≤ x := by
+  unfold frameSteps
+  intro x hx
+  simp only [List.mem_append, List.mem_replicate] at hx
+  split at hx <;> simp only [List.not_mem_nil, List.mem_singleton, false_or] at hx <;> omega
+
+/-- The push of a frame of at most a page stores one back chain, the stack
+pointer before it, at the one it leaves. -/
+theorem chainStores_page {b : Nat} (h0 : 0 < b) (h : b ≤ 4096) (m : Mem) (v : Addr) :
+    chainStores (frameSteps 4096 b) m v = m.write (v - BitVec.ofNat 64 b) 8 v := by
+  rw [frameSteps_of_le h0 h]; rfl
+
 /-- The state a called function starts in: the link register, `r0`, `r11`
 and `r12` hold the next four unknown values. -/
 def State.callEntry (s : State) : State :=

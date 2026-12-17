@@ -71,13 +71,13 @@ theorem wipeBelow2_run {a b : Nat} (ha : FrameOk a) (hb : FrameOk b) (w : State)
   have hvb : b ≤ v.sp.toNat := by rw [vsp]; simp only [A, allocated]; rw [hsub]; omega
   obtain ⟨u₁, vb, hu₁, u₁rd, u₁wr, u₁sp, u₁reg, u₁f, hpopb, vbsp, vbun, vbz⟩ := wipeBelow_run hb v hvb
   have hpush : isa.push (.alloc a) w = some A := by
-    simp only [isa, push, h0, h1, h8, henc, hspa, and_self, ite_true]
+    simp only [isa, push, h0, (show a ≤ frameMax by unfold frameMax; omega_using [h1]), h8, henc, hspa, and_self, ite_true]
     rfl
   have hfr : isa.pop (.free a) A u₁ = some { u₁ with
       sp := u₁.sp + BitVec.ofNat 32 a, wr := u₁.wr.tail,
       mem := lose u₁.mem (State.addr u₁.sp) a u₁.unknowns,
       unknowns := fun k => u₁.unknowns (k + a / 2) } := by
-    simp only [isa, pop, h0, h1, h8, henc, u₁sp, u₁wr, vsp, vwr, A, allocated, List.head?_cons, and_self, ite_true]
+    simp only [isa, pop, h0, (show a ≤ frameMax by unfold frameMax; omega_using [h1]), h8, henc, u₁sp, u₁wr, vsp, vwr, A, allocated, List.head?_cons, and_self, ite_true]
   have hex := Exec.frame hpush (Exec.seq hv hu₁) hfr
   have hvA : v.sp = A.sp := vsp
   refine ⟨_, by simpa [wipe2Tr, addrs, wipeBelow2, A, allocated, hvA] using hex, ?_, ?_, ?_, fun r h12 h2 h3 => ?_,

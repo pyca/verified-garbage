@@ -35,8 +35,9 @@ not align anything relative to it.
 ## Probes
 
 After it moves the stack pointer, `alloc` loads the lowest doubleword of the
-stack it takes into `xzr` (`ldr xzr, [sp]`), so that the stack is accessed as
-it is taken, and frames that nest, in one function or across calls, never
+stack it takes into `xzr` (`ldr xzr, [sp]`); a frame of more than a page is a
+`sub` and a load for each of its steps (`frameSteps probeStep`), so that the
+stack is accessed as it is taken, a page at most below what was before, and frames that nest, in one function or across calls, never
 reach past the guard page below the stack before an access faults in it
 (`Rust.checkProbes`). The model has no such load, which it would not see: it
 changes no memory, and no register (DDI 0487, C6.2 "LDR (immediate)": `X[t,
@@ -252,8 +253,8 @@ def Instr.asm : Instr → List String
   | .pushPair t1 t2 bytes => [s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
   | .popPair t1 t2 bytes => [s!"ldp {t1.name .x}, {t2.name .x}, [sp], #{bytes}"]
   | .addSp d imm => [s!"add {d.name .x}, sp, #{imm}"]
-  | .alloc bytes => [s!"sub sp, sp, #{bytes}", "ldr xzr, [sp]"]
-  | .free bytes => [s!"add sp, sp, #{bytes}"]
+  | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b => [s!"sub sp, sp, #{b}", "ldr xzr, [sp]"]
+  | .free bytes => (freeParts bytes).map fun b => s!"add sp, sp, #{b}"
   | .ldrSp t off => [s!"ldr {t.name .x}, [sp, #{off}]"]
   | .strSp t off => [s!"str {t.name .x}, [sp, #{off}]"]
   | .vop op => [op.asm]
@@ -333,8 +334,9 @@ def emitter : Emitter isa where
     | .push _ => 16
     | .pushPair _ _ bytes | .alloc bytes => bytes
     | _ => 0
-  frameAccess
-    | .push _ | .pushPair .. | .alloc _ => some 0
-    | _ => none
+  frameAccesses
+    | .push _ | .pushPair .. => [0]
+    | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | _ => []
 
 end VG.AArch64

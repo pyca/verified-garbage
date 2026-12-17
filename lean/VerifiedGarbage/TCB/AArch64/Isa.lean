@@ -1600,8 +1600,11 @@ https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/SUB--i
 
 `alloc`/`free` are accepted only as frame delimiters, never by `exec`.
 Allocation grants one contiguous region without initializing it, exactly
-as the unwritten half of the existing `push` frame. The size is a positive,
-16-byte-aligned unshifted immediate; allocation cannot underflow. Release
+as the unwritten half of the existing `push` frame. The size is positive,
+16-byte-aligned and at most `frameMax`; allocation cannot underflow. A frame
+of more than a page is printed as a `sub` of each of its steps (`frameSteps`,
+"Probes" in `Print.lean`), and its `free` as an `add` of its whole pages,
+shifted (`imm12 << 12`), then of the rest, which leave the same `sp`. Release
 requires the matching region and unchanged SP and permissions.
 
 `pushPair t1 t2 bytes` (`stp xt1, xt2, [sp, #-bytes]!`): DDI 0487 C6.2
@@ -1619,7 +1622,7 @@ reads it, and Go's assembler records how it moves the stack pointer
 -/
 def push : Instr → State → Option State
   | .alloc bytes, s =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 64 bytes
       some { s with sp := sp, wr := ⟨sp, bytes⟩ :: s.wr }
     else none
@@ -1680,7 +1683,7 @@ the stack pointer, and are `lose`'s: the next of the state's `unknowns`,
 two for each doubleword of the frame, say what each holds. -/
 def pop : Instr → State → State → Option State
   | .free bytes, s₁, s₂ =>
-    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 16 = 0 ∧
+    if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧
         s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, bytes⟩ then
       some { s₂ with
         sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,

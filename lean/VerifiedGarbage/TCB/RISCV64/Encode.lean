@@ -136,6 +136,25 @@ def sd (rs2 rs1 : Nat) (off : Int) : Option Nat := s off (storeFunct3 .d) opStor
 
 end Enc
 
+/-- The most bytes `alloc` moves `sp` by before it probes the stack: a page,
+less 16, since `push` stores 8 bytes above the stack pointer it leaves
+(`emitter.frameAccesses`, "Probes" in `Print.lean`) and `sp` stays a
+multiple of 16. -/
+def probeStep : Nat := 4080
+
+/-- The immediates of the `addi`s that move `sp` down by a step of `alloc` of
+`b` bytes, at most `probeStep`: `-b` below 2048, else -2032 then `-(b -
+2032)`, of which neither is below -2048. -/
+def allocAddis (b : Nat) : List Int :=
+  if b < 2048 then [-(b : Int)] else [-2032, -((b - 2032 : Nat) : Int)]
+
+/-- The immediates of the `addi`s that release a frame of `bytes` bytes, a
+multiple of 16: what is left over beyond steps of 2032, between 16 and
+2047, then steps of 2032. -/
+def freeAddis (bytes : Nat) : List Int :=
+  let k := (bytes - 16) / 2032
+  ((bytes - 2032 * k : Nat) : Int) :: List.replicate k 2032
+
 /-- The words of an instruction, in order: one for each base instruction it
 stands for, the instructions `Instr.asm` (`Print.lean`) names; `none` if an
 operand does not fit its field (see the module docs), or for `lla` and
@@ -180,19 +199,9 @@ def Instr.encode : Instr → Option (List Nat)
     let a ← Enc.ld r.num Enc.sp 8
     let b ← Enc.addi Enc.sp Enc.sp 16
     return [a, b]
-  | .alloc bytes => do
-    let move ←
-      if bytes < 2048 then (Enc.addi Enc.sp Enc.sp (-(bytes : Int))).map ([·])
-      else
-        (Enc.addi Enc.sp Enc.sp (-2032)).bind fun a =>
-          (Enc.addi Enc.sp Enc.sp (-((bytes - 2032 : Nat) : Int))).map ([a, ·])
-    return move ++ [← Enc.ld Enc.zero Enc.sp 0]
-  | .free bytes =>
-    if bytes < 2048 then (Enc.addi Enc.sp Enc.sp bytes).map ([·])
-    else do
-      let a ← Enc.addi Enc.sp Enc.sp ((bytes - 2032 : Nat) : Int)
-      let b ← Enc.addi Enc.sp Enc.sp 2032
-      return [a, b]
+  | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
+    return (← (allocAddis b).mapM (Enc.addi Enc.sp Enc.sp)) ++ [← Enc.ld Enc.zero Enc.sp 0]
+  | .free bytes => (freeAddis bytes).mapM (Enc.addi Enc.sp Enc.sp)
   | .addSp d imm => if imm < 2048 then (Enc.addi d.num Enc.sp imm).map ([·]) else none
   | .lla _ _ | .align _ => none
   -- "Unconditional Jumps": `JALR`, `funct3` 0, `rd = ra`, offset 0.

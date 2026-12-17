@@ -1509,7 +1509,7 @@ theorem key_public {s t : State} (H : (Spec.Dsa.generateKeyContract Arm.abi 144)
 theorem alloc_push {s₀ : State} (A : KeyABI s₀) :
     isa.push (.alloc frameBytes) s₀ = some (allocated frameBytes s₀) := by
   have hsp : frameBytes ≤ s₀.sp.toNat := by have := A.stackLow; unfold frameBytes; omega_using [this]
-  have hn : 0 < frameBytes ∧ frameBytes < 4096 ∧ frameBytes % 8 = 0 ∧
+  have hn : 0 < frameBytes ∧ frameBytes ≤ frameMax ∧ frameBytes % 8 = 0 ∧
       encodable (BitVec.ofNat 32 frameBytes) = true := by decide
   simp only [isa, push, hn.1, hn.2.1, hn.2.2.1, hn.2.2.2, hsp, and_self, ite_true]
   rfl

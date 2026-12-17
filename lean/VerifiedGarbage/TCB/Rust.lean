@@ -2059,12 +2059,12 @@ def guardBytes : Nat := 4096
 
 /-- What each push of a frame in `c`, and in the functions it calls or may call
 indirectly, takes and accesses of the stack: its bytes (`Emitter.frameBytes`)
-and how far above the stack pointer it leaves is the lowest byte it accesses
-(`Emitter.frameAccess`). But those of the functions `seen` names, which have
-been gone through before: with the names of those and of the functions `c`
-calls. -/
+and how far above the stack pointer it leaves is each byte it accesses, in
+order (`Emitter.frameAccesses`). But those of the functions `seen` names,
+which have been gone through before: with the names of those and of the
+functions `c` calls. -/
 def framesSeen (T : EmitTarget) :
-    Prog T.isa → List String → List (Nat × Option Nat) × List String
+    Prog T.isa → List String → List (Nat × List Nat) × List String
   | .block _, seen => ([], seen)
   | .seq a b, seen | .ite _ a b, seen =>
     let (x, seen) := framesSeen T a seen
@@ -2074,31 +2074,35 @@ def framesSeen (T : EmitTarget) :
   | .call n b, seen => if seen.contains n then ([], seen) else framesSeen T b (n :: seen)
   | .frame i b _, seen =>
     let (x, seen) := framesSeen T b seen
-    ((T.frameBytes i, T.frameAccess i) :: x, seen)
+    ((T.frameBytes i, T.frameAccesses i) :: x, seen)
   | .icall _ n b next, seen =>
     let (x, seen) := if seen.contains n then ([], seen) else framesSeen T b (n :: seen)
     let (y, seen) := framesSeen T next seen
     (x ++ y, seen)
 
-/-- The frames `frames` of a target `t`, each with the function it is in, its bytes
-and the offset above its bottom at which it accesses the stack it takes, go
-no further below what has been accessed than the guard below the stack
-(`guardBytes`), when each is pushed below another or below a call. If `K` is
-the largest offset above the stack pointer it leaves at which any of them
-accesses the stack, and the stack has been accessed down to `K` bytes above
-the stack pointer, a push of `n` bytes that accesses `k` bytes above the
-stack pointer it leaves accesses at most `n - k + K` bytes below what was. -/
-def checkFrames (t : String) (frames : List (String × Nat × Option Nat)) : Except String Unit := do
-  let K := frames.foldl (fun m (_, _, k) => max m (k.getD 0)) 0
-  for (f, n, k) in frames do
-    let some k := k
-      | throw s!"{t}: a frame of {n} bytes in {f} accesses none of the stack it takes \
-          (`Emitter.frameAccess`), so frames that nest could reach past the guard page below \
-          the stack"
-    unless n - k + K ≤ guardBytes do
-      throw s!"{t}: a frame of {n} bytes in {f} accesses the stack it takes {k} bytes above \
-        its bottom, which with the {K} bytes of another frame is more than the {guardBytes} \
-        bytes of the guard page below the stack"
+/-- The frames `frames` of a target `t`, each with the function it is in, its
+bytes and how far above its bottom is each byte of the stack it accesses as it
+takes it, in order, go no further below what has been accessed than the guard
+below the stack (`guardBytes`), when each is pushed below another or below a
+call. If `K` is the largest offset above the stack pointer a push leaves at
+which the lowest of its accesses is, the lowest the stack has been accessed is
+at most `K` bytes above the stack pointer when a frame is pushed, so `n + K`
+bytes above the bottom of a frame of `n` bytes; each access of the frame is
+then within `guardBytes` below the lowest byte accessed before it. -/
+def checkFrames (t : String) (frames : List (String × Nat × List Nat)) : Except String Unit := do
+  let K := frames.foldl (fun m (_, _, as) => max m (as.min?.getD 0)) 0
+  for (f, n, as) in frames do
+    if as.isEmpty then
+      throw s!"{t}: a frame of {n} bytes in {f} accesses none of the stack it takes \
+        (`Emitter.frameAccesses`), so frames that nest could reach past the guard page below \
+        the stack"
+    let mut low := n + K
+    for a in as do
+      unless low - a ≤ guardBytes do
+        throw s!"{t}: a frame of {n} bytes in {f} accesses the stack {a} bytes above its \
+          bottom, {low - a} bytes below what it or another frame (of {K}) accessed before, \
+          more than the {guardBytes} bytes of the guard page below the stack"
+      low := min low a
 
 /-- No artifact goes past the guard below the stack (`guardBytes`) before an access
 faults in it, which could write memory that is not the stack's: each frame it
@@ -2111,22 +2115,24 @@ accesses no memory below it (no region is there, `Code.frame`), so the lowest
 byte accessed stays within `K` bytes above the stack pointer, if it is when
 the artifact is entered: on x86 and x86-64 the call stores the return address
 at the stack pointer; on the other targets, this is assumed of the code that
-calls it, which the emitter does not see. The models make each frame less than
-a page, and the printers access the stack that frames that would store
-nothing take: `alloc` on RISC-V and AArch64 is followed by a load of the
-stack pointer's lowest bytes into the zero register, on Arm by a load of them
-into `r12`, which it then zeroes, and `alloc` on x86 and `subRsp` on x86-64
-by a `test` of its lowest byte with 0. After `checkCalls`. -/
+calls it, which the emitter does not see. The printers access the stack that
+frames that would store nothing take, at every step of a frame of more than
+a page (`frameSteps`): each step of `alloc` on RISC-V and AArch64 is followed
+by a load of the stack pointer's lowest bytes into the zero register, on Arm
+by a load of them into `r12`, which it zeroes after the last, and each step
+of `alloc` on x86 and `subRsp` on x86-64 by a `test` of its lowest byte with
+0; on PowerPC, each step of `alloc` is a `stdu`, which stores the back chain
+at the stack pointer it leaves. After `checkCalls`. -/
 def checkProbes (as : List EmitArtifact) : Except String Unit :=
   (distinct as (·.target.name)).forM fun t => do
     let mut seen : List String := []
-    let mut frames : List (String × Nat × Option Nat) := []
+    let mut frames : List (String × Nat × List Nat) := []
     for a in as do
       unless a.target.name == t do continue
       let (x, s) := framesSeen a.target a.code seen
       seen := s
       frames := frames ++ x.map (a.name, ·)
-      if 0 < a.target.callBytes then frames := frames ++ [(a.name, a.target.callBytes, some 0)]
+      if 0 < a.target.callBytes then frames := frames ++ [(a.name, a.target.callBytes, [0])]
     checkFrames t frames
 
 /-- The first lines of the dispatcher of a function some of whose

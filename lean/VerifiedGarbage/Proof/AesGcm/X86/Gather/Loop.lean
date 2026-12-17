@@ -1001,13 +1001,14 @@ theorem WP.alloc {bytes : Nat} {body : Prog isa} {s : State} {Q : State → Prop
   obtain ⟨-, hw⟩ := Exec.rdwr he
   have hp := Exec.gpr hb he
   have ha : isa.push (.alloc bytes) s = some (allocated bytes s) := by
-    simp only [isa, push, hn.1, hn.2.1, hn.2.2, hsp, and_self, ite_true]
+    simp only [isa, push, hn.1, (show bytes ≤ frameMax by unfold frameMax; omega_using [hn.2.1]), hn.2.2, hsp,
+      and_self, ite_true]
     rfl
   have hf : isa.pop (.free bytes) (allocated bytes s) s₂ = some { freed bytes s₂ with
       mem := lose s₂.mem ((s₂.gpr .esp).setWidth 64) bytes s₂.unknowns
       unknowns := fun n => s₂.unknowns (n + bytes / 2) } := by
     simp only [isa, pop]
-    refine ite_eq_left ⟨hn.1, hn.2.1, hn.2.2, hp, hw, ?_⟩
+    refine ite_eq_left ⟨hn.1, (show bytes ≤ frameMax by unfold frameMax; omega_using [hn.2.1]), hn.2.2, hp, hw, ?_⟩
     rfl
   have e : (s₂.gpr .esp).setWidth 64 = (below (s.gpr .esp) bytes).base := by
     rw [hp]; simp [allocated, gpr_setReg, below]
