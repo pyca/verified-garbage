@@ -41,7 +41,7 @@ def signSat (p : Params) : State where
   wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
 
 /-- With the stack of the frame that saves `rbp` and copies the stack arguments. -/
-theorem signMessage_satA {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p X86_64.abi 304).pre s := by
+theorem signMessage_satA {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p X86_64.abi 336).pre s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · sig_implies_sat [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range,
