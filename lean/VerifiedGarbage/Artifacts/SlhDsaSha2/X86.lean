@@ -4,10 +4,8 @@ public import VerifiedGarbage.TCB.X86.Target
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.SlhDsa.Contract
 import VerifiedGarbage.Impl.SlhDsa.X86.Fn
-import VerifiedGarbage.Impl.SlhDsa.X86.FnSha2
-import VerifiedGarbage.Proof.SlhDsa.X86.KeyGenSha2
-import VerifiedGarbage.Proof.SlhDsa.X86.SignSha2Scrub
-import VerifiedGarbage.Proof.SlhDsa.X86.VerifySha2
+import VerifiedGarbage.Impl.SlhDsa.X86.SharedSha2
+import VerifiedGarbage.Proof.SlhDsa.X86.SharedSha2
 import VerifiedGarbage.Proof.SlhDsa.X86.PublicKey
 import VerifiedGarbage.Proof.SlhDsa.X86.Thash4Sha2Impls
 import VerifiedGarbage.Proof.Variants.Sha256.X86
@@ -22,32 +20,33 @@ open VG
 def artifacts128s (b : Proof.Sha256.X86.Variants.Backend) : List (Artifact X86.target) := [
   Spec.SlhDsa.keyGenSha2_128sApi.artifact X86.target {
     suffix := (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
-    code := Impl.SlhDsa.X86.FnSha2.keyGenSha2 Spec.SlhDsa.sha2_128s
-      (Proof.SlhDsa.X86.KeyGenSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s")
-    verified := Proof.SlhDsa.X86.KeyGenSha2.keyGenSha2_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b
-    spSafe := Proof.SlhDsa.X86.KeyGenSha2.keyGenSha2_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b },
+    code := Impl.SlhDsa.X86.SharedSha2.keyGen Spec.SlhDsa.sha2_128s
+      (Proof.SlhDsa.X86.KeyGenSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s") "128s"
+      (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
+    verified := Proof.SlhDsa.X86.SharedSha2.keyGen_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b
+    spSafe := Proof.SlhDsa.X86.SharedSha2.keyGen_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b },
   Spec.SlhDsa.signSha2_128sApi.artifact X86.target {
     suffix := (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
-    code := Impl.SlhDsa.X86.FnSha2.signSha2 Spec.SlhDsa.sha2_128s
-      (Proof.SlhDsa.X86.SignSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s")
-    verified := Proof.SlhDsa.X86.SignSha2.signSha2_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s"
-    spSafe := Proof.SlhDsa.X86.SignSha2.signSha2_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s" },
+    code := Impl.SlhDsa.X86.SharedSha2.sign Spec.SlhDsa.sha2_128s
+      (Proof.SlhDsa.X86.KeyGenSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s") "128s"
+      (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
+    verified := Proof.SlhDsa.X86.SharedSha2.sign_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b
+    spSafe := Proof.SlhDsa.X86.SharedSha2.sign_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b },
   Spec.SlhDsa.signDeterministicSha2_128sApi.artifact X86.target {
     suffix := (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
-    code := Impl.SlhDsa.X86.FnSha2.signDeterministicSha2 Spec.SlhDsa.sha2_128s
-      (Proof.SlhDsa.X86.SignSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s") "128s"
+    code := Impl.SlhDsa.X86.SharedSha2.signDeterministic Spec.SlhDsa.sha2_128s
+      (Proof.SlhDsa.X86.KeyGenSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s") "128s"
       (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
-    verified := Proof.SlhDsa.X86.SignSha2.signDetSha2_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s"
-      (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
-    spSafe := Proof.SlhDsa.X86.SignSha2.signDetSha2_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s"
-      (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx },
+    verified := Proof.SlhDsa.X86.SharedSha2.signDet_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b
+    spSafe := Proof.SlhDsa.X86.SharedSha2.signDet_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b },
   Spec.SlhDsa.verifySha2_128sApi.artifact X86.target {
     suffix := (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
-    code := Impl.SlhDsa.X86.FnSha2.verifySha2 Spec.SlhDsa.sha2_128s
-      (Proof.SlhDsa.X86.KeyGenSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s")
+    code := Impl.SlhDsa.X86.SharedSha2.verify Spec.SlhDsa.sha2_128s
+      (Proof.SlhDsa.X86.KeyGenSha2.fnsOf (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b "128s") "128s"
+      (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx
       (Impl.SlhDsa.X86.FnSha2.vfnsOf "128s" (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b).sfx)
-    verified := Proof.SlhDsa.X86.VerifySha2.verifySha2_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b
-    spSafe := Proof.SlhDsa.X86.VerifySha2.verifySha2_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b }]
+    verified := Proof.SlhDsa.X86.SharedSha2.verify_scrubbed (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b
+    spSafe := Proof.SlhDsa.X86.SharedSha2.verify_spSafe (Proof.SlhDsa.X86.Thash4Sha2.ofBackend b) b }]
 
 def publicKeys : List (Artifact X86.target) := [
   Spec.SlhDsa.publicKeySha2_128sApi.artifact X86.target {

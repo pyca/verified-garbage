@@ -3,26 +3,25 @@ module
 public import VerifiedGarbage.Impl.SlhDsa.X86.Fn
 public import VerifiedGarbage.Impl.SlhDsa.X86.Sha2
 
-/-! # SLH-DSA (SHA2) on x86 (32-bit): the functions as emitted
+/-! # SLH-DSA (SHA2) on x86 (32-bit): the functions' code
 
 The SHA2 parameter sets' functions are the SHAKE ones' (`Shake.lean`,
 `Verify.lean`, `Fn.lean`) but for the hash value after `PK.seed`'s block,
 which `thash4` reads at `work + 1600` (`Sha2.midState`), and the hashes of
 the message (`Sha2.hashR`, `Sha2.hashD`):
 
-* `keyGenSha2`: SHAKE's `keyGen` with `midState` after the keys and the
+* `keyGenBody`: SHAKE's `keyGen` with `midState` after the keys and the
   lanes' `PK.seed` are copied, before the tree addresses and the call of
   `xmssTree`;
-* `signSha2`: SHAKE's frame (`Shake.signWith`) around its prologue
+* `signCode`: SHAKE's frame (`Shake.signWith`) around its prologue
   (`Shake.signPro`), `midState`, `R` (`hashR`), the digest (`hashD`) and
   SHAKE's tail (`Shake.signTail`);
-* `signDeterministicSha2`: SHAKE's (`Fn.signDetBody`), calling
-  `vg_slhdsa_sha2_{set}_sign{sfx}`;
-* `verifySha2`: SHAKE's frame (`Verify.verifyWith`) around its prologue
+* `verifyCode`: SHAKE's frame (`Verify.verifyWith`) around its prologue
   (`Verify.verifyPro`), `midState`, the digest of the signature's `R` and
   SHAKE's tail (`Verify.verifyTail`).
 
-Each is cleaned up as SHAKE's (`Impl.Scrub.X86.scrubAll`), with the bytes
+The functions as emitted call one copy of this code for every
+implementation of SHA-256 (`SharedSha2.lean`). This code uses the bytes
 below the stack pointer its frames and calls use (`stackKgSha2`, …): the
 leaf's 16 bytes, then the deepest call. SHA2's `thash4` uses 36 bytes of
 stack (SHAKE's 28), `update` and `finalize` 48 with their arguments and
@@ -34,9 +33,7 @@ return address, and the compression function 20, so that:
 * signing: the same, through `xmssTree` or `forsSign`: 136;
 * verification: the leaf (16), `xmssPk`'s or `forsPk`'s arguments and
   return address (12), their leaf (16), `thash4`'s call (16 for its
-  arguments and return address, 4 for its frame) and 36: 100;
-* deterministic signing: its frame of 32 bytes, the call's return address
-  and `sign`'s 136: 172.
+  arguments and return address, 4 for its frame) and 36: 100.
 
 The streaming calls (48 below the leaf's 16) and the compression function's
 (20 below it) are within these.
@@ -48,7 +45,6 @@ namespace VG.Impl.SlhDsa.X86.FnSha2
 
 open VG.X86
 open VG.Spec.SlhDsa (Params)
-open VG.Impl.Scrub.X86 (scrubAll)
 open VG.Impl.SlhDsa.X86.Shake (kSeeds kScr var seedLanes treeLanes writeKeys xmssCode aSig)
 
 /-- `++`, grouping to the right. -/
@@ -56,12 +52,11 @@ local infixr:65 " +++ " => HAppend.hAppend
 
 variable (p : Params) (f : Sha2.Fns)
 
-/-- The bytes of stack below the stack pointer that key generation, signing,
-verification and deterministic signing use (see the module documentation). -/
+/-- The bytes of stack below the stack pointer that key generation, signing
+and verification use (see the module documentation). -/
 def stackKgSha2 : Nat := 136
 def stackSSha2 : Nat := 136
 def stackVSha2 : Nat := 100
-def stackSdSha2 : Nat := 36 + stackSSha2
 
 /-! ## Key generation -/
 
@@ -115,21 +110,5 @@ def verifyBody (g : Verify.VFns) : Prog isa :=
 
 /-- `verify` for `p`. -/
 def verifyCode (g : Verify.VFns) : Prog isa := Verify.verifyWith p (verifyBody p f g)
-
-/-! ## As emitted -/
-
-/-- `vg_slhdsa_sha2_*_keygen`, as emitted. -/
-def keyGenSha2 : Prog isa := scrubAll 0 stackKgSha2 (keyGenBody p f)
-
-/-- `vg_slhdsa_sha2_*_sign`, as emitted. -/
-def signSha2 : Prog isa := scrubAll 32 stackSSha2 (signCode p f)
-
-/-- `vg_slhdsa_sha2_*_verify`, as emitted. -/
-def verifySha2 (g : Verify.VFns) : Prog isa := scrubAll 32 stackVSha2 (verifyCode p f g)
-
-/-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: it calls
-`vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted. -/
-def signDeterministicSha2 (set sfx : String) : Prog isa :=
-  scrubAll 32 stackSdSha2 (Fn.signDetBody p s!"vg_slhdsa_sha2_{set}_sign{sfx}" (signSha2 p f))
 
 end VG.Impl.SlhDsa.X86.FnSha2
