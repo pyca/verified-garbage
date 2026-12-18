@@ -225,7 +225,7 @@ theorem signExpanded_scrubbed [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512
     (lv : Impl.Scrub.X86_64.VecLevel) (hs : SignStub lv bs fs) :
     VerifiedScrubbed X86_64.target
       (Impl.Ed25519.X86_64.SignCached.Fn.signExpanded (c.level.join lv) bs fs c.callee c.suffix)
-      (Spec.Ed25519.signExpandedApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 272) 0 := by
+      (Spec.Ed25519.signExpandedApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 280) 0 := by
   have hv := Proof.Ed25519.X86_64.SignCached.verifiedE (bs := bs) (fs := fs) c
   have hsp := Proof.Ed25519.X86_64.SignCached.spSafeE (bs := bs) (fs := fs) c
   have hd := calleeSide_mono (level_join_left c.level lv) (Nat.le_refl 0) c.side
