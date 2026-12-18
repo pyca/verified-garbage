@@ -200,92 +200,71 @@ theorem mem_adrsRegions {n k b : Nat} {S : Addr} (hk : k < 4) (hb : b < 2) :
   simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map]
   exact ⟨k, hk, b, hb, rfl⟩
 
-/-- After the stores of the lanes before `c` (lane `(k, b)` is the
-`2k + b`-th). -/
-structure TreeI (n : Nat) (s : State) (S : Addr) (a16 : List Byte) (c : Nat) (t : State) : Prop where
-  keep : Keep [.t0, .t1, .t2] s t
-  t1 : t.gpr .t1 = 0
-  frame : Frame (adrsRegions n S) s.mem t.mem
-  done : ∀ k < 4, ∀ b < 2, 2 * k + b < c → bytesAt t.mem (at' S (laneAdrs n k b)) 16 = a16
-
 section
 variable {is : List Instr} {s : State} {Q : State → Prop}
 
-/-- Lane `j`'s two addresses. -/
-theorem lane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {layer tree : Reg}
-    (hl : layer ∉ [Reg.t0, .t1, .t2]) (ht : tree ∉ [Reg.t0, .t1, .t2]) {S : Addr} (hS : s.gpr .s2 = S)
-    (hw : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hal : S.toNat % 8 = 0)
-    {j : Nat} (hj : j < 4) {t : State}
-    (hI : TreeI p.n s S (Proof.SlhDsa.layerTree (s.gpr layer).toNat (s.gpr tree).toNat) (2 * j) t) :
-    WP isa (.block (storeBE 4 layer .t0 .s2 (Layout.laneA j + (Shake.layout p).adrsOff) ++
-      ([.store .w .t1 .s2 (Layout.laneA j + (Shake.layout p).adrsOff + 4)] : List Instr) ++
-      storeBE 8 tree .t0 .s2 (Layout.laneA j + (Shake.layout p).adrsOff + 8) ++
-      lea .t2 .s2 (Layout.laneB j + (Shake.layout p).adrsOff) ++
-      storeBE 4 layer .t0 .t2 0 ++ ([.store .w .t1 .t2 4] : List Instr) ++ storeBE 8 tree .t0 .t2 8)) t
-      (TreeI p.n s S (Proof.SlhDsa.layerTree (s.gpr layer).toNat (s.gpr tree).toNat) (2 * (j + 1))) := by
-  have hn32 : p.n ≤ 32 := by omega_using [hn]
-  have hn8 : p.n % 8 = 0 := by omega_using [hn]
-  have hl' : ∀ r ∈ [Reg.t0, .t1, .t2], layer ≠ r := fun r hr e => hl (e ▸ hr)
-  have ht' : ∀ r ∈ [Reg.t0, .t1, .t2], tree ≠ r := fun r hr e => ht (e ▸ hr)
-  obtain ⟨a₀, a₁⟩ := laneAdrs_lt (n := p.n) (k := j) (b := 0) hn32 hj (by decide)
-  obtain ⟨b₀, b₁⟩ := laneAdrs_lt (n := p.n) (k := j) (b := 1) hn32 hj (by decide)
-  have eA : Layout.laneA j + (Shake.layout p).adrsOff = laneAdrs p.n j 0 := rfl
-  have a₂ : laneAdrs p.n j 0 + 16 ≤ 1536 := by
-    show Layout.laneA j + p.n + 16 ≤ 1536; rw [laneA_eq]; omega_using [hj, hn32]
-  have eB : Layout.laneB j + (Shake.layout p).adrsOff = laneAdrs p.n j 1 := rfl
-  have gS : t.gpr .s2 = S := by rw [hI.keep.get .s2 (by decide), hS]
-  have gl : t.gpr layer = s.gpr layer := hI.keep.get layer hl
-  have gt : t.gpr tree = s.gpr tree := hI.keep.get tree ht
+/-- `store16 b d`: the 16 bytes `X`, whose doublewords are in `t0` and `t1`,
+stored at `D = b + d` (8-byte aligned). -/
+theorem store16_ok {b : Reg} {d : Nat} (hd : d + 16 ≤ 2048) {D : Addr} (hD : s.gpr b + BitVec.ofNat 64 d = D)
+    (hal : D.toNat % 8 = 0) (hout : InRegions s.wr D 16) {X : List Byte} (hX : X.length = 16)
+    (h0 : ∀ r < 8, (s.gpr .t0).extractLsb' (8 * r) 8 = X.getD r 0)
+    (h1 : ∀ r < 8, (s.gpr .t1).extractLsb' (8 * r) 8 = X.getD (8 + r) 0)
+    (k : ∀ s', Keep [] s s' → Frame [⟨D, 16⟩] s.mem s'.mem → bytesAt s'.mem D 16 = X →
+      WP isa (.block is) s' Q) :
+    WP isa (.block (Shake.store16 b d ++ is)) s Q := by
+  have e : Shake.store16 b d = (List.range 2).flatMap fun j =>
+      [.store .d (if j = 0 then Reg.t0 else .t1) b (d + 8 * j)] := rfl
+  rw [e, WP.block_append_iff]
+  refine WP.mono (words_steps (Rs := []) (w := 2) (D := D) (fun q => X.getD q 0) (by decide)
+    fun j hj st k₁ _ _ => ?_) fun s' ⟨k₁, f₁, b₁⟩ => k s' k₁ f₁ (bytesAt_eq_of hX b₁)
+  have gb : st.gpr b = s.gpr b := k₁.get b (by simp)
+  refine wp_sdo (a := D + BitVec.ofNat 64 (8 * j)) (by omega_using [hd, hj]) (by rw [gb, ← hD, addr_add])
+    (al8_add hal j) (by rw [k₁.wr]; exact InRegions.sub hout (by omega_using [hj])) fun s₂ k₂ m₂ =>
+      WP.block_nil ⟨k₂, _, m₂, fun r hr => ?_⟩
+  rcases (show j = 0 ∨ j = 1 by omega_using [hj]) with rfl | rfl
+  · rw [show (if (0 : Nat) = 0 then Reg.t0 else Reg.t1) = .t0 from rfl, k₁.get .t0 (by simp), h0 r hr,
+      Nat.mul_zero, Nat.zero_add]
+  · rw [show (if (1 : Nat) = 0 then Reg.t0 else Reg.t1) = .t1 from rfl, k₁.get .t1 (by simp), h1 r hr]
+
+/-- After the copies of `X` to the lanes `D` holds of (lane `(k, b)`: `b = 0`
+for `A`, 1 for `B`). -/
+structure CopyI (n : Nat) (s : State) (S : Addr) (X : List Byte) (D : Nat → Nat → Prop) (t : State) : Prop where
+  keep : Keep [.t2] s t
+  frame : Frame (adrsRegions n S) s.mem t.mem
+  done : ∀ k < 4, ∀ b < 2, D k b → bytesAt t.mem (at' S (laneAdrs n k b)) 16 = X
+
+/-- `store16 base d` to lane `(k, b)`: one more lane copied. -/
+theorem copyLane_ok {n : Nat} (hn32 : n ≤ 32) (hn8 : n % 8 = 0) {s₀ t : State} {S : Addr} {X : List Byte}
+    {D : Nat → Nat → Prop} (hw : (⟨S, 65536⟩ : Region) ∈ s₀.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (hal : S.toNat % 8 = 0) (hX : X.length = 16) (h0 : ∀ r < 8, (s₀.gpr .t0).extractLsb' (8 * r) 8 = X.getD r 0)
+    (h1 : ∀ r < 8, (s₀.gpr .t1).extractLsb' (8 * r) 8 = X.getD (8 + r) 0)
+    (hI : CopyI n s₀ S X D t) {k b : Nat} (hk : k < 4) (hb : b < 2) {base : Reg} {d : Nat} (hd : d + 16 ≤ 2048)
+    (hD : t.gpr base + BitVec.ofNat 64 d = at' S (laneAdrs n k b))
+    {D' : Nat → Nat → Prop} (hD' : ∀ k' b', D' k' b' → D k' b' ∨ (k' = k ∧ b' = b)) :
+    WP isa (.block (Shake.store16 base d)) t (CopyI n s₀ S X D') := by
+  obtain ⟨_, a₁⟩ := laneAdrs_lt (n := n) hn32 hk hb
   have hwt : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [hI.keep.wr]; exact hw
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
-  rw [← List.append_nil (storeBE 8 tree .t0 .t2 8)]
-  refine adrs16_ok (A := at' S (laneAdrs p.n j 0)) (by decide) (hl' _ (by decide)) (ht' _ (by decide)) rfl rfl
-    (by rw [eA]; omega_using [a₂]) (by rw [gS, eA]) (al4_at hal (by omega_using [a₁, hfit])
-      (by have := laneAdrs_al (n := p.n) (k := j) (b := 0) hn8; omega_using [this]))
-    (in_scr hwt (by omega_using [a₁])) hI.t1 fun t₁ k₁ f₁ v₁ => ?_
-  refine lea_ok (.inr (by decide)) (by rw [eB]; omega_using [b₁]) fun t₂ o₂ e₂ => ?_
-  have g₂S : t₁.gpr .s2 = S := by rw [k₁.get .s2 (by decide), gS]
-  refine adrs16_ok (s := t₂) (A := at' S (laneAdrs p.n j 1)) (by decide) (hl' _ (by decide)) (ht' _ (by decide))
-    rfl rfl (by decide) (by rw [e₂, g₂S, eB, BitVec.add_zero]) (al4_at hal (by omega_using [b₁, hfit])
-      (by have := laneAdrs_al (n := p.n) (k := j) (b := 1) hn8; omega_using [this]))
-    (by rw [o₂.wr, k₁.wr]; exact in_scr hwt (by omega_using [b₁]))
-    (by rw [o₂.get .t1 (by decide), k₁.get .t1 (by decide), hI.t1]) fun t₃ k₃ f₃ v₃ => WP.block_nil ?_
-  have g₃l : t₂.gpr layer = s.gpr layer := by
-    rw [o₂.get layer (fun h => hl' .t2 (by decide) (by simpa using h)), k₁.get layer (fun h => hl' .t0 (by decide)
-      (by simpa using h)), gl]
-  have g₃t : t₂.gpr tree = s.gpr tree := by
-    rw [o₂.get tree (fun h => ht' .t2 (by decide) (by simpa using h)), k₁.get tree (fun h => ht' .t0 (by decide)
-      (by simpa using h)), gt]
-  rw [g₃l, g₃t] at v₃
-  rw [o₂.mem] at f₃
-  have d01 : Region.Disjoint ⟨at' S (laneAdrs p.n j 0), 16⟩ ⟨at' S (laneAdrs p.n j 1), 16⟩ :=
-    Offset.disjoint S (laneAdrs_disj hn32 hj hj (by decide) (by decide) (by omega_using [])) (by omega_using [a₁])
-      (by omega_using [b₁])
-  refine ⟨((hI.keep.trans k₁).trans (o₂.keep.trans k₃)).mono (by simp),
-    by rw [k₃.get .t1 (by decide), o₂.get .t1 (by decide), k₁.get .t1 (by decide), hI.t1],
-    hI.frame.trans ((frame_sub f₁ (mem_adrsRegions hj (by decide))).trans
-      (frame_sub f₃ (mem_adrsRegions hj (by decide)))), fun k hk b hb hc => ?_⟩
-  by_cases e₀ : k = j ∧ b = 0
-  · obtain ⟨rfl, rfl⟩ := e₀
-    rw [bytesAt_frame f₃ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact d01) (by decide),
-      bytesAt_frame (Frame.refl _ _) (rs := []) (fun _ h => absurd h List.not_mem_nil) (by decide), v₁, gl, gt]
-  by_cases e₁ : k = j ∧ b = 1
-  · obtain ⟨rfl, rfl⟩ := e₁
-    exact v₃
-  · have hlt : 2 * k + b < 2 * j := by omega_using [hc, e₀, e₁, hb]
-    obtain ⟨c₀, c₁⟩ := laneAdrs_lt (n := p.n) hn32 hk hb
-    have dj : ∀ b' < 2, ∀ r ∈ [(⟨at' S (laneAdrs p.n j b'), 16⟩ : Region)],
-        Region.Disjoint ⟨at' S (laneAdrs p.n k b), 16⟩ r := fun b' hb' r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      obtain ⟨_, d₁⟩ := laneAdrs_lt (n := p.n) (b := b') hn32 hj hb'
-      exact Offset.disjoint S (laneAdrs_disj hn32 hk hj hb hb' (by omega_using [hlt, hb'])) (by omega_using [c₁])
-        (by omega_using [d₁])
-    rw [bytesAt_frame f₃ (dj 1 (by decide)) (by decide), bytesAt_frame f₁ (dj 0 (by decide)) (by decide)]
-    exact hI.done k hk b hb hlt
+  rw [← List.append_nil (Shake.store16 base d)]
+  refine store16_ok hd hD (al_at hal (by omega_using [a₁, hfit]) (laneAdrs_al hn8)) (in_scr hwt (by omega_using [a₁]))
+    hX (by rw [hI.keep.get .t0 (by decide)]; exact h0) (by rw [hI.keep.get .t1 (by decide)]; exact h1)
+    fun t' k' f' v' => WP.block_nil ⟨(hI.keep.trans k').mono (by simp),
+      hI.frame.trans (frame_sub f' (mem_adrsRegions hk hb)), fun k₂ hk₂ b₂ hb₂ hd₂ => ?_⟩
+  by_cases e : k₂ = k ∧ b₂ = b
+  · obtain ⟨rfl, rfl⟩ := e
+    exact v'
+  · rcases hD' k₂ b₂ hd₂ with h | h
+    · obtain ⟨_, c₁⟩ := laneAdrs_lt (n := n) hn32 hk₂ hb₂
+      rw [bytesAt_frame f' (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact Offset.disjoint S (laneAdrs_disj hn32 hk₂ hk hb₂ hb (by omega_using [e, hb, hb₂]))
+          (by omega_using [c₁]) (by omega_using [a₁])) (by decide)]
+      exact hI.done k₂ hk₂ b₂ hb₂ h
+    · exact absurd h e
 
 /-- `treeLanes p layer tree`: every lane's layer and tree addresses, the 16
 bytes `layerTree L T` of the layer `L` in `layer` (its low 32 bits) and the
-tree `T` in `tree`, through `t0`–`t2`. -/
+tree `T` in `tree`, through `t0`–`t2`: to lane `A` 0, then copied to the
+others. -/
 theorem treeLanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {layer tree : Reg}
     (hl : layer ∉ [Reg.t0, .t1, .t2]) (ht : tree ∉ [Reg.t0, .t1, .t2]) {S : Addr} (hS : s.gpr .s2 = S)
     (hw : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hal : S.toNat % 8 = 0)
@@ -293,18 +272,85 @@ theorem treeLanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {lay
       (∀ j < 4, ∀ b < 2, bytesAt s'.mem (at' S (laneAdrs p.n j b)) 16 =
         Proof.SlhDsa.layerTree (s.gpr layer).toNat (s.gpr tree).toNat) → WP isa (.block is) s' Q) :
     WP isa (.block (Shake.treeLanes p layer tree ++ is)) s Q := by
-  simp only [Shake.treeLanes, List.cons_append]
+  have hn32 : p.n ≤ 32 := by omega_using [hn]
+  have hn8 : p.n % 8 = 0 := by omega_using [hn]
+  have hl' : ∀ r ∈ [Reg.t0, .t1, .t2], layer ≠ r := fun r hr e => hl (e ▸ hr)
+  have ht' : ∀ r ∈ [Reg.t0, .t1, .t2], tree ≠ r := fun r hr e => ht (e ▸ hr)
+  obtain ⟨_, a₁⟩ := laneAdrs_lt (n := p.n) (k := 0) (b := 0) hn32 (by decide) (by decide)
+  have eA : Layout.laneA 0 + (Shake.layout p).adrsOff = laneAdrs p.n 0 0 := rfl
+  have a₂ : laneAdrs p.n 0 0 + 16 ≤ 1536 := by
+    show Layout.laneA 0 + p.n + 16 ≤ 1536; rw [laneA_eq]; omega_using [hn32]
+  have alA : (at' S (laneAdrs p.n 0 0)).toNat % 8 = 0 := al_at hal (by omega_using [a₁, hfit]) (laneAdrs_al hn8)
+  simp only [Shake.treeLanes, List.cons_append, List.append_assoc]
   refine wp_li (imm := 0) (by decide) fun s₀ u₀ => ?_
-  have hl₀ : s₀.gpr layer = s.gpr layer := u₀.other layer (by intro e; subst e; exact hl (by decide))
-  have ht₀ : s₀.gpr tree = s.gpr tree := u₀.other tree (by intro e; subst e; exact ht (by decide))
+  have hw₀ : (⟨S, 65536⟩ : Region) ∈ s₀.wr := by rw [u₀.wr]; exact hw
+  have g₀l : s₀.gpr layer = s.gpr layer := u₀.other layer (hl' _ (by decide))
+  have g₀t : s₀.gpr tree = s.gpr tree := u₀.other tree (ht' _ (by decide))
+  refine adrs16_ok (A := at' S (laneAdrs p.n 0 0)) (by decide) (hl' _ (by decide)) (ht' _ (by decide)) rfl rfl
+    (by rw [eA]; omega_using [a₂]) (by rw [u₀.other .s2 (by decide), hS, eA])
+    (by omega_using [alA]) (in_scr hw₀ (by omega_using [a₁])) (by rw [u₀.gpr]; decide) fun s₁ k₁ f₁ v₁ => ?_
+  have g₁S : s₁.gpr .s2 = S := by rw [k₁.get .s2 (by decide), u₀.other .s2 (by decide), hS]
+  have hw₁ : (⟨S, 65536⟩ : Region) ∈ s₁.wr := by rw [k₁.wr]; exact hw₀
+  refine wp_ldo (t := .t0) (a := at' S (laneAdrs p.n 0 0)) (by rw [eA]; omega_using [a₂]) (by rw [g₁S, eA])
+    alA (in_scr' hw₁ (by omega_using [a₁])) fun s₂ o₂ e₂ => ?_
+  refine wp_ldo (t := .t1) (a := at' S (laneAdrs p.n 0 0 + 8)) (by rw [eA]; omega_using [a₂])
+    (by rw [o₂.get .s2 (by decide), g₁S, eA])
+    (al_at hal (by omega_using [a₁, hfit]) (by have := laneAdrs_al (n := p.n) (k := 0) (b := 0) hn8; omega_using [this]))
+    (by rw [o₂.rd, o₂.wr]; exact in_scr' hw₁ (by omega_using [a₁])) fun s₃ o₃ e₃ => ?_
+  have m₃ : s₃.mem = s₁.mem := by rw [o₃.mem, o₂.mem]
+  have hw₃ : (⟨S, 65536⟩ : Region) ∈ s₃.wr := by rw [o₃.wr, o₂.wr]; exact hw₁
+  have g₃S : s₃.gpr .s2 = S := by rw [o₃.get .s2 (by decide), o₂.get .s2 (by decide), g₁S]
+  have hX : (Proof.SlhDsa.layerTree (s₀.gpr layer).toNat (s₀.gpr tree).toNat).length = 16 := by
+    rw [← v₁, bytesAt_length]
+  have h0 : ∀ r < 8, (s₃.gpr .t0).extractLsb' (8 * r) 8 =
+      (Proof.SlhDsa.layerTree (s₀.gpr layer).toNat (s₀.gpr tree).toNat).getD r 0 := fun r hr => by
+    rw [o₃.get .t0 (by decide), e₂, byte_readW64 _ _ hr, ← v₁, bytesAt_getD _ _ (by omega_using [hr])]
+  have h1 : ∀ r < 8, (s₃.gpr .t1).extractLsb' (8 * r) 8 =
+      (Proof.SlhDsa.layerTree (s₀.gpr layer).toNat (s₀.gpr tree).toNat).getD (8 + r) 0 := fun r hr => by
+    rw [e₃, o₂.mem, byte_readW64 _ _ hr, ← v₁, bytesAt_getD _ _ (by omega_using [hr]), at_add, at_add,
+      Nat.add_assoc]
+  rw [List.nil_append, WP.block_append_iff]
+  refine WP.mono (wp_range_flatMap
+    (P := fun j t => CopyI p.n s₃ S (Proof.SlhDsa.layerTree (s₀.gpr layer).toNat (s₀.gpr tree).toNat)
+      (fun k b => b = 0 ∧ k ≤ j) t) 3
+    ⟨Keep.refl _ _, Frame.refl _ _, fun k _ b _ ⟨eb, ek⟩ => by
+      obtain rfl : k = 0 := by omega_using [ek]
+      subst eb; rw [m₃]; exact v₁⟩
+    fun j hj t hI => copyLane_ok hn32 hn8 hw₃ hfit hal hX h0 h1 hI (k := j + 1) (b := 0) (by omega_using [hj])
+      (by decide) (by show Layout.laneA (j + 1) + p.n + 16 ≤ 2048; rw [laneA_eq]; omega_using [hj, hn32])
+      (by rw [hI.keep.get .s2 (by decide), g₃S]; rfl)
+      fun k' b' ⟨e0, ek⟩ => if h : k' ≤ j then .inl ⟨e0, h⟩ else .inr ⟨by omega_using [h, ek], e0⟩)
+    fun t hI => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (wp_range_flatMap (P := fun j t => TreeI p.n s₀ S
-      (Proof.SlhDsa.layerTree (s₀.gpr layer).toNat (s₀.gpr tree).toNat) (2 * j) t) 4
-    ⟨Keep.refl _ _, by rw [u₀.gpr]; decide, Frame.refl _ _, fun _ _ _ _ h => absurd h (by omega_using [])⟩
-    fun j hj t ht' => lane_ok hn hl ht (by rw [u₀.other .s2 (by decide), hS]) (by rw [u₀.wr]; exact hw) hfit hal hj
-      ht') fun t ht' => k t ?_ (by have := ht'.frame; rwa [u₀.mem] at this) fun j hj b hb => ?_
-  · exact ((upd_only u₀).keep.trans ht'.keep).mono (by simp)
-  · rw [← hl₀, ← ht₀]; exact ht'.done j hj b hb (by omega_using [hj, hb])
+  refine WP.mono (wp_range_flatMap
+    (P := fun j t => CopyI p.n s₃ S (Proof.SlhDsa.layerTree (s₀.gpr layer).toNat (s₀.gpr tree).toNat)
+      (fun k b => b = 0 ∨ (b = 1 ∧ k < j)) t) 4
+    ⟨hI.keep, hI.frame, fun k hk b hb h => hI.done k hk b hb (by
+      rcases h with h | h
+      · exact ⟨h, by omega_using [hk]⟩
+      · exact absurd h.2 (by omega_using []))⟩
+    fun j hj t hI => ?_) fun t hI => ?_
+  · refine lea_ok (.inr (by decide)) (by show Layout.laneB j + p.n < 2 ^ 31; rw [laneB_eq]; omega_using [hj, hn32])
+      fun t₁ o₁ e₁ => ?_
+    have hI₁ : CopyI p.n s₃ S (Proof.SlhDsa.layerTree (s₀.gpr layer).toNat (s₀.gpr tree).toNat)
+        (fun k b => b = 0 ∨ (b = 1 ∧ k < j)) t₁ :=
+      ⟨(hI.keep.trans o₁.keep).mono (by simp), by rw [o₁.mem]; exact hI.frame,
+        by rw [o₁.mem]; exact hI.done⟩
+    exact copyLane_ok hn32 hn8 hw₃ hfit hal hX h0 h1 hI₁ (k := j) (b := 1) hj (by decide) (by decide)
+      (by rw [e₁, hI.keep.get .s2 (by decide), g₃S, BitVec.add_zero]; rfl)
+      fun k' b' h => by
+        rcases h with h | ⟨h₁, h₂⟩
+        · exact .inl (.inl h)
+        · by_cases e : k' < j
+          · exact .inl (.inr ⟨h₁, e⟩)
+          · exact .inr ⟨by omega_using [h₂, e], h₁⟩
+  · refine k t ?_ ?_ fun j hj b hb => ?_
+    · exact (((((upd_only u₀).keep.trans k₁).trans (o₂.keep.trans o₃.keep)).trans hI.keep)).mono (by simp)
+    · rw [u₀.mem] at f₁
+      exact (frame_sub f₁ (mem_adrsRegions (k := 0) (b := 0) (by decide) (by decide))).trans
+        (by rw [← m₃]; exact hI.frame)
+    · rw [← g₀l, ← g₀t]
+      exact hI.done j hj b hb (by omega_using [hb, hj])
 
 end
 
