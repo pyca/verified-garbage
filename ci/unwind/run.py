@@ -142,6 +142,7 @@ def self_test(checker, out):
         ("r", False, "the caller's rbx", syms),
         ("r", True, None, internal),
         ("p", True, "(at 4 the walk stopped, rbp unknown)", syms),
+        ("d", False, "vg_bad_dyn", syms),
     ]
     ok = True
     for arg, good, needle, case_syms in cases:

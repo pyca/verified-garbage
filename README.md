@@ -3231,7 +3231,9 @@ algorithms it does part of the cryptography:
 * **Stack unwinding.** On x86-64, outside Windows, the verified functions
   carry DWARF unwind information (`.cfi_*`, in `.eh_frame`), proven at every
   instruction (`lean/VerifiedGarbage/TCB/Unwind.lean`): where the caller's
-  stack pointer and return address are, and where each callee-saved
+  stack pointer and return address are (inside a stack frame whose size is
+  in a register, a DWARF expression that reads the frame's back chain), and
+  where each callee-saved
   register is that the function (or what it calls) writes only inside a
   frame that saves it, or that no instruction writes. A function the Rust
   code calls says that every other callee-saved register's value is not

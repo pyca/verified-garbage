@@ -20,17 +20,27 @@ public import VerifiedGarbage.TCB.Unwind
   §3.6.2, Figure 3.36, "DWARF Register Number Mapping").
 * What an instruction may write (`clobbers`): its destination register
   (`Instr.dst`), `rax` and `rdx` of `mul`, both of `mulx`, and the registers a
-  frame's pop loads, and the scratch register of `allocDyn`. (Every other instruction writes no general-purpose
-  register: `Proof/Framework/X86_64/Unwind.lean` proves it, as it proves the
+  frame's pop loads, and the scratch register of `allocDyn`. (Every other
+  instruction writes no general-purpose register: `Proof/Framework/X86_64/Unwind.lean` proves it, as it proves the
   rest.)
 * A frame that saves registers (`save rs`, SDM Vol. 2, "PUSH": each `push
   r64` stores 8 bytes below the last) saves those of `rs` (`saves`, by DWARF
   number), the first 8 bytes below the stack pointer before it, as
   `TCB/Unwind.lean` says.
+* A frame whose size is in a register (`allocDyn r tmp max`, of at most
+  `max + 8` bytes) stores the stack pointer before it, the back chain, at
+  the stack pointer it leaves (`chain`), and its pop, `pop rsp` (`freeDyn`,
+  SDM Vol. 2, "POP": "The POP ESP instruction increments the stack pointer
+  (ESP) before data at the old top of stack is written into the
+  destination"), loads it back: the CFA inside it is the back chain plus 8
+  and the frames around it, a DWARF expression (`TCB/Unwind.lean`,
+  `ruleLine`), and inside its push's loop it is computed from `tmp` and `r`
+  (`allocDynCfa`). DWARF number 7 is `rsp` (psABI Figure 3.36).
 * The rules are for code whose instructions write `rsp` only as the push and
-  pop of a frame, whose frames have no size in a register (`allocDyn`), and
-  whose every frame that saves registers is popped by loading the same
-  registers back (`save rs` by `restore rs`; `codeOk`:
+  pop of a frame, whose every frame that saves registers is popped by
+  loading the same registers back (`save rs` by `restore rs`), whose every
+  frame of `allocDyn` is popped by `freeDyn` and is around no frame that
+  saves registers (`codeOk`:
   every artifact's code, `Artifact.spSafe`), from
   an entry state whose writable regions are apart from the return address and
   from the stack below `rsp` that the code and what it calls use
@@ -91,15 +101,26 @@ def Instr.unwindSaves : Instr → List Nat
   | .save rs => rs.map dwarfNum
   | _ => []
 
+/-- No frame of `c` saves registers (`unwindSaves`); the frames of what it
+calls may. -/
+def noSaves : Prog isa → Bool
+  | .block _ | .call .. | .icall .. => true
+  | .seq a b | .ite _ a b => noSaves a && noSaves b
+  | .loop b _ => noSaves b
+  | .frame i b _ => i.unwindSaves.isEmpty && noSaves b
+
 /-- Every frame of `c` (and of what it calls) that saves registers is popped by
-loading the same registers back, and none has its size in a register
-(`allocDyn`, `freeDyn`), whose bytes are not those `frameBytes` gives. -/
+loading the same registers back, every frame whose size is in a register
+(`allocDyn`) by loading the stack pointer from its back chain (`freeDyn`),
+and none of the latter is around a frame that saves registers (whose slots
+would not be a constant distance below the CFA). -/
 def framesPaired : Prog isa → Bool
   | .block _ => true
   | .seq a b | .ite _ a b => framesPaired a && framesPaired b
   | .loop b _ | .call _ b => framesPaired b
   | .frame i b j =>
     (match i, j with
+      | .allocDyn .., .freeDyn => noSaves b
       | .allocDyn .., _ => false
       | _, .freeDyn => false
       | .save rs, .restore rs' => rs == rs'
@@ -107,6 +128,38 @@ def framesPaired : Prog isa → Bool
       | _, .restore _ => false
       | _, _ => true) && framesPaired b
   | .icall _ _ b nx => framesPaired b && framesPaired nx
+
+/-- Whether the push of a frame stores its back chain: `allocDyn`. -/
+def Instr.unwindChain : Instr → Bool
+  | .allocDyn .. => true
+  | _ => false
+
+/-- The DWARF expression of the CFA after the `k`-th line of `allocDyn r tmp
+max`'s push at the depth `d` of the frames around it, where it changes
+(`Unwind.Spec.chainPush`). With `S` the stack pointer before it and `v` the
+value of `r`, its lines (`Instr.asm`) are
+
+1. `mov tmp, rsp` (`tmp := S`), 2. `sub tmp, r` (`tmp := S − v`),
+3. `add tmp, 4088` (`tmp := S − v + 4088`), 4. `jmp 5f`, 5. `4:`,
+6. `sub rsp, 4096`, 7. the probe, 8. `5:`, 9. `cmp rsp, tmp`, 10. `ja 4b`,
+11. `lea rsp, [tmp - 4096]` (`rsp := S − v − 8`),
+12. `lea tmp, [rsp + r + 8]` (`tmp := S`), 13. `mov QWORD PTR [rsp], tmp`
+
+(SDM Vol. 2, "MOV", "SUB", "ADD", "LEA", "CMP", "Jcc", "JMP", "TEST"; none
+but 6 and 11 writes `rsp`, none writes `r`). Until the loop (lines 1–3)
+`rsp` is `S`, the rule before the push; from line 4 to line 12, `rsp` moves
+and `tmp + v` is `S + 4088`: the CFA, `S + 8 + d`, is `tmp + r + (d + 8 −
+4088)`, `DW_OP_breg<tmp> (d + 8 − 4088); DW_OP_breg<r> 0; DW_OP_plus`
+(DWARF 5 §2.5.1.2 and §2.5.1.4, code `0x22`); after line 12, `tmp` is `S`:
+the CFA is `tmp + 8 + d` (an expression rather than `DW_CFA_def_cfa`, which
+LLVM's libunwind does not take of register 0, `rax`, which it reads as no
+register); after line 13 the back chain holds `S`, `TCB/Unwind.lean`'s rule
+(`ruleLine`). -/
+def allocDynCfa : Instr → Nat → Nat → Option (List Nat)
+  | .allocDyn r tmp _, d, 3 => some (Unwind.bregOp (dwarfNum tmp) ((d : Int) + 8 - (probeStep - 8)) ++
+      Unwind.bregOp (dwarfNum r) 0 ++ [0x22])
+  | .allocDyn _ tmp _, d, 12 => some (Unwind.bregOp (dwarfNum tmp) ((d : Int) + 8))
+  | _, _, _ => none
 
 /-- The bytes of stack below `rsp` that `c` and what it calls use: its frames and
 the return addresses its calls store. -/
@@ -139,5 +192,8 @@ def unwindSpec : Unwind.Spec isa where
   saves := Instr.unwindSaves
   codeOk c := (c.all fun i => !isa.writesSp i) && framesPaired c
   entryOk := unwindEntryOk
+  chain := Instr.unwindChain
+  spNum := dwarfNum .rsp
+  chainPush := allocDynCfa
 
 end VG.X86_64
