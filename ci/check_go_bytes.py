@@ -4,25 +4,31 @@ assembly that has the model's machine code, exactly those bytes.
 
 The proofs are about the model's machine code of each instruction
 (`Instr.encode`, `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`). The Go
-emitter (`lean/VerifiedGarbage/TCB/Go.lean`, "The bytes of each line") ends
-each line of a verified function's body that has it in those bytes,
-`// =` and their hexadecimal digits in the order they are in memory:
+emitter writes, outside the module and only when asked
+(`lake lean Emit.lean -- --run Emit.lean --check --go-bytes NOTES`), a
+*noted* copy of each generated `vg_<goarch>.s`
+(`lean/VerifiedGarbage/TCB/Go.lean`, "The bytes of each line"): the same
+file, but that each line of a verified function's body the printer gives
+the model's machine code of ends in those bytes, `\t// =` and their
+hexadecimal digits in the order they are in memory:
 
     BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx	// =4989d0
     RET	// =c3
 
 Go's assembler encodes the line itself, whatever its text: a Go instruction
 (`PUSHQ BX`) as it chooses, `BYTE` and `WORD` as their values. So this
-script assembles each file, `vg_<goarch>.s` of each package under
-`go/internal/generated/`, with the toolchain `go` runs (`go tool asm -S`,
-which lists each instruction with its offset and source line, then each
-function's bytes and relocations), and fails on any line whose bytes are
-not the model's, any such line the listing does not have, and any
-relocation in such a line's bytes. The other lines, which have no `// =`
-(labels, branches and calls, whose bytes the assembler and linker choose,
-the address of a table, and the stubs, which are trusted), are not checked.
+script checks that each file of each package under `go/internal/generated/`
+is its noted copy without the notes, line for line, assembles the file with
+the toolchain `go` runs (`go tool asm -S`, which lists each instruction with
+its offset and source line, then each function's bytes and relocations), and
+fails on any noted line whose bytes are not the model's, any such line the
+listing does not have, and any relocation in such a line's bytes. The other
+lines (labels, branches and calls, whose bytes the assembler and linker
+choose, the address of a table, and the stubs, which are trusted) are not
+checked. After a function's last instruction, Go may pad it with zeros to
+its alignment (arm64), which are no line's.
 
-Usage: python3 ci/check_go_bytes.py [--go-dir go] [--goarch amd64 ...]
+Usage: python3 ci/check_go_bytes.py NOTES [--go-dir go] [--goarch amd64 ...]
 """
 
 from __future__ import annotations
@@ -65,15 +71,23 @@ class Function:
     rels: list[tuple[int, int]] = field(default_factory=list)
 
 
-def notes(path: Path) -> dict[int, bytes]:
-    """The model's bytes of each line of `path` that has them, by line number."""
+def notes(noted: str, text: str, name: str) -> tuple[dict[int, bytes], list[str]]:
+    """The model's bytes of each line of the noted copy `noted` that has
+    them, by line number, and where the copy without its notes is not the
+    file's text `text`."""
     out = {}
-    with path.open(encoding="utf-8") as f:
-        for n, line in enumerate(f, 1):
-            m = NOTE.search(line.rstrip("\n"))
-            if m:
-                out[n] = bytes.fromhex(m.group(1))
-    return out
+    errors = []
+    a, b = noted.split("\n"), text.split("\n")
+    if len(a) != len(b):
+        errors.append(f"{name}: {len(b)} lines, its noted copy {len(a)}")
+    for n, (x, y) in enumerate(zip(a, b), 1):
+        m = NOTE.search(x)
+        if m:
+            out[n] = bytes.fromhex(m.group(1))
+            x = x[:m.start()]
+        if x != y:
+            errors.append(f"{name}:{n}: not the line of its noted copy without its note")
+    return out, errors
 
 
 def parse_listing(text: str, source: str) -> tuple[list[Function], list[str]]:
@@ -108,7 +122,8 @@ def parse_listing(text: str, source: str) -> tuple[list[Function], list[str]]:
 
 def line_ranges(f: Function) -> tuple[dict[int, tuple[int, int]], list[str]]:
     """The bytes of each source line of `f`, `[start, end)`: from its first
-    instruction to the next instruction of another line. A line's
+    instruction to the next instruction of another line, or for the last, to
+    the end of the function (with any padding after it). A line's
     instructions must be together, so that the range is all of theirs and
     nothing else."""
     ranges: dict[int, tuple[int, int]] = {}
@@ -142,6 +157,9 @@ def check(funcs: list[Function], expected: dict[int, bytes], name: str) -> tuple
                 continue
             seen.add(ln)
             got = bytes(f.code[start:end])
+            # The padding after the function's last instruction.
+            if end == f.size and len(got) > len(want) and not any(got[len(want):]):
+                got = got[:len(want)]
             if got != want:
                 errors.append(f"{name}:{ln}: {f.name}+{start:#x}: Go wrote {got.hex()}, the model's bytes are {want.hex()}")
             # A relocation of no bytes (`R_CALLIND`, which marks a call
@@ -165,14 +183,15 @@ def assemble(path: Path, goarch: str, go_dir: Path) -> str:
         r = subprocess.run(
             ["go", "tool", "asm", "-S", "-p", pkg, "-I", os.path.join(goroot, "pkg", "include"),
              "-D", "GOOS_linux", "-D", f"GOARCH_{goarch}", "-o", os.path.join(tmp, "out.o"), path.name],
-            cwd=path.parent, env=env, capture_output=True, text=True)
+            cwd=path.parent, env=env, check=False, capture_output=True, text=True)
     if r.returncode != 0:
-        raise SystemExit(f"go tool asm failed on {path}:\n{r.stdout}{r.stderr}")
+        raise SystemExit(f"go tool asm failed on {path}:\n{r.stderr}")
     return r.stdout
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("notes", type=Path, help="the directory of the noted copies (Emit.lean's --go-bytes)")
     ap.add_argument("--go-dir", type=Path, default=ROOT / "go")
     ap.add_argument("--goarch", action="append", choices=GOARCHES)
     args = ap.parse_args()
@@ -183,7 +202,12 @@ def main() -> int:
     for goarch in args.goarch or GOARCHES:
         for path in [p for p in files if p.name == f"vg_{goarch}.s"]:
             name = str(path.relative_to(go_dir))
-            expected = notes(path)
+            copy = args.notes / name
+            if not copy.is_file():
+                errors.append(f"{name}: no noted copy, {copy}")
+                continue
+            expected, errs = notes(copy.read_text(encoding="utf-8"), path.read_text(encoding="utf-8"), name)
+            errors += errs
             funcs, errs = parse_listing(assemble(path, goarch, go_dir), path.name)
             n, diffs = check(funcs, expected, name)
             errors += [f"{name}: {e}" for e in errs] + diffs

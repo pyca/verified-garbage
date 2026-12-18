@@ -156,10 +156,24 @@ runs:
       run: |
         sudo sysctl -w vm.max_map_count=262144
         echo "vm.max_map_count=$(cat /proc/sys/vm/max_map_count)"
+    # With the noted copies of the Go assembly (`--go-bytes`: the model's
+    # bytes of each instruction, lean/VerifiedGarbage/TCB/Go.lean, "The bytes
+    # of each line"), for the next steps.
     - name: Check the generated Rust and Go are up to date
       shell: bash
       working-directory: lean
-      run: lake --log-level=warning lean Emit.lean -- -Dprofiler=false --run Emit.lean --check
+      run: lake --log-level=warning lean Emit.lean -- -Dprofiler=false --run Emit.lean --check --go-bytes "$RUNNER_TEMP/go-bytes"
+    # The toolchain go.mod names, as the Go jobs (ci.yml's `go`) set it up.
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go/go.mod
+        cache: false
+    # That Go's assembler writes, for each instruction of the generated Go
+    # assembly that has the model's bytes, exactly those, on both
+    # architectures (`go tool asm` assembles for either on any host).
+    - name: Check Go assembles the model's bytes
+      shell: bash
+      run: python3 ci/check_go_bytes.py "$RUNNER_TEMP/go-bytes"
     # `lake check` imports every module together, which no module does.
     - name: Check that every module can be imported with every other
       shell: bash
