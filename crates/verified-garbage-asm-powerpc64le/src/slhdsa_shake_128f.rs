@@ -47,61 +47,14 @@ bl {vg_slhdsa_shake_xmss_128f}
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `addrnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_sign(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 17088], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "AsLreAAAKyg="
-bne %cr0, 20f
-.base64 "pgIIfEAGCvgABmr6CAaK+hAGqvoYBsr6IAbq+igGCvswBir7OAaK+wAAajoAAIQ6AAClOgAAxjoAAOc6AAAIOwAAKTtACZM7AAAgOWAGM5lhBvOaAADj6IAG8/gIAOPoiAbz+BAA4+igBvP4GADj6KgG8/ggAOPowAbz+CgA4+jIBvP4MADj6OAG8/g4AOPo6Abz+AAAADgAABz4CAAc+BAAHPgYABz4IAAc+CgAHPgwABz4OAAc+EAAHPhIABz4UAAc+FgAHPhgABz4aAAc+HAAHPh4ABz4gAAc+IgAHPiQABz4mAAc+KAAHPioABz4sAAc+LgAHPjAABz4AACgOAAAfDiIAIA4oAbTOBAA4DjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4AADYOBAA4DjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4YAbTOAIA4DjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4AADWOAAA9zjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4AADUOAAA9TjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4HwDAOMgA/Dg="
-bl {vg_keccak_pad_scratch}
-.base64 "AAB8OIgAgDgAAKA4AADZOBAA4DjIABw5"
-bl {vg_keccak_squeeze_scratch}
-.base64 "AAAAOAAAHPgIABz4EAAc+BgAHPggABz4KAAc+DAAHPg4ABz4QAAc+EgAHPhQABz4WAAc+GAAHPhoABz4cAAc+HgAHPiAABz4iAAc+JAAHPiYABz4oAAc+KgAHPiwABz4uAAc+MAAHPgAAKA4AAB8OIgAgDgAANk4EADgOMgAHDk="
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4wAbTOBAA4DjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA44AbTOBAA4DjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4YAbTOAIA4DjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4AADWOAAA9zjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4AADUOAAA9TjIABw5"
-bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfDiIAIA4HwDAOMgA/Dg="
-bl {vg_keccak_pad_scratch}
-.base64 "AAB8OIgAgDgAAKA4AAfTOCIA4DjIABw5"
-bl {vg_keccak_squeeze_scratch}
-.base64 "wAbz6JAM8/jIBvPomAzz+MAG8+iQDvP4yAbz6JgO8/jABvPoEA3z+MgG8+gYDfP4wAbz6DAX8/jIBvPoOBfz+MAG8+iQDfP4yAbz6JgN8/jABvPo0B/z+MgG8+jYH/P4wAbz6BAO8/jIBvPoGA7z+MAG8+hwKPP4yAbz6Hgo8/gZByA5KExTfaQPSnlC+Ep5AADKOiEHIDkoTFN9IEZKeQcAYDk4WFd9AABAOQAA4DigDCA5LE1TfaQM85CoDCA5KE3TfqAOIDksTVN9pA7zkKgOIDkoTdN+IA0gOSxNU30kDfOQKA0gOShN035AFyA5LE1TfUQX85BIFyA5KE3TfqANIDksTVN9pA3zkKgNIDkoTdN+4B8gOSxNU33kH/OQ6B8gOShN034gDiA5LE1TfSQO85AoDiA5KE3TfoAoIDksTVN9hCjzkIgoIDkoTdN+AABzOBAAmTgAALc4"
-bl {vg_slhdsa_shake_fors_128f}
-.base64 "AACgOoAOmTo="
-22:
-.base64 "AADgOKAMIDksTbN+pAzzkKgMIDkoTdN+oA4gOSxNs36kDvOQqA4gOShN034gDSA5LE2zfiQN85AoDSA5KE3TfkAXIDksTbN+RBfzkEgXIDkoTdN+oA0gOSxNs36kDfOQqA0gOShN037gHyA5LE2zfuQf85DoHyA5KE3TfiAOIDksTbN+JA7zkCgOIDkoTdN+gCggOSxNs36EKPOQiCggOShN034AAHM4AACXOAAAtDg="
-bl {vg_slhdsa_shake_xmss_128f}
-.base64 "YAKUOgcAYDk4WNd+wujWegEAtTrq/zU5AAApKA=="
-bne %cr0, 22b
-.base64 "QAYT6KYDCHwIBpPqEAaz6hgG0+ogBvPqKAYT6zAGM+s4BpPrAAZz6gEAYDg="
-b 21f
-20:
-.base64 "AgBgOA=="
-21:
-.base64 "AAAAONH/IfggAIE5AAAM+AgADPgwACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxLQBADw0Awh8NAUQvDQHGPw0CSE8NAspfDQNMbw0Dzn8NBECPHQTCnx0FRK8dBca/HQZIzx0Gyt8SAAgE4=""#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_slhdsa_shake_fors_128f = sym super::slhdsa_shake_128f::vg_slhdsa_shake_fors_128f::vg_slhdsa_shake_fors_128f,
-        vg_slhdsa_shake_xmss_128f = sym super::slhdsa_shake_128f::vg_slhdsa_shake_xmss_128f::vg_slhdsa_shake_xmss_128f,
+        r#".base64 "pgIIfNH/IfggAAH4"
+bl {vg_slhdsa_shake_128f_sign_body}
+.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxLQBADw0Awh8NAUQvDQHGPw0CSE8NAspfDQNMbw0Dzn8NBECPHQTCnx0FRK8dBca/HQZIzx0Gyt8SAAgE4=""#,
+        vg_slhdsa_shake_128f_sign_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_sign_body::vg_slhdsa_shake_128f_sign_body,
     )
 }
 
