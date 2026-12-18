@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSign
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSignLit
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
@@ -36,7 +37,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 `vg_slhdsa_shake_*_sign_deterministic(sk = rdi, msg = rsi, msg_len = rdx,
 ctx = rcx, ctx_len = r8, sig = r9, scratch = [rsp + 8])`
 (`Impl.SlhDsa.X86_64.Fn.signDetBody`) calls signing, any code `body` that
-meets `signContract` with 120 bytes of stack, from a frame of 16 bytes that
+meets `signContract` with 152 bytes of stack, from a frame of 16 bytes that
 holds its stack arguments, `sig` and `scratch`, with `addrnd = sk + 2n`, the
 private key's `PK.seed` (`signDet_verified`). The callee runs with the
 permissions of its contract (`nuOf`): the private key, the message, the
@@ -61,9 +62,9 @@ open VG.Impl.Scrub.X86_64 (VecLevel)
 
 /-! ## The contract, as the proof uses it -/
 
-/-- `signDeterministicContract`'s precondition with 144 bytes of stack, a fact at a time. -/
+/-- `signDeterministicContract`'s precondition with 176 bytes of stack, a fact at a time. -/
 structure DG (p : Params) (s : State) : Prop where
-  sp : 144 ≤ (s.gpr .rsp).toNat
+  sp : 176 ≤ (s.gpr .rsp).toNat
   top : (s.gpr .rsp).toNat + 16 ≤ 2 ^ 64
   rd : s.rd = [⟨s.gpr .rdi, p.skLen⟩, ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩, ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩,
     ⟨stackArgAddr s 0, 8⟩]
@@ -83,12 +84,12 @@ structure DG (p : Params) (s : State) : Prop where
   ret_sig : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .r9, p.sigLen⟩
   ret_scr : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨stackArg s 0, scratchWords * 8⟩
   ret_args : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨stackArgAddr s 0, 8⟩
-  stk_sk : Region.Disjoint (below (s.gpr .rsp) 144) ⟨s.gpr .rdi, p.skLen⟩
-  stk_msg : Region.Disjoint (below (s.gpr .rsp) 144) ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩
-  stk_ctx : Region.Disjoint (below (s.gpr .rsp) 144) ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩
-  stk_sig : Region.Disjoint (below (s.gpr .rsp) 144) ⟨s.gpr .r9, p.sigLen⟩
-  stk_scr : Region.Disjoint (below (s.gpr .rsp) 144) ⟨stackArg s 0, scratchWords * 8⟩
-  stk_args : Region.Disjoint (below (s.gpr .rsp) 144) ⟨stackArgAddr s 0, 8⟩
+  stk_sk : Region.Disjoint (below (s.gpr .rsp) 176) ⟨s.gpr .rdi, p.skLen⟩
+  stk_msg : Region.Disjoint (below (s.gpr .rsp) 176) ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩
+  stk_ctx : Region.Disjoint (below (s.gpr .rsp) 176) ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩
+  stk_sig : Region.Disjoint (below (s.gpr .rsp) 176) ⟨s.gpr .r9, p.sigLen⟩
+  stk_scr : Region.Disjoint (below (s.gpr .rsp) 176) ⟨stackArg s 0, scratchWords * 8⟩
+  stk_args : Region.Disjoint (below (s.gpr .rsp) 176) ⟨stackArgAddr s 0, 8⟩
   f_sk : (s.gpr .rdi).toNat + p.skLen ≤ 2 ^ 64
   f_msg : (s.gpr .rsi).toNat + (s.gpr .rdx).toNat ≤ 2 ^ 64
   f_ctx : (s.gpr .rcx).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64
@@ -131,9 +132,39 @@ def dgSat (p : Params) : State where
 
 theorem dgSat_arg0 (p : Params) : stackArg (dgSat p) 0 = 0x10000 := SignTop.sgMem_0
 
+/-- `dgSat` meets `signDeterministicContract`'s precondition with any stack
+that fits below it. -/
+theorem dg_sat {p : Params} (hp : Sets7 p) (n : Nat) (hs : n + 1 < 2 ^ 63) :
+    ∃ s, (Spec.SlhDsa.signDeterministicContract p X86_64.abi (n + 1)).pre s := by
+  refine ⟨dgSat p, ?_⟩
+  have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
+  have hsl : p.sigLen < 2 ^ 20 := by rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
+  have hsw : scratchWords * 8 = 65536 := rfl
+  sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, X86_64.abi,
+    VG.X86_64.argRegs, List.range, List.range.loop, dgSat_arg0]
+  have ea : stackArgAddr (dgSat p) 0 = BitVec.ofNat 64 (2 ^ 64 - 24) := rfl
+  have e1 : (0x1000 : Addr).toNat = 0x1000 := rfl
+  have e2 : (0x2000 : Addr).toNat = 0x2000 := rfl
+  have e3 : (0x3000 : Addr).toNat = 0x3000 := rfl
+  have e5 : (0x10000 : Addr).toNat = 0x10000 := rfl
+  have e6 : (BitVec.ofNat 64 (2 ^ 32)).toNat = 2 ^ 32 := rfl
+  have e7 : (BitVec.ofNat 64 (2 ^ 64 - 24)).toNat = 2 ^ 64 - 24 := rfl
+  have e8 : (BitVec.ofNat 64 (2 ^ 64 - 32)).toNat = 2 ^ 64 - 32 := rfl
+  have e0 : (0 : BitVec 64).toNat = 0 := rfl
+  have e9 : (BitVec.ofNat 64 (2 ^ 64 - 32) - BitVec.ofNat 64 (n + 1)).toNat = 2 ^ 64 - 32 - (n + 1) := by
+    rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, e8, BitVec.toNat_ofNat]; omega), e8, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (by omega)]
+  sig_and_intros
+  all_goals try rw [ea]
+  all_goals first
+    | omega
+    | (apply Offset.disjoint_of_le <;> dsimp only <;> omega)
+    | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;> omega)
+    | rfl
+
 theorem dg_implies {p : Params} (hp : Sets7 p) :
-    (dgK p).Implies (Spec.SlhDsa.signDeterministicContract p X86_64.abi 144) := by
-  refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨dgSat p, ?_⟩⟩
+    (dgK p).Implies (Spec.SlhDsa.signDeterministicContract p X86_64.abi 176) := by
+  refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, dg_sat hp 175 (by decide)⟩
   · sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, X86_64.abi,
       VG.X86_64.argRegs, List.range, List.range.loop] at h
     sig_split h
@@ -147,28 +178,6 @@ theorem dg_implies {p : Params} (hp : Sets7 p) :
   · sig_pub_keep [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, X86_64.abi,
       VG.X86_64.argRegs, List.range, List.range.loop] at h
     exact h
-  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
-    have hsl : p.sigLen < 2 ^ 20 := by rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
-    have hsw : scratchWords * 8 = 65536 := rfl
-    sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, X86_64.abi,
-      VG.X86_64.argRegs, List.range, List.range.loop, dgSat_arg0]
-    have ea : stackArgAddr (dgSat p) 0 = BitVec.ofNat 64 (2 ^ 64 - 24) := rfl
-    have e1 : (0x1000 : Addr).toNat = 0x1000 := rfl
-    have e2 : (0x2000 : Addr).toNat = 0x2000 := rfl
-    have e3 : (0x3000 : Addr).toNat = 0x3000 := rfl
-    have e5 : (0x10000 : Addr).toNat = 0x10000 := rfl
-    have e6 : (BitVec.ofNat 64 (2 ^ 32)).toNat = 2 ^ 32 := rfl
-    have e7 : (BitVec.ofNat 64 (2 ^ 64 - 24)).toNat = 2 ^ 64 - 24 := rfl
-    have e8 : (BitVec.ofNat 64 (2 ^ 64 - 32)).toNat = 2 ^ 64 - 32 := rfl
-    have e0 : (0 : BitVec 64).toNat = 0 := rfl
-    have e9 : (BitVec.ofNat 64 (2 ^ 64 - 32) - BitVec.ofNat 64 144).toNat = 2 ^ 64 - 32 - 144 := rfl
-    sig_and_intros
-    all_goals try rw [ea]
-    all_goals first
-      | omega
-      | (apply Offset.disjoint_of_le <;> dsimp only <;> omega)
-      | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;> omega)
-      | rfl
 
 /-! ## Addresses -/
 
@@ -197,10 +206,10 @@ theorem sub_add' (x : Addr) {a b : Nat} (h : b ≤ a) :
     rw [sub_sub', Nat.sub_add_cancel h], BitVec.sub_add_cancel]
 
 /-- Two ranges below `p` that do not overlap. -/
-theorem below_disj (p : Addr) {a n b k : Nat} (ha : a ≤ 144) (hb : b ≤ 144)
-    (h : 144 - a + n ≤ 144 - b ∨ 144 - b + k ≤ 144 - a) (hn : 144 - a + n ≤ 2 ^ 64) (hk : 144 - b + k ≤ 2 ^ 64) :
+theorem below_disj (p : Addr) {a n b k : Nat} (ha : a ≤ 176) (hb : b ≤ 176)
+    (h : 176 - a + n ≤ 176 - b ∨ 176 - b + k ≤ 176 - a) (hn : 176 - a + n ≤ 2 ^ 64) (hk : 176 - b + k ≤ 2 ^ 64) :
     Region.Disjoint ⟨p - BitVec.ofNat 64 a, n⟩ ⟨p - BitVec.ofNat 64 b, k⟩ := fun x h₁ h₂ =>
-  Offset.sep_below p 144 ha hb h hn hk x (by simp only [Region.Contains] at h₁; omega)
+  Offset.sep_below p 176 ha hb h hn hk x (by simp only [Region.Contains] at h₁; omega)
     (by simp only [Region.Contains] at h₂; omega)
 
 theorem sk_n {p : Params} (hp : Sets7 p) : p.n = 16 ∨ p.n = 24 ∨ p.n = 32 := by
@@ -246,12 +255,12 @@ theorem blk_ok {p : Params} (hp : Sets7 p) {σ : State} (h : DG p σ) :
   · rw [h5.wr, h4.wr, wr3, wr2, h1.wr]; rfl
   · rw [h5.mem, h4.mem, m3, g2, m2, h1.mem, h1.gpr, h1.other _ (by decide), allocState_gpr' _ _ (by decide)]; rfl
 
-/-- `signDetArgs` writes only within the 144 bytes below the stack pointer. -/
-theorem blk_frame {p : Params} {σ w : State} (hw : Blk p σ w) : Frame [below (σ.gpr .rsp) 144] σ.mem w.mem := by
+/-- `signDetArgs` writes only within the 176 bytes below the stack pointer. -/
+theorem blk_frame {p : Params} {σ w : State} (hw : Blk p σ w) : Frame [below (σ.gpr .rsp) 176] σ.mem w.mem := by
   rw [hw.mem]
   exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
-    (Offset.contains_below _ (a := 8) (b := 144) (by decide) (by decide) (by decide))).writeW
-    (List.mem_singleton_self _) _ (Offset.contains_below _ (a := 16) (b := 144) (by decide) (by decide) (by decide))
+    (Offset.contains_below _ (a := 8) (b := 176) (by decide) (by decide) (by decide))).writeW
+    (List.mem_singleton_self _) _ (Offset.contains_below _ (a := 16) (b := 176) (by decide) (by decide) (by decide))
 
 /-! ## The callee's entry -/
 
@@ -279,7 +288,7 @@ structure Nu (p : Params) (σ ν : State) : Prop where
   a0 : stackArg ν 0 = σ.gpr .r9
   a1 : stackArg ν 1 = stackArg σ 0
   mx : ν.mxcsr = σ.mxcsr
-  mem : Frame [below (σ.gpr .rsp) 144] σ.mem ν.mem
+  mem : Frame [below (σ.gpr .rsp) 176] σ.mem ν.mem
 
 theorem nu_of {p : Params} {σ w : State} (hw : Blk p σ w) (hmx : w.mxcsr = σ.mxcsr) :
     Nu p σ (w.callEntry.withRegions (rdOf p σ) (wrOf p σ)) := by
@@ -294,11 +303,11 @@ theorem nu_of {p : Params} {σ w : State} (hw : Blk p σ w) (hmx : w.mxcsr = σ.
   have hsp : (w.callEntry.withRegions (rdOf p σ) (wrOf p σ)).gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 24 := by
     rw [State.withRegions_gpr, State.callEntry_rsp, hr]
   have s1 : Mem.Sep (σ.gpr .rsp - BitVec.ofNat 64 16) (64 / 8) (σ.gpr .rsp - BitVec.ofNat 64 24) (64 / 8) :=
-    Offset.sep_below _ 144 (by decide) (by decide) (by decide) (by decide) (by decide)
+    Offset.sep_below _ 176 (by decide) (by decide) (by decide) (by decide) (by decide)
   have s2 : Mem.Sep (σ.gpr .rsp - BitVec.ofNat 64 8) (64 / 8) (σ.gpr .rsp - BitVec.ofNat 64 24) (64 / 8) :=
-    Offset.sep_below _ 144 (by decide) (by decide) (by decide) (by decide) (by decide)
+    Offset.sep_below _ 176 (by decide) (by decide) (by decide) (by decide) (by decide)
   have s3 : Mem.Sep (σ.gpr .rsp - BitVec.ofNat 64 8) (64 / 8) (σ.gpr .rsp - BitVec.ofNat 64 16) (64 / 8) :=
-    Offset.sep_below _ 144 (by decide) (by decide) (by decide) (by decide) (by decide)
+    Offset.sep_below _ 176 (by decide) (by decide) (by decide) (by decide) (by decide)
   have haa : stackArgAddr (w.callEntry.withRegions (rdOf p σ) (wrOf p σ)) 0 = σ.gpr .rsp - BitVec.ofNat 64 16 := by
     show _ + BitVec.ofNat 64 8 = _
     rw [hsp, sub_add' _ (by decide : 8 ≤ 24)]
@@ -316,10 +325,10 @@ theorem nu_of {p : Params} {σ w : State} (hw : Blk p σ w) (hmx : w.mxcsr = σ.
       Mem.readW_writeW_self64]
   · rw [hm]
     exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _
-      (Offset.contains_below _ (a := 8) (b := 144) (by decide) (by decide) (by decide))).writeW
-      (List.mem_singleton_self _) _ (Offset.contains_below _ (a := 16) (b := 144) (by decide) (by decide)
+      (Offset.contains_below _ (a := 8) (b := 176) (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains_below _ (a := 16) (b := 176) (by decide) (by decide)
         (by decide))).writeW (List.mem_singleton_self _) _
-      (Offset.contains_below _ (a := 24) (b := 144) (by decide) (by decide) (by decide))
+      (Offset.contains_below _ (a := 24) (b := 176) (by decide) (by decide) (by decide))
 
 /-- What the callee may access, the caller may. -/
 theorem nu_covers {p : Params} (hp : Sets7 p) {σ w : State} (h : DG p σ) (hw : Blk p σ w) :
@@ -339,14 +348,14 @@ theorem nu_covers {p : Params} (hp : Sets7 p) {σ w : State} (h : DG p σ) (hw :
 section
 variable {p : Params} {σ ν : State}
 
-/-- Bytes outside the 144 below the stack pointer are as they were. -/
+/-- Bytes outside the 176 below the stack pointer are as they were. -/
 theorem frame_bytes {sp : Addr} {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
-    (hs : ∀ r ∈ rs, Region.Sub r (below sp 144)) {q : Addr} {N : Nat}
-    (hd : Region.Disjoint (below sp 144) ⟨q, N⟩) : bytesAt m' q N = bytesAt m q N :=
+    (hs : ∀ r ∈ rs, Region.Sub r (below sp 176)) {q : Addr} {N : Nat}
+    (hd : Region.Disjoint (below sp 176) ⟨q, N⟩) : bytesAt m' q N = bytesAt m q N :=
   KeyGen.bytesAt_of (Nat.le_refl _) fun a ha => (hf a fun r hr hc => hd a (hs r hr a hc) ha).symm
 
-theorem frame144 {sp : Addr} {m m' : Mem} (hf : Frame [below sp 144] m m') {q : Addr} {N : Nat}
-    (hd : Region.Disjoint (below sp 144) ⟨q, N⟩) : bytesAt m' q N = bytesAt m q N :=
+theorem frame176 {sp : Addr} {m m' : Mem} (hf : Frame [below sp 176] m m') {q : Addr} {N : Nat}
+    (hd : Region.Disjoint (below sp 176) ⟨q, N⟩) : bytesAt m' q N = bytesAt m q N :=
   frame_bytes hf (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact fun _ h => h) hd
 
 theorem rnd_sub (a : Addr) :
@@ -357,19 +366,19 @@ theorem seed_bytes (m : Mem) (a : Addr) :
     bytesAt m (a + BitVec.ofNat 64 (2 * p.n)) p.n = skPkSeed p (bytesAt m a p.skLen) := by
   rw [skPkSeed, show p.skLen = 4 * p.n from rfl, KeyGen.chunk_bytesAt _ _ (by decide : 2 < 4), Nat.mul_comm p.n 2]
 
-theorem sg_of (hp : Sets7 p) (h : DG p σ) (hn : Nu p σ ν) : SG p 120 ν := by
+theorem sg_of (hp : Sets7 p) (h : DG p σ) (hn : Nu p σ ν) : SG p 152 ν := by
   have hsp := h.sp
   have hlt := (σ.gpr .rsp).isLt
   have hn' := sk_n hp
   have hrnd := rnd_sub (p := p) (σ.gpr .rdi)
-  have hF : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ (below (σ.gpr .rsp) 144) :=
+  have hF : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ (below (σ.gpr .rsp) 176) :=
     Offset.sub_below _ (by decide) (by decide)
-  have hR : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 24, 8⟩ (below (σ.gpr .rsp) 144) :=
+  have hR : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 24, 8⟩ (below (σ.gpr .rsp) 176) :=
     Offset.sub_below _ (by decide) (by decide)
-  have hK : Region.Sub (below (σ.gpr .rsp - BitVec.ofNat 64 24) 120) (below (σ.gpr .rsp) 144) :=
-    below_below _ 24 120
-  have hKF : Region.Disjoint (below (σ.gpr .rsp - BitVec.ofNat 64 24) 120) ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ := by
-    show Region.Disjoint ⟨σ.gpr .rsp - BitVec.ofNat 64 24 - BitVec.ofNat 64 120, 120⟩ _
+  have hK : Region.Sub (below (σ.gpr .rsp - BitVec.ofNat 64 24) 152) (below (σ.gpr .rsp) 176) :=
+    below_below _ 24 152
+  have hKF : Region.Disjoint (below (σ.gpr .rsp - BitVec.ofNat 64 24) 152) ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ := by
+    show Region.Disjoint ⟨σ.gpr .rsp - BitVec.ofNat 64 24 - BitVec.ofNat 64 152, 152⟩ _
     rw [sub_sub']
     exact below_disj _ (by decide) (by decide) (by decide) (by decide) (by decide)
   have hRF : Region.Disjoint ⟨σ.gpr .rsp - BitVec.ofNat 64 24, 8⟩ ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ :=
@@ -416,7 +425,7 @@ theorem sg_of (hp : Sets7 p) (h : DG p σ) (hn : Nu p σ ν) : SG p 120 ν := by
       f_sig := by rw [hn.a0]; exact h.f_sig
       f_scr := by rw [hn.a1]; exact h.f_scr }
 
-theorem sg_pre (hs : SG p 120 ν) : (signContract p X86_64.abi 120).pre ν := by
+theorem sg_pre (hs : SG p 152 ν) : (signContract p X86_64.abi 152).pre ν := by
   sig_pre [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, X86_64.abi, VG.X86_64.argRegs, List.range,
     List.range.loop]
   sig_and_intros
@@ -429,12 +438,12 @@ theorem sg_pre (hs : SG p 120 ν) : (signContract p X86_64.abi 120).pre ν := by
 theorem nu_leak (h : DG p σ) (hn : Nu p σ ν) :
     signMessageLeak p (bytesAt ν.mem (ν.gpr .rdi) p.skLen) (bytesAt ν.mem (ν.gpr .rsi) (ν.gpr .rdx).toNat)
       (bytesAt ν.mem (ν.gpr .rcx) (ν.gpr .r8).toNat) (bytesAt ν.mem (ν.gpr .r9) p.n) = dgLeak p σ := by
-  rw [hn.rdi, hn.rsi, hn.rdx, hn.rcx, hn.r8, hn.r9, frame144 hn.mem h.stk_sk, frame144 hn.mem h.stk_msg,
-    frame144 hn.mem h.stk_ctx, frame144 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), seed_bytes]
+  rw [hn.rdi, hn.rsi, hn.rdx, hn.rcx, hn.r8, hn.r9, frame176 hn.mem h.stk_sk, frame176 hn.mem h.stk_msg,
+    frame176 hn.mem h.stk_ctx, frame176 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), seed_bytes]
   rfl
 
 theorem sg_pub {σ₁ σ₂ ν₁ ν₂ : State} (h₁ : DG p σ₁) (h₂ : DG p σ₂) (n₁ : Nu p σ₁ ν₁)
-    (n₂ : Nu p σ₂ ν₂) (hpub : (dgK p).pub σ₁ σ₂) : (signContract p X86_64.abi 120).pub ν₁ ν₂ := by
+    (n₂ : Nu p σ₂ ν₂) (hpub : (dgK p).pub σ₁ σ₂) : (signContract p X86_64.abi 152).pub ν₁ ν₂ := by
   sig_pub [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, X86_64.abi, VG.X86_64.argRegs, List.range,
     List.range.loop]
   obtain ⟨psp, pmx, pleak, pdi, psi, pdx, pcx, p8, p9, pa0⟩ := hpub
@@ -445,13 +454,13 @@ theorem sg_pub {σ₁ σ₂ ν₁ ν₂ : State} (h₁ : DG p σ₁) (h₂ : DG 
 
 /-- The callee's postcondition, as the caller's. -/
 theorem post_of (h : DG p σ) (hn : Nu p σ ν) {s₂ : State}
-    (hpost : (signContract p X86_64.abi 120).post ν s₂) {m : Mem} {r : BitVec 32}
+    (hpost : (signContract p X86_64.abi 152).post ν s₂) {m : Mem} {r : BitVec 32}
     (hr : r = (s₂.gpr .rax).setWidth 32) (hm : bytesAt m (σ.gpr .r9) p.sigLen = bytesAt s₂.mem (σ.gpr .r9) p.sigLen) :
     dgOut p σ m r := by
   sig_post [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, X86_64.abi, VG.X86_64.argRegs, List.range,
     List.range.loop] at hpost
-  rw [hn.rdi, hn.rsi, hn.rdx, hn.rcx, hn.r8, hn.r9, hn.a0, frame144 hn.mem h.stk_sk, frame144 hn.mem h.stk_msg,
-    frame144 hn.mem h.stk_ctx, frame144 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), frame144 hn.mem h.stk_sig,
+  rw [hn.rdi, hn.rsi, hn.rdx, hn.rcx, hn.r8, hn.r9, hn.a0, frame176 hn.mem h.stk_sk, frame176 hn.mem h.stk_msg,
+    frame176 hn.mem h.stk_ctx, frame176 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), frame176 hn.mem h.stk_sig,
     seed_bytes] at hpost
   unfold dgOut
   rw [hm, hr]
@@ -465,9 +474,9 @@ section
 variable {p : Params} {name : String} {body : Prog isa}
 
 theorem signDet_wp (hp : Sets7 p)
-    (hv : ∀ s, (signContract p X86_64.abi 120).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
-      (signContract p X86_64.abi 120).post s s')
-    (hsp : SpSafe body) (hd : body.x86_64Depth ≤ 120) {σ : State} (h : DG p σ) :
+    (hv : ∀ s, (signContract p X86_64.abi 152).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
+      (signContract p X86_64.abi 152).post s s')
+    (hsp : SpSafe body) (hd : body.x86_64Depth ≤ 152) {σ : State} (h : DG p σ) :
     WP isa (signDetBody p name body) σ fun s' => abiPreserved σ s' ∧ dgOut p σ s'.mem ((s'.gpr .rax).setWidth 32) := by
   have hsp1 := h.sp
   have hlt := (σ.gpr .rsp).isLt
@@ -482,12 +491,12 @@ theorem signDet_wp (hp : Sets7 p)
     fun r hr => by simp [freeState, State.undefFlags, State.setReg, State.setFlags, hr]
   have fsp : ({ freeState 16 t.undefFlags with mem := m, unknowns := u } : State).gpr .rsp = σ.gpr .rsp :=
     freeState_rsp (by rw [show t.undefFlags.gpr .rsp = t.gpr .rsp from rfl, trsp]; rfl)
-  have hFr : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ (below (σ.gpr .rsp) 144) :=
+  have hFr : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ (below (σ.gpr .rsp) 176) :=
     Offset.sub_below _ (by decide) (by decide)
-  have hKr : Region.Sub (below (w.gpr .rsp) (body.x86_64Depth + 8)) (below (σ.gpr .rsp) 144) := by
+  have hKr : Region.Sub (below (w.gpr .rsp) (body.x86_64Depth + 8)) (below (σ.gpr .rsp) 176) := by
     rw [hw.rsp]
     exact fun x hx => below_sub (sp := σ.gpr .rsp) (by omega) (by decide) x (below_below _ 16 _ x hx)
-  have hd0 : Region.Disjoint ⟨σ.gpr .rsp, 8⟩ (below (σ.gpr .rsp) 144) := Offset.base_disjoint_below _ (by omega)
+  have hd0 : Region.Disjoint ⟨σ.gpr .rsp, 8⟩ (below (σ.gpr .rsp) 176) := Offset.base_disjoint_below _ (by omega)
   refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -515,9 +524,9 @@ theorem blk_ct (hp : Sets7 p) {P : State → State → Prop} (hr : ∀ x y, P x 
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ hr (by taint_decide)
 
 theorem signDet_ct (hp : Sets7 p)
-    (hv : ∀ s, (signContract p X86_64.abi 120).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
-      (signContract p X86_64.abi 120).post s s')
-    (hct : ConstantTime isa (signContract p X86_64.abi 120).pre (signContract p X86_64.abi 120).pub body) :
+    (hv : ∀ s, (signContract p X86_64.abi 152).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
+      (signContract p X86_64.abi 152).post s s')
+    (hct : ConstantTime isa (signContract p X86_64.abi 152).pre (signContract p X86_64.abi 152).pub body) :
     ConstantTime isa (dgK p).pre (dgK p).pub (signDetBody p name body) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
   have hK₁ : DG p s₁ := h₁
@@ -544,11 +553,11 @@ theorem signDet_ct (hp : Sets7 p)
   exact (hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 /-- Deterministic signing over any code `body` that meets `signContract`
-with 120 bytes of stack meets `signDeterministicContract` with 144, in
+with 152 bytes of stack meets `signDeterministicContract` with 176, in
 constant time. -/
-theorem signDet_verified (hp : Sets7 p) (hv : Verified X86_64.target body (signContract p X86_64.abi 120))
-    (hsp : SpSafe body) (hd : body.x86_64Depth ≤ 120) :
-    Verified X86_64.target (signDetBody p name body) (signDeterministicContract p X86_64.abi 144) :=
+theorem signDet_verified (hp : Sets7 p) (hv : Verified X86_64.target body (signContract p X86_64.abi 152))
+    (hsp : SpSafe body) (hd : body.x86_64Depth ≤ 152) :
+    Verified X86_64.target (signDetBody p name body) (signDeterministicContract p X86_64.abi 176) :=
   Verified.of_correct (k := dgK p) (fun s h => by
     obtain ⟨t, s', e, ha, hq⟩ := signDet_wp (name := name) hp hv.1 hsp hd h
     exact ⟨t, s', e, ha, hq⟩) (signDet_ct hp hv.1 hv.2.1) (dg_implies hp)
@@ -593,13 +602,37 @@ theorem tail_side (v : VecLevel) :
       v.level 120 = true := by
   cases v <;> lit_decide
 
-/-- Signing as emitted, over `T`, is what the cleanup of a function that calls it needs. -/
+/-- The frame that saves `rbp` and copies two stack arguments, of 24 bytes,
+takes 32 bytes more of stack and runs no vector instruction, load of MXCSR
+or indirect call. -/
+theorem calleeSide_saveArgs {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true) :
+    calleeSide (Impl.Save.X86_64.withSaveArgs 24 2 c) k (n + 32) = true := by
+  rw [calleeSide_eq] at h ⊢
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  obtain ⟨⟨hd, hl⟩, hn⟩ := h
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · have := argsFrame_depth (b := 24) (m := 2) hd
+    rw [withSaveArgs_eq]
+    simp only [Impl.Save.X86_64.withSave, Code.x86_64Depth, Instr.frameBytes, List.length_cons, List.length_nil]
+    omega
+  · rw [lvAll_eq] at hl ⊢
+    rw [withSaveArgs_eq]
+    simp only [Impl.Save.X86_64.withSave, argsFrame, argsCopies, Code.allInstrs, hl, Impl.StackScratch.X86_64.copyArg,
+      Impl.StackScratch.X86_64.wipeAt, Impl.StackScratch.X86_64.wipeStoresAt, List.range, List.range.loop,
+      List.flatMap_cons, List.flatMap_nil, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+      Bool.and_true, Bool.true_and, Bool.and_eq_true]
+    repeat' apply And.intro
+    all_goals first | exact decide_eq_true (Nat.zero_le _) | rfl
+  · rw [withSaveArgs_eq]
+    simpa [Impl.Save.X86_64.withSave, UpperLock.inames, argsFrame_inames] using hn
+
+/-- Signing's cleanup, as emitted, over `T`, is what the cleanup of a function that calls it needs. -/
 theorem sign_side {p : Params} (T : Thash4Impl p.family p.n) (set : String) {a : Prog isa}
     (ha : stubCallee a VecLevel.sse.level (fun _ => 16) 120 = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.sign p (fnsOf p T set))) :
-    calleeSide (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set)) T.level.level 120 = true := by
+    calleeSide (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set)) T.level.level 152 = true := by
   have hc := calleeSide_of_fill hf (by cases T.level <;> decide) ha
-  exact calleeSide_kSeq (calleeSide_seq' hc (tail_side T.level)) _
+  exact calleeSide_saveArgs (calleeSide_kSeq (calleeSide_seq' hc (tail_side T.level)) _)
 
 theorem depth_of_side {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true) : c.x86_64Depth ≤ n := by
   simp only [calleeSide_eq, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -627,6 +660,45 @@ theorem signDetOut (p : Params) (stack : Nat) :
       rw [e]
       exact id
 
+/-- What the frame that saves `rbp` and copies the stack argument needs of
+deterministic signing's `Api`: its postcondition and leak read only its
+buffers. -/
+theorem signDet_saveFacts {p : Params} (hp : Sets7 p) (module name : String) :
+    SaveArgsFacts (signDeterministicApi p module name) 176 24 where
+  uniform := by
+    refine ⟨_, _, _, contract_eq_of rfl abi,
+      PreLocalA.const fun vs _ m₂ _ => (congrFun (Curry.apply_const (fun _ => True) _ vs) m₂).mpr trivial,
+      fun vs m₁ m₂ m' r hl hb _ h => ?_, ?_⟩
+    · match vs, hl with
+      | [sk, msg, ml, ctx, cl, sig, sc], _ =>
+        simp only [signDeterministicApi, signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        have h' : (match formatMessage (bytesAt m₁ ctx cl.toNat) (bytesAt m₁ msg ml.toNat) with
+          | none => r = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₁ sig p.sigLen
+          | some M' => r = 1 ∧ bytesAt m' sig p.sigLen =
+              signInternal p M' (bytesAt m₁ sk p.skLen) (skPkSeed p (bytesAt m₁ sk p.skLen))) := h
+        show (match formatMessage (bytesAt m₂ ctx cl.toNat) (bytesAt m₂ msg ml.toNat) with
+          | none => r = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₂ sig p.sigLen
+          | some M' => r = 1 ∧ bytesAt m' sig p.sigLen =
+              signInternal p M' (bytesAt m₂ sk p.skLen) (skPkSeed p (bytesAt m₂ sk p.skLen)))
+        rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1,
+          KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
+        exact h'
+    · intro vs m₁ m₂ hl hb _
+      match vs, hl with
+      | [sk, msg, ml, ctx, cl, sig, sc], _ =>
+        simp only [signDeterministicApi, signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        show signMessageLeak p (bytesAt m₁ sk p.skLen) (bytesAt m₁ msg ml.toNat) (bytesAt m₁ ctx cl.toNat)
+            (skPkSeed p (bytesAt m₁ sk p.skLen)) =
+          signMessageLeak p (bytesAt m₂ sk p.skLen) (bytesAt m₂ msg ml.toNat) (bytesAt m₂ ctx cl.toNat)
+            (skPkSeed p (bytesAt m₂ sk p.skLen))
+        rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1,
+          KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
+  args := ⟨by show 6 ≤ 7; decide, by show 0 < 1; decide⟩
+  frame := by show 8 * 1 + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8; decide
+  sat := dg_sat hp 207 (by decide)
+
 /-- The code of deterministic signing over a stub for signing. -/
 def stubDet (p : Params) : Prog isa := signDetBody p "f" (.block [])
 
@@ -641,30 +713,30 @@ theorem detBody_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n
 theorem signDet_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level p (fnsOf p T set) set T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (detBody_spSafe hp T set _)
+  withSaveArgs_spSafe (scrubKs_spSafe (detBody_spSafe hp T set _))
 
 theorem signDet_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     {a : Prog isa} (ha : stubCallee a VecLevel.sse.level (fun _ => 16) 120 = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.sign p (fnsOf p T set)))
-    (hs : stubSide (stubDet p) VecLevel.sse.level (fun _ => 120) 144 [] = true) :
+    (hs : stubSide (stubDet p) VecLevel.sse.level (fun _ => 152) 176 [] = true) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level p (fnsOf p T set) set T.sfx)
-      ((signDeterministicApi p module name).contract X86_64.abi 144) 32 :=
+      ((signDeterministicApi p module name).contract X86_64.abi 208) 32 :=
   have hc := sign_side T set ha hf
-  verifiedScrubbedAllFill (api := signDeterministicApi p module name)
+  verifiedScrubbedAllFillA (api := signDeterministicApi p module name)
     { suffix := T.sfx
       code := signDetBody p s!"vg_slhdsa_shake_{set}_sign{T.sfx}" (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set))
       verified := signDet_verified (.of_shake hp) (SignTop.sign_scrubbed hp T "" "" set).verified
         (SpSafe.of_all (SignTop.sign_spSafeFn hp T set)) (depth_of_side hc)
       spSafe := detBody_spSafe hp T set _ }
-    T.level (signDetOut p 144) (.frame _ _ (.seq (.block _) (.hole "f" _ hc))) (by cases T.level <;> decide)
-    (Nat.le_refl _) (ha := hs)
+    T.level (fun n => signDetOut p n) (.frame _ _ (.seq (.block _) (.hole "f" _ hc))) (by cases T.level <;> decide)
+    (Nat.le_refl _) (signDet_saveFacts (.of_shake hp) module name) (ha := hs)
 
 /-! The parameter sets, as their registrations name them. -/
 
 theorem signDet128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128s (fnsOf shake_128s T "128s") "128s" T.sfx)
-      (signDeterministicShake_128sApi.contract X86_64.abi 144) 32 := by
+      (signDeterministicShake_128sApi.contract X86_64.abi 208) 32 := by
   have := T.side
   exact signDet_scrubbed_of (.inl rfl) T _ _ "128s" (a := SignTop.stubS128s) (by lit_decide) (by fill_calls)
     (by lit_decide)
@@ -677,7 +749,7 @@ theorem signDet128s_spSafe (T : Thash4Impl .shake 16) :
 theorem signDet128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128f (fnsOf shake_128f T "128f") "128f" T.sfx)
-      (signDeterministicShake_128fApi.contract X86_64.abi 144) 32 := by
+      (signDeterministicShake_128fApi.contract X86_64.abi 208) 32 := by
   have := T.side
   exact signDet_scrubbed_of (.inr (.inl rfl)) T _ _ "128f" (a := SignTop.stubS128f) (by lit_decide)
     (by fill_calls) (by lit_decide)
@@ -690,7 +762,7 @@ theorem signDet128f_spSafe (T : Thash4Impl .shake 16) :
 theorem signDet256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_256s (fnsOf shake_256s T "256s") "256s" T.sfx)
-      (signDeterministicShake_256sApi.contract X86_64.abi 144) 32 := by
+      (signDeterministicShake_256sApi.contract X86_64.abi 208) 32 := by
   have := T.side
   exact signDet_scrubbed_of (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s" (a := SignTop.stubS256s)
     (by lit_decide) (by fill_calls) (by lit_decide)

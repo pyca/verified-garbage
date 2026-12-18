@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGenCT
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Omega
@@ -20,7 +21,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 
 Key generation as emitted (`Impl.SlhDsa.X86_64.Fn.keyGen`), over any
 implementation `T` of `thash4`, with the 48 bytes below its stack pointer
-wiped and the registers cleared at `T`'s level: its code is its code over
+wiped and the registers cleared at `T`'s level, in a frame that saves `rbp`
+(its contract's stack 56): its code is its code over
 the stub `stubFns` (`ScrubKeyGenLit.lean`), with `T`'s where it calls it
 (`Fill`), so the kernel evaluates what the cleanup needs of the stub once
 for each parameter set, and `T` proves what it needs of its own code
@@ -91,24 +93,33 @@ theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n)
 abbrev fnsOf {φ : Spec.SlhDsa.Family} {n : Nat} (p : Params) (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.X86_64.Shake.Fns :=
   Impl.SlhDsa.X86_64.Shake.Fns.ofVariant p T.sfx T.code set
 
+/-- What the frame that saves `rbp` needs of key generation's `Api`. -/
+theorem keyGen_saveFacts {p : Params} (hz : Wots4.Sz p) (module name : String) :
+    SaveFacts X86_64.abi (keyGenApi p module name) 48 where
+  uniform := ⟨_, _, _, contract_eq_of rfl abi⟩
+  regs := by show 4 ≤ 6; decide
+  room := by decide
+  sat := (kg_implies hz 55 (by decide)).sat
+
 theorem keyGen_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     {a : Prog isa} (ha : stubSide a VecLevel.sse.level (fun _ => 16) 48 [] = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf p T set))) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level p (fnsOf p T set))
-      ((keyGenApi p module name).contract X86_64.abi 48) 0 :=
-  verifiedScrubbedAllFill (api := keyGenApi p module name)
+      ((keyGenApi p module name).contract X86_64.abi 56) 0 :=
+  verifiedScrubbedAllFillS (api := keyGenApi p module name)
     { suffix := T.sfx
       code := Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf p T set)
       verified := keyGen_verified hp T rfl (by have := T.stack_le; omega) (by decide)
       spSafe := spSafe_of_nosp (keyGen_nosp hp.sz T rfl) }
     T.level (keyGenOut p 48) hf (by cases T.level <;> decide) (Nat.le_refl _) (ha := ha)
+    (hsf := by exact keyGen_saveFacts hp.sz module name)
 
 /-- `vg_slhdsa_shake_*_keygen` as emitted, over any implementation `T` of
 `thash4`, meets its contract in constant time and returns without secret
 residue. -/
 theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level p (fnsOf p T set))
-      ((keyGenApi p module name).contract X86_64.abi 48) 0 := by
+      ((keyGenApi p module name).contract X86_64.abi 56) 0 := by
   have := T.side
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
   · exact keyGen_scrubbed_of (.inl rfl) T module name set (a := stub128s) (by lit_decide) (by fill_calls)
@@ -124,13 +135,13 @@ theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.
 
 theorem keyGen_spSafeFn {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Fn.keyGen T.level p (fnsOf p T set)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (spSafe_of_nosp (keyGen_nosp hp.sz T rfl))
+  VG.X86_64.withSave_spSafe [.rbp] (scrubKs_spSafe (spSafe_of_nosp (keyGen_nosp hp.sz T rfl)))
 
 /-! The parameter sets, as their registrations name them. -/
 
 theorem keyGen128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_128s (fnsOf shake_128s T "128s"))
-      (keyGenShake_128sApi.contract X86_64.abi 48) 0 :=
+      (keyGenShake_128sApi.contract X86_64.abi 56) 0 :=
   keyGen_scrubbed (.inl rfl) T _ _ "128s"
 
 theorem keyGen128s_spSafe (T : Thash4Impl .shake 16) :
@@ -139,7 +150,7 @@ theorem keyGen128s_spSafe (T : Thash4Impl .shake 16) :
 
 theorem keyGen128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_128f (fnsOf shake_128f T "128f"))
-      (keyGenShake_128fApi.contract X86_64.abi 48) 0 :=
+      (keyGenShake_128fApi.contract X86_64.abi 56) 0 :=
   keyGen_scrubbed (.inr (.inl rfl)) T _ _ "128f"
 
 theorem keyGen128f_spSafe (T : Thash4Impl .shake 16) :
@@ -148,7 +159,7 @@ theorem keyGen128f_spSafe (T : Thash4Impl .shake 16) :
 
 theorem keyGen256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_256s (fnsOf shake_256s T "256s"))
-      (keyGenShake_256sApi.contract X86_64.abi 48) 0 :=
+      (keyGenShake_256sApi.contract X86_64.abi 56) 0 :=
   keyGen_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s"
 
 theorem keyGen256s_spSafe (T : Thash4Impl .shake 32) :
