@@ -67,7 +67,8 @@ include hz hN
 omit hz in
 /-- The prologue and the indices. -/
 theorem ct_pro (hr : Agree P [.a0, .a1]) :
-    RelCT isa P (.block (Fors.pro ++ Fors.indices p.a p.k ++ ([.li .s5 0, .li .s9 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Fors.pro) (.seq (Fors.indices p.a p.k) (.block [.li .s5 0, .li .s9 0])))
+      fun _ _ => True := by
   rcases hN with ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ <;>
     simp only [ha, hk] <;> exact taintR _ hr (by taint_decide)
 

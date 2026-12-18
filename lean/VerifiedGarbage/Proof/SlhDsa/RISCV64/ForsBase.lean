@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.RISCV64.LevelsMain
 public import VerifiedGarbage.Impl.SlhDsa.RISCV64.Fors
+public import VerifiedGarbage.Proof.SlhDsa.RISCV64.ForsIndices
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -58,11 +59,6 @@ theorem pow_s_le (a : Nat) : 2 ^ Fors.s a ≤ 512 := Nat.pow_le_pow_right (by de
 /-! ## The entry state -/
 
 variable (p : Params)
-
-/-- The value of index `t` from the digest's bytes in `m`. -/
-abbrev ixv (m : Mem) (S : Addr) (a t : Nat) : Nat :=
-  ((m (at' S (Layout.oDigest + t * a / 8))).toNat * 65536 + (m (at' S (Layout.oDigest + t * a / 8 + 1))).toNat * 256 +
-    (m (at' S (Layout.oDigest + t * a / 8 + 2))).toNat) / 2 ^ (24 - t * a % 8 - a) % 2 ^ a
 
 /-- What the proof uses of the entry state `σ`: `scratch` `S`, the signature
 `SIG`, the key pair `kp`, `PK.seed`, the tree's address `a16` and `SK.seed`. -/
@@ -264,146 +260,23 @@ structure Front (p : Params) (σ : State) (S SIG : Addr) (kp : Nat) (t : State) 
   ix : ∀ i < p.k, t.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 = BitVec.ofNat 64 (ixv σ.mem S p.a i)
   frame : Frame [⟨at' S 256, 72⟩, ⟨at' S Layout.oFidx, 8 * p.k⟩] σ.mem t.mem
 
-/-- Three bytes, most significant first, shifted and masked. -/
-theorem idx_val (x₀ x₁ x₂ : Byte) {sh a : Nat} (ha : a ≤ 14) :
-    ((((x₀.setWidth 64 <<< 16) ||| (x₁.setWidth 64 <<< 8)) ||| x₂.setWidth 64) >>> sh) &&&
-        BitVec.ofNat 64 (2 ^ a - 1) =
-      BitVec.ofNat 64 ((x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh % 2 ^ a) := by
-  have h₀ := x₀.isLt
-  have h₁ := x₁.isLt
-  have h₂ := x₂.isLt
-  have hm : 2 ^ a ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) ha
-  apply BitVec.eq_of_toNat_eq
-  have e : (x₀.toNat <<< 16 ||| x₁.toNat <<< 8) ||| x₂.toNat = x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat := by
-    rw [show 16 = 8 + 8 from rfl, Nat.shiftLeft_add, ← Nat.shiftLeft_or_distrib, ← Nat.shiftLeft_add_eq_or_of_lt h₁,
-      ← Nat.shiftLeft_add_eq_or_of_lt h₂, Nat.shiftLeft_eq, Nat.shiftLeft_eq]
-    omega_using []
-  have b₀ : x₀.toNat <<< 16 < 2 ^ 64 := by rw [Nat.shiftLeft_eq]; omega_using [h₀]
-  have b₁ : x₁.toNat <<< 8 < 2 ^ 64 := by rw [Nat.shiftLeft_eq]; omega_using [h₁]
-  simp only [BitVec.toNat_and, BitVec.toNat_ushiftRight, BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_setWidth,
-    BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt (show x₀.toNat < 2 ^ 64 by omega_using [h₀]),
-    Nat.mod_eq_of_lt (show x₁.toNat < 2 ^ 64 by omega_using [h₁]),
-    Nat.mod_eq_of_lt (show x₂.toNat < 2 ^ 64 by omega_using [h₂]), Nat.mod_eq_of_lt b₀, Nat.mod_eq_of_lt b₁, e,
-    Nat.mod_eq_of_lt (show 2 ^ a - 1 < 2 ^ 64 by omega_using [hm]), Nat.shiftRight_eq_div_pow,
-    Nat.and_two_pow_sub_one_eq_mod,
-    Nat.mod_eq_of_lt (show (x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh % 2 ^ a < 2 ^ 64 by
-      have := Nat.mod_lt ((x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh) (Nat.two_pow_pos a)
-      omega_using [this, hm])]
-
 section
 variable {σ : State} {S SIG : Addr} {kp : Nat} {pkSeed a16 skSeed : List Byte}
-
-/-- Index `t`: its value to `oFidx + 8t`; only `t0` and `t2` change. -/
-theorem index_ok (hE : Entry p σ S SIG kp pkSeed a16 skSeed) {t : Nat} (ht : t < p.k) {u : State}
-    (h2 : u.gpr .s2 = S) (hw : u.wr = σ.wr) {is : List Instr} {Q : State → Prop}
-    (k : ∀ u', Keep [.t0, .t2] u u' →
-      u'.mem = u.mem.writeW (at' S (Layout.oFidx + 8 * t)) (BitVec.ofNat 64 (ixv u.mem S p.a t)) →
-      WP isa (.block is) u' Q) :
-    WP isa (.block (Fors.index p.a t ++ is)) u Q := by
-  obtain ⟨-, ha14, -, hk35, hka, -⟩ := hE.as.facts
-  have hta : t * p.a / 8 + 3 ≤ 64 := by
-    have := Nat.mul_le_mul_right p.a (show t ≤ p.k by omega_using [ht]); omega_using [this, hka]
-  have hq := Nat.mod_lt (t * p.a) (show 0 < 8 by decide)
-  have h2a : 2 ^ p.a - 1 < 2 ^ 31 := by
-    have := Nat.pow_le_pow_right (show 0 < 2 by decide) ha14; omega_using [this]
-  have hin : ∀ {v : State}, v.gpr .s2 = S → v.wr = σ.wr → ∀ e < 3,
-      v.gpr .s2 + BitVec.ofNat 64 (Layout.oDigest + t * p.a / 8 + e) = at' S (Layout.oDigest + t * p.a / 8 + e) ∧
-        InRegions (v.rd ++ v.wr) (at' S (Layout.oDigest + t * p.a / 8 + e)) 1 := fun g w e he =>
-    ⟨by rw [g], hE.inScr' w (by rw [oDigest_eq]; omega_using [hta, he])⟩
-  simp only [Fors.index, List.append_assoc, List.cons_append, List.nil_append]
-  obtain ⟨a₁, i₁⟩ := hin h2 hw 0 (by decide)
-  refine wp_lbu (by rw [oDigest_eq]; omega_using [hta]) a₁ i₁ fun u₁ e₁ => wp_sll (by decide) fun u₂ e₂ => ?_
-  obtain ⟨a₂, i₂⟩ := hin (v := u₂) (by rw [e₂.other _ (by decide), e₁.other _ (by decide), h2])
-    (by rw [e₂.wr, e₁.wr, hw]) 1 (by decide)
-  refine wp_lbu (by rw [oDigest_eq]; omega_using [hta]) a₂ i₂ fun u₃ e₃ => ?_
-  refine wp_sll (by decide) fun u₄ e₄ => wp_or fun u₅ e₅ => ?_
-  obtain ⟨a₃, i₃⟩ := hin (v := u₅) (by
-      rw [e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.other _ (by decide),
-        e₁.other _ (by decide), h2])
-    (by rw [e₅.wr, e₄.wr, e₃.wr, e₂.wr, e₁.wr, hw]) 2 (by decide)
-  refine wp_lbu (by rw [oDigest_eq]; omega_using [hta]) a₃ i₃ fun u₆ e₆ => ?_
-  refine wp_or fun u₇ e₇ => wp_srl (by omega_using []) fun u₈ e₈ => movV_ok h2a fun u₉ o₉ e₉ => ?_
-  refine wp_and fun u₁₀ e₁₀ => ?_
-  have O : Only [.t0, .t2] u u₁₀ :=
-    ((upd_only e₁).trans ((upd_only e₂).trans ((upd_only e₃).trans ((upd_only e₄).trans ((upd_only e₅).trans
-      ((upd_only e₆).trans ((upd_only e₇).trans ((upd_only e₈).trans (o₉.trans (upd_only e₁₀)))))))))).mono
-      (by decide)
-  have hm : u₁₀.mem = u.mem := O.mem
-  have hv : u₁₀.gpr .t0 = BitVec.ofNat 64 (ixv u.mem S p.a t) := by
-    have m₅ : u₅.mem = u.mem := by rw [e₅.mem, e₄.mem, e₃.mem, e₂.mem, e₁.mem]
-    have m₂ : u₂.mem = u.mem := by rw [e₂.mem, e₁.mem]
-    rw [e₁₀.gpr, e₉, o₉.get _ (by decide), e₈.gpr, e₇.gpr, e₆.gpr, e₆.other .t0 (by decide), e₅.gpr, e₄.gpr,
-      e₄.other .t0 (by decide), e₃.gpr, e₃.other .t0 (by decide), e₂.gpr, e₁.gpr, m₅, m₂, Nat.add_zero,
-      idx_val _ _ _ ha14]
-  refine wp_sd (a := at' S (Layout.oFidx + 8 * t)) (by rw [oFidx_eq]; omega_using [ht, hk35])
-    (by rw [O.get _ (by decide), h2]) (hE.al (by rw [oFidx_eq]; omega_using [ht, hk35])
-      (by rw [oFidx_eq]; omega_using []))
-    (hE.inScr (by rw [O.wr, hw]) (by rw [oFidx_eq]; omega_using [ht, hk35])) fun u' m' => ?_
-  exact k u' ((O.keep.trans (mupd_keep m')).mono (by simp)) (by rw [m'.mem, hv, hm])
-
-/-- `ixv` reads only the digest. -/
-theorem ixv_frame {m m' : Mem} {S : Addr} {rs : List Region} (hf : Frame rs m m') (a t : Nat)
-    (hd : ∀ r ∈ rs, Region.Disjoint ⟨at' S Layout.oDigest, 64⟩ r) (ht : t * a / 8 + 3 ≤ 64) :
-    ixv m' S a t = ixv m S a t := by
-  have e : ∀ e < 3, m' (at' S (Layout.oDigest + t * a / 8 + e)) = m (at' S (Layout.oDigest + t * a / 8 + e)) :=
-    fun e he => by
-      have := hf.bytes (R := ⟨at' S Layout.oDigest, 64⟩) hd (by show 64 ≤ 2 ^ 64; decide) (i := t * a / 8 + e)
-        (by show _ < 64; omega_using [ht, he])
-      rwa [at_add, ← Nat.add_assoc] at this
-  simp only [ixv]
-  have e₀ := e 0 (by decide)
-  rw [Nat.add_zero] at e₀
-  rw [e₀, e 1 (by decide), e 2 (by decide)]
 
 theorem ixa {t : Nat} (hA : As p) (ht : t < p.k) : t * p.a / 8 + 3 ≤ 64 := by
   obtain ⟨-, -, -, -, hka, -⟩ := hA.facts
   have := Nat.mul_le_mul_right p.a (show t ≤ p.k by omega_using [ht]); omega_using [this, hka]
-
-/-- The block of the indices: all `k`. -/
-theorem indices_ok (hE : Entry p σ S SIG kp pkSeed a16 skSeed) {u : State}
-    (h2 : u.gpr .s2 = S) (hw : u.wr = σ.wr) {is : List Instr} {Q : State → Prop}
-    (K : ∀ v, Keep [.t0, .t2] u v →
-      (∀ i < p.k, v.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 = BitVec.ofNat 64 (ixv u.mem S p.a i)) →
-      Frame [⟨at' S Layout.oFidx, 8 * p.k⟩] u.mem v.mem → WP isa (.block is) v Q) :
-    WP isa (.block (Fors.indices p.a p.k ++ is)) u Q := by
-  obtain ⟨-, -, -, hk35, -, -⟩ := hE.as.facts
-  refine WP.block_append (WP.mono (wp_range_flatMap p.k (P := fun c v => Keep [.t0, .t2] u v ∧
-      (∀ i < c, v.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 = BitVec.ofNat 64 (ixv u.mem S p.a i)) ∧
-      Frame [⟨at' S Layout.oFidx, 8 * c⟩] u.mem v.mem)
-    ⟨Keep.refl _ _, fun _ h => absurd h (by omega_using []), Frame.refl _ _⟩ fun c hc v ⟨kv, iv, fv⟩ => ?_)
-    fun v ⟨kv, iv, fv⟩ => K v kv iv fv)
-  rw [← List.append_nil (Fors.index p.a c)]
-  refine index_ok hE hc (by rw [kv.get _ (by decide), h2]) (by rw [kv.wr, hw]) fun v' kv' mv' => WP.block_nil ?_
-  have hfv' : Frame [⟨at' S (Layout.oFidx + 8 * c), 8⟩] v.mem v'.mem := by
-    rw [mv']; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  have hix : ixv v.mem S p.a c = ixv u.mem S p.a c :=
-    ixv_frame fv p.a c (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact disj_scr S (.inl (by rw [oDigest_eq, oFidx_eq]; decide)) (by rw [oDigest_eq]; decide)
-        (by rw [oFidx_eq]; omega_using [hc, hk35])) (ixa hE.as hc)
-  refine ⟨(kv.trans kv').mono (by simp), fun i hi => ?_, ?_⟩
-  · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi' | rfl
-    · rw [← iv i hi']
-      exact readW_frame hfv' fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact disj_scr S (.inl (by omega_using [hi'])) (by rw [oFidx_eq]; omega_using [hi', hc, hk35])
-          (by rw [oFidx_eq]; omega_using [hc, hk35])
-    · rw [mv', Mem.readW_writeW_self64, hix]
-  · refine (fv.sub fun r hr => ?_).trans (hfv'.sub fun r hr => ?_)
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_using [])⟩
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega_using []) (by omega_using [])⟩
 
 theorem pro_eq : Fors.pro = saveRegsAt 256 .a0 Fors.saved ++
     ([.addi .s2 .a0 0, .addi .s6 .a1 0, .addi .s3 .a2 0] : List Instr) := rfl
 
 /-- The prologue: frame 2's saves, the indices, the trees' counters. -/
 theorem front_ok (hE : Entry p σ S SIG kp pkSeed a16 skSeed) :
-    WP isa (.block (Fors.pro ++ Fors.indices p.a p.k ++ ([.li .s5 0, .li .s9 0] : List Instr))) σ (Front p σ S SIG kp) := by
-  obtain ⟨-, -, -, hk35, -, -⟩ := hE.as.facts
-  rw [pro_eq, List.append_assoc, List.append_assoc]
+    WP isa (.seq (.block Fors.pro) (.seq (Fors.indices p.a p.k) (.block [.li .s5 0, .li .s9 0]))) σ
+      (Front p σ S SIG kp) := by
+  obtain ⟨-, ha14, hk1, hk35, -, -⟩ := hE.as.facts
+  refine WP.seq ?_
+  rw [pro_eq, ← List.append_nil (_ ++ _), List.append_assoc]
   refine saveRegsAt_ok (by decide) (by rw [hE.a0]; exact hE.al (o := 256) (by decide) (by decide))
     (by rw [hE.a0]; exact hE.inScr (o := 256) rfl (by decide)) fun s₁ k₁ hs₁ hf₁ => ?_
   rw [hE.a0, show 8 * Fors.saved.length = 72 from rfl] at hf₁
@@ -413,10 +286,12 @@ theorem front_ok (hE : Entry p σ S SIG kp pkSeed a16 skSeed) :
   have O₄ : Only [.s2, .s6, .s3] s₁ s₄ := ((upd_only u₂).trans ((upd_only u₃).trans (upd_only u₄))).mono (by decide)
   have g₁ : ∀ r, s₁.gpr r = σ.gpr r := fun r => k₁.gpr r (by simp)
   have h2 : s₄.gpr .s2 = S := by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, g₁, hE.a0]
-  refine indices_ok hE h2 (by rw [O₄.wr, k₁.wr]) fun v kv iv fv => ?_
+  refine WP.block_nil (WP.seq (WP.mono (indices_loop_ok ha14 hk1 hk35 (fun t ht => ixa hE.as ht) hE.scr_fit
+    hE.reg.scr_al h2 (hE.scr_mem (by rw [O₄.wr, k₁.wr]))) fun v ⟨kv, iv, fv⟩ => ?_))
   refine wp_li (imm := 0) (by decide) fun v₁ w₁ => wp_li (imm := 0) (by decide) fun v₂ w₂ => WP.block_nil ?_
   have O : Only [.s5, .s9] v v₂ := ((upd_only w₁).trans (upd_only w₂)).mono (by decide)
-  have K : Keep [.s2, .s6, .s3, .t0, .t2, .s5, .s9] s₁ v₂ := ((O₄.keep.trans kv).trans O.keep).mono (by decide)
+  have K : Keep [.s2, .s6, .s3, .t0, .t1, .t2, .t3, .t4, .t5, .s5, .s9] s₁ v₂ :=
+    ((O₄.keep.trans kv).trans O.keep).mono (by decide)
   have hm₄ : s₄.mem = s₁.mem := O₄.mem
   have hfr : Frame [⟨at' S 256, 72⟩] σ.mem s₁.mem := hf₁
   have hix : ∀ i < p.k, ixv s₄.mem S p.a i = ixv σ.mem S p.a i := fun i hi => by
@@ -424,13 +299,13 @@ theorem front_ok (hE : Entry p σ S SIG kp pkSeed a16 skSeed) :
     exact ixv_frame hfr p.a i (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact disj_scr S (.inr (by rw [oDigest_eq]; decide)) (by rw [oDigest_eq]; decide) (by decide)) (ixa hE.as hi)
-  have gv : ∀ r, r ≠ .t0 → r ≠ .t2 → r ≠ .s5 → r ≠ .s9 → v₂.gpr r = s₄.gpr r := fun r a b c d => by
-    rw [O.gpr r (by simp [c, d]), kv.gpr r (by simp [a, b])]
+  have gv : ∀ r, r ∈ [.s2, .s3, .s6] → v₂.gpr r = s₄.gpr r := fun r hr => by
+    rw [O.gpr r (by revert hr; revert r; decide), kv.gpr r (by revert hr; revert r; decide)]
   refine ⟨by rw [O.rd, kv.rd, O₄.rd, k₁.rd], by rw [O.wr, kv.wr, O₄.wr, k₁.wr], by rw [O.sp, kv.sp, O₄.sp, k₁.sp],
-    by rw [gv _ (by decide) (by decide) (by decide) (by decide), h2], ?_, by rw [w₂.other _ (by decide), w₁.gpr]; rfl, ?_, by rw [w₂.gpr]; rfl,
+    by rw [gv _ (by decide), h2], ?_, by rw [w₂.other _ (by decide), w₁.gpr]; rfl, ?_, by rw [w₂.gpr]; rfl,
     fun r hr => by rw [K.gpr r (by revert hr; revert r; decide), g₁], fun i hi => ?_, fun i hi => ?_, ?_⟩
-  · rw [gv _ (by decide) (by decide) (by decide) (by decide), u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), g₁, hE.a2]
-  · rw [gv _ (by decide) (by decide) (by decide) (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), g₁, hE.a1]
+  · rw [gv _ (by decide), u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), g₁, hE.a2]
+  · rw [gv _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), g₁, hE.a1]
   · have hi' : i < 9 := hi
     rw [O.mem, oSave2_eq, ← hs₁ i hi, ← hm₄]
     exact readW_frame fv fun r hr => by

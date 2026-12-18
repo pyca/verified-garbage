@@ -57,7 +57,7 @@ theorem ct_leaves (hF : FP p) (hr : Ag P [.s2, .s4, .s5]) :
     exact taintR _ hr (by taint_decide)
 
 theorem ct_entry (hF : FP p) (hr : Ag P [.a0]) :
-    RelCT isa P (.block (Verify.fpro ++ Fors.indices p.a p.k ++ ([.li .s5 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Verify.fpro) (.seq (Fors.indices p.a p.k) (.block [.li .s5 0]))) fun _ _ => True := by
   rcases hF.fa with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
     (unfold Fors.indices Fors.index; simp only [ha, hk]) <;>
     exact taintR _ hr (by taint_decide)
