@@ -46,6 +46,17 @@ theorem shl_add_nat {x y a : Nat} (h : x * 2 ^ a + y < 2 ^ 64) :
   rw [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt (show x * 2 ^ a < 2 ^ 64 by omega),
     Nat.mod_eq_of_lt (show y < 2 ^ 64 by omega), Nat.add_comm]
 
+/-- `imul r64, r64, imm32`: the low 64 bits of the product. -/
+theorem wp_imul3 {s : State} {d r : Reg} {v : BitVec 32} {is : List Instr} {Q : State → Prop}
+    (k : ∀ s', Upd s s' d (s.gpr r * v.signExtend 64) → WP isa (.block is) s' Q) :
+    WP isa (.block (.imul3 d r v :: is)) s Q := by
+  refine Proof.Sha3.X86_64.WP.cons (s' := execImul3 d r v s) rfl (k _ ?_)
+  have e : BitVec.ofInt 64 ((s.gpr r).toInt * (v.signExtend 64).toInt) = s.gpr r * v.signExtend 64 := by
+    simp only [BitVec.ofInt_mul, BitVec.ofInt_toInt]
+  simp only [execImul3]
+  rw [← e]
+  exact Proof.Sha3.X86_64.Upd.withFlags _ _ _ _ _ _ _
+
 /-- Lane `k`'s tree `t = min(t₀ + k, k - 1)` (`t₀` in variable 0) in `r10`,
 its leaf number `t·2^a + I t` (`I t` the index at `oFidx + 8t`) in `r11`, and
 its signature, `sig + n·t·(a + 1)` (`sig` in `r14`), in `rsi`. -/
@@ -68,7 +79,7 @@ theorem treeOf_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 
   rw [← ht] at k
   have htk : t < p.k := by omega
   have hn32 : p.n ≤ 32 := by omega_using [hn]
-  simp only [Impl.SlhDsa.X86_64.Verify.treeOf, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [Impl.SlhDsa.X86_64.Verify.treeOf]
   refine wp_movm (a := at' S (Layout.oVar 2 0))
     (by rw [Impl.SlhDsa.X86_64.Fors.var, ea_at, hbx])
     (by rw [oVar20]; exact in_scr' hw (by omega)) fun s₁ u₁ => ?_
@@ -106,47 +117,38 @@ theorem treeOf_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 
       show t * 8 + Layout.oFidx = Layout.oFidx + 8 * t by omega]
   refine wp_movm hea (by rw [hrd, hwr]; exact in_scr' hw (by rw [oFidx_eq]; omega)) fun s₁₂ u₁₂ => ?_
   refine wp_mov fun s₁₃ u₁₃ => Levels.wp_shl (by omega) (by omega) fun s₁₄ u₁₄ => wp_add fun s₁₅ u₁₅ => ?_
-  refine wp_mov fun s₁₆ u₁₆ => Levels.mulN_ok hn (r := .rsi) (tmp := .rax) (by decide) fun s₁₇ h₁₇ g₁₇ m₁₇ r₁₇ w₁₇ => ?_
-  refine wp_mov fun s₁₈ u₁₈ => ?_
+  refine wp_imul3 fun s₁₆ u₁₆ => wp_add fun s₁₇ u₁₇ => ?_
   have hIt := hIa t htk
   have hta : t * 2 ^ p.a + I t < 2 ^ 32 := by
     have : (t + 1) * 2 ^ p.a ≤ 35 * 2 ^ 14 :=
       Nat.mul_le_mul (by omega) (Nat.pow_le_pow_right (by decide) ha)
     rw [Nat.succ_mul] at this; omega
-  have h11 : s₁₈.gpr .r11 = BitVec.ofNat 64 (t * 2 ^ p.a + I t) := by
-    rw [u₁₈.other _ (by decide), g₁₇ _ (by decide) (by decide), u₁₆.other _ (by decide), u₁₅.gpr,
+  have h11 : s₁₇.gpr .r11 = BitVec.ofNat 64 (t * 2 ^ p.a + I t) := by
+    rw [u₁₇.other _ (by decide), u₁₆.other _ (by decide), u₁₅.gpr,
       u₁₄.other _ (by decide), u₁₃.other _ (by decide), u₁₂.gpr, u₁₄.gpr, u₁₃.gpr, u₁₂.other _ (by decide), h10, hm,
       hI t htk]
     exact shl_add_nat (by omega)
-  have htn : t * p.n < 2 ^ 32 := by have := Nat.mul_le_mul (Nat.le_of_lt htk) hn32; omega
-  have hsi₁₈ : s₁₈.gpr .rsi = BitVec.ofNat 64 (t * p.n) := by
-    rw [u₁₈.other _ (by decide), h₁₇, u₁₆.gpr, u₁₅.other _ (by decide), u₁₄.other _ (by decide),
-      u₁₃.other _ (by decide), u₁₂.other _ (by decide), h10, BitVec.ofNat_mul_ofNat]
-  have hax₁₈ : s₁₈.gpr .rax = BitVec.ofNat 64 (t * p.n) := by rw [u₁₈.gpr, ← u₁₈.other .rsi (by decide), hsi₁₈]
-  refine WP.block_append (WP.mono (Levels.wp_rangeMap (P := fun j u => u.gpr .rsi = BitVec.ofNat 64 ((j + 1) * (t * p.n)) ∧
-      (∀ g, g ≠ .rsi → u.gpr g = s₁₈.gpr g) ∧ u.mem = s₁₈.mem ∧ u.rd = s₁₈.rd ∧ u.wr = s₁₈.wr) p.a
-    ⟨by rw [hsi₁₈, Nat.one_mul], fun _ _ => rfl, rfl, rfl, rfl⟩ fun j hj u ⟨hs, hg, hm', hr', hw'⟩ => ?_)
-    fun u ⟨hs, hg, hm', hr', hw'⟩ => ?_)
-  · refine wp_add fun u' v' => WP.block_nil ⟨?_, fun g h => by rw [v'.other _ h, hg _ h], by rw [v'.mem, hm'],
-      by rw [v'.rd, hr'], by rw [v'.wr, hw']⟩
-    rw [v'.gpr, hs, hg _ (by decide), hax₁₈, ← BitVec.ofNat_add, Nat.succ_mul (j + 1)]
-  refine wp_add fun s₁₉ u₁₉ => ?_
-  have hg₁₈ : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s₁₈.gpr g = s.gpr g :=
+  have hg₁₇ : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s₁₇.gpr g = s.gpr g :=
     fun g h1 h2 h3 h4 h5 h6 => by
-      rw [u₁₈.other _ h1, g₁₇ _ h4 h1, u₁₆.other _ h4, u₁₅.other _ h6, u₁₄.other _ h1, u₁₃.other _ h1,
+      rw [u₁₇.other _ h4, u₁₆.other _ h4, u₁₅.other _ h6, u₁₄.other _ h1, u₁₃.other _ h1,
         u₁₂.other _ h6, hg₁₁ _ h1 h2 h3 h5]
-  refine k s₁₉ (fun g h1 h2 h3 h4 h5 h6 => by rw [u₁₉.other _ h4, hg _ h4, hg₁₈ _ h1 h2 h3 h4 h5 h6])
-    (by rw [u₁₉.mem, hm', u₁₈.mem, m₁₇, u₁₆.mem, u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, hm])
-    (by rw [u₁₉.rd, hr', u₁₈.rd, r₁₇, u₁₆.rd, u₁₅.rd, u₁₄.rd, u₁₃.rd, u₁₂.rd, hrd])
-    (by rw [u₁₉.wr, hw', u₁₈.wr, w₁₇, u₁₆.wr, u₁₅.wr, u₁₄.wr, u₁₃.wr, u₁₂.wr, hwr])
-    (by rw [u₁₉.other _ (by decide), hg _ (by decide), u₁₈.other _ (by decide), g₁₇ _ (by decide) (by decide),
-      u₁₆.other _ (by decide), u₁₅.other _ (by decide), u₁₄.other _ (by decide), u₁₃.other _ (by decide),
-      u₁₂.other _ (by decide), h10])
-    (by rw [u₁₉.other _ (by decide), hg _ (by decide), h11]) ?_
-  rw [u₁₉.gpr, hs, hg _ (by decide), hg₁₈ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    h14, BitVec.add_comm]
-  congr 2
-  rw [Nat.mul_comm (p.a + 1), Nat.mul_comm t p.n, Nat.mul_assoc]
+  refine k s₁₇ hg₁₇
+    (by rw [u₁₇.mem, u₁₆.mem, u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, hm])
+    (by rw [u₁₇.rd, u₁₆.rd, u₁₅.rd, u₁₄.rd, u₁₃.rd, u₁₂.rd, hrd])
+    (by rw [u₁₇.wr, u₁₆.wr, u₁₅.wr, u₁₄.wr, u₁₃.wr, u₁₂.wr, hwr])
+    (by rw [u₁₇.other _ (by decide), u₁₆.other _ (by decide), u₁₅.other _ (by decide), u₁₄.other _ (by decide),
+      u₁₃.other _ (by decide), u₁₂.other _ (by decide), h10])
+    h11 ?_
+  have ha32 : (p.a + 1) * p.n < 2 ^ 31 := by
+    have := Nat.mul_le_mul (show p.a + 1 ≤ 15 by omega) hn32; omega
+  have h10₁₅ : s₁₅.gpr .r10 = BitVec.ofNat 64 t := by
+    rw [u₁₅.other _ (by decide), u₁₄.other _ (by decide), u₁₃.other _ (by decide), u₁₂.other _ (by decide), h10]
+  have h14₁₆ : s₁₆.gpr .r14 = sig := by
+    rw [u₁₆.other _ (by decide), u₁₅.other _ (by decide), u₁₄.other _ (by decide), u₁₃.other _ (by decide),
+      u₁₂.other _ (by decide), hg₁₁ _ (by decide) (by decide) (by decide) (by decide), h14]
+  rw [u₁₇.gpr, u₁₆.gpr, h14₁₆, h10₁₅, sx_ofNat ha32, BitVec.ofNat_mul_ofNat, BitVec.add_comm,
+    show t * ((p.a + 1) * p.n) = p.n * (t * (p.a + 1)) by
+      rw [Nat.mul_comm (p.a + 1), ← Nat.mul_assoc, Nat.mul_comm t p.n, Nat.mul_assoc]]
 
 /-! ## The prologue -/
 

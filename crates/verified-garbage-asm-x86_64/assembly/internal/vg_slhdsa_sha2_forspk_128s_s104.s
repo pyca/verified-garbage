@@ -62,21 +62,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov eax, 50331648
 	mov DWORD PTR [rbx+3328], eax
@@ -108,21 +94,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov eax, 50331648
 	mov DWORD PTR [rbx+3456], eax
@@ -154,21 +126,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov eax, 50331648
 	mov DWORD PTR [rbx+3584], eax
@@ -200,21 +158,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov eax, 50331648
 	mov DWORD PTR [rbx+3712], eax
@@ -257,21 +201,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rcx, QWORD PTR [rbx+2712]
 	mov rax, r11
@@ -323,21 +253,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rcx, QWORD PTR [rbx+2712]
 	mov rax, r11
@@ -389,21 +305,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rcx, QWORD PTR [rbx+2712]
 	mov rax, r11
@@ -455,21 +357,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rcx, QWORD PTR [rbx+2712]
 	mov rax, r11
@@ -534,21 +422,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rdx, r10
 	shl rdx, 4
@@ -573,21 +447,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rdx, r10
 	shl rdx, 4
@@ -612,21 +472,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rdx, r10
 	shl rdx, 4
@@ -651,21 +497,7 @@ vg_slhdsa_sha2_forspk_128s_s104:
 	mov rax, r10
 	shl rax, 12
 	add r11, rax
-	mov rsi, r10
-	shl rsi, 4
-	mov rax, rsi
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
-	add rsi, rax
+	imul rsi, r10, 208
 	add rsi, r14
 	mov rdx, r10
 	shl rdx, 4
