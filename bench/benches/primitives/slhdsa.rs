@@ -102,8 +102,8 @@ macro_rules! slhdsa_bench {
 
             use crate::{BenchDyn, VG};
 
-            let seeds = [0x42; 3 * SigningKey::SEED_SIZE];
-            let key = SigningKey::from_seeds(&seeds);
+            let seed = [0x42; SigningKey::SEED_SIZE];
+            let key = SigningKey::from_seed(&seed);
             let pk = key.verifying_key();
             let msg = [0x5a; 64];
             let sig = key.sign_deterministic(&msg, b"").unwrap();
@@ -133,7 +133,7 @@ macro_rules! slhdsa_bench {
             let mut g = c.benchmark_group(concat!($name, "_keygen"));
             g.sample_size(10);
             g.bench(BenchmarkId::new(VG, VerifyingKey::SIZE), |b| {
-                b.iter(|| SigningKey::from_seeds(black_box(&seeds)))
+                b.iter(|| SigningKey::from_seed(black_box(&seed)))
             });
             #[cfg(feature = "openssl-slhdsa")]
             g.bench(BenchmarkId::new(crate::OPENSSL, VerifyingKey::SIZE), |b| {

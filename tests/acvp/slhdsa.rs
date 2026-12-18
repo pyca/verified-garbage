@@ -113,8 +113,8 @@ macro_rules! slhdsa_tests {
             let mut count = 0;
             for g in groups::<KeyGen>($name, &json) {
                 for t in &g.tests {
-                    let seeds = [unhex(&t.sk_seed), unhex(&t.sk_prf), unhex(&t.pk_seed)].concat();
-                    let key = SigningKey::from_seeds(&seeds[..].try_into().unwrap());
+                    let seed = [unhex(&t.sk_seed), unhex(&t.sk_prf), unhex(&t.pk_seed)].concat();
+                    let key = SigningKey::from_seed(&seed[..].try_into().unwrap());
                     assert_eq!(key.as_bytes()[..], unhex(&t.sk)[..]);
                     assert_eq!(key.verifying_key().as_bytes()[..], unhex(&t.pk)[..]);
                     count += 1;
@@ -142,7 +142,7 @@ macro_rules! slhdsa_tests {
                     key.sign_deterministic(&msg, &ctx).unwrap()
                 } else {
                     let addrnd: [u8; $n] = unhex(&t.addrnd).try_into().unwrap();
-                    key.sign_internal(&msg, &ctx, &addrnd).unwrap()
+                    key.sign_with_randomness(&msg, &ctx, &addrnd).unwrap()
                 };
                 assert_eq!(sig[..], unhex(&t.signature)[..]);
                 assert_eq!(key.verifying_key().verify(&msg, &ctx, &sig), Ok(()));
@@ -183,7 +183,7 @@ macro_rules! slhdsa_tests {
         /// verification, of that signature or of one that is not valid.
         #[test]
         fn once() {
-            let key = SigningKey::from_seeds(&[7; 3 * $n]);
+            let key = SigningKey::from_seed(&[7; 3 * $n]);
             let pk = key.verifying_key();
             let long = [0u8; 256];
             assert_eq!(
@@ -229,7 +229,7 @@ macro_rules! slhdsa_tests {
                 Err(SlhDsaError::ContextTooLong)
             );
             assert_eq!(
-                key.sign_internal(b"message", &long, &[0; $n]),
+                key.sign_with_randomness(b"message", &long, &[0; $n]),
                 Err(SlhDsaError::ContextTooLong)
             );
             assert_eq!(pk.verify(b"message", &long, &sig), Err(InvalidSignature));
@@ -241,7 +241,7 @@ macro_rules! slhdsa_tests {
             assert_eq!(VerifyingKey::SIZE, 2 * $n);
             assert_eq!(VerifyingKey::SIGNATURE_SIZE, sig.len());
             assert_eq!(SigningKey::SIZE, 4 * $n);
-            assert_eq!(SigningKey::SEED_SIZE, $n);
+            assert_eq!(SigningKey::SEED_SIZE, 3 * $n);
             assert!(format!("{key:?}").starts_with(stringify!($SigningKey)));
             assert!(format!("{pk:?}").starts_with(stringify!($VerifyingKey)));
         }

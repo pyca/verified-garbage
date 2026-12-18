@@ -2,8 +2,8 @@
 //! algorithm over SHAKE256, at security category 1 (fast signing, larger signatures).
 //!
 //! Keys are `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` and `PK.seed ‖ PK.root`
-//! (FIPS 205 §9.1); [`SigningKey128f::generate`] draws the seeds from the
-//! operating system, and [`SigningKey128f::from_seeds`] takes them from the
+//! (FIPS 205 §9.1); [`SigningKey128f::generate`] draws the seed from the
+//! operating system, and [`SigningKey128f::from_seed`] takes it from the
 //! caller. Signing is the pure `slh_sign` with a context string, hedged
 //! ([`SigningKey128f::sign`]) or deterministic; HashSLH-DSA is not provided.
 //! Signing's timing may depend on the signature and the message digest it
