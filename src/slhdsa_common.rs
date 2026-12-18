@@ -116,26 +116,26 @@ macro_rules! slh_dsa {
         impl $SigningKey {
             /// The size of a private key, in bytes.
             pub const SIZE: usize = SK;
-            /// The size of each seed, and of the signing randomness, in bytes.
-            pub const SEED_SIZE: usize = $n;
+            /// The size of a seed, `SK.seed ‖ SK.prf ‖ PK.seed`, in bytes.
+            pub const SEED_SIZE: usize = 3 * $n;
 
-            /// `slh_keygen()` (FIPS 205 Algorithm 21): a key pair of seeds
+            /// `slh_keygen()` (FIPS 205 Algorithm 21): the key pair of a seed
             /// from the operating system's random number generator.
             #[cfg(feature = "getrandom")]
             pub fn generate() -> Result<Self, SlhDsaError> {
-                let mut seeds = [0u8; 3 * $n];
-                getrandom::fill(&mut seeds).map_err(|_| SlhDsaError::Randomness)?;
-                let key = Self::from_seeds(&seeds);
-                zeroize(&mut seeds);
+                let mut seed = [0u8; 3 * $n];
+                getrandom::fill(&mut seed).map_err(|_| SlhDsaError::Randomness)?;
+                let key = Self::from_seed(&seed);
+                zeroize(&mut seed);
                 Ok(key)
             }
 
             /// `slh_keygen_internal(SK.seed, SK.prf, PK.seed)` (FIPS 205
-            /// Algorithm 18): the key pair of the seeds
+            /// Algorithm 18): the key pair of the seed
             /// `SK.seed ‖ SK.prf ‖ PK.seed`, `n` bytes each, which must be
-            /// random bytes from an approved RBG (FIPS 205 §3.1), or seeds so
-            /// generated before.
-            pub fn from_seeds(seeds: &[u8; 3 * $n]) -> Self {
+            /// random bytes from an approved RBG (FIPS 205 §3.1), or a seed
+            /// so generated before.
+            pub fn from_seed(seed: &[u8; 3 * $n]) -> Self {
                 $crate::dit::enter!(dit);
                 let mut key = $SigningKey {
                     sk: [0; SK],
@@ -143,7 +143,7 @@ macro_rules! slh_dsa {
                 };
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
-                // SAFETY: `seeds`, `key.sk`, `key.vk.bytes` and `scratch` are
+                // SAFETY: `seed`, `key.sk`, `key.vk.bytes` and `scratch` are
                 // valid for reads (and, for the last three, writes) of their
                 // sizes; they are distinct Rust objects, so they do not
                 // overlap each other or the stack, or wrap around the end of
@@ -151,7 +151,7 @@ macro_rules! slh_dsa {
                 // implementation the CPU has the features of. Key generation
                 // writes the public key, the private key's last `2n` bytes,
                 // to `key.vk.bytes`.
-                unsafe { $keygen(dit, seeds, &mut key.sk, &mut key.vk.bytes, scratch.0.as_mut_ptr()) };
+                unsafe { $keygen(dit, seed, &mut key.sk, &mut key.vk.bytes, scratch.0.as_mut_ptr()) };
                 $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 key
             }
@@ -192,7 +192,7 @@ macro_rules! slh_dsa {
             pub fn sign(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], SlhDsaError> {
                 let mut addrnd = [0u8; $n];
                 getrandom::fill(&mut addrnd).map_err(|_| SlhDsaError::Randomness)?;
-                let r = self.sign_internal(msg, ctx, &addrnd);
+                let r = self.sign_with_randomness(msg, ctx, &addrnd);
                 zeroize(&mut addrnd);
                 r
             }
@@ -221,12 +221,12 @@ macro_rules! slh_dsa {
             }
 
             /// `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) with the
-            /// randomness `addrnd` (its line 5): for known-answer tests
-            /// only. FIPS 205 §9 allows caller-supplied randomness only for
+            /// randomness `addrnd` (its line 5), `n` bytes: for
+            /// known-answer tests only. FIPS 205 §9 allows caller-supplied randomness only for
             /// testing; `addrnd` must otherwise be fresh random bytes from
             /// an approved RBG, which [`sign`](Self::sign) draws.
             #[doc(hidden)]
-            pub fn sign_internal(&self, msg: &[u8], ctx: &[u8], addrnd: &[u8; $n]) -> Result<[u8; $sig], SlhDsaError> {
+            pub fn sign_with_randomness(&self, msg: &[u8], ctx: &[u8], addrnd: &[u8; $n]) -> Result<[u8; $sig], SlhDsaError> {
                 $crate::dit::enter!(dit);
                 let mut sig = [0u8; $sig];
                 // The verified contract accepts arbitrary initial scratch bytes.
