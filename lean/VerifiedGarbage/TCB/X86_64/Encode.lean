@@ -58,7 +58,7 @@ assembler's for the printed text, so that the bytes are those it produced:
 * the mnemonics of `Evex.lean` with every operand in `xmm0`–`xmm15`
   (`.lo`) that have a VEX form (`vpaddq`, `vpsubq`, the logical shifts,
   `vpermq`, `vpbroadcastq`, `vmovq`, `vpshufb`) are encoded with VEX, as `Print.lean`'s
-  docs of `EOp.asm` say.
+  docs of `EOp.ins` say.
 
 `encode` is `none` for an instruction whose operand does not fit its field
 (a displacement outside `-2³¹ … 2³¹ - 1`, an immediate count of 256 or

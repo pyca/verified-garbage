@@ -8,15 +8,45 @@ public import VerifiedGarbage.TCB.AArch64.Go.Target
 
 **Trusted.** Prints the AArch64 model's code for Go's assembler on
 `GOARCH=arm64` (`go tool asm`; "A Quick Guide to Go's Assembler",
-https://go.dev/doc/asm, and `cmd/internal/obj/arm64`). As the AAPCS64
-printer (`TCB/AArch64/Print.lean`) prints `.inst <word>`, it prints each
-straight-line instruction as its machine code (`TCB/AArch64/Encode.lean`),
-`WORD $<word>`, which the assembler only copies, followed by a comment with
-the instruction's text (`Instr.asm`). Only what the assembler must see is
-printed as Go instructions:
+https://go.dev/doc/asm, and `cmd/internal/obj/arm64`), as Go's instructions,
+which the assembler encodes: each straight-line instruction of the text the
+AAPCS64 printer gives (`Instr.ins`, `TCB/AArch64/Print.lean`), the same
+operation on the same operands, in Go's syntax (`Ins.go`), so that the code
+reads as Go's own assembly does, and the two printers print the operands of
+one table. Go's syntax, as "A Quick Guide to Go's Assembler" and
+`cmd/internal/obj/arm64`'s `doc.go` give it:
+
+* the operands are in the opposite order of Arm's, the destination last
+  (`ADD R2, R1, R0` is `add x0, x1, x2`), an immediate (`$n`), Arm's last,
+  first; but a condition, which is first, before the other operands in
+  Arm's order and the destination (`CSEL HS, R5, R0, R16` is
+  `csel x16, x5, x0, hs`), `MADD Rm, Ra, Rn, Rd` (`madd d, n, m, a`), and a
+  store, whose address is last as in Arm's;
+* a 32-bit instruction has the suffix `W` (`ADDW`), a register one name
+  (`R0` is `x0` and `w0`); a load or store is a `MOV` of its size
+  (`MOVD`, `MOVWU`, `MOVBU`, `FMOVQ` for `q<n>`, `F<n>`), a pair `LDP`,
+  `STP`, `FLDPQ` and `FSTPQ` of `(Rt1, Rt2)`, its address `off(Rn)`, `RSP`
+  the stack pointer, `ZR` the zero register;
+* a shifted register is `Rm@>sh` (rotated right), a wide immediate
+  `$(imm<<sh)`;
+* an Advanced SIMD instruction is `V` and Arm's mnemonic (`VADD`, `umov`
+  being `VMOV`), but the cryptographic ones (`AESE`, `SHA256H`), its
+  register `V<n>.<arrangement>` with the arrangement written count last
+  (`V0.S4` is `v0.4s`), an element `V<n>.S[i]`, a scalar `V<n>`, a list of
+  registers `[V0.B16, V1.B16]`.
+
+Go's assembler encodes each of them as the model's encoder
+(`TCB/AArch64/Encode.lean`) does: every instruction is one word, and Go's
+the one Arm's manual gives for its operands. An instruction the assembler of
+Go 1.26, the oldest Go the module supports (`go/go.mod`), does not have
+(`goMissing`: `sqdmulh`, `umull` of vectors, `movi`, …), or whose operands it
+refuses (a `movz`, `movn` or `movk` of 0, an `ldp` of one register twice),
+is its machine code, `WORD $<word>`, which the assembler only copies,
+followed by a comment with the instruction's text (`Instr.asm`). Among Go's
+instructions is what the assembler and linker must see:
 
 * the frames, `alloc n` and `free n`, as `SUB $b, RSP` for each step `b` of
-  the frame (each then its probe, as its word: "Probes" in
+  the frame (each then its probe, `MOVD (RSP), ZR`: "Probes" in
   `TCB/AArch64/Print.lean`) and `ADD $b, RSP` for each part of its release
   (`freeParts`), each one instruction, which the assembler records in the function's `pcsp` table (Go 1.27 and
   later; `cmd/internal/obj/arm64/obj7.go`, `preprocess`), so that the
@@ -85,20 +115,114 @@ def Instr.goRefused : Instr → Option String
 (little-endian). -/
 def wordBytes (w : Nat) : List Nat := [w % 256, w / 256 % 256, w / 65536 % 256, w / 16777216 % 256]
 
+/-! ## Go's instructions -/
+
+/-- Go's name of an arrangement, count last: `S4` for `4s`, `B16` for `16b`. -/
+def goArr (a : String) : String :=
+  (a.dropWhile Char.isDigit).toString.toUpper ++ (a.takeWhile Char.isDigit).toString
+
+/-- An operand in Go's syntax, or `none` for one Go's assembler does not
+take. -/
+def Opnd.go : Opnd → Option String
+  | .gpr r _ => r.go
+  | .xzr => "ZR"
+  | .sp => "RSP"
+  | .imm n | .hex n => s!"${n}"
+  -- Go's assembler refuses a zero immediate of `MOVZ`, `MOVN` and `MOVK`
+  -- ("zero shifts cannot be handled correctly", `cmd/internal/obj/arm64/asm7.go`).
+  | .wide v sh => if v = 0 then none else s!"$({v}<<{sh})"
+  | .ror r _ sh => s!"{r.go}@>{sh}"
+  | .cond c => c.name.toUpper
+  | .vec r a => s!"V{r.index}.{goArr a}"
+  | .elem r e i => s!"V{r.index}.{e.toUpper}[{i}]"
+  | .scalar _ r => s!"V{r.index}"
+  | .q r => s!"F{r.index}"
+  | .list r len =>
+    "[" ++ ", ".intercalate ((List.range len).map fun i => s!"V{(Nat.repeat VReg.succ i r).index}.B16") ++ "]"
+  | .mem b off => s!"{(off.map toString).getD ""}({(b.map Reg.go).getD "RSP"})"
+  | .raw _ => none
+
+/-- Whether an operand is an Advanced SIMD register. -/
+def Opnd.simd : Opnd → Bool
+  | .vec .. | .elem .. | .scalar .. | .list .. => true
+  | _ => false
+
+/-- The Advanced SIMD instructions Go 1.26's assembler does not have, the
+oldest Go the module supports (`go/go.mod`): `cmhi`, `cmhs`, `bic`, `orn`,
+`not`, `sshr`, `umull`, `umlal`, `mul`, `mla` and `mls` of vectors (which Go
+1.27 has), `sqdmulh` and `sqrdmulh`, `movi` (which Go 1.28 has), and the SM3
+and SM4 instructions. -/
+def goMissing : List String :=
+  ["cmhi", "cmhs", "bic", "orn", "not", "sshr", "umull", "umull2", "umlal", "umlal2", "mul",
+    "mla", "mls", "sqdmulh", "sqrdmulh", "movi", "sm4e", "sm4ekey", "sm3ss1", "sm3tt1a",
+    "sm3tt1b", "sm3tt2a", "sm3tt2b", "sm3partw1", "sm3partw2"]
+
+/-- Whether an Advanced SIMD mnemonic is Go's without the prefix `V`. -/
+def goCrypto (m : String) : Bool := m.startsWith "aes" || m.startsWith "sha"
+
+/-- The instruction in Go's syntax (see the module docs), or `none` if Go's
+assembler does not have it or does not take its operands. -/
+def Ins.go (i : Ins) : Option String := do
+  let w := match i.ops with | .gpr _ .w :: _ => "W" | _ => ""
+  let line := fun (name : String) (ops : List String) =>
+    if ops.isEmpty then name else name ++ " " ++ ", ".intercalate ops
+  match i.mnem, i.ops with
+  | "dsb", [.raw "sy"] => return "DSB $15"
+  | "isb", [] => return "ISB $15"
+  | "sb", [] => none
+  -- `umov` is Go's `VMOV` (`cmd/internal/obj/arm64/doc.go`).
+  | "umov", _ => return line "VMOV" (← i.ops.mapM Opnd.go).reverse
+  -- A scalar `dup`, which Go's `VDUP` does not have.
+  | "dup", .scalar .. :: _ => none
+  | m, ops =>
+    let gs ← ops.mapM Opnd.go
+    match m, ops, gs with
+    -- `CSEL cond, Rn, Rm, Rd` is `csel d, n, m, cond`.
+    | "csel", _, d :: s | "csneg", _, d :: s =>
+      return line (m.toUpper ++ w) (s.getLast! :: s.dropLast ++ [d])
+    -- `CCMP cond, Rn, $imm, $nzcv` is `ccmp n, #imm, #nzcv, cond`.
+    | "ccmp", _, s => return line ("CCMP" ++ w) (s.getLast! :: s.dropLast)
+    -- `MADD Rm, Ra, Rn, Rd` is `madd d, n, m, a`, `d = a + n * m`.
+    | "madd", _, [d, n, m', a] | "umaddl", _, [d, n, m', a] =>
+      return line (m.toUpper ++ w) [m', a, n, d]
+    -- `MOVWU` loads a word and zero-extends it, as `ldr w` does.
+    | "ldr", .gpr _ .w :: _, [t, a] => return line "MOVWU" [a, t]
+    | "ldr", .q _ :: _, [t, a] => return line "FMOVQ" [a, t]
+    | "ldr", _, [t, a] => return line "MOVD" [a, t]
+    | "str", .gpr _ .w :: _, [t, a] => return line "MOVW" [t, a]
+    | "str", .q _ :: _, [t, a] => return line "FMOVQ" [t, a]
+    | "str", _, [t, a] => return line "MOVD" [t, a]
+    | "ldrb", _, [t, a] => return line "MOVBU" [a, t]
+    | "strb", _, [t, a] => return line "MOVB" [t, a]
+    -- Go's assembler refuses a pair whose two registers are one ("constrained
+    -- unpredictable behavior").
+    | "ldp", t :: _, [t1, t2, a] =>
+      if t1 == t2 then none
+      else return s!"{if t matches .q _ then "FLDPQ" else "LDP"} {a}, ({t1}, {t2})"
+    | "stp", t :: _, [t1, t2, a] =>
+      return s!"{if t matches .q _ then "FSTPQ" else "STP"} ({t1}, {t2}), {a}"
+    | _, _, _ =>
+      if ops.any Opnd.simd then
+        if goMissing.contains m then none
+        else return line (if goCrypto m then m.toUpper else "V" ++ m.toUpper) gs.reverse
+      else return line (m.toUpper ++ w) gs.reverse
+
 /-- The lines of an instruction: `SUB`/`ADD` of the stack pointer for a
-frame (`alloc`, `free`), `CALL (Rn)` for an indirect call (`blr`, see the
-module docs), `PCALIGN` for `align`, and otherwise each word of
-its encoding as `WORD`, with its text as a comment; each a `Line.code` with
-the bytes of the model's encoding (`Instr.encode`). An instruction with no
-encoding is its text, which the emitter refuses (`unencodable`), but
-`adrSym`, which `symLines` prints. -/
+frame (`alloc`, each step then its probe, and `free`), `CALL (Rn)` for an
+indirect call (`blr`, see the module docs), `PCALIGN` for `align`, and
+otherwise each instruction of its text as Go's (`Ins.go`), or, if Go's
+assembler does not have it, as the word of its encoding, `WORD`, with its
+text as a comment; each a `Line.code` with the bytes of the model's
+encoding (`Instr.encode`), which the emitter writes only in a `WORD` line.
+An instruction with no encoding is its text, which the emitter refuses
+(`unencodable`), but `adrSym`, which `symLines` prints. -/
 def Instr.goCode (i : Instr) : List Line :=
   match i, i.encode with
   | .align k, _ => [.text s!"PCALIGN ${2 ^ k}"]
   | .alloc n, some _ => (frameSteps probeStep n).flatMap fun b =>
     match spImm 0x51000000 b with
     | some w => [.code s!"SUB ${b}, RSP" (wordBytes w),
-        .code s!"WORD ${hex32 probeWord}\t// ldr xzr, [sp]" (wordBytes probeWord)]
+        .code (probeIns.go.getD s!"WORD ${hex32 probeWord}\t// {probeIns.text}") (wordBytes probeWord)]
     | none => [.text s!"SUB ${b}, RSP"]
   | .free n, some _ => (freeParts n).map fun b =>
     match spImm 0x11000000 b with
@@ -106,8 +230,9 @@ def Instr.goCode (i : Instr) : List Line :=
     | none => .text s!"ADD ${b}, RSP"
   | .blr n, some [w] => [.code s!"CALL ({n.go})" (wordBytes w)]
   | _, some ws =>
-    if ws.length == i.asm.length then
-      (ws.zip i.asm).map fun (w, t) => .code s!"WORD ${hex32 w}\t// {t}" (wordBytes w)
+    if ws.length == i.ins.length then
+      (i.ins.zip ws).map fun (g, w) =>
+        .code (g.go.getD s!"WORD ${hex32 w}\t// {g.text}") (wordBytes w)
     else i.asm.map .text
   | _, none => i.asm.map .text
 

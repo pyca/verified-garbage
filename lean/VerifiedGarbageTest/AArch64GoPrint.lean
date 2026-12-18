@@ -20,13 +20,43 @@ open VG VG.AArch64
 /-- An instruction's lines as Go text. -/
 def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 
-#guard go (.add .x .x0 .x1 .x2) = ["WORD $0x8b020020\t// add x0, x1, x2"]
-#guard go (.alloc 64) = ["SUB $64, RSP", "WORD $0xf94003ff\t// ldr xzr, [sp]"]
+-- A straight-line instruction is Go's instruction: its operands in the
+-- opposite order of Arm's, `W` for 32-bit operands, with the model's word,
+-- which the emitter does not write.
+#guard go (.add .x .x0 .x1 .x2) = ["ADD R2, R1, R0"]
+#guard (Instr.goCode (.add .x .x0 .x1 .x2)).map (fun | .code _ b => b | _ => []) =
+  [[0x20, 0x00, 0x02, 0x8b]]
+#guard go (.subs .w .x3 .x4 .x5) = ["SUBSW R5, R4, R3"]
+#guard go (.cselc .x .x16 .x5 .x0 .hs) = ["CSEL HS, R5, R0, R16"]
+#guard go (.ccmp .x .x1 0 0 .ne) = ["CCMP NE, R1, $0, $0"]
+#guard go (.madd .x .x10 .x14 .x13 .x9) = ["MADD R13, R9, R14, R10"]
+#guard go (.logicRor .eor .x .x9 .x9 .x11 14) = ["EOR R11@>14, R9, R9"]
+#guard go (.movk .x .x9 1 1) = ["MOVK $(1<<16), R9"]
+#guard go (.ldr .w .x10 .x0 8) = ["MOVWU 8(R0), R10"]
+#guard go (.str .x .x1 .x2 16) = ["MOVD R1, 16(R2)"]
+#guard go (.ldp .x1 .x2 .x0 16) = ["LDP 16(R0), (R1, R2)"]
+#guard go (.ldpq .v0 .v1 .x0 32) = ["FLDPQ 32(R0), (F0, F1)"]
+#guard go (.umov .x .x16 .v29 0) = ["VMOV V29.D[0], R16"]
+#guard go (.vop (.shift .ushr .s4 .v2 .v2 31)) = ["VUSHR $31, V2.S4, V2.S4"]
+#guard go (.vop (.tblN false 2 .v16 .v31 .v3)) = ["VTBL V3.B16, [V31.B16, V0.B16], V16.B16"]
+#guard go (.vop (.bcax .v0 .v1 .v2 .v3)) = ["VBCAX V3.B16, V2.B16, V1.B16, V0.B16"]
+#guard go (.vop (.sha256h .v0 .v1 .v2)) = ["SHA256H V2.S4, V1, V0"]
+#guard go (.barrier .dsbSy) = ["DSB $15"]
+-- What Go 1.26's assembler does not have is its word, with its text.
+#guard go (.vop (.umlal true .v19 .v16 .v17)) = ["WORD $0x6eb18213\t// umlal2 v19.2d, v16.4s, v17.4s"]
+#guard go (.vop (.sqdmulh .v4 .v7 .v19)) = ["WORD $0x4eb3b4e4\t// sqdmulh v4.4s, v7.4s, v19.4s"]
+#guard go (.vop (.mulHE .mul .v5 .v24 .v0 2)) = ["WORD $0x4f608305\t// mul v5.8h, v24.8h, v0.h[2]"]
+#guard go (.vop (.movi0 .v19)) = ["WORD $0x6f00e413\t// movi v19.2d, #0"]
+-- Go's assembler refuses a zero immediate of `MOVZ`, `MOVN` and `MOVK`, and
+-- a pair of one register twice.
+#guard go (.movz .x .x9 0 0) = ["WORD $0xd2800009\t// movz x9, #0, lsl #0"]
+#guard (go (.ldp .x1 .x1 .x0 16)).all (·.startsWith "WORD ")
+#guard go (.alloc 64) = ["SUB $64, RSP", "MOVD (RSP), ZR"]
 #guard go (.free 64) = ["ADD $64, RSP"]
 -- A frame of more than a page: a `SUB` and a probe for each of its steps, and an
 -- `ADD` of its pages and one of the rest, each one instruction.
-#guard go (.alloc 4112) = ["SUB $16, RSP", "WORD $0xf94003ff\t// ldr xzr, [sp]",
-  "SUB $4096, RSP", "WORD $0xf94003ff\t// ldr xzr, [sp]"]
+#guard go (.alloc 4112) = ["SUB $16, RSP", "MOVD (RSP), ZR",
+  "SUB $4096, RSP", "MOVD (RSP), ZR"]
 #guard go (.free 4112) = ["ADD $4096, RSP", "ADD $16, RSP"]
 #guard go (.align 6) = ["PCALIGN $64"]
 

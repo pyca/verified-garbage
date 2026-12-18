@@ -81,41 +81,121 @@ def MemOp.addr (m : MemOp) : String :=
   let d := if m.disp = 0 then "" else if m.disp > 0 then s!"+{m.disp}" else s!"{m.disp}"
   s!"[{m.base.name}{idx}{d}]"
 
-def MemOp.str (m : MemOp) : String := s!"QWORD PTR {m.addr}"
+/-! ## Instructions
 
-def MemOp.str32 (m : MemOp) : String := s!"DWORD PTR {m.addr}"
+Each instruction's text is given once, by `Instr.ins`: its mnemonic and its
+operands, in Intel's order (`Ins`). `Ins.intel` prints it in Intel's syntax,
+the text of the module's assembly file (`Instr.asm`), and the Go printer
+(`TCB/X86_64/Go/Print.lean`) in Go's, so that the two syntaxes name the same
+operands of the same instruction. -/
 
-def MemOp.str8 (m : MemOp) : String := s!"BYTE PTR {m.addr}"
+/-- The name of a general-purpose register at a size of 8, 16, 32 or 64 bits. -/
+def Reg.sized (r : Reg) : Nat → String
+  | 8 => r.name8
+  | 16 => r.name16
+  | 32 => r.name32
+  | _ => r.name
 
-def MemOp.str16 (m : MemOp) : String := s!"WORD PTR {m.addr}"
+/-- `BYTE`, `WORD`, … `ZMMWORD`: the size of a memory operand of `bits`. -/
+def ptrName : Nat → String
+  | 8 => "BYTE" | 16 => "WORD" | 32 => "DWORD" | 64 => "QWORD" | 128 => "XMMWORD"
+  | 256 => "YMMWORD" | _ => "ZMMWORD"
 
-def MemOp.str128 (m : MemOp) : String := s!"XMMWORD PTR {m.addr}"
+/-- `xmm`, `ymm` or `zmm`: a vector register of 128, 256 or 512 bits. -/
+def vecPrefix : Nat → String
+  | 128 => "xmm" | 256 => "ymm" | _ => "zmm"
 
-def XReg.name : XReg → String
-  | .xmm0 => "xmm0" | .xmm1 => "xmm1" | .xmm2 => "xmm2" | .xmm3 => "xmm3"
-  | .xmm4 => "xmm4" | .xmm5 => "xmm5" | .xmm6 => "xmm6" | .xmm7 => "xmm7"
-  | .xmm8 => "xmm8" | .xmm9 => "xmm9" | .xmm10 => "xmm10" | .xmm11 => "xmm11"
-  | .xmm12 => "xmm12" | .xmm13 => "xmm13" | .xmm14 => "xmm14" | .xmm15 => "xmm15"
+/-- An operand of an instruction's text. -/
+inductive Opnd where
+  /-- A general-purpose register, at a size of 8, 16, 32 or 64 bits. -/
+  | gpr (r : Reg) (bits : Nat)
+  /-- `cl`, the count of a shift. -/
+  | cl
+  /-- The vector register `n` at 128, 256 or 512 bits (`xmm<n>`, `ymm<n>`, `zmm<n>`). -/
+  | vec (n bits : Nat)
+  /-- The opmask register `k<n>`. -/
+  | k (n : Nat)
+  | imm (v : Int)
+  /-- An immediate byte, which Intel's syntax writes unsigned. -/
+  | imm8 (v : BitVec 8)
+  /-- A memory operand of `bits`, broadcast to `n` elements if `bcst` is
+  `some n` (`{1to<n>}`). -/
+  | mem (m : MemOp) (bits : Nat) (bcst : Option Nat := none)
+  /-- Text only Intel's syntax has (a label, a symbol's address). -/
+  | raw (t : String)
 
-/-- The name of the AVX register whose low 128 bits are `r`. -/
-def XReg.yname (r : XReg) : String := "y" ++ (r.name.drop 1).toString
+def Opnd.intel : Opnd → String
+  | .gpr r b => r.sized b
+  | .cl => "cl"
+  | .vec n b => s!"{vecPrefix b}{n}"
+  | .k n => s!"k{n}"
+  | .imm v => toString v
+  | .imm8 v => toString v.toNat
+  | .mem m b none => s!"{ptrName b} PTR {m.addr}"
+  | .mem m b (some n) => s!"{ptrName b} PTR {m.addr}" ++ "{1to" ++ toString n ++ "}"
+  | .raw t => t
 
-/-- A vector register's name at a VEX vector length. -/
-def XReg.vname (r : XReg) : VLen → String
-  | .l128 => r.name
-  | .l256 => r.yname
+/-- An instruction of the text: its mnemonic and its operands in Intel's
+order, the destination first. -/
+structure Ins where
+  mnem : String
+  ops : List Opnd := []
+  /-- The size, in bits, of a general-purpose operation, which Go's mnemonic
+  ends with (`MOVQ`) and Intel's syntax says by its operands. -/
+  size : Option Nat := none
+  /-- The opmask register that masks the destination, the first operand, and
+  whether it zeroes what it masks (`{k1}{z}`). -/
+  mask : Option (Nat × Bool) := none
 
-def MemOp.str256 (m : MemOp) : String := s!"YMMWORD PTR {m.addr}"
+/-- An instruction of `ops`. -/
+def Ins.op (mnem : String) (ops : List Opnd) : Ins := { mnem, ops }
 
-def MemOp.str512 (m : MemOp) : String := s!"ZMMWORD PTR {m.addr}"
+/-- A general-purpose instruction of `bits` on `ops`. -/
+def Ins.gp (bits : Nat) (mnem : String) (ops : List Opnd) : Ins := { mnem, ops, size := some bits }
 
-/-- The name of the AVX-512 register whose low 128 bits are `r`. -/
-def XReg.zname (r : XReg) : String := "z" ++ (r.name.drop 1).toString
+/-- A line of text that only Intel's syntax prints. -/
+def Ins.text (t : String) : Ins := { mnem := "", ops := [.raw t] }
 
-/-- A memory operand of a VEX vector length. -/
-def MemOp.strV (m : MemOp) : VLen → String
-  | .l128 => m.str128
-  | .l256 => m.str256
+/-- The instruction in Intel's syntax: `mnem dst {k1}{z}, src, …`. -/
+def Ins.intel (i : Ins) : String :=
+  let ops := i.ops.map Opnd.intel
+  let ops := match i.mask, ops with
+    | some (k, z), d :: s => (d ++ " {k" ++ toString k ++ "}" ++ (if z then "{z}" else "")) :: s
+    | _, ops => ops
+  if ops.isEmpty then i.mnem
+  else if i.mnem.isEmpty then ", ".intercalate ops
+  else i.mnem ++ " " ++ ", ".intercalate ops
+
+/-- The number of an `xmm` register (`xmm0` 0, …). -/
+def XReg.num (r : XReg) : Nat := Enc.xreg r
+
+/-- The number of an `xmm` register of `HReg` (16–31). -/
+def HReg.num (r : HReg) : Nat := Enc.hreg r
+
+/-- The number of an `xmm` register of `VReg` (0–31). -/
+def VReg.num (r : VReg) : Nat := Enc.vreg r
+
+/-- `xmm<n>`, `ymm<n>`, `zmm<n>`. -/
+def xo (n : Nat) : Opnd := .vec n 128
+def yo (n : Nat) : Opnd := .vec n 256
+def zo (n : Nat) : Opnd := .vec n 512
+
+/-- The bits of a VEX vector length. -/
+def VLen.bits : VLen → Nat
+  | .l128 => 128
+  | .l256 => 256
+
+/-- A vector register at a VEX vector length. -/
+def vo (l : VLen) (n : Nat) : Opnd := .vec n l.bits
+
+def r64 (r : Reg) : Opnd := .gpr r 64
+def r32 (r : Reg) : Opnd := .gpr r 32
+
+/-- A source operand of `bits`. -/
+def Src.opnd (bits : Nat) : Src → Opnd
+  | .reg r => .gpr r bits
+  | .imm v => .imm v.toInt
+  | .mem m => .mem m bits
 
 def XBinOp.name : XBinOp → String
   | .movdqa => "movdqa" | .paddd => "paddd" | .pxor => "pxor" | .por => "por"
@@ -139,17 +219,17 @@ def XShiftOp.name : XShiftOp → String
   | .pslldq => "pslldq" | .psrldq => "psrldq" | .psllw => "psllw" | .psrlw => "psrlw"
   | .psraw => "psraw" | .psrad => "psrad"
 
-def XOp.asm : XOp → String
-  | .bin op d r => s!"{op.name} {d.name}, {r.name}"
-  | .shift op d n => s!"{op.name} {d.name}, {n.toNat}"
-  | .pshufd d r o => s!"pshufd {d.name}, {r.name}, {o.toNat}"
-  | .palignr d r n => s!"palignr {d.name}, {r.name}, {n.toNat}"
-  | .pblendw d r n => s!"pblendw {d.name}, {r.name}, {n.toNat}"
-  | .sha256rnds2 d r => s!"sha256rnds2 {d.name}, {r.name}, xmm0"
-  | .sha1rnds4 d r n => s!"sha1rnds4 {d.name}, {r.name}, {n.toNat}"
-  | .movq d r => s!"movq {d.name}, {r.name}"
-  | .aeskeygenassist d r n => s!"aeskeygenassist {d.name}, {r.name}, {n.toNat}"
-  | .pclmulqdq d r n => s!"pclmulqdq {d.name}, {r.name}, {n.toNat}"
+def XOp.ins : XOp → Ins
+  | .bin op d r => .op op.name [xo d.num, xo r.num]
+  | .shift op d n => .op op.name [xo d.num, .imm8 n]
+  | .pshufd d r o => .op "pshufd" [xo d.num, xo r.num, .imm o.toNat]
+  | .palignr d r n => .op "palignr" [xo d.num, xo r.num, .imm n.toNat]
+  | .pblendw d r n => .op "pblendw" [xo d.num, xo r.num, .imm n.toNat]
+  | .sha256rnds2 d r => .op "sha256rnds2" [xo d.num, xo r.num, xo 0]
+  | .sha1rnds4 d r n => .op "sha1rnds4" [xo d.num, xo r.num, .imm n.toNat]
+  | .movq d r => .op "movq" [xo d.num, r64 r]
+  | .aeskeygenassist d r n => .op "aeskeygenassist" [xo d.num, xo r.num, .imm n.toNat]
+  | .pclmulqdq d r n => .op "pclmulqdq" [xo d.num, xo r.num, .imm n.toNat]
 
 def VBinOp.name : VBinOp → String
   | .vpaddd => "vpaddd" | .vpaddq => "vpaddq" | .vpxor => "vpxor" | .vpor => "vpor"
@@ -167,33 +247,36 @@ def VBinOp.name : VBinOp → String
 def VVarOp.name : VVarOp → String
   | .vpsllvd => "vpsllvd" | .vpsrlvd => "vpsrlvd" | .vpsllvq => "vpsllvq" | .vpsrlvq => "vpsrlvq"
 
-def VOp.asm : VOp → String
-  | .vbin op l d a b => s!"{op.name} {d.vname l}, {a.vname l}, {b.vname l}"
-  | .vpclmulqdq l d a b n => s!"vpclmulqdq {d.vname l}, {a.vname l}, {b.vname l}, {n.toNat}"
-  | .vmovdqa l d r => s!"vmovdqa {d.vname l}, {r.vname l}"
-  | .vshift op l d r n => s!"v{op.name} {d.vname l}, {r.vname l}, {n.toNat}"
-  | .vpshufd l d r o => s!"vpshufd {d.vname l}, {r.vname l}, {o.toNat}"
-  | .vpalignr l d a b n => s!"vpalignr {d.vname l}, {a.vname l}, {b.vname l}, {n.toNat}"
-  | .vpblendd l d a b n => s!"vpblendd {d.vname l}, {a.vname l}, {b.vname l}, {n.toNat}"
-  | .vpblendw l d a b n => s!"vpblendw {d.vname l}, {a.vname l}, {b.vname l}, {n.toNat}"
-  | .vvar op l d a b => s!"{op.name} {d.vname l}, {a.vname l}, {b.vname l}"
-  | .vpbroadcastd l d r => s!"vpbroadcastd {d.vname l}, {r.name}"
-  | .vpbroadcastq l d r => s!"vpbroadcastq {d.vname l}, {r.name}"
-  | .vpermq d r o => s!"vpermq {d.yname}, {r.yname}, {o.toNat}"
-  | .vpermd d i r => s!"vpermd {d.yname}, {i.yname}, {r.yname}"
-  | .vperm2i128 d a b n => s!"vperm2i128 {d.yname}, {a.yname}, {b.yname}, {n.toNat}"
-  | .vinserti128 d a b n => s!"vinserti128 {d.yname}, {a.yname}, {b.name}, {n.toNat}"
-  | .vextracti128 d r n => s!"vextracti128 {d.name}, {r.yname}, {n.toNat}"
-  | .vmovq d r => s!"vmovq {d.name}, {r.name}"
-  | .vzeroupper => "vzeroupper"
-  | .vsha512rnds2 d a b => s!"vsha512rnds2 {d.yname}, {a.yname}, {b.name}"
-  | .vsha512msg1 d r => s!"vsha512msg1 {d.yname}, {r.name}"
-  | .vsha512msg2 d r => s!"vsha512msg2 {d.yname}, {r.yname}"
-  | .vpmadd52luq l d a b => s!"vpmadd52luq {d.vname l}, {a.vname l}, {b.vname l}"
-  | .vpmadd52huq l d a b => s!"vpmadd52huq {d.vname l}, {a.vname l}, {b.vname l}"
-  | .vprold l d r n => s!"vprold {d.vname l}, {r.vname l}, {n.toNat}"
-  | .vpternlogd l d a b n => s!"vpternlogd {d.vname l}, {a.vname l}, {b.vname l}, {n.toNat}"
-  | .vprorq l d r n => s!"vprorq {d.vname l}, {r.vname l}, {n.toNat}"
+/-- `vpmadd52huq` or `vpmadd52luq`. -/
+def madd52Name (hi : Bool) : String := if hi then "vpmadd52huq" else "vpmadd52luq"
+
+def VOp.ins : VOp → Ins
+  | .vbin op l d a b => .op op.name [vo l d.num, vo l a.num, vo l b.num]
+  | .vpclmulqdq l d a b n => .op "vpclmulqdq" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
+  | .vmovdqa l d r => .op "vmovdqa" [vo l d.num, vo l r.num]
+  | .vshift op l d r n => .op ("v" ++ op.name) [vo l d.num, vo l r.num, .imm n.toNat]
+  | .vpshufd l d r o => .op "vpshufd" [vo l d.num, vo l r.num, .imm o.toNat]
+  | .vpalignr l d a b n => .op "vpalignr" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
+  | .vpblendd l d a b n => .op "vpblendd" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
+  | .vpblendw l d a b n => .op "vpblendw" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
+  | .vvar op l d a b => .op op.name [vo l d.num, vo l a.num, vo l b.num]
+  | .vpbroadcastd l d r => .op "vpbroadcastd" [vo l d.num, xo r.num]
+  | .vpbroadcastq l d r => .op "vpbroadcastq" [vo l d.num, xo r.num]
+  | .vpermq d r o => .op "vpermq" [yo d.num, yo r.num, .imm o.toNat]
+  | .vpermd d i r => .op "vpermd" [yo d.num, yo i.num, yo r.num]
+  | .vperm2i128 d a b n => .op "vperm2i128" [yo d.num, yo a.num, yo b.num, .imm n.toNat]
+  | .vinserti128 d a b n => .op "vinserti128" [yo d.num, yo a.num, xo b.num, .imm n.toNat]
+  | .vextracti128 d r n => .op "vextracti128" [xo d.num, yo r.num, .imm n.toNat]
+  | .vmovq d r => .op "vmovq" [xo d.num, r64 r]
+  | .vzeroupper => .op "vzeroupper" []
+  | .vsha512rnds2 d a b => .op "vsha512rnds2" [yo d.num, yo a.num, xo b.num]
+  | .vsha512msg1 d r => .op "vsha512msg1" [yo d.num, xo r.num]
+  | .vsha512msg2 d r => .op "vsha512msg2" [yo d.num, yo r.num]
+  | .vpmadd52luq l d a b => .op "vpmadd52luq" [vo l d.num, vo l a.num, vo l b.num]
+  | .vpmadd52huq l d a b => .op "vpmadd52huq" [vo l d.num, vo l a.num, vo l b.num]
+  | .vprold l d r n => .op "vprold" [vo l d.num, vo l r.num, .imm n.toNat]
+  | .vpternlogd l d a b n => .op "vpternlogd" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
+  | .vprorq l d r n => .op "vprorq" [vo l d.num, vo l r.num, .imm n.toNat]
 
 def ZBinOp.name : ZBinOp → String
   | .vpaddd => "vpaddd" | .vpxord => "vpxord"
@@ -216,53 +299,32 @@ def ZBcstOp.name : ZBcstOp → String
 def ZBcstDOp.name : ZBcstDOp → String
   | .vpaddd => "vpaddd"
 
-def HReg.name : HReg → String
-  | .xmm16 => "xmm16" | .xmm17 => "xmm17" | .xmm18 => "xmm18" | .xmm19 => "xmm19"
-  | .xmm20 => "xmm20" | .xmm21 => "xmm21" | .xmm22 => "xmm22" | .xmm23 => "xmm23"
-  | .xmm24 => "xmm24" | .xmm25 => "xmm25" | .xmm26 => "xmm26" | .xmm27 => "xmm27"
-  | .xmm28 => "xmm28" | .xmm29 => "xmm29" | .xmm30 => "xmm30" | .xmm31 => "xmm31"
-
-def HReg.zname (r : HReg) : String := "z" ++ (r.name.drop 1).toString
-
 def ZKeyOp.name : ZKeyOp → String
   | .vpxord => "vpxord" | .vaesenc => "vaesenc" | .vaesenclast => "vaesenclast"
   | .vpaddd => "vpaddd"
 
-def ZOp.asm : ZOp → String
-  | .zbinH op d a b => s!"{op.name} {d.zname}, {a.zname}, {b.zname}"
-  | .zbin op d a b => s!"{op.name} {d.zname}, {a.zname}, {b.zname}"
-  | .vpclmulqdq d a b n => s!"vpclmulqdq {d.zname}, {a.zname}, {b.zname}, {n.toNat}"
-  | .vprold d r n => s!"vprold {d.zname}, {r.zname}, {n.toNat}"
-  | .vpshufd d r o => s!"vpshufd {d.zname}, {r.zname}, {o.toNat}"
-  | .vshufi32x4 d a b n => s!"vshufi32x4 {d.zname}, {a.zname}, {b.zname}, {n.toNat}"
-  | .vshift op d r n => s!"{op.name} {d.zname}, {r.zname}, {n.toNat}"
-  | .vpslldq d r n => s!"vpslldq {d.zname}, {r.zname}, {n.toNat}"
-  | .vpsrldq d r n => s!"vpsrldq {d.zname}, {r.zname}, {n.toNat}"
-  | .vpbroadcastq d r => s!"vpbroadcastq {d.zname}, {r.name}"
-  | .vmovdqa64 d r => s!"vmovdqa64 {d.zname}, {r.zname}"
-  | .vpternlogd d a b n => s!"vpternlogd {d.zname}, {a.zname}, {b.zname}, {n.toNat}"
-  | .vprorq d r n => s!"vprorq {d.zname}, {r.zname}, {n.toNat}"
-  | .vpermq d r o => s!"vpermq {d.zname}, {r.zname}, {o.toNat}"
-  | .vpmadd52 hi d a b =>
-    s!"{if hi then "vpmadd52huq" else "vpmadd52luq"} {d.zname}, {a.zname}, {b.zname}"
-  | .vpermw d a b => s!"vpermw {d.zname}, {a.zname}, {b.zname}"
-  | .vpermt2d d a b => s!"vpermt2d {d.zname}, {a.zname}, {b.zname}"
-  | .vpsrlvw d a b => s!"vpsrlvw {d.zname}, {a.zname}, {b.zname}"
-  | .vpermqv d a b => s!"vpermq {d.zname}, {a.zname}, {b.zname}"
-  | .vprolvq d a b => s!"vprolvq {d.zname}, {a.zname}, {b.zname}"
-  | .vextracti32x4 d r n => s!"vextracti32x4 {d.name}, {r.zname}, {n.toNat}"
-
-/-- The name of the `xmm` register of a `VReg`. -/
-def VReg.name : VReg → String
-  | .lo r => r.name
-  | .hi r => r.name
-
-/-- The name of the `ymm` register of a `VReg`. -/
-def VReg.yname (r : VReg) : String := "y" ++ (r.name.drop 1).toString
-/-- The name of the `zmm` register of a `VReg`. -/
-def VReg.zname (r : VReg) : String := "z" ++ (r.name.drop 1).toString
-
-def KReg.name (k : KReg) : String := s!"k{k.ctorIdx}"
+def ZOp.ins : ZOp → Ins
+  | .zbinH op d a b => .op op.name [zo d.num, zo a.num, zo b.num]
+  | .zbin op d a b => .op op.name [zo d.num, zo a.num, zo b.num]
+  | .vpclmulqdq d a b n => .op "vpclmulqdq" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .vprold d r n => .op "vprold" [zo d.num, zo r.num, .imm n.toNat]
+  | .vpshufd d r o => .op "vpshufd" [zo d.num, zo r.num, .imm o.toNat]
+  | .vshufi32x4 d a b n => .op "vshufi32x4" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .vshift op d r n => .op op.name [zo d.num, zo r.num, .imm n.toNat]
+  | .vpslldq d r n => .op "vpslldq" [zo d.num, zo r.num, .imm n.toNat]
+  | .vpsrldq d r n => .op "vpsrldq" [zo d.num, zo r.num, .imm n.toNat]
+  | .vpbroadcastq d r => .op "vpbroadcastq" [zo d.num, xo r.num]
+  | .vmovdqa64 d r => .op "vmovdqa64" [zo d.num, zo r.num]
+  | .vpternlogd d a b n => .op "vpternlogd" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .vprorq d r n => .op "vprorq" [zo d.num, zo r.num, .imm n.toNat]
+  | .vpermq d r o => .op "vpermq" [zo d.num, zo r.num, .imm o.toNat]
+  | .vpmadd52 hi d a b => .op (madd52Name hi) [zo d.num, zo a.num, zo b.num]
+  | .vpermw d a b => .op "vpermw" [zo d.num, zo a.num, zo b.num]
+  | .vpermt2d d a b => .op "vpermt2d" [zo d.num, zo a.num, zo b.num]
+  | .vpsrlvw d a b => .op "vpsrlvw" [zo d.num, zo a.num, zo b.num]
+  | .vpermqv d a b => .op "vpermq" [zo d.num, zo a.num, zo b.num]
+  | .vprolvq d a b => .op "vprolvq" [zo d.num, zo a.num, zo b.num]
+  | .vextracti32x4 d r n => .op "vextracti32x4" [xo d.num, zo r.num, .imm n.toNat]
 
 def EBinOp.name : EBinOp → String
   | .vpaddq => "vpaddq" | .vpsubq => "vpsubq" | .vpxorq => "vpxorq" | .vpandq => "vpandq" | .vporq => "vporq"
@@ -273,41 +335,30 @@ def EBinOp.name : EBinOp → String
 the same operation exists (`vpaddq`, `vpsubq`, `vpermq`, `vpbroadcastq`,
 `vmovq`, `vpshufb`, the logical shifts): the VEX.256 forms compute the same 256 bits and zero bits
 `MAXVL-1:256` too (see `State.setV`). -/
-def EOp.asm : EOp → String
-  | .bin op d a b => s!"{op.name} {d.yname}, {a.yname}, {b.yname}"
-  | .shift op d r n => s!"{op.name} {d.yname}, {r.yname}, {n.toNat}"
-  | .vpermq d r o => s!"vpermq {d.yname}, {r.yname}, {o.toNat}"
-  | .valignq d a b n => s!"valignq {d.yname}, {a.yname}, {b.yname}, {n.toNat}"
-  | .vpbroadcastq d r => s!"vpbroadcastq {d.yname}, {r.name}"
-  | .vmovq d r => s!"vmovq {d.name}, {r.name}"
-  | .vmovqx d r => s!"vmovq {d.name}, {r.name}"
-  | .vpmadd52 hi d a b => s!"vpmadd52{if hi then "h" else "l"}uq {d.yname}, {a.yname}, {b.yname}"
-  | .vpternlogq d a b n => s!"vpternlogq {d.yname}, {a.yname}, {b.yname}, {n.toNat}"
-  | .vprorq d r n => s!"vprorq {d.yname}, {r.yname}, {n.toNat}"
-  | .vpsraq d r n => s!"vpsraq {d.yname}, {r.yname}, {n.toNat}"
-  | .vmovdqa64 d r => s!"vmovdqa64 {d.yname}, {r.yname}"
+def EOp.ins : EOp → Ins
+  | .bin op d a b => .op op.name [yo d.num, yo a.num, yo b.num]
+  | .shift op d r n => .op op.name [yo d.num, yo r.num, .imm n.toNat]
+  | .vpermq d r o => .op "vpermq" [yo d.num, yo r.num, .imm o.toNat]
+  | .valignq d a b n => .op "valignq" [yo d.num, yo a.num, yo b.num, .imm n.toNat]
+  | .vpbroadcastq d r => .op "vpbroadcastq" [yo d.num, xo r.num]
+  | .vmovq d r => .op "vmovq" [xo d.num, r64 r]
+  | .vmovqx d r => .op "vmovq" [xo d.num, xo r.num]
+  | .vpmadd52 hi d a b => .op (madd52Name hi) [yo d.num, yo a.num, yo b.num]
+  | .vpternlogq d a b n => .op "vpternlogq" [yo d.num, yo a.num, yo b.num, .imm n.toNat]
+  | .vprorq d r n => .op "vprorq" [yo d.num, yo r.num, .imm n.toNat]
+  | .vpsraq d r n => .op "vpsraq" [yo d.num, yo r.num, .imm n.toNat]
+  | .vmovdqa64 d r => .op "vmovdqa64" [yo d.num, yo r.num]
 
-def E5Op.asm : E5Op → String
-  | .bin op d a b => s!"{op.name} {d.zname}, {a.zname}, {b.zname}"
-  | .shift op d r n => s!"{op.name} {d.zname}, {r.zname}, {n.toNat}"
-  | .vpermq d r o => s!"vpermq {d.zname}, {r.zname}, {o.toNat}"
-  | .vpmadd52 hi d a b => s!"vpmadd52{if hi then "h" else "l"}uq {d.zname}, {a.zname}, {b.zname}"
-  | .vinserti64x4 d a b n => s!"vinserti64x4 {d.zname}, {a.zname}, {b.yname}, {n.toNat}"
-  | .vpternlogq d a b n => s!"vpternlogq {d.zname}, {a.zname}, {b.zname}, {n.toNat}"
-  | .vprorq d r n => s!"vprorq {d.zname}, {r.zname}, {n.toNat}"
-  | .vpsraq d r n => s!"vpsraq {d.zname}, {r.zname}, {n.toNat}"
-  | .vmovdqa64 d r => s!"vmovdqa64 {d.zname}, {r.zname}"
-
-def Src.str : Src → String
-  | .reg r => r.name
-  | .imm v => toString v.toInt
-  | .mem m => m.str
-
-/-- A 32-bit source operand. -/
-def Src.str32 : Src → String
-  | .reg r => r.name32
-  | .imm v => toString v.toInt
-  | .mem m => m.str32
+def E5Op.ins : E5Op → Ins
+  | .bin op d a b => .op op.name [zo d.num, zo a.num, zo b.num]
+  | .shift op d r n => .op op.name [zo d.num, zo r.num, .imm n.toNat]
+  | .vpermq d r o => .op "vpermq" [zo d.num, zo r.num, .imm o.toNat]
+  | .vpmadd52 hi d a b => .op (madd52Name hi) [zo d.num, zo a.num, zo b.num]
+  | .vinserti64x4 d a b n => .op "vinserti64x4" [zo d.num, zo a.num, yo b.num, .imm n.toNat]
+  | .vpternlogq d a b n => .op "vpternlogq" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .vprorq d r n => .op "vprorq" [zo d.num, zo r.num, .imm n.toNat]
+  | .vpsraq d r n => .op "vpsraq" [zo d.num, zo r.num, .imm n.toNat]
+  | .vmovdqa64 d r => .op "vmovdqa64" [zo d.num, zo r.num]
 
 def AluOp.name : AluOp → String
   | .add => "add" | .adc => "adc" | .sub => "sub" | .sbb => "sbb" | .and => "and"
@@ -333,107 +384,124 @@ immediate fits in a byte (see `Instr.subRsp`). -/
 def subRspAsm (bytes : Nat) : String :=
   if bytes = 128 then "add rsp, -128" else s!"sub rsp, {bytes}"
 
-def Instr.asm : Instr → List String
-  | .mov d s => [s!"mov {d.name}, {s.str}"]
-  | .store m r => [s!"mov {m.str}, {r.name}"]
-  | .alu op d s => [s!"{op.name} {d.name}, {s.str}"]
-  | .aluTbl op d m .. => [s!"{op.name} {d.name}, {m.str}"]
-  | .mov32 d s => [s!"mov {d.name32}, {s.str32}"]
-  | .store32 m r => [s!"mov {m.str32}, {r.name32}"]
-  | .alu32 op d s => [s!"{op.name} {d.name32}, {s.str32}"]
-  | .shift32 op d n => [s!"{op.name} {d.name32}, {n}"]
-  | .bswap32 d => [s!"bswap {d.name32}"]
-  | .rorx32 d r n => [s!"rorx {d.name32}, {r.name32}, {n}"]
-  | .andn32 d a b => [s!"andn {d.name32}, {a.name32}, {b.name32}"]
-  | .rorx d r n => [s!"rorx {d.name}, {r.name}, {n}"]
-  | .andn d a b => [s!"andn {d.name}, {a.name}, {b.name}"]
-  | .movzx8 d m => [s!"movzx {d.name32}, {m.str8}"]
-  | .movzx16 d m => [s!"movzx {d.name32}, {m.str16}"]
-  | .store8 m r => [s!"mov {m.str8}, {r.name8}"]
-  | .store16 m r => [s!"mov {m.str16}, {r.name16}"]
-  | .bswap d => [s!"bswap {d.name}"]
-  | .shift op d n => [s!"{op.name} {d.name}, {n}"]
-  | .shiftCl op d => [s!"{op.name} {d.name}, cl"]
-  | .shiftx op d r c => [s!"{op.name} {d.name}, {r.name}, {c.name}"]
+/-- `kmovw k1, <r32>`, `kmovd k1, <r32>` or `kmovq k1, <r64>`: the mask of
+an AVX-512 instruction into `k1`. -/
+def kIn (mnem : String) (r : Opnd) : Ins := .op mnem [.k 1, r]
+
+/-- `kxorw k1, k1, k1`: `k1` cleared after its use. -/
+def kClear : Ins := .op "kxorw" [.k 1, .k 1, .k 1]
+
+/-- Each instruction of the text of an instruction (see "Instructions"). -/
+def Instr.ins : Instr → List Ins
+  | .mov d s => [.gp 64 "mov" [r64 d, s.opnd 64]]
+  | .store m r => [.gp 64 "mov" [.mem m 64, r64 r]]
+  | .alu op d s => [.gp 64 op.name [r64 d, s.opnd 64]]
+  | .aluTbl op d m .. => [.gp 64 op.name [r64 d, .mem m 64]]
+  | .mov32 d s => [.gp 32 "mov" [r32 d, s.opnd 32]]
+  | .store32 m r => [.gp 32 "mov" [.mem m 32, r32 r]]
+  | .alu32 op d s => [.gp 32 op.name [r32 d, s.opnd 32]]
+  | .shift32 op d n => [.gp 32 op.name [r32 d, .imm n]]
+  | .bswap32 d => [.gp 32 "bswap" [r32 d]]
+  | .rorx32 d r n => [.gp 32 "rorx" [r32 d, r32 r, .imm n]]
+  | .andn32 d a b => [.gp 32 "andn" [r32 d, r32 a, r32 b]]
+  | .rorx d r n => [.gp 64 "rorx" [r64 d, r64 r, .imm n]]
+  | .andn d a b => [.gp 64 "andn" [r64 d, r64 a, r64 b]]
+  | .movzx8 d m => [.gp 32 "movzx" [r32 d, .mem m 8]]
+  | .movzx16 d m => [.gp 32 "movzx" [r32 d, .mem m 16]]
+  | .store8 m r => [.gp 8 "mov" [.mem m 8, .gpr r 8]]
+  | .store16 m r => [.gp 16 "mov" [.mem m 16, .gpr r 16]]
+  | .bswap d => [.gp 64 "bswap" [r64 d]]
+  | .shift op d n => [.gp 64 op.name [r64 d, .imm n]]
+  | .shiftCl op d => [.gp 64 op.name [r64 d, .cl]]
+  | .shiftx op d r c => [.gp 64 op.name [r64 d, r64 r, r64 c]]
   -- `movabs` selects the `REX.W + B8+rd io` encoding, whatever the value.
-  | .movImm64 d v => [s!"{if Enc.fitsI32 v.toInt then "mov" else "movabs"} {d.name}, {v.toInt}"]
-  | .leaSym d name => [s!"lea {d.name}, [rip + {name}]"]
-  | .movdquLoad d m => [s!"movdqu {d.name}, {m.str128}"]
-  | .movdquStore m r => [s!"movdqu {m.str128}, {r.name}"]
-  | .movqR d r => [s!"movq {d.name}, {r.name}"]
-  | .xop op => [op.asm]
-  | .vop op => [op.asm]
-  | .vmovdquLoad l d m => [s!"vmovdqu {d.vname l}, {m.strV l}"]
-  | .vmovdquTbl d m .. => [s!"vmovdqu {d.vname .l256}, {m.strV .l256}"]
-  | .movdquTbl d m .. => [s!"movdqu {d.name}, {m.str128}"]
-  | .vmovdquStore l m r => [s!"vmovdqu {m.strV l}, {r.vname l}"]
-  | .vbroadcasti128 d m => [s!"vbroadcasti128 {d.yname}, {m.str128}"]
-  | .vmovqLoad d m => [s!"vmovq {d.name}, {m.str}"]
-  | .vpbroadcastqLoad d m => [s!"vpbroadcastq {d.yname}, {m.str}"]
-  | .vbinLoad op l d a m => [s!"{op.name} {d.vname l}, {a.vname l}, {m.strV l}"]
-  | .vpmovmskb l d r => [s!"vpmovmskb {d.name32}, {r.vname l}"]
-  | .zop op => [op.asm]
-  | .vmovdqu32Load d m | .vmovdqu32Tbl d m .. => [s!"vmovdqu32 {d.zname}, {m.str512}"]
-  | .vmovdqu32Store m r => [s!"vmovdqu32 {m.str512}, {r.zname}"]
-  | .vbroadcasti32x4H d m => [s!"vbroadcasti32x4 {d.zname}, {m.str128}"]
-  | .vbroadcasti32x4 d m => [s!"vbroadcasti32x4 {d.zname}, {m.str128}"]
-  | .zbcst op d a m => [s!"{op.name} {d.zname}, {a.zname}, {m.str}" ++ "{1to8}"]
-  | .vmovshdupLoad d m => [s!"vmovshdup {d.zname}, {m.str512}"]
-  | .vpbroadcastdZ d m => [s!"vpbroadcastd {d.zname}, {m.str32}"]
-  | .zbcstd op d a m => [s!"{op.name} {d.zname}, {a.zname}, {m.str32}" ++ "{1to16}"]
-  | .vpmadd52Load hi d a m =>
-    [s!"vpmadd52{if hi then "h" else "l"}uq {d.vname .l256}, {a.vname .l256}, {m.strV .l256}"]
-  | .eop op => [op.asm]
-  | .evLoad d m => [s!"vmovdqu64 {d.yname}, {m.strV .l256}"]
-  | .evStore m r => [s!"vmovdqu64 {m.strV .l256}, {r.yname}"]
-  | .evMadd52Load hi d a m =>
-    [s!"vpmadd52{if hi then "h" else "l"}uq {d.yname}, {a.yname}, {m.strV .l256}"]
-  | .e5op op => [op.asm]
-  | .evBroadcastLoad d m => [s!"vpbroadcastq {d.yname}, {m.str}"]
-  | .e5InsertLoad d a m n => [s!"vinserti64x4 {d.zname}, {a.zname}, {m.strV .l256}, {n.toNat}"]
-  | .e5ExtractStore m r n => [s!"vextracti64x4 {m.strV .l256}, {r.zname}, {n.toNat}"]
-  | .e5Load d m => [s!"vmovdqu64 {d.zname}, {m.str512}"]
-  | .e5Store m r => [s!"vmovdqu64 {m.str512}, {r.zname}"]
-  | .e5Broadcast d m => [s!"vbroadcasti64x4 {d.zname}, {m.strV .l256}"]
-  | .kLoad k d m => [s!"kmovw k1, {k.name32}", s!"vmovdqu64 {d.zname} " ++ "{k1}{z}" ++ s!", {m.str512}"]
-  | .kStore m k r => [s!"kmovw k1, {k.name32}", s!"vmovdqu64 {m.str512} " ++ "{k1}" ++ s!", {r.zname}"]
-  | .kLoad8 k d m => [s!"kmovq k1, {k.name}", s!"vmovdqu8 {d.zname} " ++ "{k1}{z}" ++ s!", {m.str512}"]
-  | .kStore8 m k r => [s!"kmovq k1, {k.name}", s!"vmovdqu8 {m.str512} " ++ "{k1}" ++ s!", {r.zname}"]
-  | .evMaskAddQ k d a b => [s!"kmovw k1, {k.name32}",
-      s!"vpaddq {d.yname} " ++ "{k1}" ++ s!", {a.yname}, {b.yname}", "kxorw k1, k1, k1"]
-  | .evCmpUq gt d a b => [s!"vpcmpuq k1, {a.yname}, {b.yname}, {if gt then 6 else 0}",
-      s!"kmovw {d.name32}, k1", "kxorw k1, k1, k1"]
-  | .vpcompressw d k r => [s!"kmovd k1, {k.name32}", s!"vpcompressw {d.zname} " ++ "{k1}{z}" ++ s!", {r.zname}"]
-  | .vpcmpltuw d a b => [s!"vpcmpuw k1, {a.zname}, {b.zname}, 1", s!"kmovd {d.name32}, k1"]
-  | .kmovwK d r => [s!"kmovw {d.name}, {r.name32}"]
-  | .kmovwR d k => [s!"kmovw {d.name32}, {k.name}"]
-  | .kxorw d a b => [s!"kxorw {d.name}, {a.name}, {b.name}"]
-  | .vpblendmq d k a b => [s!"vpblendmq {d.zname} " ++ "{" ++ k.name ++ "}" ++ s!", {a.zname}, {b.zname}"]
-  | .kBroadcastLoad d k m => [s!"vpbroadcastq {d.zname} " ++ "{" ++ k.name ++ "}" ++ s!", {m.str}"]
-  | .stmxcsr m => [s!"stmxcsr {m.str32}"]
-  | .ldmxcsr m => [s!"ldmxcsr {m.str32}"]
-  | .lfence => ["lfence"]
-  | .mul r => [s!"mul {r.name}"]
-  | .callr r => [s!"call {r.name}"]
-  | .callm m => [s!"call {m.str}"]
-  | .imul d r => [s!"imul {d.name}, {r.name}"]
-  | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
-  | .shld d r n => [s!"shld {d.name}, {r.name}, {n}"]
-  | .popcnt d r => [s!"popcnt {d.name}, {r.name}"]
-  | .btr d n => [s!"btr {d.name}, {n}"]
-  | .mulx hi lo s => [s!"mulx {hi.name}, {lo.name}, {s.str}"]
-  | .adcx d s => [s!"adcx {d.name}, {s.str}"]
-  | .adox d s => [s!"adox {d.name}, {s.str}"]
-  | .cmov c d s => [s!"cmov{c.name} {d.name}, {s.str}"]
-  | .push rs => rs.map fun r => s!"push {r.name}"
-  | .pop r k => List.replicate k s!"pop {r.name}"
-  | .subRsp bytes => (frameSteps probeStep bytes).flatMap fun b => [subRspAsm b, probeAsm]
-  | .addRsp bytes => [if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}"]
-  | .allocDyn r tmp _ => [s!"mov {tmp.name}, rsp", s!"sub {tmp.name}, {r.name}",
+  | .movImm64 d v => [.gp 64 (if Enc.fitsI32 v.toInt then "mov" else "movabs") [r64 d, .imm v.toInt]]
+  | .leaSym d name => [.op "lea" [r64 d, .raw s!"[rip + {name}]"]]
+  | .movdquLoad d m => [.op "movdqu" [xo d.num, .mem m 128]]
+  | .movdquStore m r => [.op "movdqu" [.mem m 128, xo r.num]]
+  | .movqR d r => [.op "movq" [r64 d, xo r.num]]
+  | .xop op => [op.ins]
+  | .vop op => [op.ins]
+  | .vmovdquLoad l d m => [.op "vmovdqu" [vo l d.num, .mem m l.bits]]
+  | .vmovdquTbl d m .. => [.op "vmovdqu" [yo d.num, .mem m 256]]
+  | .movdquTbl d m .. => [.op "movdqu" [xo d.num, .mem m 128]]
+  | .vmovdquStore l m r => [.op "vmovdqu" [.mem m l.bits, vo l r.num]]
+  | .vbroadcasti128 d m => [.op "vbroadcasti128" [yo d.num, .mem m 128]]
+  | .vmovqLoad d m => [.op "vmovq" [xo d.num, .mem m 64]]
+  | .vpbroadcastqLoad d m => [.op "vpbroadcastq" [yo d.num, .mem m 64]]
+  | .vbinLoad op l d a m => [.op op.name [vo l d.num, vo l a.num, .mem m l.bits]]
+  | .vpmovmskb l d r => [.op "vpmovmskb" [r32 d, vo l r.num]]
+  | .zop op => [op.ins]
+  | .vmovdqu32Load d m | .vmovdqu32Tbl d m .. => [.op "vmovdqu32" [zo d.num, .mem m 512]]
+  | .vmovdqu32Store m r => [.op "vmovdqu32" [.mem m 512, zo r.num]]
+  | .vbroadcasti32x4H d m => [.op "vbroadcasti32x4" [zo d.num, .mem m 128]]
+  | .vbroadcasti32x4 d m => [.op "vbroadcasti32x4" [zo d.num, .mem m 128]]
+  | .zbcst op d a m => [.op op.name [zo d.num, zo a.num, .mem m 64 (some 8)]]
+  | .vmovshdupLoad d m => [.op "vmovshdup" [zo d.num, .mem m 512]]
+  | .vpbroadcastdZ d m => [.op "vpbroadcastd" [zo d.num, .mem m 32]]
+  | .zbcstd op d a m => [.op op.name [zo d.num, zo a.num, .mem m 32 (some 16)]]
+  | .vpmadd52Load hi d a m => [.op (madd52Name hi) [yo d.num, yo a.num, .mem m 256]]
+  | .eop op => [op.ins]
+  | .evLoad d m => [.op "vmovdqu64" [yo d.num, .mem m 256]]
+  | .evStore m r => [.op "vmovdqu64" [.mem m 256, yo r.num]]
+  | .evMadd52Load hi d a m => [.op (madd52Name hi) [yo d.num, yo a.num, .mem m 256]]
+  | .e5op op => [op.ins]
+  | .evBroadcastLoad d m => [.op "vpbroadcastq" [yo d.num, .mem m 64]]
+  | .e5InsertLoad d a m n => [.op "vinserti64x4" [zo d.num, zo a.num, .mem m 256, .imm n.toNat]]
+  | .e5ExtractStore m r n => [.op "vextracti64x4" [.mem m 256, zo r.num, .imm n.toNat]]
+  | .e5Load d m => [.op "vmovdqu64" [zo d.num, .mem m 512]]
+  | .e5Store m r => [.op "vmovdqu64" [.mem m 512, zo r.num]]
+  | .e5Broadcast d m => [.op "vbroadcasti64x4" [zo d.num, .mem m 256]]
+  | .kLoad k d m =>
+    [kIn "kmovw" (r32 k), { mnem := "vmovdqu64", ops := [zo d.num, .mem m 512], mask := (1, true) }]
+  | .kStore m k r =>
+    [kIn "kmovw" (r32 k), { mnem := "vmovdqu64", ops := [.mem m 512, zo r.num], mask := (1, false) }]
+  | .kLoad8 k d m =>
+    [kIn "kmovq" (r64 k), { mnem := "vmovdqu8", ops := [zo d.num, .mem m 512], mask := (1, true) }]
+  | .kStore8 m k r =>
+    [kIn "kmovq" (r64 k), { mnem := "vmovdqu8", ops := [.mem m 512, zo r.num], mask := (1, false) }]
+  | .evMaskAddQ k d a b => [kIn "kmovw" (r32 k),
+      { mnem := "vpaddq", ops := [yo d.num, yo a.num, yo b.num], mask := (1, false) }, kClear]
+  | .evCmpUq gt d a b => [.op "vpcmpuq" [.k 1, yo a.num, yo b.num, .imm (if gt then 6 else 0)],
+      .op "kmovw" [r32 d, .k 1], kClear]
+  | .vpcompressw d k r =>
+    [kIn "kmovd" (r32 k), { mnem := "vpcompressw", ops := [zo d.num, zo r.num], mask := (1, true) }]
+  | .vpcmpltuw d a b => [.op "vpcmpuw" [.k 1, zo a.num, zo b.num, .imm 1], .op "kmovd" [r32 d, .k 1]]
+  | .kmovwK d r => [.op "kmovw" [.k (Enc.kNum d), r32 r]]
+  | .kmovwR d k => [.op "kmovw" [r32 d, .k (Enc.kNum k)]]
+  | .kxorw d a b => [.op "kxorw" [.k (Enc.kNum d), .k (Enc.kNum a), .k (Enc.kNum b)]]
+  | .vpblendmq d k a b =>
+    [{ mnem := "vpblendmq", ops := [zo d.num, zo a.num, zo b.num], mask := (Enc.kNum k, false) }]
+  | .kBroadcastLoad d k m =>
+    [{ mnem := "vpbroadcastq", ops := [zo d.num, .mem m 64], mask := (Enc.kNum k, false) }]
+  | .stmxcsr m => [.op "stmxcsr" [.mem m 32]]
+  | .ldmxcsr m => [.op "ldmxcsr" [.mem m 32]]
+  | .lfence => [.op "lfence" []]
+  | .mul r => [.gp 64 "mul" [r64 r]]
+  | .callr r => [.op "call" [r64 r]]
+  | .callm m => [.op "call" [.mem m 64]]
+  | .imul d r => [.gp 64 "imul" [r64 d, r64 r]]
+  | .imul3 d r v => [.gp 64 "imul" [r64 d, r64 r, .imm v.toInt]]
+  | .shld d r n => [.gp 64 "shld" [r64 d, r64 r, .imm n]]
+  | .popcnt d r => [.gp 64 "popcnt" [r64 d, r64 r]]
+  | .btr d n => [.gp 64 "btr" [r64 d, .imm n]]
+  | .mulx hi lo s => [.gp 64 "mulx" [r64 hi, r64 lo, s.opnd 64]]
+  | .adcx d s => [.gp 64 "adcx" [r64 d, s.opnd 64]]
+  | .adox d s => [.gp 64 "adox" [r64 d, s.opnd 64]]
+  | .cmov c d s => [.gp 64 ("cmov" ++ c.name) [r64 d, s.opnd 64]]
+  | .push rs => rs.map fun r => .gp 64 "push" [r64 r]
+  | .pop r k => List.replicate k (.gp 64 "pop" [r64 r])
+  | .subRsp bytes => (frameSteps probeStep bytes).flatMap fun b => [.text (subRspAsm b), .text probeAsm]
+  | .addRsp bytes => [.text (if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}")]
+  | .allocDyn r tmp _ => List.map .text [s!"mov {tmp.name}, rsp", s!"sub {tmp.name}, {r.name}",
       s!"add {tmp.name}, {probeStep - 8}", "jmp 5f", "4:", s!"sub rsp, {probeStep}", probeAsm,
       "5:", s!"cmp rsp, {tmp.name}", "ja 4b", s!"lea rsp, [{tmp.name} - {probeStep}]",
       s!"lea {tmp.name}, [rsp + {r.name} + 8]", s!"mov QWORD PTR [rsp], {tmp.name}"]
-  | .freeDyn => ["pop rsp"]
+  | .freeDyn => [.text "pop rsp"]
+
+/-- The text of an instruction, in Intel's syntax: a line for each instruction
+of `Instr.ins`. -/
+def Instr.asm (i : Instr) : List String := i.ins.map Ins.intel
 
 /-- Whether the displacement of `m` fits in the 32-bit field it is encoded
 in, which the processor sign-extends: `-2^31 ≤ disp < 2^31`. SDM Vol. 2

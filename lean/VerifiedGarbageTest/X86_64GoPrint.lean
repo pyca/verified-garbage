@@ -23,18 +23,58 @@ open VG VG.X86_64 VG.Go
 /-- An instruction's lines as Go text. -/
 def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.goLine
 
--- A straight-line instruction is the bytes of the model's encoding, which
--- Go's assembler copies, with its text as a comment.
-#guard go (.mov .rax (.reg .rbx)) = ["BYTE $0x48; BYTE $0x89; BYTE $0xd8\t// mov rax, rbx"]
-#guard go .lfence = ["BYTE $0x0f; BYTE $0xae; BYTE $0xe8\t// lfence"]
+-- A straight-line instruction is Go's instruction: its operands in the
+-- opposite order of Intel's, the size a suffix of the mnemonic, with the
+-- model's bytes, which the emitter does not write.
+#guard go (.mov .rax (.reg .rbx)) = ["MOVQ BX, AX"]
+#guard (X86_64Go.Instr.goCode (.mov .rax (.reg .rbx))).map (fun | .code _ b => b | _ => []) =
+  [[0x48, 0x89, 0xd8]]
+#guard go .lfence = ["LFENCE"]
+#guard go (.alu32 .sub .rcx (.imm 7)) = ["SUBL $7, CX"]
+#guard go (.store8 { base := .rdi, index := some .rsi, disp := -1 } .rax) = ["MOVB AL, -1(DI)(SI*1)"]
+#guard go (.movImm64 .r8 (-1)) = ["MOVQ $-1, R8"]
+#guard go (.movzx8 .rax { base := .rsi, disp := 3 }) = ["MOVBLZX 3(SI), AX"]
+#guard go (.shiftCl .shl .rdx) = ["SHLQ CX, DX"]
+-- `CMP` keeps Intel's order; `TEST` takes its immediate first.
+#guard go (.alu .cmp .rax (.reg .rdx)) = ["CMPQ AX, DX"]
+#guard go (.alu .test .r14 (.imm 1)) = ["TESTQ $1, R14"]
+#guard go (.mulx .rdx .rax (.mem { base := .rsi, disp := 8 })) = ["MULXQ 8(SI), AX, DX"]
+#guard go (.cmov .b .rdx (.reg .r11)) = ["CMOVQCS R11, DX"]
+#guard go (.shld .rax .rbx 3) = ["SHLQ $3, BX, AX"]
+#guard go (.imul3 .rax .rbx 19) = ["IMUL3Q $19, BX, AX"]
+-- SSE instructions have Go's names, VEX and EVEX ones Intel's.
+#guard go (.xop (.bin .paddd .xmm1 .xmm2)) = ["PADDL X2, X1"]
+#guard go (.xop (.bin .pmuludq .xmm1 .xmm2)) = ["PMULULQ X2, X1"]
+#guard go (.movdquLoad .xmm3 { base := .rdi, disp := 16 }) = ["MOVOU 16(DI), X3"]
+#guard go (.vop (.vbin .vpsubw .l256 .xmm1 .xmm2 .xmm3)) = ["VPSUBW Y3, Y2, Y1"]
+#guard go (.vop (.vpblendd .l256 .xmm0 .xmm15 .xmm1 15)) = ["VPBLENDD $15, Y1, Y15, Y0"]
+-- An SSE shift's count is a signed byte.
+#guard go (.xop (.shift .psrldq .xmm3 255)) = ["PSRLO $-1, X3"]
+-- AVX-512: the opmask before the destination, `.Z` to zero, `.BCST` to broadcast.
+#guard go (.kLoad .rax .xmm2 { base := .rdi, disp := 40 }) =
+  ["KMOVW AX, K1", "VMOVDQU64.Z 40(DI), K1, Z2"]
+#guard go (.kStore8 { base := .rbp, index := some .rdi, scale := 2 } .rdx .xmm0) =
+  ["KMOVQ DX, K1", "VMOVDQU8 Z0, K1, (BP)(DI*2)"]
+#guard go (.zbcst .vpandq .xmm0 .xmm1 { base := .r10, disp := 96 }) = ["VPANDQ.BCST 96(R10), Z1, Z0"]
+#guard go (.vpcmpltuw .rax .xmm1 .xmm6) = ["VPCMPUW $1, Z6, Z1, K1", "KMOVD K1, AX"]
+#guard go (.eop (.vpternlogq (.hi .xmm25) (.hi .xmm23) (.hi .xmm28) 216)) =
+  ["VPTERNLOGQ $216, Y28, Y23, Y25"]
+#guard go (.vpblendmq (.lo .xmm0) .k2 (.lo .xmm1) (.lo .xmm2)) = ["VPBLENDMQ Z2, Z1, K2, Z0"]
+-- What Go's assembler does not have, or does not take (`K0` as an opmask,
+-- `SPB`), is the bytes of the model's encoding, with its text.
+#guard go (.vop (.vsha512msg1 .xmm0 .xmm1)) =
+  ["BYTE $0xc4; BYTE $0xe2; BYTE $0x7f; BYTE $0xcc; BYTE $0xc1\t// vsha512msg1 ymm0, xmm1"]
+#guard (go (.vpblendmq (.lo .xmm0) .k0 (.lo .xmm1) (.lo .xmm2))).all (·.startsWith "BYTE ")
+#guard (go (.store8 { base := .rdi } .rsp)).all (·.startsWith "BYTE ")
+#guard (X86_64Go.printer.unencodable (.vop (.vsha512msg1 .xmm0 .xmm1))).isNone
 -- The frames, which Go's assembler must see to track the stack pointer.
 #guard go (.subRsp 64) = ["ADJSP $64",
-  "BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00\t// test byte ptr [rsp], 0"]
+  "TESTB $0, (SP)"]
 #guard go (.addRsp 64) = ["ADJSP $-64"]
 -- A frame of more than a page: an `ADJSP` and a probe for each of its steps.
 #guard go (.subRsp 4160) = ["ADJSP $64",
-  "BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00\t// test byte ptr [rsp], 0", "ADJSP $4096",
-  "BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00\t// test byte ptr [rsp], 0"]
+  "TESTB $0, (SP)", "ADJSP $4096",
+  "TESTB $0, (SP)"]
 #guard go (.addRsp 4160) = ["ADJSP $-4160"]
 #guard go (.push [.rbx, .r12]) = ["PUSHQ BX", "PUSHQ R12"]
 #guard go (.pop .rbx 2) = ["POPQ BX", "POPQ BX"]
