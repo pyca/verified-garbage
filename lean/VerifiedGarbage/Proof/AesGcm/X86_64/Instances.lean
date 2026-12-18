@@ -1398,6 +1398,21 @@ theorem streamEncryptCodeF_spAll (v : GcmVariant) :
   VG.X86_64.onFlag_spSafe (X86_64.withStackArgScratch_spSafe (streamEncryptM_spSafe v.impl (blkR v)))
     (X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v.impl))
 
+
+def streamEncryptCodeF_S (v : GcmVariant) : Prog VG.X86_64.isa :=
+  Impl.Gcm.X86_64.Flag.onFlag 48
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt (v.impl.withBlk (blkR v))))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt v.impl.callees))
+
+theorem streamEncryptCodeF_S_verified (v : GcmVariant) :
+    Verified X86_64.target (streamEncryptCodeF_S v) (VG.Proof.AesGcm.Flag.streamEncryptRoundsContractB 48 X86_64.abi 2624) :=
+  Flag.streamEncrypt_onFlagB2624 (streamEncryptPrepared_savedFramed v.impl (blkR v)) (streamEncrypt_savedFramed v.impl)
+
+theorem streamEncryptCodeF_S_spAll (v : GcmVariant) :
+    (streamEncryptCodeF_S v).all (fun i => !X86_64.isa.writesSp i) = true :=
+  VG.X86_64.onFlag_spSafe (X86_64.withSaveArgScratch_spSafe (streamEncryptM_spSafe v.impl (blkR v)))
+    (X86_64.withSaveArgScratch_spSafe (streamEncrypt_spSafe v.impl))
+
 /-- `streamEncryptCodeF` with the whole blocks on the powers by the seal leaf
 `T`, in place (`streamEncryptTo`). -/
 def streamEncryptCodeS (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.prepared) :
@@ -1414,6 +1429,21 @@ theorem streamEncryptCodeS_spAll (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm
     (streamEncryptCodeS v T).all (fun i => !X86_64.isa.writesSp i) = true :=
   VG.X86_64.onFlag_spSafe (X86_64.withStackArgScratch_spSafe (streamEncryptTo_spSafe v.impl (blkR v) T))
     (X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v.impl))
+
+def streamEncryptCodeS_S (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.prepared) :
+    Prog VG.X86_64.isa :=
+  Impl.Gcm.X86_64.Flag.onFlag 48
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncryptTo (v.impl.withBlk (blkR v)) T.fn))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt v.impl.callees))
+
+theorem streamEncryptCodeS_S_verified (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.prepared) :
+    Verified X86_64.target (streamEncryptCodeS_S v T) (VG.Proof.AesGcm.Flag.streamEncryptRoundsContractB 48 X86_64.abi 2624) :=
+  Flag.streamEncrypt_onFlagB2624 (streamEncryptToPrepared_savedFramed v.impl (blkR v) T) (streamEncrypt_savedFramed v.impl)
+
+theorem streamEncryptCodeS_S_spAll (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.prepared) :
+    (streamEncryptCodeS_S v T).all (fun i => !X86_64.isa.writesSp i) = true :=
+  VG.X86_64.onFlag_spSafe (X86_64.withSaveArgScratch_spSafe (streamEncryptTo_spSafe v.impl (blkR v) T))
+    (X86_64.withSaveArgScratch_spSafe (streamEncrypt_spSafe v.impl))
 
 /-! ### The 16 powers, on a context whose count is at least 16
 
@@ -1607,6 +1637,22 @@ theorem streamEncryptCodeF16_spAll (v : GcmVariant) :
   VG.X86_64.onFlag_spSafe (X86_64.withStackArgScratch_spSafe (streamEncryptM_spSafe v.impl (blkR16 v)))
     (X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v.impl))
 
+
+def streamEncryptCodeF16_S (v : GcmVariant) : Prog VG.X86_64.isa :=
+  Impl.Gcm.X86_64.Flag.onFlag 16
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt (v.impl.withBlk (blkR16 v))))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt v.impl.callees))
+
+theorem streamEncryptCodeF16_S_verified (v : GcmVariant) :
+    Verified X86_64.target (streamEncryptCodeF16_S v)
+      (VG.Proof.AesGcm.Flag.streamEncryptRoundsContractB 16 X86_64.abi 2624) :=
+  Flag.streamEncrypt_onFlag16B2624 (streamEncryptPrepared16_savedFramed v.impl (blkR16 v)) (streamEncrypt_savedFramed v.impl)
+
+theorem streamEncryptCodeF16_S_spAll (v : GcmVariant) :
+    (streamEncryptCodeF16_S v).all (fun i => !X86_64.isa.writesSp i) = true :=
+  VG.X86_64.onFlag_spSafe (X86_64.withSaveArgScratch_spSafe (streamEncryptM_spSafe v.impl (blkR16 v)))
+    (X86_64.withSaveArgScratch_spSafe (streamEncrypt_spSafe v.impl))
+
 /-- The seal leaf `vg_aes_gcm_stream_encrypt_prepared16` calls for its whole
 blocks, in place: `sealLeafR16`, but for the 256-bit loops, whose seal leaf is
 not the loop of their whole-blocks encryptor (`blkR16`). -/
@@ -1632,5 +1678,21 @@ theorem streamEncryptCodeS16_spAll (v : GcmVariant) (T : BlocksTo.SealFn Proof.G
     (streamEncryptCodeS16 v T).all (fun i => !X86_64.isa.writesSp i) = true :=
   VG.X86_64.onFlag_spSafe (X86_64.withStackArgScratch_spSafe (streamEncryptTo_spSafe v.impl (blkR16 v) T))
     (X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v.impl))
+
+def streamEncryptCodeS16_S (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.prepared16) :
+    Prog VG.X86_64.isa :=
+  Impl.Gcm.X86_64.Flag.onFlag 16
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncryptTo (v.impl.withBlk (blkR16 v)) T.fn))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt v.impl.callees))
+
+theorem streamEncryptCodeS16_S_verified (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.prepared16) :
+    Verified X86_64.target (streamEncryptCodeS16_S v T)
+      (VG.Proof.AesGcm.Flag.streamEncryptRoundsContractB 16 X86_64.abi 2624) :=
+  Flag.streamEncrypt_onFlag16B2624 (streamEncryptToPrepared16_savedFramed v.impl (blkR16 v) T) (streamEncrypt_savedFramed v.impl)
+
+theorem streamEncryptCodeS16_S_spAll (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.prepared16) :
+    (streamEncryptCodeS16_S v T).all (fun i => !X86_64.isa.writesSp i) = true :=
+  VG.X86_64.onFlag_spSafe (X86_64.withSaveArgScratch_spSafe (streamEncryptTo_spSafe v.impl (blkR16 v) T))
+    (X86_64.withSaveArgScratch_spSafe (streamEncrypt_spSafe v.impl))
 
 end VG.Proof.AesGcm.X86_64

@@ -92,16 +92,16 @@ def openP (v : VecLevel) (t : Nat) (short : Bool) (cp c : Callees) : Prog isa :=
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function, as `sealP`. -/
 def streamEncryptP (v : VecLevel) (t : Nat) (cp c : Callees) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 2608 (Impl.Gcm.X86_64.Flag.onFlag t
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt cp))
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
+  scrubAll v 0 2624 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt cp))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
 
 /-- `streamEncryptP` with the whole blocks of the prepared key by `f`, the
 out-of-place `vg_aes_gcm_seal_blocks`, in place. -/
 def streamEncryptPS (v : VecLevel) (t : Nat) (cp c : Callees) (f : Fn) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 2608 (Impl.Gcm.X86_64.Flag.onFlag t
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo cp f))
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
+  scrubAll v 0 2624 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncryptTo cp f))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
 
 /-- `streamEncryptPS` at the level `w` where a seal leaf `f` is given,
 `streamEncryptP` at `v` where none is. -/
@@ -111,9 +111,9 @@ def streamEncryptPO (v w : VecLevel) (t : Nat) (cp c : Callees) : Option Fn → 
 
 /-- `Spec.Gcm.streamDecryptPreparedApi`'s function, as `sealP`. -/
 def streamDecryptP (v : VecLevel) (t : Nat) (cp c : Callees) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 2608 (Impl.Gcm.X86_64.Flag.onFlag t
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt cp))
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt c)))
+  scrubAll v 0 2624 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt cp))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt c)))
 
 /-- `Spec.Gcm.openToPreparedApi`'s function on the key context alone, calling
 `S` (`vg_aes_gcm_open_split`), as emitted. -/
