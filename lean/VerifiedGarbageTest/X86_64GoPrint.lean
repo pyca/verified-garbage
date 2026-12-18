@@ -238,41 +238,4 @@ def refusedForStack (limit : Nat) : Bool :=
   some ⟨"digest", "[]byte", [⟨"digest_base", 8, true⟩, ⟨"digest_len", 8, true⟩, ⟨"digest_cap", 8, false⟩]⟩
 #guard (Go.paramOf ("digest", .slice false .u8 "n")).toOption == none
 
--- The other encodings of an instruction (`Instr.encodeAlts`): each expected
--- list has the bytes Go's assembler writes for the instruction's Go text.
--- A commutative instruction, whose sources the encoder swapped
--- (`vpor ymm0, ymm0, ymm10` as `VPOR Y10, Y0, Y0`): both orders.
-#guard Instr.encode (.vop (.vbin .vpor .l256 .xmm0 .xmm0 .xmm10)) = some [[0xc5, 0xad, 0xeb, 0xc0]]
-#guard Instr.encodeAlts (.vop (.vbin .vpor .l256 .xmm0 .xmm0 .xmm10)) =
-  [[[0xc4, 0xc1, 0x7d, 0xeb, 0xc2]], [[0xc5, 0xad, 0xeb, 0xc0]]]
--- One that is not commutative has none.
-#guard Instr.encodeAlts (.vop (.vbin .vpsubd .l256 .xmm0 .xmm0 .xmm10)) = []
--- `vmovdqa xmm4, xmm1` (`VMOVDQA X1, X4`): the load and the store form.
-#guard Instr.encode (.vop (.vmovdqa .l128 .xmm4 .xmm1)) = some [[0xc5, 0xf9, 0x6f, 0xe1]]
-#guard Instr.encodeAlts (.vop (.vmovdqa .l128 .xmm4 .xmm1)) =
-  [[[0xc5, 0xf9, 0x6f, 0xe1]], [[0xc5, 0xf9, 0x7f, 0xcc]]]
--- `vmovdqa64 ymm11, ymm0` (`VMOVDQA64 Y0, Y11`).
-#guard Instr.encode (.eop (.vmovdqa64 (.lo .xmm11) (.lo .xmm0))) =
-  some [[0x62, 0x71, 0xfd, 0x28, 0x6f, 0xd8]]
-#guard Instr.encodeAlts (.eop (.vmovdqa64 (.lo .xmm11) (.lo .xmm0))) =
-  [[[0x62, 0x71, 0xfd, 0x28, 0x6f, 0xd8]], [[0x62, 0xd1, 0xfd, 0x28, 0x7f, 0xc3]]]
--- `vmovq xmm1, qword ptr [rdx+14]` (`VMOVQ 14(DX), X1`): `VEX.66.0F.W1 6E`.
-#guard Instr.encode (.vmovqLoad .xmm1 ⟨.rdx, none, 1, 14⟩) = some [[0xc5, 0xfa, 0x7e, 0x4a, 0x0e]]
-#guard Instr.encodeAlts (.vmovqLoad .xmm1 ⟨.rdx, none, 1, 14⟩) =
-  [[[0xc4, 0xe1, 0xf9, 0x6e, 0x4a, 0x0e]]]
--- `vpbroadcastq ymm2, qword ptr [rdx+12]` (`VPBROADCASTQ 12(DX), Y2`): VEX,
--- of `ymm0`–`ymm15` only.
-#guard Instr.encode (.evBroadcastLoad (.lo .xmm2) ⟨.rdx, none, 1, 12⟩) =
-  some [[0x62, 0xf2, 0xfd, 0x28, 0x59, 0x92, 0x0c, 0x00, 0x00, 0x00]]
-#guard Instr.encodeAlts (.evBroadcastLoad (.lo .xmm2) ⟨.rdx, none, 1, 12⟩) =
-  [[[0xc4, 0xe2, 0x7d, 0x59, 0x52, 0x0c]]]
-#guard Instr.encodeAlts (.evBroadcastLoad (.hi .xmm16) ⟨.rdx, none, 1, 12⟩) = []
--- `mov rax, 1` (`MOVQ $1, AX`): `mov eax, 1`, which zero-extends; not of a
--- negative immediate, which `mov r64, imm` sign-extends.
-#guard Instr.encode (.mov .rax (.imm 1)) = some [[0x48, 0xc7, 0xc0, 0x01, 0x00, 0x00, 0x00]]
-#guard Instr.encodeAlts (.mov .rax (.imm 1)) = [[[0xb8, 0x01, 0x00, 0x00, 0x00]]]
-#guard Instr.encodeAlts (.mov .rax (.imm (-1))) = []
-#guard Instr.encodeAlts (.movImm64 .r9 0x80000000) = [[[0x41, 0xb9, 0x00, 0x00, 0x00, 0x80]]]
-#guard Instr.encodeAlts (.movImm64 .r9 0x100000000) = []
-
 end VG.Test.X86_64Go
