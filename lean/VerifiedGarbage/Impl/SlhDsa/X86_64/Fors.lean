@@ -15,7 +15,8 @@ put in the lanes `A` and `B`. It reads `⌈k·a / 8⌉ + 2` bytes of the digest.
 
 It computes the `k` indices `base_2b(md, a, k)` to `oFidx` (`indices`: index
 `t` is bits `t·a` to `t·a + a - 1` of `md`, most significant first, of the
-three bytes from byte `⌊t·a / 8⌋`). Each tree `t` is computed as `U = 2^(a-s)`
+three bytes from byte `⌊t·a / 8⌋`), in a loop over `t` (in `r8`, with
+`t·a` in `rsi`). Each tree `t` is computed as `U = 2^(a-s)`
 subtrees of height `s = min(a, 9)`, so that the nodes of one fit at `oN`:
 for each, its leaves four at a time, each `F` of the private key value
 `PRF(PK.seed, SK.seed, ADRS)` (`fors_skGen` and `fors_node`, Algorithms 14
@@ -54,18 +55,33 @@ def pro : List Instr :=
     .alu .add .rbp (.imm (BitVec.ofNat 32 Layout.oDigest)), .mov .r15 (.reg .rdi),
     .alu .add .r15 (.imm (BitVec.ofNat 32 Layout.oMsg))]
 
-/-- Index `t`: bits `t·a` to `t·a + a - 1` of `md`. -/
-def index (t : Nat) : List Instr :=
-  let o := t * a / 8
-  [.movzx8 .rax (at_ .rbp o), .shift .shl .rax 16, .movzx8 .rcx (at_ .rbp (o + 1)), .shift .shl .rcx 8,
-    .alu .or .rax (.reg .rcx), .movzx8 .rcx (at_ .rbp (o + 2)), .alu .or .rax (.reg .rcx),
-    .shift .shr .rax (24 - t * a % 8 - a), .alu .and .rax (.imm (BitVec.ofNat 32 (2 ^ a - 1))),
-    .store (at_ .rbx (Layout.oFidx + 8 * t)) .rax]
+/-- `[rbx + 8 r + oFidx]`: index `r`. -/
+def fidxR (r : Reg) : MemOp := { base := .rbx, index := some r, scale := 8, disp := (Layout.oFidx : Int) }
+
+/-- `[rbp + rdx + j]`: byte `j` after byte `rdx` of `md`. -/
+def mdByte (j : Nat) : MemOp := { base := .rbp, index := some .rdx, scale := 1, disp := (j : Int) }
+
+/-- Index `t` (`r8`, with `t·a` in `rsi`): bits `t·a` to `t·a + a - 1` of
+`md`, the three bytes from byte `⌊t·a / 8⌋` (`rdx`) shifted right by
+`24 - t·a mod 8 - a`, which is `(t·a mod 8) ⊕ 7 + (17 - a)`; then `t + 1`,
+setting ZF after the last. -/
+def index : List Instr :=
+  [.mov .rdx (.reg .rsi), .shift .shr .rdx 3,
+    .movzx8 .rax (mdByte 0), .shift .shl .rax 16, .movzx8 .rcx (mdByte 1), .shift .shl .rcx 8,
+    .alu .or .rax (.reg .rcx), .movzx8 .rcx (mdByte 2), .alu .or .rax (.reg .rcx),
+    .mov .rcx (.reg .rsi), .alu .and .rcx (.imm 7), .alu .xor .rcx (.imm 7),
+    .alu .add .rcx (.imm (BitVec.ofNat 32 (17 - a))), .shiftCl .shr .rax,
+    .alu .and .rax (.imm (BitVec.ofNat 32 (2 ^ a - 1))), .store (fidxR .r8) .rax,
+    .alu .add .rsi (.imm (BitVec.ofNat 32 a)), .alu .add .r8 (.imm 1), .alu .cmp .r8 (.imm (BitVec.ofNat 32 k))]
 
 /-- The indices, then tree 0 with its signature at `sig`. -/
-def indices : List Instr :=
-  (List.range k).flatMap (index a) ++
-    [.mov32 .rax (.imm 0), .store (var 0) .rax, .store (var 4) .rax, .store (var 1) .r14]
+def indices : Prog isa :=
+  .seq (.block [.mov32 .rsi (.imm 0), .mov32 .r8 (.imm 0)])
+    (.seq (.loop (.block (index a k)) .ne)
+      (.block [.mov32 .rax (.imm 0), .store (var 0) .rax, .store (var 4) .rax, .store (var 1) .r14]))
+
+/-- The prologue and the indices. -/
+def front : Prog isa := .seq (.block pro) (indices a k)
 
 /-- Lane `k'`'s address for leaf `j + k'` of the subtree (`r11` its index in
 the sequence of all trees' leaves) with the type `ty`. -/
@@ -143,9 +159,6 @@ def topHeights : Prog isa :=
     (.block ([.mov .rdx (.mem (var 0))] ++ Wots.mulN L.n .rdx .rcx ++ [.alu .add .rdx (.reg .rbx)] ++
       copyWords .rdx (Layout.laneB 0 + L.msgOff) .rbx (rootOff a) (L.n / 8)))
 
-/-- `[rbx + 8 r + oFidx]`: index `r`. -/
-def fidxR (r : Reg) : MemOp := { base := .rbx, index := some r, scale := 8, disp := (Layout.oFidx : Int) }
-
 /-- `[rbx + 8 rax + oFidx]`: index `rax`. -/
 def fidx : MemOp := fidxR .rax
 
@@ -170,7 +183,7 @@ def pkFors : Prog isa :=
 
 /-- `forsSign` for the FORS parameters `a` and `k`. -/
 def forsSign : Prog isa :=
-  .seq (.block (pro ++ indices a k))
+  .seq (front a k)
     (.seq (.loop (treeBody L a k t4name levelsName t4) .ne)
       (.seq (pkFors L k t4name t4) (.block (restoreRegs 2))))
 

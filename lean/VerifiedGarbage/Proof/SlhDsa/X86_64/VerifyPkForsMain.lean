@@ -191,7 +191,7 @@ theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     · rw [List.mem_singleton] at hr; subst hr; exact hsb
   unfold Impl.SlhDsa.X86_64.Verify.forsPk
   -- the prologue and the indices
-  refine WP.seq (WP.mono (fpre_ok ha1 ha hk hmd (by rw [← hS0]; exact hw)) fun s₂ h₂ => ?_)
+  refine WP.seq (WP.mono (fpre_ok ha1 ha hk1 hk hmd (by rw [← hS0]; exact hw)) fun s₂ h₂ => ?_)
   rw [← hS0] at h₂
   have hsp₂ : s₂.gpr .rsp = s.gpr .rsp := h₂.sp
   have F₂c : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s.mem s₂.mem := h₂.frame.sub fun r hr => by

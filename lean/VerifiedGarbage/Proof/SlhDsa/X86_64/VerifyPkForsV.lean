@@ -5,6 +5,7 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsMain
 public import VerifiedGarbage.Proof.SlhDsa.VerifyTopSpec
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkXmssV
+import VerifiedGarbage.Proof.SlhDsa.X86_64.ForsIdx
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -58,7 +59,8 @@ theorem forsPk_nm {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hT : f.t4.all
 
 theorem forsPk_depth (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) :
     (Impl.SlhDsa.X86_64.Verify.forsPk p f).depth = f.t4.depth + 1 := by
-  simp [Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
+  have h₀ : (Impl.SlhDsa.X86_64.Fors.front p.a p.k : Prog isa).depth = 0 := Fors.front_depth p.a p.k
+  simp [h₀, Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
     Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
     Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.thashCall, Code.depth]
 

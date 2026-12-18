@@ -904,14 +904,14 @@ def Top (p : Params) (stack : Nat) (S sig sp : Addr) (kp : Nat) (md : List Byte)
 /-- `forsPk`'s prologue, in one run. -/
 theorem top_pro {p : Params} (hp : FPar p) {stack : Nat} {S sig sp : Addr} {kp : Nat} {md : List Byte} {s : State}
     (h : Top p stack S sig sp kp md s) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Fors.pro ++ Impl.SlhDsa.X86_64.Fors.indices p.a p.k)) s
+    WP isa (Impl.SlhDsa.X86_64.Fors.front p.a p.k) s
       (GB p S sig sp kp stack 0 (fun t => (base2b md p.a p.k).getD t 0)) := by
   obtain ⟨⟨R, ⟨pk, a16, henv⟩, hkp⟩, e1, e2, e3, e4, e5⟩ := h
   have hn32 : p.n ≤ 32 := by omega_using [hp.n]
   rw [e1] at R henv; rw [e2] at R
   have hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr := by rw [R.wr_eq]; exact List.mem_cons_self ..
   have hsr : (⟨sig, p.forsSigLen⟩ : Region) ∈ s.rd := by rw [R.rd_eq]; exact List.mem_singleton_self _
-  refine WP.mono (fpre_ok hp.a1 hp.a hp.k hp.md (by rw [e1]; exact hw)) fun s₂ h₂ => ?_
+  refine WP.mono (fpre_ok hp.a1 hp.a hp.k1 hp.k hp.md (by rw [e1]; exact hw)) fun s₂ h₂ => ?_
   rw [e1] at h₂
   have F₂c : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s.mem s₂.mem := h₂.frame.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -949,7 +949,7 @@ theorem forsPk_ct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (h
     rw [hp6, hp1]
   let I : Nat → Nat := fun t => (base2b md p.a p.k).getD t 0
   have hA : ∀ s, Top p stack S (s₁.gpr .rsi) (s₁.gpr .rsp) (s₁.gpr .rdx).toNat md s →
-      WP isa (.block (Impl.SlhDsa.X86_64.Fors.pro ++ Impl.SlhDsa.X86_64.Fors.indices p.a p.k)) s
+      WP isa (Impl.SlhDsa.X86_64.Fors.front p.a p.k) s
         (GB p S (s₁.gpr .rsi) (s₁.gpr .rsp) (s₁.gpr .rdx).toNat stack 0 I) := fun s h => top_pro hF h
   have hG : ∀ t, GB p S (s₁.gpr .rsi) (s₁.gpr .rsp) (s₁.gpr .rdx).toNat stack 0 I t →
       WP isa (.loop (Impl.SlhDsa.X86_64.Verify.forsGroup p f) .b) t

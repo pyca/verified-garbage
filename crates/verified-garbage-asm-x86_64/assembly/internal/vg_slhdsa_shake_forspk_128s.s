@@ -18,151 +18,34 @@ vg_slhdsa_shake_forspk_128s:
 	add rbp, 30304
 	mov r15, rdi
 	add r15, 30496
-	movzx eax, BYTE PTR [rbp]
+	mov esi, 0
+	mov r8d, 0
+20:
+	mov rdx, rsi
+	shr rdx, 3
+	movzx eax, BYTE PTR [rbp+rdx*1]
 	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+1]
+	movzx ecx, BYTE PTR [rbp+rdx*1+1]
 	shl rcx, 8
 	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+2]
+	movzx ecx, BYTE PTR [rbp+rdx*1+2]
 	or rax, rcx
-	shr rax, 12
+	mov rcx, rsi
+	and rcx, 7
+	xor rcx, 7
+	add rcx, 5
+	shr rax, cl
 	and rax, 4095
-	mov QWORD PTR [rbx+31328], rax
-	movzx eax, BYTE PTR [rbp+1]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+2]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+3]
-	or rax, rcx
-	shr rax, 8
-	and rax, 4095
-	mov QWORD PTR [rbx+31336], rax
-	movzx eax, BYTE PTR [rbp+3]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+4]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+5]
-	or rax, rcx
-	shr rax, 12
-	and rax, 4095
-	mov QWORD PTR [rbx+31344], rax
-	movzx eax, BYTE PTR [rbp+4]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+5]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+6]
-	or rax, rcx
-	shr rax, 8
-	and rax, 4095
-	mov QWORD PTR [rbx+31352], rax
-	movzx eax, BYTE PTR [rbp+6]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+7]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+8]
-	or rax, rcx
-	shr rax, 12
-	and rax, 4095
-	mov QWORD PTR [rbx+31360], rax
-	movzx eax, BYTE PTR [rbp+7]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+8]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+9]
-	or rax, rcx
-	shr rax, 8
-	and rax, 4095
-	mov QWORD PTR [rbx+31368], rax
-	movzx eax, BYTE PTR [rbp+9]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+10]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+11]
-	or rax, rcx
-	shr rax, 12
-	and rax, 4095
-	mov QWORD PTR [rbx+31376], rax
-	movzx eax, BYTE PTR [rbp+10]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+11]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+12]
-	or rax, rcx
-	shr rax, 8
-	and rax, 4095
-	mov QWORD PTR [rbx+31384], rax
-	movzx eax, BYTE PTR [rbp+12]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+13]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+14]
-	or rax, rcx
-	shr rax, 12
-	and rax, 4095
-	mov QWORD PTR [rbx+31392], rax
-	movzx eax, BYTE PTR [rbp+13]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+14]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+15]
-	or rax, rcx
-	shr rax, 8
-	and rax, 4095
-	mov QWORD PTR [rbx+31400], rax
-	movzx eax, BYTE PTR [rbp+15]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+16]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+17]
-	or rax, rcx
-	shr rax, 12
-	and rax, 4095
-	mov QWORD PTR [rbx+31408], rax
-	movzx eax, BYTE PTR [rbp+16]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+17]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+18]
-	or rax, rcx
-	shr rax, 8
-	and rax, 4095
-	mov QWORD PTR [rbx+31416], rax
-	movzx eax, BYTE PTR [rbp+18]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+19]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+20]
-	or rax, rcx
-	shr rax, 12
-	and rax, 4095
-	mov QWORD PTR [rbx+31424], rax
-	movzx eax, BYTE PTR [rbp+19]
-	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+20]
-	shl rcx, 8
-	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+21]
-	or rax, rcx
-	shr rax, 8
-	and rax, 4095
-	mov QWORD PTR [rbx+31432], rax
+	mov QWORD PTR [rbx+r8*8+31328], rax
+	add rsi, 12
+	add r8, 1
+	cmp r8, 14
+	jne 20b
 	mov eax, 0
 	mov QWORD PTR [rbx+2704], rax
 	mov QWORD PTR [rbx+2736], rax
 	mov QWORD PTR [rbx+2712], r14
-20:
+21:
 	mov r10, QWORD PTR [rbx+2704]
 	add r10, 0
 	cmp r10, 14
@@ -365,7 +248,7 @@ vg_slhdsa_shake_forspk_128s:
 	call {vg_slhdsa_shake_thash4_n16}
 	mov eax, 0
 	mov QWORD PTR [rbx+2712], rax
-21:
+22:
 	mov r10, QWORD PTR [rbx+2704]
 	add r10, 0
 	cmp r10, 14
@@ -406,7 +289,7 @@ vg_slhdsa_shake_forspk_128s:
 	add rsi, rdx
 	add rsi, 16
 	and rax, 1
-	je 22f
+	je 23f
 	mov rax, QWORD PTR [rbx+3344]
 	mov QWORD PTR [rbx+3360], rax
 	mov rax, QWORD PTR [rbx+3352]
@@ -415,13 +298,13 @@ vg_slhdsa_shake_forspk_128s:
 	mov QWORD PTR [rbx+3344], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3352], rax
-	jmp 23f
-22:
+	jmp 24f
+23:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx+3360], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3368], rax
-23:
+24:
 	mov r10, QWORD PTR [rbx+2712]
 	add r10, 1
 	mov eax, r10d
@@ -472,7 +355,7 @@ vg_slhdsa_shake_forspk_128s:
 	add rsi, rdx
 	add rsi, 16
 	and rax, 1
-	je 24f
+	je 25f
 	mov rax, QWORD PTR [rbx+3472]
 	mov QWORD PTR [rbx+3488], rax
 	mov rax, QWORD PTR [rbx+3480]
@@ -481,13 +364,13 @@ vg_slhdsa_shake_forspk_128s:
 	mov QWORD PTR [rbx+3472], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3480], rax
-	jmp 25f
-24:
+	jmp 26f
+25:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx+3488], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3496], rax
-25:
+26:
 	mov r10, QWORD PTR [rbx+2712]
 	add r10, 1
 	mov eax, r10d
@@ -538,7 +421,7 @@ vg_slhdsa_shake_forspk_128s:
 	add rsi, rdx
 	add rsi, 16
 	and rax, 1
-	je 26f
+	je 27f
 	mov rax, QWORD PTR [rbx+3600]
 	mov QWORD PTR [rbx+3616], rax
 	mov rax, QWORD PTR [rbx+3608]
@@ -547,13 +430,13 @@ vg_slhdsa_shake_forspk_128s:
 	mov QWORD PTR [rbx+3600], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3608], rax
-	jmp 27f
-26:
+	jmp 28f
+27:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx+3616], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3624], rax
-27:
+28:
 	mov r10, QWORD PTR [rbx+2712]
 	add r10, 1
 	mov eax, r10d
@@ -604,7 +487,7 @@ vg_slhdsa_shake_forspk_128s:
 	add rsi, rdx
 	add rsi, 16
 	and rax, 1
-	je 28f
+	je 29f
 	mov rax, QWORD PTR [rbx+3728]
 	mov QWORD PTR [rbx+3744], rax
 	mov rax, QWORD PTR [rbx+3736]
@@ -613,13 +496,13 @@ vg_slhdsa_shake_forspk_128s:
 	mov QWORD PTR [rbx+3728], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3736], rax
-	jmp 29f
-28:
+	jmp 210f
+29:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx+3744], rax
 	mov rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rbx+3752], rax
-29:
+210:
 	mov r10, QWORD PTR [rbx+2712]
 	add r10, 1
 	mov eax, r10d
@@ -642,7 +525,7 @@ vg_slhdsa_shake_forspk_128s:
 	add rax, 1
 	mov QWORD PTR [rbx+2712], rax
 	cmp rax, 12
-	jne 21b
+	jne 22b
 	mov r10, QWORD PTR [rbx+2704]
 	add r10, 0
 	cmp r10, 14
@@ -803,7 +686,7 @@ vg_slhdsa_shake_forspk_128s:
 	add rax, 4
 	mov QWORD PTR [rbx+2704], rax
 	cmp rax, 14
-	jb 20b
+	jb 21b
 	mov eax, 4
 	bswap eax
 	mov DWORD PTR [rbx+3840], eax
