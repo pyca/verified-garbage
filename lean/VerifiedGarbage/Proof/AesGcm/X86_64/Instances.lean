@@ -764,6 +764,15 @@ theorem openSelPrepared16_framed (hF : Short.ShortFacts) (hs : v.short = false) 
     (FastOpen.openFinW_ct (FastOpen.openSel_rel hF v B Short.finKsA_ksOk Short.finKsA_rel
       (Short.longRel_openLong v B)))) (Short.openFinP_spSafe v B) (Short.openFinP_xdepth v B)
 
+theorem openSelPrepared16_savedFramed (hF : Short.ShortFacts) (hs : v.short = false) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.openCodeP (v.withBlk B)))
+      (Proof.AesGcm.openPrepared16RoundsContract X86_64.abi 2648) := by
+  unfold GcmImpl.openCodeP; simp only [hs, Bool.false_eq_true, ↓reduceIte]
+  exact openPrepared16Code_savedFramed (openPrepared16Code_verified (Short.openFinP_correct v B hF)
+    (FastOpen.openFinW_ct (FastOpen.openSel_rel hF v B Short.finKsA_ksOk Short.finKsA_rel
+      (Short.longRel_openLong v B)))) (Short.openFinP_spSafe v B) (Short.openFinP_xdepth v B)
+
 end VG.Proof.AesGcm.X86_64
 
 end
@@ -1271,6 +1280,20 @@ theorem openCodeF_spAll (v : GcmVariant) :
   VG.X86_64.onFlag_spSafe (X86_64.withStackArgScratch_spSafe (openCodeP_spSafe v.impl (blkR v)))
     (X86_64.withStackArgScratch_spSafe (openCode_spSafe v.impl v.impl.blkB))
 
+def openCodeFS (v : GcmVariant) : Prog VG.X86_64.isa :=
+  Impl.Gcm.X86_64.Flag.onFlag 48
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.impl.openCodeP (v.impl.withBlk (blkR v))))
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.impl.openCode v.impl.callees))
+
+theorem openCodeFS_verified (v : GcmVariant) :
+    Verified X86_64.target (openCodeFS v) (VG.Proof.AesGcm.Flag.openRoundsContractB 48 X86_64.abi 2648) :=
+  Flag.open_onFlagB2648 (openSelPrepared_savedFramed v.impl (blkR v) Short.shortFacts) (openSel_savedFramed v.impl Short.shortFacts)
+
+theorem openCodeFS_spAll (v : GcmVariant) :
+    (openCodeFS v).all (fun i => !X86_64.isa.writesSp i) = true :=
+  VG.X86_64.onFlag_spSafe (X86_64.withSaveArgScratch_spSafe (openCodeP_spSafe v.impl (blkR v)))
+    (X86_64.withSaveArgScratch_spSafe (openCode_spSafe v.impl v.impl.blkB))
+
 theorem openCodeF_xdepth (v : GcmVariant) : (openCodeF v).x86_64Depth ≤ 2632 := by
   have h₁ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4
       (v.impl.openCodeP (v.impl.withBlk (blkR v)))).x86_64Depth ≤ 2632 :=
@@ -1474,6 +1497,21 @@ theorem openCodeF16_spAll (v : GcmVariant) :
     (openCodeF16 v).all (fun i => !X86_64.isa.writesSp i) = true :=
   VG.X86_64.onFlag_spSafe (X86_64.withStackArgScratch_spSafe (openCodeP_spSafe v.impl (blkR16 v)))
     (X86_64.withStackArgScratch_spSafe (openCode_spSafe v.impl v.impl.blkB))
+
+def openCodeF16S (v : GcmVariant) : Prog VG.X86_64.isa :=
+  Impl.Gcm.X86_64.Flag.onFlag 16
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.impl.openCodeP (v.impl.withBlk (blkR16 v))))
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.impl.openCode v.impl.callees))
+
+theorem openCodeF16S_verified (v : GcmVariant) (r : R16 v) :
+    Verified X86_64.target (openCodeF16S v) (VG.Proof.AesGcm.Flag.openRoundsContractB 16 X86_64.abi 2648) :=
+  Flag.open_onFlag16B2648 (openSelPrepared16_savedFramed v.impl (blkR16 v) Short.shortFacts r.short)
+    (openSel_savedFramed v.impl Short.shortFacts)
+
+theorem openCodeF16S_spAll (v : GcmVariant) :
+    (openCodeF16S v).all (fun i => !X86_64.isa.writesSp i) = true :=
+  VG.X86_64.onFlag_spSafe (X86_64.withSaveArgScratch_spSafe (openCodeP_spSafe v.impl (blkR16 v)))
+    (X86_64.withSaveArgScratch_spSafe (openCode_spSafe v.impl v.impl.blkB))
 
 theorem openCodeF16_xdepth (v : GcmVariant) : (openCodeF16 v).x86_64Depth ≤ 2632 := by
   have h₁ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4

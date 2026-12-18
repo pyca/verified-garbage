@@ -85,8 +85,9 @@ def streamDecryptW (v : VecLevel) (c : Callees) : Prog isa :=
 
 /-- `Spec.Gcm.openPreparedApi`'s function, as `sealP`. -/
 def openP (v : VecLevel) (t : Nat) (short : Bool) (cp c : Callees) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 40 4 <| scrubAll v 32 2632 (Impl.Gcm.X86_64.Flag.onFlag t (withStackArgScratch 2608 4 (openCodeP short cp))
-    (withStackArgScratch 2608 4 (openCode short c)))
+  scrubAll v 32 2648 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (openCodeP short cp))
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (openCode short c)))
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function, as `sealP`. -/
 def streamEncryptP (v : VecLevel) (t : Nat) (cp c : Callees) : Prog isa :=

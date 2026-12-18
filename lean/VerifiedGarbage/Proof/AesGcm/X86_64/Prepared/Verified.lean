@@ -6,12 +6,14 @@ public import VerifiedGarbage.Proof.AesGcm.Rounds
 import VerifiedGarbage.Proof.AesGcm.X86_64.VerifiedP
 public import VerifiedGarbage.Proof.AesGcm.ScratchPrepared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.Call
 public import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Context
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.BlocksVerified
 import VerifiedGarbage.Proof.AesGcm.X86_64.OpenCT
 import VerifiedGarbage.Proof.AesGcm.X86_64.StreamCryptCT
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 import VerifiedGarbage.Proof.AesGcm.X86_64.SealCT
 
 /-! # Prepared-context sealing and streaming contracts -/
@@ -162,6 +164,16 @@ theorem openFrameSatPrepared_pre : ∃ s, (Proof.AesGcm.openPreparedRoundsContra
     | decide
     | exact Region.disjoint_of_sep (by decide)
     | exact preparedPowersRepr_of_zero fun _ _ => rfl
+theorem openFrameSatPrepared_pre2648 : ∃ s, (Proof.AesGcm.openPreparedRoundsContract X86_64.abi 2648).pre s := by
+  refine ⟨openFrameSatP, ?_⟩
+  sig_pre [Proof.AesGcm.openPreparedRoundsContract, Proof.Gcm.openPrecomputedSig, Proof.Gcm.openPrecomputedSig, Proof.Gcm.openPowersPre,
+    Proof.AesGcm.openRoundsPost, Spec.Gcm.openLeak, X86_64.abi, X86_64.argRegs, openFrameSatP, openFrameSat, openSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact preparedPowersRepr_of_zero fun _ _ => rfl
 
 theorem openPreparedCode_framed {c : Prog isa}
     (hv : Verified X86_64.target c (Proof.AesGcm.openPreparedScratchContract X86_64.abi 24))
@@ -174,6 +186,18 @@ theorem openPreparedCode_framed {c : Prog isa}
     (leak := some (Spec.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2608) hv
     (by decide) (by decide) (by decide) hsp hxd
     (Proof.AesGcm.openPreparedPre_local _) (Proof.AesGcm.openPrecomputedPost_local _) openFrameSatPrepared_pre
+    (hleak := Proof.AesGcm.openPrecomputedLeak_local _)
+theorem openPreparedCode_savedFramed {c : Prog isa}
+    (hv : Verified X86_64.target c (Proof.AesGcm.openPreparedScratchContract X86_64.abi 24))
+    (hsp : c.all (fun i => !X86_64.isa.writesSp i) = true) (hxd : c.x86_64Depth ≤ 24) :
+    Verified X86_64.target (Impl.Save.X86_64.withSaveArgScratch 2616 4 c)
+      (Proof.AesGcm.openPreparedRoundsContract X86_64.abi 2648) :=
+  X86_64.Verified.saveArgScratch (hpostOut := Proof.AesGcm.openPrecomputedPostOut_local _) (sig := Proof.Gcm.openPrecomputedSig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Proof.Gcm.openPowersPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (leak := some (Spec.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2616) hv
+    (by decide) (by decide) (by decide) hsp hxd
+    (Proof.AesGcm.openPreparedPre_local _) (Proof.AesGcm.openPrecomputedPost_local _) openFrameSatPrepared_pre2648
     (hleak := Proof.AesGcm.openPrecomputedLeak_local _)
 
 theorem streamEncryptFrameSatPrepared_pre : ∃ s, (Proof.AesGcm.streamEncryptPreparedRoundsContract X86_64.abi 2608).pre s := by

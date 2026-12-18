@@ -76,6 +76,17 @@ theorem open_satpow : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Proof.Gcm.o
     | decide
     | exact Region.disjoint_of_sep (by decide)
     | (exact preparedPowersRepr_of_zero fun _ _ => rfl)
+theorem open_satpow2648 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Proof.Gcm.openPowersPre 64)
+    (Proof.AesGcm.openRoundsPost 64) true 2648 none).pre s := by
+  refine ⟨openSatF, ?_⟩
+  sig_pre [Spec.Gcm.openPreparedSig, Proof.Gcm.openPowersPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openRoundsPost, X86_64.abi,
+    X86_64.argRegs, openSatF, openFrameSat, openSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (exact preparedPowersRepr_of_zero fun _ _ => rfl)
 
 
 theorem open_satpow16 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Proof.Gcm.openPrepared16Pre 64)
@@ -90,10 +101,32 @@ theorem open_satpow16 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Proof.Gcm
     | exact Region.disjoint_of_sep (by decide)
     | (refine preparedPowers16Repr_of ?_
        exact preparedPowersRepr_of_zero fun _ _ => rfl)
+theorem open_satpow162648 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Proof.Gcm.openPrepared16Pre 64)
+    (Proof.AesGcm.openRoundsPost 64) true 2648 none).pre s := by
+  refine ⟨openSatF, ?_⟩
+  sig_pre [Spec.Gcm.openPreparedSig, Proof.Gcm.openPrepared16Pre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openRoundsPost, X86_64.abi,
+    X86_64.argRegs, openSatF, openFrameSat, openSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (refine preparedPowers16Repr_of ?_
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
 
 
 theorem open_satbase : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Spec.Gcm.openPre 64)
     (Proof.AesGcm.openRoundsPost 64) true 2632 none).pre s := by
+  refine ⟨openSatF, ?_⟩
+  sig_pre [Spec.Gcm.openPreparedSig, Spec.Gcm.openPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openRoundsPost, X86_64.abi,
+    X86_64.argRegs, openSatF, openFrameSat, openSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+theorem open_satbase2648 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Spec.Gcm.openPre 64)
+    (Proof.AesGcm.openRoundsPost 64) true 2648 none).pre s := by
   refine ⟨openSatF, ?_⟩
   sig_pre [Spec.Gcm.openPreparedSig, Spec.Gcm.openPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openRoundsPost, X86_64.abi,
     X86_64.argRegs, openSatF, openFrameSat, openSat]
@@ -157,6 +190,19 @@ theorem open_onFlagB {c₁ c₂ : Prog isa}
     (fun _ _ _ _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
     open_satF
+theorem open_onFlagB2648 {c₁ c₂ : Prog isa}
+    (h₁ : Verified target c₁ (Proof.AesGcm.openPreparedRoundsContract abi 2648))
+    (h₂ : Verified target c₂ (Proof.AesGcm.openRoundsContract abi 2648)) :
+    Verified target (Impl.Gcm.X86_64.Flag.onFlag 48 c₁ c₂) (AesGcm.Flag.openRoundsContractB 48 abi 2648) :=
+  Verified.of_onFlagCtxL (.inr (.inr rfl)) (VG.X86_64.flagBit 48) VG.X86_64.flagBit_iff (by decide)
+    (VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 129) (by decide) h₁
+      (fun _ _ _ _ _ _ _ _ _ _ _ h => h) open_satpow2648)
+    (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
+      (fun _ _ _ _ _ _ _ _ _ _ _ h => h) open_satbase2648)
+    (fun _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2.1 hf⟩)
+    (fun _ _ _ _ _ _ _ _ _ _ _ h _ => h.1)
+    (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
+    open_satF2648
 
 /-- By the flag: `c₁` on the first sixteen prepared powers, `c₂` on the key
 context. -/
@@ -173,6 +219,19 @@ theorem open_onFlag16B {c₁ c₂ : Prog isa}
     (fun _ _ _ _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
     open_satF
+theorem open_onFlag16B2648 {c₁ c₂ : Prog isa}
+    (h₁ : Verified target c₁ (Proof.AesGcm.openPrepared16RoundsContract abi 2648))
+    (h₂ : Verified target c₂ (Proof.AesGcm.openRoundsContract abi 2648)) :
+    Verified target (Impl.Gcm.X86_64.Flag.onFlag 16 c₁ c₂) (AesGcm.Flag.openRoundsContractB 16 abi 2648) :=
+  Verified.of_onFlagCtxL (.inr (.inl rfl)) (VG.X86_64.flagBit 16) VG.X86_64.flagBit_iff (by decide)
+    (VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 129) (by decide) h₁
+      (fun _ _ _ _ _ _ _ _ _ _ _ h => h) open_satpow162648)
+    (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
+      (fun _ _ _ _ _ _ _ _ _ _ _ h => h) open_satbase2648)
+    (fun _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.1 hf⟩)
+    (fun _ _ _ _ _ _ _ _ _ _ _ h _ => h.1)
+    (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
+    open_satF2648
 
 /-! ## `streamEncrypt` -/
 
