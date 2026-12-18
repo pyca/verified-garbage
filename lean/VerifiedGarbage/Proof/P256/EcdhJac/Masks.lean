@@ -114,9 +114,7 @@ open Spec.Weierstrass
   have hz : r 10≠0 := fun h => Window5.mul_ne_infinity hO hP p0 (by decide) (by decide)
     ((j2.z_zero_iff hC).mp h)
   have jd : InvJ C (r 5) (r 4) (r 10) P :=
-    -- `-lia`: Lean 4.36's `grind` builds a proof the kernel rejects from `lia`
-    -- over `Fin` of a non-literal modulus (lean4#15857, fixed in 4.37).
-    jp.rescale hC hz hC.one_ne_zero h5 h4 (by grind -lia only)
+    jp.rescale hC hz hC.one_ne_zero h5 h4 (by grind only)
   have v4 := vals (i:=4) (by decide)
   have v5 := vals (i:=5) (by decide)
   have v8 := vals (i:=8) (by decide)
@@ -164,10 +162,8 @@ theorem zaddu_x (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P
   intro hx
   obtain ⟨ne1, ne2⟩ := Window5.tbl_noexc hC hO hP hP0 hn17 h2 h15
   have hx' : X1 * (Z * Z) - X2 * (Z * Z) = 0 := by
-    -- `-lia`: Lean 4.36's `grind` builds a proof the kernel rejects from `lia`
-    -- over `Fin` of a non-literal modulus (lean4#15857, fixed in 4.37).
-    have e : X1 * (Z * Z) - X2 * (Z * Z) = (X1 - X2) * (Z * Z) := by grind -lia
-    rw [e, hx]; grind -lia
+    have e : X1 * (Z * Z) - X2 * (Z * Z) = (X1 - X2) * (Z * Z) := by grind
+    rw [e, hx]; grind
   by_cases hy : Y1 * Z * (Z * Z) - Y2 * Z * (Z * Z) = 0
   · exact ne1 (hm.same hC h1 hz hz hx' hy)
   · exact ne2 (hm.opposite hC (hC.onCurve_mul hP m) hP h1 hz hz hx' hy)
@@ -506,9 +502,7 @@ open Spec.Weierstrass
   · rw [hv 2 (by decide)]
     exact (by decide : (1 : Fin C.p) ≠ 0)
   · simp only [hv 3 (by decide),hv 2 (by decide),Nat.reduceEqDiff,ite_false]
-    -- `-lia`: Lean 4.36's `grind` builds a proof the kernel rejects from `lia`
-    -- over `Fin` of a non-literal modulus (lean4#15857, fixed in 4.37).
-    grind -lia
+    grind
   · simp only [hv 4 (by decide),hv 3 (by decide),hv 2 (by decide),Nat.reduceEqDiff,ite_false]
     grind
 

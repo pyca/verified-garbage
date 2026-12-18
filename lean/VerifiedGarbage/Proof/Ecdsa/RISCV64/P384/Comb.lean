@@ -712,9 +712,7 @@ theorem entryH_rep {C : Curve} {F : Field} {f : CombForm} {P : Point C} {tbl : L
       toM_zero, toM_mont h.unit]
     have := rep_affine' h.law (Fin.ofNat C.p e.1) (-Fin.ofNat C.p e.2)
     simp only [ptN, negPt]
-    -- `-lia`: Lean 4.36's `grind` builds a proof the kernel rejects from `lia`
-    -- over `Fin` of a non-literal modulus (lean4#15857, fixed in 4.37).
-    rwa [show (0 : Fe C) - Fin.ofNat C.p e.2 = -Fin.ofNat C.p e.2 by grind -lia]
+    rwa [show (0 : Fe C) - Fin.ofNat C.p e.2 = -Fin.ofNat C.p e.2 by grind]
   · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     rw [toM_mont h.unit]
     exact rep_affine' h.law _ _

@@ -698,9 +698,7 @@ theorem signed_entry {C : Curve} (hu : UnitMod C.p (2 ^ 384)) (e : Nat × Nat) (
         (Nat.mod_lt _ hp0) (Nat.le_of_eq (Nat.zero_add _).symm))),
       toM_zero, show montOf C.p e.2 = e.2 * 2 ^ 384 % C.p from rfl, toM_mont hu]
     simp only [ptN, negPt]
-    -- `-lia`: Lean 4.36's `grind` builds a proof the kernel rejects from `lia`
-    -- over `Fin` of a non-literal modulus (lean4#15857, fixed in 4.37).
-    rw [show (0 : Fe C) - Fin.ofNat C.p e.2 = -Fin.ofNat C.p e.2 by grind -lia]
+    rw [show (0 : Fe C) - Fin.ofNat C.p e.2 = -Fin.ofNat C.p e.2 by grind]
   · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     rw [show montOf C.p e.2 = e.2 * 2 ^ 384 % C.p from rfl, toM_mont hu]
     rfl
