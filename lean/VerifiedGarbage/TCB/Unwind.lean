@@ -300,8 +300,8 @@ def cfaLine (u : Spec M) (full : Bool) (d : Nat) : Line :=
 /-- The directive of the CFA at the depth `d` of the frames around a point,
 counted from the innermost frame around it that stores a back chain, if
 there is one (`ch`, at the depth `o` of the frames around that one): the CFA
-is then the back chain, `callBytes + o` bytes below it, which is the 8 bytes
-`d` bytes above the stack pointer, `DW_OP_breg<sp> d; DW_OP_deref;
+is then `callBytes + o` bytes above the back chain, the 8 bytes `d` bytes
+above the stack pointer, `DW_OP_breg<sp> d; DW_OP_deref;
 DW_OP_plus_uconst callBytes + o` (DWARF 5 §2.5.1.2, §2.5.1.3, "DW_OP_deref
 … pops the top stack entry and treats it as an address. The popped value is
 replaced by the dereferenced value", of the size of an address, and
@@ -412,7 +412,9 @@ def undefined (u : Spec M) (c : Prog M) : List Nat := u.saved.filter (!u.preserv
 /-- `Printer.function` with the rules of `c`: the directive opening its
 unwind information (the CFA `callBytes` above the stack pointer, the return
 address at the CFA less `callBytes`, every other register as in the caller:
-the target's initial rules), each register it does not preserve as not
+the target's initial rules; in a function with a frame that stores a back
+chain, every rule is `DW_CFA_def_cfa` or an expression, `cfaLine`), each
+register it does not preserve as not
 known if the function is called by code outside the library (`api`), the
 lines `lower` gives for the registers it preserves and some frame of it
 saves (the rule of any other is the initial one throughout), the return and
