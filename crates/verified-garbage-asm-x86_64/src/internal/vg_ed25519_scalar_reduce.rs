@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_scalar_reduce() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIkaSIlqCEyJYhBMiWoYTIlyIEyJeihIiXowSInXRTHARTHJRTHSRTHbu0AAAAA="
 20:
 .base64 "SIPrCEiLBB5MidVIwe08TInZSAHJSAHJSAHJSAHJSAnNTYncScHsPEi5/////////w9JIcpNidNNicpNicFJicBIiehIue3T9VwaYxJYSPfhSYnFSYnWSInoSLnWnPei3vneFEj34UkBxkiD0gBJidcxyUwp4Ui47dP1XBpjElhIIchIutac96Le+d4USCHKSQHGSRHXSLjt0/VcGmMSWEwp6Ei51pz3ot753hRMGfG6AAAAAEwZ+ki9AAAAAAAAABBIg90ASQHASRHJSRHSSRHrTYnETYnNTYnWTYnfSLnt0/VcGmMSWEkpyEi51pz3ot753hRJGclJg9oASLkAAAAAAAAAEEkZy0gZwE0xxEkhxE0x4E0xzUkhxU0x6U0x1kkhxk0x8k0x30khx00x+0iF2w=="
 jne 20b
-.base64 "SIn6SIt6MEiLGkiLaghMi2IQTItqGEyLciBMi3ooTIkHTIlPCEyJVxBMiV8Yww=="
-.p2align 6"#,
+.base64 "SIn6SIt6MEiLGkiLaghMi2IQTItqGEyLciBMi3ooTIkHTIlPCEyJVxBMiV8Yww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

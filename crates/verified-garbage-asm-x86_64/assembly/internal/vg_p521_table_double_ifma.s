@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_table_double_ifma:
+	.cfi_startproc
 	call {vg_p521_sqr4_ifma}
 	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+128]
@@ -535,4 +536,5 @@ vg_p521_table_double_ifma:
 	vpternlogq ymm21, ymm23, ymm31, 216
 	vpternlogq ymm21, ymm24, ymm28, 216
 	ret
+	.cfi_endproc
 	.p2align 6

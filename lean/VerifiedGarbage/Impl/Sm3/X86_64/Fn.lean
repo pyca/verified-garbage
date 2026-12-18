@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Sm3.X86_64.Stream
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -27,12 +28,12 @@ def init : Prog isa :=
     (Impl.Sm3.X86_64.Stream.init)
 
 /-- `Spec.Sm3.updateApi`'s function as emitted. -/
-def update : Prog isa :=
+def update : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 176 [(8, 5)]
     (Impl.StackScratch.X86_64.withStackScratch 168 .r8 Impl.Sm3.X86_64.Stream.update)
 
 /-- `Spec.Sm3.finalizeApi`'s function as emitted. -/
-def finalize : Prog isa :=
+def finalize : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 176 [(8, 5)]
     (Impl.StackScratch.X86_64.withStackScratch 168 .rcx Impl.Sm3.X86_64.Stream.finalize)
 

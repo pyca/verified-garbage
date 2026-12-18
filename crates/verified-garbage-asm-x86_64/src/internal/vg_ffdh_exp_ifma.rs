@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_exp_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SItHMEiD8CBIi5eAAAAASIuSqAAAAEiB+gEBAABIGclIg8EBSAnI"
 je 20f
 .base64 "SItHMEiD8DBIi5eAAAAASIuSqAAAAEiB+oEBAABIGclIg8EBSAnI"
@@ -394,8 +395,9 @@ jne 298b
 jne 299b
 .base64 "SIuH6AAAAEiLiNAcAABIiY/wAAAA"
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_tab_select = sym crate::dsa::vg_bignum_tab_select::vg_bignum_tab_select,
         vg_ifma_to52_4096 = sym crate::dsa::vg_ifma_to52_4096::vg_ifma_to52_4096,

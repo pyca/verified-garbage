@@ -5,6 +5,7 @@
 // gives.
 
 vg_x448_ladder:
+	.cfi_startproc
 	mov ebx, 448
 20:
 	sub rbx, 1
@@ -677,4 +678,5 @@ vg_x448_ladder:
 	test rbx, rbx
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr32() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYnLTYXA"
 je 20f
 .base64 "SLhVVVVVVVVVVWZID27AZg9swPNBD3+BkAAAAEi4MzMzMzMzMzNmSA9uwGYPbMDzQQ9/gaAAAABIuA8PDw8PDw8PZkgPbsBmD2zA80EPf4GwAAAASLj/AP8A/wD/AGZID27AZg9swPNBD3+BwAAAAEi4//8AAP//AABmSA9uwGYPbMDzQQ9/gdAAAABIuP////8AAAAAZkgPbsBmD2zA80EPf4HgAAAASLgAAP8AAAD/AGZID27AZg9swPNBD3+B8AAAAEi4AAAAAP8A/wBmSA9uwGYPbMDzQQ9/gQABAABIuAAA//8AAP//ZkgPbsBmD2zA80EPf4EQAQAASYn6TInISAWgAQAASIn3SNHv"
@@ -33,7 +34,8 @@ jne 25b
 .base64 "i0IMD8gB+A/IiUIMSSn4"
 jne 23b
 20:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

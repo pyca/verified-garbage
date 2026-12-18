@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_check_point:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi+1648]
 	sub rdx, QWORD PTR [rdi+64]
 	mov rdx, QWORD PTR [rdi+1656]
@@ -268,4 +269,5 @@ vg_p384_check_point:
 	xor rax, rdx
 	mov QWORD PTR [rdi+2168], rax
 	ret
+	.cfi_endproc
 	.p2align 6

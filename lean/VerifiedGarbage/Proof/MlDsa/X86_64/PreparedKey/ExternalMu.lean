@@ -291,8 +291,9 @@ def signPSat (p : Params) (m : Mem) : State where
   rd := [⟨0x1000, preparedSecretKeyBytes p⟩, ⟨0xA000, 0⟩, ⟨0xA100, 0⟩, ⟨0xA200, 32⟩, ⟨0x80008, 16⟩]
   wr := [⟨0xB000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
 
-theorem signPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    ∃ s, (preparedSignMessageContract p X86_64.abi 272).pre s := by
+/-- With the stack of the frame that saves `rbp` and copies the stack arguments. -/
+theorem signPrepared_satA {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    ∃ s, (preparedSignMessageContract p X86_64.abi 304).pre s := by
   have hsz : p.skLen < 0x10000 ∧ preparedSecretKeyBytes p < 0x7000 := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
@@ -316,6 +317,11 @@ theorem signPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ pa
     | rfl
     | decide
     | exact Region.disjoint_of_sep (by decide)
+
+theorem signPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    ∃ s, (preparedSignMessageContract p X86_64.abi 272).pre s :=
+  (signPrepared_satA C hp).imp fun _ =>
+    Sig.contract_pre_stack (sig := preparedSignMessageSig p) (by show 6 ≤ 8; decide) (by decide)
 
 /-! ## Verification -/
 
@@ -353,8 +359,9 @@ theorem verifyPSat_tr {p : Params} {m : Mem} (hp : preparedPublicKeyBytes p < 0x
     ↓reduceIte, Nat.add_sub_cancel_left]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega_using [hl, hi]), Option.getD_some]
 
-theorem verifyPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    ∃ s, (preparedVerifyMessageContract p X86_64.abi 368).pre s := by
+/-- With the stack of the frame that saves `rbp` and copies the stack arguments. -/
+theorem verifyPrepared_satA {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    ∃ s, (preparedVerifyMessageContract p X86_64.abi 400).pre s := by
   have hsz : p.pkLen < 0x10000 ∧ preparedPublicKeyBytes p < 0x7000 := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
@@ -383,6 +390,11 @@ theorem verifyPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ 
     | rfl
     | decide
     | exact Region.disjoint_of_sep (by decide)
+
+theorem verifyPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    ∃ s, (preparedVerifyMessageContract p X86_64.abi 368).pre s :=
+  (verifyPrepared_satA C hp).imp fun _ =>
+    Sig.contract_pre_stack (sig := preparedVerifyMessageSig p) (by show 6 ≤ 8; decide) (by decide)
 
 end VG.Proof.MlDsa.X86_64.Message
 

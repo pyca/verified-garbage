@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_p521_verify_scalars:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi+2296]
 	sub rdx, QWORD PTR [rdi+136]
 	mov rdx, QWORD PTR [rdi+2304]
@@ -84,4 +85,5 @@ vg_ecdsa_p521_verify_scalars:
 	call {vg_p521_mul_mod_n}
 	mov rsi, r12
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_scalars_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIuX+AgAAEgrl4gAAABIi5cACQAASBuXkAAAAEiLlwgJAABIG5eYAAAASIuXEAkAAEgbl6AAAABIi5cYCQAASBuXqAAAAEiLlyAJAABIG5ewAAAASIuXKAkAAEgbl7gAAABIi5cwCQAASBuXwAAAAEiLlzgJAABIG5fIAAAASBnASInFSIuX+AgAAEgLlwAJAABIC5cICQAASAuXEAkAAEgLlxgJAABIC5cgCQAASAuXKAkAAEgLlzAJAABIC5c4CQAAMclIKdFIGdJIIepIi4egDAAASCHQSImHoAwAAEiLl7AIAABIK5eIAAAASIuXuAgAAEgbl5AAAABIi5fACAAASBuXmAAAAEiLl8gIAABIG5egAAAASIuX0AgAAEgbl6gAAABIi5fYCAAASBuXsAAAAEiLl+AIAABIG5e4AAAASIuX6AgAAEgbl8AAAABIi5fwCAAASBuXyAAAAEgZwEiJxUiLl7AIAABIC5e4CAAASAuXwAgAAEgLl8gIAABIC5fQCAAASAuX2AgAAEgLl+AIAABIC5foCAAASAuX8AgAADHJSCnRSBnSSCHqSIuHoAwAAEgh0EiJh6AMAABJifS+qAoAALqwCAAAuRADAAA="
 call {vg_p521_mul_mod_n}
-.base64 "TInmww=="
-.p2align 6"#,
+.base64 "TInmww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p521_mul_mod_n = sym crate::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
     )
 }

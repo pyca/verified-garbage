@@ -5,6 +5,7 @@
 // gives.
 
 vg_zeroize_core:
+	.cfi_startproc
 	mov rax, 0
 	mov rdx, rsi
 	shr rdx, 5
@@ -41,4 +42,5 @@ vg_zeroize_core:
 	jne 25b
 24:
 	ret
+	.cfi_endproc
 	.p2align 6

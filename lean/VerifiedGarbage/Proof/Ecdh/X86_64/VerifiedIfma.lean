@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -183,8 +184,8 @@ included, meets its contract in constant time and returns without secret residue
 theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Ifma
-      (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi)
+      (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdh.P256.exchangeApi)
     { code := exchangeP256Ifma
       stack := 16
       verified := ecdh_verified_ifma hL hI hO hK
@@ -192,6 +193,6 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weier
 
 theorem exchangeIfma_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP256Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp)
 
 end VG.Proof.Ecdh.X86_64

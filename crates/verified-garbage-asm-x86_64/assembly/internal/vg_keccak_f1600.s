@@ -5,6 +5,7 @@
 // gives.
 
 vg_keccak_f1600:
+	.cfi_startproc
 	mov QWORD PTR [rsi+392], rbx
 	mov QWORD PTR [rsi+400], rbp
 	mov QWORD PTR [rsi+408], r12
@@ -496,4 +497,5 @@ vg_keccak_f1600:
 	mov r14, QWORD PTR [rsi+424]
 	mov r15, QWORD PTR [rsi+432]
 	ret
+	.cfi_endproc
 	.p2align 6

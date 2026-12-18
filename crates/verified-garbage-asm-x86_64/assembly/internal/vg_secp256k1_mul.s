@@ -5,6 +5,7 @@
 // gives.
 
 vg_secp256k1_mul:
+	.cfi_startproc
 	mov QWORD PTR [rdi+1504], rbx
 	mov QWORD PTR [rdi+1512], rbp
 	mov QWORD PTR [rdi+1520], r12
@@ -630,4 +631,5 @@ vg_secp256k1_mul:
 	mov r14, QWORD PTR [rdi+1536]
 	mov r15, QWORD PTR [rdi+1544]
 	ret
+	.cfi_endproc
 	.p2align 6

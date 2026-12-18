@@ -5,6 +5,7 @@
 // gives.
 
 vg_bignum_doubles_r2:
+	.cfi_startproc
 	mov QWORD PTR [rdi+208], rcx
 20:
 	mov rbx, QWORD PTR [rdi+96]
@@ -58,4 +59,5 @@ vg_bignum_doubles_r2:
 	mov QWORD PTR [rdi+208], rcx
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

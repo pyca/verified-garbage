@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_add_windows:
+	.cfi_startproc
 	movq xmm14, r9
 	pshufd xmm14, xmm14, 0
 	mov eax, 8380417
@@ -329,4 +330,5 @@ vg_mldsa_add_windows:
 	sub r9, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_triple_des_rounds_128:
+	.cfi_startproc
 20:
 	mov rax, QWORD PTR [r8]
 	add r8, r9
@@ -1046,4 +1047,5 @@ vg_triple_des_rounds_128:
 	movdqu XMMWORD PTR [rsi+1008], xmm0
 	sub r11, 1
 	ret
+	.cfi_endproc
 	.p2align 6

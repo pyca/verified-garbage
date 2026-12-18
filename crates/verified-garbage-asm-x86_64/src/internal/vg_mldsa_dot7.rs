@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_dot7() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uAHgfwBmTA9u+GZFD3D/ALj/33/8ZkwPbvBmRQ9w9gC4/xkkAGZMD27YZkUPcNsASYn4SYnyuUAAAAA="
 20:
 .base64 "80EPbwLzD28KZg9w8PVmD3DZ9WYP9PNmD/TBZg9v6PNBD2+CAAQAAPMPb4oABAAAZg9w0PVmD3DZ9WYP9NNmD/TBZg/U6GYP1PLzQQ9vggAIAADzD2+KAAgAAGYPcND1Zg9w2fVmD/TTZg/0wWYP1OhmD9Ty80EPb4IADAAA8w9vigAMAABmD3DQ9WYPcNn1Zg/002YP9MFmD9ToZg/U8vNBD2+CABAAAPMPb4oAEAAAZg9w0PVmD3DZ9WYP9NNmD/TBZg/U6GYP1PLzQQ9vggAUAADzD2+KABQAAGYPcND1Zg9w2fVmD/TTZg/0wWYP1OhmD9Ty80EPb4IAGAAA8w9vigAYAABmD3DQ9WYPcNn1Zg/002YP9MFmD9ToZg/U8mYPb9VmQQ/01mZBD/TXZg/U6mYPc9UgZg9v1mZBD/TWZkEP9NdmD9TyZg/r7mYPcOX1ZkEP9OtmQQ/042YPb9VmQQ/01mZBD/TXZg/U6mYPc9UgZg9v1GZBD/TWZkEP9NdmD9TiZg/r7GZBD/rvZg9v1WYPcuIfZkEP29dmD/7q80EPfyhJg8AQSYPCEEiDwhBIg+kB"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

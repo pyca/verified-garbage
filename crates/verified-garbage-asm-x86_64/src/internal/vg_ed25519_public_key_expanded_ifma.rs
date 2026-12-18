@@ -11,10 +11,40 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_public_key_expanded_ifma() {
     core::arch::naked_asm!(
-        r#".base64 "V1ZSUFBQUEiLRCQoSItMJCBIixBIiZEgBgAASItQCEiJkSgGAABIi1AQSImRMAYAAEiLUBhIiZE4BgAASItQIEiJkUAGAABIi1AoSImRSAYAAEiLUDBIiZFQBgAASItQOEiJkVgGAABIi3wkMEiJ5kiLVCQgTIuCIAYAAEyLiigGAABMi5IwBgAATIuaOAYAAEmD4PhIuf////////8/SSHLSLkAAAAAAAAAQEkJy0yJBCRMiUwkCEyJVCQQTIlcJBg="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "SItEJChIi0wkIEiLEEiJkSAGAABIi1AISImRKAYAAEiLUBBIiZEwBgAASItQGEiJkTgGAABIi1AgSImRQAYAAEiLUChIiZFIBgAASItQMEiJkVAGAABIi1A4SImRWAYAAEiLfCQwSInmSItUJCBMi4IgBgAATIuKKAYAAEyLkjAGAABMi5o4BgAASYPg+Ei5/////////z9JIctIuQAAAAAAAABASQnLTIkEJEyJTCQITIlUJBBMiVwkGA=="
 call {vg_ed25519_scalar_base_ifma}
-.base64 "RTHARTHJRTHSRTHbTIkEJEyJTCQITIlUJBBMiVwkGFhYWFhYWFjD"
-.p2align 6"#,
+.base64 "RTHARTHJRTHSRTHbTIkEJEyJTCQITIlUJBBMiVwkGFg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ed25519_scalar_base_ifma = sym crate::ed25519::vg_ed25519_scalar_base_ifma::vg_ed25519_scalar_base_ifma,
     )
 }

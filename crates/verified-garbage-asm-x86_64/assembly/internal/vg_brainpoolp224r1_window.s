@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp224r1_window:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi+1280]
 	mov QWORD PTR [rdi+2752], rax
 	mov rax, QWORD PTR [rdi+1288]
@@ -1618,4 +1619,5 @@ vg_brainpoolp224r1_window:
 	test rbx, rbx
 	jne 21b
 	ret
+	.cfi_endproc
 	.p2align 6

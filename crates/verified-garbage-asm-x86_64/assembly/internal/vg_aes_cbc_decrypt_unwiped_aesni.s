@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_cbc_decrypt_unwiped_aesni:
+	.cfi_startproc
 	mov r11, rdx
 	mov rdx, rcx
 	mov rcx, r8
@@ -291,4 +292,5 @@ vg_aes_cbc_decrypt_unwiped_aesni:
 26:
 	movdqu XMMWORD PTR [r11], xmm15
 	ret
+	.cfi_endproc
 	.p2align 6

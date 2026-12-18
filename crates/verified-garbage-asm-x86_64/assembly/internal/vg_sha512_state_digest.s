@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha512_state_digest:
+	.cfi_startproc
 	mov r8, rbx
 	mov r9, rbp
 	mov rbx, rdi
@@ -36,4 +37,5 @@ vg_sha512_state_digest:
 	mov rbx, r8
 	mov rbp, r9
 	ret
+	.cfi_endproc
 	.p2align 6

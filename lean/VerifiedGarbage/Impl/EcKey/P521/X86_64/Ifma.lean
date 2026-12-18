@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.P521.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64.Ifma
@@ -23,6 +24,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p521_public_key_ifma` as emitted: its code, then its cleanup. -/
-def publicKeyP521Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP521Ifma
+def publicKeyP521Ifma : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .evex 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP521Ifma
 
 end VG.Impl.EcKey.X86_64.Fn

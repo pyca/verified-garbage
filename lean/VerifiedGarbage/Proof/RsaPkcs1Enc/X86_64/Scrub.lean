@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.DecPrecomputed
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.PcCT
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.RndCTScan
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.RndHeads
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.Rsa.X86_64.SaveArgsLocal
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
@@ -469,33 +471,77 @@ theorem rnd_stub :
     stubSide (Impl.RsaPkcs1Enc.X86_64.Random.code "enc" (Impl.RsaPkcs1Enc.X86_64.Precomputed.code "pub" (.block [])))
       VecLevel.sse.level pubStack 2296 [] = true := by lit_decide
 
+private theorem toNat_sw0 (x : BitVec 64) : (x.setWidth abi.ptrBits).toNat = x.toNat := by
+  rw [BitVec.toNat_setWidth, ScrubAbi.plain.ptrBits]
+  exact Nat.mod_eq_of_lt x.isLt
+
+theorem rnd_sat2392 : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi 2392).pre s := by
+  sig_implies_sat [Proof.RsaPkcs1Enc.encryptRandomAskedContract, Spec.RsaPkcs1Enc.encryptRandomSig, abi, argRegs,
+      Rnd.stackArgs_nine, List.append_eq]
+    [Rnd.satState, stackArg, stackArgAddr, Mem.readW, Mem.read] using Rnd.satState
+
+/-- `vg_rsa_pkcs1_encrypt_random`'s contract reads the memory on entry only
+within its buffers. -/
+theorem rnd_saveFacts : SaveArgsFacts Proof.RsaPkcs1Enc.encryptRandomAskedApi 2296 88 where
+  uniform := by
+    refine ⟨_, _, _, fun n => (rfl : Proof.RsaPkcs1Enc.encryptRandomAskedContract abi n = _), ?_, ?_, ?_⟩
+    · show PreLocalA Spec.RsaPkcs1Enc.encryptRandomSig _
+      intro vs m₁ m₂ hl _ _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _], _ => exact h
+    · show PostLocalA Spec.RsaPkcs1Enc.encryptRandomSig _
+      intro vs m₁ m₂ m' r hl hb _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _], _ =>
+        simp only [Spec.RsaPkcs1Enc.encryptRandomSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        simpa only [toNat_sw0, SaveArgsLocal.bytesAt_of hb.2.2.1, SaveArgsLocal.bytesAt_of hb.2.2.2.1,
+          SaveArgsLocal.bytesAt_of hb.2.2.2.2.1, SaveArgsLocal.bytesAt_of hb.2.2.2.2.2.1,
+          SaveArgsLocal.wordsAt_of hb.2.2.2.2.2.2.2] using h
+    · show Sig.Local abi.ptrBits Spec.RsaPkcs1Enc.encryptRandomSig _
+      intro vs m₁ m₂ hl hb _
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _], _ =>
+        simp only [Spec.RsaPkcs1Enc.encryptRandomSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [toNat_sw0, SaveArgsLocal.bytesAt_of hb.2.2.1, SaveArgsLocal.bytesAt_of hb.2.2.2.1,
+          SaveArgsLocal.bytesAt_of hb.2.2.2.2.2.1, SaveArgsLocal.wordsAt_of hb.2.2.2.2.2.2.2]
+  args := by decide
+  frame := by decide
+  sat := rnd_sat2392
+
 /-- `vg_rsa_pkcs1_encrypt_random` as emitted over `v` meets
 `encryptRandomAskedContract` in constant time and returns without secret residue. -/
 theorem rnd_asked (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi 2296) 32 :=
-  verifiedScrubbedAllFill (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi)
+      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi 2392) 32 :=
+  verifiedScrubbedAllFillA (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi)
     { code := Impl.RsaPkcs1Enc.X86_64.Random.code (Rnd.encName v) (Rnd.encCode v)
       verified := Rnd.code_verified v
-      spSafe := Rnd.code_spSafe v } _ (Proof.Rsa.X86_64.Scrub.pkcs1EncryptRandomOut _)
+      spSafe := Rnd.code_spSafe v } _ (Proof.Rsa.X86_64.Scrub.pkcs1EncryptRandomOut)
     (by have := v.side; unfold Rnd.encCode; fill_calls)
-    (Nat.zero_le _) (Nat.le_refl _) (ha := rnd_stub)
+    (Nat.zero_le _) (Nat.le_refl _) rnd_saveFacts (ha := rnd_stub)
 
 theorem rnd_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) 32 :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2392) 32 :=
   encryptRandom_imp (rnd_asked v) id
 
 theorem rnd_public (v : PublicImpl) :
     Spec.RsaPkcs1Enc.encryptRandomOut.Of X86_64.abi
       (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2392) :=
   Proof.RsaPkcs1Enc.encryptRandom_public (rnd_asked v)
 
 theorem rnd_spSafe (v : PublicImpl) :
     (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Rnd.code_spSafe v)
+  withSaveArgs_spSafe (scrubKs_spSafe (Rnd.code_spSafe v))
 
 end VG.Proof.RsaPkcs1Enc.X86_64.Scrub

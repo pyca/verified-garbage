@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Ed448.X86_64.Verify.Calls
 import VerifiedGarbage.Proof.Ed448.X86_64.ScalarLit
 import VerifiedGarbage.Proof.Ed448.X86_64.VariantLit
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLit
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 
 /-!
 # Ed448 verification on x86-64: `Verified`
@@ -37,10 +38,15 @@ def verifySat : State where
   rd := [⟨0x1000, 57⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 114⟩, ⟨0x80008, 8⟩]
   wr := [⟨0x10000, 8192⟩]
 
-theorem verify_sat : ∃ s, (Spec.Ed448.verifyContract X86_64.abi 280).pre s := by
+/-- Satisfiable at the stack of the frame that saves `rbp` and copies the
+stack argument, and so at the code's own (`verify_sat`). -/
+theorem verify_satA : ∃ s, (Spec.Ed448.verifyContract X86_64.abi 312).pre s := by
   sig_implies_sat [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Spec.Ed448.scratchWords, X86_64.abi,
     X86_64.argRegs, List.range, List.range.loop] [verifySat, stackArg, stackArgAddr, Mem.readW, Mem.read]
     using verifySat
+
+theorem verify_sat : ∃ s, (Spec.Ed448.verifyContract X86_64.abi 280).pre s :=
+  X86_64.sat_anti (by decide) verify_satA
 
 theorem verify_verified (hv : EqOk v) (hct : EqCT v) :
     Verified X86_64.target (verifyFor v) (Spec.Ed448.verifyContract X86_64.abi 280) :=

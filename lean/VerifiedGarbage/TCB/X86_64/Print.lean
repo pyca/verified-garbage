@@ -427,6 +427,8 @@ def Instr.asm : Instr → List String
   | .cmov c d s => [s!"cmov{c.name} {d.name}, {s.str}"]
   | .push rs => rs.map fun r => s!"push {r.name}"
   | .pop r k => List.replicate k s!"pop {r.name}"
+  | .save rs => rs.map fun r => s!"push {r.name}"
+  | .restore rs => rs.reverse.map fun r => s!"pop {r.name}"
   | .subRsp bytes => (frameSteps probeStep bytes).flatMap fun b => [subRspAsm b, probeAsm]
   | .addRsp bytes => [if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}"]
   | .allocDyn r tmp _ => [s!"mov {tmp.name}, rsp", s!"sub {tmp.name}, {r.name}",
@@ -470,7 +472,7 @@ def Instr.memOps : Instr → List MemOp
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ => []
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .save _ | .restore _ | .callr _ => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
 that instruction's bytes (`encode`), a `Line.code`, but the text of a line
@@ -567,6 +569,7 @@ def emitter : Emitter isa where
   callBytes := 8
   frameBytes
     | .push rs => 8 * rs.length
+    | .save rs => 8 * rs.length
     | .subRsp bytes => bytes
     | .allocDyn _ _ max => max + 8
     | _ => 0

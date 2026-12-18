@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_keygen_trial:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
 	add rax, rax
@@ -868,4 +869,5 @@ vg_rsa_keygen_trial:
 	mov rax, QWORD PTR [rdi+224]
 	test rax, rax
 	ret
+	.cfi_endproc
 	.p2align 6

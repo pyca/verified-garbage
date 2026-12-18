@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem1024_encaps_body:
+	.cfi_startproc
 	mov QWORD PTR [r8+840], rbx
 	mov QWORD PTR [r8+848], rbp
 	mov QWORD PTR [r8+856], r12
@@ -1227,4 +1228,5 @@ vg_mlkem1024_encaps_body:
 	mov rbp, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	ret
+	.cfi_endproc
 	.p2align 6

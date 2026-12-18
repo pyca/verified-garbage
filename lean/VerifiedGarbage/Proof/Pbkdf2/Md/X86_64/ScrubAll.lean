@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.Pbkdf2.Scratch
 
 /-!
 # PBKDF2 over a variant, wiping its whole frame (x86-64)
@@ -86,17 +88,26 @@ def Pbkdf2Impl.plain (p : Pbkdf2Impl) : Unscrubbed p.v.I.pbkdf2Api target where
   verified := p.v.pbkdf2F
   spSafe := X86_64.withStackArgScratch_spSafe p.v.pbkdf2Sp
 
-/-- `p`'s code as emitted, its code and then its cleanup
-(`Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2`), meets its contract in constant time and
-returns without secret residue. -/
+/-- What the frame that saves `rbp` and copies PBKDF2's stack argument needs
+of its contract. -/
+theorem Pbkdf2Impl.saveFacts (p : Pbkdf2Impl) : SaveArgsFacts p.v.I.pbkdf2Api p.plain.stack 24 where
+  uniform := ⟨_, _, none, fun _ => rfl, PreLocalA.of (Proof.Pbkdf2.pbkdf2Pre_local p.v.I.S _),
+    PostLocalA.of (Proof.Pbkdf2.pbkdf2Post_local p.v.I.S _), trivial⟩
+  args := (by decide : 6 ≤ (Spec.Pbkdf2.pbkdf2Sig.words 64).length ∧ 0 < nStack Spec.Pbkdf2.pbkdf2Sig)
+  frame := (by decide : 8 * nStack Spec.Pbkdf2.pbkdf2Sig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
+  sat := p.v.pbkdf2SatA
+
+/-- `p`'s code as emitted, its code and then its cleanup in a frame that
+saves `rbp` (`Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2`), meets its contract in
+constant time and returns without secret residue. -/
 theorem Pbkdf2Impl.scrubbed (p : Pbkdf2Impl) :
     VerifiedScrubbed target (Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2 p.level p.v.H)
-      p.plain.contract (Spec.Pbkdf2.pbkdf2Sig.retBits 64) :=
-  verifiedScrubbedAll p.plain p.level (pbkdf2Out p.v.I _) p.side
+      (p.v.I.pbkdf2Api.contract abi (p.plain.stack + 24 + 8)) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) :=
+  verifiedScrubbedAllA p.plain p.level (fun _ => pbkdf2Out p.v.I _) p.saveFacts p.side
 
-/-- No instruction of `p`'s code as emitted writes `rsp`. -/
+/-- No instruction of `p`'s code as emitted writes `rsp` but in its frames. -/
 theorem Pbkdf2Impl.spSafeFn (p : Pbkdf2Impl) :
     (Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2 p.level p.v.H).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe p.plain.spSafe
+  withSaveArgs_spSafe (scrubKs_spSafe p.plain.spSafe)
 
 end VG.Proof.Pbkdf2.Md.X86_64

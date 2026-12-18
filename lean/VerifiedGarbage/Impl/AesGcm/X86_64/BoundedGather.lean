@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.AesGcm.X86_64.AlignedWipe
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 public import VerifiedGarbage.Impl.AesGcm.X86_64.DirectGather
@@ -38,7 +39,8 @@ def directSeal48 (baseLv lv : Impl.Scrub.X86_64.VecLevel) (short : Bool)
   match blocks with
   | some b =>
     if short = true ∧ lv = .evex then
-      AlignedWipe.scrub .gather (Impl.Gcm.X86_64.Flag.onFlag 48 (preparedBounded c ctr b) (plain c ctr))
+      Impl.Save.X86_64.withSaveArgs 56 5 <|
+        AlignedWipe.scrub .gather (Impl.Gcm.X86_64.Flag.onFlag 48 (preparedBounded c ctr b) (plain c ctr))
     else directPrepared lv 48 c ctr b
   | none => directBase baseLv c ctr
 

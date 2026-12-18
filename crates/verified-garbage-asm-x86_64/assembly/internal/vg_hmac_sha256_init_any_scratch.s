@@ -5,6 +5,7 @@
 // gives.
 
 vg_hmac_sha256_init_any_scratch:
+	.cfi_startproc
 	mov QWORD PTR [r8+256], rbx
 	mov QWORD PTR [r8+264], rbp
 	mov QWORD PTR [r8+272], r12
@@ -54,4 +55,5 @@ vg_hmac_sha256_init_any_scratch:
 	mov r14, QWORD PTR [r15+288]
 	mov r15, QWORD PTR [r15+296]
 	ret
+	.cfi_endproc
 	.p2align 6

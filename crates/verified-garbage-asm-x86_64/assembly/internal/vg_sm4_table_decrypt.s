@@ -5,6 +5,7 @@
 // gives.
 
 vg_sm4_table_decrypt:
+	.cfi_startproc
 	mov rsi, r9
 	add rsi, 3008
 	mov r15, 16
@@ -461,4 +462,5 @@ vg_sm4_table_decrypt:
 	mov rdi, r9
 	add rdi, 3072
 	ret
+	.cfi_endproc
 	.p2align 6

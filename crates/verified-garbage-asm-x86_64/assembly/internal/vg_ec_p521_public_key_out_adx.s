@@ -5,6 +5,7 @@
 // gives.
 
 vg_ec_p521_public_key_out_adx:
+	.cfi_startproc
 	mov r12, rsi
 	mov esi, 2512
 	mov edx, 1072
@@ -171,4 +172,5 @@ vg_ec_p521_public_key_out_adx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

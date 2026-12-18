@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_secp256k1_sign_k:
+	.cfi_startproc
 	call {vg_secp256k1_setup}
 	mov rax, QWORD PTR [rdi+320]
 	mov QWORD PTR [rdi+512], rax
@@ -285,4 +286,5 @@ vg_ecdsa_secp256k1_sign_k:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

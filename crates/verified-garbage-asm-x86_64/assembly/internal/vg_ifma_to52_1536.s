@@ -5,6 +5,7 @@
 // gives.
 
 vg_ifma_to52_1536:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsi]
 	and rax, r12
 	mov QWORD PTR [r11], rax
@@ -238,4 +239,5 @@ vg_ifma_to52_1536:
 	xor eax, eax
 	mov QWORD PTR [r11+248], rax
 	ret
+	.cfi_endproc
 	.p2align 6

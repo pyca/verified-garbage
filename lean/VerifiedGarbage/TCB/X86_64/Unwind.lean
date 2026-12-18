@@ -1,0 +1,138 @@
+module
+
+public import VerifiedGarbage.TCB.X86_64.Print
+public import VerifiedGarbage.TCB.Unwind
+
+/-!
+# The unwind rules of x86-64
+
+**Trusted.** What `TCB/Unwind.lean` needs of x86-64 (`Unwind.Spec`):
+
+* The call instruction stores the 8-byte return address at `rsp - 8` (SDM
+  Vol. 2, "CALL": `Push(RIP)`): the CFA is `rsp + 8` on entry, the return
+  address at `CFA - 8` (System V AMD64 psABI §3.7, "Stack Unwind Algorithm":
+  the CFA is "the value of %rsp in the calling frame"), the rules
+  `.cfi_startproc` begins with.
+* A frame takes the bytes `emitter.frameBytes` gives (`push r64` 8 per
+  register, `sub rsp, n` n).
+* The callee-saved registers, other than `rsp`: `rbx`, `rbp`, `r12`–`r15`
+  (psABI §3.2.1, Figure 3.4), DWARF registers 3, 6, 12, 13, 14 and 15 (psABI
+  §3.6.2, Figure 3.36, "DWARF Register Number Mapping").
+* What an instruction may write (`clobbers`): its destination register
+  (`Instr.dst`), `rax` and `rdx` of `mul`, both of `mulx`, and the registers a
+  frame's pop loads. (Every other instruction writes no general-purpose
+  register: `Proof/Framework/X86_64/Unwind.lean` proves it, as it proves the
+  rest.)
+* A frame that saves registers (`save rs`, SDM Vol. 2, "PUSH": each `push
+  r64` stores 8 bytes below the last) saves those of `rs` (`saves`, by DWARF
+  number), the first 8 bytes below the stack pointer before it, as
+  `TCB/Unwind.lean` says.
+* The rules are for code whose instructions write `rsp` only as the push and
+  pop of a frame, and whose every frame that saves registers is popped by
+  loading the same registers back (`save rs` by `restore rs`; `codeOk`:
+  every artifact's code, `Artifact.spSafe`), from
+  an entry state whose writable regions are apart from the return address and
+  from the stack below `rsp` that the code and what it calls use
+  (`entryOk`, which every contract's precondition gives: `Sig.contract`'s
+  `reserved`, `abi.reserved`).
+-/
+
+@[expose] public section
+
+namespace VG.X86_64
+
+/-- The DWARF numbers of `rbx`, `rbp`, `r12`–`r15`. -/
+def unwindSaved : List Nat := [3, 6, 12, 13, 14, 15]
+
+/-- The DWARF number of a general-purpose register (psABI §3.6.2, Figure
+3.36). -/
+def dwarfNum : Reg → Nat
+  | .rax => 0
+  | .rdx => 1
+  | .rcx => 2
+  | .rbx => 3
+  | .rsi => 4
+  | .rdi => 5
+  | .rbp => 6
+  | .rsp => 7
+  | .r8 => 8
+  | .r9 => 9
+  | .r10 => 10
+  | .r11 => 11
+  | .r12 => 12
+  | .r13 => 13
+  | .r14 => 14
+  | .r15 => 15
+
+/-- The register of a DWARF number among `unwindSaved`, else `rax`. -/
+def dwarfReg : Nat → Reg
+  | 3 => .rbx
+  | 6 => .rbp
+  | 12 => .r12
+  | 13 => .r13
+  | 14 => .r14
+  | 15 => .r15
+  | _ => .rax
+
+/-- Whether `i` may write the general-purpose register `r`. -/
+def Instr.clobbersGpr (i : Instr) (r : Reg) : Bool :=
+  match i with
+  | .mul _ => r == .rax || r == .rdx
+  | .mulx hi lo _ => r == hi || r == lo
+  | .pop d _ => r == d
+  | .restore rs => rs.contains r
+  | _ => i.dst == some r
+
+/-- The registers the push of a frame saves, by DWARF number, in the order it
+pushes them. -/
+def Instr.unwindSaves : Instr → List Nat
+  | .save rs => rs.map dwarfNum
+  | _ => []
+
+/-- Every frame of `c` (and of what it calls) that saves registers is popped by
+loading the same registers back. -/
+def framesPaired : Prog isa → Bool
+  | .block _ => true
+  | .seq a b | .ite _ a b => framesPaired a && framesPaired b
+  | .loop b _ | .call _ b => framesPaired b
+  | .frame i b j =>
+    (match i, j with
+      | .save rs, .restore rs' => rs == rs'
+      | .save _, _ => false
+      | _, .restore _ => false
+      | _, _ => true) && framesPaired b
+  | .icall _ _ b nx => framesPaired b && framesPaired nx
+
+/-- The bytes of stack below `rsp` that `c` and what it calls use: its frames and
+the return addresses its calls store. -/
+def unwindDepth : Prog isa → Nat
+  | .block _ => 0
+  | .seq a b => max (unwindDepth a) (unwindDepth b)
+  | .ite _ t e => max (unwindDepth t) (unwindDepth e)
+  | .loop b _ => unwindDepth b
+  | .call _ b => unwindDepth b + 8
+  | .frame i b _ => unwindDepth b + emitter.frameBytes i
+  | .icall _ _ b n => max (unwindDepth b + 8) (unwindDepth n)
+
+/-- The entry states from which the rules of `c` hold: the stack below `rsp`
+that `c` uses (`unwindDepth`) does not wrap around the address space, nor
+reach the return address, and the writable regions are apart from both. -/
+def unwindEntryOk (c : Prog isa) (s : State) : Prop :=
+  unwindDepth c ≤ (s.gpr .rsp).toNat ∧ unwindDepth c + 8 ≤ 2 ^ 64 ∧
+    ∀ r ∈ s.wr, r.Disjoint ⟨s.gpr .rsp, 8⟩ ∧
+      r.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 (unwindDepth c), unwindDepth c⟩
+
+/-- x86-64's unwind rules (see the module docs). -/
+def unwindSpec : Unwind.Spec isa where
+  callBytes := 8
+  frameBytes := emitter.frameBytes
+  sp s := s.gpr .rsp
+  load8 s a := s.mem.readW a 64
+  saved := unwindSaved
+  reg s n := s.gpr (dwarfReg n)
+  clobbers i n := i.clobbersGpr (dwarfReg n)
+  saves := Instr.unwindSaves
+  codeOk c := (c.all fun i => !isa.writesSp i) && framesPaired c
+  entryOk := unwindEntryOk
+
+end VG.X86_64

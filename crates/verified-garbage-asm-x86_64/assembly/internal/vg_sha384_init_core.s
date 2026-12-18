@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha384_init_core:
+	.cfi_startproc
 	movabs rax, -3766243637369397544
 	mov QWORD PTR [rdi], rax
 	movabs rax, 7105036623409894663
@@ -22,4 +23,5 @@ vg_sha384_init_core:
 	movabs rax, 5167115440072839076
 	mov QWORD PTR [rdi+56], rax
 	ret
+	.cfi_endproc
 	.p2align 6

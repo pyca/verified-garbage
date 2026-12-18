@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_high_pack_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ifaB/gD/AwBIif5JidA="
 je 20f
 .base64 "uP90AQDEYfluwMRCfVjAuBZYFljEYfluyMRCfVjJuCwALADEYflu0MRCfVjSuAEAQADEYflu2MRCfVjbuAEAABDEYflu4MRCfVjk"
@@ -26,8 +27,9 @@ jmp 21f
 .base64 "xf5vBsX+b04gxb3+wMW9/snF/XLQCMX1ctEIxf1rwcW15cDF/XHQCcWt28DFpfXAxf1v4MX+b0ZAxf5vTmDFvf7Axb3+ycX9ctAIxfVy0QjF/WvBxbXlwMX9cdAJxa3bwMWl9cDF3WvgxZ315MTjfTngAcX5cvAQxdnr4MTBen8gSYPAEEiBxoAAAABIg+kB"
 jne 23b
 21:
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_W1_TBL = sym crate::consts::VG_MLDSA_W1_TBL,
     )
 }

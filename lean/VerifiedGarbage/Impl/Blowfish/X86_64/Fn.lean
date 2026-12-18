@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Blowfish.X86_64
 public import VerifiedGarbage.Impl.Blowfish.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Blowfish.X86_64.Modes
@@ -40,42 +41,42 @@ def ecbDecrypt : Prog isa :=
     (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.Shared.ecbDecrypt)
 
 /-- `Spec.Blowfish.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncrypt : Prog isa :=
+def cbcEncrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.cbcEncryptChained)
 
 /-- `Spec.Blowfish.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecrypt : Prog isa :=
+def cbcDecrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.cbcDecryptChained)
 
 /-- `Spec.Blowfish.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+def cfbEncrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.cfbEncrypt)
 
 /-- `Spec.Blowfish.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+def cfbDecrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.cfbDecrypt)
 
 /-- `Spec.Blowfish.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+def cfbEncryptFinal : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.cfbEncryptFinal)
 
 /-- `Spec.Blowfish.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+def cfbDecryptFinal : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.cfbDecryptFinal)
 
 /-- `Spec.Blowfish.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+def ofb : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.ofb)
 
 /-- `Spec.Blowfish.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+def ofbFinal : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 104 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Impl.Blowfish.X86_64.Shared.ofbFinal)
 

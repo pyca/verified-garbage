@@ -270,6 +270,11 @@ theorem finalizeFrameSat_pre : ∃ s, (Spec.Poly1305.finalizeContract X86_64.abi
     Spec.Poly1305.finalizePost, X86_64.abi, X86_64.argRegs] [finalizeFrameSat, finalizeSat]
     using finalizeFrameSat
 
+theorem finalizeSaveSat_pre : ∃ s, (Spec.Poly1305.finalizeContract X86_64.abi (136 + 8 * 6)).pre s := by
+  implies_sat [Spec.Poly1305.finalizeContract, Spec.Poly1305.finalizeSig,
+    Spec.Poly1305.finalizePost, X86_64.abi, X86_64.argRegs] [finalizeFrameSat, finalizeSat]
+    using finalizeFrameSat
+
 theorem finalize_framed :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Impl.Poly1305.X86_64.finalize)

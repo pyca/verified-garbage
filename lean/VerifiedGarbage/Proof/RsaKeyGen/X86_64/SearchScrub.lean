@@ -161,13 +161,13 @@ def KLeak (stateW : List (BitVec 64)) (pLen : Nat) (eB : List Byte) (prog : Spec
 /-- `vg_rsa_generate` as emitted over `v` meets `keySearchAskedContract`, its
 contract in constant time and returns without secret residue. -/
 theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
-    VerifiedScrubbed target (searchFn v) (Proof.RsaKeyGen.keySearchAskedContract (X86_64.abi.withFns (fns v)) 600) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.RsaKeyGen.keySearchSig) (stack := 552) (bytes := 40) v.level
+    VerifiedScrubbed target (searchFn v) (Proof.RsaKeyGen.keySearchAskedContract (X86_64.abi.withFns (fns v)) 632) 32 := by
+  refine verifiedScrubbedSlottedA (sig := Spec.RsaKeyGen.keySearchSig) (stack := 552) (bytes := 40) (b := 24) v.level
     (Generate.gen_verified v) (search_slotted v) (Generate.genCode_sp v)
-    (calleeSide_of_fillG (fill v) (Nat.zero_le _) stub_callee) (by show 6 ≤ 8; decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide)
+    (calleeSide_of_fillG (fill v) (Nat.zero_le _) stub_callee) (by show 6 ≤ 8; decide) (by decide)
+    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) (by decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
-    (fun vs m m₁ m₂ r hl hp hb h => ?_) Generate.gen_sat600 (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) Generate.gen_sat632 (fun vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [key, keyLen, used, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
@@ -224,8 +224,7 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
       rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hk, Proof.Ffdh.X86_64.Scrub.wordsAt_of hu,
         Proof.Ffdh.X86_64.Scrub.wordsAt_of hs, eE]
       exact h'
-  · obtain rfl := Option.some.inj hf
-    match vs, hl with
+  · match vs, hl with
     | [key, keyLen, used, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -233,8 +232,7 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
       have e8 : m₂.readW (state + 8) 64 = m₁.readW (state + 8) 64 := word_of 8 (by decide) hs
       have eE : Spec.Rsa.bytesAt m₂ (state + 48) 8 = Spec.Rsa.bytesAt m₁ (state + 48) 8 :=
         bytesAt_off_of (k := 48) hs (by decide)
-      have hkl : keyLen.toNat = 9 * (m₂.readW (state + 8) 64).toNat := hp.2.1
-      rw [e8] at hkl
+      have hkl : keyLen.toNat = 9 * (m₁.readW (state + 8) 64).toNat := hp.2.1
       show KLeak (Spec.Rsa.wordsAt m₁ state 7) (m₁.readW (state + 8) 64).toNat (Spec.Rsa.bytesAt m₁ (state + 48) 8)
           (Spec.RsaKeyGen.keyProgressAt m₁ key state (m₁.readW (state + 8) 64).toNat)
           (Spec.Rsa.bytesAt m₁ rand randLen.toNat) =
@@ -245,15 +243,15 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
         Proof.Ffdh.X86_64.Scrub.wordsAt_of hs]
 
 theorem keySearch_scrubbed [Key.KeyProof] (v : RoundImpl) :
-    VerifiedScrubbed target (searchFn v) (Spec.RsaKeyGen.keySearchContract (X86_64.abi.withFns (fns v)) 600) 32 :=
+    VerifiedScrubbed target (searchFn v) (Spec.RsaKeyGen.keySearchContract (X86_64.abi.withFns (fns v)) 632) 32 :=
   keySearch_imp (keySearch_asked v) id
 
 theorem keySearch_public [Key.KeyProof] (v : RoundImpl) :
     Spec.RsaKeyGen.keySearchOut.Of (X86_64.abi.withFns (fns v)) (searchFn v)
-      (Spec.RsaKeyGen.keySearchContract (X86_64.abi.withFns (fns v)) 600) :=
+      (Spec.RsaKeyGen.keySearchContract (X86_64.abi.withFns (fns v)) 632) :=
   Proof.RsaKeyGen.keySearch_public (keySearch_asked v)
 
 theorem keySearch_spSafe (v : RoundImpl) : (searchFn v).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((search_slotted v).all (fun _ => rfl) (Generate.genCode_sp v)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((search_slotted v).all (fun _ => rfl) (Generate.genCode_sp v))))
 
 end VG.Proof.RsaKeyGen.X86_64.SearchScrub

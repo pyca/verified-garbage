@@ -5,6 +5,7 @@
 // gives.
 
 vg_p256_setup:
+	.cfi_startproc
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -154,4 +155,5 @@ vg_p256_setup:
 	mov QWORD PTR [rdi+1472], rax
 	mov rsi, r14
 	ret
+	.cfi_endproc
 	.p2align 6

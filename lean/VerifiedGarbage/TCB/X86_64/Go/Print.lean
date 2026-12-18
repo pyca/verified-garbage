@@ -17,9 +17,9 @@ byte, the code the Rust crate has, and no Go mnemonic or operand order
 stands between the model and the machine. Only what the assembler must see
 is printed as Go instructions:
 
-* the frames: `push` and `pop` as `PUSHQ` and `POPQ`, and `subRsp` and
-  `addRsp` as `ADJSP` (`subRsp`'s probe after it as its bytes: "Probes" in
-  `TCB/X86_64/Print.lean`), which the assembler records in the function's
+* the frames: `push` and `save` as `PUSHQ`, `pop` and `restore` as `POPQ`,
+  and `subRsp` and `addRsp` as `ADJSP` (`subRsp`'s probe after it as its
+  bytes: "Probes" in `TCB/X86_64/Print.lean`), which the assembler records in the function's
   stack-pointer table (`pcsp`), so that Go's tracebacks unwind through the
   function and the linker's `NOSPLIT` check adds up the stack of every chain
   of calls from a stub (`TCB/X86_64/Go/Target.lean`);
@@ -76,6 +76,8 @@ see (see the module docs), one for each instruction of its text
 def frameGo : Instr → Option (List String)
   | .push rs => some (rs.map fun r => s!"PUSHQ {r.go}")
   | .pop r k => some (List.replicate k s!"POPQ {r.go}")
+  | .save rs => some (rs.map fun r => s!"PUSHQ {r.go}")
+  | .restore rs => some (rs.reverse.map fun r => s!"POPQ {r.go}")
   | .subRsp bytes => some <| (frameSteps probeStep bytes).flatMap fun b =>
     [s!"ADJSP ${b}", bytesLine probeAsm probeBytes]
   | .addRsp bytes => some [s!"ADJSP $-{bytes}"]

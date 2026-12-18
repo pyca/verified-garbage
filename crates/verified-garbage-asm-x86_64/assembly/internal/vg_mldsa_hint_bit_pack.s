@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_hint_bit_pack:
+	.cfi_startproc
 	mov rdx, rcx
 	add rdx, r8
 	sub rdx, 48
@@ -73,4 +74,5 @@ vg_mldsa_hint_bit_pack:
 	or r9, QWORD PTR [rdx+40]
 	mov QWORD PTR [rdx+40], r9
 	ret
+	.cfi_endproc
 	.p2align 6
