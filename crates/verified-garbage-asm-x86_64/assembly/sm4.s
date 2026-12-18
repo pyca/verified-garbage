@@ -5,10 +5,22 @@
 // gives.
 
 vg_sm4_expand_key:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	call {vg_sm4_expand_key_core}
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -27,10 +39,14 @@ vg_sm4_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3160
+	.cfi_def_cfa_offset 3184
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3184
 	mov ecx, 3136
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -42,7 +58,9 @@ vg_sm4_expand_key:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 3160
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -51,12 +69,27 @@ vg_sm4_expand_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm4_ecb_encrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 3128
+	.cfi_def_cfa_offset 3144
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3144
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -144,6 +177,7 @@ vg_sm4_ecb_encrypt:
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
 	add rsp, 3128
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -162,10 +196,14 @@ vg_sm4_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3136
+	.cfi_def_cfa_offset 3160
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3160
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -175,7 +213,9 @@ vg_sm4_ecb_encrypt:
 	sub ecx, 64
 	jne 210b
 	add rsp, 3136
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -184,12 +224,27 @@ vg_sm4_ecb_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm4_ecb_decrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 3128
+	.cfi_def_cfa_offset 3144
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3144
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -277,6 +332,7 @@ vg_sm4_ecb_decrypt:
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
 	add rsp, 3128
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -295,10 +351,14 @@ vg_sm4_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3136
+	.cfi_def_cfa_offset 3160
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3160
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -308,7 +368,9 @@ vg_sm4_ecb_decrypt:
 	sub ecx, 64
 	jne 210b
 	add rsp, 3136
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -317,5 +379,9 @@ vg_sm4_ecb_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

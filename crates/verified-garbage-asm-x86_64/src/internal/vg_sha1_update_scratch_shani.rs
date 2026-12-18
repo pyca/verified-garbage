@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha1_update_scratch_shani() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChIiftNicdIidVJicxJifVJg+U/"
 20:
 .base64 "TYXt"
@@ -82,8 +83,9 @@ call {vg_sha1_compress_shani}
 222:
 .base64 "TYX2"
 jne 20b
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD"
-.p2align 6"#,
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha1_compress_shani = sym crate::sha1::vg_sha1_compress_shani::vg_sha1_compress_shani,
     )
 }

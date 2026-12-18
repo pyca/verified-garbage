@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_sample_hash_vbmi2:
+	.cfi_startproc
 	mov QWORD PTR [rdx+4384], rbx
 	mov QWORD PTR [rdx+4392], rbp
 	mov QWORD PTR [rdx+4400], r12
@@ -358,4 +359,5 @@ vg_mlkem16_sample_hash_vbmi2:
 	mov QWORD PTR [rbx+6912], rax
 	call {vg_mlkem16_sample_tail_vbmi2}
 	ret
+	.cfi_endproc
 	.p2align 6

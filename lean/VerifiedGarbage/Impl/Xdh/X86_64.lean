@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.TCB.X86_64.Isa
 
 /-!
@@ -52,5 +53,14 @@ def exchange (name : String) (callee : Prog isa) (n : Nat) : Prog isa := scrubAl
 
 /-- `Fn.exchange` for a `callee` with EVEX instructions, clearing `zmm16`–`zmm31` too, as emitted: its code, then its cleanup. -/
 def exchangeEvex (name : String) (callee : Prog isa) (n : Nat) : Prog isa := scrubAll .evex 32 32 (_root_.VG.Impl.Xdh.X86_64.exchange name callee n)
+
+/-- `exchange` in a frame that saves `rbp`, which the callee may write: so
+that a stack walk from inside it finds its caller's (`TCB/Unwind.lean`). -/
+def exchangeSaved (name : String) (callee : Prog isa) (n : Nat) : Prog isa :=
+  Impl.Save.X86_64.withSave [.rbp] (exchange name callee n)
+
+/-- `exchangeEvex` in a frame that saves `rbp`, as `exchangeSaved`. -/
+def exchangeEvexSaved (name : String) (callee : Prog isa) (n : Nat) : Prog isa :=
+  Impl.Save.X86_64.withSave [.rbp] (exchangeEvex name callee n)
 
 end VG.Impl.Xdh.X86_64.Fn

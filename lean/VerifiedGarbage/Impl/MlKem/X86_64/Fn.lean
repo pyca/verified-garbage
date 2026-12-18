@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.MlKem.X86_64.CheckEk
 public import VerifiedGarbage.Impl.MlKem.X86_64.CheckEkAvx2
 public import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
@@ -43,13 +44,13 @@ def keyGen (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) 
 (its names ending with `sfx`) and the zeroize function `zcode` named
 `zname`, its cleanup at the level `v`. -/
 def encapsH (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.encapsHW c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.encapsHW c sfx zname zcode)
 
 /-- `vg_mlkem768_encaps` as emitted, over the implementation `c` of `vg_mlkem_sample_ntt4`
 (its names ending with `sfx`) and the zeroize function `zcode` named
 `zname`, its cleanup at the level `v`. -/
 def encaps (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.encapsW c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.encapsW c sfx zname zcode)
 
 /-- `vg_mlkem768_decaps` as emitted, over the implementation `c` of `vg_mlkem_sample_ntt4`
 (its names ending with `sfx`) and the zeroize function `zcode` named
@@ -61,13 +62,13 @@ def decaps (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) 
 `vg_mlkem_sample_ntt4` (its names ending with `sfx`) and the zeroize function
 `zcode` named `zname`, its cleanup at the level `v`. -/
 def keyGenM (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.keyGenMW c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.keyGenMW c sfx zname zcode)
 
 /-- `vg_mlkem768_decaps_matrix` as emitted, over the implementation `c` of
 `vg_mlkem_sample_ntt4` (its names ending with `sfx`) and the zeroize function
 `zcode` named `zname`, its cleanup at the level `v`. -/
 def decapsM (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.decapsMW c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.decapsMW c sfx zname zcode)
 
 /-- `vg_mlkem1024_keygen` as emitted, over the implementation `c` of `vg_mlkem_sample_ntt4`
 (its names ending with `sfx`) and the zeroize function `zcode` named
@@ -79,13 +80,13 @@ def keyGen1024 (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog i
 (its names ending with `sfx`) and the zeroize function `zcode` named
 `zname`, its cleanup at the level `v`. -/
 def encapsH1024 (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.encapsH1024W c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.encapsH1024W c sfx zname zcode)
 
 /-- `vg_mlkem1024_encaps` as emitted, over the implementation `c` of `vg_mlkem_sample_ntt4`
 (its names ending with `sfx`) and the zeroize function `zcode` named
 `zname`, its cleanup at the level `v`. -/
 def encaps1024 (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.encaps1024W c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.encaps1024W c sfx zname zcode)
 
 /-- `vg_mlkem1024_decaps` as emitted, over the implementation `c` of `vg_mlkem_sample_ntt4`
 (its names ending with `sfx`) and the zeroize function `zcode` named
@@ -97,12 +98,12 @@ def decaps1024 (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog i
 `vg_mlkem_sample_ntt4` (its names ending with `sfx`) and the zeroize function
 `zcode` named `zname`, its cleanup at the level `v`. -/
 def keyGen1024M (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.keyGen1024MW c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.keyGen1024MW c sfx zname zcode)
 
 /-- `vg_mlkem1024_decaps_matrix` as emitted, over the implementation `c` of
 `vg_mlkem_sample_ntt4` (its names ending with `sfx`) and the zeroize function
 `zcode` named `zname`, its cleanup at the level `v`. -/
 def decaps1024M (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (Impl.MlKem.X86_64.decaps1024MW c sfx zname zcode)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 56 (Impl.MlKem.X86_64.decaps1024MW c sfx zname zcode)
 
 end VG.Impl.MlKem.X86_64.Fn

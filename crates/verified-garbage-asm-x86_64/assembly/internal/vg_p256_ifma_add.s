@@ -5,6 +5,7 @@
 // gives.
 
 vg_p256_ifma_add:
+	.cfi_startproc
 	test r11, r11
 	je 20f
 	vmovdqu64 ymm31, YMMWORD PTR [r9]
@@ -1220,4 +1221,5 @@ vg_p256_ifma_add:
 	mov r11d, 1
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

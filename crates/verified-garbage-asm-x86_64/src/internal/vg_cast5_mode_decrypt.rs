@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_mode_decrypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ZkwPfvlNichNiWAYTYloIEyJykiDwhBMic9Ig8coixoPy4tqBA/NSYn0ScHkAkkB/EmD7ARJifVJwe0CSYPFAUiD/hA="
 je 20f
 jmp 21f
@@ -44,8 +45,9 @@ lea r10, [rip + {VG_CAST5_S1234}]
 jne 26b
 .base64 "80EPfwhBi0AMQTNACEErQARBAwAx2InricVJg+wESYPtAQ=="
 jne 23b
-.base64 "D82JKg/LiVoESIPCCEiD6QFNi2AYTYtoIE2JwUiDwQFmTA9u+cM="
-.p2align 6"#,
+.base64 "D82JKg/LiVoESIPCCEiD6QFNi2AYTYtoIE2JwUiDwQFmTA9u+cM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_CAST5_S1234 = sym crate::consts::VG_CAST5_S1234,
     )
 }

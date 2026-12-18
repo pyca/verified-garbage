@@ -1461,7 +1461,7 @@ private def searchSat : State where
   rd := [⟨0x3000, 0⟩, ⟨0x6008, 32⟩]
   wr := [⟨0x1000, 64⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 128⟩]
 
-theorem search_sat : ∃ s, (sievedParameterSearchAskedContract abi 224).pre s := by
+theorem search_sat : ∃ s, (sievedParameterSearchAskedContract abi 272).pre s := by
   sig_implies_sat [sievedParameterSearchAskedContract, parameterSearchSig, abi, argRegs, stackBelow,
     stackArgs_four, List.append_eq, searchSat]
     [searchSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using searchSat

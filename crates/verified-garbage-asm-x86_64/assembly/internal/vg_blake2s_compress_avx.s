@@ -5,6 +5,7 @@
 // gives.
 
 vg_blake2s_compress_avx:
+	.cfi_startproc
 	mov r8d, r8d
 	movabs rax, 361421592464458498
 	vmovq xmm14, rax
@@ -766,4 +767,5 @@ vg_blake2s_compress_avx:
 	jne 22b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

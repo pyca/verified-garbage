@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_hint_bit_unpack:
+	.cfi_startproc
 	mov edx, edx
 	mov eax, 0
 	mov r9, rcx
@@ -94,4 +95,5 @@ vg_mldsa_hint_bit_unpack:
 	mov eax, 1
 	sbb eax, 0
 	ret
+	.cfi_endproc
 	.p2align 6

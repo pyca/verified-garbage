@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Idea.X86_64
 public import VerifiedGarbage.Impl.Idea.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Idea.X86_64.Modes
@@ -35,47 +36,47 @@ def invertKey : Prog isa :=
     (Impl.Idea.X86_64.invertKey)
 
 /-- `Spec.Idea.ecbApi`'s function as emitted. -/
-def ecb : Prog isa :=
+def ecb : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 24 [(0, 2)]
     (Impl.StackScratch.X86_64.withStackScratch 24 .rcx Impl.Idea.X86_64.ecb)
 
 /-- `Spec.Idea.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncrypt : Prog isa :=
+def cbcEncrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.cbcEncryptChained)
 
 /-- `Spec.Idea.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecrypt : Prog isa :=
+def cbcDecrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.cbcDecryptChained)
 
 /-- `Spec.Idea.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+def cfbEncrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.cfbEncrypt)
 
 /-- `Spec.Idea.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+def cfbDecrypt : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.cfbDecrypt)
 
 /-- `Spec.Idea.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+def cfbEncryptFinal : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.cfbEncryptFinal)
 
 /-- `Spec.Idea.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+def cfbDecryptFinal : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.cfbDecryptFinal)
 
 /-- `Spec.Idea.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+def ofb : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.ofb)
 
 /-- `Spec.Idea.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+def ofbFinal : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 192 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Impl.Idea.X86_64.Shared.ofbFinal)
 

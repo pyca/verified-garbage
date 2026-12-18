@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P256.X86_64
@@ -35,9 +36,9 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p256` as emitted: its code, then its cleanup. -/
-def exchangeP256 : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP256
+def exchangeP256 : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP256
 
 /-- `vg_ecdh_p256_adx` as emitted: its code, then its cleanup. -/
-def exchangeP256Adx : Prog isa := scrubAll .avx 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP256Adx
+def exchangeP256Adx : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .avx 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP256Adx
 
 end VG.Impl.Ecdh.X86_64.Fn

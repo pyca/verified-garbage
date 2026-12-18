@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_init_scratch_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYmYYAUAAEmJqGgFAABNiaBwBQAATYmoeAUAAE2JsIAFAABNibiIBQAASIn7SYn0TYnHSInVSYnNSInf"
 call {vg_sha512_224_init_core}
 .base64 "TInn"
@@ -29,8 +30,9 @@ jne 23b
 22:
 .base64 "SLhqampqampqamZID27IZg9syfMPb1NAZg/v0fNBD39UJEDzD29TUGYP79HzQQ9/VCRQ8w9vU2BmD+/R80EPf1QkYPMPb1NwZg/v0fNBD39UJHDzD2+TgAAAAGYP79HzQQ9/lCSAAAAA8w9vk5AAAABmD+/R80EPf5QkkAAAAPMPb5OgAAAAZg/v0fNBD3+UJKAAAADzD2+TsAAAAGYP79HzQQ9/lCSwAAAASIneSIPGQEiJ30yJ4kyJ4UiDwUBNifg="
 call {vg_sha512_compress2_avx512}
-.base64 "SYufYAUAAEmLr2gFAABNi6dwBQAATYuveAUAAE2Lt4AFAABNi7+IBQAAww=="
-.p2align 6"#,
+.base64 "SYufYAUAAEmLr2gFAABNi6dwBQAATYuveAUAAE2Lt4AFAABNi7+IBQAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha512_224_init_core = sym crate::sha512::vg_sha512_224_init_core::vg_sha512_224_init_core,
         vg_sha512_compress2_avx512 = sym crate::sha512::vg_sha512_compress2_avx512::vg_sha512_compress2_avx512,
     )

@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_recover_narrow() {
     core::arch::naked_asm!(
-        r#".base64 "TIunkAAAAEmDxAdJwewDSYPEAUyJZzBMieBIg8ACSAHASAHASAHASIn6SIHCAAEAAEiJV0BIAcJIiVdISAHCSIlXUEgBwkiJV1hIAcJIiVdgSAHCSIlXaEgBwkiJV3BIAcJIiVd4SAHCTIngSIPAAkgBwEgBwEgBwEiJh+AAAADD"
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "TIunkAAAAEmDxAdJwewDSYPEAUyJZzBMieBIg8ACSAHASAHASAHASIn6SIHCAAEAAEiJV0BIAcJIiVdISAHCSIlXUEgBwkiJV1hIAcJIiVdgSAHCSIlXaEgBwkiJV3BIAcJIiVd4SAHCTIngSIPAAkgBwEgBwEgBwEiJh+AAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_zero_0:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, rdi
@@ -19,4 +20,5 @@ vg_rsa_zero_0:
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	ret
+	.cfi_endproc
 	.p2align 6

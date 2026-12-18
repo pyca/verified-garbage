@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.Registration
+public import VerifiedGarbage.TCB.Unwind
 
 /-!
 # Rendering artifacts as Rust
@@ -251,6 +252,37 @@ compiled only under it, `#[cfg(<predicate>)]`.
 
 namespace VG
 
+/-- An emitter's target with its unwind rules and their proof
+(`TCB/Unwind.lean`), if the emitter writes unwind information for it: the
+driver gives them (`Emit.unwindModule`), from a module that proves them. -/
+structure EmitTarget.WithUnwind extends EmitTarget where
+  unwind : Option (Unwind.Target toEmitTarget.isa) := none
+
+/-- The target `T` with its `Emitter`, and its unwind rules `u`, if any. -/
+def EmitTarget.WithUnwind.of (T : Target) (e : Emitter T.isa) (u : Option (Unwind.Target T.isa) := none) :
+    EmitTarget.WithUnwind :=
+  ⟨.of T e, u⟩
+
+/-- A target without unwind rules. -/
+instance : Coe EmitTarget EmitTarget.WithUnwind := ⟨fun T => { toEmitTarget := T }⟩
+
+/-- The lines of a function of the target whose code is `c`: its printer's
+(`Printer.function`), with its unwind rules' directives if it has them
+(`Unwind.function`), those of a function called from outside the library. -/
+def EmitTarget.WithUnwind.function (T : EmitTarget.WithUnwind) (c : Prog T.isa) : List Line :=
+  match T.unwind with
+  | none => T.printer.function c
+  | some u => Unwind.function T.printer u.spec true c
+
+/-- `EmitTarget.WithUnwind.function` of an internal function, which only the
+library's verified code calls: the rules say nothing of a register it does
+not preserve (`Unwind.function`). Its lines differ from `function`'s only by
+the `.cfi_undefined` directives that `function` adds after the first line. -/
+def EmitTarget.WithUnwind.internalFunction (T : EmitTarget.WithUnwind) (c : Prog T.isa) : List Line :=
+  match T.unwind with
+  | none => T.printer.function c
+  | some u => Unwind.function T.printer u.spec false c
+
 /-- What an artifact is emitted for (`EmitArtifact`). -/
 structure EmitFor where
   target : EmitTarget
@@ -270,14 +302,14 @@ with the emitter's target (`EmitTarget`) they are all emitted for: in one type, 
 that the code of two of them, and of their calls, is of one type (`ISA.ptrEq`). The
 emitter's driver makes those of each target (`Emit.driver`). -/
 structure TargetArtifacts where
-  target : EmitTarget
+  target : EmitTarget.WithUnwind
   arts : List (String × List (Artifact target.toTarget))
 
 /-- The artifacts `arts` of the target `T`, emitted with the emitter `e`: both
 named where it is applied (`Emit.driver`), and `arts` checked against `T`. -/
-def TargetArtifacts.of (T : Target) (e : Emitter T.isa) (arts : List (String × List (Artifact T))) :
-    TargetArtifacts :=
-  ⟨.of T e, arts⟩
+def TargetArtifacts.of (T : Target) (e : Emitter T.isa) (arts : List (String × List (Artifact T)))
+    (u : Option (Unwind.Target T.isa) := none) : TargetArtifacts :=
+  ⟨⟨.of T e, u⟩, arts⟩
 
 end VG
 
@@ -365,7 +397,7 @@ page of a static's address or its offset in the page, which a macro writes
 in the syntax of the object format (`line`), and for an encoded instruction,
 whose bytes `template` packs. -/
 def lineText (call : String) : Line → Option String
-  | .text l => some (escapeBraces l)
+  | .text l => if Unwind.isCfi (.text l) then none else some (escapeBraces l)
   | .call n => some (escapeBraces call ++ " {" ++ n ++ "}")
   | .sym s .ripRel n => some (escapeBraces s ++ "[rip + {" ++ n ++ "}]")
   | .sym s .x86PcRel n => some (escapeBraces s ++ "{" ++ n ++ "} - 2b")
@@ -378,6 +410,8 @@ def lineText (call : String) : Line → Option String
 
 /-- One line of the `naked_asm!` template as an argument of its own. -/
 def line (call : String) : Line → String
+  | .text l => if Unwind.isCfi (.text l) then s!"        vg_cfi!(\"{escape l}\"),\n"
+    else "        " ++ literal (escapeBraces l) ++ ",\n"
   | .sym s .page n => s!"        concat!(\"{escape s}\", vg_sym_page!(\"" ++ "{" ++ n ++ "}\")),\n"
   | .sym s .pageOff n =>
     s!"        concat!(\"{escape s}\", vg_sym_pageoff!(\"" ++ "{" ++ n ++ "}\")),\n"
@@ -801,28 +835,35 @@ def distinct (as : List EmitArtifact) (f : EmitArtifact → String) : List Strin
   dedup (as.map f)
 
 /-- What the emitter writes of the code of a function: its printed code
-(`Printer.function`), and the tables of constants its instructions carry
-(`Printer.codeTables`), of which the printed code has only the names. Code of
-the same `Emission` is emitted as the same function; code that only prints the
-same may read other words, from a table of the same name. -/
+(`Printer.function`, with the unwind rules' directives where the target has
+them: `EmitTarget.WithUnwind.internalFunction`), and the tables of constants its
+instructions carry (`Printer.codeTables`), of which the printed code has only
+the names. Code of the same `Emission` is emitted as the same function; code
+that only prints the same may read other words, from a table of the same name. -/
 structure Emission where
   lines : List Line
   tables : List (String × List (BitVec 64))
   deriving DecidableEq
 
-/-- What the emitter writes of `c` (`Emission`). -/
-def emission {M : ISA} (P : Printer M) (c : Prog M) : Emission :=
-  ⟨P.function c, P.codeTables c⟩
+/-- What the emitter writes of `c` (`Emission`), whose lines are `F c`. -/
+def emission {M : ISA} (F : Prog M → List Line) (P : Printer M) (c : Prog M) : Emission :=
+  ⟨F c, P.codeTables c⟩
 
-/-- A function as emitted: its code and what is written of it. -/
-abbrev Emitted {M : ISA} (P : Printer M) : Type :=
-  { f : Prog M × Emission // f.2 = emission P f.1 }
+/-- What the emitter writes of a function of the target whose code is `c`
+(`Emission`), as the code of a call is compared with it (`badCall`): with the
+lines of an internal function (`EmitTarget.WithUnwind.internalFunction`). -/
+def _root_.VG.EmitTarget.WithUnwind.emission (T : EmitTarget.WithUnwind) (c : Prog T.isa) : Emission :=
+  Rust.emission T.internalFunction T.printer c
+
+/-- A function as emitted: its code and what is written of it, `E` it. -/
+abbrev Emitted {M : ISA} (E : Prog M → Emission) : Type :=
+  { f : Prog M × Emission // f.2 = E f.1 }
 
 /-- Whether `b` and `b₀` call functions of the same names, in the same order (`Code.calls`),
-and, if they do, whether they and those functions are emitted the same (`Emission`). -/
-def sameEmission {M : ISA} (P : Printer M) (b b₀ : Prog M) : Bool :=
-  b.calls.map (·.1) == b₀.calls.map (·.1) && emission P b == emission P b₀ &&
-    b.calls.map (emission P ·.2) == b₀.calls.map (emission P ·.2)
+and, if they do, whether they and those functions are emitted the same (`Emission`, `E`). -/
+def sameEmission {M : ISA} (E : Prog M → Emission) (b b₀ : Prog M) : Bool :=
+  b.calls.map (·.1) == b₀.calls.map (·.1) && E b == E b₀ &&
+    b.calls.map (E ·.2) == b₀.calls.map (E ·.2)
 
 /-- Every call in `c`, and in the code of the functions it calls, is of a function of
 `fns` (the functions emitted, by name) that is emitted as the code the model runs for
@@ -839,7 +880,7 @@ returns at once if the two are the same value in memory, as they usually are
 (`files`): so the code of each function is gone through once, and printed once. (It is not
 refused if it calls others: an indirect call prints as its instruction alone, whatever
 functions it may reach.) -/
-def badCall {M : ISA} (P : Printer M) (fns : String → Option (Emitted P)) :
+def badCall {M : ISA} (P : Prog M → Emission) (fns : String → Option (Emitted P)) :
     Prog M → ByName (Prog M) → Except (String × Bool) (ByName (Prog M))
   | .block _, seen => pure seen
   | .seq a b, seen | .ite _ a b, seen => do badCall P fns b (← badCall P fns a seen)
@@ -865,7 +906,7 @@ where
     match fns n with
     | none => throw (n, false)
     | some f =>
-      unless M.ptrEq b f.1.1 (fun _ => emission P b == f.1.2) (fun h => by simp [h, f.2]) do
+      unless M.ptrEq b f.1.1 (fun _ => P b == f.1.2) (fun h => by simp [h, f.2]) do
         throw (n, true)
 
 /-- The functions that `c` calls, and that their code calls (`Code.calls`), but those of
@@ -898,62 +939,64 @@ def callNames {M : ISA} (c : Prog M) : List String :=
   (newCalls c ({}, [])).2.reverse.map (·.1)
 
 /-- An artifact with what the checks read of it more than once, each computed
-once: its printed code (`Printer.function`) and the tables of constants its
-instructions carry (`Printer.codeTables`), which the first call of it is checked
-against (`checkCalls`), and the names of the functions its code calls
-(`callNames`). -/
-structure Prepared (T : EmitTarget) where
+once: its printed code (`EmitTarget.WithUnwind.function`) and the tables of
+constants its instructions carry (`Printer.codeTables`), and the names of the
+functions its code calls (`callNames`). -/
+structure Prepared (T : EmitTarget.WithUnwind) where
   own : Artifact T.toTarget
   lines : List Line
   carried : List (String × List (BitVec 64))
   calls : List String
-  lines_eq : lines = T.printer.function own.code
+  lines_eq : lines = T.function own.code
   carried_eq : carried = T.printer.codeTables own.code
   calls_eq : calls = callNames (M := T.isa) own.code
 
 /-- The artifact, with its target. -/
-abbrev Prepared.art {T : EmitTarget} (p : Prepared T) : EmitArtifact := ⟨⟨T⟩, p.own⟩
+abbrev Prepared.art {T : EmitTarget.WithUnwind} (p : Prepared T) : EmitArtifact := ⟨⟨T.toEmitTarget⟩, p.own⟩
 
 /-- The artifact's tables of constants, `tablesOf` it. -/
-def Prepared.tables {T : EmitTarget} (p : Prepared T) : List (String × List (BitVec 64)) :=
+def Prepared.tables {T : EmitTarget.WithUnwind} (p : Prepared T) : List (String × List (BitVec 64)) :=
   p.own.consts ++ p.carried
 
-/-- The artifact's function as emitted. -/
-def Prepared.emitted {T : EmitTarget} (p : Prepared T) : Emitted T.printer :=
-  ⟨(p.own.code, ⟨p.lines, p.carried⟩), by simp only [emission, p.lines_eq, p.carried_eq]⟩
+/-- The artifact's function as its calls are emitted: with the lines of an
+internal function (`EmitTarget.WithUnwind.internalFunction`), which differ from
+its own only by the `.cfi_undefined` directives after the first, which its
+code decides. -/
+def Prepared.emitted {T : EmitTarget.WithUnwind} (p : Prepared T) : Emitted T.emission :=
+  ⟨(p.own.code, T.emission p.own.code), rfl⟩
 
-def Prepared.of {T : EmitTarget} (a : Artifact T.toTarget) : Prepared T :=
+def Prepared.of {T : EmitTarget.WithUnwind} (a : Artifact T.toTarget) : Prepared T :=
   ⟨a, _, _, _, rfl, rfl, rfl⟩
 
 /-- The functions of a module, the artifacts of `ps` in order: each with the
 text of its function after its name (`codeOf`). -/
-def moduleItems {T : EmitTarget} (moduleOf : String → String) (ps : List (Prepared T)) :
+def moduleItems {T : EmitTarget.WithUnwind} (moduleOf : String → String) (ps : List (Prepared T)) :
     List (Prepared T × String) :=
   ps.map fun p => (p, codeOf p.art p.lines moduleOf)
 
 /-- The text of the functions of a module (`moduleItems`), each as `function`
 writes it, with the visibility `vis` gives its name. -/
-def moduleText {T : EmitTarget} (items : List (Prepared T × String)) (vis : String → String := fun _ => "pub") :
+def moduleText {T : EmitTarget.WithUnwind} (items : List (Prepared T × String)) (vis : String → String := fun _ => "pub") :
     String :=
   String.join (items.map fun (p, code) => "\n" ++ function.withCode p.art code (vis p.art.name))
 
 /-- The assembly file of the functions of a module (`moduleItems`), which the
 crate does not compile: each function's name, then its lines (`assembly`),
 each indented but its labels. -/
-def moduleAssembly {T : EmitTarget} (items : List (Prepared T × String)) : String :=
+def moduleAssembly {T : EmitTarget.WithUnwind} (items : List (Prepared T × String)) : String :=
   String.join (items.map fun (p, _) =>
     functionAssembly T p.own.name (bodyOf p.art p.lines))
 where
   /-- The function `name` of the target `T`, whose lines are `body`, in an
   assembly file: its name, then its lines (`assembly`), each indented but its
   labels. -/
-  functionAssembly (T : EmitTarget) (name : String) (body : List Line) : String :=
+  functionAssembly (T : EmitTarget.WithUnwind) (name : String) (body : List Line) : String :=
     s!"\n{name}:\n" ++ String.join ((assembly T.printer.call body).map fun l =>
       if l.endsWith ":" && !l.contains ' ' then l ++ "\n" else "\t" ++ l ++ "\n")
 
 /-- `p`'s artifact declares exactly the CPU features its code requires
 (`featureCheck`). -/
-def checkFeatures {T : EmitTarget} (p : Prepared T) : Except String Unit :=
+def checkFeatures {T : EmitTarget.WithUnwind} (p : Prepared T) : Except String Unit :=
   let a := p.art
   featureCheck s!"{a.target.name}: {a.name}" a.doc
     (Code.requiresDedup a.target.isa a.code (FnTable.tablesFns a.tables).contains) a.features
@@ -963,7 +1006,7 @@ artifact as the model describes it (`Printer.unencodable`): of the code that
 is printed as its function, so not of the functions it calls, each of which
 is an artifact or an internal function (`checkCalls`) with a check of its own
 (`checkEncodableInternal`). -/
-def checkEncodable {T : EmitTarget} (p : Prepared T) : Except String Unit :=
+def checkEncodable {T : EmitTarget.WithUnwind} (p : Prepared T) : Except String Unit :=
   let a := p.art
   match ownFirstSome? a.target.printer.unencodable a.code with
   | none => pure ()
@@ -1047,7 +1090,7 @@ the name of each, and of those its instructions carry, is a Rust constant's; non
 named `consts` or the module of an artifact; its code names only these tables;
 and its target's code can name a `static` (`Abi.sym`), if it has any. Of
 `p`'s artifact. `checkTables` checks that every table of a name has the same words. -/
-def checkConsts {T : EmitTarget} (p : Prepared T) : Except String Unit := do
+def checkConsts {T : EmitTarget.WithUnwind} (p : Prepared T) : Except String Unit := do
   let a := p.art
   let ts := p.tables
   unless ts.isEmpty || a.target.abi.sym.isSome do
@@ -1090,7 +1133,7 @@ printed code (`Printer.function`), the CPU features its code, and that of
 the functions it calls, requires (`requiresDedup`), which its function's
 `cfg` attribute follows, as an artifact's (`gateOf`); the tables of
 constants its instructions carry (`Printer.codeTables`), and the tables its printed code names. -/
-structure Internal (T : EmitTarget) where
+structure Internal (T : EmitTarget.WithUnwind) where
   name : String
   /-- The module whose file declares the internal function's (`internalOwner`). -/
   owner : String
@@ -1102,7 +1145,7 @@ structure Internal (T : EmitTarget) where
   features : List String
   tables : List (String × List (BitVec 64))
   syms : List String
-  lines_eq : lines = T.printer.function code
+  lines_eq : lines = T.internalFunction code
   features_eq : features = Code.requiresDedup T.isa code tabled.contains
   tables_eq : tables = T.printer.codeTables code
   syms_eq : syms = dedup (lines.filterMap fun | .sym _ _ n => some n | _ => none)
@@ -1126,20 +1169,45 @@ def internalOwner (name : String) (modules callers : List String) : String :=
   | none => sorted.headD ""
 
 /-- The internal function `name` of the code `c`, declared by the module `owner`. -/
-def Internal.of {T : EmitTarget} (name owner : String) (tabled : List String) (c : Prog T.isa) :
+def Internal.of {T : EmitTarget.WithUnwind} (name owner : String) (tabled : List String) (c : Prog T.isa) :
     Internal T :=
   ⟨name, owner, tabled, c, _, _, _, _, rfl, rfl, rfl, rfl⟩
 
 /-- The internal function as emitted. -/
-def Internal.emitted {T : EmitTarget} (h : Internal T) : Emitted T.printer :=
-  ⟨(h.code, ⟨h.lines, h.tables⟩), by simp only [emission, h.lines_eq, h.tables_eq]⟩
+def Internal.emitted {T : EmitTarget.WithUnwind} (h : Internal T) : Emitted T.emission :=
+  ⟨(h.code, ⟨h.lines, h.tables⟩), by
+    simp only [EmitTarget.WithUnwind.emission, emission, h.lines_eq, h.tables_eq]⟩
 
 /-- The target's printer can encode every instruction of the code of the
 internal function `h` as the model describes it (`checkEncodable`). -/
-def checkEncodableInternal {T : EmitTarget} (h : Internal T) : Except String Unit :=
+def checkEncodableInternal {T : EmitTarget.WithUnwind} (h : Internal T) : Except String Unit :=
   match ownFirstSome? T.printer.unencodable h.code with
   | none => pure ()
   | some e => throw s!"{T.name}: the internal function {h.name}: {e}"
+
+/-- The unwind information of the code `c`, printed as the lines `lines`
+(`EmitTarget.WithUnwind.function`), is what `TCB/Unwind.lean` proves, for a target that
+has it (`EmitTarget.WithUnwind.unwind`): the code satisfies the rules' conditions
+(`Unwind.check`), and the lines are the printer's (`Printer.function`) with
+the directives added (`Unwind.isCfi`), none of which the printer writes. Of
+the function `what` describes. -/
+def checkUnwindOf (T : EmitTarget.WithUnwind) (what : String) (c : Prog T.isa) (lines : List Line) :
+    Except String Unit :=
+  match T.unwind with
+  | none => pure ()
+  | some u => do
+    if let some e := Unwind.check T.printer u.spec c then
+      throw s!"{T.name}: {what}: {e}"
+    unless lines.filter (!Unwind.isCfi ·) == T.printer.function c do
+      throw s!"{T.name}: {what}: its lines without the unwind directives are not its printer's"
+
+/-- `checkUnwindOf` of an artifact. -/
+def checkUnwind {T : EmitTarget.WithUnwind} (p : Prepared T) : Except String Unit :=
+  checkUnwindOf T p.own.name p.own.code p.lines
+
+/-- `checkUnwindOf` of an internal function. -/
+def checkUnwindInternal {T : EmitTarget.WithUnwind} (h : Internal T) : Except String Unit :=
+  checkUnwindOf T s!"the internal function {h.name}" h.code h.lines
 
 /-- How many tasks `files` checks the artifacts on: the CPUs of CI's
 runners. The checks, and `render`, are pure functions of the artifacts, so
@@ -1152,7 +1220,7 @@ function the code of one of them calls (`Code.calls`, those in the code of the f
 it calls too) that is not one of them, once, with the code of the first call of it, in
 order of the artifacts and of their calls (`newCalls`). `checkCalls` checks that every
 other call of it is of that code. -/
-def internalsOf {T : EmitTarget} (ps : List (Prepared T)) : List (Internal T) :=
+def internalsOf {T : EmitTarget.WithUnwind} (ps : List (Prepared T)) : List (Internal T) :=
   -- The artifacts, whose code is gone into as theirs.
   let names : ByName (Prog T.isa) := ps.foldl (init := {}) fun m p =>
     m.insertIfNew p.own.name p.own.code
@@ -1174,31 +1242,32 @@ def internalsOf {T : EmitTarget} (ps : List (Prepared T)) : List (Internal T) :=
 
 /-- The functions of a target: its artifacts, its internal functions, and both by
 name. -/
-structure Linked (T : EmitTarget) where
+structure Linked (T : EmitTarget.WithUnwind) where
   ps : List (Prepared T)
   hs : List (Internal T)
   artByName : ByName (Prepared T)
   internalByName : ByName (Internal T)
 
-def Linked.of {T : EmitTarget} (ps : List (Prepared T)) (hs : List (Internal T)) : Linked T where
+def Linked.of {T : EmitTarget.WithUnwind} (ps : List (Prepared T)) (hs : List (Internal T)) : Linked T where
   ps := ps
   hs := hs
   artByName := ps.foldl (init := {}) fun m p => m.insertIfNew p.own.name p
   internalByName := hs.foldl (init := {}) fun m h => m.insertIfNew h.name h
 
 /-- The artifact named `n`, if there is one. -/
-def Linked.art? {T : EmitTarget} (l : Linked T) (n : String) : Option (Prepared T) := l.artByName.find? n
+def Linked.art? {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) : Option (Prepared T) := l.artByName.find? n
 
 /-- The internal function named `n`, if there is one. -/
-def Linked.internal? {T : EmitTarget} (l : Linked T) (n : String) : Option (Internal T) :=
+def Linked.internal? {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) : Option (Internal T) :=
   l.internalByName.find? n
 
 /-- Whether `n` is an artifact or an internal function. -/
-def Linked.isFn {T : EmitTarget} (l : Linked T) (n : String) : Bool :=
+def Linked.isFn {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) : Bool :=
   (l.art? n).isSome || (l.internal? n).isSome
 
 /-- The function named `n` as emitted: an artifact, or else an internal function. -/
-def Linked.emitted? {T : EmitTarget} (l : Linked T) (n : String) : Option (Emitted T.printer) :=
+def Linked.emitted? {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) :
+    Option (Emitted T.emission) :=
   match l.art? n with
   | some p => some p.emitted
   | none => (l.internal? n).map (·.emitted)
@@ -1219,7 +1288,7 @@ def internalName (n : String) : Bool :=
 named as `tableName` requires (`checkTables` checks that every artifact and every other
 internal function of its target with a table of one of their names gives the same
 words); and its target's code can name a `static` (`Abi.sym`), if it names any. -/
-def checkInternal {T : EmitTarget} (h : Internal T) : Except String Unit := do
+def checkInternal {T : EmitTarget.WithUnwind} (h : Internal T) : Except String Unit := do
   let t := T.name
   unless internalName h.name do
     throw s!"{t}: the internal function {h.name} is not named as a Rust function starting \
@@ -1243,7 +1312,7 @@ and every artifact with a table of a name gives the same words
 artifact's contract makes public (`Artifact.fns`): its address, not memory,
 is all the code takes of it. No artifact's module is `internal`, the
 directory of the internal functions' files. -/
-def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Except String Unit := do
+def checkInternalTables {T : EmitTarget.WithUnwind} (l : Linked T) (p : Prepared T) : Except String Unit := do
   let a := p.art
   let t := T.name
   if a.module == "internal" then
@@ -1261,9 +1330,9 @@ def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Excep
 it calls, is of an artifact of the same target, or of an internal
 function (`internalsOf`), that is emitted as the called code is: with its
 printed code and the tables of constants its instructions carry (`badCall`). -/
-def checkCalls {T : EmitTarget} (l : Linked T) : Except String Unit :=
+def checkCalls {T : EmitTarget.WithUnwind} (l : Linked T) : Except String Unit :=
   discard <| l.ps.foldlM (init := ({} : ByName (Prog T.isa))) fun seen p =>
-    match badCall T.printer l.emitted? p.own.code seen with
+    match badCall T.emission l.emitted? p.own.code seen with
     | .ok seen => return seen
     | .error (n, false) =>
       throw s!"{T.name}: {p.own.name} calls {n}, which is neither an artifact nor an internal function"
@@ -1293,7 +1362,7 @@ def ifaceName (n : String) : Bool :=
 artifacts and internal functions of the target named
 by it (`Artifact.features`, which `checkFeatures` checks are what their code
 requires, and `Internal.features`), each once. -/
-def fnTableFeatures {T : EmitTarget} (l : Linked T) (tb : FnTable) : List String :=
+def fnTableFeatures {T : EmitTarget.WithUnwind} (l : Linked T) (tb : FnTable) : List String :=
   dedup (tb.fns.flatMap fun f =>
     match l.art? f with
     | some q => q.own.features
@@ -1353,7 +1422,7 @@ function a table names is an artifact or an internal function of the
 target, emitted with the code the model runs for each call of it
 (`checkCalls`): `Abi.withTables` says the functions of distinct names are
 at distinct addresses, as distinct naked functions are. -/
-def checkFnTables {T : EmitTarget} (l : Linked T) (all : List FnTable) (p : Prepared T) :
+def checkFnTables {T : EmitTarget.WithUnwind} (l : Linked T) (all : List FnTable) (p : Prepared T) :
     Except String Unit := do
   let a := p.art
   let t := T.name
@@ -1396,7 +1465,7 @@ def checkFnTables {T : EmitTarget} (l : Linked T) (all : List FnTable) (p : Prep
 
 /-- Each function of `p`'s artifact's `fns`, listed once, is an artifact or an
 internal function of its target. -/
-def checkFns {T : EmitTarget} (l : Linked T) (p : Prepared T) : Except String Unit := do
+def checkFns {T : EmitTarget.WithUnwind} (l : Linked T) (p : Prepared T) : Except String Unit := do
   let a := p.art
   let t := T.name
   unless (dedup a.fns).length == a.fns.length do
@@ -1446,7 +1515,7 @@ def fnTablesMod (t : String) (ts : List FnTable) (features : FnTable → List St
 the `cfg` attribute of those features (`Printer.featureCfg`), holding the
 address of each of its functions (`moduleOf` gives its module, from the
 crate's root) and its words of data. -/
-def fnTableFile (T : EmitTarget) (tb : FnTable) (features : List String) (moduleOf : String → String) :
+def fnTableFile (T : EmitTarget.WithUnwind) (tb : FnTable) (features : List String) (moduleOf : String → String) :
     String :=
   let gate := cfgGate (features.filterMap T.printer.featureCfg)
   header ++ s!"//! The table of functions `{tb.name}` of the verified functions for `{T.name}` \
@@ -1475,7 +1544,14 @@ def symMacros : String :=
   "#[cfg(target_vendor = \"apple\")]\n#[allow(unused_macros)]\n" ++
   "macro_rules! vg_sym_pageoff {\n    ($s:literal) => {\n        concat!($s, \"@PAGEOFF\")\n    };\n}\n" ++
   "#[cfg(not(target_vendor = \"apple\"))]\n#[allow(unused_macros)]\n" ++
-  "macro_rules! vg_sym_pageoff {\n    ($s:literal) => {\n        concat!(\":lo12:\", $s)\n    };\n}\n"
+  "macro_rules! vg_sym_pageoff {\n    ($s:literal) => {\n        concat!(\":lo12:\", $s)\n    };\n}\n" ++
+  "\n/// A directive of the unwind information (`.cfi_*`), on targets whose objects carry DWARF's\n" ++
+  "/// (`.eh_frame`: ELF and Mach-O); nothing on Windows, whose unwind information (SEH) is not\n" ++
+  "/// DWARF's.\n" ++
+  "#[cfg(not(windows))]\n#[allow(unused_macros)]\n" ++
+  "macro_rules! vg_cfi {\n    ($s:literal) => {\n        $s\n    };\n}\n" ++
+  "#[cfg(windows)]\n#[allow(unused_macros)]\n" ++
+  "macro_rules! vg_cfi {\n    ($s:literal) => {\n        \"\"\n    };\n}\n"
 
 /-- The tables of constants of the artifacts `arts`, and `carried`, those the
 instructions of the internal functions carry (`Internal.tables`), by
@@ -1553,7 +1629,7 @@ def forMPar {α : Type u} (as : List α) (check : α → Except String Unit) : E
 
 /-- `as.map Prepared.of`, on `tasks` tasks, each preparing a run of consecutive
 artifacts. -/
-def prepareAll {T : EmitTarget} (as : List (Artifact T.toTarget)) : List (Prepared T) :=
+def prepareAll {T : EmitTarget.WithUnwind} (as : List (Artifact T.toTarget)) : List (Prepared T) :=
   let size := (as.length + tasks - 1) / tasks
   let parts := (List.range tasks).map fun j =>
     Task.spawn fun _ => ((as.drop (j * size)).take size).map Prepared.of
@@ -1607,14 +1683,14 @@ def targetRoot (t cfg : String) (mods : List String) : String :=
 /-- The module of the internal function `h` (`Internal`), under the crate's
 root: `<owner>::<name>`, the file `internal/<name>.rs` of its `codeDir`, which
 the file of the module `owner` declares (`internalDecls`). -/
-def internalModule {T : EmitTarget} (h : Internal T) : String := s!"{h.owner}::{h.name}"
+def internalModule {T : EmitTarget.WithUnwind} (h : Internal T) : String := s!"{h.owner}::{h.name}"
 
 /-- The declarations of the modules of the internal functions `hs` in the file
 of the module that declares each (`Internal.owner`): each the file
 `internal/<name>.rs` (a `path` relative to the directory of that file,
 `codeDir`), `pub(crate)`, so that the generated code of the crate can name
 them and nothing outside it can. -/
-def internalDecls {T : EmitTarget} (hs : List (Internal T)) : String :=
+def internalDecls {T : EmitTarget.WithUnwind} (hs : List (Internal T)) : String :=
   String.join (hs.map fun h =>
     s!"\n#[rustfmt::skip]\n#[path = \"internal/{h.name}.rs\"]\npub(crate) mod {h.name};\n")
 
@@ -1633,7 +1709,7 @@ naked function of no parameters, `pub(crate)`, with the `cfg` attribute of
 the CPU features its code needs (`Printer.featureCfg`); `moduleOf` gives the
 module of each function it calls, from the crate's root (`internalModule`
 for an internal function). -/
-def internalFile {T : EmitTarget} (h : Internal T) (moduleOf : String → String) : String :=
+def internalFile {T : EmitTarget.WithUnwind} (h : Internal T) (moduleOf : String → String) : String :=
   let gate := cfgGate (h.features.filterMap T.printer.featureCfg)
   header ++ s!"//! The internal function `{h.name}` for `{T.name}`, whose text is in\n" ++
   s!"//! `{assemblyFile s!"internal/{h.name}"}`.\n" ++
@@ -1642,7 +1718,7 @@ def internalFile {T : EmitTarget} (h : Internal T) (moduleOf : String → String
   gate ++
   "#[unsafe(naked)]\n" ++
   s!"pub(crate) unsafe extern \"{T.rustAbi}\" fn {h.name}() " ++ "{\n" ++
-  asmOf T (bodyLines T h.lines) moduleOf "crate" ++ "}\n"
+  asmOf T.toEmitTarget (bodyLines T.toEmitTarget h.lines) moduleOf "crate" ++ "}\n"
 
 /-! ## Dispatchers
 
@@ -1980,7 +2056,7 @@ the same function may call different functions through it: the code of each call
 function that calls functions of other names than the calls before it is gone through
 (`mcdtCalls`), the functions a function calls are those of all of them, and it has an
 instruction that counts if one of them does. -/
-def needsMcdtAll {T : EmitTarget} (l : Linked T) : ByName Bool :=
+def needsMcdtAll {T : EmitTarget.WithUnwind} (l : Linked T) : ByName Bool :=
   let arts := l.ps.map fun p => (p.own.name, p.own.code)
   let seen : ByName (List (Prog T.isa)) := arts.foldl (init := {}) fun m (n, c) => m.insertIfNew n [c]
   let fns := arts ++ (l.ps.foldl (init := (seen, [])) fun st p => mcdtCalls p.own.code st).2.reverse
@@ -2550,7 +2626,7 @@ name: `pub(crate)` if it is an implementation of a function with a
 dispatcher (whose base needs no CPU feature, `dispatchers`), so that the
 library calls it only through the dispatcher, which takes the token (see the
 top of this file); else `pub`. -/
-def visibilities {T : EmitTarget} (items : List (Prepared T × String)) : String → String :=
+def visibilities {T : EmitTarget.WithUnwind} (items : List (Prepared T × String)) : String → String :=
   let dispatched := ((groupsOf (items.map (·.1.art))).filter (·.base.features.isEmpty)).flatMap
     fun g => g.base.name :: g.members.map (·.name)
   fun n => if dispatched.contains n then "pub(crate)" else "pub"
@@ -2558,7 +2634,7 @@ def visibilities {T : EmitTarget} (items : List (Prepared T × String)) : String
 /-- The generated files of the target `T`, given the module of each
 function and the dispatchers of each module; each artifact's code as `l` printed it
 (`Prepared.lines`). -/
-def render {T : EmitTarget} (l : Linked T) (moduleOf : String → String) (disp : String → String) :
+def render {T : EmitTarget.WithUnwind} (l : Linked T) (moduleOf : String → String) (disp : String → String) :
     List (String × String) :=
   let t := T.name
   let as := l.ps.map (·.art)
@@ -2590,7 +2666,7 @@ def render {T : EmitTarget} (l : Linked T) (moduleOf : String → String) (disp 
     let m := s!"internal/{h.name}"
     [(s!"{src}/{m}.rs", internalFile h moduleOf),
      (s!"{crateDir t}/{assemblyFile m}", assemblyHeader t m ++
-       moduleAssembly.functionAssembly T h.name (bodyLines T h.lines))]).flatMap
+       moduleAssembly.functionAssembly T h.name (bodyLines T.toEmitTarget h.lines))]).flatMap
     Task.get ++
   -- Each module's files on a task of their own: a part (`Emit.run`) has one target.
   ((modules.map fun m => Task.spawn fun _ =>
@@ -2638,7 +2714,7 @@ artifact (`Prepared`), the functions they call (`Linked`), which of them
 need Intel's mitigation of MCDT (`needsMcdt`), and who sets the mode in the
 environment they are emitted for (`ModeOwner`). What every emitter checks of
 them is `Checked.check`. -/
-structure Checked (T : EmitTarget) where
+structure Checked (T : EmitTarget.WithUnwind) where
   ps : List (Prepared T)
   l : Linked T
   needs : EmitArtifact → Bool
@@ -2647,32 +2723,32 @@ structure Checked (T : EmitTarget) where
 /-- The artifacts `as` of the target `T`, prepared, for an environment where
 `mode` sets the mode: but the functions that change it (`Api.mode`), where
 its runtime does (`ModeOwner.runtime`). -/
-def Checked.of (T : EmitTarget) (as : List (Artifact T.toTarget)) (mode : ModeOwner := .library) :
+def Checked.of (T : EmitTarget.WithUnwind) (as : List (Artifact T.toTarget)) (mode : ModeOwner := .library) :
     Checked T :=
   let ps := prepareAll (if mode = .runtime then as.filter (·.api.mode.isNone) else as)
   let l := Linked.of ps (internalsOf ps)
   { ps, l, needs := needsMcdtIn (needsMcdtAll l), mode }
 
 /-- The artifacts of `c`, in order. -/
-def Checked.arts {T : EmitTarget} (c : Checked T) : List EmitArtifact := c.ps.map (·.art)
+def Checked.arts {T : EmitTarget.WithUnwind} (c : Checked T) : List EmitArtifact := c.ps.map (·.art)
 
 /-- The artifacts of `c` that the environment's own code may call: all of
 them, but the functions that change the mode (`Api.mode`) where only the
 generated stubs run them (`ModeOwner.stub`). -/
-def Checked.callable {T : EmitTarget} (c : Checked T) : List EmitArtifact :=
+def Checked.callable {T : EmitTarget.WithUnwind} (c : Checked T) : List EmitArtifact :=
   if c.mode = .stub then c.arts.filter (·.api.mode.isNone) else c.arts
 
 /-- The modules of `c`'s artifacts, in order. -/
-def Checked.modules {T : EmitTarget} (c : Checked T) : List String := distinct c.arts (·.module)
+def Checked.modules {T : EmitTarget.WithUnwind} (c : Checked T) : List String := distinct c.arts (·.module)
 
 /-- The artifacts of `c` of the module `m`. -/
-def Checked.inModule {T : EmitTarget} (c : Checked T) (m : String) : List EmitArtifact :=
+def Checked.inModule {T : EmitTarget.WithUnwind} (c : Checked T) (m : String) : List EmitArtifact :=
   c.arts.filter (·.module == m)
 
 /-- What every emitter of a target's code checks of its artifacts, as
 `files` says, but its tables of functions' dispatchers (`tableDispatchers`),
 which only the Rust crate has. -/
-def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
+def Checked.check {T : EmitTarget.WithUnwind} (c : Checked T) : Except String Unit := do
   let t := T.name
   let ps := c.ps
   let l := c.l
@@ -2692,6 +2768,8 @@ def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   forMPar ps checkFeatures
   forMPar ps checkEncodable
   forMPar l.hs checkEncodableInternal
+  forMPar ps checkUnwind
+  forMPar l.hs checkUnwindInternal
   checkStack as
   checkProbes as
   forMPar as checkLayout
@@ -2704,7 +2782,7 @@ def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
     checkDispatched c.needs names ms
 
 /-- The generated files of the target `T`, whose artifacts are `as`, as `files` says. -/
-def targetFiles (T : EmitTarget) (as : List (Artifact T.toTarget)) :
+def targetFiles (T : EmitTarget.WithUnwind) (as : List (Artifact T.toTarget)) :
     Except String (List (String × String)) := do
   let c := Checked.of T as
   c.check

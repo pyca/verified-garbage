@@ -5,6 +5,7 @@
 // gives.
 
 vg_slhdsa_shake_xmsspk_128f:
+	.cfi_startproc
 	mov QWORD PTR [rdi+2528], rbx
 	mov QWORD PTR [rdi+2536], rbp
 	mov QWORD PTR [rdi+2544], r12
@@ -571,4 +572,5 @@ vg_slhdsa_shake_xmsspk_128f:
 	mov rbp, QWORD PTR [rbx+2536]
 	mov rbx, QWORD PTR [rbx+2528]
 	ret
+	.cfi_endproc
 	.p2align 6

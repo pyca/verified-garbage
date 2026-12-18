@@ -12,6 +12,9 @@ public import VerifiedGarbage.Proof.RsaPss.X86_64.ChkSaltBackCT
 public import VerifiedGarbage.Proof.RsaPss.X86_64.Instances
 public import VerifiedGarbage.Proof.RsaPss.X86_64.SignPCall
 public import VerifiedGarbage.Proof.Variants.MdHash.X86_64
+public import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsTables
+public import VerifiedGarbage.Spec.RsaPss.MdTable
+import VerifiedGarbage.Proof.Rsa.X86_64.SaveArgsLocal
 import VerifiedGarbage.Proof.Bignum.X86_64.PubVerified
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -33,6 +36,145 @@ distinct addresses (`symsOf`): `sign_sat`, `verify_sat`.
 -/
 
 @[expose] public section
+
+/-! ## RSASSA-PSS with tables on x86-64: the contracts in the frame that copies the stack arguments
+
+The pre- and postcondition and leakage of each function read the memory on
+entry only within its buffers and tables (`SaveArgsFactsT`). -/
+
+namespace VG.Proof.RsaPss.X86_64.SaveArgsFacts
+
+open VG VG.X86_64 VG.X86_64.Scrub VG.Proof.Rsa.X86_64.SaveArgsLocal
+
+theorem verify_uniform (T : List FnTable) : ∃ (pre : Curry (Spec.RsaPss.verifyPrecomputedMdTableSig.words abi.ptrBits) (Mem → Prop))
+      (post : Spec.RsaPss.verifyPrecomputedMdTableSig.Post abi.ptrBits)
+      (leak : Option (Curry (Spec.RsaPss.verifyPrecomputedMdTableSig.words abi.ptrBits) (Mem → List Nat))),
+      (∀ n, Spec.RsaPss.verifyPrecomputedMdTableApi.contract (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]) n =
+        Spec.RsaPss.verifyPrecomputedMdTableSig.contract (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]) pre post
+          Spec.RsaPss.verifyPrecomputedMdTableApi.writeArgs n leak) ∧
+    PreLocalA Spec.RsaPss.verifyPrecomputedMdTableSig pre ∧ PostLocalP Spec.RsaPss.verifyPrecomputedMdTableSig pre post ∧ Sig.LeakLocalLP abi.ptrBits Spec.RsaPss.verifyPrecomputedMdTableSig pre leak := by
+  refine ⟨_, _, _, fun n => (rfl : Spec.RsaPss.verifyPrecomputedMdTableContract
+    (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]) n = _), ?_, ?_, ?_⟩
+  · intro vs m₁ m₂ hl hb hlst h
+    match vs, hl with
+    | [n, nLen, e, eLen, digest, digestLen, sg, sigLen, saltLen, anySaltLen, scr, scrLen, pre, preLen, hash, mgf1], _ =>
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq] at hlst
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .int _, .int _, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr] _ _ m₁ at h
+      change @Curry.apply (Mem → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .int _, .int _, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr] _ _ m₂
+      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+      have hpb : (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits = 64 := rfl
+      simpa only [Spec.RsaPss.digestLenOk, hashAt_of hpb hlst.1] using h
+  · intro vs m₁ m₂ m' r hl hp hb hlst h
+    match vs, hl with
+    | [n, nLen, e, eLen, digest, digestLen, sg, sigLen, saltLen, anySaltLen, scr, scrLen, pre, preLen, hash, mgf1], _ =>
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq] at hlst
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .int _, .int _, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr] _ _ m₂ at hp
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .int _, .int _, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr] _ _ m₁ m' r at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .int _, .int _, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr] _ _ m₂ m' r
+      dsimp only [Curry.apply, ArgWord.ofRaw, Spec.RsaPss.digestLenOk] at h hp ⊢
+      simp only [toNat_swT] at h hp ⊢
+      have hpb : (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits = 64 := rfl
+      obtain ⟨H, G, hH, hG, hr⟩ := h
+      have hH2 : Spec.MdHashTable.hashAt (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits m₂ hash = some H := by rw [hashAt_of hpb hlst.1]; exact hH
+      have hG2 : Spec.MdHashTable.hashAt (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits m₂ mgf1 = some G := by rw [hashAt_of hpb hlst.2]; exact hG
+      obtain ⟨-, -, -, e1, -, -, hd⟩ := hp
+      rw [e1, hd H hH2] at hb
+      refine ⟨H, G, hH2, hG2, ?_⟩
+      simp only [bytesAt_of hb.1, bytesAt_of hb.2.1, bytesAt_of hb.2.2.1, bytesAt_of hb.2.2.2.1, wordsAt_of hb.2.2.2.2.2]
+      exact hr
+  · refine Sig.LeakLocalL.toP ?_
+    intro vs m₁ m₂ hl hb _
+    match vs, hl with
+    | [n, nLen, e, eLen, digest, digestLen, sg, sigLen, saltLen, anySaltLen, scr, scrLen, pre, preLen, hash, mgf1], _ =>
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → List Nat)
+        [.addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .int _, .int _, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr] _ _ m₁ = @Curry.apply (Mem → List Nat)
+        [.addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .int _, .int _, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr] _ _ m₂
+      dsimp only [Curry.apply, ArgWord.ofRaw]
+      simp only [toNat_swT]
+      simp only [bytesAt_of hb.1, bytesAt_of hb.2.1, wordsAt_of hb.2.2.2.2.2]
+
+theorem sign_uniform (T : List FnTable) : ∃ (pre : Curry (Spec.RsaPss.signPrecomputedMdTableSig.words abi.ptrBits) (Mem → Prop))
+      (post : Spec.RsaPss.signPrecomputedMdTableSig.Post abi.ptrBits)
+      (leak : Option (Curry (Spec.RsaPss.signPrecomputedMdTableSig.words abi.ptrBits) (Mem → List Nat))),
+      (∀ n, Spec.RsaPss.signPrecomputedMdTableApi.contract (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]) n =
+        Spec.RsaPss.signPrecomputedMdTableSig.contract (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]) pre post
+          Spec.RsaPss.signPrecomputedMdTableApi.writeArgs n leak) ∧
+    PreLocalA Spec.RsaPss.signPrecomputedMdTableSig pre ∧ PostLocalP Spec.RsaPss.signPrecomputedMdTableSig pre post ∧ Sig.LeakLocalLP abi.ptrBits Spec.RsaPss.signPrecomputedMdTableSig pre leak := by
+  refine ⟨_, _, _, fun n => (rfl : Spec.RsaPss.signPrecomputedMdTableContract
+    (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]) n = _), ?_, ?_, ?_⟩
+  · intro vs m₁ m₂ hl hb hlst h
+    match vs, hl with
+    | [out, outLen, n, nLen, e, eLen, p, pLen, q, qLen, dp, dpLen, dq, dqLen, qinv, qinvLen, digest, digestLen, salt, saltLen, scr, scrLen, hash, mgf1, pre, preLen], _ =>
+      simp only [Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq] at hlst
+      simp only [Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₁ at h
+      change @Curry.apply (Mem → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₂
+      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+      have hpb : (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits = 64 := rfl
+      simpa only [Spec.RsaPss.digestLenOk, toNat_swT, hashAt_of hpb hlst.1, bytesAt_of hb.2.1, bytesAt_of hb.2.2.2.1,
+        bytesAt_of hb.2.2.2.2.1, wordsAt_of hb.2.2.2.2.2.2.2.2.2.2.2] using h
+  · intro vs m₁ m₂ m' r hl hp hb hlst h
+    match vs, hl with
+    | [out, outLen, n, nLen, e, eLen, p, pLen, q, qLen, dp, dpLen, dq, dqLen, qinv, qinvLen, digest, digestLen, salt, saltLen, scr, scrLen, hash, mgf1, pre, preLen], _ =>
+      simp only [Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq] at hlst
+      simp only [Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₂ at hp
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₁ m' r at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₂ m' r
+      dsimp only [Curry.apply, ArgWord.ofRaw, Spec.RsaPss.digestLenOk] at h hp ⊢
+      simp only [toNat_swT] at h hp ⊢
+      have hpb : (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits = 64 := rfl
+      obtain ⟨H, G, hH, hG, hr⟩ := h
+      have hH2 : Spec.MdHashTable.hashAt (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits m₂ hash = some H := by rw [hashAt_of hpb hlst.1]; exact hH
+      have hG2 : Spec.MdHashTable.hashAt (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits m₂ mgf1 = some G := by rw [hashAt_of hpb hlst.2]; exact hG
+      obtain ⟨-, -, -, -, -, -, -, -, e1, e2, e3, -, -, -, hd⟩ := hp
+      rw [e1, e2, e3, hd H hH2] at hb
+      refine ⟨H, G, hH2, hG2, ?_⟩
+      simp only [bytesAt_of hb.2.1, bytesAt_of hb.2.2.1, bytesAt_of hb.2.2.2.1, bytesAt_of hb.2.2.2.2.1, bytesAt_of hb.2.2.2.2.2.1,
+        bytesAt_of hb.2.2.2.2.2.2.1, bytesAt_of hb.2.2.2.2.2.2.2.1, bytesAt_of hb.2.2.2.2.2.2.2.2.1, bytesAt_of hb.2.2.2.2.2.2.2.2.2.1]
+      exact hr
+  · intro vs m₁ m₂ hl hp hb _
+    match vs, hl with
+    | [out, outLen, n, nLen, e, eLen, p, pLen, q, qLen, dp, dpLen, dq, dqLen, qinv, qinvLen, digest, digestLen, salt, saltLen, scr, scrLen, hash, mgf1, pre, preLen], _ =>
+      simp only [Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Prop)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₁ at hp
+      dsimp only [Curry.apply, ArgWord.ofRaw] at hp
+      simp only [toNat_swT] at hp
+      change @Curry.apply (Mem → List Nat)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₁ = @Curry.apply (Mem → List Nat)
+        [.addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits, .addr, .addr, .addr, .int (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", T), ("mgf1", T)]).ptrBits] _ _ m₂
+      dsimp only [Curry.apply, ArgWord.ofRaw]
+      simp only [toNat_swT]
+      have hk : Spec.Rsa.precomputedWords nLen.toNat ≤ preLen.toNat := by
+        rw [hp.2.2.2.2.2.2.2.2.2.2.2.2.1]; unfold Spec.Rsa.privatePrecomputedWords; omega
+      simp only [bytesAt_of hb.2.1, bytesAt_of hb.2.2.1, leak_of hk hb.2.2.2.2.2.2.2.2.2.2.2]
+
+end VG.Proof.RsaPss.X86_64.SaveArgsFacts
+
 
 namespace VG.Proof.RsaPss.X86_64
 
@@ -190,7 +332,8 @@ theorem verify_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s :
     (hG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem 0x300100 (FnTable.words isa s T))
     (hsy : (tabFns tsH ++ tabFns tsG).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
     (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl)) :
-    (VG.Proof.RsaPss.X86_64.verifyC tsH tsG).pre s := by
+    (Spec.RsaPss.verifyPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", tsH), ("mgf1", tsG)]) (verifyStack + 88 + 8)).pre s := by
   sig_pre [Spec.RsaPss.verifyPrecomputedMdTableContract, Spec.RsaPss.verifyPrecomputedMdTableSig,
     Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
     argRegs, verifyStack, chkStack, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
@@ -223,7 +366,8 @@ theorem verify_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s :
 
 theorem verify_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32) {dl : Nat} (hdl : dl ≤ 64)
     (hlen : w.mgf.G.len = dl) (hb : ∀ j < 10, stackArg (verifySatBase dl) j = verifyArgs j) :
-    (VG.Proof.RsaPss.X86_64.verifyC (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre
+    (Spec.RsaPss.verifyPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", MdHashTable.X86_64.tables vs), ("mgf1", MdHashTable.X86_64.tables vs)]) (verifyStack + 88 + 8)).pre
       (withTabs (verifySatBase dl) vs w) :=
   verify_pre_of hdl rfl (fun j hj => (withTabs_arg _ vs w (verifySat_args dl j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
@@ -240,8 +384,9 @@ theorem verifySat_b32 : ∀ j < 10, stackArg (verifySatBase 32) j = verifyArgs j
 theorem verifySat_b48 : ∀ j < 10, stackArg (verifySatBase 48) j = verifyArgs j := by decide
 theorem verifySat_b64 : ∀ j < 10, stackArg (verifySatBase 64) j = verifyArgs j := by decide
 
-theorem verify_sat (hok : OK vs) :
-    ∃ s, (VG.Proof.RsaPss.X86_64.verifyC (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre s := by
+theorem verify_sat96 (hok : OK vs) :
+    ∃ s, (Spec.RsaPss.verifyPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", MdHashTable.X86_64.tables vs), ("mgf1", MdHashTable.X86_64.tables vs)]) (verifyStack + 88 + 8)).pre s := by
   obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
   have hl := hok.2.2.2.2
   have hm := w.mgf.mem
@@ -255,6 +400,10 @@ theorem verify_sat (hok : OK vs) :
   · exact ⟨_, verify_sat_of hw hl (by decide) (by rw [e]; rfl) verifySat_b64⟩
   · exact ⟨_, verify_sat_of hw hl (by decide) (by rw [e]; rfl) verifySat_b28⟩
   · exact ⟨_, verify_sat_of hw hl (by decide) (by rw [e]; rfl) verifySat_b32⟩
+
+theorem verify_sat (hok : OK vs) :
+    ∃ s, (VG.Proof.RsaPss.X86_64.verifyC (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre s :=
+  VG.X86_64.Scrub.sat_antiT (by decide) (k' := verifyStack + 88 + 8) (by omega) (verify_sat96 hok)
 
 /-! ## The instances -/
 
@@ -564,7 +713,8 @@ theorem psign_pre_of {tsH tsG : List FnTable} {D : Nat} (hD : D ≤ 64) {s : Sta
     (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 D))
     (hK : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt s.mem 0x2000 64) (Spec.Rsa.bytesAt s.mem 0x4200 32)
       (Spec.Rsa.bytesAt s.mem 0x4300 32) = some (Spec.Rsa.wordsAt s.mem 0x4800 24)) :
-    (pspec tsH tsG).pre s := by
+    (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", tsH), ("mgf1", tsG)]) (signStack + 168 + 8)).pre s := by
   sig_pre [Spec.RsaPss.signPrecomputedMdTableContract, Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param,
     Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
     argRegs, signStack, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
@@ -603,7 +753,8 @@ variable {vs : List MdHash}
 
 theorem psign_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32)
     {D : Nat} (hD : D ≤ 64) (hlen : w.mgf.G.len = D) (hb : ∀ j < 20, stackArg (preState D) j = preArgW D j) :
-    (pspec (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre (withTabs (preState D) vs w) :=
+    (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", MdHashTable.X86_64.tables vs), ("mgf1", MdHashTable.X86_64.tables vs)]) (signStack + 168 + 8)).pre (withTabs (preState D) vs w) :=
   psign_pre_of hD rfl (fun j hj => (withTabs_arg _ vs w (pre_args D j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
     (symsOf_distinct hl) (fun H hH => by
@@ -613,7 +764,8 @@ theorem psign_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD]), hlen])
     (withTabs_key _ (preState_key D))
 
-theorem preSat (hok : OK vs) : ∃ s, (pspec (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre s := by
+theorem preSat176 (hok : OK vs) : ∃ s, (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", MdHashTable.X86_64.tables vs), ("mgf1", MdHashTable.X86_64.tables vs)]) (signStack + 168 + 8)).pre s := by
   obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
   have hl := hok.2.2.2.2
   have hm := w.mgf.mem
@@ -627,6 +779,9 @@ theorem preSat (hok : OK vs) : ∃ s, (pspec (MdHashTable.X86_64.tables vs) (MdH
   · exact ⟨_, psign_sat_of hw hl (by decide) (by rw [e]; rfl) pre_b64⟩
   · exact ⟨_, psign_sat_of hw hl (by decide) (by rw [e]; rfl) pre_b28⟩
   · exact ⟨_, psign_sat_of hw hl (by decide) (by rw [e]; rfl) pre_b32⟩
+
+theorem preSat (hok : OK vs) : ∃ s, (pspec (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre s :=
+  VG.X86_64.Scrub.sat_antiT (by decide) (k' := signStack + 168 + 8) (by omega) (preSat176 hok)
 
 /-! ## The function, with the tables of `vs` -/
 
@@ -648,8 +803,9 @@ theorem signPrecomputed_ok (hok : OK vs) (c : CrtImpl) :
 
 /-- `vg_rsa_pss_sign_precomputed`'s postcondition reads the memory on return
 only in `out`. -/
-theorem signPrecomputed_postOut (tsH tsG : List FnTable) :
-    VG.X86_64.Scrub.PostOut (pspec tsH tsG) (Spec.RsaPss.signPrecomputedMdTableSig.retBits 64) :=
+theorem signPrecomputed_postOut (tsH tsG : List FnTable) (k : Nat) :
+    VG.X86_64.Scrub.PostOut (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", tsH), ("mgf1", tsG)]) (k)) (Spec.RsaPss.signPrecomputedMdTableSig.retBits 64) :=
   VG.X86_64.Scrub.postOut_of_local_pre (leak := some _) (VG.X86_64.Scrub.ScrubAbi.plain.tables _ _)
     fun vs m m₁ m₂ r hlen hpre hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 25) hlen
@@ -795,14 +951,23 @@ def signPlain (h : OK vs) (c : CrtImpl) : Unscrubbed Spec.RsaPss.signPrecomputed
 meets its contract in constant time and returns without secret residue. -/
 theorem sign_scrubbed (h : OK vs) (c : CrtImpl) :
     VerifiedScrubbed target (Impl.RsaPss.X86_64.Fn.signPrecomputed (PrivScrub.level c) F G (privNameP c) (privCodeP c))
-      (Proof.RsaPss.X86_64.pspec (Proof.MdHashTable.X86_64.tables vs) (Proof.MdHashTable.X86_64.tables vs)) 32 :=
-  verifiedScrubbedOrUpFill (signPlain h c) (PrivScrub.level c) (Proof.RsaPss.X86_64.signPrecomputed_postOut _ _)
+      (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", (Proof.MdHashTable.X86_64.tables vs)), ("mgf1", (Proof.MdHashTable.X86_64.tables vs))]) (Proof.RsaPss.X86_64.signStack + 168 + 8)) 32 :=
+  verifiedScrubbedOrUpFillAT (signPlain h c) (PrivScrub.level c) (Proof.RsaPss.X86_64.signPrecomputed_postOut _ _ _)
+    (Proof.RsaPss.X86_64.signPrecomputed_postOut _ _ _)
     (sign_tfill variants_mdUp c) (fun _ h => mem_tableFns h) (fun hl => callSigma_up c hl) (fun hl => callSigma_side c hl)
+    { uniform := Proof.RsaPss.X86_64.SaveArgsFacts.sign_uniform _
+      args := by decide
+      frame := by decide
+      fit := Proof.Rsa.X86_64.SaveArgsLocal.mdTablesFit _ rfl rfl fun X hX => by
+        obtain ⟨w, -, rfl⟩ := List.mem_map.mp hX
+        exact Nat.le_of_eq rfl
+      sat := Proof.RsaPss.X86_64.preSat176 h }
 
 theorem sign_spSafe (h : OK vs) (c : CrtImpl) :
     (Impl.RsaPss.X86_64.Fn.signPrecomputed (PrivScrub.level c) F G (privNameP c) (privCodeP c)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (sign_spSafe' h c)
+  withSaveArgs_spSafe (scrubKs_spSafe (sign_spSafe' h c))
 
 /-- Verification's code over stubs of the tables' functions and of the public
 operation. -/
@@ -839,12 +1004,21 @@ def verifyPlain (h : OK vs) (c : PublicImpl) : Unscrubbed Spec.RsaPss.verifyPrec
 meets its contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed (h : OK vs) (c : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level F G c.name c.code)
-      (Proof.RsaPss.X86_64.verifyC (Proof.MdHashTable.X86_64.tables vs) (Proof.MdHashTable.X86_64.tables vs)) 32 :=
-  verifiedScrubbedOrUpFill (verifyPlain h c) c.level (Proof.Rsa.X86_64.Scrub.pssVerifyOut _ _ _) (verify_tfill variants_mdUp c)
+      (Spec.RsaPss.verifyPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", (Proof.MdHashTable.X86_64.tables vs)), ("mgf1", (Proof.MdHashTable.X86_64.tables vs))]) (Proof.RsaPss.X86_64.verifyStack + 88 + 8)) 32 :=
+  verifiedScrubbedOrUpFillAT (verifyPlain h c) c.level (Proof.Rsa.X86_64.Scrub.pssVerifyOut _ _ _)
+    (Proof.Rsa.X86_64.Scrub.pssVerifyOut _ _ _) (verify_tfill variants_mdUp c)
     (fun _ h => mem_tableFns h) (fun hl => pubSigma_up c hl) (fun hl => pubSigma_side c hl)
+    { uniform := Proof.RsaPss.X86_64.SaveArgsFacts.verify_uniform _
+      args := by decide
+      frame := by decide
+      fit := Proof.Rsa.X86_64.SaveArgsLocal.mdTablesFit _ rfl rfl fun X hX => by
+        obtain ⟨w, -, rfl⟩ := List.mem_map.mp hX
+        exact Nat.le_of_eq rfl
+      sat := Proof.RsaPss.X86_64.verify_sat96 h }
 
 theorem verify_spSafe (h : OK vs) (c : PublicImpl) :
     (Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level F G c.name c.code).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (verify_spSafe' h c)
+  withSaveArgs_spSafe (scrubKs_spSafe (verify_spSafe' h c))
 
 end VG.Proof.RsaPss.X86_64.Scrub

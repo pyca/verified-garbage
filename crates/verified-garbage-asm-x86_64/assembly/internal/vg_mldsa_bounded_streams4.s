@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa_bounded_streams4:
+	.cfi_startproc
 	xor eax, eax
 	ret
+	.cfi_endproc
 	.p2align 6

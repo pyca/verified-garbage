@@ -5,6 +5,7 @@
 // gives.
 
 vg_slhdsa_shake_wots4_n16_avx2:
+	.cfi_startproc
 	mov QWORD PTR [rdi+2400], rbx
 	mov QWORD PTR [rdi+2408], rbp
 	mov QWORD PTR [rdi+2416], r12
@@ -411,4 +412,5 @@ vg_slhdsa_shake_wots4_n16_avx2:
 	mov rbp, QWORD PTR [rbx+2408]
 	mov rbx, QWORD PTR [rbx+2400]
 	ret
+	.cfi_endproc
 	.p2align 6

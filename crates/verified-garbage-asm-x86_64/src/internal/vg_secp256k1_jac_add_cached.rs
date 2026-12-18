@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_secp256k1_jac_add_cached() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ZkwPbsVmTQ9uzGZND27VZk0Pbt5mTQ9u50iLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAABIhdI="
 je 20f
 .base64 "SIuXAAMAAEgLlwgDAABIC5cQAwAASAuXGAMAAEiF0g=="
@@ -25,8 +26,9 @@ jmp 21f
 20:
 .base64 "SIuHwAIAAEiJh2ACAABIi4fIAgAASImHaAIAAEiLh9ACAABIiYdwAgAASIuH2AIAAEiJh3gCAABIi4fgAgAASImHgAIAAEiLh+gCAABIiYeIAgAASIuH8AIAAEiJh5ACAABIi4f4AgAASImHmAIAAEiLhwADAABIiYegAgAASIuHCAMAAEiJh6gCAABIi4cQAwAASImHsAIAAEiLhxgDAABIiYe4AgAA"
 21:
-.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZkwPfsVmTQ9+zGZND37VZk0Pft5mTQ9+58M="
-.p2align 6"#,
+.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZkwPfsVmTQ9+zGZND37VZk0Pft5mTQ9+58M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_secp256k1_jac_add_tail = sym crate::ecdsa_secp256k1::vg_secp256k1_jac_add_tail::vg_secp256k1_jac_add_tail,
     )
 }

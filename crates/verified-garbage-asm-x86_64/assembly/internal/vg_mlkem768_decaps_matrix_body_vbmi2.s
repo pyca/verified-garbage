@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem768_decaps_matrix_body_vbmi2:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi+7008]
 	cmp rax, 1
 	jae 20f
@@ -571,6 +572,7 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 21:
 	ret
 20:
+	.cfi_def_cfa_offset 8
 	mov QWORD PTR [rcx+840], rbx
 	mov QWORD PTR [rcx+848], rbp
 	mov QWORD PTR [rcx+856], r12
@@ -818,4 +820,5 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	mov rbp, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	jmp 21b
+	.cfi_endproc
 	.p2align 6

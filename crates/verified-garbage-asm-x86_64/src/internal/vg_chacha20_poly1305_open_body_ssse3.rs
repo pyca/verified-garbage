@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_open_body_ssse3() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SItEJBBIiRhIiWgITIloEEyJcBhMiXggTIlgKEmJx02J3EiJ00iJzU2Jxk2JzUi4ZXhwYW5kIDNJiUdASLgyLWJ5dGUga0mJR0hIiwdJiUdQSItHCEmJR1hIi0cQSYlHYEiLRxhJiUdoiwZIweAgSYlHcEiLRgRJiUd4SLhleHBhbmQgM0mJh2ACAABIuDItYnl0ZSBrSYmHaAIAAEiLB0mJh3ACAABIi0cISYmHeAIAAEiLRxBJiYeAAgAASItHGEmJh4gCAACLBkjB4CBJiYeQAgAASItGBEmJh5gCAAC6AAAAAEmD/QE="
 jb 20f
 jmp 21f
@@ -134,16 +135,18 @@ jne 235b
 234:
 233:
 .base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gww=="
-27:
-.base64 "TInuSCnWTAHmuAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
+27:"#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "TInuSCnWTAHmuAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
 29:
 .base64 "D7YEDkGIhA9AAgAASIPBAUg50Q=="
 jne 29b
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAAC6AgAAAA=="
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 28b
-.p2align 6"#,
+jmp 28b"#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_xor_ssse3 = sym crate::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
         vg_poly1305_blocks = sym crate::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,

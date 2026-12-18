@@ -5,6 +5,7 @@
 // gives.
 
 vg_idea_inverse:
+	.cfi_startproc
 	sub rdx, 1
 	and rdx, 65535
 	add rdx, 1
@@ -36,4 +37,5 @@ vg_idea_inverse:
 	jne 20b
 	and rdx, 65535
 	ret
+	.cfi_endproc
 	.p2align 6

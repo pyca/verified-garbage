@@ -5,6 +5,7 @@
 // gives.
 
 vg_p256_peer:
+	.cfi_startproc
 	mov eax, 3
 	mov QWORD PTR [rdi+1312], rax
 	movabs rax, -17179869185
@@ -43,4 +44,5 @@ vg_p256_peer:
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
 	ret
+	.cfi_endproc
 	.p2align 6

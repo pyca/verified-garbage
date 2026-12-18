@@ -136,7 +136,7 @@ theorem sign2_verifiedV (V : Sha2Impl) (set : String) :
 
 theorem sign2_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.signSha2 V.T.level sha2_128s (V.fns sha2_128s "128s"))
-      (signSha2_128sApi.contract X86_64.abi 120) 32 := by
+      (signSha2_128sApi.contract X86_64.abi 152) 32 := by
   have := V.T.side
   have := VG.Proof.SlhDsa.X86_64.calleeSide_mono (n := 16) V.side
   have := upd_side V.C.hso (nm := V.C.callee.name) V.side
@@ -144,16 +144,17 @@ theorem sign2_scrubbed (V : Sha2Impl) :
   have := init_side V.T.level.level
   have hf : Fill V.T.level.level (fun _ => 16) stubS2_128s
       (Impl.SlhDsa.X86_64.Sha2.sign sha2_128s (V.fns sha2_128s "128s")) := by fill_calls
-  exact verifiedScrubbedAllFill (api := signSha2_128sApi)
+  exact verifiedScrubbedAllFillA (api := signSha2_128sApi)
     { suffix := V.T.sfx
       code := Impl.SlhDsa.X86_64.Sha2.sign sha2_128s (V.fns sha2_128s "128s")
       verified := sign2_verifiedV V "128s"
       spSafe := sign2_spSafe V "128s" }
-    V.T.level (ks := VecLevel.sse.level) (signOut sha2_128s 120) hf (by cases V.T.level <;> decide) (Nat.le_refl _) (ha := by lit_decide)
+    V.T.level (ks := VecLevel.sse.level) (fun n => signOut sha2_128s n) hf (by cases V.T.level <;> decide)
+    (Nat.le_refl _) (by exact sign_saveFacts par_128s _ _) (ha := by lit_decide)
 
 theorem sign2_spSafeFn (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Fn.signSha2 V.T.level sha2_128s (V.fns sha2_128s "128s")).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (sign2_spSafe V "128s")
+  withSaveArgs_spSafe (scrubKs_spSafe (sign2_spSafe V "128s"))
 
 end VG.Proof.SlhDsa.X86_64.SignTop

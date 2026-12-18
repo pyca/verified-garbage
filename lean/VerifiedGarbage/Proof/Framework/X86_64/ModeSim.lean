@@ -124,6 +124,14 @@ theorem popReg_withMx (s : State) (r : Reg) (k : Nat) (m : BitVec 32) :
     show popReg (((s.setReg r (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8)).withMx m) r k = _
     exact ih _
 
+theorem popRegs_withMx (s : State) (rs : List Reg) (m : BitVec 32) :
+    popRegs (s.withMx m) rs = (popRegs s rs).withMx m := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih =>
+    show popRegs (((s.setReg r (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8)).withMx m) rs = _
+    exact ih _
+
 theorem push_withMx (i : Instr) (s : State) (m : BitVec 32) :
     push i (s.withMx m) = (push i s).map (State.withMx · m) := by
   cases i <;> simp only [push, Option.map_none] <;>
@@ -136,7 +144,8 @@ theorem pop_withMx (i : Instr) (s₁ s₂ : State) (m₁ m₂ : BitVec 32) :
     rcases hh : s₁.wr.head? with _ | ⟨b, v⟩ <;>
       simp only [pop, hh, apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl
   all_goals (simp only [pop, Option.map_none] <;>
-    simp only [popReg_withMx, apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl)
+    simp only [popReg_withMx, popRegs_withMx, apply_ite (Option.map _), Option.map_some,
+      Option.map_none] <;> rfl)
 
 theorem ret_withMx (s₁ s₂ : State) (m₁ m₂ : BitVec 32) :
     ret (s₁.withMx m₁) (s₂.withMx m₂) = (ret s₁ s₂).map (State.withMx · m₂) := by

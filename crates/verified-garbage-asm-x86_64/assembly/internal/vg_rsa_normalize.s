@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_normalize:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r10, r9
@@ -20,4 +21,5 @@ vg_rsa_normalize:
 	or rax, rdx
 	mov QWORD PTR [r10+r12*8-8], rax
 	ret
+	.cfi_endproc
 	.p2align 6

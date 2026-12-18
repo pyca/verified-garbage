@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_decrypt_blocks_vaes() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "80QPb0cQZkUPONvA80UPf0AQ80QPb0cgZkUPONvA80UPf0Ag80QPb0cwZkUPONvA80UPf0Aw80QPb0dAZkUPONvA80UPf0BA80QPb0dQZkUPONvA80UPf0BQ80QPb0dgZkUPONvA80UPf0Bg80QPb0dwZkUPONvA80UPf0Bw80QPb4eAAAAAZkUPONvA80UPf4CAAAAA80QPb4eQAAAAZkUPONvA80UPf4CQAAAASIP+Cg=="
 je 20f
 .base64 "80QPb4egAAAAZkUPONvA80UPf4CgAAAA80QPb4ewAAAAZkUPONvA80UPf4CwAAAASIP+DA=="
@@ -60,7 +61,8 @@ je 213f
 .base64 "80UPb4CQAAAAZkEPON7A80UPb4CAAAAAZkEPON7A80UPb0BwZkEPON7A80UPb0BgZkEPON7A80UPb0BQZkEPON7A80UPb0BAZkEPON7A80UPb0AwZkEPON7A80UPb0AgZkEPON7A80UPb0AQZkEPON7A80QPbwdmQQ8438DzD38CSIPCEEiD6QE="
 jne 211b
 210:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

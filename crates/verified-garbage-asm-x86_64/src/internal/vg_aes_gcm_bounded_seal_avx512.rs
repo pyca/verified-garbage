@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_bounded_seal_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "QYsEJEGLTCQEQYtUJAi+AAAAAUGJBkGJTgRBiVYIQYl2DEmLj7gAAABIg8EPSMHpBEmJjxABAABJi5fQAAAASIPCD0jB6gRJiZcYAQAASInISAHQSIPAAUmJwEmDwANJwegCScHgAk2JhyABAABJKcBNiYcoAQAATInVTYnc"
 lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "8w9vAA=="
@@ -101,8 +102,9 @@ jne 225b
 226:
 .base64 "YlF+SG9jAmJTHUhD5E5i8X5Ib3oCYvJFSAD4YlNFSETcAGJRPUjvw2JTRUhE3BFiUS1I79NiU0VIRNwBYtNFSET8EGJzJUglz5ZIg8JASYPrQEmD6QE="
 jne 226b
-.base64 "YnM9SETZEGJRfUhwwE5iUz1IJcuWYnM1SETZEGJRfUhwyU5iUzVIJdOWYlMtSEPaDsRBLe/TxEN9OdMBxMEp79PE4mkA0MTBem+fAAQAAMXp79PEwXp/F8X4d8M="
-.p2align 6"#,
+.base64 "YnM9SETZEGJRfUhwwE5iUz1IJcuWYnM1SETZEGJRfUhwyU5iUzVIJdOWYlMtSEPaDsRBLe/TxEN9OdMBxMEp79PE4mkA0MTBem+fAAQAAMXp79PEwXp/F8X4d8M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_GCM_CONSTS = sym crate::consts::VG_GCM_CONSTS,
     )
 }

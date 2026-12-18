@@ -5,13 +5,18 @@
 // gives.
 
 vg_dsa_check_parameters_adx:
+	.cfi_startproc
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 64
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_check_parameters_shared}
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

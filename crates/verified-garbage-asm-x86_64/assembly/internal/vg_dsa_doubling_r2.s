@@ -5,6 +5,7 @@
 // gives.
 
 vg_dsa_doubling_r2:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
 	xor ecx, ecx
@@ -80,4 +81,5 @@ vg_dsa_doubling_r2:
 	mov QWORD PTR [rdi+208], rcx
 	jne 21b
 	ret
+	.cfi_endproc
 	.p2align 6

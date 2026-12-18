@@ -5,6 +5,7 @@
 // gives.
 
 vg_blowfish_key_encrypt:
+	.cfi_startproc
 	mov eax, 0
 	mov r10d, 16
 20:
@@ -425,4 +426,5 @@ vg_blowfish_key_encrypt:
 	movq xmm12, r11
 	pxor xmm1, xmm12
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_poly1305_blocks_avx512:
+	.cfi_startproc
 	cmp rdx, 40
 	jb 20f
 	mov r9, rdx
@@ -1415,4 +1416,5 @@ vg_poly1305_blocks_avx512:
 27:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -29,18 +29,18 @@ namespace VG.Artifacts.X25519.X86_64
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.X25519.exchangeApi.artifact X86_64.target
     { suffix := "_ifma"
-      code := Impl.Xdh.X86_64.Fn.exchangeEvex "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32
-      verified := Proof.X25519.X86_64.Scrub.exchangeIfma_scrubbed
-      spSafe := Proof.X25519.X86_64.Scrub.exchangeIfma_spSafe },
+      code := Impl.Xdh.X86_64.Fn.exchangeEvexSaved "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32
+      verified := Proof.X25519.X86_64.Scrub.exchangeIfmaSaved_scrubbed
+      spSafe := Proof.X25519.X86_64.Scrub.exchangeIfmaSaved_spSafe },
   Spec.X25519.exchangeApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.Xdh.X86_64.Fn.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32
-      verified := Proof.X25519.X86_64.Scrub.exchangeAdx_scrubbed
-      spSafe := Proof.X25519.X86_64.Scrub.exchangeAdx_spSafe },
+      code := Impl.Xdh.X86_64.Fn.exchangeSaved "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32
+      verified := Proof.X25519.X86_64.Scrub.exchangeAdxSaved_scrubbed
+      spSafe := Proof.X25519.X86_64.Scrub.exchangeAdxSaved_spSafe },
   Spec.X25519.exchangeApi.artifact X86_64.target
-    { code := Impl.Xdh.X86_64.Fn.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32
-      verified := Proof.X25519.X86_64.Scrub.exchange_scrubbed
-      spSafe := Proof.X25519.X86_64.Scrub.exchange_spSafe },
+    { code := Impl.Xdh.X86_64.Fn.exchangeSaved "vg_x25519" Impl.X25519.X86_64.x25519C 32
+      verified := Proof.X25519.X86_64.Scrub.exchangeSaved_scrubbed
+      spSafe := Proof.X25519.X86_64.Scrub.exchangeSaved_spSafe },
   Spec.X25519.x25519BaseApi.artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.X25519.X86_64.Base.Fn.x25519BaseIfma

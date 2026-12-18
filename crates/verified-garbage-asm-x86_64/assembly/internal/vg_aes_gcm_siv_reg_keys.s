@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_siv_reg_keys:
+	.cfi_startproc
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov r10, rsi
@@ -524,4 +525,5 @@ vg_aes_gcm_siv_reg_keys:
 	movdqu XMMWORD PTR [rdx+192], xmm1
 24:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -312,7 +312,7 @@ theorem satP (hw : w = 18 ∨ w = 32 ∨ w = 88) :
          | rfl)
 
 theorem satPF (hw : w = 18 ∨ w = 32 ∨ w = 88) :
-    ∃ s, (Spec.Hmac.sha224I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 96)))).pre s := by
+    ∃ s, (Spec.Hmac.sha224I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 96)) + 32)).pre s := by
   refine ⟨pbkFrameSat, ?_⟩
   rcases hw with rfl | rfl | rfl <;>
   first
@@ -419,7 +419,7 @@ def variant : MdHash :=
     (anyOK v) (satA (hashW v)) (by show (hash v).W + 96 < 511; rcases hashW v with h | h | h <;> omega_using [h])
     Proof.Hmac.sha224_local (satAF (hashW v)) (satW (hashIW v)) (satIF (hashIW v))
     (by decide) (satFF (hashW v))
-    (by show (hash v).W + 96 < 509; rcases hashW v with h | h | h <;> omega_using [h]) (satPF (hashW v))
+    (by show (hash v).W + 96 < 507; rcases hashW v with h | h | h <;> omega_using [h]) (satPF (hashW v))
     v.suffix v.features
 
 end VG.Proof.Pbkdf2.Md.X86_64.Sha224

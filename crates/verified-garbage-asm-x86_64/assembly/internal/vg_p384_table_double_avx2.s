@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_table_double_avx2:
+	.cfi_startproc
 	call {vg_p384_sqr4_avx2}
 	vpxor ymm15, ymm15, ymm15
 	vmovdqu ymm9, YMMWORD PTR [rdi+2240]
@@ -412,4 +413,5 @@ vg_p384_table_double_avx2:
 	vpblendd ymm8, ymm8, ymm11, 192
 	vmovdqu YMMWORD PTR [rdi+1216], ymm8
 	ret
+	.cfi_endproc
 	.p2align 6

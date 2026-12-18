@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_small_table4:
+	.cfi_startproc
 	movabs r8, 281470681808895
 	movabs r9, 71777214294589695
 	movabs r10, 1085102592571150095
@@ -36,4 +37,5 @@ vg_mldsa_small_table4:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

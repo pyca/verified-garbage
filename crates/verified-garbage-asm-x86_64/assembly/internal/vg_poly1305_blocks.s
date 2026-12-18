@@ -5,6 +5,7 @@
 // gives.
 
 vg_poly1305_blocks:
+	.cfi_startproc
 	mov QWORD PTR [rdi+72], rbx
 	mov QWORD PTR [rdi+80], rbp
 	mov QWORD PTR [rdi+88], r12
@@ -97,4 +98,5 @@ vg_poly1305_blocks:
 	mov r14, QWORD PTR [rdi+104]
 	mov r15, QWORD PTR [rdi+112]
 	ret
+	.cfi_endproc
 	.p2align 6

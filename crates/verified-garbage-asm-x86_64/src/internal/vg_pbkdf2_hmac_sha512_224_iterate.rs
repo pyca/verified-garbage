@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha512_224_iterate() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYmYwAAAAEmJqMgAAABNiaDQAAAATYmo2AAAAE2JsOAAAABNibjoAAAATYnHSYn8SYnNQYnWTInDSIHD8AAAAEyJxUiBxTABAACLBolFAItGBIlFBItGCIlFCItGDIlFDItGEIlFEItGFIlFFItGGIlFGLiAAAAAiUUcMcCJRSCJRSSJRSiJRSyJRTCJRTSJRTiJRTyJRUCJRUSJRUiJRUyJRVCJRVSJRViJRVyJRWCJRWSJRWiJRWxBvJwAAABMieBIweg9SA/ISImDsAAAAEyJ4EgBwEgBwEgBwEgPyEiJg7gAAABJifxNhfY="
 je 20f
 21:
@@ -21,8 +22,9 @@ call {vg_sha512_compress}
 .base64 "SIn7SYnPSIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4uIAAAACJRRwxwIlFIIlFJIlFKIlFLIlFMIlFNIlFOIlFPItFAEEzRQBBiUUAi0UEQTNFBEGJRQSLRQhBM0UIQYlFCItFDEEzRQxBiUUMi0UQQTNFEEGJRRCLRRRBM0UUQYlFFItFGEEzRRhBiUUYSYPuAQ=="
 jne 21b
 20:
-.base64 "SYufwAAAAEmLr8gAAABNi6fQAAAATYuv2AAAAE2Lt+AAAABNi7/oAAAAww=="
-.p2align 6"#,
+.base64 "SYufwAAAAEmLr8gAAABNi6fQAAAATYuv2AAAAE2Lt+AAAABNi7/oAAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }

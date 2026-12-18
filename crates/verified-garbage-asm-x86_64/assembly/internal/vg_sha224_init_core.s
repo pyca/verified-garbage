@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha224_init_core:
+	.cfi_startproc
 	movabs rax, 3926247204440088280
 	movq xmm0, rax
 	movabs rax, -644479594506691305
@@ -18,4 +19,5 @@ vg_sha224_init_core:
 	punpcklqdq xmm0, xmm1
 	movdqu XMMWORD PTR [rdi+16], xmm0
 	ret
+	.cfi_endproc
 	.p2align 6

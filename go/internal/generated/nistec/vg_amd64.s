@@ -35339,6 +35339,7 @@ GLOBL VG_P521_GTAB<>(SB), RODATA|NOPTR, $18432
 
 TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ DX, R8	// =4989d0
 	MOVQ SI, CX	// =4889f1
 	MOVQ SI, DX	// =4889f2
@@ -35555,10 +35556,12 @@ TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ DX, R8	// =4989d0
 	MOVQ SI, CX	// =4889f1
 	MOVQ SI, DX	// =4889f2
@@ -35760,10 +35763,12 @@ TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ DX, R8	// =4989d0
 	MOVQ SI, CX	// =4889f1
 	MOVQ SI, DX	// =4889f2
@@ -35964,10 +35969,12 @@ TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ DX, R8	// =4989d0
 	MOVQ SI, CX	// =4889f1
 	MOVQ SI, DX	// =4889f2
@@ -36080,10 +36087,12 @@ TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ DX, R8	// =4989d0
 	MOVQ SI, CX	// =4889f1
 	MOVQ SI, DX	// =4889f2
@@ -36344,10 +36353,12 @@ TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ DX, R8	// =4989d0
 	MOVQ SI, CX	// =4889f1
 	MOVQ SI, DX	// =4889f2
@@ -36608,10 +36619,12 @@ TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdh_p384_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ CX, R8	// =4989c8
 	MOVQ DX, R9	// =4989d1
 	MOVQ SI, CX	// =4889f1
@@ -38048,10 +38061,12 @@ L25:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdh_p384_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ CX, R8	// =4989c8
 	MOVQ DX, R9	// =4989d1
 	MOVQ SI, CX	// =4889f1
@@ -39471,10 +39486,12 @@ L25:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdh_p384<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ CX, R8	// =4989c8
 	MOVQ DX, R9	// =4989d1
 	MOVQ SI, CX	// =4889f1
@@ -42906,10 +42923,12 @@ L25:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdh_p521_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ CX, R8	// =4989c8
 	MOVQ DX, R9	// =4989d1
 	MOVQ SI, CX	// =4889f1
@@ -44736,10 +44755,12 @@ L24:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdh_p521_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ CX, R8	// =4989c8
 	MOVQ DX, R9	// =4989d1
 	MOVQ SI, CX	// =4889f1
@@ -46371,10 +46392,12 @@ L24:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdh_p521<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	MOVQ CX, R8	// =4989c8
 	MOVQ DX, R9	// =4989d1
 	MOVQ SI, CX	// =4889f1
@@ -49584,10 +49607,12 @@ L25:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdsa_p384_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	ADJSP $88	// =4883ec58
 	TESTB $0, (SP)	// =f6042400
 	MOVQ SP, R9	// =4989e1
@@ -50819,10 +50844,12 @@ L220:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdsa_p384_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	ADJSP $88	// =4883ec58
 	TESTB $0, (SP)	// =f6042400
 	MOVQ SP, R9	// =4989e1
@@ -52069,10 +52096,12 @@ L220:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	ADJSP $88	// =4883ec58
 	TESTB $0, (SP)	// =f6042400
 	MOVQ SP, R9	// =4989e1
@@ -52548,10 +52577,12 @@ L212:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdsa_p521_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	ADJSP $88	// =4883ec58
 	TESTB $0, (SP)	// =f6042400
 	MOVQ SP, R9	// =4989e1
@@ -54110,10 +54141,12 @@ L221:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdsa_p521_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	ADJSP $88	// =4883ec58
 	TESTB $0, (SP)	// =f6042400
 	MOVQ SP, R9	// =4989e1
@@ -55568,10 +55601,12 @@ L221:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP	// =55
 	ADJSP $88	// =4883ec58
 	TESTB $0, (SP)	// =f6042400
 	MOVQ SP, R9	// =4989e1
@@ -55763,6 +55798,7 @@ L21:
 	XORL R8, R8	// =4531c0
 	XORL R9, R9	// =4531c9
 	XORL R10, R10	// =4531d2
+	POPQ BP	// =5d
 	RET	// =c3
 
 TEXT vg_mcdt_enter<>(SB), NOSPLIT|NOFRAME, $0-0

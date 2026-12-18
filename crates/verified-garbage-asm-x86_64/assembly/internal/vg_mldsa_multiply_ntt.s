@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_multiply_ntt:
+	.cfi_startproc
 	mov r8, rdi
 	movdqu xmm6, XMMWORD PTR [rdi+1008]
 	mov eax, 8380417
@@ -96,4 +97,5 @@ vg_mldsa_multiply_ntt:
 	paddd xmm3, xmm2
 	movdqu XMMWORD PTR [rdi], xmm3
 	ret
+	.cfi_endproc
 	.p2align 6

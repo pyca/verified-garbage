@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_key_const_2:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -18,4 +19,5 @@ vg_rsa_key_const_2:
 	mov eax, 2
 	mov QWORD PTR [rbx], rax
 	ret
+	.cfi_endproc
 	.p2align 6

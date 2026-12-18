@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_expand_key_aesni:
+	.cfi_startproc
 	pcmpeqd xmm5, xmm5
 	psrld xmm5, 31
 	movdqa xmm6, xmm5
@@ -461,11 +462,23 @@ vg_aes_expand_key_aesni:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_expand_key:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 520
+	.cfi_def_cfa_offset 536
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 536
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -1022,6 +1035,7 @@ vg_aes_expand_key:
 	movdqu XMMWORD PTR [rsp+488], xmm0
 	movdqu XMMWORD PTR [rsp+504], xmm0
 	add rsp, 520
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1040,12 +1054,18 @@ vg_aes_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	sub rsp, 512
+	.cfi_def_cfa_offset 536
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 536
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 512
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1054,5 +1074,9 @@ vg_aes_expand_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

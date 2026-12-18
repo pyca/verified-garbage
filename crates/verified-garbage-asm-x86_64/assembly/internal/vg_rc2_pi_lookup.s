@@ -5,6 +5,7 @@
 // gives.
 
 vg_rc2_pi_lookup:
+	.cfi_startproc
 	and rax, 255
 	movq xmm0, rax
 	punpcklwd xmm0, xmm0
@@ -421,4 +422,5 @@ vg_rc2_pi_lookup:
 	movq rax, xmm1
 	and rax, 65535
 	ret
+	.cfi_endproc
 	.p2align 6

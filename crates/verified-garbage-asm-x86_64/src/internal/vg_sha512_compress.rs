@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_compress() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImZgAAAAEiJqYgAAABMiaGQAAAATImpmAAAAEyJsaAAAABMibmoAAAASIXS"
 je 20f
 21:
@@ -23,8 +24,9 @@ jne 22b
 .base64 "SIuxsAAAAEiLkbgAAABIAwdIA18ISANvEEwDRxhMA08gTANXKEwDXzBMA2c4SIkHSIlfCEiJbxBMiUcYTIlPIEyJVyhMiV8wTIlnOEiBxoAAAABIg+oB"
 jne 21b
 20:
-.base64 "SIuZgAAAAEiLqYgAAABMi6GQAAAATIupmAAAAEyLsaAAAABMi7moAAAAww=="
-.p2align 6"#,
+.base64 "SIuZgAAAAEiLqYgAAABMi6GQAAAATIupmAAAAEyLsaAAAABMi7moAAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_SHA512_K = sym crate::consts::VG_SHA512_K,
     )
 }

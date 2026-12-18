@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_zero_arr_3:
+	.cfi_startproc
 	mov r8, QWORD PTR [rdi+88]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
@@ -17,4 +18,5 @@ vg_rsa_zero_arr_3:
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	ret
+	.cfi_endproc
 	.p2align 6

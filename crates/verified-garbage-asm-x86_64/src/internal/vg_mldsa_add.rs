@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_add() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uAHgfwBmTA9u+GZFD3D/ALlAAAAA"
 20:
 .base64 "8w9vB/MPbw5mD/7BZkEP+sdmD2/QZg9y4h9mQQ/b12YP/sLzD38HSIPHEEiDxhBIg+kB"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

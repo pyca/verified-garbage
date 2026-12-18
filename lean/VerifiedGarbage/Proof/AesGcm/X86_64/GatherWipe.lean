@@ -2,6 +2,7 @@ module
 public import VerifiedGarbage.Impl.AesGcm.X86_64.AlignedWipe
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 
 /-! The aligned YMM stores cover the same stack region as the ordinary complete stack wipe.
 The replacement restores the same final state. Its access trace depends only on the initial stack pointer. -/
@@ -59,7 +60,7 @@ def plan (f : AlignedWipe.Frame) (sp : Addr) : List Nat :=
 theorem covers (f : AlignedWipe.Frame) (sp : Addr) (i : Nat) :
     (∃ off ∈ plan f sp, off ≤ i ∧ i < off+32) ↔ i < f.inner := by
   let d := delta sp 32
-  have size : f.inner = 32*f.count+40 := rfl
+  have size : f.inner = 32*f.count+56 := rfl
   have dw : d ≤ 32 := Nat.sub_le _ _
   have interior (hd : d ≤ i) (he : i < f.count * 32) :
       ∃ off ∈ plan f sp, off ≤ i ∧ i < off+32 := by
@@ -429,5 +430,24 @@ theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe
 theorem spSafe (f : AlignedWipe.Frame) {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
     (AlignedWipe.scrub f c).all (fun i => !isa.writesSp i) = true :=
   kSeq_spSafe _ (Bool.and_eq_true_iff.mpr ⟨h, by cases f <;> decide⟩)
+
+/-- The aligned wipe uses no more stack than its frame, `f.bytes`. -/
+theorem depth_le (f : AlignedWipe.Frame) {c : Prog isa} {n : Nat} (hc : c.x86_64Depth ≤ n) (hf : f.bytes ≤ n) :
+    (AlignedWipe.scrub f c).x86_64Depth ≤ n := by
+  unfold AlignedWipe.scrub
+  rw [kSeq_depth]
+  have hm : (mxFix .avx : Prog isa).x86_64Depth ≤ 16 := by decide
+  have h16 : 16 ≤ f.bytes := by cases f <;> decide
+  simp only [AlignedWipe.tail, AlignedWipe.wipeWhole, Code.x86_64Depth, Instr.frameBytes] at hf ⊢
+  simp only [AlignedWipe.Frame.bytes] at hf h16
+  simp only [Nat.max_le]
+  omega
+
+/-- The aligned wipe calls nothing indirectly. -/
+theorem inames_eq (f : AlignedWipe.Frame) (c : Prog isa) :
+    UpperLock.inames (AlignedWipe.scrub f c) = UpperLock.inames c := by
+  unfold AlignedWipe.scrub
+  rw [kSeq_inames]
+  cases f <;> simp [AlignedWipe.tail, AlignedWipe.wipeWhole, mxFix, UpperLock.inames]
 
 end VG.X86_64.Scrub.GatherWipe

@@ -5,6 +5,7 @@
 // gives.
 
 vg_rc2_expand_key:
+	.cfi_startproc
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -115,4 +116,5 @@ vg_rc2_expand_key:
 	mov r14, QWORD PTR [r8+32]
 	mov r15, QWORD PTR [r8+40]
 	ret
+	.cfi_endproc
 	.p2align 6

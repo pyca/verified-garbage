@@ -5,6 +5,7 @@
 // gives.
 
 vg_idea_mode_crypt:
+	.cfi_startproc
 	mov rcx, r9
 	mov rdi, r9
 	add rdi, 8
@@ -868,4 +869,5 @@ vg_idea_mode_crypt:
 	mov BYTE PTR [rsi+6], al
 	mov r9, rcx
 	ret
+	.cfi_endproc
 	.p2align 6

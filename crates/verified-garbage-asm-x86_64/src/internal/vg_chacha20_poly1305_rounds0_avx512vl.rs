@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_rounds0_avx512vl() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"20:
 .base64 "xf3+xMU978Bi0T0ocsgQxEEd/uDFne/kYvFdKHLMDMX9/sTFPe/AYtE9KHLICMRBHf7gxZ3v5GLxXShyzAfF9f7NxTXvyWLRNShyyRDEQRX+6cWV7+1i8VUocs0MxfX+zcU178li0TUocskIxEEV/unFle/tYvFVKHLNB8Xt/tbFLe/SYtEtKHLKEMRBDf7yxY3v9mLxTShyzgzF7f7WxS3v0mLRLShyygjEQQ3+8sWN7/Zi8U0ocs4HxeX+38Ul79ti0SUocssQxEEF/vvFhe//YvFFKHLPDMXl/t/FJe/bYtElKHLLCMRBBf77xYXv/2LxRShyzwfF/f7FxSXv2GLRJShyyxDEQQ3+88WN7+1i8VUocs0Mxf3+xcUl79hi0SUocssIxEEN/vPFje/tYvFVKHLNB8X1/s7FPe/BYtE9KHLIEMRBBf74xYXv9mLxTShyzgzF9f7OxT3vwWLRPShyyAjEQQX++MWF7/Zi8U0ocs4Hxe3+18U178pi0TUocskQxEEd/uHFne//YvFFKHLPDMXt/tfFNe/KYtE1KHLJCMRBHf7hxZ3v/2LxRShyzwfF5f7cxS3v02LRLShyyhDEQRX+6sWV7+Ri8V0ocswMxeX+3MUt79Ni0S0ocsoIxEEV/urFle/kYvFdKHLMB0iD7wE="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }
