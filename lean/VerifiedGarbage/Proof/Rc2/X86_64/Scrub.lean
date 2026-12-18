@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
 public import VerifiedGarbage.Impl.Rc2.X86_64.Fn
@@ -65,8 +66,8 @@ theorem cbcDecryptChainedOut :
 /-- `vg_rc2_cbc_init` as emitted (`Impl.Rc2.X86_64.Fn.cbcInit`) meets its
 contract in constant time and returns without secret residue. -/
 theorem cbcInit_scrubbed :
-    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 608) 32 :=
-  verifiedScrubbedSel (api := Spec.Rc2.cbcInitApi)
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 616) 32 :=
+  verifiedScrubbedSelS (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72
         (Impl.Rc2.X86_64.Shared.init Impl.Rc2.X86_64.Shared.piCall)
       stack := 608
@@ -76,8 +77,8 @@ theorem cbcInit_scrubbed :
 /-- `vg_rc2_cbc_encrypt_chained` as emitted (`Impl.Rc2.X86_64.Fn.cbcEncryptChained`). -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcEncryptChained
-      (Spec.Rc2.cbcEncryptChainedContract X86_64.abi 528) 0 :=
-  verifiedScrubbedSel (api := Spec.Rc2.cbcEncryptChainedApi)
+      (Spec.Rc2.cbcEncryptChainedContract X86_64.abi 536) 0 :=
+  verifiedScrubbedSelS (api := Spec.Rc2.cbcEncryptChainedApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.encrypt
       stack := 528
       verified := Proof.Rc2.X86_64.Cbc.encryptChained_framed } .sse [(8, 1)] cbcEncryptChainedOut
@@ -86,8 +87,8 @@ theorem cbcEncryptChained_scrubbed :
 /-- `vg_rc2_cbc_decrypt_chained` as emitted (`Impl.Rc2.X86_64.Fn.cbcDecryptChained`). -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcDecryptChained
-      (Spec.Rc2.cbcDecryptChainedContract X86_64.abi 528) 0 :=
-  verifiedScrubbedSel (api := Spec.Rc2.cbcDecryptChainedApi)
+      (Spec.Rc2.cbcDecryptChainedContract X86_64.abi 536) 0 :=
+  verifiedScrubbedSelS (api := Spec.Rc2.cbcDecryptChainedApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.decrypt
       stack := 528
       verified := Proof.Rc2.X86_64.Cbc.decryptChained_framed } .sse [(8, 1)] cbcDecryptChainedOut
