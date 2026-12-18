@@ -105,7 +105,7 @@ theorem forsLeaves_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S si
       ku.vg .r22, h22], fun k' hk' => ⟨?_, ?_, ?_⟩, fu.trans (by rw [← hu.sp]; exact hc.frame.sub (t4ch_gw hF S _))⟩, ?_⟩
   · rw [hc.cs _ (idxReg_cs k' hk').1, (lu k' hk').idx, Nat.pow_zero, Nat.div_one]
   · rw [fld_acall hF hu.stkS hc.frame hk', (lu k' hk').fld, Nat.pow_zero, Nat.div_one]
-  · rw [hc.outA hk', hu.env.seedA 0 (by decide), show 2 * p.n + 32 = p.n + 32 + p.n by omega,
+  · rw [hc.outA (hu.env.tabAt (o := Layout.oA) (.inl rfl)) hk', hu.env.seedA 0 (by decide), show 2 * p.n + 32 = p.n + 32 + p.n by omega,
       lane_msg hu.env hk' (lu k' hk').fld (lu k' hk').msg]
     rw [← hF.sz.fok.tw.F _ _ _ hu.env.pk_len (VG.Proof.SlhDsa.adrsOf_length hu.env.a16_len _ _ _ _)]
     simp only [adrsOf, ufld, List.append_assoc]

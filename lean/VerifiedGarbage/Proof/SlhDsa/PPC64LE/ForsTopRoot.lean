@@ -96,7 +96,7 @@ theorem topFin {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte} {t�
     fun h r hr => by simp only [List.mem_singleton] at hr; subst hr; exact C.dxs h hslot
   refine ⟨fun r hr h₁ h₂ => by rw [k'.gpr r (pres_ne3 r hr), hI.cs r hr h₁ h₂], by rw [k'.sp, hI.sp],
     by rw [k'.rd, hI.rd], by rw [k'.wr, hI.wr],
-    env_keep hn32 hI.env f' fun r hr k hk => ?_, sk_keep hI.skat f' (fun r hr => ?_) (by omega),
+    env_keep hn32 hI.env f' (fun r hr k hk => ?_) (fun r hr => ?_), sk_keep hI.skat f' (fun r hr => ?_) (by omega),
     fun j hj => ?_, fun r hr => ?_, by rw [c', hroot], ?_⟩
   · simp only [List.mem_singleton] at hr; subst hr
     refine ⟨disj_scr S (by simp only [rootAt]; rw [laneA_eq, eB]; omega) (by rw [laneA_eq]; omega)
@@ -106,6 +106,9 @@ theorem topFin {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte} {t�
         (by simp only [rootAt]; rw [eB]; omega)
     · exact disj_scr S (by simp only [rootAt]; rw [laneB_eq, eB]; omega) (by rw [laneB_eq]; omega)
         (by simp only [rootAt]; rw [eB]; omega)
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact disj_scr S (by simp only [rootAt]; rw [eB]; simp only [tabOff, tabLen]; omega) (by simp only [tabOff, tabLen]; omega)
+      (by simp only [rootAt]; rw [eB]; omega)
   · simp only [List.mem_singleton] at hr; subst hr
     exact disj_scr S (by simp only [rootAt]; rw [eB, show Layout.oSkSeed = 1664 from rfl]; omega)
       (by rw [show Layout.oSkSeed = 1664 from rfl]; omega) (by simp only [rootAt]; rw [eB]; omega)

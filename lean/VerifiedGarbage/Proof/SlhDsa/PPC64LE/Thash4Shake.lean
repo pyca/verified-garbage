@@ -39,7 +39,8 @@ def thash4Sat (n : Nat) : State where
 theorem thash4Sat_pre (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Pre shakeFam n (thash4Sat n) := by
   rcases hn with rfl | rfl | rfl <;>
     exact ⟨rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide, by decide,
-      by decide, by decide, by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), trivial⟩
+      by decide, by decide, by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), trivial,
+      by decide⟩
 
 /-- `thash4` for outputs of `n` bytes meets its contract. -/
 theorem thash4_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :

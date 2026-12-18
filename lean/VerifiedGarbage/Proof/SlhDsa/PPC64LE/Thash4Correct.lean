@@ -1338,7 +1338,7 @@ theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0)
       subst e; revert hr; revert i; decide
     rw [kg _ (kept_ne hr (by decide)) (kept_ne hr (by decide)) (kept_ne hr (by decide)) (kept_ne hr (by decide))
       hs (kept_pres r hr), h₃.keep r hr]
-  refine ⟨⟨fun r hr => ?_, by rw [u₁₀.sp, p₉, e₅, u₇.sp, p₆, p₅, p₄, h₃.sp], by rw [lr₁₀, l₉, lr₈]⟩, fun k hk => ?_, ?_⟩
+  refine ⟨⟨fun r hr => ?_, by rw [u₁₀.sp, p₉, e₅, u₇.sp, p₆, p₅, p₄, h₃.sp], by rw [lr₁₀, l₉, lr₈]⟩, fun _ k hk => ?_, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl

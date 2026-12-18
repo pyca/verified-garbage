@@ -474,7 +474,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .r3 = S)
       (by revert r; decide) (by revert r; decide),
     by rw [e₅.sp, hsp₄, e₃.sp, e₂.sp, e₁.sp, k₁.sp], by rw [e₅.rd, hrd₄, e₃.rd, e₂.rd, e₁.rd, k₁.rd],
     by rw [e₅.wr, hwr₄, e₃.wr, e₂.wr, e₁.wr, k₁.wr],
-    env_frame hn32 hE hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [eD, hl]; simp only [Layout.oA] at ho₁; omega,
+    env_frame hn32 hE hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [eD, hl]; simp only [tabOff] at ho₁; omega,
       by simp only [Layout.oN] at ho₂; omega⟩), ?_, ?_, fun i hi => by simp only [digitAt]; rw [hm₅]; exact hdig i hi,
     fun k hk => absurd hk (by omega), fun hk => absurd hk (by omega), ?_⟩
   · unfold SkAt at hsk ⊢

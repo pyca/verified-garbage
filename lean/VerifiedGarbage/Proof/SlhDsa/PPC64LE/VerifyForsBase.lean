@@ -339,11 +339,12 @@ theorem changes_scr (hF : FP p) (S : Addr) : ∀ r ∈ changes p S, Region.Sub r
 theorem env_keep {m m' : Mem} {S : Addr} {pk a : List Byte} {rs : List Region} (he : Env p m S pk a)
     (hf : Frame rs m m')
     (hd : ∀ k < 4, ∀ r ∈ rs, Region.Disjoint ⟨at' S (Layout.laneA k), p.n + 16⟩ r ∧
-      Region.Disjoint ⟨at' S (Layout.laneB k), p.n + 16⟩ r) (hn : p.n ≤ 32) : Env p m' S pk a := by
+      Region.Disjoint ⟨at' S (Layout.laneB k), p.n + 16⟩ r) (ht : ∀ r ∈ rs, Region.Disjoint (tabR S) r)
+    (hn : p.n ≤ 32) : Env p m' S pk a := by
   have sub : ∀ (o x l : Nat), x + l ≤ p.n + 16 →
       Region.Sub ⟨at' S (o + x), l⟩ ⟨at' S o, p.n + 16⟩ := fun o x l h => by
     rw [← TreeBase.at_add]; exact Offset.sub_base _ h
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, (famOf p).tab_frame he.tab hf ht⟩
   · rw [← he.seedA k hk, ← Nat.add_zero (Layout.laneA k)]
     exact bytesAt_frame hf (fun r hr => ((hd k hk r hr).1).sub_left (sub _ 0 p.n (by omega))) (by omega)
   · rw [← he.seedB k hk, ← Nat.add_zero (Layout.laneB k)]
@@ -359,7 +360,11 @@ theorem env_gw (hF : FP p) {m m' : Mem} {S sp : Addr} (hstk : (below sp t4Stack)
     (hf : Frame (gw p S sp) m m') : Env p m' S pk a := by
   have hn := hF.n32
   have hkn := hF.kn
-  refine env_keep he hf (fun k hk r hr => ⟨?_, ?_⟩) hn
+  refine env_keep he hf (fun k hk r hr => ⟨?_, ?_⟩) (fun r hr => ?_) hn
+  rotate_left 2
+  · exact gw_disj hF S hstk (o := tabOff) (l := tabLen) (by simp only [workUsed, tabOff]; omega)
+      (by simp only [tabOff, tabLen]; omega) (fun j hj => Or.inl (by simp only [tabOff, tabLen]; omega))
+      (Or.inl (by simp only [tabOff, tabLen]; omega)) r hr
   · rw [laneA_eq]
     exact gw_disj hF S hstk (by simp only [workUsed]; omega) (by omega) (fun j hj => by omega) (by omega) r hr
   · simp only [Layout.laneB, Layout.oB, Layout.strideB]
@@ -614,7 +619,7 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
   · rw [o₅.rd, ix.keep.rd, o₃.rd, o₂.rd, o₁.rd, k₀.rd]
   · rw [o₅.wr, ix.keep.wr, o₃.wr, o₂.wr, o₁.wr, k₀.wr]
   · have hk35 := hF.k
-    exact env_frame hn32 hE hF₅ fun ho₁ ho₂ => hkeep (.inr (.inl ⟨by rw [oFidx_eq]; simp only [Layout.oA] at ho₁; omega,
+    exact env_frame hn32 hE hF₅ fun ho₁ ho₂ => hkeep (.inr (.inl ⟨by rw [oFidx_eq]; simp only [tabOff] at ho₁; omega,
       by simp only [Layout.oN] at ho₂; omega⟩))
   · exact saved_frame hsv hfi fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr

@@ -109,7 +109,8 @@ theorem Iv_lt {p : Params} (hp : VPar p) (σ : State) : Iv p σ < 2 ^ p.hp := by
   simp only [Iv, splitDigest, hp.hd]; exact Nat.mod_lt _ (Nat.two_pow_pos _)
 
 theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t)
-    (hD : bytesAt t.mem (at' (σ.gpr .r10) Layout.oDigest) p.m = Dv p σ) :
+    (hD : bytesAt t.mem (at' (σ.gpr .r10) Layout.oDigest) p.m = Dv p σ)
+    (htab : (famOf p).Tab (bytesAt σ.mem (σ.gpr .r3) p.n) t.mem (σ.gpr .r10)) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
   have hz := Sz.of_vpar hp
   have hn := hz.n32
@@ -146,7 +147,11 @@ theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (hc :
   · rw [hm₇]
     have hk0 := hc.keys 0 (by decide)
     rw [Nat.mul_zero, Nat.mul_zero, Nat.add_zero, BitVec.add_zero] at hk0
-    refine Sign.env_adrs hn (fun k hk => ?_) (fun k hk => ?_) f₄ a₄
+    refine Sign.env_adrs hn (fun k hk => ?_) (fun k hk => ?_) ?_ f₄ a₄
+    rotate_left 2
+    · rw [hm₃]
+      exact (famOf p).tab_frame htab i₁.frame fun r hr =>
+        lane_disj hn (.inl hr) (o := tabOff) (l := tabLen) (by simp only [tabOff, tabLen]; omega)
     · rw [hm₃, (i₁.lanes k hk).1, hk0]
     · rw [hm₃, (i₁.lanes k hk).2, hk0]
   · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, k₄.gpr .r19 (by decide), u₃.other _ (by decide),
@@ -160,6 +165,39 @@ theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (hc :
       u₃.other _ (by decide), e23]
   · rw [hm₇, bytesAt_frame f₄ (fun r hr => sD r (.inr hr)) (by omega), hm₃,
       bytesAt_frame i₁.frame (fun r hr => sD r (.inl hr)) (by omega), hD]
+
+/-- `Fns.prep`: `thash4`'s table of `PK.seed`, keeping the context and the digest. -/
+theorem prep_step {p : Params} (hn : p.n ≤ 32) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (hprep : TreeBase.PrepOk p f.prep)
+    {σ t : State} (hK : VG p σ) (hc : Ctx p σ t)
+    (hD : bytesAt t.mem (at' (σ.gpr .r10) Layout.oDigest) p.m = Dv p σ) (hm : p.m ≤ 64) :
+    WP isa f.prep t fun t' => Ctx p σ t' ∧ bytesAt t'.mem (at' (σ.gpr .r10) Layout.oDigest) p.m = Dv p σ ∧
+      (famOf p).Tab (bytesAt σ.mem (σ.gpr .r3) p.n) t'.mem (σ.gpr .r10) := by
+  have hw : (⟨σ.gpr .r10, 65536⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp [scratchLen]
+  have hfit : (σ.gpr .r10).toNat + 65536 ≤ 2 ^ 64 := by have := hK.f_scr; simpa [scratchLen] using this
+  refine WP.mono (hprep t _ hc.r19 hw hfit) fun t' ⟨hrd, hwr, hsp, hcs, _, htab, hf⟩ => ?_
+  have hfree : ∀ r ∈ [(⟨σ.gpr .r10, 1024⟩ : Region), ⟨at' (σ.gpr .r10) tabOff, 64⟩], Free σ r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact .inl ⟨Region.sub_prefix (by simp only [scratchLen]; omega),
+        (Offset.disjoint_base (σ.gpr .r10) (d := Layout.oTop) (n := 256) (k := 1024) (by simp only [Layout.oTop]; omega)
+          (by simp only [Layout.oTop]; omega)).symm⟩
+    · exact .inl ⟨Offset.sub_base (σ.gpr .r10) (d := tabOff) (n := 64) (k := scratchLen)
+          (by simp only [scratchLen, tabOff]; omega),
+        Offset.disjoint (σ.gpr .r10) (d := tabOff) (n := 64) (e := Layout.oTop) (k := 256)
+          (by simp only [Layout.oTop, tabOff]; omega) (by simp only [tabOff]; omega)
+          (by simp only [Layout.oTop]; omega)⟩
+  refine ⟨hc.of_frame hn hK hrd hwr hsp (hcs _ (by decide)) (hcs _ (by decide)) (hcs _ (by decide))
+      (fun r hr => hcs r (by revert r; decide)) hf hfree, ?_, ?_⟩
+  · rw [bytesAt_frame hf (fun r hr => ?_) (by omega), hD]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact Offset.disjoint_base _ (by simp only [Layout.oDigest]; omega) (by simp only [Layout.oDigest]; omega)
+    · exact Offset.disjoint _ (by simp only [Layout.oDigest, tabOff]; omega) (by simp only [Layout.oDigest]; omega)
+        (by simp only [tabOff]; omega)
+  · have hk0 := hc.keys 0 (by decide)
+    rw [Nat.mul_zero, Nat.mul_zero, Nat.add_zero, BitVec.add_zero] at hk0
+    rw [hk0] at htab
+    exact htab
 
 /-! ## The call of `forsPk` -/
 

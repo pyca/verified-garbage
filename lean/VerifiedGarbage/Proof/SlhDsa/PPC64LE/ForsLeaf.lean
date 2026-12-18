@@ -38,7 +38,7 @@ structure ACall (p : Params) (S : Addr) (t t' : State) : Prop where
   wr : t'.wr = t.wr
   sp : t'.sp = t.sp
   cs : ∀ r ∈ preserved, t'.gpr r = t.gpr r
-  out : ∀ j < 4, bytesAt t'.mem (at' S (Layout.laneA j + p.n + 32)) p.n =
+  out : (famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S → ∀ j < 4, bytesAt t'.mem (at' S (Layout.laneA j + p.n + 32)) p.n =
     (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA j)) (2 * p.n + 32)) p.n
   frame : Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem
 
@@ -59,7 +59,7 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : 
   have hm₆ : t₆.mem = t.mem := by rw [e₆.mem, e₅.mem, e₄.mem, e₃.mem, e₂.mem]
   have g3 : t₆.gpr .r3 = at' S Layout.oA := by
     rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.gpr, h19]
-  refine Wots4.t4call_ok T name (s := t₆) (S := S) (o := Layout.oA) (st := Layout.strideA) (len := 2 * p.n + 32)
+  refine Wots4.t4call_ok' T name (s := t₆) (S := S) (o := Layout.oA) (st := Layout.strideA) (len := 2 * p.n + 32)
     (by rw [e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr]; exact hw) hfit (by decide) (by decide) g3
     (by rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.other _ (by decide), e₃.gpr])
     (by rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.gpr])
@@ -71,14 +71,14 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : 
     (by rw [e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp]; exact hsp) (by rw [e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp]; exact hstk)
     fun t₇ r₇ w₇ sp₇ g₇ o₇ f₇ => K t₇ ⟨by rw [r₇, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd],
       by rw [w₇, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr], by rw [sp₇, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp],
-      fun r hr => ?_, fun j hj => ?_, by rw [← hm₆, ← e₂.sp, ← e₃.sp, ← e₄.sp, ← e₅.sp, ← e₆.sp]; exact f₇⟩
+      fun r hr => ?_, fun ht j hj => ?_, by rw [← hm₆, ← e₂.sp, ← e₃.sp, ← e₄.sp, ← e₅.sp, ← e₆.sp]; exact f₇⟩
   · have hr' : r ≠ .r3 ∧ r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ≠ .r7 := by
       have := Wots4.pres_not_args r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
       exact this
     rw [g₇ r hr, e₆.other _ hr'.2.2.2.2, e₅.other _ hr'.2.2.2.1, e₄.other _ hr'.2.2.1, e₃.other _ hr'.2.1,
       e₂.other _ hr'.1]
-  · have := o₇ j hj
+  · have := o₇ (by rw [hm₆]; exact ht) j hj
     rw [hm₆, show Layout.oA + j * Layout.strideA = Layout.laneA j by simp only [Layout.laneA, Layout.strideA, Layout.oA]; omega,
       show Layout.oA = Layout.laneA 0 from rfl] at this
     exact this

@@ -87,17 +87,17 @@ theorem signDetPostOut (p : Params) : PostOut (signDeterministicContract p PPC64
 
 theorem signV128s :
     Verified PPC64LE.target (Shake.sign shake_128s fns128s) (signContract shake_128s PPC64LE.abi 48) :=
-  Sign.sign_verified6 (.inl rfl) (xmssV (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 _ rfl) (xmssN T16 _ rfl)
+  Sign.sign_verified6 (.inl rfl) rfl (xmssV (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 _ rfl) (xmssN T16 _ rfl)
     (forsV (KeyGen.Shake6.sz (.inl rfl)) (by unfold Fors.As; decide) T16 _ rfl) (forsN T16 _ rfl)
 
 theorem signV128f :
     Verified PPC64LE.target (Shake.sign shake_128f fns128f) (signContract shake_128f PPC64LE.abi 48) :=
-  Sign.sign_verified6 (.inr (.inl rfl)) (xmssV (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 _ rfl) (xmssN T16 _ rfl)
+  Sign.sign_verified6 (.inr (.inl rfl)) rfl (xmssV (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 _ rfl) (xmssN T16 _ rfl)
     (forsV (KeyGen.Shake6.sz (.inr (.inl rfl))) (by unfold Fors.As; decide) T16 _ rfl) (forsN T16 _ rfl)
 
 theorem signV256s :
     Verified PPC64LE.target (Shake.sign shake_256s fns256s) (signContract shake_256s PPC64LE.abi 48) :=
-  Sign.sign_verified6 (.inr (.inr (.inr (.inr (.inl rfl))))) (xmssV (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 _ rfl) (xmssN T32 _ rfl)
+  Sign.sign_verified6 (.inr (.inr (.inr (.inr (.inl rfl))))) rfl (xmssV (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 _ rfl) (xmssN T32 _ rfl)
     (forsV (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by unfold Fors.As; decide) T32 _ rfl) (forsN T32 _ rfl)
 
 theorem sign128s_scrubbed :
@@ -162,7 +162,7 @@ theorem sz_sha2 : Sz sha2_128s := ‚ü®by decide, by decide, by decide, .inr rfl‚ü
 
 theorem signVSha2 :
     Verified PPC64LE.target (Sha2.sign sha2_128s fnsSha2) (signContract sha2_128s PPC64LE.abi 48) :=
-  Sign.signSha2_verified _ (xmssV sz_sha2 (by decide) Tsha2 _ rfl) (xmssN Tsha2 _ rfl)
+  Sign.signSha2_verified _ rfl (xmssV sz_sha2 (by decide) Tsha2 _ rfl) (xmssN Tsha2 _ rfl)
     (forsV sz_sha2 (by unfold Fors.As; decide) Tsha2 _ rfl) (forsN Tsha2 _ rfl)
 
 theorem signSha2_128s_scrubbed :

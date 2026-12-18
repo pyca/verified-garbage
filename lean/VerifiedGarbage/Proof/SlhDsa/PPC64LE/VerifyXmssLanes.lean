@@ -171,6 +171,19 @@ theorem safe_disjS (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint
       simp only [List.mem_singleton] at hr'; subst hr'; exact hs) h' r (List.mem_singleton_self _)
   · exact (hstk.sub_right (TreeBase.sub_scr S (Kept.lt hz h'))).symm
 
+/-- The table is apart from every safe range and from the stack. -/
+theorem safe_tab (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint ⟨S, 65536⟩) {W : List Region}
+    (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) ∨ r = below sp t4Stack) :
+    ∀ r ∈ W, Region.Disjoint (tabR S) r := by
+  have hn32 := hz.n32
+  intro r hr
+  rcases hW r hr with ⟨o, l, rfl, hs⟩ | rfl
+  · refine Offset.disjoint S ?_ (by simp only [tabOff, tabLen]; omega) (by have := Safe.lt hz hs; omega)
+    rcases hs with h | ⟨h₁, h₂⟩ | ⟨k, hk, ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩⟩ <;>
+      simp only [workUsed, Layout.oMsg, Layout.laneA, Layout.laneB, Layout.oA, Layout.oB, Layout.strideA,
+        Layout.strideB, tabOff, tabLen] at * <;> omega
+  · exact (hstk.sub_right (TreeBase.sub_scr S (by simp only [tabOff, tabLen]; omega))).symm
+
 /-- The registers every block keeps. -/
 abbrev xBR : List Reg := [.r19, .r20, .r21, .r2, .r14, .r15, .r16, .r17, .r18, .r27, .r28, .r29, .r30, .r31]
 
@@ -189,7 +202,8 @@ theorem XK.stepS (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte}
   refine ⟨by rw [hk.gpr _ (hR _ (by decide)), hx.r19], by rw [hk.gpr _ (hR _ (by decide)), hx.r20],
     by rw [hk.gpr _ (hR _ (by decide)), hx.r21], fun r hr => by rw [hk.gpr _ (hR r (xKR_xBR r hr)), hx.kept r hr],
     by rw [hk.sp, hx.sp], by rw [hk.rd, hx.rd], by rw [hk.wr, hx.wr],
-    ⟨fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_⟩,
+    ⟨fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_,
+      (famOf p).tab_frame hx.env.tab hf (safe_tab hz hx.stk hW)⟩,
     savedX_frame hx.saved hf (safe_disjS hz hx.stk hW (.inl ⟨Nat.le_refl _, Nat.le_refl _⟩)), fun i hi => ?_,
     hx.frame.trans (hf.sub fun r hr => ?_), hx.sp_le, hx.stk⟩
   · rw [keepB (o' := Layout.laneA k) (l' := p.n) (.inr (.inr ⟨k, hk', .inl ⟨Nat.le_refl _, by omega⟩⟩)),

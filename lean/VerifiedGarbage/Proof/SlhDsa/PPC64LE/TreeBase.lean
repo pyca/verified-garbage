@@ -21,8 +21,11 @@ internal functions, which may import them) use:
   from the registers `rs` (`taintR`);
 * parts of `scratch`, 64 KiB at `S` (`in_scr`, `disj_scr`, `sub_scr`, …),
   and bytes a frame keeps (`bytesAt_frame`, `readW_frame`);
-* `Env` across a frame that keeps the lanes' `PK.seed` and `a16`
-  (`env_frame`), and that it fixes them (`env_unique`).
+* `Env` across a frame that keeps the lanes' `PK.seed` and `a16` and
+  `thash4`'s table (`env_frame`), and that it fixes them (`env_unique`);
+* what the functions the Rust code calls compute before the trees,
+  `thash4`'s table (`PrepOk`, `PrepCT`; nothing for SHAKE,
+  `prepOk_shake`).
 
 The instructions' steps are `Proof/X25519/PPC64LE/Instr.lean`'s and
 `Blocks.lean`'s.
@@ -167,24 +170,35 @@ theorem laneB_eq (k : Nat) : Layout.laneB k = 3728 + 2208 * k := rfl
 
 variable {p : Params}
 
-/-- `Env` across a frame whose regions keep the lanes' `PK.seed` and `a16`. -/
+/-- `Env` across a frame whose regions keep the lanes' `PK.seed` and `a16`,
+and the table, from `tabOff` on. -/
 theorem env_frame (hn32 : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a : List Byte} {rs : List Region}
     (he : Env p m S pk a) (hf : Frame rs m m')
-    (hd : ∀ {o l : Nat}, Layout.oA ≤ o → o + l ≤ Layout.oN → ∀ r ∈ rs, Region.Disjoint ⟨at' S o, l⟩ r) :
+    (hd : ∀ {o l : Nat}, tabOff ≤ o → o + l ≤ Layout.oN → ∀ r ∈ rs, Region.Disjoint ⟨at' S o, l⟩ r) :
     Env p m' S pk a := by
   have hA : ∀ k < 4, ∀ o l, o + l ≤ p.n + 16 →
       bytesAt m' (at' S (Layout.laneA k + o)) l = bytesAt m (at' S (Layout.laneA k + o)) l :=
-    fun k hk o l h => bytesAt_frame hf (hd (by rw [laneA_eq]; simp only [Layout.oA]; omega)
+    fun k hk o l h => bytesAt_frame hf (hd (by rw [laneA_eq]; simp only [tabOff]; omega)
       (by rw [laneA_eq]; simp only [Layout.oN]; omega)) (by omega)
   have hB : ∀ k < 4, ∀ o l, o + l ≤ p.n + 16 →
       bytesAt m' (at' S (Layout.laneB k + o)) l = bytesAt m (at' S (Layout.laneB k + o)) l :=
-    fun k hk o l h => bytesAt_frame hf (hd (by rw [laneB_eq]; simp only [Layout.oA]; omega)
+    fun k hk o l h => bytesAt_frame hf (hd (by rw [laneB_eq]; simp only [tabOff]; omega)
       (by rw [laneB_eq]; simp only [Layout.oN]; omega)) (by omega)
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
+    (famOf p).tab_frame he.tab hf (hd (Nat.le_refl _) (by simp only [tabOff, tabLen, Layout.oN]; omega))⟩
   · rw [← he.seedA k hk, ← Nat.add_zero (Layout.laneA k), hA k hk 0 p.n (by omega)]
   · rw [← he.seedB k hk, ← Nat.add_zero (Layout.laneB k), hB k hk 0 p.n (by omega)]
   · rw [← he.adrsA k hk, hA k hk p.n 16 (by omega)]
   · rw [← he.adrsB k hk, hB k hk p.n 16 (by omega)]
+
+/-- The table `thash4` reads, for the key at `S + o`, across a frame apart
+from both. -/
+theorem tabKey_frame {m m' : Mem} {S : Addr} {o : Nat} {rs : List Region}
+    (h : (famOf p).Tab (bytesAt m (at' S o) p.n) m S) (hf : Frame rs m m')
+    (hd : ∀ r ∈ rs, Region.Disjoint (tabR S) r ∧ Region.Disjoint ⟨at' S o, p.n⟩ r) (hn : p.n ≤ 2 ^ 64) :
+    (famOf p).Tab (bytesAt m' (at' S o) p.n) m' S := by
+  rw [bytesAt_frame hf (fun r hr => (hd r hr).2) hn]
+  exact (famOf p).tab_frame h hf fun r hr => (hd r hr).1
 
 /-- `Env` fixes `PK.seed` and `a16`. -/
 theorem env_unique {m : Mem} {S : Addr} {pk pk' a a' : List Byte} (h : Env p m S pk a)
@@ -197,5 +211,30 @@ theorem env_a16 {m : Mem} {S : Addr} {pk a : List Byte} (h : Env p m S pk a) : a
 
 theorem env_pk {m : Mem} {S : Addr} {pk a : List Byte} (h : Env p m S pk a) : pk.length = p.n := by
   rw [← h.seedA 0 (by decide), bytesAt_length]
+
+/-! ## What the functions the Rust code calls compute before the trees -/
+
+/-- What `Fns.prep` does, from a state with `scratch` at `r19`: `thash4`'s
+table of `PK.seed` (at `oPkSeed`), keeping the registers the calling
+convention preserves and `r3`–`r5`, and changing memory only in `work` and
+the 64 bytes from `tabOff`. -/
+def PrepOk (p : Params) (prep : Prog isa) : Prop :=
+  ∀ (u : State) (S : Addr), u.gpr .r19 = S → (⟨S, 65536⟩ : Region) ∈ u.wr → S.toNat + 65536 ≤ 2 ^ 64 →
+    WP isa prep u fun t => t.rd = u.rd ∧ t.wr = u.wr ∧ t.sp = u.sp ∧
+      (∀ r ∈ preserved, t.gpr r = u.gpr r) ∧ (∀ r ∈ [Reg.r3, .r4, .r5], t.gpr r = u.gpr r) ∧
+      (famOf p).Tab (bytesAt u.mem (at' S Layout.oPkSeed) p.n) t.mem S ∧
+      Frame [⟨S, 1024⟩, ⟨at' S tabOff, 64⟩] u.mem t.mem
+
+/-- `Fns.prep` in two runs with `scratch` at `r19` and the same stack pointer. -/
+def PrepCT (prep : Prog isa) : Prop :=
+  ∀ {A₁ A₂ : State → Prop} {S : Addr} {sp : BitVec 64}, S.toNat + 65536 ≤ 2 ^ 64 →
+    (∀ a, A₁ a → a.gpr .r19 = S ∧ a.sp = sp ∧ (⟨S, 65536⟩ : Region) ∈ a.wr) →
+    (∀ b, A₂ b → b.gpr .r19 = S ∧ b.sp = sp ∧ (⟨S, 65536⟩ : Region) ∈ b.wr) →
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) prep fun _ _ => True
+
+/-- SHAKE's: nothing. -/
+theorem prepOk_shake {p : Params} (hs : p.family = .shake) : PrepOk p (.block []) := fun u _ _ _ _ =>
+  WP.block_nil ⟨rfl, rfl, rfl, fun _ _ => rfl, fun _ _ => rfl,
+    by rw [famOf_shake hs]; trivial, Frame.refl _ _⟩
 
 end VG.Proof.SlhDsa.PPC64LE.TreeBase

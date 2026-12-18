@@ -12,9 +12,9 @@ As on AArch64 (`Impl/SlhDsa/AArch64/Shake.lean`), in the ELFv2 ABI's
 registers:
 
 * `keygen(seeds = r3, sk = r4, pk = r5, scratch = r6)`
-  (`slh_keygen_internal`, Algorithm 18): the root of the top layer's XMSS
-  tree (`xmssTree`, with no key pair to sign with, its signature to
-  `oSigTmp`), then the keys.
+  (`slh_keygen_internal`, Algorithm 18): what `thash4` needs of `PK.seed`
+  (`Fns.prep`), the root of the top layer's XMSS tree (`xmssTree`, with no
+  key pair to sign with, its signature to `oSigTmp`), then the keys.
 * `sign(sk = r3, msg = r4, msg_len = r5, ctx = r6, ctx_len = r7,
   addrnd = r8, sig = r9, scratch = r10) -> r3` (`slh_sign`, Algorithm 22,
   and `slh_sign_internal`, Algorithm 19): if `ctx_len ≥ 256` it returns 2 at
@@ -24,7 +24,8 @@ registers:
   `H_msg(R, PK.seed, PK.root, M′)` to `oDigest`, each `SHAKE256` of the
   pieces of its message (`Impl/Sha3/PPC64LE/Pieces.lean`, over the sponge
   functions, with the Keccak state and their working space at `oStream`,
-  whose address `r28` keeps); then the FORS signature of the digest and its
+  whose address `r28` keeps); then what `thash4` needs of `PK.seed`
+  (`Fns.prep`), the FORS signature of the digest and its
   public key (`forsSign`), and the `d` XMSS signatures of the hypertree
   (`xmssTree` for each layer, each signing the root of the one below, the
   first the FORS public key, at `oMsg`).
@@ -59,6 +60,11 @@ structure Fns where
   levelsName : String
   xmssName : String
   forsName : String
+  /-- What `thash4` needs of `PK.seed` besides the lanes, computed once by
+  the functions the Rust code calls before the trees (with `scratch` in
+  `r19` and `PK.seed` at `oPkSeed`): nothing for SHAKE, the hash value
+  after `PK.seed`'s block for SHA2 (`Thash4Sha2.prep`). -/
+  prep : Prog isa
 
 variable (p : Params) (f : Fns)
 
@@ -73,17 +79,19 @@ def Fns.ofShake (set : String) : Fns where
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}"
   forsName := s!"vg_slhdsa_shake_fors_{set}"
+  prep := .block []
 
 /-- The functions of the SHA2 parameter set `p`, named `set`, over the
 `thash4` `t4`: `vg_slhdsa_sha2_thash4_n16`, … as `Fns.ofShake` names them
-for SHAKE. -/
-def Fns.ofSha2 (t4 : Prog isa) (set : String) : Fns where
+for SHAKE; `prep` computes `thash4`'s table. -/
+def Fns.ofSha2 (t4 prep : Prog isa) (set : String) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}"
   t4 := t4
   wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}"
   levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}"
   forsName := s!"vg_slhdsa_sha2_fors_{set}"
+  prep := prep
 
 /-- The layout for `p`. -/
 def layout : Layout := ⟨p.n, p.len⟩
@@ -125,9 +133,9 @@ def keyGen : Prog isa :=
       (List.range 3).flatMap (fun c => copyWords .r19 (Layout.oKeys + 32 * c) .r3 (p.n * c) (p.n / 8)) ++
       seedLanes p ++ [.li .r10 (p.d - 1), .li .r11 0] ++ treeLanes p .r10 .r11 ++
       [mov .r3 .r19] ++ movV .r4 0xffffffff ++ lea .r5 .r19 Layout.oSigTmp))
-    (.seq (.call f.xmssName (xmssCode p f))
+    (.seq f.prep (.seq (.call f.xmssName (xmssCode p f))
       (.block (copyWords .r19 Layout.oPkRoot .r19 Layout.oMsg (p.n / 8) ++ writeKeys p ++
-        restoreRegsAt Layout.oTop topSaved)))
+        restoreRegsAt Layout.oTop topSaved))))
 
 /-! ## Signing -/
 
@@ -175,12 +183,13 @@ def signBodyWith (hR hD : Prog isa) : Prog isa :=
       (List.range 4).flatMap (fun c => copyWords .r19 (Layout.oKeys + 32 * c) .r3 (p.n * c) (p.n / 8))))
     (.seq hR
       (.seq hD
+        (.seq f.prep
         (.seq (.block (seedLanes p ++ parseIdx p ++ [.li .r10 0] ++ treeLanes p .r10 .r22 ++
             [mov .r3 .r19, .addi .r4 .r25 p.n, mov .r5 .r23]))
           (.seq (.call f.forsName (forsCode p f))
             (.seq (.block ([.li .r21 0] ++ lea .r20 .r25 (p.n + p.forsSigLen)))
               (.seq (.loop (layerBody p f) (.nonzero .d .r9))
-                (.block (restoreRegsAt Layout.oTop topSaved ++ [.li .r3 1]))))))))
+                (.block (restoreRegsAt Layout.oTop topSaved ++ [.li .r3 1])))))))))
 
 /-- The body, with SHAKE's hashes. -/
 def signBody : Prog isa :=

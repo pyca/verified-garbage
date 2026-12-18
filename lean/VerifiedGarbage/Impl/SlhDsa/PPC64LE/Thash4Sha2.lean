@@ -14,10 +14,11 @@ parameter sets of security category 1 (`n = 16`), as on AArch64
 `PK.seed` is the first `n` bytes of lane 0. This is the interface of the
 SHAKE `thash4` (`Impl/SlhDsa/PPC64LE/Thash4.lean`).
 
-It first computes the hash value of SHA-256 after the key's block,
-`PK.seed ‖ toByte(0, 48)`: it stores the block at `work[KEY]` and SHA-256's
-initial hash value at `work[MID]`, and compresses the one into the other.
-Then it builds the padding of the lanes' messages, which all have `len`
+The hash value of SHA-256 after the key's block, `PK.seed ‖ toByte(0, 48)`,
+is the 32 bytes at `work + 3152` (`oTab`), which the caller computed once
+for the key (`prep`, `Proof/SlhDsa/PPC64LE/Thash4Contract.lean`): the code
+copies it to `work[MID]` and does not read the lanes' own `PK.seed`. Then
+it builds the padding of the lanes' messages, which all have `len`
 bytes: the rest of each, `ADRSᶜ ‖ M`, is hashed after the key's block as the
 end of a message of `64 + 22 + |M|` bytes, in `nb = (len + 46) / 64`
 blocks at `work[BUF]`, of which it zeroes all `8·nb` doublewords, then
@@ -51,15 +52,18 @@ namespace VG.Impl.SlhDsa.PPC64LE.Thash4Sha2
 open VG.PPC64LE
 
 /-- Where things are in `work`: the blocks (10, the most a message the
-family takes needs), the key's block, the lane's hash value, the hash value
-after the key's block, the compression function's scratch space and the
-saved registers. -/
+family takes needs), the lane's hash value, the hash value after the key's
+block, the compression function's scratch space and the saved registers;
+and the caller's table, the hash value after the key's block (at the end of
+the room of the SHAKE code's sponge, `Layout.oStream`, before the lanes,
+which the SHA2 code's hashes of the message do not reach and nothing writes
+while the trees are computed). -/
 def oBuf : Nat := 0
-def oKey : Nat := 640
 def oSt : Nat := 704
 def oMid : Nat := 736
 def oScr : Nat := 768
 def oSave : Nat := 880
+def oTab : Nat := 3152
 
 /-- `mr d, n` (as `addi d, n, 0`). -/
 def mov (d n : Reg) : Instr := .addi d n 0
@@ -85,14 +89,41 @@ def restore : List Instr :=
 def args : List Instr :=
   [mov .r24 .r7, mov .r20 .r3, mov .r21 .r4, mov .r22 .r5, .addi .r23 .r5 46, .lsr .d .r23 .r23 6]
 
-/-- The key's block (lane 0's first 16 bytes, then 48 zeros) at `work[KEY]`,
-and SHA-256's initial hash value at `work[MID]`, a word at a time. -/
-def keyBlock : List Instr :=
-  [.load .d .r9 .r20 0, .store .d .r9 .r24 oKey, .load .d .r9 .r20 8, .store .d .r9 .r24 (oKey + 8),
-    .li .r9 0] ++ (List.range 6).map (fun i => .store .d .r9 .r24 (oKey + 16 + 8 * i)) ++
-  (List.range 8).flatMap fun k =>
-    [.lis .r9 (Spec.Sha256.H0[k]!.extractLsb' 16 16), .ori .r9 .r9 (Spec.Sha256.H0[k]!.extractLsb' 0 16),
-      .store .w .r9 .r24 (oMid + 4 * k)]
+/-- Where `midPrep` builds the key's block in `work`. -/
+def oKey : Nat := 640
+
+/-- The table `thash4` reads, for the 16-byte key at `r19 + key`, with
+`work` at `r19`, which the functions the Rust code calls compute once: the
+key's block (the key, then 48 zeros) at `work[KEY]`, SHA-256's initial hash
+value at `work + oTab`, a word at a time, and a call of the compression
+function on them, with its scratch space at `work[SCR]`. -/
+def midBlock (key : Nat) : List Instr :=
+  [.load .d .r9 .r19 key, .store .d .r9 .r19 oKey, .load .d .r9 .r19 (key + 8), .store .d .r9 .r19 (oKey + 8),
+      .li .r9 0] ++ (List.range 6).map (fun i => .store .d .r9 .r19 (oKey + 16 + 8 * i)) ++
+    (List.range 8).flatMap (fun k =>
+      [.lis .r9 (Spec.Sha256.H0[k]!.extractLsb' 16 16), .ori .r9 .r9 (Spec.Sha256.H0[k]!.extractLsb' 0 16),
+        .store .w .r9 .r19 (oTab + 4 * k)]) ++
+    [.addi .r3 .r19 oTab, .addi .r4 .r19 oKey, .li .r5 1, .addi .r6 .r19 oScr]
+
+def midPrep (key : Nat) : Prog isa :=
+  .seq (.block (midBlock key)) (.call "vg_sha256_compress" Impl.Sha256.PPC64LE.compress)
+
+/-- Where `prep` keeps `r3`–`r5`: after the table, before the lanes. -/
+def oArgs : Nat := 3184
+
+/-- `midPrep` for the key at `PK.seed`'s place in `scratch`, `oPkSeed`,
+keeping `r3`–`r5` (at `work + oArgs`) besides the registers the calling
+convention preserves: what the functions the Rust code calls run before the
+trees (`Shake.Fns.prep`). -/
+def prep (key : Nat) : Prog isa :=
+  .seq (.block [.store .d .r3 .r19 oArgs, .store .d .r4 .r19 (oArgs + 8), .store .d .r5 .r19 (oArgs + 16)])
+    (.seq (midPrep key)
+      (.block [.load .d .r3 .r19 oArgs, .load .d .r4 .r19 (oArgs + 8), .load .d .r5 .r19 (oArgs + 16)]))
+
+/-- The caller's hash value after the key's block, at `work + oTab`, to
+`work[MID]`. -/
+def tabCopy : List Instr :=
+  (List.range 4).flatMap fun i => [.load .d .r9 .r24 (oTab + 8 * i), .store .d .r9 .r24 (oMid + 8 * i)]
 
 /-- A call of the compression function on the hash value at `work[st]`, the
 blocks at `work[buf]`, `r5` of them. -/
@@ -139,9 +170,8 @@ def lane : Prog isa :=
 
 /-- `thash4` over the compression function. -/
 def thash4 : Prog isa :=
-  .seq (.block (save ++ args ++ keyBlock))
-    (.seq (compressAt oMid oKey (.li .r5 1))
-      (.seq padding
-        (.seq lane (.seq lane (.seq lane (.seq lane (.block restore)))))))
+  .seq (.block (save ++ args ++ tabCopy))
+    (.seq padding
+      (.seq lane (.seq lane (.seq lane (.seq lane (.block restore))))))
 
 end VG.Impl.SlhDsa.PPC64LE.Thash4Sha2

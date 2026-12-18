@@ -110,6 +110,52 @@ vg_slhdsa_sha2_128s_keygen:
 	oris %r4, %r4, 65535
 	ori %r4, %r4, 65535
 	addi %r5, %r19, 30224
+	std %r3, 3184(%r19)
+	std %r4, 3192(%r19)
+	std %r5, 3200(%r19)
+	ld %r9, 1728(%r19)
+	std %r9, 640(%r19)
+	ld %r9, 1736(%r19)
+	std %r9, 648(%r19)
+	li %r9, 0
+	std %r9, 656(%r19)
+	std %r9, 664(%r19)
+	std %r9, 672(%r19)
+	std %r9, 680(%r19)
+	std %r9, 688(%r19)
+	std %r9, 696(%r19)
+	lis %r9, 27145
+	ori %r9, %r9, 58983
+	stw %r9, 3152(%r19)
+	lis %r9, -17561
+	ori %r9, %r9, 44677
+	stw %r9, 3156(%r19)
+	lis %r9, 15470
+	ori %r9, %r9, 62322
+	stw %r9, 3160(%r19)
+	lis %r9, -23217
+	ori %r9, %r9, 62778
+	stw %r9, 3164(%r19)
+	lis %r9, 20750
+	ori %r9, %r9, 21119
+	stw %r9, 3168(%r19)
+	lis %r9, -25851
+	ori %r9, %r9, 26764
+	stw %r9, 3172(%r19)
+	lis %r9, 8067
+	ori %r9, %r9, 55723
+	stw %r9, 3176(%r19)
+	lis %r9, 23520
+	ori %r9, %r9, 52505
+	stw %r9, 3180(%r19)
+	addi %r3, %r19, 3152
+	addi %r4, %r19, 640
+	li %r5, 1
+	addi %r6, %r19, 768
+	bl {vg_sha256_compress}
+	ld %r3, 3184(%r19)
+	ld %r4, 3192(%r19)
+	ld %r5, 3200(%r19)
 	bl {vg_slhdsa_sha2_xmss_128s}
 	ld %r7, 1984(%r19)
 	std %r7, 1760(%r19)
@@ -398,6 +444,52 @@ vg_slhdsa_sha2_128s_sign:
 	addi %r5, %r19, 1792
 	addi %r6, %r19, 2632
 	bl {vg_sha256_finalize_scratch}
+	std %r3, 3184(%r19)
+	std %r4, 3192(%r19)
+	std %r5, 3200(%r19)
+	ld %r9, 1728(%r19)
+	std %r9, 640(%r19)
+	ld %r9, 1736(%r19)
+	std %r9, 648(%r19)
+	li %r9, 0
+	std %r9, 656(%r19)
+	std %r9, 664(%r19)
+	std %r9, 672(%r19)
+	std %r9, 680(%r19)
+	std %r9, 688(%r19)
+	std %r9, 696(%r19)
+	lis %r9, 27145
+	ori %r9, %r9, 58983
+	stw %r9, 3152(%r19)
+	lis %r9, -17561
+	ori %r9, %r9, 44677
+	stw %r9, 3156(%r19)
+	lis %r9, 15470
+	ori %r9, %r9, 62322
+	stw %r9, 3160(%r19)
+	lis %r9, -23217
+	ori %r9, %r9, 62778
+	stw %r9, 3164(%r19)
+	lis %r9, 20750
+	ori %r9, %r9, 21119
+	stw %r9, 3168(%r19)
+	lis %r9, -25851
+	ori %r9, %r9, 26764
+	stw %r9, 3172(%r19)
+	lis %r9, 8067
+	ori %r9, %r9, 55723
+	stw %r9, 3176(%r19)
+	lis %r9, 23520
+	ori %r9, %r9, 52505
+	stw %r9, 3180(%r19)
+	addi %r3, %r19, 3152
+	addi %r4, %r19, 640
+	li %r5, 1
+	addi %r6, %r19, 768
+	bl {vg_sha256_compress}
+	ld %r3, 3184(%r19)
+	ld %r4, 3192(%r19)
+	ld %r5, 3200(%r19)
 	ld %r7, 1728(%r19)
 	std %r7, 3216(%r19)
 	ld %r7, 1736(%r19)
@@ -785,6 +877,52 @@ vg_slhdsa_sha2_128s_verify:
 	addi %r5, %r19, 1792
 	addi %r6, %r19, 2632
 	bl {vg_sha256_finalize_scratch}
+	std %r3, 3184(%r19)
+	std %r4, 3192(%r19)
+	std %r5, 3200(%r19)
+	ld %r9, 1728(%r19)
+	std %r9, 640(%r19)
+	ld %r9, 1736(%r19)
+	std %r9, 648(%r19)
+	li %r9, 0
+	std %r9, 656(%r19)
+	std %r9, 664(%r19)
+	std %r9, 672(%r19)
+	std %r9, 680(%r19)
+	std %r9, 688(%r19)
+	std %r9, 696(%r19)
+	lis %r9, 27145
+	ori %r9, %r9, 58983
+	stw %r9, 3152(%r19)
+	lis %r9, -17561
+	ori %r9, %r9, 44677
+	stw %r9, 3156(%r19)
+	lis %r9, 15470
+	ori %r9, %r9, 62322
+	stw %r9, 3160(%r19)
+	lis %r9, -23217
+	ori %r9, %r9, 62778
+	stw %r9, 3164(%r19)
+	lis %r9, 20750
+	ori %r9, %r9, 21119
+	stw %r9, 3168(%r19)
+	lis %r9, -25851
+	ori %r9, %r9, 26764
+	stw %r9, 3172(%r19)
+	lis %r9, 8067
+	ori %r9, %r9, 55723
+	stw %r9, 3176(%r19)
+	lis %r9, 23520
+	ori %r9, %r9, 52505
+	stw %r9, 3180(%r19)
+	addi %r3, %r19, 3152
+	addi %r4, %r19, 640
+	li %r5, 1
+	addi %r6, %r19, 768
+	bl {vg_sha256_compress}
+	ld %r3, 3184(%r19)
+	ld %r4, 3192(%r19)
+	ld %r5, 3200(%r19)
 	ld %r7, 1728(%r19)
 	std %r7, 3216(%r19)
 	ld %r7, 1736(%r19)

@@ -101,7 +101,7 @@ theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : C
   · exact hc.of_frame hz.n32 hK k₄.rd k₄.wr k₄.sp (k₄.gpr .r19 (by decide)) (k₄.gpr .r24 (by decide))
       (k₄.gpr .r28 (by decide)) (fun r hr => k₄.gpr r (by revert r; decide)) (by rw [hm]; exact f₁)
       (adrs_free hz.n32 σ)
-  · rw [hm]; exact Sign.env_adrs hz.n32 he.seedA he.seedB f₁ a₁
+  · rw [hm]; exact Sign.env_adrs hz.n32 he.seedA he.seedB he.tab f₁ a₁
   · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, k₁.gpr .r19 (by decide), hc.r19]
   · rw [v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), k₁.gpr .r23 (by decide)]
   · rw [v₄.gpr, v₃.other _ (by decide), v₂.other _ (by decide), k₁.gpr .r20 (by decide)]

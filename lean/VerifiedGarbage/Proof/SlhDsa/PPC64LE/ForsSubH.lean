@@ -64,6 +64,12 @@ theorem var3_lanes (hn32 : p.n ≤ 32) (S : Addr) :
   exact ⟨disj_scr S (by rw [laneA_eq, var3_eq]; omega) (by rw [laneA_eq]; omega) (by rw [var3_eq]; omega),
     disj_scr S (by rw [laneB_eq, var3_eq]; omega) (by rw [laneB_eq]; omega) (by rw [var3_eq]; omega)⟩
 
+theorem var3_tab (S : Addr) : ∀ r ∈ [(⟨at' S (Layout.oVar 3 0), 32⟩ : Region)], Region.Disjoint (tabR S) r := by
+  intro r hr
+  simp only [List.mem_singleton] at hr; subst hr
+  exact disj_scr S (by rw [var3_eq]; simp only [tabOff, tabLen]; omega) (by simp only [tabOff, tabLen]; omega)
+    (by rw [var3_eq]; omega)
+
 /-- The first block of `subtreeHeights`, and `levels`'s precondition after it. -/
 theorem sbc_ok (hz : Sz p) {S SG AU : Addr} {L dA U2 V4 idx : Nat} {pk a16 : List Byte} {u : State}
     (h19 : u.gpr .r19 = S) (hKP : (u.gpr .r20).toNat < 2 ^ 32) (h21 : u.gpr .r21 = BitVec.ofNat 64 idx)
@@ -79,7 +85,7 @@ theorem sbc_ok (hz : Sz p) {S SG AU : Addr} {L dA U2 V4 idx : Nat} {pk a16 : Lis
   have hs9 := s_le9 p.a
   have hP := pow_s_le p.a
   refine sb_ok hz h19 hw fun v hv => ?_
-  have hve : Env p v.mem S pk a16 := env_keep hn32 hE hv.frame (var3_lanes hn32 S)
+  have hve : Env p v.mem S pk a16 := env_keep hn32 hE hv.frame (var3_lanes hn32 S) (var3_tab S)
   have h2h : (BitVec.ofNat 64 (2 ^ s p.a)).toNat = 2 ^ s p.a := by rw [BitVec.toNat_ofNat]; omega
   have hlog : heightsOf (v.callEntry.withRegions [] (sbW p.n p.a S AU)) = s p.a := by
     simp only [heightsOf]; rw [entry_gpr _ _ _ (by decide), hv.r5, h2h, Nat.log2_two_pow]
@@ -305,10 +311,13 @@ theorem subH_ok (hz : Sz p) {t4name ln : String} {t4 : Prog isa}
     Offset.sub_base S (by rw [var3_eq, eT]; omega)
   refine ⟨fun r hr => by rw [kw.gpr r (notin_of (keep_pres0 r hr)), g r hr], by rw [kw.sp, h₃, hv.keep.sp],
     by rw [kw.rd, h₁, hv.keep.rd], by rw [kw.wr, hw'],
-    env_keep hn32 env₂ fw fun r hr k hk => ?_, ?_, fun r hr => ?_, ?_⟩
+    env_keep hn32 env₂ fw (fun r hr k hk => ?_) (fun r hr => ?_), ?_, fun r hr => ?_, ?_⟩
   · simp only [List.mem_singleton] at hr; subst hr
     exact ⟨disj_scr S (by rw [laneA_eq, eR]; omega) (by rw [laneA_eq]; omega) (by rw [eR] <;> omega),
       disj_scr S (by rw [laneB_eq, eR]; omega) (by rw [laneB_eq]; omega) (by rw [eR] <;> omega)⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact disj_scr S (by rw [eR]; simp only [tabOff, tabLen]; omega) (by simp only [tabOff, tabLen]; omega)
+      (by rw [eR] <;> omega)
   · rw [cw, root₂]
     have e := (hup (s p.a) (Nat.le_refl _)).2 0 (by simp)
     rw [Nat.zero_add, Nat.add_zero] at e

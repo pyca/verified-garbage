@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.XmssCT
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.LevelsCT
+import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Sha2Mid
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Lit
@@ -51,7 +52,8 @@ def Tsha2 : Thash4Impl .sha2 16 := Thash4Impl.sha2
 abbrev fns128s : Shake.Fns := Shake.Fns.ofShake shake_128s "128s"
 abbrev fns128f : Shake.Fns := Shake.Fns.ofShake shake_128f "128f"
 abbrev fns256s : Shake.Fns := Shake.Fns.ofShake shake_256s "256s"
-abbrev fnsSha2 : Shake.Fns := Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 "128s"
+abbrev fnsSha2 : Shake.Fns := Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4
+  (Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed) "128s"
 
 /-- `xmssTree` of `p` over `T`, with `f`'s `thash4` its code. -/
 theorem xmssV {p : Params} (hz : Sz p) (hh : Xmss.Hps p.hp) (T : Thash4Impl p.family p.n) (f : Shake.Fns)
@@ -109,7 +111,8 @@ theorem keyGen128s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.keyGen shake_128s fns128s) (keyGenShake_128sApi.contract PPC64LE.abi 0) 0 :=
   verifiedScrubbedAll (api := keyGenShake_128sApi)
     { code := Shake.keyGen shake_128s fns128s
-      verified := KeyGen.keyGen_verified (.inl (.inl rfl)) (xmssV (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 _ rfl) (xmssN T16 _ rfl) }
+      verified := KeyGen.keyGen_verified (.inl (.inl rfl)) (xmssV (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 _ rfl) (xmssN T16 _ rfl)
+        (TreeBase.prepOk_shake rfl) KeyGen.prepCT_shake }
     0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
 
 theorem keyGen128f_scrubbed :
@@ -117,7 +120,8 @@ theorem keyGen128f_scrubbed :
   verifiedScrubbedAll (api := keyGenShake_128fApi)
     { code := Shake.keyGen shake_128f fns128f
       verified := KeyGen.keyGen_verified (.inl (.inr (.inl rfl))) (xmssV (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 _ rfl)
-        (xmssN T16 _ rfl) }
+        (xmssN T16 _ rfl)
+        (TreeBase.prepOk_shake rfl) KeyGen.prepCT_shake }
     0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
 
 theorem keyGen256s_scrubbed :
@@ -125,7 +129,8 @@ theorem keyGen256s_scrubbed :
   verifiedScrubbedAll (api := keyGenShake_256sApi)
     { code := Shake.keyGen shake_256s fns256s
       verified := KeyGen.keyGen_verified (.inl (.inr (.inr (.inr (.inr (.inl rfl))))))
-        (xmssV (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 _ rfl) (xmssN T32 _ rfl) }
+        (xmssV (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 _ rfl) (xmssN T32 _ rfl)
+        (TreeBase.prepOk_shake rfl) KeyGen.prepCT_shake }
     0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
 
 theorem keyGenSha2_128s_scrubbed :
@@ -133,7 +138,7 @@ theorem keyGenSha2_128s_scrubbed :
   verifiedScrubbedAll (api := keyGenSha2_128sApi)
     { code := Shake.keyGen sha2_128s fnsSha2
       verified := KeyGen.keyGen_verified (.inr rfl) (xmssV ⟨by decide, by decide, by decide, .inr rfl⟩ (by decide) Tsha2 _ rfl)
-        (xmssN Tsha2 _ rfl) }
+        (xmssN Tsha2 _ rfl) (Sha2Mid.prep_ok rfl rfl) Sha2Mid.prep_ct }
     0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
 
 /-! ## The public key -/

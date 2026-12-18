@@ -190,9 +190,10 @@ theorem tree0_ok {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ 
     simp only [getD_bytesAt _ _ hq] at this
     rw [hm₅, this]; simp [hq]
   refine ⟨C, st0 hz M.a14 (u₅.gpr.trans (by rfl))
-    (env_keep hn32 hI.env hF fun r hr k hk =>
+    (env_keep hn32 hI.env hF (fun r hr k hk =>
       ⟨hsig (Offset.sub_base S (by rw [laneA_eq, show Layout.oSigTmp = 30224 from rfl]; omega)) r hr,
         hsig (Offset.sub_base S (by rw [laneB_eq, show Layout.oSigTmp = 30224 from rfl]; omega)) r hr⟩)
+      fun r hr => hsig (Offset.sub_base S (by simp only [tabOff, tabLen, show Layout.oSigTmp = 30224 from rfl]; omega)) r hr)
     (sk_keep hI.skat hF (hsig (Offset.sub_base S (by
       rw [show Layout.oSkSeed = 1664 from rfl, show Layout.oSigTmp = 30224 from rfl]; omega))) (by omega)) hz0,
     k₅, hF⟩

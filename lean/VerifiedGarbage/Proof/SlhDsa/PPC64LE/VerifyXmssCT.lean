@@ -479,9 +479,6 @@ theorem xmssPk_noFrames (p : Params) (f : Impl.SlhDsa.PPC64LE.Shake.Fns) (h : f.
     Impl.SlhDsa.PPC64LE.Verify.stepBody, Impl.SlhDsa.PPC64LE.Verify.restoreLane, Impl.SlhDsa.PPC64LE.Verify.wotsPk,
     Impl.SlhDsa.PPC64LE.Verify.pathBody, Impl.SlhDsa.PPC64LE.thashCall, Code.noFrames, h]
 
-theorem bytes_zeroX (a : Addr) (n : Nat) : bytesAt (fun _ => 0) a n = List.replicate n 0 := by
-  simp [bytesAt, List.map_const']
-
 def xS : Addr := BitVec.ofNat 64 0x100000
 def xSig : Addr := BitVec.ofNat 64 0x200000
 
@@ -491,7 +488,7 @@ def xmssPkSat (p : Params) : State where
     | .r3 => xS | .r5 => xSig | _ => 0
   lr := 0
   sp := 0x400000
-  mem := fun _ => 0
+  mem := tabMem ((famOf p).sat p.n) xS
   rd := [⟨xSig, p.xmssSigLen⟩]
   wr := [⟨xS, scratchLen⟩, ⟨xS, 0⟩]
 
@@ -508,8 +505,7 @@ theorem xmssPkSat_pre (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
     by show xS.toNat + 0 ≤ 2 ^ 64; rw [eS]; decide, fun x h _ => by simp [Region.Contains] at h,
     fun r hr => ?_, fun r hr => ?_, by show 0 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
     fun x _ h => by simp [Region.Contains] at h, fun r hr => ?_⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => bytes_zeroX _ _, fun k _ => bytes_zeroX _ _,
-      fun k _ => bytes_zeroX _ _, fun k _ => bytes_zeroX _ _⟩, by
+    ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hz.n32 xS⟩, by
       show (0 : BitVec 64).toNat < 2 ^ p.hp; exact Nat.two_pow_pos _⟩
   · simp only [List.mem_singleton] at hr; subst hr
     show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega

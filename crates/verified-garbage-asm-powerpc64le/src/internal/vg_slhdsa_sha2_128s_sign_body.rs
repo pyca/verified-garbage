@@ -57,7 +57,9 @@ bl {vg_sha256_init}
 bl {vg_sha256_update_scratch}
 .base64 "6AlzOEQAgDgAB7M4SArTOA=="
 bl {vg_sha256_finalize_scratch}
-.base64 "wAbz6JAM8/jIBvPomAzz+MAG8+iQDvP4yAbz6JgO8/jABvPoEA3z+MgG8+gYDfP4wAbz6DAX8/jIBvPoOBfz+MAG8+iQDfP4yAbz6JgN8/jABvPo0B/z+MgG8+jYH/P4wAbz6BAO8/jIBvPoGA7z+MAG8+hwKPP4yAbz6Hgo8/gVByA5KExTfQLCSnlkVUp5grJKeQAAyjocByA5KExTfSCESnn/AWA5OFhXfQAAQDkAAOA4oAwgOSxNU32kDPOQqAwgOShN036gDiA5LE1TfaQO85CoDiA5KE3TfiANIDksTVN9JA3zkCgNIDkoTdN+QBcgOSxNU31EF/OQSBcgOShN036gDSA5LE1TfaQN85CoDSA5KE3TfuAfIDksTVN95B/zkOgfIDkoTdN+IA4gOSxNU30kDvOQKA4gOShN036AKCA5LE1TfYQo85CIKCA5KE3TfgAAczgQAJk4AAC3OA=="
+.base64 "cAxz+HgMk/iADLP4wAYz6YACM/nIBjPpiAIz+QAAIDmQAjP5mAIz+aACM/moAjP5sAIz+bgCM/kJaiA9Z+YpYVAMM5FnuyA9ha4pYVQMM5FuPCA9cvMpYVgMM5FPpSA9OvUpYVwMM5EOUSA9f1IpYWAMM5EFmyA9jGgpYWQMM5GDHyA9q9kpYWgMM5HgWyA9Gc0pYWwMM5FQDHM4gAKTOAEAoDgAA9M4"
+bl {vg_sha256_compress}
+.base64 "cAxz6HgMk+iADLPowAbz6JAM8/jIBvPomAzz+MAG8+iQDvP4yAbz6JgO8/jABvPoEA3z+MgG8+gYDfP4wAbz6DAX8/jIBvPoOBfz+MAG8+iQDfP4yAbz6JgN8/jABvPo0B/z+MgG8+jYH/P4wAbz6BAO8/jIBvPoGA7z+MAG8+hwKPP4yAbz6Hgo8/gVByA5KExTfQLCSnlkVUp5grJKeQAAyjocByA5KExTfSCESnn/AWA5OFhXfQAAQDkAAOA4oAwgOSxNU32kDPOQqAwgOShN036gDiA5LE1TfaQO85CoDiA5KE3TfiANIDksTVN9JA3zkCgNIDkoTdN+QBcgOSxNU31EF/OQSBcgOShN036gDSA5LE1TfaQN85CoDSA5KE3TfuAfIDksTVN95B/zkOgfIDkoTdN+IA4gOSxNU30kDvOQKA4gOShN036AKCA5LE1TfYQo85CIKCA5KE3TfgAAczgQAJk4AAC3OA=="
 bl {vg_slhdsa_sha2_fors_128s}
 .base64 "AACgOnALmTo="
 22:
@@ -74,6 +76,7 @@ b 21f
         vg_sha256_init = sym crate::sha256::vg_sha256_init,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym crate::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
+        vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_fors_128s = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_fors_128s::vg_slhdsa_sha2_fors_128s,
         vg_slhdsa_sha2_xmss_128s = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s::vg_slhdsa_sha2_xmss_128s,
     )

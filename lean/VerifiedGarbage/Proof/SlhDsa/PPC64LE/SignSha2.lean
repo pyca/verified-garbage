@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.SignCT
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Sha2HashCT
+import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Sha2Mid
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -350,6 +351,7 @@ end
 against their contracts (and without frames), meets `signContract` in
 constant time. -/
 theorem signSha2_verified (f : Impl.SlhDsa.PPC64LE.Shake.Fns)
+    (hpc : f.prep = Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed)
     (hx : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.xmssCode sha2_128s f) (xmssContract sha2_128s))
     (hxn : (Impl.SlhDsa.PPC64LE.Shake.xmssCode sha2_128s f).noFrames = true)
     (hf : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.forsCode sha2_128s f) (forsContract sha2_128s))
@@ -357,9 +359,11 @@ theorem signSha2_verified (f : Impl.SlhDsa.PPC64LE.Shake.Fns)
     Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Sha2.sign Spec.SlhDsa.sha2_128s f)
       (Spec.SlhDsa.signContract Spec.SlhDsa.sha2_128s PPC64LE.abi 48) :=
   signWith_verified (Set7.sz (.inr rfl)) (by decide)
-    (fun _ _ hK h7 hs hl => bodyWith_ok par_128s (Set7.lp (.inr rfl)) hx hxn hf hfn hK h7 hs hl
+    (fun _ _ hK h7 hs hl => bodyWith_ok par_128s (Set7.lp (.inr rfl)) hx hxn hf hfn (hpc ▸ Sha2Mid.prep_ok rfl rfl)
+      hK h7 hs hl
       (fun _ c r => hashR2_ok rfl hK h7 c r) (fun _ c r R => hashD2_ok rfl hK h7 c r R))
-    fun _ _ hK₁ hK₂ hE h7₁ h7₂ => bodyWith_ct (.inr rfl) par_128s (Set7.lp (.inr rfl)) hx hxn hf hfn hK₁ hK₂ hE
+    fun _ _ hK₁ hK₂ hE h7₁ h7₂ => bodyWith_ct (.inr rfl) par_128s (Set7.lp (.inr rfl)) hx hxn hf hfn
+      (hpc ▸ Sha2Mid.prep_ok rfl rfl) (hpc ▸ Sha2Mid.prep_ct) hK₁ hK₂ hE
       h7₁ h7₂ (fun _ _ hK h7 c r => hashR2_ok rfl hK h7 c r) (fun _ _ hK h7 c r R => hashD2_ok rfl hK h7 c r R)
       (hashes_ct hK₁ hK₂ hE h7₁).1 (hashes_ct hK₁ hK₂ hE h7₁).2
 

@@ -361,7 +361,7 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64
       F p pk (adrsOf a 0 (σ.gpr .r4).toNat (cOf p g k) j)
         (V p pk a (σ.gpr .r4).toNat (cOf p g k) (D.getD (cOf p g k) 0)
           (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n) t₀ j) := fun k hk => by
-    rw [ForsPk.ACall.outA hc hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk,
+    rw [ForsPk.ACall.outA hc (X₁.env.tabAt (o := Layout.oA) (.inl rfl)) hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk,
       hS.msg k hk, F_th hz _ (TreeBase.env_pk X₁.env) (VG.Proof.SlhDsa.adrsOf_length (TreeBase.env_a16 X₁.env) _ _ _ _)]
   have hgx : ∀ r ∈ [Reg.r22, .r23, .r24], t₂.gpr r = t.gpr r := fun r hr => by
     rw [hc.cs r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide),

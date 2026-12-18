@@ -136,9 +136,11 @@ theorem front_ok (hA : As p) (hz : Sz p) {σ : State} {S SG : Addr} {pk a16 : Li
     hw, fun i h => by rw [hsv i (by have : i < 8 := h; omega)]; exact sv₁ i h,
     by rw [hsv Impl.SlhDsa.PPC64LE.Fors.saved.length (by decide)]; exact lr₁, Fr⟩,
     ⟨fun _ _ _ _ _ _ _ _ => rfl, h23, by rw [g24, Nat.zero_mul, BitVec.add_zero], by rw [h27, Nat.zero_mul], rfl, rfl,
-      rfl, env_keep hn32 hE Fr fun r hr k hk => ⟨hlow (.inr (by rw [laneA_eq]; omega))
+      rfl, env_keep hn32 hE Fr (fun r hr k hk => ⟨hlow (.inr (by rw [laneA_eq]; omega))
         (.inr (by rw [laneA_eq]; omega)) (by rw [laneA_eq]; omega) r hr, hlow (.inr (by rw [laneB_eq]; omega))
-        (.inr (by rw [laneB_eq]; omega)) (by rw [laneB_eq]; omega) r hr⟩,
+        (.inr (by rw [laneB_eq]; omega)) (by rw [laneB_eq]; omega) r hr⟩)
+        (fun r hr => hlow (o := tabOff) (l := tabLen) (.inr (by simp only [tabOff]; omega))
+          (.inr (by simp only [tabOff]; omega)) (by simp only [tabOff, tabLen]; omega) r hr),
       sk_keep rfl Fr (hlow (.inr (by rw [show Layout.oSkSeed = 1664 from rfl]; omega)) (.inl (by
         rw [show Layout.oSkSeed = 1664 from rfl]; omega)) (by rw [show Layout.oSkSeed = 1664 from rfl]; omega)) (by omega),
       fun i hi => by rw [hm₆, hv.idx i hi, hix i hi], fun _ h => absurd h (Nat.not_lt_zero _),
@@ -299,6 +301,24 @@ theorem pkW_low (hz : Sz p) {S SG : Addr} {t₀ : State} (M : MC p S SG t₀) :
       (by rw [eM]; omega), fun k hk => ⟨disj_scr S (by rw [laneA_eq, eM]; omega) (by rw [laneA_eq]; omega)
       (by rw [eM]; omega), disj_scr S (by rw [laneB_eq, eM]; omega) (by rw [laneB_eq]; omega) (by rw [eM]; omega)⟩⟩
 
+/-- What `pkFors` writes is apart from the table. -/
+theorem pkW_tab (hz : Sz p) {S SG : Addr} {t₀ : State} (M : MC p S SG t₀) :
+    ∀ r ∈ pkW p.n S t₀.sp, Region.Disjoint (tabR S) r := by
+  have hn32 := hz.n32
+  have eM : Layout.oMsg = 1984 := rfl
+  intro r hr
+  simp only [pkW, Wots4.t4ch, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
+    or_false] at hr
+  rcases hr with (rfl | ⟨j, hj, rfl⟩ | rfl | rfl) | rfl
+  · rw [show Layout.laneB 0 = 3728 from rfl]
+    exact disj_scr S (.inl (by simp only [tabOff, tabLen]; omega)) (by simp only [tabOff, tabLen]; omega) (by omega)
+  · simp only [Layout.oB, Layout.strideB]
+    exact disj_scr S (.inl (by simp only [tabOff, tabLen]; omega)) (by simp only [tabOff, tabLen]; omega) (by omega)
+  · exact work_disj S (by simp only [tabOff]; omega) (by simp only [tabOff, tabLen]; omega)
+  · exact scr_stk M.stk (by simp only [tabOff, tabLen]; omega)
+  · exact disj_scr S (.inr (by rw [eM]; simp only [tabOff]; omega)) (by simp only [tabOff, tabLen]; omega)
+      (by rw [eM]; omega)
+
 /-- `T_k` of the roots, and the restores. -/
 theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {σ : State} {S SG : Addr}
     {pk a16 : List Byte} (hS : σ.gpr .r3 = S) (hG : σ.gpr .r4 = SG) (hE : Env p σ.mem S pk a16) {t₀ t₁ : State}
@@ -385,9 +405,9 @@ theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
     have hauth := H.auth
     rw [F.r20] at hskp hauth
     exact sig_eq hn32 h16 hkp (ix_eq hA σ.mem S) hskp hauth
-  refine ⟨by rw [hm]; exact env_keep hn32 H.env f' fun r hr k hk => (pkW_low hz M r hr).2.2 k hk, hsF, ?_,
+  refine ⟨by rw [hm]; exact env_keep hn32 H.env f' (fun r hr k hk => (pkW_low hz M r hr).2.2 k hk) (pkW_tab hz M), hsF, ?_,
     by rw [hm, ← F.sp]; exact frame_all hz hk35 F.frame H.frame f'⟩
-  rw [← hsF, hsF, hm, msg', forsPkFromSig_forsSign hn32 hk2 _ _ _ (X86_64.Fors.forsAdrs_length h16 _),
+  rw [← hsF, hsF, hm, msg' (H.env.tabAt (o := Layout.oB) (.inr rfl)), forsPkFromSig_forsSign hn32 hk2 _ _ _ (X86_64.Fors.forsAdrs_length h16 _),
     X86_64.Fors.roots_adrs h16 _ hkp, T_th hz _ H.env.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _), h20,
     show p.n + 16 = p.n + 16 from rfl, bytesAt_cat, H.env.seedB 0 (by decide), H.env.adrsB 0 (by decide),
     bytesAt_flatS]

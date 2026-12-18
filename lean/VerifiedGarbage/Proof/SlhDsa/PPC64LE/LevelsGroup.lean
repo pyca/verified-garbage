@@ -205,7 +205,7 @@ theorem lane_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {k z 
 
 /-- The `PK.seed` and `a16` of lane `k`, and the region of a change. -/
 theorem head_disj (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {a l : Nat}
-    (h₁ : Layout.oA ≤ a) (h₂ : a + l ≤ Layout.oN) (h₃ : ∀ k < 4, a + l ≤ Layout.laneA k + p.n + 16 ∨
+    (h₁ : tabOff ≤ a) (h₂ : a + l ≤ Layout.oN) (h₃ : ∀ k < 4, a + l ≤ Layout.laneA k + p.n + 16 ∨
       Layout.laneA k + p.n + 16 + (16 + 2 * p.n) ≤ a) :
     ∀ R ∈ lch p S AU c h σ.sp, Region.Disjoint ⟨at' S a, l⟩ R := by
   have hn := hz.n32
@@ -213,7 +213,7 @@ theorem head_disj (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {a 
   intro R hR
   simp only [lch, levelsChanges, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
     or_false] at hR
-  have ha : 3216 ≤ a := h₁
+  have ha : 3152 ≤ a := h₁
   have ha' : a + l ≤ 12560 := h₂
   rcases hR with (⟨k, hk, rfl⟩ | rfl | rfl | rfl) | rfl | rfl
   · exact dscr (h₃ k hk) (by omega_using [ha']) (by rw [laneA_eq]; omega_using [hk, hn])
@@ -228,7 +228,7 @@ theorem Base.env {hE : Entry p σ S AU idx c h z₀ pkSeed a16} (hz : Sz p) {t :
   have hn := hz.n32
   have hA : ∀ {k o l : Nat}, k < 4 → o + l ≤ p.n + 16 → bytesAt t.mem (at' S (Layout.laneA k + o)) l =
       bytesAt σ.mem (at' S (Layout.laneA k + o)) l := @fun k o l hk ho =>
-    bytesAt_frame hb.frame (head_disj hE hz (by rw [laneA_eq]; simp only [Layout.oA]; omega_using [])
+    bytesAt_frame hb.frame (head_disj hE hz (by rw [laneA_eq]; simp only [tabOff]; omega_using [])
       (by rw [laneA_eq, oN_eq]; omega_using [hk, ho, hn]) fun k' hk' => by
         rw [laneA_eq, laneA_eq]
         rcases Nat.lt_or_ge k' k with h' | h'
@@ -237,11 +237,14 @@ theorem Base.env {hE : Entry p σ S AU idx c h z₀ pkSeed a16} (hz : Sz p) {t :
       (by omega_using [ho, hn])
   have hB : ∀ {k o l : Nat}, k < 4 → o + l ≤ p.n + 16 → bytesAt t.mem (at' S (Layout.laneB k + o)) l =
       bytesAt σ.mem (at' S (Layout.laneB k + o)) l := fun hk ho =>
-    bytesAt_frame hb.frame (head_disj hE hz (by rw [TreeBase.laneB_eq]; simp only [Layout.oA]; omega_using [])
+    bytesAt_frame hb.frame (head_disj hE hz (by rw [TreeBase.laneB_eq]; simp only [tabOff]; omega_using [])
       (by rw [TreeBase.laneB_eq, oN_eq]; omega_using [hk, ho, hn]) fun k' hk' => by
         rw [laneA_eq, TreeBase.laneB_eq]; exact Or.inr (by omega_using [hk', hn]))
       (by omega_using [ho, hn])
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
+    (famOf p).tab_frame hE.env.tab hb.frame (head_disj hE hz (a := tabOff) (l := tabLen) (Nat.le_refl _)
+      (by simp only [tabOff, tabLen, Layout.oN]; omega_using [])
+      fun k' hk' => Or.inl (by rw [laneA_eq]; simp only [tabOff, tabLen]; omega_using []))⟩
   · have := hA (o := 0) (l := p.n) hk (by omega_using [])
     rw [Nat.add_zero] at this; rw [this]; exact hE.env.seedA k hk
   · have := hB (o := 0) (l := p.n) hk (by omega_using [])
@@ -515,7 +518,7 @@ theorem lcall_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T :
     (by rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide),
       hb.r19])
     (by omega_using []) (by omega_using [h8]) (by omega_using [hn]) (by omega_using [hn]) (fok hz).lenH
-    (Nat.zero_le _) (by rw [hb₅.sp]; exact hE.stk) fun t' h₁ h₂ h₃ h₄ h₆ h₇ => ?_
+    (Nat.zero_le _) (by rw [hb₅.sp]; exact hE.stk) ((hb₅.env hz).tabAt (.inl rfl)) fun t' h₁ h₂ h₃ h₄ h₆ h₇ => ?_
   rw [hm] at h₆ h₇
   rw [hb₅.sp] at h₇
   have hc := t4ch_ok hz S AU c h hE.stk

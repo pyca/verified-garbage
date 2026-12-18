@@ -213,6 +213,7 @@ theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
     (hxn : (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f).noFrames = true)
     (hf : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.PPC64LE.Shake.forsCode p f).noFrames = true)
+    (hprep : TreeBase.PrepOk p f.prep) (hpct : TreeBase.PrepCT f.prep)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
     (h7₁ : (σ₁.gpr .r7).toNat < 256) (h7₂ : (σ₂.gpr .r7).toNat < 256) {hR hD : Prog isa}
     (hRok : ∀ σ t, SG p σ → (σ.gpr .r7).toNat < 256 → Ctx p σ t → HRegs σ t →
@@ -241,13 +242,21 @@ theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
   refine relSeq hRct (fun a ⟨ca, ra⟩ => hRok σ₁ a hK₁ h7₁ ca ra) (fun b ⟨cb, rb⟩ => hRok σ₂ b hK₂ h7₂ cb rb) ?_
   refine relSeq hDct (fun a ⟨ca, ra, Ra⟩ => hDok σ₁ a hK₁ h7₁ ca ra Ra)
     (fun b ⟨cb, rb, Rb⟩ => hDok σ₂ b hK₂ h7₂ cb rb Rb) ?_
+  -- `thash4`'s table
+  have hfit : (σ₁.gpr .r10).toNat + 65536 ≤ 2 ^ 64 := by have := hK₁.f_scr; simpa [scratchLen] using this
+  refine relSeq (hpct (S := σ₁.gpr .r10) (sp := σ₁.sp) hfit
+      (fun a ⟨ca, _, _, _⟩ => ⟨ca.r19, ca.sp, by rw [ca.wr, hK₁.wr]; simp [scratchLen]⟩)
+      (fun b ⟨cb, _, _, _⟩ => ⟨by rw [cb.r19, e10], by rw [cb.sp, hE.sp], by rw [cb.wr, hK₂.wr, ← e10]; simp [scratchLen]⟩))
+    (fun a ⟨ca, ra, Ra, Da⟩ => prep_step hn hprep hK₁ ca ra Ra Da hp.m64)
+    (fun b ⟨cb, rb, Rb, Db⟩ => prep_step hn hprep hK₂ cb rb Rb Db hp.m64) ?_
   -- the indices and the lanes
   refine relSeq (ct_fblock hS fun x y ⟨⟨cx, rx, _⟩, ⟨cy, ry, _⟩⟩ => ⟨by rw [cx.sp, cy.sp, hE.sp], fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [cx.r19, cy.r19, e10]
       · rw [rx.r25, ry.r25, e9]⟩)
-    (fun a ⟨ca, ra, Ra, Da⟩ => fblock_ok hp hK₁ ca ra Ra Da) (fun b ⟨cb, rb, Rb, Db⟩ => fblock_ok hp hK₂ cb rb Rb Db) ?_
+    (fun a ⟨ca, ra, Ra, Da, Ta⟩ => fblock_ok hp hK₁ ca ra Ra Da Ta)
+    (fun b ⟨cb, rb, Rb, Db, Tb⟩ => fblock_ok hp hK₂ cb rb Rb Db Tb) ?_
   -- FORS
   have hI₁ := Iv_lt hp σ₁
   have hI₂ := Iv_lt hp σ₂
@@ -276,7 +285,7 @@ theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
     simp only [List.mem_singleton] at hr; subst hr; rw [hx'.ctx.r19, hy'.ctx.r19, e10]⟩
 
 theorem body_ct {p : Params} (hS : Set7 p) (hp : VParS p) (hP : LP p)
-    {f : Impl.SlhDsa.PPC64LE.Shake.Fns}
+    {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (hpr : f.prep = .block [])
     (hx : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f).noFrames = true)
     (hf : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.forsCode p f) (forsContract p))
@@ -300,7 +309,8 @@ theorem body_ct {p : Params} (hS : Set7 p) (hp : VParS p) (hP : LP p)
     · rw [ra.r24, rb.r24, e .r8 (by decide)]
     · rw [ra.r25, rb.r25, e .r9 (by decide)]
     · rw [ca.r28, cb.r28, e .r10 (by decide)]
-  refine bodyWith_ct hS hp.toVPar hP hx hxn hf hfn hK₁ hK₂ hE h7₁ h7₂
+  refine bodyWith_ct hS hp.toVPar hP hx hxn hf hfn (by rw [hpr]; exact TreeBase.prepOk_shake hp.shake)
+    (by rw [hpr]; exact KeyGen.prepCT_shake) hK₁ hK₂ hE h7₁ h7₂
     (fun _ _ hK _ c r => hashR_ok hz hp.shake hK c r)
     (fun _ _ hK _ c r R => hashD_ok hz hp.shake hp.m64 hK c r R)
     ?_ ?_
@@ -404,14 +414,14 @@ theorem signWith_verified {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) {b 
 `forsSign` and `xmssTree` verified against their contracts (and without
 frames), meets `signContract` in constant time. -/
 theorem sign_verified {p : Params} (hS : Set7 p) (hp : VParS p) (hP : LP p)
-    {f : Impl.SlhDsa.PPC64LE.Shake.Fns}
+    {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (hpr : f.prep = .block [])
     (hx : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f).noFrames = true)
     (hf : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.PPC64LE.Shake.forsCode p f).noFrames = true) :
     Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.sign p f) (Spec.SlhDsa.signContract p PPC64LE.abi 48) :=
-  signWith_verified hP.sz hp.sigLt (fun _ _ hK h7 hs hl => body_ok hp hP hx hxn hf hfn hK h7 hs hl)
-    fun _ _ hK₁ hK₂ hE h7₁ h7₂ => body_ct hS hp hP hx hxn hf hfn hK₁ hK₂ hE h7₁ h7₂
+  signWith_verified hP.sz hp.sigLt (fun _ _ hK h7 hs hl => body_ok hp hP hpr hx hxn hf hfn hK h7 hs hl)
+    fun _ _ hK₁ hK₂ hE h7₁ h7₂ => body_ct hS hp hP hpr hx hxn hf hfn hK₁ hK₂ hE h7₁ h7₂
 
 /-- What the layers need, of the seven parameter sets. -/
 theorem Set7.lp {p : Params} (hp : Set7 p) : LP p := by
@@ -425,12 +435,12 @@ theorem Shake6.parS {p : Params} (hp : Shake6 p) : VParS p := X86_64.VerifyTop.S
 /-- `vg_slhdsa_shake_*_sign` for each SHAKE parameter set, over any
 `forsSign` and `xmssTree` verified against their contracts (and without
 frames), meets `signContract` in constant time. -/
-theorem sign_verified6 {p : Params} (hp : Shake6 p) {f : Impl.SlhDsa.PPC64LE.Shake.Fns}
+theorem sign_verified6 {p : Params} (hp : Shake6 p) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (hpr : f.prep = .block [])
     (hx : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f).noFrames = true)
     (hf : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.PPC64LE.Shake.forsCode p f).noFrames = true) :
     Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.sign p f) (Spec.SlhDsa.signContract p PPC64LE.abi 48) :=
-  sign_verified (.inl hp) (Shake6.parS hp) (Set7.lp (.inl hp)) hx hxn hf hfn
+  sign_verified (.inl hp) (Shake6.parS hp) (Set7.lp (.inl hp)) hpr hx hxn hf hfn
 
 end VG.Proof.SlhDsa.PPC64LE.Sign

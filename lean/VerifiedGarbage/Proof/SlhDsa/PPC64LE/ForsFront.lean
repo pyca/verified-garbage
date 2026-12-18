@@ -340,10 +340,10 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
     (h19 : t.gpr .r19 = S) (hKP : (t.gpr .r20).toNat < 2 ^ 32) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
     (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, t'.gpr r = t.gpr r) →
-      bytesAt t'.mem (at' S Layout.oMsg) p.n =
+      ((famOf p).Tab (bytesAt t.mem (at' S (Layout.laneB 0)) p.n) t.mem S → bytesAt t'.mem (at' S Layout.oMsg) p.n =
         (famOf p).th (bytesAt t.mem (at' S (Layout.laneB 0)) p.n)
           (bytesAt t.mem (at' S (Layout.laneB 0)) (p.n + 16) ++ pkF (t.gpr .r20).toNat ++
-          bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n)) p.n →
+          bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n)) p.n) →
       Frame (pkW p.n S t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.PPC64LE.Fors.pkFors ⟨p.n, p.len⟩ p.k name T.code) t Q := by
   have hn32 := hz.n32
@@ -370,7 +370,7 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
     wp_addi (imm := 0) (by decide) (by decide) fun t₆ e₆ => WP.block_nil ?_
   have g3 : t₆.gpr .r3 = at' S Layout.oB := by
     rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.gpr, h19₁]
-  refine Wots4.t4call_ok T name (s := t₆) (S := S) (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n)
+  refine Wots4.t4call_ok' T name (s := t₆) (S := S) (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n)
     (by rw [e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, k₁.wr]; exact hw) hfit (by decide) (by decide) g3
     (by rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.other _ (by decide), e₃.gpr])
     (by rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.gpr])
@@ -415,14 +415,22 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
         (by rw [hB]; omega)) (by omega)
   refine K t₈ (by rw [k₈.rd, r₇, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, k₁.rd])
     (by rw [k₈.wr, w₇, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, k₁.wr])
-    (by rw [k₈.sp, sp₇, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp]) (fun r hr => ?_) ?_ ?_
+    (by rw [k₈.sp, sp₇, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp]) (fun r hr => ?_) (fun htab => ?_) ?_
   · have hr' : r ∉ [Reg.r3, .r4, .r5, .r6, .r7, .r9] := by revert r; decide
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
     rw [k₈.gpr r (by simpa using hr'.2.2.2.2.1), g₇ r hr, e₆.other _ hr'.2.2.2.2.1, e₅.other _ hr'.2.2.2.1,
       e₄.other _ hr'.2.2.1, e₃.other _ hr'.2.1, e₂.other _ hr'.1, k₁.gpr r (by simpa using hr'.2.2.2.2.2)]
-  · rw [show Layout.laneB 0 + (p.n + 32) = Layout.oB + 0 * Layout.strideB + p.n + 32 by
+  · have ht₆ : (famOf p).Tab (bytesAt t₆.mem (at' S Layout.oB) p.n) t₆.mem S := by
+      rw [hm₆]
+      refine tabKey_frame htab f₁ (fun r hr => ?_) (by omega)
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨disj_scr S (by rw [hB]; simp only [tabOff, tabLen]; omega) (by simp only [tabOff, tabLen]; omega)
+          (by rw [hB]; omega),
+        disj_scr S (by rw [hB]; simp only [Layout.oB]; omega) (by simp only [Layout.oB]; omega)
+          (by rw [hB]; omega)⟩
+    rw [show Layout.laneB 0 + (p.n + 32) = Layout.oB + 0 * Layout.strideB + p.n + 32 by
       rw [hB, Nat.zero_mul, Nat.add_zero, show Layout.oB = 3728 from rfl]; omega] at c₈
-    rw [c₈, o₇ 0 (by decide), hm₆, Nat.zero_mul, Nat.add_zero, show Layout.oB = Layout.laneB 0 from rfl, hkey, hlane]
+    rw [c₈, o₇ ht₆ 0 (by decide), hm₆, Nat.zero_mul, Nat.add_zero, show Layout.oB = Layout.laneB 0 from rfl, hkey, hlane]
   · rw [hm₆, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp] at f₇
     refine ((f₁.mono fun r hr => ?_).trans (f₇.mono fun r hr => ?_)).trans (f₈.mono fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr; simp [pkW]

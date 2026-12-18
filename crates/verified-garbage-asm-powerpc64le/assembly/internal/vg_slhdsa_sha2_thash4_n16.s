@@ -18,46 +18,14 @@ vg_slhdsa_sha2_thash4_n16:
 	addi %r22, %r5, 0
 	addi %r23, %r5, 46
 	rldicl %r23, %r23, 58, 6
-	ld %r9, 0(%r20)
-	std %r9, 640(%r24)
-	ld %r9, 8(%r20)
-	std %r9, 648(%r24)
-	li %r9, 0
-	std %r9, 656(%r24)
-	std %r9, 664(%r24)
-	std %r9, 672(%r24)
-	std %r9, 680(%r24)
-	std %r9, 688(%r24)
-	std %r9, 696(%r24)
-	lis %r9, 27145
-	ori %r9, %r9, 58983
-	stw %r9, 736(%r24)
-	lis %r9, -17561
-	ori %r9, %r9, 44677
-	stw %r9, 740(%r24)
-	lis %r9, 15470
-	ori %r9, %r9, 62322
-	stw %r9, 744(%r24)
-	lis %r9, -23217
-	ori %r9, %r9, 62778
-	stw %r9, 748(%r24)
-	lis %r9, 20750
-	ori %r9, %r9, 21119
-	stw %r9, 752(%r24)
-	lis %r9, -25851
-	ori %r9, %r9, 26764
-	stw %r9, 756(%r24)
-	lis %r9, 8067
-	ori %r9, %r9, 55723
-	stw %r9, 760(%r24)
-	lis %r9, 23520
-	ori %r9, %r9, 52505
-	stw %r9, 764(%r24)
-	addi %r3, %r24, 736
-	addi %r4, %r24, 640
-	li %r5, 1
-	addi %r6, %r24, 768
-	bl {vg_sha256_compress}
+	ld %r9, 3152(%r24)
+	std %r9, 736(%r24)
+	ld %r9, 3160(%r24)
+	std %r9, 744(%r24)
+	ld %r9, 3168(%r24)
+	std %r9, 752(%r24)
+	ld %r9, 3176(%r24)
+	std %r9, 760(%r24)
 	li %r9, 0
 	addi %r12, %r24, 0
 	rldicr %r10, %r23, 3, 60

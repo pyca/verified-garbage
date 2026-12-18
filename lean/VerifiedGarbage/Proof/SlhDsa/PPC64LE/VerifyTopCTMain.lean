@@ -330,7 +330,8 @@ theorem bodyWith_ct {p : Params} (hS7 : Set7 p) (hp : VPar p) {f : Impl.SlhDsa.P
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) {hD : Prog isa}
     (hDok : ∀ σ t, VG p σ → (σ.gpr .r9).toNat = p.sigLen → Ctx p σ t → HRegs σ t →
       WP isa hD t fun t' => Ctx p σ t' ∧ bytesAt t'.mem (at' (σ.gpr .r10) Layout.oDigest) p.m = Dv p σ)
-    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True) :
+    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True)
+    (hprep : TreeBase.PrepOk p f.prep) (hpct : TreeBase.PrepCT f.prep) :
     RelCT isa (fun a b => (Only [.r11, .r12] σ₁ a ∧ a.lr = σ₁.lr) ∧ (Only [.r11, .r12] σ₂ b ∧ b.lr = σ₂.lr))
       (Impl.SlhDsa.PPC64LE.Verify.verifyBodyWith p f g hD) fun _ _ => True := by
   have hz := Sz.of_vpar hp
@@ -347,13 +348,21 @@ theorem bodyWith_ct {p : Params} (hS7 : Set7 p) (hp : VPar p) {f : Impl.SlhDsa.P
     (fun a ha => pro_ok hz hK₁ ha.1 ha.2) (fun b hb => pro_ok hz hK₂ hb.1 hb.2) ?_
   -- the digest
   refine relSeq hDct (fun a ⟨ca, ra⟩ => hDok σ₁ a hK₁ hsl₁ ca ra) (fun b ⟨cb, rb⟩ => hDok σ₂ b hK₂ hsl₂ cb rb) ?_
+  -- `thash4`'s table
+  have hfit : (σ₁.gpr .r10).toNat + 65536 ≤ 2 ^ 64 := by have := hK₁.f_scr; simpa [scratchLen] using this
+  refine relSeq (hpct (S := σ₁.gpr .r10) (sp := σ₁.sp) hfit
+      (fun a ⟨ca, _⟩ => ⟨ca.r19, ca.sp, by rw [ca.wr, hK₁.wr]; simp [scratchLen]⟩)
+      (fun b ⟨cb, _⟩ => ⟨by rw [cb.r19, hS.r10], by rw [cb.sp, hS.sp],
+        by rw [cb.wr, hK₂.wr, ← hS.r10]; simp [scratchLen]⟩))
+    (fun a ⟨ca, da⟩ => prep_step hz.n32 hprep hK₁ ca da hp.m64)
+    (fun b ⟨cb, db⟩ => prep_step hz.n32 hprep hK₂ cb db hp.m64) ?_
   -- the indices and the lanes
   refine relSeq (ct_fblock hS7 fun x y ⟨⟨cx, _⟩, ⟨cy, _⟩⟩ => ⟨by rw [cx.sp, cy.sp, hS.sp], fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [cx.r19, cy.r19, hS.r10]
       · rw [cx.r24, cy.r24, hS.r8]⟩)
-    (fun a ⟨ca, da⟩ => fblock_ok hp hK₁ ca da) (fun b ⟨cb, db⟩ => fblock_ok hp hK₂ cb db) ?_
+    (fun a ⟨ca, da, ta⟩ => fblock_ok hp hK₁ ca da ta) (fun b ⟨cb, db, tb⟩ => fblock_ok hp hK₂ cb db tb) ?_
   -- FORS
   refine relSeq (fors_ct hp hfp g.forsPkName hK₁ hK₂ hS)
     (fun a ha => fors_ok hp hfp hfn _ hK₁ hsl₁ ha) (fun b hb => fors_ok hp hfp hfn _ hK₂ hsl₂ hb) ?_
@@ -383,7 +392,7 @@ theorem body_ct {p : Params} (hS7 : Set7 p) (hp : VPar p) (hsh : p.family = .sha
     (hfn : (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true)
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f) (xmssPkContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true)
-    (g : Impl.SlhDsa.PPC64LE.Verify.VFns)
+    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) (hpr : f.prep = .block [])
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) :
     RelCT isa (fun a b => (Only [.r11, .r12] σ₁ a ∧ a.lr = σ₁.lr) ∧ (Only [.r11, .r12] σ₂ b ∧ b.lr = σ₂.lr))
       (Impl.SlhDsa.PPC64LE.Verify.verifyBody p f g) fun _ _ => True := by
@@ -392,6 +401,7 @@ theorem body_ct {p : Params} (hS7 : Set7 p) (hp : VPar p) (hsh : p.family = .sha
   have hsl₂ : (σ₂.gpr .r9).toNat = p.sigLen := by rw [← hS.r9]; exact hsl₁
   refine bodyWith_ct hS7 hp hfp hfn hxp hxn g hK₁ hK₂ hS
     (fun _ _ hK hsl c r => hash_ok hz hsh hp.m64 hK hsl c r) ?_
+    (by rw [hpr]; exact TreeBase.prepOk_shake hsh) (by rw [hpr]; exact KeyGen.prepCT_shake)
   refine Top.hashM_ct fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
     ⟨hashIn hz hp.m64 hK₁ hsl₁ ca ra, hashIn hz hp.m64 hK₂ hsl₂ cb rb, by rw [ca.sp, cb.sp, hS.sp],
       fun r hr => ?_⟩
@@ -415,9 +425,9 @@ theorem verify_ct {p : Params} (hS7 : Set7 p) (hp : VPar p) (hsh : p.family = .s
     (hfn : (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true)
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f) (xmssPkContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true)
-    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) :
+    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) (hpr : f.prep = .block []) :
     ConstantTime isa (vgK p).pre (vgK p).pub (Impl.SlhDsa.PPC64LE.Verify.verify p f g) :=
-  verifyWith_ct_of hS7 fun hK₁ hK₂ hS _ => body_ct hS7 hp hsh hfp hfn hxp hxn g hK₁ hK₂ hS
+  verifyWith_ct_of hS7 fun hK₁ hK₂ hS _ => body_ct hS7 hp hsh hfp hfn hxp hxn g hpr hK₁ hK₂ hS
 
 /-! ## The contract -/
 
@@ -493,10 +503,10 @@ theorem verify_verified {p : Params} (hS : Shake6 p) {f : Impl.SlhDsa.PPC64LE.Sh
     (hfn : (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true)
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f) (xmssPkContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true)
-    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) :
+    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) (hpr : f.prep = .block []) :
     Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.verify p f g) (Spec.SlhDsa.verifyContract p PPC64LE.abi 48) :=
   have hp : VPar p := X86_64.VerifyTop.S6.par hS
-  Verified.of_correct (verify_correct hp hS.shake hfp hfn hxp hxn g)
-    (verify_ct (.inl hS) hp hS.shake hfp hfn hxp hxn g) (vg_implies (Sz.of_vpar hp))
+  Verified.of_correct (verify_correct hp hS.shake hfp hfn hxp hxn g hpr)
+    (verify_ct (.inl hS) hp hS.shake hfp hfn hxp hxn g hpr) (vg_implies (Sz.of_vpar hp))
 
 end VG.Proof.SlhDsa.PPC64LE.VerifyTop

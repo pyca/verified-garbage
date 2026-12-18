@@ -50,7 +50,7 @@ theorem verify128s_scrubbed :
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inl rfl)) (by unfold X86_64.ForsCT.P6; decide) T16 rfl)
         (ForsPk.forsPk_noFrames _ _ T16.noFrames)
         (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 rfl)
-        (XmssPk.xmssPk_noFrames _ _ T16.noFrames) _ }
+        (XmssPk.xmssPk_noFrames _ _ T16.noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verify128f_scrubbed :
@@ -63,7 +63,7 @@ theorem verify128f_scrubbed :
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by unfold X86_64.ForsCT.P6; decide) T16 rfl)
         (ForsPk.forsPk_noFrames _ _ T16.noFrames)
         (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 rfl)
-        (XmssPk.xmssPk_noFrames _ _ T16.noFrames) _ }
+        (XmssPk.xmssPk_noFrames _ _ T16.noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verify256s_scrubbed :
@@ -76,7 +76,7 @@ theorem verify256s_scrubbed :
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by unfold X86_64.ForsCT.P6; decide) T32 rfl)
         (ForsPk.forsPk_noFrames _ _ T32.noFrames)
         (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 rfl)
-        (XmssPk.xmssPk_noFrames _ _ T32.noFrames) _ }
+        (XmssPk.xmssPk_noFrames _ _ T32.noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verifySha2_128s_scrubbed :
@@ -85,7 +85,7 @@ theorem verifySha2_128s_scrubbed :
   verifiedScrubbedAll (api := verifySha2_128sApi)
     { code := Sha2.verify sha2_128s fnsSha2 (Verify.VFns.ofSha2 "128s")
       contract := verifyContract sha2_128s PPC64LE.abi 48
-      verified := VerifyTop.verifySha2_verified _ _
+      verified := VerifyTop.verifySha2_verified _ _ rfl
         (ForsPk.forsPk_verified sz_sha2' (by unfold X86_64.ForsCT.P6; decide) Tsha2 rfl)
         (ForsPk.forsPk_noFrames _ _ Tsha2.noFrames)
         (XmssPk.xmssPk_verified sz_sha2' (by decide) Tsha2 rfl)

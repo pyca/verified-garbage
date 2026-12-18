@@ -172,8 +172,8 @@ abbrev tailCode (p : Params) : List Instr :=
 
 theorem keyGen_eq (p : Params) (f : Impl.SlhDsa.PPC64LE.Shake.Fns) :
     Impl.SlhDsa.PPC64LE.Shake.keyGen p f =
-      .seq (.block (proCode p)) (.seq (.call f.xmssName (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f))
-        (.block (tailCode p))) := rfl
+      .seq (.block (proCode p)) (.seq f.prep (.seq (.call f.xmssName (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f))
+        (.block (tailCode p)))) := rfl
 
 /-- The callee-saved registers the functions never write. -/
 abbrev untouched : List Reg := [.r2, .r14, .r15, .r16, .r17, .r18, .r26, .r27, .r29, .r30, .r31]
@@ -195,7 +195,8 @@ structure KPro (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
   saved : ∀ i < 8, s.mem.readW (at' S (Layout.oTop + 8 * i)) 64 = σ.gpr (topSaved.getD i .r19)
   lr : s.mem.readW (at' S (Layout.oTop + 64)) 64 = σ.lr
   keys : ∀ c < 3, bytesAt s.mem (at' S (Layout.oKeys + 32 * c)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n
-  env : Env p s.mem S (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) (Proof.SlhDsa.layerTree (p.d - 1) 0)
+  /-- `Env` but `thash4`'s table, which `Fns.prep` computes. -/
+  env : EnvL p s.mem S (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) (Proof.SlhDsa.layerTree (p.d - 1) 0)
   frame : Frame [⟨S, scratchLen⟩] σ.mem s.mem
 
 /-- String `z` of the `c` strings of `n` bytes at `a`. -/

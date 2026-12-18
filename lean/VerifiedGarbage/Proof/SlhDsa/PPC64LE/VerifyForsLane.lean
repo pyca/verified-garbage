@@ -288,8 +288,9 @@ structure TCall (p : Params) (S : Addr) (o st len : Nat) (t t' : State) : Prop w
   wr : t'.wr = t.wr
   sp : t'.sp = t.sp
   cs : ∀ r ∈ preserved, t'.gpr r = t.gpr r
-  out : ∀ j < 4, bytesAt t'.mem (at' S (o + j * st + p.n + 32)) p.n =
-    (famOf p).th (bytesAt t.mem (at' S o) p.n) (bytesAt t.mem (at' S (o + j * st)) len) p.n
+  out : (famOf p).Tab (bytesAt t.mem (at' S o) p.n) t.mem S → ∀ j < 4,
+    bytesAt t'.mem (at' S (o + j * st + p.n + 32)) p.n =
+      (famOf p).th (bytesAt t.mem (at' S o) p.n) (bytesAt t.mem (at' S (o + j * st)) len) p.n
   frame : Frame (Wots4.t4ch p.n S o st t.sp) t.mem t'.mem
 
 theorem pres_args : ∀ r ∈ preserved, r ∉ [Reg.r3, .r4, .r5, .r6, .r7] := by decide
@@ -306,7 +307,7 @@ theorem tcall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
   have ho : o < 2 ^ 15 := by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
   unfold Impl.SlhDsa.PPC64LE.thashCall
   refine WP.seq (WP.mono (targs_wp ⟨p.n, p.len⟩ ho hst (by omega) (by dsimp only; omega) h19) fun u hu => ?_)
-  refine Wots4.t4call_ok T name (by rw [hu.only.wr]; exact hw) hfit
+  refine Wots4.t4call_ok' T name (by rw [hu.only.wr]; exact hw) hfit
     (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide) (by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
     hu.r3 hu.r4 hu.r5 hu.r6 hu.r7 hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega) hlo
     (by rw [hu.only.sp]; exact hsp) (by rw [hu.only.sp]; exact hstk) fun t' r' w' sp' g' o' f' => K t' ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -314,7 +315,7 @@ theorem tcall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
   · rw [w', hu.only.wr]
   · rw [sp', hu.only.sp]
   · intro r hr; rw [g' r hr, hu.only.gpr r (pres_args r hr)]
-  · intro j hj; rw [o' j hj, hu.only.mem]
+  · intro ht j hj; rw [o' (by rw [hu.only.mem]; exact ht) j hj, hu.only.mem]
   · rw [← hu.only.mem, ← hu.only.sp]; exact f'
 
 /-- `FK` past a step that keeps the registers `fBR`, writes only `gw`. -/
@@ -343,10 +344,11 @@ theorem t4ch_gw (hF : FP p) (S sp : Addr) : ∀ r ∈ Wots4.t4ch p.n S Layout.oA
 /-- A call of `thash4` on the lanes `A`. -/
 abbrev ACall (p : Params) (S : Addr) (len : Nat) (t t' : State) : Prop := TCall p S Layout.oA Layout.strideA len t t'
 
-theorem ACall.outA {S : Addr} {len : Nat} {t t' : State} (h : ACall p S len t t') {j : Nat} (hj : j < 4) :
+theorem ACall.outA {S : Addr} {len : Nat} {t t' : State} (h : ACall p S len t t')
+    (ht : (famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S) {j : Nat} (hj : j < 4) :
     bytesAt t'.mem (at' S (Layout.laneA j + p.n + 32)) p.n =
       (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA j)) len) p.n := by
-  have := h.out j hj
+  have := h.out ht j hj
   rw [show Layout.oA + j * Layout.strideA = Layout.laneA j by
     simp only [Layout.laneA, Layout.strideA, Layout.oA]; omega, show Layout.oA = Layout.laneA 0 from rfl] at this
   exact this

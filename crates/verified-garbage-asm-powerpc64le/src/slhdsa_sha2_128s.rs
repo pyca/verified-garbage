@@ -22,9 +22,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfEAGBvgABmb6CAaG+hAGpvoYBsb6IAbm+igGBvswBib7OAaG+wAAZjoAAIQ6AAClOgAA4+iABvP4CADj6IgG8/gQAOPooAbz+BgA4+ioBvP4IADj6MAG8/goAOPoyAbz+MAG8+iQDPP4yAbz6JgM8/jABvPokA7z+MgG8+iYDvP4wAbz6BAN8/jIBvPoGA3z+MAG8+gwF/P4yAbz6DgX8/jABvPokA3z+MgG8+iYDfP4wAbz6NAf8/jIBvPo2B/z+MAG8+gQDvP4yAbz6BgO8/jABvPocCjz+MgG8+h4KPP4BgBAOQAAYDkAAOA4oAwgOSxNU32kDPOQqAwgOShNc32gDiA5LE1TfaQO85CoDiA5KE1zfSANIDksTVN9JA3zkCgNIDkoTXN9QBcgOSxNU31EF/OQSBcgOShNc32gDSA5LE1TfaQN85CoDSA5KE1zfeAfIDksTVN95B/zkOgfIDkoTXN9IA4gOSxNU30kDvOQKA4gOShNc32AKCA5LE1TfYQo85CIKCA5KE1zfQAAczgAAIA4//+EZP//hGAQdrM4"
+        r#".base64 "pgIIfEAGBvgABmb6CAaG+hAGpvoYBsb6IAbm+igGBvswBib7OAaG+wAAZjoAAIQ6AAClOgAA4+iABvP4CADj6IgG8/gQAOPooAbz+BgA4+ioBvP4IADj6MAG8/goAOPoyAbz+MAG8+iQDPP4yAbz6JgM8/jABvPokA7z+MgG8+iYDvP4wAbz6BAN8/jIBvPoGA3z+MAG8+gwF/P4yAbz6DgX8/jABvPokA3z+MgG8+iYDfP4wAbz6NAf8/jIBvPo2B/z+MAG8+gQDvP4yAbz6BgO8/jABvPocCjz+MgG8+h4KPP4BgBAOQAAYDkAAOA4oAwgOSxNU32kDPOQqAwgOShNc32gDiA5LE1TfaQO85CoDiA5KE1zfSANIDksTVN9JA3zkCgNIDkoTXN9QBcgOSxNU31EF/OQSBcgOShNc32gDSA5LE1TfaQN85CoDSA5KE1zfeAfIDksTVN95B/zkOgfIDkoTXN9IA4gOSxNU30kDvOQKA4gOShNc32AKCA5LE1TfYQo85CIKCA5KE1zfQAAczgAAIA4//+EZP//hGAQdrM4cAxz+HgMk/iADLP4wAYz6YACM/nIBjPpiAIz+QAAIDmQAjP5mAIz+aACM/moAjP5sAIz+bgCM/kJaiA9Z+YpYVAMM5FnuyA9ha4pYVQMM5FuPCA9cvMpYVgMM5FPpSA9OvUpYVwMM5EOUSA9f1IpYWAMM5EFmyA9jGgpYWQMM5GDHyA9q9kpYWgMM5HgWyA9Gc0pYWwMM5FQDHM4gAKTOAEAoDgAA9M4"
+bl {vg_sha256_compress}
+.base64 "cAxz6HgMk+iADLPo"
 bl {vg_slhdsa_sha2_xmss_128s}
 .base64 "wAfz6OAG8/jIB/Po6Abz+IAG8+gAAPT4iAbz6AgA9PigBvPoEAD0+KgG8+gYAPT4wAbz6CAA9PjIBvPoKAD0+OAG8+gwAPT46Abz6DgA9PjABvPoAAD1+MgG8+gIAPX44Abz6BAA9fjoBvPoGAD1+EAGE+imAwh8CAaT6hAGs+oYBtPqIAbz6igGE+swBjPrOAaT6wAGc+oAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPHQbK3xIACATg==""#,
+        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_xmss_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s::vg_slhdsa_sha2_xmss_128s,
     )
 }
@@ -97,7 +100,9 @@ bl {vg_sha256_init}
 bl {vg_sha256_update_scratch}
 .base64 "6AlzOEQAgDgAB7M4SArTOA=="
 bl {vg_sha256_finalize_scratch}
-.base64 "wAbz6JAM8/jIBvPomAzz+MAG8+iQDvP4yAbz6JgO8/jABvPoEA3z+MgG8+gYDfP4wAbz6DAX8/jIBvPoOBfz+MAG8+iQDfP4yAbz6JgN8/jABvPo0B/z+MgG8+jYH/P4wAbz6BAO8/jIBvPoGA7z+MAG8+hwKPP4yAbz6Hgo8/gVByA5KExTfQLCSnlkVUp5grJKeQAAyjocByA5KExTfSCESnn/AWA5OFhXfQAAQDkAAOA4oAwgOSxNU32kDPOQqAwgOShN036gDiA5LE1TfaQO85CoDiA5KE3TfiANIDksTVN9JA3zkCgNIDkoTdN+QBcgOSxNU31EF/OQSBcgOShN036gDSA5LE1TfaQN85CoDSA5KE3TfuAfIDksTVN95B/zkOgfIDkoTdN+IA4gOSxNU30kDvOQKA4gOShN036AKCA5LE1TfYQo85CIKCA5KE3TfgAAczgQAJk4AAC3OA=="
+.base64 "cAxz+HgMk/iADLP4wAYz6YACM/nIBjPpiAIz+QAAIDmQAjP5mAIz+aACM/moAjP5sAIz+bgCM/kJaiA9Z+YpYVAMM5FnuyA9ha4pYVQMM5FuPCA9cvMpYVgMM5FPpSA9OvUpYVwMM5EOUSA9f1IpYWAMM5EFmyA9jGgpYWQMM5GDHyA9q9kpYWgMM5HgWyA9Gc0pYWwMM5FQDHM4gAKTOAEAoDgAA9M4"
+bl {vg_sha256_compress}
+.base64 "cAxz6HgMk+iADLPowAbz6JAM8/jIBvPomAzz+MAG8+iQDvP4yAbz6JgO8/jABvPoEA3z+MgG8+gYDfP4wAbz6DAX8/jIBvPoOBfz+MAG8+iQDfP4yAbz6JgN8/jABvPo0B/z+MgG8+jYH/P4wAbz6BAO8/jIBvPoGA7z+MAG8+hwKPP4yAbz6Hgo8/gVByA5KExTfQLCSnlkVUp5grJKeQAAyjocByA5KExTfSCESnn/AWA5OFhXfQAAQDkAAOA4oAwgOSxNU32kDPOQqAwgOShN036gDiA5LE1TfaQO85CoDiA5KE3TfiANIDksTVN9JA3zkCgNIDkoTdN+QBcgOSxNU31EF/OQSBcgOShN036gDSA5LE1TfaQN85CoDSA5KE3TfuAfIDksTVN95B/zkOgfIDkoTdN+IA4gOSxNU30kDvOQKA4gOShN036AKCA5LE1TfYQo85CIKCA5KE3TfgAAczgQAJk4AAC3OA=="
 bl {vg_slhdsa_sha2_fors_128s}
 .base64 "AACgOnALmTo="
 22:
@@ -114,6 +119,7 @@ b 21f
         vg_sha256_init = sym super::sha256::vg_sha256_init,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
+        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_fors_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_fors_128s::vg_slhdsa_sha2_fors_128s,
         vg_slhdsa_sha2_xmss_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s::vg_slhdsa_sha2_xmss_128s,
     )
@@ -189,7 +195,9 @@ bl {vg_sha256_init}
 bl {vg_sha256_update_scratch}
 .base64 "6AlzOEQAgDgAB7M4SArTOA=="
 bl {vg_sha256_finalize_scratch}
-.base64 "wAbz6JAM8/jIBvPomAzz+MAG8+iQDvP4yAbz6JgO8/jABvPoEA3z+MgG8+gYDfP4wAbz6DAX8/jIBvPoOBfz+MAG8+iQDfP4yAbz6JgN8/jABvPo0B/z+MgG8+jYH/P4wAbz6BAO8/jIBvPoGA7z+MAG8+hwKPP4yAbz6Hgo8/gVByA5KExTfQLCSnlkVUp5grJKeQAAyjocByA5KExTfSCESnn/AWA5OFhXfQAAQDkAAOA4oAwgOSxNU32kDPOQqAwgOShN036gDiA5LE1TfaQO85CoDiA5KE3TfiANIDksTVN9JA3zkCgNIDkoTdN+QBcgOSxNU31EF/OQSBcgOShN036gDSA5LE1TfaQN85CoDSA5KE3TfuAfIDksTVN95B/zkOgfIDkoTdN+IA4gOSxNU30kDvOQKA4gOShN036AKCA5LE1TfYQo85CIKCA5KE3TfgAAczgQAJg4AAC3OA=="
+.base64 "cAxz+HgMk/iADLP4wAYz6YACM/nIBjPpiAIz+QAAIDmQAjP5mAIz+aACM/moAjP5sAIz+bgCM/kJaiA9Z+YpYVAMM5FnuyA9ha4pYVQMM5FuPCA9cvMpYVgMM5FPpSA9OvUpYVwMM5EOUSA9f1IpYWAMM5EFmyA9jGgpYWQMM5GDHyA9q9kpYWgMM5HgWyA9Gc0pYWwMM5FQDHM4gAKTOAEAoDgAA9M4"
+bl {vg_sha256_compress}
+.base64 "cAxz6HgMk+iADLPowAbz6JAM8/jIBvPomAzz+MAG8+iQDvP4yAbz6JgO8/jABvPoEA3z+MgG8+gYDfP4wAbz6DAX8/jIBvPoOBfz+MAG8+iQDfP4yAbz6JgN8/jABvPo0B/z+MgG8+jYH/P4wAbz6BAO8/jIBvPoGA7z+MAG8+hwKPP4yAbz6Hgo8/gVByA5KExTfQLCSnlkVUp5grJKeQAAyjocByA5KExTfSCESnn/AWA5OFhXfQAAQDkAAOA4oAwgOSxNU32kDPOQqAwgOShN036gDiA5LE1TfaQO85CoDiA5KE3TfiANIDksTVN9JA3zkCgNIDkoTdN+QBcgOSxNU31EF/OQSBcgOShN036gDSA5LE1TfaQN85CoDSA5KE3TfuAfIDksTVN95B/zkOgfIDkoTdN+IA4gOSxNU30kDvOQKA4gOShN036AKCA5LE1TfYQo85CIKCA5KE3TfgAAczgQAJg4AAC3OA=="
 bl {vg_slhdsa_sha2_forspk_128s}
 .base64 "AACgOnALmDo="
 22:
@@ -206,6 +214,7 @@ b 21f
         vg_sha256_init = sym super::sha256::vg_sha256_init,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
+        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_forspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s::vg_slhdsa_sha2_forspk_128s,
         vg_slhdsa_sha2_xmsspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s::vg_slhdsa_sha2_xmsspk_128s,
     )

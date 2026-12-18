@@ -71,9 +71,9 @@ theorem tcall_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
       fun u hu => ⟨a, ha, hu⟩)
     (fun b hb => WP.mono (targs_wp ⟨p.n, p.len⟩ ho hst (by omega) (by dsimp only; omega) (h₂ b hb).1)
       fun u hu => ⟨b, hb, hu⟩) ?_
-  refine RelCT.call T.verified.1 T.verified.2.1 [] (Wots4.t4wr S o st) fun u v ⟨⟨a, ha, hu⟩, ⟨b, hb, hv⟩⟩ => ?_
-  obtain ⟨c₁, w₁⟩ := Wots4.t4cov (s := u) (by rw [hu.only.wr]; exact (h₁ a ha).2) hol
-  obtain ⟨c₂, w₂⟩ := Wots4.t4cov (s := v) (by rw [hv.only.wr]; exact (h₂ b hb).2) hol
+  refine RelCT.call T.verified.1 T.verified.2.1 ((famOf p).rds S) (Wots4.t4wr S o st) fun u v ⟨⟨a, ha, hu⟩, ⟨b, hb, hv⟩⟩ => ?_
+  obtain ⟨c₁, w₁⟩ := Wots4.t4cov (F := famOf p) (s := u) (by rw [hu.only.wr]; exact (h₁ a ha).2) hol
+  obtain ⟨c₂, w₂⟩ := Wots4.t4cov (F := famOf p) (s := v) (by rw [hv.only.wr]; exact (h₂ b hb).2) hol
   refine ⟨Wots4.t4pre hfit ho' hol hu.r3 hu.r4 hu.r5 hu.r6 hu.r7 hlp hlm hll hno hlo
       (by rw [hu.only.sp]; exact (hs₁ a ha).1) (by rw [hu.only.sp]; exact (hs₁ a ha).2),
     Wots4.t4pre hfit ho' hol hv.r3 hv.r4 hv.r5 hv.r6 hv.r7 hlp hlm hll hno hlo

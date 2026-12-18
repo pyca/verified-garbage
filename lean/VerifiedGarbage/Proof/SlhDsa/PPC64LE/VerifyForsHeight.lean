@@ -115,7 +115,7 @@ theorem forsUp_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
     ?_, ?_⟩
   · rw [o₇.gpr _ (idx_2223 k' hk').2, o₆.gpr _ (idx_2223 k' hk').1, hc.cs _ (idxReg_cs k' hk').1, (h₄.done k' hk').idx]
   · rw [hm, fld_acall hF h₄.fk.stkS hc.frame hk', (h₄.done k' hk').fld]
-  · rw [hm, hc.outA hk', h₄.fk.env.seedA 0 (by decide), show 3 * p.n + 32 = p.n + 32 + 2 * p.n by omega,
+  · rw [hm, hc.outA (h₄.fk.env.tabAt (o := Layout.oA) (.inl rfl)) hk', h₄.fk.env.seedA 0 (by decide), show 3 * p.n + 32 = p.n + 32 + 2 * p.n by omega,
       lane_msg h₄.fk.env hk' (h₄.done k' hk').fld (h₄.done k' hk').msg]
     rw [← hF.sz.fok.tw.H _ _ _ h₄.fk.env.pk_len (VG.Proof.SlhDsa.adrsOf_length h₄.fk.env.a16_len _ _ _ _)]
     simp only [adrsOf, ufld, List.append_assoc]

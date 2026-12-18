@@ -80,13 +80,13 @@ def thash4Sha2Sat : State where
   lr := 0
   sp := 0x40000
   mem _ := 0
-  rd := []
+  rd := [⟨0x20000 + BitVec.ofNat 64 3152, 32⟩]
   wr := [⟨0x10000, 512⟩, ⟨0x20000, 1024⟩]
 
 theorem thash4Sha2Sat_pre : Thash4Pre sha2Fam 16 thash4Sha2Sat :=
   ⟨rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide, by decide,
     by decide, by decide, by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
-    ⟨by decide, by decide⟩⟩
+    ⟨by decide, by decide⟩, by decide⟩
 
 theorem thash4Sha2_verified :
     Verified PPC64LE.target Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 (thash4Contract sha2Fam 16) :=

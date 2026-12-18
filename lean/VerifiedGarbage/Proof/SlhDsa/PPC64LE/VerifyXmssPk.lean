@@ -123,11 +123,12 @@ theorem bcall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {t : 
   exact tcall_ok hz T name (.inr ⟨rfl, rfl⟩) (by omega) (by omega) (by omega)
     hz.fok.lenT h19 hw hfit hsp hstk K
 
-theorem BCall.out0 {S : Addr} {t t' : State} (h : BCall p S t t') :
+theorem BCall.out0 {S : Addr} {t t' : State} (h : BCall p S t t')
+    (ht : (famOf p).Tab (bytesAt t.mem (at' S Layout.oB) p.n) t.mem S) :
     bytesAt t'.mem (at' S (Layout.laneB 0 + p.n + 32)) p.n =
       (famOf p).th (bytesAt t.mem (at' S (Layout.laneB 0)) p.n)
         (bytesAt t.mem (at' S (Layout.laneB 0)) (p.n + 32 + p.len * p.n)) p.n := by
-  have := h.out 0 (by decide)
+  have := h.out ht 0 (by decide)
   rw [Nat.zero_mul, Nat.add_zero] at this
   exact this
 
@@ -206,7 +207,7 @@ theorem wotsPk_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC
         simp only [Layout.strideA]; omega⟩⟩)⟩), ?_⟩
   rw [X₂.r19, h8n, show Layout.laneA 0 + (p.n + 32) = Layout.laneA 0 + p.n + 32 by omega,
     show Layout.laneB 0 + (p.n + 32) = Layout.laneB 0 + p.n + 32 by omega] at b₃
-  rw [b₃, hc.out0, X₁.env.seedB 0 (by decide)]
+  rw [b₃, hc.out0 (X₁.env.tabAt (o := Layout.oB) (.inr rfl)), X₁.env.seedB 0 (by decide)]
   refine congrArg (fun x => (famOf p).th pk x p.n) ?_
   rw [show p.n + 32 + p.len * p.n = p.n + (16 + (16 + p.len * p.n)) by omega]
   simp only [bytesAt_cat]
@@ -528,7 +529,7 @@ theorem pathTail_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.P
     by rw [o₁₁.vg .r25, e₁₀, x25₉, BitVec.ofNat_add],
     by rw [o₁₁.vg .r26, o₁₀.vg .r26, x26₉], ?_⟩,
     by rw [e₁₁, e₁₀, x25₉, BitVec.ofNat_add]⟩
-  rw [o₁₁.mem, o₁₀.mem, ForsPk.ACall.outA hc (by decide), X₈.env.seedA 0 (by decide)]
+  rw [o₁₁.mem, o₁₀.mem, ForsPk.ACall.outA hc (X₈.env.tabAt (o := Layout.oA) (.inl rfl)) (by decide), X₈.env.seedA 0 (by decide)]
   simp only [path]
   rw [end_, ← hz.fok.tw.H _ _ _ (TreeBase.env_pk X₈.env)
     (VG.Proof.SlhDsa.adrsOf_length (TreeBase.env_a16 X₈.env) _ _ _ _), eq, ← hq2]

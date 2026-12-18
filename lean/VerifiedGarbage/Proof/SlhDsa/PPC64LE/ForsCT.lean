@@ -49,12 +49,9 @@ def forsSat (p : Params) : State where
     | .r3 => fS | .r4 => fSig | _ => 0
   lr := 0
   sp := BitVec.ofNat 64 0x80000
-  mem := fun _ => 0
+  mem := tabMem ((famOf p).sat p.n) fS
   rd := []
   wr := [⟨fS, scratchLen⟩, ⟨fSig, p.forsSigLen⟩]
-
-theorem bytes_zeroF (a : Addr) (n : Nat) : bytesAt (fun _ => 0) a n = List.replicate n 0 := by
-  simp [bytesAt, List.map_const']
 
 theorem forsSat_pre (hz : Sz p) (hA : As p) : (forsContract p).pre (forsSat p) := by
   have hn32 := hz.n32
@@ -77,8 +74,7 @@ theorem forsSat_pre (hz : Sz p) (hA : As p) : (forsContract p).pre (forsSat p) :
       (by show _ + 0 ≤ fSig.toNat; rw [eB, eG]; decide)
       (by show fSig.toNat + p.forsSigLen ≤ 2 ^ 64; rw [eG]; omega),
     fun _ h => absurd h List.not_mem_nil⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => bytes_zeroF _ _, fun k _ => bytes_zeroF _ _,
-      fun k _ => bytes_zeroF _ _, fun k _ => bytes_zeroF _ _⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
+    ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn32 fS⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
   exact (Offset.disjoint_of_le (r₁ := ⟨fS, Layout.oSigTmp⟩) (r₂ := ⟨fSig, p.forsSigLen⟩)
     (by show fS.toNat + Layout.oSigTmp ≤ fSig.toNat; rw [eS, eG]; decide)
     (by show fSig.toNat + p.forsSigLen ≤ 2 ^ 64; rw [eG]; omega)).symm

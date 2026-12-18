@@ -142,10 +142,10 @@ theorem pk_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : Add
     (h19 : t.gpr .r19 = S) (hKP : (t.gpr .r20).toNat < 2 ^ 32) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
     (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, t'.gpr r = t.gpr r) →
-      bytesAt t'.mem (at' S Layout.oMsg) p.n =
+      ((famOf p).Tab (bytesAt t.mem (at' S (Layout.laneB 0)) p.n) t.mem S → bytesAt t'.mem (at' S Layout.oMsg) p.n =
         (famOf p).th (bytesAt t.mem (at' S (Layout.laneB 0)) p.n)
           (bytesAt t.mem (at' S (Layout.laneB 0)) (p.n + 16) ++ pkF (t.gpr .r20).toNat ++
-          bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n)) p.n →
+          bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n)) p.n) →
       Frame (pkW p.n S t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.PPC64LE.Fors.pkFors ⟨p.n, p.len⟩ p.k name T.code) t Q := by
   have hn32 := hz.n32
@@ -197,8 +197,15 @@ theorem pk_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : Add
       simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S (.inl (by rw [hB]; omega)) (by rw [hB]; omega)
         (by rw [hB]; omega)) (by omega)
   refine K t₈ (by rw [k₈.rd, hc.rd, k₁.rd]) (by rw [k₈.wr, hc.wr, k₁.wr]) (by rw [k₈.sp, hc.sp, k₁.sp])
-    (fun r hr => by rw [k₈.gpr r (pres_r79 r hr).2, hc.cs r hr, k₁.gpr r (pres_r79 r hr).1]) ?_ ?_
-  · rw [c₈, show Layout.laneB 0 + p.n + 32 = Layout.oB + 0 * Layout.strideB + p.n + 32 by rfl, hc.out 0 (by decide),
+    (fun r hr => by rw [k₈.gpr r (pres_r79 r hr).2, hc.cs r hr, k₁.gpr r (pres_r79 r hr).1]) (fun htab => ?_) ?_
+  · have ht₁ : (famOf p).Tab (bytesAt t₁.mem (at' S Layout.oB) p.n) t₁.mem S := by
+      refine TreeBase.tabKey_frame htab f₁ (fun r hr => ?_) (by omega)
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨disj_scr S (by rw [hB]; simp only [tabOff, tabLen]; omega) (by simp only [tabOff, tabLen]; omega)
+          (by rw [hB]; omega),
+        disj_scr S (by rw [hB]; simp only [Layout.oB]; omega) (by simp only [Layout.oB]; omega)
+          (by rw [hB]; omega)⟩
+    rw [c₈, show Layout.laneB 0 + p.n + 32 = Layout.oB + 0 * Layout.strideB + p.n + 32 by rfl, hc.out ht₁ 0 (by decide),
       Nat.zero_mul, Nat.add_zero, show Layout.oB = Layout.laneB 0 from rfl, hkey, hlane]
   · have hcf := hc.frame
     rw [k₁.sp] at hcf
@@ -318,7 +325,9 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   rw [hb₃] at l' v'
   have hF₃ : Frame (changes p S ++ [below σ.sp t4Stack]) σ.mem t₃.mem :=
     hK₂.frame.trans (by rw [← hK₂.sp]; exact f₃.sub (pkW_changes hF S _))
-  have hE₃ : Env p t₃.mem S pk a := env_keep hK₂.env f₃ (fun k hk => pkW_lanes hF S hK₂.stkS hk) hn32
+  have hE₃ : Env p t₃.mem S pk a := env_keep hK₂.env f₃ (fun k hk => pkW_lanes hF S hK₂.stkS hk)
+    (pkW_disj hF S hK₂.stkS (o := tabOff) (l := tabLen) (by simp only [workUsed, tabOff]; omega)
+      (by simp only [tabOff, tabLen]; omega) (.inr (by simp only [tabOff]; omega))) hn32
   refine ⟨⟨fun r hr => ?_, by rw [o'.sp, sp₃, hK₂.sp], ?_⟩, by rw [o'.mem]; exact hE₃, by rw [o'.mem]; exact hF₃, ?_⟩
   · rcases pres_split r hr with hr' | ⟨hk, hn⟩
     · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hr'
@@ -328,7 +337,7 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
     have := hsv₃ 9 (by decide)
     rw [svF, ite_eq_right (by decide)] at this
     exact this
-  · rw [o'.mem, m₃, hK₂.r20, show Layout.laneB 0 + p.n + 32 = Layout.laneB 0 + p.n + 32 + 0 from rfl,
+  · rw [o'.mem, m₃ (hK₂.env.tabAt (o := Layout.oB) (.inr rfl)), hK₂.r20, show Layout.laneB 0 + p.n + 32 = Layout.laneB 0 + p.n + 32 + 0 from rfl,
       bytesAt_flat, show p.n + 16 = p.n + 16 from rfl, bytesAt_cat, hK₂.env.seedB 0 (by decide),
       hK₂.env.adrsB 0 (by decide)]
     refine congrArg ((famOf p).th pk · p.n) ?_

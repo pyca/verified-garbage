@@ -206,14 +206,14 @@ theorem tail_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : Ctx
 theorem verifyBodyWith_eq (p : Params) (f : Impl.SlhDsa.PPC64LE.Shake.Fns) (g : Impl.SlhDsa.PPC64LE.Verify.VFns)
     (hD : Prog isa) :
     Impl.SlhDsa.PPC64LE.Verify.verifyBodyWith p f g hD =
-      .seq (.block (proCode p)) (.seq hD
+      .seq (.block (proCode p)) (.seq hD (.seq f.prep
           (.seq (.block (fblock p))
             (.seq (.call g.forsPkName (Impl.SlhDsa.PPC64LE.Verify.forsPk p f))
               (.seq (.block (([.li .r21 0] : List Instr) ++ Impl.SlhDsa.PPC64LE.lea .r20 .r24 (p.n + p.forsSigLen)))
                 (.seq (.loop (Impl.SlhDsa.PPC64LE.Verify.layerBody p f g) (.nonzero .d .r9))
                   (.block (Impl.SlhDsa.PPC64LE.Verify.compareRoot p ++
                     Impl.SlhDsa.PPC64LE.restoreRegsAt Layout.oTop Impl.SlhDsa.PPC64LE.Shake.topSaved ++
-                    [Impl.SlhDsa.PPC64LE.Thash4.mov .r3 .r9]))))))) := by
+                    [Impl.SlhDsa.PPC64LE.Thash4.mov .r3 .r9])))))))) := by
   simp only [Impl.SlhDsa.PPC64LE.Verify.verifyBodyWith, proCode, fblock, List.append_assoc, List.cons_append,
     List.nil_append]
 
@@ -224,7 +224,7 @@ theorem bodyWith_ok {p : Params} (hp : VPar p) {f : Impl.SlhDsa.PPC64LE.Shake.Fn
     (hfn : (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true)
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f) (xmssPkContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true)
-    (g : Impl.SlhDsa.PPC64LE.Verify.VFns)
+    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) (hprep : TreeBase.PrepOk p f.prep)
     {σ s : State} (hK : VG p σ) (hsl : (σ.gpr .r9).toNat = p.sigLen) (hs : Only [.r11, .r12] σ s)
     (hlr : s.lr = σ.lr) {hD : Prog isa}
     (hDok : ∀ t, Ctx p σ t → HRegs σ t →
@@ -234,7 +234,8 @@ theorem bodyWith_ok {p : Params} (hp : VPar p) {f : Impl.SlhDsa.PPC64LE.Shake.Fn
   rw [verifyBodyWith_eq]
   refine WP.seq (WP.mono (pro_ok hz hK hs hlr) fun t₁ ⟨c₁, r₁⟩ => ?_)
   refine WP.seq (WP.mono (hDok t₁ c₁ r₁) fun t₂ ⟨c₂, D₂⟩ => ?_)
-  refine WP.seq (WP.mono (fblock_ok hp hK c₂ D₂) fun u hu => ?_)
+  refine WP.seq (WP.mono (prep_step hz.n32 hprep hK c₂ D₂ hp.m64) fun t₃ ⟨c₃, D₃, T₃⟩ => ?_)
+  refine WP.seq (WP.mono (fblock_ok hp hK c₃ D₃ T₃) fun u hu => ?_)
   refine WP.seq (WP.mono (fors_ok hp hfp hfn g.forsPkName hK hsl hu) fun s' hs' => ?_)
   refine WP.seq (WP.mono (init_wp hp hK hs') fun w hw => ?_)
   refine WP.seq (WP.mono (loop_ok hp hxp hxn g hK hsl hw) fun t₄ h₄ => ?_)
@@ -253,11 +254,12 @@ theorem body_ok {p : Params} (hp : VPar p) (hsh : p.family = .shake) {f : Impl.S
     (hfn : (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true)
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f) (xmssPkContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true)
-    (g : Impl.SlhDsa.PPC64LE.Verify.VFns)
+    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) (hpr : f.prep = .block [])
     {σ s : State} (hK : VG p σ) (hsl : (σ.gpr .r9).toNat = p.sigLen) (hs : Only [.r11, .r12] σ s)
     (hlr : s.lr = σ.lr) :
     WP isa (Impl.SlhDsa.PPC64LE.Verify.verifyBody p f g) s (BodyPost p σ) :=
-  bodyWith_ok hp hfp hfn hxp hxn g hK hsl hs hlr fun _ c r => hash_ok (Sz.of_vpar hp) hsh hp.m64 hK hsl c r
+  bodyWith_ok hp hfp hfn hxp hxn g (by rw [hpr]; exact TreeBase.prepOk_shake hsh) hK hsl hs hlr
+    fun _ c r => hash_ok (Sz.of_vpar hp) hsh hp.m64 hK hsl c r
 
 /-- `verify` meets `vgK`, given the correctness of `forsPk` and `xmssPk`. -/
 theorem verify_correct {p : Params} (hp : VPar p) (hsh : p.family = .shake) {f : Impl.SlhDsa.PPC64LE.Shake.Fns}
@@ -265,11 +267,11 @@ theorem verify_correct {p : Params} (hp : VPar p) (hsh : p.family = .shake) {f :
     (hfn : (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true)
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f) (xmssPkContract p))
     (hxn : (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true)
-    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) :
+    (g : Impl.SlhDsa.PPC64LE.Verify.VFns) (hpr : f.prep = .block []) :
     ∀ s, (vgK p).pre s → ∃ t s', Exec isa (Impl.SlhDsa.PPC64LE.Verify.verify p f g) s t s' ∧
       abiPreserved s s' ∧ (vgK p).post s s' := fun _ h => by
   obtain ⟨t, s', e, hq⟩ := verifyWith_wp hp
-    (fun σ s hK _ h9 hs hl => body_ok hp hsh hfp hfn hxp hxn g hK h9 hs hl) h
+    (fun σ s hK _ h9 hs hl => body_ok hp hsh hfp hfn hxp hxn g hpr hK h9 hs hl) h
   exact ⟨t, s', e, hq.1, hq.2⟩
 
 end VG.Proof.SlhDsa.PPC64LE.VerifyTop

@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.VerifyTopCTMain
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.SignSha2
+import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Sha2Mid
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -241,7 +242,8 @@ theorem bodyWith_ct2 {p : Params} (hS7 : Set7 p) (hp : VPar p) {f : Impl.SlhDsa.
       WP isa hD t fun t' => Ctx p σ₁ t' ∧ bytesAt t'.mem (at' (σ₁.gpr .r10) Layout.oDigest) p.m = Dv p σ₁)
     (hD₂ : ∀ t, Ctx p σ₂ t → HRegs σ₂ t →
       WP isa hD t fun t' => Ctx p σ₂ t' ∧ bytesAt t'.mem (at' (σ₂.gpr .r10) Layout.oDigest) p.m = Dv p σ₂)
-    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True) :
+    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True)
+    (hprep : TreeBase.PrepOk p f.prep) (hpct : TreeBase.PrepCT f.prep) :
     RelCT isa (fun a b => (Only [.r11, .r12] σ₁ a ∧ a.lr = σ₁.lr) ∧ (Only [.r11, .r12] σ₂ b ∧ b.lr = σ₂.lr))
       (Impl.SlhDsa.PPC64LE.Verify.verifyBodyWith p f g hD) fun _ _ => True := by
   have hz := Sz.of_vpar hp
@@ -254,12 +256,19 @@ theorem bodyWith_ct2 {p : Params} (hS7 : Set7 p) (hp : VPar p) {f : Impl.SlhDsa.
       rw [hx.1.get r (not1112 r hr), hy.1.get r (not1112 r hr), e r hr]⟩)
     (fun a ha => pro_ok hz hK₁ ha.1 ha.2) (fun b hb => pro_ok hz hK₂ hb.1 hb.2) ?_
   refine relSeq hDct (fun a ⟨ca, ra⟩ => hD₁ a ca ra) (fun b ⟨cb, rb⟩ => hD₂ b cb rb) ?_
+  have hfit : (σ₁.gpr .r10).toNat + 65536 ≤ 2 ^ 64 := by have := hK₁.f_scr; simpa [scratchLen] using this
+  refine relSeq (hpct (S := σ₁.gpr .r10) (sp := σ₁.sp) hfit
+      (fun a ⟨ca, _⟩ => ⟨ca.r19, ca.sp, by rw [ca.wr, hK₁.wr]; simp [scratchLen]⟩)
+      (fun b ⟨cb, _⟩ => ⟨by rw [cb.r19, hS.r10], by rw [cb.sp, hS.sp],
+        by rw [cb.wr, hK₂.wr, ← hS.r10]; simp [scratchLen]⟩))
+    (fun a ⟨ca, da⟩ => prep_step hz.n32 hprep hK₁ ca da hp.m64)
+    (fun b ⟨cb, db⟩ => prep_step hz.n32 hprep hK₂ cb db hp.m64) ?_
   refine relSeq (ct_fblock hS7 fun x y ⟨⟨cx, _⟩, ⟨cy, _⟩⟩ => ⟨by rw [cx.sp, cy.sp, hS.sp], fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [cx.r19, cy.r19, hS.r10]
       · rw [cx.r24, cy.r24, hS.r8]⟩)
-    (fun a ⟨ca, da⟩ => fblock_ok hp hK₁ ca da) (fun b ⟨cb, db⟩ => fblock_ok hp hK₂ cb db) ?_
+    (fun a ⟨ca, da, ta⟩ => fblock_ok hp hK₁ ca da ta) (fun b ⟨cb, db, tb⟩ => fblock_ok hp hK₂ cb db tb) ?_
   refine relSeq (fors_ct hp hfp g.forsPkName hK₁ hK₂ hS)
     (fun a ha => fors_ok hp hfp hfn _ hK₁ hsl₁ ha) (fun b hb => fors_ok hp hfp hfn _ hK₂ hsl₂ hb) ?_
   refine relSeq (ct_init hS7 fun x y ⟨hx, hy⟩ => ⟨by rw [hx.ctx.sp, hy.ctx.sp, hS.sp], fun r hr => by
@@ -274,6 +283,7 @@ theorem bodyWith_ct2 {p : Params} (hS7 : Set7 p) (hp : VPar p) {f : Impl.SlhDsa.
 against their contracts (and without frames), meets `verifyContract` in
 constant time. -/
 theorem verifySha2_verified (f : Impl.SlhDsa.PPC64LE.Shake.Fns) (g : Impl.SlhDsa.PPC64LE.Verify.VFns)
+    (hpc : f.prep = Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed)
     (hfp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.forsPk sha2_128s f) (forsPkContract sha2_128s))
     (hfn : (Impl.SlhDsa.PPC64LE.Verify.forsPk sha2_128s f).noFrames = true)
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk sha2_128s f) (xmssPkContract sha2_128s))
@@ -283,12 +293,13 @@ theorem verifySha2_verified (f : Impl.SlhDsa.PPC64LE.Shake.Fns) (g : Impl.SlhDsa
   Verified.of_correct
     (fun _ h => by
       obtain ⟨t, s', e, hq⟩ := verifyWith_wp par_128s (fun _ _ hK h7 h9 hs hl =>
-        bodyWith_ok par_128s hfp hfn hxp hxn g hK h9 hs hl fun _ c r => hashDv_ok rfl hK h7 h9 c r) h
+        bodyWith_ok par_128s hfp hfn hxp hxn g (hpc ▸ Sha2Mid.prep_ok rfl rfl) hK h9 hs hl
+          fun _ c r => hashDv_ok rfl hK h7 h9 c r) h
       exact ⟨t, s', e, hq.1, hq.2⟩)
     (verifyWith_ct_of (.inr rfl) fun hK₁ hK₂ hS h7 => bodyWith_ct2 (.inr rfl) par_128s hfp hfn hxp hxn g hK₁ hK₂ hS
       (fun _ c r => hashDv_ok rfl hK₁ h7 hS.sl c r)
       (fun _ c r => hashDv_ok rfl hK₂ (by rw [← hS.r7]; exact h7) (by rw [← hS.r9]; exact hS.sl) c r)
-      (hashDv_ct hK₁ hK₂ hS h7))
+      (hashDv_ct hK₁ hK₂ hS h7) (hpc ▸ Sha2Mid.prep_ok rfl rfl) (hpc ▸ Sha2Mid.prep_ct))
     (vg_implies (Sz.of_vpar par_128s))
 
 end VG.Proof.SlhDsa.PPC64LE.VerifyTop
