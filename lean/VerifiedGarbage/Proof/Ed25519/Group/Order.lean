@@ -562,4 +562,43 @@ theorem pointEqual_split_neg (hA : Rep A a) (hR : Rep R r) (s k m c : ℕ)
     exact pointMul_rep c hA.neg
 
 end
+
+/-! ## What an implementation checks
+
+A reduction that finds `(c, m)` needs no correctness proof of its own if the
+code checks the relation it relies on, which is cheap: `c ≡ m k` modulo 8 (the
+low bits) and modulo `L` (the scalar arithmetic that is already there), which
+by `Nat.Coprime` is the congruence modulo `8L`; `m` odd, positive and below
+`L`; and whatever width bound the half-width path needs. Then the reduction
+itself may be any heuristic, and a failed check falls back to the full-width
+equation.
+
+The base-point side splits at `2^128` (`base_split`) so that it, too, runs on
+half-width scalars, against `B` and `[2^128]B`.
+-/
+
+/-- The congruence modulo `8L` from the two the code checks. -/
+theorem dvd_of_mod_eight_of_mod_L {x y : ℕ} (h8 : x % 8 = y % 8) (hL : x % L = y % L) :
+    (8 * (L : ℤ)) ∣ (x : ℤ) - (y : ℤ) := by
+  have hcop : Nat.Coprime 8 L := by
+    have h2 : Nat.Coprime 2 L := (Nat.coprime_primes Nat.prime_two prime_order).mpr (by decide)
+    simpa using Nat.Coprime.pow_left 3 h2
+  obtain ⟨q, hq⟩ := int_dvd_sub_of_mod_eq hL
+  have d8 := int_dvd_sub_of_mod_eq h8
+  rw [hq] at d8
+  have hnat : (8 : ℕ) ∣ q.natAbs * L := by
+    have h := Int.natAbs_dvd_natAbs.mpr d8
+    simpa [Int.natAbs_mul, Nat.mul_comm] using h
+  have h8q : ((8 : ℤ)) ∣ q :=
+    Int.natAbs_dvd_natAbs.mp (by simpa using Nat.Coprime.dvd_of_dvd_mul_right hcop hnat)
+  obtain ⟨r, hr⟩ := h8q
+  exact ⟨r, by rw [hq, hr]; ring⟩
+
+/-- `[u0 + 2^128 u1]B` as the two half-width multiplications an implementation
+runs in one window loop, against `B` and `[2^128]B`. -/
+theorem base_split (u0 u1 : ℕ) :
+    ((u0 + 2 ^ 128 * u1 : ℕ)) • baseAff
+      = u0 • baseAff + u1 • (((2 : ℕ) ^ 128) • baseAff : EPoint dZ) := by
+  rw [add_nsmul, mul_nsmul]
+
 end VG.Proof.Ed25519
