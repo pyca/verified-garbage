@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Argon2.X86_64.Derive
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64Args
 
 /-! # Argon2 on x86-64: the function as emitted
 
@@ -36,9 +37,10 @@ def fns [Compressor] (name : String) (hash : HPrime.Hash) : List String :=
 
 /-- `Spec.Argon2.deriveApi`'s function as emitted, which calls `shared` with
 the addresses of the functions it calls, its cleanup at the level `v`: the 488
-bytes of stack its frame (136), its call (8) and `shared` (344) use zeroed. -/
+bytes of stack its frame (136), its call (8) and `shared` (344) use zeroed, in a frame that
+saves `rbp` and copies its stack arguments (`Impl.Save.X86_64.withSaveArgs`). -/
 def derive [Compressor] (v : VecLevel) (name : String) (hash : HPrime.Hash) : Prog isa :=
-  scrubAll v 0 488 (Impl.ForwardCall.X86_64.forwardS 136 12 (fns name hash) "vg_argon2_shared" (shared name hash))
+  Impl.Save.X86_64.withSaveArgs 104 12 <| scrubAll v 0 488 (Impl.ForwardCall.X86_64.forwardS 136 12 (fns name hash) "vg_argon2_shared" (shared name hash))
     (lm := loopMinCold)
 
 end VG.Impl.Argon2.X86_64.Fn

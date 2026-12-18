@@ -11,12 +11,14 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_md5_finalize_scratch() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYlYMEmJaDhNiWBATYloSE2JcFBNiXhYSIn7SYn0SYnNTYnHSInWTIn6SIPCYEyJ+Q=="
 call {vg_md5_finalize_scratch}
 .base64 "QYsEJIkDQYtEJASJQwRBi0QkCIlDCEGLRCQMiUMMQYtHYIlDEEGLR2SJQxRBi0doiUMYQYtHbIlDHEiJ3UiDxRC4gAAAAIlFEDHAiUUUiUUYiUUciUUgiUUkiUUoiUUsiUUwiUU0QbxQAAAATIngSAHASAHASAHASIlDSEiJ7kiJ37oBAAAATIn5"
 call {vg_md5_compress}
-.base64 "SIn7SYnPTIntiwOJRQCLQwSJRQSLQwiJRQiLQwyJRQxJi18wSYtvOE2LZ0BNi29ITYt3UE2Lf1jD"
-.p2align 6"#,
+.base64 "SIn7SYnPTIntiwOJRQCLQwSJRQSLQwiJRQiLQwyJRQxJi18wSYtvOE2LZ0BNi29ITYt3UE2Lf1jD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_md5_finalize_scratch = sym crate::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,
     )

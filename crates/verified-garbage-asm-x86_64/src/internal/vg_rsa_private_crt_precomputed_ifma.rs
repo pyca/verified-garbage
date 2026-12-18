@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_private_crt_precomputed_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "TItcJFhJiRtJiWsITYljEE2JaxhNiXMgTYl7KEmJu4AAAABJiZOIAAAASYmLkAAAAE2Jg6gAAABIi0QkCEmJg5gAAABIi0QkEEmJg6AAAABIi0QkGEmJg7gAAABIi0QkIEmJg8AAAABIi0QkKEmJg8gAAABIi0QkOEmJg9gAAABIi0QkSEmJg+AAAABMid9Ii5eIAAAASIuPkAAAAA+2AkiD+AFIGe0PtkQK/0iD4AFIg/gBSBn2SAn1SInOSIPuQEjBzjgPtgJIAcZIgf6AAAAASBn2SAn1SIXt"
 jne 20f
 .base64 "SIuPkAAAAEmJzEmDxAdJwewDTIlnMEyJ4EiDwAJIAcBIAcBIAcBIifpIgcIAAQAASIlXQEgBwkiJV0hIAcJIiVdQSAHCSIlXWEgBwkiJV2BIAcJIiVdoSAHCSIlXcEgBwkiJV3hIAcJIi7eIAAAASItfQDHASInKSYn2"
@@ -504,8 +505,9 @@ jmp 21f
 jne 2127b
 .base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyg="
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_rsa_crt_ifma_rest = sym crate::rsa::vg_rsa_crt_ifma_rest::vg_rsa_crt_ifma_rest,
         vg_rsa_crt_ifma_4096 = sym crate::rsa::vg_rsa_crt_ifma_4096::vg_rsa_crt_ifma_4096,

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P384
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86_64.Ifma
@@ -376,8 +377,8 @@ theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ec
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHashIfma_scrubbed :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Ifma 120)
-      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 120) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi)
+      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 128) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdsa.P384.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Ifma
       stack := 120
       verified := verifyHash_verified_ifma hL hT hI hO
@@ -385,7 +386,7 @@ theorem verifyHashIfma_scrubbed :
 
 omit hL hT hI hO in
 theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Ifma 120).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe verifyHashIfma_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe verifyHashIfma_codeSp)
 
 end
 
@@ -628,8 +629,8 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 included, meets its contract in constant time and returns without secret residue. -/
 theorem verifyHashAvx2_scrubbed :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdx 128)
-      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 128) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi)
+      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 136) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdsa.P384.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Avx2NoAdx
       stack := 128
       verified := verifyHash_verified hL hT hI hO
@@ -637,7 +638,7 @@ theorem verifyHashAvx2_scrubbed :
 
 omit hL hT hI hO in
 theorem verifyHashAvx2_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdx 128).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp)
 
 end
 

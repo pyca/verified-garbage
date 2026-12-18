@@ -5,6 +5,7 @@
 // gives.
 
 vg_zeroize_avx_core:
+	.cfi_startproc
 	vpxor xmm0, xmm0, xmm0
 	mov rax, 0
 	mov rdx, rsi
@@ -41,4 +42,5 @@ vg_zeroize_avx_core:
 24:
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

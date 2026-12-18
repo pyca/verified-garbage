@@ -5,6 +5,7 @@
 // gives.
 
 vg_poly1305_blocks_ifma:
+	.cfi_startproc
 	cmp rdx, 32
 	jb 20f
 	mov r9, rdx
@@ -701,4 +702,5 @@ vg_poly1305_blocks_ifma:
 	call {vg_poly1305_blocks}
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

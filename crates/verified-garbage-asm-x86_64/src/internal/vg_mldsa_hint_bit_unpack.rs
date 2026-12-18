@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_hint_bit_unpack() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "idK4AAAAAEmJyU2JwknB6gRmD+/A"
 20:
 .base64 "80EPfwHzQQ9/QRDzQQ9/QSDzQQ9/QTBJg8FASYPqAQ=="
@@ -71,7 +72,8 @@ jmp 219f
 .base64 "SDnQ"
 jb 217b
 216:
-.base64 "SDnCuAEAAACD2ADD"
-.p2align 6"#,
+.base64 "SDnCuAEAAACD2ADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

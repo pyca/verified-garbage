@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha256_finalize_scratch_shani:
+	.cfi_startproc
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+8], rbp
 	mov QWORD PTR [rcx+16], r12
@@ -150,4 +151,5 @@ vg_sha256_finalize_scratch_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	ret
+	.cfi_endproc
 	.p2align 6

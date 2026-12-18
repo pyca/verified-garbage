@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_thash4_n16() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYmYQAUAAEmJqEgFAABNiaBQBQAATYmoWAUAAE2JsGAFAABNibhoBQAATInDSYn8SYn1SYnWSYnXSYPHLknB7wZIi4NABgAASImDAAUAAEiLg0gGAABIiYMIBQAASIuDUAYAAEiJgxAFAABIi4NYBgAASImDGAUAAEEPtkQkE4gDSYtEJBhIiUMBQQ+2RCQjiEMJSYtEJCRIiUMKQYtEJCyJQxJMifJIg+owuQAAAAA="
 20:
 .base64 "SYtEDDBIiUQLFkiDwQhIOdE="
@@ -67,8 +68,9 @@ jb 215b
 call {vg_sha256_compress}
 .base64 "SInPSIPvUEiJzkiB7vACAABMifo="
 call {vg_sha256_compress}
-.base64 "SInLSIHrcAUAAIuDAAUAAA/IQYlEJDCLgwQFAAAPyEGJRCQ0i4MIBQAAD8hBiUQkOIuDDAUAAA/IQYlEJDxMieZMAe6LgyAFAAAPyIlGMIuDJAUAAA/IiUY0i4MoBQAAD8iJRjiLgywFAAAPyIlGPEyLu2gFAABMi7NgBQAATIurWAUAAEyLo1AFAABIi6tIBQAASIubQAUAAMM="
-.p2align 6"#,
+.base64 "SInLSIHrcAUAAIuDAAUAAA/IQYlEJDCLgwQFAAAPyEGJRCQ0i4MIBQAAD8hBiUQkOIuDDAUAAA/IQYlEJDxMieZMAe6LgyAFAAAPyIlGMIuDJAUAAA/IiUY0i4MoBQAAD8iJRjiLgywFAAAPyIlGPEyLu2gFAABMi7NgBQAATIurWAUAAEyLo1AFAABIi6tIBQAASIubQAUAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
     )
 }

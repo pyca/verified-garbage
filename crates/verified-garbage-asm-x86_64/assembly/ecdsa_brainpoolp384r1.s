@@ -5,8 +5,19 @@
 // gives.
 
 vg_ecdsa_brainpoolp384r1_verify:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 88
+	.cfi_def_cfa_offset 104
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 104
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -658,6 +669,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	add rsp, 88
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -676,10 +688,14 @@ vg_ecdsa_brainpoolp384r1_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 104
+	.cfi_def_cfa_offset 128
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 128
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -688,7 +704,9 @@ vg_ecdsa_brainpoolp384r1_verify:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 104
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -697,12 +715,27 @@ vg_ecdsa_brainpoolp384r1_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_brainpoolp384r1_sign:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 64
+	.cfi_def_cfa_offset 80
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 80
 	lea rax, {vg_ecdsa_brainpoolp384r1_sign_k}
 	mov QWORD PTR [rsp], rax
 	mov eax, 128
@@ -721,6 +754,7 @@ vg_ecdsa_brainpoolp384r1_sign:
 	mov QWORD PTR [rsp+56], rax
 	call {vg_ecdsa_rfc6979_sign_q48}
 	add rsp, 64
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -739,10 +773,14 @@ vg_ecdsa_brainpoolp384r1_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 704
+	.cfi_def_cfa_offset 728
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 728
 	movdqu XMMWORD PTR [rsp+688], xmm0
 	movdqu XMMWORD PTR [rsp+672], xmm0
 	movdqu XMMWORD PTR [rsp+656], xmm0
@@ -788,7 +826,9 @@ vg_ecdsa_brainpoolp384r1_sign:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 704
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -797,5 +837,9 @@ vg_ecdsa_brainpoolp384r1_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

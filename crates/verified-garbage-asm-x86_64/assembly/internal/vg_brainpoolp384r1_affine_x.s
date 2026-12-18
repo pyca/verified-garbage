@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp384r1_affine_x:
+	.cfi_startproc
 	mov r8, 736
 	mov r9, 1456
 	call {vg_brainpoolp384r1_mul_p}
@@ -24,4 +25,5 @@ vg_brainpoolp384r1_affine_x:
 	mov QWORD PTR [rdi+1776], r10
 	mov QWORD PTR [rdi+1784], r11
 	ret
+	.cfi_endproc
 	.p2align 6

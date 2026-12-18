@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrypt.X86_64.Scrypt
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64Args
 
 /-! # scrypt on x86-64: the function as emitted
 
@@ -20,9 +21,10 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.Scrypt.scryptApi`'s function as emitted, over the ROMix `romix`
 named `romixName` and the PBKDF2 `pbk` named `pbkName`, its cleanup at the
-level `v`. -/
+level `v`, in a frame that saves `rbp` and copies its stack arguments
+(`Impl.Save.X86_64.withSaveArgs`). -/
 def scrypt (v : VecLevel) (romixName : String) (romix : Prog isa) (pbkName : String) (pbk : Prog isa) :
     Prog isa :=
-  scrubAll v 0 88 (Impl.Scrypt.X86_64.scrypt romixName romix pbkName pbk)
+  Impl.Save.X86_64.withSaveArgs 72 7 <| scrubAll v 0 88 (Impl.Scrypt.X86_64.scrypt romixName romix pbkName pbk)
 
 end VG.Impl.Scrypt.X86_64.Fn

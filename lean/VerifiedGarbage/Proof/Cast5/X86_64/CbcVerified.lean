@@ -228,10 +228,9 @@ def cbcFrameSat : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 8⟩]
   syms _ := 0x100000
 
-theorem cbcFrame_sat (post : Spec.Cast5.cbcChainedSig.Post X86_64.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cbcChainedSig.contract (X86_64.abi.withConsts ecbConsts) (Proof.Cast5.cbcChainedPre X86_64.abi.ptrBits) post
-      true (8 + 240)).pre s := by
-  refine ⟨cbcFrameSat, ?_⟩
+theorem cbcFrame_pre (post : Spec.Cast5.cbcChainedSig.Post X86_64.abi.ptrBits) :
+    (Spec.Cast5.cbcChainedSig.contract (X86_64.abi.withConsts ecbConsts) (Proof.Cast5.cbcChainedPre X86_64.abi.ptrBits) post
+      true (8 + 240)).pre cbcFrameSat := by
   generalize e : cbcFrameSat = s
   sig_pre [Spec.Cast5.cbcChainedSig, Proof.Cast5.cbcChainedPre, X86_64.abi, X86_64.argRegs, ecbConsts_eq, Abi.withConsts,
     Abi.constRegions, Abi.constsHeld, stackBelow, s1234_length]
@@ -243,6 +242,10 @@ theorem cbcFrame_sat (post : Spec.Cast5.cbcChainedSig.Post X86_64.abi.ptrBits) :
     rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   · repeat' apply And.intro
     all_goals first | rfl | decide | exact Or.inr rfl | exact Region.disjoint_of_sep (by decide)
+
+theorem cbcFrame_sat (post : Spec.Cast5.cbcChainedSig.Post X86_64.abi.ptrBits) :
+    ∃ s, (Spec.Cast5.cbcChainedSig.contract (X86_64.abi.withConsts ecbConsts) (Proof.Cast5.cbcChainedPre X86_64.abi.ptrBits) post
+      true (8 + 240)).pre s := ⟨_, cbcFrame_pre post⟩
 
 /-- `cbcEncryptChained` with its working space on the stack. -/
 theorem cbcEncryptChained_framed :

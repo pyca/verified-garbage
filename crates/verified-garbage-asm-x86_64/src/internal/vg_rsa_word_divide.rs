@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_word_divide() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"call {vg_rsa_normalize}
 call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABMieBJ0exMKeBIg8ABSMHgA0yJzkgB9kgB9kwBzkgB/kiBxgABAABIAcZMictIAdtMActIAftIgcMAAQAASYPsAQ=="
@@ -19,8 +20,9 @@ call {vg_rsa_recip_setup}
 call {vg_rsa_recip}
 .base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
 call {vg_rsa_divide_words}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_normalize = sym crate::rsa::vg_rsa_normalize::vg_rsa_normalize,
         vg_rsa_zero_3 = sym crate::rsa::vg_rsa_zero_3::vg_rsa_zero_3,
         vg_rsa_copy_words = sym crate::rsa::vg_rsa_copy_words::vg_rsa_copy_words,

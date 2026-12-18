@@ -5,6 +5,7 @@
 // gives.
 
 vg_slhdsa_sha2_wots4_n16_s136:
+	.cfi_startproc
 	mov QWORD PTR [rdi+2400], rbx
 	mov QWORD PTR [rdi+2408], rbp
 	mov QWORD PTR [rdi+2416], r12
@@ -387,4 +388,5 @@ vg_slhdsa_sha2_wots4_n16_s136:
 	mov rbp, QWORD PTR [rbx+2408]
 	mov rbx, QWORD PTR [rbx+2400]
 	ret
+	.cfi_endproc
 	.p2align 6

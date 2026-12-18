@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_encrypt_blocks_aesni() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYnyTQHSTQHSTQHSTQHSSQH6SIP5CA=="
 jb 20f
 21:
@@ -37,7 +38,8 @@ je 27f
 .base64 "80UPbwJmQQ843cDzD38CSIPCEEiD6QE="
 jne 25b
 24:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

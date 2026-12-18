@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_ecb_crypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SbsBAAEAAQABAGZND27rSbsBAAEAAQABAGZND27jZkUPbOxJuxAAEAAQABAAZk0PbvNJuxAAEAAQABAAZk0PbuNmRQ9s9Em7/wD/AP8A/wBmTQ9u+0m7/wD/AP8A/wBmTQ9u42ZFD2z8SIXS"
 je 20f
 21:
@@ -37,7 +38,8 @@ jne 22b
 .base64 "RIucBwAQAABmTQ9u42ZBD+/EZkkPfutMAdhEi5wHABAAAGZND27jZkEP78yD8ETzD38JRIsZQQ/LRIke8w9/AUSLGUEPy0SJXgRIg8YISIPqAQ=="
 jne 21b
 20:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

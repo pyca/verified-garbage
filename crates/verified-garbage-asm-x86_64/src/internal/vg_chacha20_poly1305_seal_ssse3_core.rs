@@ -11,10 +11,18 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_ssse3_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsCPYEJABIi0QkEEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SItEJBBIiQQk"
 call {vg_chacha20_poly1305_seal_body_ssse3}
-.base64 "SIPECMM="
-.p2align 6"#,
+.base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_poly1305_seal_body_ssse3 = sym crate::chacha20::vg_chacha20_poly1305_seal_body_ssse3::vg_chacha20_poly1305_seal_body_ssse3,
     )
 }

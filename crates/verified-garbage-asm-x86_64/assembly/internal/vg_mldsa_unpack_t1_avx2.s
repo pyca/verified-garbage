@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_unpack_t1_avx2:
+	.cfi_startproc
 	lea rax, {VG_MLDSA_UNPACK_TBL}
 	vmovdqu ymm2, YMMWORD PTR [rax+128]
 	vmovdqu ymm3, YMMWORD PTR [rax+160]
@@ -29,4 +30,5 @@ vg_mldsa_unpack_t1_avx2:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

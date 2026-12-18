@@ -377,6 +377,54 @@ jobs:
       - run: python3 ci/run_unit_tests.py
       - run: python3 ci/check_mcdt.py
       - run: python3 ci/check_vectors.py
+      # PROTOTYPE: how far the unwind information goes (ci/unwind/status.txt).
+      - run: python3 ci/unwind/status.py --check
+
+  # PROTOTYPE: the unwind information of the verified functions
+  # (`TCB/Unwind.lean`), checked as BoringSSL's unwind tests check theirs:
+  # ci/unwind/run.py runs the test binaries under a ptrace tracer that, at
+  # every instruction of the first calls of each verified function, unwinds
+  # the stack with libunwind and checks that it finds the caller, with the
+  # callee-saved registers it says it recovers (ci/unwind/vg_unwind_check.c).
+  # Its self-test first checks that it rejects wrong unwind information. Once
+  # with the CPU's best implementations, once with the baseline ISA's. Every
+  # function recovers rbp (`status.py --check` fails otherwise), so a walk
+  # from any instruction must reach the caller: the checker requires it.
+  unwind:
+    name: Unwind (x86-64, libunwind)
+    runs-on: ubuntu-26.04
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      WYCHEPROOF_ROOT: ${{ github.workspace }}/wycheproof
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/lean/
+            !/docs/
+            !/crates/verified-garbage-asm-*/
+            /crates/verified-garbage-asm-*/Cargo.toml
+            /crates/verified-garbage-asm-x86_64/
+            !/crates/verified-garbage-asm-*/assembly/
+      - name: Install libunwind
+        run: sudo apt-get update -q && sudo apt-get install -y -q libunwind-dev
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: unwind
+          prefix-key: v1-rust
+          save-if: false
+      - name: Self-test
+        run: python3 ci/unwind/run.py --self-test
+      - run: git clone -q --depth 1 --branch main https://github.com/C2SP/wycheproof wycheproof
+      - name: The best implementations
+        run: python3 ci/unwind/run.py --features cpu-features-env
+      - name: The baseline ISA's implementations
+        run: VG_CPU_FEATURES=none python3 ci/unwind/run.py --features cpu-features-env
 
   # The Rust jobs' matrices (ci/rust_matrix.toml), narrowed to the
   # architectures whose tests run: a pull request starts only the jobs of
@@ -1431,7 +1479,7 @@ jobs:
   all-green:
     if: ${{ always() }}
     needs: [lean, lean-shard, lean-imports, rust-arches, rust, rust-thumb, rust-lint, rust-cpu-features, coverage,
-      rustls-provider, go]
+      rustls-provider, go, unwind]
     runs-on: ubuntu-26.04
     # To list the run's artifacts.
     permissions:
@@ -1445,6 +1493,7 @@ jobs:
         env:
           RESULTS: >-
             ${{ needs.lean.result }} ${{ needs.lean-imports.result }} ${{ needs.rust-arches.result }}
+            ${{ needs.unwind.result }}
           # Each skipped exactly when `rust-arches` left its matrix empty.
           RUST: ${{ needs.rust.result }} ${{ needs.rust-arches.outputs.rust == '[]' }}
           THUMB: ${{ needs.rust-thumb.result }} ${{ needs.rust-arches.outputs.thumb == '[]' }}

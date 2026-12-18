@@ -5,8 +5,11 @@
 // gives.
 
 vg_rsa_pkcs1_decrypt_precomputed_shared:
+	.cfi_startproc
 	sub rsp, 296
+	.cfi_def_cfa_offset 304
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 304
 	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+312]
@@ -115,5 +118,7 @@ vg_rsa_pkcs1_decrypt_precomputed_shared:
 	jne 24b
 	mov rax, QWORD PTR [rsp+240]
 	add rsp, 296
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

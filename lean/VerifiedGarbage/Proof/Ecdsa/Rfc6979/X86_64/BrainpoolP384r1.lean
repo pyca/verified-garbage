@@ -92,7 +92,7 @@ theorem brainpoolp384r1T_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.cur
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (brainpoolp384r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1 Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts vs (brainpoolp384r1 hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (brainpoolp384r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1.tries vs))) 32 :=
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (brainpoolp384r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1.tries vs) + 8)) 32 :=
   Shared.Scrub.wrapT_scrubbed (R := (brainpoolp384r1 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
     (fun k hk => Shared.sat_twoW (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1) h.1 brainpoolp384r1SatMem h.2.1 h.2.2 (by decide) (by rw [brainpoolp384r1W_length]; decide) (by rw [brainpoolp384r1TW_length]; decide) brainpoolp384r1SatMem_held brainpoolp384r1SatMem_heldT (by decide) rfl _ k hk) hu (brainpoolp384r1_stub hL hI)
 

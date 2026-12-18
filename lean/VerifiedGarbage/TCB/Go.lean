@@ -677,7 +677,7 @@ def Artifacts.of (A : Arch) (arts : List (String × List (Artifact A.target.toTa
   ⟨A, arts⟩
 
 /-- `g`, as the artifacts of its target. -/
-def Artifacts.toTarget (g : Artifacts) : TargetArtifacts := ⟨g.arch.target, g.arts⟩
+def Artifacts.toTarget (g : Artifacts) : TargetArtifacts := ⟨{ toEmitTarget := g.arch.target }, g.arts⟩
 
 /-- The generated files of the package `pkg` on the architecture `A`,
 of the artifacts `as` (`packageArts`), as paths relative to the module's directory, after
@@ -688,7 +688,7 @@ could then not call. -/
 def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     Except String (List (String × String)) := do
   let t := A.target.name
-  let c := Rust.Checked.of A.target as A.mode
+  let c := Rust.Checked.of { toEmitTarget := A.target } as A.mode
   c.check
   let own := c.callable
   let fns : List (String × List Line) :=

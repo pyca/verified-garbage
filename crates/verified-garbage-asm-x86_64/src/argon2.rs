@@ -28,12 +28,29 @@ pub const VG_ARGON2_BLAKE2B_AVX512_G_AVX512_FEATURES: verified_garbage_cpu::Feat
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 488 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 600 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `avx512f` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_blake2b_avx512_g_avx512(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQISIuEJKAAAABIiUQkEEiLhCSoAAAASIlEJBhIi4QksAAAAEiJRCQgSIuEJLgAAABIiUQkKEiLhCTAAAAASIlEJDBIi4QkyAAAAEiJRCQ4SIuEJNAAAABIiUQkQEiLhCTYAAAASIlEJEhIi4Qk4AAAAEiJRCRQSIuEJOgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsaA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "SItEJHhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSIuEJJAAAABIiUQkIEiLhCSYAAAASIlEJChIi4QkoAAAAEiJRCQwSIuEJKgAAABIiUQkOEiLhCSwAAAASIlEJEBIi4QkuAAAAEiJRCRISIuEJMAAAABIiUQkUEiLhCTIAAAASIlEJFhIi4Qk0AAAAEiJRCRgMcBIgeyIAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "SIuEJJAAAABIiQQkSIuEJJgAAABIiUQkCEiLhCSgAAAASIlEJBBIi4QkqAAAAEiJRCQYSIuEJLAAAABIiUQkIEiLhCS4AAAASIlEJChIi4QkwAAAAEiJRCQwSIuEJMgAAABIiUQkOEiLhCTQAAAASIlEJEBIi4Qk2AAAAEiJRCRISIuEJOAAAABIiUQkUEiLhCToAAAASIlEJFg="
 lea rax, [rip + {vg_argon2_compress_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx512}]
@@ -43,12 +60,32 @@ lea rax, [rip + {vg_blake2b_update_scratch_avx512}]
 lea rax, [rip + {vg_blake2b_finalize_scratch_avx512}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7OABAAD2BCQAuYABAAA="
+.base64 "SIHEiAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "TIkcJEiB7OABAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "uYABAAA="
 20:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
-.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEyJXCRQTIlcJFhMiVwkYEiDxGg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
         vg_argon2_hprime_avx512 = sym super::argon2::vg_argon2_hprime_avx512::vg_argon2_hprime_avx512,
@@ -82,12 +119,29 @@ pub const VG_ARGON2_BLAKE2B_AVX2_G_AVX512_FEATURES: verified_garbage_cpu::Featur
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 488 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 600 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_blake2b_avx2_g_avx512(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQISIuEJKAAAABIiUQkEEiLhCSoAAAASIlEJBhIi4QksAAAAEiJRCQgSIuEJLgAAABIiUQkKEiLhCTAAAAASIlEJDBIi4QkyAAAAEiJRCQ4SIuEJNAAAABIiUQkQEiLhCTYAAAASIlEJEhIi4Qk4AAAAEiJRCRQSIuEJOgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsaA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "SItEJHhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSIuEJJAAAABIiUQkIEiLhCSYAAAASIlEJChIi4QkoAAAAEiJRCQwSIuEJKgAAABIiUQkOEiLhCSwAAAASIlEJEBIi4QkuAAAAEiJRCRISIuEJMAAAABIiUQkUEiLhCTIAAAASIlEJFhIi4Qk0AAAAEiJRCRgMcBIgeyIAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "SIuEJJAAAABIiQQkSIuEJJgAAABIiUQkCEiLhCSgAAAASIlEJBBIi4QkqAAAAEiJRCQYSIuEJLAAAABIiUQkIEiLhCS4AAAASIlEJChIi4QkwAAAAEiJRCQwSIuEJMgAAABIiUQkOEiLhCTQAAAASIlEJEBIi4Qk2AAAAEiJRCRISIuEJOAAAABIiUQkUEiLhCToAAAASIlEJFg="
 lea rax, [rip + {vg_argon2_compress_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx2}]
@@ -97,12 +151,32 @@ lea rax, [rip + {vg_blake2b_update_scratch_avx2}]
 lea rax, [rip + {vg_blake2b_finalize_scratch_avx2}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7OABAAD2BCQAuYABAAA="
+.base64 "SIHEiAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "TIkcJEiB7OABAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "uYABAAA="
 20:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
-.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEyJXCRQTIlcJFhMiVwkYEiDxGg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
         vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
@@ -136,12 +210,29 @@ pub const VG_ARGON2_BLAKE2B_AVX2_G_AVX2_FEATURES: verified_garbage_cpu::Features
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 488 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 600 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_blake2b_avx2_g_avx2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQISIuEJKAAAABIiUQkEEiLhCSoAAAASIlEJBhIi4QksAAAAEiJRCQgSIuEJLgAAABIiUQkKEiLhCTAAAAASIlEJDBIi4QkyAAAAEiJRCQ4SIuEJNAAAABIiUQkQEiLhCTYAAAASIlEJEhIi4Qk4AAAAEiJRCRQSIuEJOgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsaA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "SItEJHhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSIuEJJAAAABIiUQkIEiLhCSYAAAASIlEJChIi4QkoAAAAEiJRCQwSIuEJKgAAABIiUQkOEiLhCSwAAAASIlEJEBIi4QkuAAAAEiJRCRISIuEJMAAAABIiUQkUEiLhCTIAAAASIlEJFhIi4Qk0AAAAEiJRCRgMcBIgeyIAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "SIuEJJAAAABIiQQkSIuEJJgAAABIiUQkCEiLhCSgAAAASIlEJBBIi4QkqAAAAEiJRCQYSIuEJLAAAABIiUQkIEiLhCS4AAAASIlEJChIi4QkwAAAAEiJRCQwSIuEJMgAAABIiUQkOEiLhCTQAAAASIlEJEBIi4Qk2AAAAEiJRCRISIuEJOAAAABIiUQkUEiLhCToAAAASIlEJFg="
 lea rax, [rip + {vg_argon2_compress_avx2}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx2}]
@@ -151,12 +242,32 @@ lea rax, [rip + {vg_blake2b_update_scratch_avx2}]
 lea rax, [rip + {vg_blake2b_finalize_scratch_avx2}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7OABAAD2BCQAuYABAAA="
+.base64 "SIHEiAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "TIkcJEiB7OABAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "uYABAAA="
 20:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
-.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEyJXCRQTIlcJFhMiVwkYEiDxGg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx2 = sym super::argon2::vg_argon2_compress_avx2::vg_argon2_compress_avx2,
         vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
@@ -187,11 +298,28 @@ jne 20b
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 488 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the return address on the stack or the 600 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQISIuEJKAAAABIiUQkEEiLhCSoAAAASIlEJBhIi4QksAAAAEiJRCQgSIuEJLgAAABIiUQkKEiLhCTAAAAASIlEJDBIi4QkyAAAAEiJRCQ4SIuEJNAAAABIiUQkQEiLhCTYAAAASIlEJEhIi4Qk4AAAAEiJRCRQSIuEJOgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsaA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "SItEJHhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSIuEJJAAAABIiUQkIEiLhCSYAAAASIlEJChIi4QkoAAAAEiJRCQwSIuEJKgAAABIiUQkOEiLhCSwAAAASIlEJEBIi4QkuAAAAEiJRCRISIuEJMAAAABIiUQkUEiLhCTIAAAASIlEJFhIi4Qk0AAAAEiJRCRgMcBIgeyIAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "SIuEJJAAAABIiQQkSIuEJJgAAABIiUQkCEiLhCSgAAAASIlEJBBIi4QkqAAAAEiJRCQYSIuEJLAAAABIiUQkIEiLhCS4AAAASIlEJChIi4QkwAAAAEiJRCQwSIuEJMgAAABIiUQkOEiLhCTQAAAASIlEJEBIi4Qk2AAAAEiJRCRISIuEJOAAAABIiUQkUEiLhCToAAAASIlEJFg="
 lea rax, [rip + {vg_argon2_compress}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime}]
@@ -201,12 +329,32 @@ lea rax, [rip + {vg_blake2b_update_scratch}]
 lea rax, [rip + {vg_blake2b_finalize_scratch}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7OABAAD2BCQAucABAAA="
+.base64 "SIHEiAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "TIkcJEiB7OABAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 608"),
+        r#".base64 "ucABAAA="
 20:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 20b
-.base64 "8w9/RCQQ8w9/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "8w9/RCQQ8w9/BCRIgcTgAQAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEyJXCRQTIlcJFhMiVwkYEiDxGg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
         vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,

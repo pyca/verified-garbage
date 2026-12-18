@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_sample8_step_avx512:
+	.cfi_startproc
 	mov rdx, rdi
 	add rdx, 1600
 	vmovdqu64 ymm0, YMMWORD PTR [rdi]
@@ -557,4 +558,5 @@ vg_mlkem16_sample8_step_avx512:
 	add r8, 168
 	add r9, 168
 	ret
+	.cfi_endproc
 	.p2align 6

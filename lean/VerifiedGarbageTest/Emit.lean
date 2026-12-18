@@ -63,6 +63,8 @@ open VG.Emit
   public meta import VerifiedGarbage.TCB.Emit\n\
   public import VerifiedGarbage.TCB.X86_64.Print\n\
   public meta import VerifiedGarbage.TCB.X86_64.Print\n\
+  public import VerifiedGarbage.Proof.Framework.X86_64.Unwind\n\
+  public meta import VerifiedGarbage.Proof.Framework.X86_64.Unwind\n\
   public import VerifiedGarbage.TCB.AArch64.Print\n\
   public meta import VerifiedGarbage.TCB.AArch64.Print\n\
   public import VerifiedGarbage.Artifacts.Sha3.X86_64\n\
@@ -76,7 +78,8 @@ open VG.Emit
   \n\
   def all : List _root_.VG.TargetArtifacts := [\n  \
     _root_.VG.TargetArtifacts.of _root_.VG.X86_64.target _root_.VG.X86_64.emitter [\n    \
-    (\"VerifiedGarbage.Artifacts.Sha3.X86_64\", _root_.VG.Artifacts.Sha3.X86_64.artifacts)],\n  \
+    (\"VerifiedGarbage.Artifacts.Sha3.X86_64\", _root_.VG.Artifacts.Sha3.X86_64.artifacts)] \
+    (u := some _root_.VG.X86_64.unwind),\n  \
     _root_.VG.TargetArtifacts.of _root_.VG.AArch64.target _root_.VG.AArch64.emitter [\n    \
     (\"VerifiedGarbage.Artifacts.Sha3.AArch64\", _root_.VG.Artifacts.Sha3.AArch64.artifacts)]]\n\
   \n\
@@ -300,11 +303,11 @@ set_option Elab.async false
 run_cmd do
   let errors ← driverErrors "VerifiedGarbage.Artifacts.Ct.AArch64" "\n\
     #guard (VG.Emit.all.flatMap fun g => g.arts.flatMap fun (_, as) =>\n  \
-      as.map fun a => VG.Rust.function ⟨⟨g.target⟩, a⟩ fun _ => \"\") ==\n  \
+      as.map fun a => VG.Rust.function ⟨⟨g.target.toEmitTarget⟩, a⟩ fun _ => \"\") ==\n  \
       VG.Artifacts.Ct.AArch64.artifacts.map fun a =>\n    \
         VG.Rust.function (VG.EmitArtifact.of VG.AArch64.emitter a) fun _ => \"\"\n\
     example : VG.Emit.all.map (·.target) =\n  \
-      [VG.EmitTarget.of VG.AArch64.target VG.AArch64.emitter] := rfl\n"
+      [VG.EmitTarget.WithUnwind.of VG.AArch64.target VG.AArch64.emitter] := rfl\n"
   unless errors.isEmpty do throwError "{errors}"
 
 -- The check above tells the printers apart.

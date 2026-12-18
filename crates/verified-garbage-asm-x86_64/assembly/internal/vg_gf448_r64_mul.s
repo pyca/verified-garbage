@@ -5,6 +5,7 @@
 // gives.
 
 vg_gf448_r64_mul:
+	.cfi_startproc
 	mov r8, QWORD PTR [rcx]
 	mov r9, QWORD PTR [rcx+8]
 	mov r10, QWORD PTR [rcx+16]
@@ -346,4 +347,5 @@ vg_gf448_r64_mul:
 	adc r13, 0
 	adc r14, 0
 	ret
+	.cfi_endproc
 	.p2align 6

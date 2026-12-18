@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.ChaCha20.X86_64.Stream
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
@@ -27,7 +28,7 @@ def setNonce : Prog isa := scrubAll .sse 0 0 Impl.ChaCha20.X86_64.Stream.setNonc
 
 /-- `Spec.ChaCha20.applyApi`'s function as emitted over `x`, its cleanup at
 the level `v`. -/
-def apply (v : VecLevel) (x : Impl.ChaCha20.X86_64.Callee) : Prog isa :=
+def apply (v : VecLevel) (x : Impl.ChaCha20.X86_64.Callee) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 32 24 (Impl.ChaCha20.X86_64.Stream.apply x)
 
 end VG.Impl.ChaCha20.X86_64.Fn

@@ -5,6 +5,7 @@
 // gives.
 
 vg_hmac_sha512_256_finalize_scratch:
+	.cfi_startproc
 	mov QWORD PTR [r8+240], rbx
 	mov QWORD PTR [r8+248], rbp
 	mov QWORD PTR [r8+256], r12
@@ -97,4 +98,5 @@ vg_hmac_sha512_256_finalize_scratch:
 	mov r14, QWORD PTR [r15+272]
 	mov r15, QWORD PTR [r15+280]
 	ret
+	.cfi_endproc
 	.p2align 6

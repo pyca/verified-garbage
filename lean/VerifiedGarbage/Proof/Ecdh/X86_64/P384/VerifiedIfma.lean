@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Spec.Ecdh.P384
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
@@ -221,8 +222,8 @@ theorem exchangeIfma_codeSp : exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writ
 meets its contract in constant time and returns without secret residue. -/
 theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Ifma (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Ifma (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384Ifma
       stack := 16
       verified := ecdh_verified_vec vecCode_ifma hL hI hO hK
@@ -230,7 +231,7 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weier
 
 theorem exchangeIfma_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp)
 
 /-! ## Without BMI2 and ADX in the scalar products (`p384xNoAdx`)
 
@@ -429,8 +430,8 @@ theorem exchangeAvx2_codeSp : exchangeP384Avx2NoAdx.all (fun i => !VG.X86_64.isa
 meets its contract in constant time and returns without secret residue. -/
 theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 32) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384Avx2NoAdx
       stack := 24
       verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
@@ -438,7 +439,7 @@ theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weier
 
 theorem exchangeAvx2_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp)
 
 end NoAdx
 

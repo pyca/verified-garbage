@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_xor_last:
+	.cfi_startproc
 	test rdx, rdx
 	mov ecx, 0
 	mov rax, rdx
@@ -50,4 +51,5 @@ vg_chacha20_poly1305_xor_last:
 	mov rcx, r9
 	mov edx, 0
 	ret
+	.cfi_endproc
 	.p2align 6

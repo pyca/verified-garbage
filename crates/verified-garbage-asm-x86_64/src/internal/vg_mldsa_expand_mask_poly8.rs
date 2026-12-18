@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_expand_mask_poly8() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImZgB4AAEyJoYgeAABMiamQHgAATImxmB4AAEiJy0mJ/EmJ1UmJ9kyJ50iDxwBMifZMiepIg8IASInZSIHBQBUAAA=="
 call {vg_mldsa_expand_mask_poly}
 .base64 "TInnSIPHQkyJ9kyJ6kiBwgAEAABIidlIgcFAFQAA"
@@ -27,8 +28,9 @@ call {vg_mldsa_expand_mask_poly}
 call {vg_mldsa_expand_mask_poly}
 .base64 "TInnSIHHzgEAAEyJ9kyJ6kiBwgAcAABIidlIgcFAFQAA"
 call {vg_mldsa_expand_mask_poly}
-.base64 "SInaSIuagB4AAEyLoogeAABMi6qQHgAATIuymB4AAMM="
-.p2align 6"#,
+.base64 "SInaSIuagB4AAEyLoogeAABMi6qQHgAATIuymB4AAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa_expand_mask_poly = sym crate::mldsa44::vg_mldsa_expand_mask_poly::vg_mldsa_expand_mask_poly,
     )
 }

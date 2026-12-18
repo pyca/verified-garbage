@@ -11,12 +11,14 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp384r1_affine_x() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ScfA4AIAAEnHwbAFAAA="
 call {vg_brainpoolp384r1_mul_p}
 .base64 "TIm3oAYAAEyJv6gGAABMiYewBgAATImPuAYAAEyJl8AGAABMiZ/IBgAAScfAoAYAAEnHwQABAAA="
 call {vg_brainpoolp384r1_mul_p}
-.base64 "TIm30AYAAEyJv9gGAABMiYfgBgAATImP6AYAAEyJl/AGAABMiZ/4BgAAww=="
-.p2align 6"#,
+.base64 "TIm30AYAAEyJv9gGAABMiYfgBgAATImP6AYAAEyJl/AGAABMiZ/4BgAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp384r1_mul_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_p::vg_brainpoolp384r1_mul_p,
     )
 }

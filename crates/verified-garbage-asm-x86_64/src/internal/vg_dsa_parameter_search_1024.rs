@@ -11,7 +11,20 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_1024() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsMPYEJABIiRwkSIlsJAhMiWQkEEyJbCQYTIl0JCBMiXwkKEiD7CD2BCQASIHsKAEAAPYEJABIiYQk6AAAAEyJlCTwAAAATImcJPgAAABIiXwkMEiJdCQ4SImUJCgBAABIiUwkQEyJRCRISIlMJGhMiUQkeEiJTCRYMcBIiUQkYEiJRCRQTIlMJCi4gAAAAEiJhCSIAAAAuBQAAABIiYQkkAAAAEiJhCTgAAAASIuEJIgBAABIiYQkMAEAAEiLAEiJhCQ4AQAASItEJChIBQBgAABIiUQkGEiLRCQoSAVAYAAASIlEJCBIi0QkKEgFAEAAAEiJRCRwMcBIiYQkgAAAAA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIPsMA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIkcJEiJbCQITIlkJBBMiWwkGEyJdCQgTIl8JChIg+wg""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "SIHsKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 384"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 384"),
+        r#".base64 "SImEJOgAAABMiZQk8AAAAEyJnCT4AAAASIl8JDBIiXQkOEiJlCQoAQAASIlMJEBMiUQkSEiJTCRoTIlEJHhIiUwkWDHASIlEJGBIiUQkUEyJTCQouIAAAABIiYQkiAAAALgUAAAASImEJJAAAABIiYQk4AAAAEiLhCSIAQAASImEJDABAABIiwBIiYQkOAEAAEiLRCQoSAUAYAAASIlEJBhIi0QkKEgFQGAAAEiJRCQgSItEJChIBQBAAABIiUQkcDHASImEJIAAAAA="
 20:
 .base64 "SIuEJIAAAABIiYQkQAEAAEiLjCQ4AQAASIXJ"
 je 21f
@@ -380,8 +393,15 @@ jmp 2102f
 2101:
 .base64 "uAMAAAA="
 2102:
-.base64 "SIHEKAEAAEiDxCBIixwkSItsJAhMi2QkEEyLbCQYTIt0JCBMi3wkKEiDxDDD"
-.p2align 6"#,
+.base64 "SIHEKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "SIPEIA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIg8Qw""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha1_init_core = sym crate::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_ffdh_witness_cut = sym crate::ffdh::vg_ffdh_witness_cut::vg_ffdh_witness_cut,
         vg_dsa_generator_power = sym crate::dsa::vg_dsa_generator_power::vg_dsa_generator_power,

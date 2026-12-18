@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha256_compress:
+	.cfi_startproc
 	mov QWORD PTR [rcx+64], rbx
 	mov QWORD PTR [rcx+72], rbp
 	mov QWORD PTR [rcx+80], r12
@@ -2945,4 +2946,5 @@ vg_sha256_compress:
 	mov r14, QWORD PTR [rcx+96]
 	mov r15, QWORD PTR [rcx+104]
 	ret
+	.cfi_endproc
 	.p2align 6

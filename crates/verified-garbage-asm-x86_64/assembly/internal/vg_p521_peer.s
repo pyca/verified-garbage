@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_peer:
+	.cfi_startproc
 	xor eax, eax
 	mov QWORD PTR [rdi+2872], rax
 	movabs rax, 70368744177664
@@ -73,4 +74,5 @@ vg_p521_peer:
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
 	ret
+	.cfi_endproc
 	.p2align 6

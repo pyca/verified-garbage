@@ -5,11 +5,16 @@
 // gives.
 
 vg_chacha20_poly1305_seal_core:
+	.cfi_startproc
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body}
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

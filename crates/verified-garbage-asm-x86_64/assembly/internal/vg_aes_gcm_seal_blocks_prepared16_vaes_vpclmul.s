@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
+	.cfi_startproc
 	cmp r9, 2
 	jb 20f
 	mov r11, QWORD PTR [rsp+8]
@@ -1650,4 +1651,5 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 242:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

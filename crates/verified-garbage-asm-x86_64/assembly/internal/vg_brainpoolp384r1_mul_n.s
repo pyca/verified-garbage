@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp384r1_mul_n:
+	.cfi_startproc
 	movq xmm6, rbx
 	movq xmm7, rsi
 	mov rbx, r8
@@ -547,4 +548,5 @@ vg_brainpoolp384r1_mul_n:
 	movq rbx, xmm6
 	movq rsi, xmm7
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_make_hint_avx2:
+	.cfi_startproc
 	mov edx, edx
 	cmp edx, 261888
 	mov r10, rcx
@@ -168,4 +169,5 @@ vg_mldsa_make_hint_avx2:
 	mov rax, r9
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

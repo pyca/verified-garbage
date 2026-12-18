@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_vaes_vpclmul() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "TYXA"
 je 20f
 .base64 "SYnLTInATYnISYnBSIsCSItKCEmJgAABAABJiYgIAQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJgBABAABJiYgYAQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJgCABAABJiYgoAQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJgDABAABJiYg4AQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJgEABAABJiYhIAQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJgFABAABJiYhYAQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJgGABAABJiYhoAQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJgHABAABJiYh4AQAASYnKTQHSTRnSSYHihwAAAEgBwEgRyUwx0EmJ8k0B0k0B0k0B0k0B0kkB+kmD+Qg="
@@ -43,7 +44,8 @@ jne 26b
 25:
 .base64 "SIsISIkKSItICEiJSgg="
 20:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

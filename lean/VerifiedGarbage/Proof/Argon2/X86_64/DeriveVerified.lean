@@ -1504,16 +1504,21 @@ def satState : State where
   rd := [⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0x40008, 96⟩]
   wr := [⟨0x10000, 8192⟩, ⟨0x20000, 16384⟩, ⟨0x30000, 4⟩]
 
-/-- With 144 bytes more of the stack, for its callers' frame. -/
-theorem contract_sat144 : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 488).pre s := by
+/-- With the stack of the frame that saves `rbp` and copies the stack arguments. -/
+theorem contract_sat600 : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 600).pre s := by
   refine ⟨satState, ?_⟩
   sig_sat_check [Spec.Argon2.deriveContract, Spec.Argon2.deriveSig, X86_64.abi,
     X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop,
     satState, satMem, satArgs, Spec.Argon2.params, Spec.Argon2.valid,
     Spec.Argon2.Params.blocks, Spec.Argon2.Params.segmentLen]
 
+/-- With 144 bytes more of the stack, for its callers' frame. -/
+theorem contract_sat144 : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 488).pre s :=
+  let ⟨s, h⟩ := contract_sat600
+  ⟨s, Sig.contract_pre_stack (by decide) (by decide) h⟩
+
 theorem contract_sat : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 344).pre s :=
-  let ⟨s, h⟩ := contract_sat144
+  let ⟨s, h⟩ := contract_sat600
   ⟨s, Sig.contract_pre_stack (by decide) (by decide) h⟩
 
 end VG.Proof.Argon2.X86_64.Derive

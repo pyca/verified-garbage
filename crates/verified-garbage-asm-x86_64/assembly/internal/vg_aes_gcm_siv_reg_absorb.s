@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_siv_reg_absorb:
+	.cfi_startproc
 	mov rbx, rbp
 	shr rbx, 4
 	test rbx, rbx
@@ -268,4 +269,5 @@ vg_aes_gcm_siv_reg_absorb:
 	pxor xmm2, xmm8
 25:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_k_avx2_noadx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"call {vg_p384_setup}
 call {vg_p384_mul_base_avx2_noadx}
 .base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
@@ -35,8 +36,9 @@ call {vg_p384_mul_mod_n}
 call {vg_p384_mul_mod_n}
 .base64 "TInmSYn0vlAIAAC6IAgAALkAAQAA"
 call {vg_p384_mul_mod_n}
-.base64 "TInmSIuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIi4eACAAASCHQSImHgAgAAEiLj4AIAABIi4cABwAASCHISA/ISIlGKEiLhwgHAABIIchID8hIiUYgSIuHEAcAAEghyEgPyEiJRhhIi4cYBwAASCHISA/ISIlGEEiLhyAHAABIIchID8hIiUYISIuHKAcAAEghyEgPyEiJBkiLh1AIAABIIchID8hIiUZYSIuHWAgAAEghyEgPyEiJRlBIi4dgCAAASCHISA/ISIlGSEiLh2gIAABIIchID8hIiUZASIuHcAgAAEghyEgPyEiJRjhIi4d4CAAASCHISA/ISIlGMEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMM="
-.p2align 6"#,
+.base64 "TInmSIuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIi4eACAAASCHQSImHgAgAAEiLj4AIAABIi4cABwAASCHISA/ISIlGKEiLhwgHAABIIchID8hIiUYgSIuHEAcAAEghyEgPyEiJRhhIi4cYBwAASCHISA/ISIlGEEiLhyAHAABIIchID8hIiUYISIuHKAcAAEghyEgPyEiJBkiLh1AIAABIIchID8hIiUZYSIuHWAgAAEghyEgPyEiJRlBIi4dgCAAASCHISA/ISIlGSEiLh2gIAABIIchID8hIiUZASIuHcAgAAEghyEgPyEiJRjhIi4d4CAAASCHISA/ISIlGMEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym crate::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
         vg_inv6 = sym crate::ec_brainpoolp384r1::vg_inv6::vg_inv6,

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp320r1_add_complete() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ScfAcAIAAEnHwWADAAA="
 call {vg_brainpoolp320r1_mul_p}
 .base64 "TImv2AMAAEyJt+ADAABMiYfoAwAATImP8AMAAEyJl/gDAABJx8CYAgAAScfBiAMAAA=="
@@ -45,8 +46,9 @@ call {vg_brainpoolp320r1_mul_p}
 call {vg_brainpoolp320r1_mul_p}
 .base64 "TImv2AMAAEyJt+ADAABMiYfoAwAATImP8AMAAEyJl/gDAABJx8CgBAAAScfBOAMAAA=="
 call {vg_brainpoolp320r1_mul_p}
-.base64 "TImvOAMAAEyJt0ADAABMiYdIAwAATImPUAMAAEyJl1gDAABMi4c4AwAATIuPQAMAAEyLl0gDAABMi59QAwAATIunWAMAAEUx7UwDh9gDAABME4/gAwAATBOX6AMAAEwTn/ADAABME6f4AwAASYPVAEyJh5AAAABMiY+YAAAATImXoAAAAEyJn6gAAABMiaewAAAATCtHQEwbT0hMG1dQTBtfWEwbZ2BJg90ATA9Ch5AAAABMD0KPmAAAAEwPQpegAAAATA9Cn6gAAABMD0KnsAAAAEyJhzgDAABMiY9AAwAATImXSAMAAEyJn1ADAABMiadYAwAAww=="
-.p2align 6"#,
+.base64 "TImvOAMAAEyJt0ADAABMiYdIAwAATImPUAMAAEyJl1gDAABMi4c4AwAATIuPQAMAAEyLl0gDAABMi59QAwAATIunWAMAAEUx7UwDh9gDAABME4/gAwAATBOX6AMAAEwTn/ADAABME6f4AwAASYPVAEyJh5AAAABMiY+YAAAATImXoAAAAEyJn6gAAABMiaewAAAATCtHQEwbT0hMG1dQTBtfWEwbZ2BJg90ATA9Ch5AAAABMD0KPmAAAAEwPQpegAAAATA9Cn6gAAABMD0KnsAAAAEyJhzgDAABMiY9AAwAATImXSAMAAEyJn1ADAABMiadYAwAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp320r1_mul_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_p::vg_brainpoolp320r1_mul_p,
     )
 }

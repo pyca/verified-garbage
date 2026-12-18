@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_ntt_avx2:
+	.cfi_startproc
 	lea r9, {VG_MLDSA_ZETAS_AVX2}
 	mov eax, 8380417
 	vmovq xmm15, rax
@@ -298,4 +299,5 @@ vg_mldsa_ntt_avx2:
 	jne 212b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

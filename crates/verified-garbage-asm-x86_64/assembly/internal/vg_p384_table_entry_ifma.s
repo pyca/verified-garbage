@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_table_entry_ifma:
+	.cfi_startproc
 	sub rbx, 1
 	mov r10, rdi
 	add r10, 3296
@@ -328,4 +329,5 @@ vg_p384_table_entry_ifma:
 	mov QWORD PTR [rdx+88], rax
 	test rbx, rbx
 	ret
+	.cfi_endproc
 	.p2align 6
