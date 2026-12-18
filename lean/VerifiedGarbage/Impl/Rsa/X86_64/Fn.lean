@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Rsa.X86_64
 public import VerifiedGarbage.Impl.Rsa.X86_64.PrivPre
@@ -34,10 +36,10 @@ abbrev mmBase : Nat → Nat → Nat → Prog isa := MontFn.call "vg_rsa_mont_mul
 abbrev mmAdx : Nat → Nat → Nat → Prog isa := MontFn.call "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
 /-- `Spec.Rsa.publicPrecomputeApi`'s function as emitted. -/
-def publicPrecompute : Prog isa := scrubAll .sse 32 8 (Precompute.code mmBase)
+def publicPrecompute : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (Precompute.code mmBase)
 
 /-- `Spec.Rsa.publicPrecomputeApi`'s function with ADX as emitted. -/
-def publicPrecomputeAdx : Prog isa := scrubAll .sse 32 8 (Precompute.code mmAdx (R2Adx.choice mmAdx))
+def publicPrecomputeAdx : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (Precompute.code mmAdx (R2Adx.choice mmAdx))
 
 /-- Montgomery multiplication as a call, through the slot `[rsp + d]`, of the
 function `name`, whose code is `body`. -/
@@ -55,7 +57,7 @@ multiplication `name` (code `body`): it calls `privatePrecomputeShared` with
 the multiplication's address. Its frame (40 bytes), its call (8) and
 `privatePrecomputeShared` (8) use 56 bytes of stack. -/
 def privatePrecomputeVia (name : String) (body : Prog isa) : Prog isa :=
-  scrubAll .sse 32 56 (ForwardCall.X86_64.forwardS 40 4 [name] "vg_rsa_private_precompute_shared"
+  Impl.Save.X86_64.withSaveArgs 40 4 <| scrubAll .sse 32 56 (ForwardCall.X86_64.forwardS 40 4 [name] "vg_rsa_private_precompute_shared"
     (privatePrecomputeShared name body))
 
 /-- `Spec.Rsa.privatePrecomputeApi`'s function as emitted. -/
@@ -65,12 +67,12 @@ def privatePrecompute : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul" MontF
 def privatePrecomputeAdx : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
 /-- `Spec.Rsa.crtValuesApi`'s function as emitted. -/
-def crtValues : Prog isa := scrubAll .sse 32 24 KeyCalls.CrtValues.codeCall
+def crtValues : Prog isa := Impl.Save.X86_64.withSaveArgs 88 10 <| scrubAll .sse 32 24 KeyCalls.CrtValues.codeCall
 
 /-- `Spec.Rsa.recoverPrimesDetApi`'s function as emitted. -/
-def recoverPrimesDet : Prog isa := scrubAll .sse 32 16 KeyCalls.RecoverDet.codeCall
+def recoverPrimesDet : Prog isa := Impl.Save.X86_64.withSaveArgs 56 6 <| scrubAll .sse 32 16 KeyCalls.RecoverDet.codeCall
 
 /-- `Spec.Rsa.checkKeyApi`'s function as emitted. -/
-def checkKey : Prog isa := scrubAll .sse 32 16 KeyCalls.CheckKey.codeCall
+def checkKey : Prog isa := Impl.Save.X86_64.withSaveArgs 104 12 <| scrubAll .sse 32 16 KeyCalls.CheckKey.codeCall
 
 end VG.Impl.Rsa.X86_64.Fn

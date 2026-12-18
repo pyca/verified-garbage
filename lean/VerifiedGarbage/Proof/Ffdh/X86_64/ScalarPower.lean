@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
 import VerifiedGarbage.Proof.Ffdh.X86_64.DerivePublic.Backend
 import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Backend
 import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
+import VerifiedGarbage.Proof.Ffdh.X86_64.SaveArgsFacts
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 import VerifiedGarbage.Proof.Variants.MillerRabin.X86_64.Base
 import VerifiedGarbage.Proof.Variants.FfdhExp.X86_64.Base
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
@@ -227,21 +229,24 @@ theorem exchange_verified : Verified target Impl.Ffdh.X86_64.ScalarPower.exchang
   exact hp h₁ h₂
 
 public theorem private_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.checkPrivateScalar
-    (Spec.Ffdh.checkPrivateContract abi 16) 32 :=
-  Scrub.verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
+    (Spec.Ffdh.checkPrivateContract abi 64) 32 :=
+  Scrub.verifiedScrubbedAllAP (api := Spec.Ffdh.checkPrivateApi)
     { code := Impl.Ffdh.X86_64.ScalarPower.privateCode
-      verified := private_verified } .sse (Proof.Ffdh.X86_64.Scrub.checkPrivateOut 16)
+      verified := private_verified } .sse (fun n => Proof.Ffdh.X86_64.Scrub.checkPrivateOut n)
+    (SaveArgsFacts.private_saveFacts (by decide))
 
 public theorem derive_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.derivePublicScalar
-    (Spec.Ffdh.derivePublicContract abi 16) 32 :=
-  Scrub.verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
+    (Spec.Ffdh.derivePublicContract abi 64) 32 :=
+  Scrub.verifiedScrubbedAllAP (api := Spec.Ffdh.derivePublicApi)
     { code := Impl.Ffdh.X86_64.ScalarPower.deriveCode
-      verified := derive_verified } .sse (Proof.Ffdh.X86_64.Scrub.derivePublicOut 16)
+      verified := derive_verified } .sse (fun n => Proof.Ffdh.X86_64.Scrub.derivePublicOut n)
+    (SaveArgsFacts.derive_saveFacts (by decide))
 
 public theorem exchange_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.exchangeScalar
-    (Spec.Ffdh.exchangeContract abi 16) 32 :=
-  Scrub.verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
+    (Spec.Ffdh.exchangeContract abi 80) 32 :=
+  Scrub.verifiedScrubbedAllAP (api := Spec.Ffdh.exchangeApi)
     { code := Impl.Ffdh.X86_64.ScalarPower.exchangeCode
-      verified := exchange_verified } .sse (Proof.Ffdh.X86_64.Scrub.exchangeOut 16)
+      verified := exchange_verified } .sse (fun n => Proof.Ffdh.X86_64.Scrub.exchangeOut n)
+    (SaveArgsFacts.exchange_saveFacts (by decide))
 
 end VG.Proof.Ffdh.X86_64.ScalarPower

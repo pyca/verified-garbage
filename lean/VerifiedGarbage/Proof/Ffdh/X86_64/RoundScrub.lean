@@ -1235,9 +1235,12 @@ private theorem toNat_swC (x : BitVec 64) : (x.setWidth abi.ptrBits).toNat = x.t
   exact Nat.mod_eq_of_lt x.isLt
 
 /-- The precomputation's contract reads the memory only within its buffers,
-and is met for the stack of the frame that copies its stack argument. -/
-theorem precompute_saveFacts :
-    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts 8 24 where
+and is met for the stack of the frame that copies its stack argument, for
+code that uses `stack` bytes of stack. -/
+theorem precompute_saveFactsS {stack : Nat}
+    (hsat : ∃ s, (Spec.Ffdh.generationPrecomputeContract
+      (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) (stack + 24 + 8)).pre s) :
+    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts stack 24 where
   uniform := by
     refine ⟨_, _, _, fun n => (rfl : Spec.Ffdh.generationPrecomputeContract (abiC _) n = _), ?_, ?_, ?_⟩
     · show PreLocalA Spec.Ffdh.generationPrecomputeSig _
@@ -1282,7 +1285,12 @@ theorem precompute_saveFacts :
         exact congrArg (fun l => List.map (·.toNat) l) (e _ (toNat_swC domLen)).symm
   args := by decide
   frame := by decide
-  sat := Cached.precompute_sat40
+  sat := hsat
+
+/-- `precompute_saveFactsS` for code that uses 8 bytes of stack. -/
+theorem precompute_saveFacts :
+    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts 8 24 :=
+  precompute_saveFactsS Cached.precompute_sat40
 
 /-- `verifiedScrubbedAllFillG` of a function with tables of constants, in
 a frame that saves `rbp` and copies the stack arguments. -/
