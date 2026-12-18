@@ -19,366 +19,201 @@ vg_slhdsa_shake_forspk_128f:
 	addi %r19, %r3, 0
 	addi %r21, %r4, 0
 	addi %r20, %r5, 0
-	lbz %r9, 1792(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1793(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1794(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1792
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2048(%r19)
-	lbz %r9, 1792(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1793(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1794(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1792
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2056(%r19)
-	lbz %r9, 1793(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1794(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1795(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1793
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2064(%r19)
-	lbz %r9, 1794(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1795(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1796(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1794
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2072(%r19)
-	lbz %r9, 1795(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1796(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1797(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1795
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2080(%r19)
-	lbz %r9, 1795(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1796(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1797(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1795
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2088(%r19)
-	lbz %r9, 1796(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1797(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1798(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1796
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2096(%r19)
-	lbz %r9, 1797(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1798(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1799(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1797
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2104(%r19)
-	lbz %r9, 1798(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1799(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1800(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1798
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2112(%r19)
-	lbz %r9, 1798(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1799(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1800(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1798
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2120(%r19)
-	lbz %r9, 1799(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1800(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1801(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1799
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2128(%r19)
-	lbz %r9, 1800(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1801(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1802(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1800
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2136(%r19)
-	lbz %r9, 1801(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1802(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1803(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1801
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2144(%r19)
-	lbz %r9, 1801(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1802(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1803(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1801
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2152(%r19)
-	lbz %r9, 1802(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1803(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1804(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1802
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2160(%r19)
-	lbz %r9, 1803(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1804(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1805(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1803
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2168(%r19)
-	lbz %r9, 1804(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1805(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1806(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1804
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2176(%r19)
-	lbz %r9, 1804(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1805(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1806(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1804
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2184(%r19)
-	lbz %r9, 1805(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1806(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1807(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1805
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2192(%r19)
-	lbz %r9, 1806(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1807(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1808(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1806
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2200(%r19)
-	lbz %r9, 1807(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1808(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1809(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1807
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2208(%r19)
-	lbz %r9, 1807(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1808(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1809(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1807
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2216(%r19)
-	lbz %r9, 1808(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1809(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1810(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1808
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2224(%r19)
-	lbz %r9, 1809(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1810(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1811(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1809
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2232(%r19)
-	lbz %r9, 1810(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1811(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1812(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1810
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2240(%r19)
-	lbz %r9, 1810(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1811(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1812(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1810
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2248(%r19)
-	lbz %r9, 1811(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1812(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1813(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1811
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2256(%r19)
-	lbz %r9, 1812(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1813(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1814(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1812
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2264(%r19)
-	lbz %r9, 1813(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1814(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1815(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1813
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2272(%r19)
-	lbz %r9, 1813(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1814(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1815(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 52, 12
+	li %r10, 1813
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 12, 52
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2280(%r19)
-	lbz %r9, 1814(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1815(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1816(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 50, 14
+	li %r10, 1814
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 10, 54
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2288(%r19)
-	lbz %r9, 1815(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1816(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1817(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 48, 16
+	li %r10, 1815
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 8, 56
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2296(%r19)
-	lbz %r9, 1816(%r19)
-	rldicr %r9, %r9, 16, 47
-	lbz %r10, 1817(%r19)
-	rldicr %r10, %r10, 8, 55
-	or %r9, %r9, %r10
-	lbz %r10, 1818(%r19)
-	or %r9, %r9, %r10
-	rldicl %r9, %r9, 46, 18
+	li %r10, 1816
+	ldbrx %r9, %r19, %r10
+	rldicl %r9, %r9, 6, 58
 	li %r10, 63
 	and %r9, %r9, %r10
 	std %r9, 2304(%r19)

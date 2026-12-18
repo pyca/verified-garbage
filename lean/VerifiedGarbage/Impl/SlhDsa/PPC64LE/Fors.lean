@@ -53,13 +53,11 @@ def saved : List Reg := [.r19, .r20, .r21, .r23, .r24, .r25, .r26, .r27]
 
 def pro : List Instr := saveRegs 2 .r3 saved ++ [mov .r19 .r3, mov .r24 .r4, mov .r20 .r5]
 
-/-- Index `t`: bits `t·a` to `t·a + a - 1` of `md`. -/
+/-- Index `t`: bits `t·a` to `t·a + a - 1` of `md`, from the eight bytes
+from byte `⌊t·a/8⌋` read big-endian (`ldbrx`), shifted and masked. -/
 def index (t : Nat) : List Instr :=
-  let o := Layout.oDigest + t * a / 8
-  [.lbz .r9 .r19 o, .lsl .r9 .r9 16, .lbz .r10 .r19 (o + 1), .lsl .r10 .r10 8,
-    .logic .or .r9 .r9 .r10, .lbz .r10 .r19 (o + 2), .logic .or .r9 .r9 .r10,
-    .lsr .d .r9 .r9 (24 - t * a % 8 - a), .li .r10 (2 ^ a - 1),
-    .logic .and .r9 .r9 .r10, .store .d .r9 .r19 (Layout.oFidx + 8 * t)]
+  [.li .r10 (Layout.oDigest + t * a / 8), .loadRev .d .r9 .r19 .r10, .lsr .d .r9 .r9 (64 - t * a % 8 - a),
+    .li .r10 (2 ^ a - 1), .logic .and .r9 .r9 .r10, .store .d .r9 .r19 (Layout.oFidx + 8 * t)]
 
 /-- The indices. -/
 def indices : List Instr := (List.range k).flatMap (index a)
