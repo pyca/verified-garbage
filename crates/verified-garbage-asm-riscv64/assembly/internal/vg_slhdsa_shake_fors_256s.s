@@ -1439,12 +1439,12 @@ vg_slhdsa_shake_fors_256s:
 	addiw t4, t4, 288
 	add t4, s2, t4
 	addi t5, t3, 1024
-23:
+24:
 	ld t6, 0(t4)
 	sd t6, 0(t3)
 	addi t4, t4, 8
 	addi t3, t3, 8
-	bne t3, t5, 23b
+	bne t3, t5, 24b
 	addi t2, s6, 320
 	addi t0, zero, 0
 	sd t0, 472(s2)
