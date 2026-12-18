@@ -408,15 +408,16 @@ theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String)
 /-! ## The prologue and the digits -/
 
 /-- The first block of `xmssTree`. -/
-abbrev entryCode (p : Params) : List Instr :=
-  Impl.SlhDsa.AArch64.Xmss.pro ++ Impl.SlhDsa.AArch64.Xmss.digits ⟨p.n, p.len⟩ ++ ([.movz .x .x22 0 0] : List Instr)
+abbrev entryCode (p : Params) : Prog isa :=
+  .seq (.block Impl.SlhDsa.AArch64.Xmss.pro) (.seq (Impl.SlhDsa.AArch64.Xmss.digits ⟨p.n, p.len⟩)
+    (.block ([.movz .x .x22 0 0] : List Instr)))
 
 /-- The prologue and the digits, from `xmssTree`'s precondition: the leaves'
 invariant before the first group. -/
 theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
     (hR : Regions σ S [] ⟨σ.gpr .x2, p.xmssSigLen⟩) {pk a sk : List Byte} (hE : Env p σ.mem S pk a)
     (hsk : SkAt p σ.mem S sk) :
-    WP isa (.block (entryCode p)) σ
+    WP isa (entryCode p) σ
       (LInv p σ S (σ.gpr .x2) pk a sk (bytesAt σ.mem (at' S Layout.oMsg) p.n) 0) := by
   have hn32 := hz.n32
   have hl := hz.len
@@ -424,7 +425,8 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
   have eM : Layout.oMsg = 1984 := rfl
   have eK : Layout.oSkSeed = 1664 := rfl
   have hwS := regions_scr hR
-  rw [entryCode, pro_eq, List.append_assoc, List.append_assoc]
+  refine WP.seq ?_
+  rw [pro_eq]
   refine Spill.save_ok slots1_ok (fun q hq => by
     rw [hS]; have := slots1_in q hq; exact in_scr hwS (by omega)) ?_
   have hsv : Spill.Saved S σ.gpr slots1 (Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slots1) := by
@@ -432,7 +434,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
   have hf₁ : Frame [⟨at' S 1152, 40⟩] σ.mem (Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slots1) := by
     rw [← hS]; exact Spill.saveMem_frame slots1_in (by decide) _ _ _
   generalize Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slots1 = m₁ at hsv hf₁
-  refine wp_mov fun t₁ e₁ => wp_mov fun t₂ e₂ => wp_mov fun t₃ e₃ => ?_
+  refine wp_mov fun t₁ e₁ => wp_mov fun t₂ e₂ => wp_mov fun t₃ e₃ => WP.block_nil ?_
   have h19 : t₃.gpr .x19 = S := by rw [e₃.other _ (by decide), e₂.other _ (by decide), e₁.gpr]; exact hS
   have hm₃ : t₃.mem = m₁ := by rw [e₃.mem, e₂.mem, e₁.mem]
   have hw₃ : (⟨S, 65536⟩ : Region) ∈ t₃.wr := by rw [e₃.wr, e₂.wr, e₁.wr]; exact hwS
@@ -442,8 +444,9 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
   refine wp_movz fun t₅ e₅ => WP.block_nil ?_
   rw [hm₃] at hdig hfd
   have hm₅ : t₅.mem = t₄.mem := e₅.mem
-  have hg₅ : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x13 → r ≠ .x22 → t₅.gpr r = t₃.gpr r :=
-    fun r h9 h10 h11 h12 h13 h22 => by rw [e₅.other _ h22, hg₄ r h9 h10 h11 h12 h13]
+  have hg₅ : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x15 → r ≠ .x22 →
+      t₅.gpr r = t₃.gpr r :=
+    fun r h9 h10 h11 h12 h13 h14 h15 h22 => by rw [e₅.other _ h22, hg₄ r h9 h10 h11 h12 h13 h14 h15]
   have hd₁ : ∀ {o l : Nat}, (o + l ≤ 1152 ∨ 1192 ≤ o) → o + l ≤ 65536 →
       ∀ r ∈ [(⟨at' S 1152, 40⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -472,10 +475,10 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
     rcases List.mem_append.mp hr with hr | hr
     · exact hd₁ (by omega) (by rw [eD] at ho; omega) r hr
     · exact hd₂ (by omega) (by rw [eD] at ho; omega) r hr
-  refine ⟨by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h19],
-    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), e₃.other _ (by decide),
+  refine ⟨by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h19],
+    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), e₃.other _ (by decide),
       e₂.gpr, e₁.other _ (by decide)],
-    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), e₃.gpr, e₂.other _ (by decide),
+    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), e₃.gpr, e₂.other _ (by decide),
       e₁.other _ (by decide)],
     by rw [e₅.gpr]; rfl,
     fun r hr => ?_,
@@ -486,7 +489,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
     fun k hk => absurd hk (by omega), fun hk => absurd hk (by omega), ?_⟩
   · simp only [kept, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      exact (hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+      exact (hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
         (hg₃ _ (by decide) (by decide) (by decide))
   · unfold SkAt at hsk ⊢
     rw [← hsk]

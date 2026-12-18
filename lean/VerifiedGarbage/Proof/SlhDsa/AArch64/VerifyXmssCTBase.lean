@@ -100,8 +100,8 @@ include hz
 
 /-- The prologue and the digits. -/
 theorem ct_xentry (hr : Ag P [.x0]) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.xpro ++ Impl.SlhDsa.AArch64.Xmss.digits ⟨p.n, p.len⟩ ++
-      ([.movz .x .x22 0 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Impl.SlhDsa.AArch64.Verify.xpro) (.seq (Impl.SlhDsa.AArch64.Xmss.digits ⟨p.n, p.len⟩)
+      (.block ([.movz .x .x22 0 0] : List Instr)))) fun _ _ => True := by
   have hl := hz.len
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 

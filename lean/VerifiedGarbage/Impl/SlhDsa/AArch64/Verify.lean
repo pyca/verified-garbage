@@ -283,7 +283,7 @@ def pathBody : Prog isa :=
 
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
-  .seq (.block (xpro ++ Xmss.digits (layout p) ++ [.movz .x .x22 0 0]))
+  .seq (.seq (.block xpro) (.seq (Xmss.digits (layout p)) (.block [.movz .x .x22 0 0])))
     (.seq (permTable p) (.seq (.loop (chainGroup p f) (.nonzero .x .x9))
       (.seq (wotsPk p f)
         (.seq (.block [.movz .x .x25 0 0, mov .x26 .x20])

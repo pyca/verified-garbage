@@ -42,22 +42,29 @@ def saved : List Reg := [.x19, .x20, .x21, .x22, .x30]
 
 def pro : List Instr := saveRegs 1 .x0 saved ++ [mov .x19 .x0, mov .x20 .x1, mov .x21 .x2]
 
-/-- The digits of byte `b` of `msg`, its high and its low half, to digits
-`2b` and `2b + 1`; their sum added to `x12` (`x11` = 15). -/
-def digitByte (b : Nat) : List Instr :=
-  [.ldrb .x9 .x19 (Layout.oMsg + b), .lsr .x .x10 .x9 4, .logic .and .x .x9 .x9 .x11,
-    .strb .x10 .x19 (Layout.oDigits + 2 * b), .strb .x9 .x19 (Layout.oDigits + 2 * b + 1),
-    .add .x .x12 .x12 .x10, .add .x .x12 .x12 .x9]
+/-- The digits of the byte of `msg` at `x14`, its high and its low half, to
+the digits at `x15`; their sum added to `x12` (`x11` = 15). -/
+def digitByte : List Instr :=
+  [.ldrb .x9 .x14 0, .lsr .x .x10 .x9 4, .logic .and .x .x9 .x9 .x11,
+    .strb .x10 .x15 0, .strb .x9 .x15 1, .add .x .x12 .x12 .x10, .add .x .x12 .x12 .x9]
 
-/-- The digits: those of `msg`, then the three of the checksum
+/-- A pass of the loop of the digits: a byte's, then the next byte, with
+`x13` counting the bytes left. -/
+def digitPass : List Instr :=
+  digitByte ++ [.addImm .x .x14 .x14 1, .addImm .x .x15 .x15 2, .subImm .x .x13 .x13 1]
+
+/-- The digits: those of `msg`, a byte in each pass of a loop (`x14` and
+`x15` at the byte and its digits), then the three of the checksum
 `csum = Σ (15 - digit)`: `toByte(csum ≪ 4, 2)` in base 16, its first three
 digits, `csum ≫ 8`, `(csum ≫ 4) ∧ 15` and `csum ∧ 15`. -/
-def digits : List Instr :=
-  [.movz .x .x12 0 0, .movz .x .x11 15 0] ++ (List.range L.n).flatMap digitByte ++
-  [.movz .x .x13 (BitVec.ofNat 16 (15 * 2 * L.n)) 0, .sub .x .x13 .x13 .x12,
-    .lsr .x .x10 .x13 8, .logic .and .x .x10 .x10 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n),
-    .lsr .x .x10 .x13 4, .logic .and .x .x10 .x10 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n + 1),
-    .logic .and .x .x10 .x13 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n + 2)]
+def digits : Prog isa :=
+  .seq (.block [.movz .x .x12 0 0, .movz .x .x11 15 0, .addImm .x .x14 .x19 Layout.oMsg,
+      .addImm .x .x15 .x19 Layout.oDigits, .movz .x .x13 (BitVec.ofNat 16 L.n) 0])
+    (.seq (.loop (.block digitPass) (.nonzero .x .x13))
+      (.block [.movz .x .x13 (BitVec.ofNat 16 (15 * 2 * L.n)) 0, .sub .x .x13 .x13 .x12,
+        .lsr .x .x10 .x13 8, .logic .and .x .x10 .x10 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n),
+        .lsr .x .x10 .x13 4, .logic .and .x .x10 .x10 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n + 1),
+        .logic .and .x .x10 .x13 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n + 2)]))
 
 /-- A group of four leaves: `wotsLeaves4` on the key pairs from `x22`; then
 the next, with `x9 = 0` after the last. -/
@@ -77,7 +84,7 @@ def heights : Prog isa :=
 
 /-- `xmssTree` for trees of height `h′`. -/
 def xmssTree : Prog isa :=
-  .seq (.block (pro ++ digits L ++ [.movz .x .x22 0 0]))
+  .seq (.seq (.block pro) (.seq (digits L) (.block [.movz .x .x22 0 0])))
     (.seq (.loop (leafBody L hp t4name wotsName t4) (.nonzero .x .x9))
       (.seq (heights L hp t4name levelsName t4)
         (.block (copyWords .x19 Layout.oMsg .x19 Layout.oN (L.n / 8) ++ restoreRegs 1 saved))))
