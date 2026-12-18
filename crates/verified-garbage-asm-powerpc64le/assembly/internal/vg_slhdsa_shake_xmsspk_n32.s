@@ -1,12 +1,12 @@
-// The functions of `src/internal/vg_slhdsa_shake_xmsspk_256s.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_shake_xmsspk_n32.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_shake_xmsspk_256s:
+vg_slhdsa_shake_xmsspk_n32:
 	mflr %r0
-	std %r0, 1216(%r3)
+	std %r0, 1224(%r3)
 	std %r19, 1152(%r3)
 	std %r20, 1160(%r3)
 	std %r21, 1168(%r3)
@@ -15,9 +15,11 @@ vg_slhdsa_shake_xmsspk_256s:
 	std %r24, 1192(%r3)
 	std %r25, 1200(%r3)
 	std %r26, 1208(%r3)
+	std %r27, 1216(%r3)
 	addi %r19, %r3, 0
 	addi %r20, %r4, 0
 	addi %r21, %r5, 0
+	addi %r27, %r6, 0
 	li %r12, 0
 	li %r11, 15
 	lbz %r9, 1984(%r19)
@@ -658,7 +660,7 @@ vg_slhdsa_shake_xmsspk_256s:
 	addi %r7, %r19, 0
 	bl {vg_slhdsa_shake_thash4_n32}
 	addi %r25, %r25, 1
-	addi %r9, %r25, -8
+	subf %r9, %r27, %r25
 	cmpldi %cr0, %r9, 0
 	bne %cr0, 210b
 	ld %r7, 3280(%r19)
@@ -669,7 +671,7 @@ vg_slhdsa_shake_xmsspk_256s:
 	std %r7, 2000(%r19)
 	ld %r7, 3304(%r19)
 	std %r7, 2008(%r19)
-	ld %r0, 1216(%r19)
+	ld %r0, 1224(%r19)
 	mtlr %r0
 	ld %r20, 1160(%r19)
 	ld %r21, 1168(%r19)
@@ -678,5 +680,6 @@ vg_slhdsa_shake_xmsspk_256s:
 	ld %r24, 1192(%r19)
 	ld %r25, 1200(%r19)
 	ld %r26, 1208(%r19)
+	ld %r27, 1216(%r19)
 	ld %r19, 1152(%r19)
 	blr

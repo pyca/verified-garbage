@@ -233,9 +233,9 @@ theorem ct_pfields (hr : Ag P [.r19, .r25, .r26]) :
 
 omit hz in
 /-- The end of a height. -/
-theorem ct_ptail (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (hr : Ag P []) :
-    RelCT isa P (.block [.addi .r25 .r25 1, .subi .r9 .r25 p.hp]) fun _ _ => True := by
-  rcases hh with h | h | h | h <;> simp only [h] <;> exact taintR _ hr (by taint_decide)
+theorem ct_ptail (hr : Ag P []) :
+    RelCT isa P (.block [.addi .r25 .r25 1, .sub .r9 .r25 .r27]) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
 
 /-- The root to `oMsg`, and the restores. -/
 theorem ct_xepi (hr : Ag P [.r19]) :

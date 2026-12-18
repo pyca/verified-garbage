@@ -273,7 +273,7 @@ def xmssPkContract : Contract isa where
   pre s :=
     let S := s.gpr .r3
     Regions s S [⟨s.gpr .r5, p.xmssSigLen⟩] ⟨S, 0⟩ ∧ (∃ pkSeed a16, Env p s.mem S pkSeed a16) ∧
-      (s.gpr .r4).toNat < 2 ^ p.hp
+      (s.gpr .r4).toNat < 2 ^ p.hp ∧ s.gpr .r6 = BitVec.ofNat 64 p.hp
   post s s' :=
     let S := s.gpr .r3
     ∀ pkSeed a16, Env p s.mem S pkSeed a16 →

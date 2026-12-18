@@ -17,7 +17,7 @@ verification is public, so its code may branch on them.
   tree): each lane the leaf `F` of its private key value, then `a` `H`s up its
   authentication path, the node first or second as the index's bit says;
   each root to lane 0 of `B`, and `T_k` of them (`Fors.pkFors`).
-* `xmssPk(scratch = r3, idx = r4, sig = r5)` writes the root the XMSS
+* `xmssPk(scratch = r3, idx = r4, sig = r5, h′ = r6)` writes the root the XMSS
   signature at `sig` of the `n` bytes at `oMsg` by the key pair `idx` gives
   (`xmss_pkFromSig`, Algorithm 11) to `oMsg`: the digits of
   `msg` (`Xmss.digits`), the chains in the order of their digits
@@ -26,7 +26,9 @@ verification is public, so its code may branch on them.
   its value put back after every earlier step of the group (`wots_pkFromSig`,
   Algorithm 8); `T_len` of them in lane 0 of `B`; then `h′` `H`s up the
   authentication path, in lane 0 of `A`. These two hash lane 0 alone
-  (`Fns.t1`).
+  (`Fns.t1`). Its code depends on the parameter set only through `n` and
+  `len`, as it takes the tree's height `h′` as an argument, so the parameter
+  sets of one `n` share it (`vg_slhdsa_shake_xmsspk_n16`).
 * `verify(pk = r3, msg = r4, msg_len = r5, ctx = r6, ctx_len = r7,
   sig = r8, sig_len = r9, scratch = r10) -> r3` (`slh_verify`, Algorithm 24,
   and `slh_verify_internal`, Algorithm 20): 0 at once if `ctx_len ≥ 256` or
@@ -41,7 +43,7 @@ the four lanes; in `xmssPk`, `r26`.
 Registers (callee-saved, saved with the return address): `forsPk` (frame
 2): `r19` = `scratch`, `r20` = `kp`, `r21` = `sig`, `r22` = the first tree
 of the group, `r23` = the height, `r24`–`r27` the lanes' indices; `xmssPk`
-(frame 1): `r19` = `scratch`, `r20` = `idx`, `r21` = `sig`, `r22` = the
+(frame 1): `r19` = `scratch`, `r20` = `idx`, `r21` = `sig`, `r27` = `h′`, `r22` = the
 first chain of the group, `r23` = the step, `r24` = the first step of the
 group, `r25` = the height, `r26` = `⌊idx / 2^z⌋`; `verify` (at `oTop`): as
 signing's, with `sig` in `r24`.
@@ -141,9 +143,9 @@ end Fors
 section Xmss
 
 /-- The registers saved in frame 1. -/
-def xsaved : List Reg := [.r19, .r20, .r21, .r22, .r23, .r24, .r25, .r26]
+def xsaved : List Reg := [.r19, .r20, .r21, .r22, .r23, .r24, .r25, .r26, .r27]
 
-def xpro : List Instr := saveRegs 1 .r3 xsaved ++ [mov .r19 .r3, mov .r20 .r4, mov .r21 .r5]
+def xpro : List Instr := saveRegs 1 .r3 xsaved ++ [mov .r19 .r3, mov .r20 .r4, mov .r21 .r5, mov .r27 .r6]
 
 /-- The chains in the order of their digits, a byte each, in frame 2 (that
 of `forsPk`, which is not running). -/
@@ -262,7 +264,8 @@ def wotsPk : Prog isa :=
 /-- Height `z` (`r25`) of the path, in lane 0 of `A`: the node and the
 authentication path's node `z` in the order bit `z` of `idx` (bit 0 of
 `r26`) says, the address (type `TREE`, height `z + 1`, index
-`⌊idx / 2^(z+1)⌋`), one `H`; then `z + 1`, with `r9 = 0` after the last. -/
+`⌊idx / 2^(z+1)⌋`), one `H`; then `z + 1`, with `r9 = 0` after the last
+(`r27` = `h′`). -/
 def pathBody : Prog isa :=
   .seq (.block ([mov .r12 .r25] ++ mulN p.n .r12 .r8 ++
       [.add .r12 .r12 .r21, .addi .r12 .r12 (p.len * p.n), .li .r9 1, .logic .and .r9 .r26 .r9]))
@@ -275,7 +278,7 @@ def pathBody : Prog isa :=
           [.addi .r10 .r25 1] ++ setFieldR .r19 (Layout.laneA 0 + (layout p).adrsOff + 24) .r10 ++
           [.lsr .d .r26 .r26 1] ++ setFieldR .r19 (Layout.laneA 0 + (layout p).adrsOff + 28) .r26))
         (.seq (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (3 * p.n + 32))
-          (.block [.addi .r25 .r25 1, .subi .r9 .r25 p.hp]))))
+          (.block [.addi .r25 .r25 1, .sub .r9 .r25 .r27]))))
 
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
@@ -296,15 +299,16 @@ structure VFns where
   forsPkName : String
   xmssPkName : String
 
-/-- Their names for the SHAKE parameter set named `set` (`128s`, …). -/
+/-- Their names for the SHAKE parameter set named `set` (`128s`, …): `xmssPk`
+is the same code for every set of `n`, named by it. -/
 def VFns.ofShake (set : String) : VFns where
   forsPkName := s!"vg_slhdsa_shake_forspk_{set}"
-  xmssPkName := s!"vg_slhdsa_shake_xmsspk_{set}"
+  xmssPkName := s!"vg_slhdsa_shake_xmsspk_n{p.n}"
 
 /-- And for the SHA2 one. -/
 def VFns.ofSha2 (set : String) : VFns where
   forsPkName := s!"vg_slhdsa_sha2_forspk_{set}"
-  xmssPkName := s!"vg_slhdsa_sha2_xmsspk_{set}"
+  xmssPkName := s!"vg_slhdsa_sha2_xmsspk_n{p.n}"
 
 variable (g : VFns)
 
@@ -312,7 +316,7 @@ variable (g : VFns)
 XMSS signature (`r20`) and `oMsg` to `oMsg`; then the next layer's
 indices, with `r9 = 0` after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block (treeLanes p .r21 .r22 ++ [mov .r3 .r19, mov .r4 .r23, mov .r5 .r20]))
+  .seq (.block (treeLanes p .r21 .r22 ++ [mov .r3 .r19, mov .r4 .r23, mov .r5 .r20, .li .r6 p.hp]))
     (.seq (.call g.xmssPkName (xmssPk p f))
       (.block ([.addi .r20 .r20 p.xmssSigLen] ++ movV .r11 (2 ^ p.hp - 1) ++
         [.logic .and .r23 .r22 .r11, .lsr .d .r22 .r22 p.hp, .addi .r21 .r21 1,

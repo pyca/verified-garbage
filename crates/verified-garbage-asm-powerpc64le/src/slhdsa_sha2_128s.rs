@@ -201,8 +201,8 @@ bl {vg_sha256_compress}
 bl {vg_slhdsa_sha2_forspk_128s}
 .base64 "AACgOnALmDo="
 22:
-.base64 "AADgOKAMIDksTbN+pAzzkKgMIDkoTdN+oA4gOSxNs36kDvOQqA4gOShN034gDSA5LE2zfiQN85AoDSA5KE3TfkAXIDksTbN+RBfzkEgXIDkoTdN+oA0gOSxNs36kDfOQqA0gOShN037gHyA5LE2zfuQf85DoHyA5KE3TfiAOIDksTbN+JA7zkCgOIDkoTdN+gCggOSxNs36EKPOQiCggOShN034AAHM4AACXOAAAtDg="
-bl {vg_slhdsa_sha2_xmsspk_128s}
+.base64 "AADgOKAMIDksTbN+pAzzkKgMIDkoTdN+oA4gOSxNs36kDvOQqA4gOShN034gDSA5LE2zfiQN85AoDSA5KE3TfkAXIDksTbN+RBfzkEgXIDkoTdN+oA0gOSxNs36kDfOQqA0gOShN037gHyA5LE2zfuQf85DoHyA5KE3TfiAOIDksTbN+JA7zkCgOIDkoTdN+gCggOSxNs36EKPOQiCggOShN034AAHM4AACXOAAAtDgJAMA4"
+bl {vg_slhdsa_sha2_xmsspk_n16}
 .base64 "wAKUOv8BYDk4WNd+QrrWegEAtTr5/zU5AAApKA=="
 bne %cr0, 22b
 .base64 "AAAgOcAHU+ngBnPpeFpKfXhTKX3IB1Pp6AZz6XhaSn14Uyl9AABAOVBQSX14S0p94A9KeQEAYDlQWCp9QAYT6KYDCHwIBpPqEAaz6hgG0+ogBvPqKAYT6zAGM+s4BpPrAAZz6gAAaTg="
@@ -216,7 +216,7 @@ b 21f
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_forspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s::vg_slhdsa_sha2_forspk_128s,
-        vg_slhdsa_sha2_xmsspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s::vg_slhdsa_sha2_xmsspk_128s,
+        vg_slhdsa_sha2_xmsspk_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_n16::vg_slhdsa_sha2_xmsspk_n16,
     )
 }
 
@@ -272,5 +272,5 @@ pub(crate) mod vg_slhdsa_sha2_wots4_n16;
 pub(crate) mod vg_slhdsa_sha2_xmss_128s;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmsspk_128s.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmsspk_128s;
+#[path = "internal/vg_slhdsa_sha2_xmsspk_n16.rs"]
+pub(crate) mod vg_slhdsa_sha2_xmsspk_n16;

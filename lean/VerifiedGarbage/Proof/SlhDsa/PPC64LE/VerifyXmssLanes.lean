@@ -163,7 +163,7 @@ theorem Safe.sub (hz : Sz p) {o l : Nat} (h : Safe p o l) (S : Addr) :
 /-- The ranges a safe range is apart from: the saved slots, the digits and the
 lanes' `PK.seed` and `a16`. -/
 def Kept (p : Params) (o' l' : Nat) : Prop :=
-  (1152 ≤ o' ∧ o' + l' ≤ 1224) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
+  (1152 ≤ o' ∧ o' + l' ≤ 1232) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
     ∃ k < 4, (Layout.laneA k ≤ o' ∧ o' + l' ≤ Layout.laneA k + p.n + 16) ∨
       (Layout.laneB k ≤ o' ∧ o' + l' ≤ Layout.laneB k + p.n + 16)
 
@@ -292,7 +292,8 @@ theorem XK0.stepS' (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byt
     fun {o' l'} h' => bytesAt_frame hf (hA.1 (o' := o') (l' := l') h') (by
       have := Kept.lt hz h'; omega)
   refine ⟨by rw [hk.gpr _ (hR _ (by decide)), hx.r19], by rw [hk.gpr _ (hR _ (by decide)), hx.r20],
-    by rw [hk.gpr _ (hR _ (by decide)), hx.r21], fun r hr => by rw [hk.gpr _ (hR r (xKR_xBR r hr)), hx.kept r hr],
+    by rw [hk.gpr _ (hR _ (by decide)), hx.r21], by rw [hk.gpr _ (hR _ (by decide)), hx.r27],
+    fun r hr => by rw [hk.gpr _ (hR r (xKR_xBR r hr)), hx.kept r hr],
     by rw [hk.sp, hx.sp], by rw [hk.rd, hx.rd], by rw [hk.wr, hx.wr],
     ⟨fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_,
       (famOf p).tab_frame hx.env.tab hf hA.2⟩,

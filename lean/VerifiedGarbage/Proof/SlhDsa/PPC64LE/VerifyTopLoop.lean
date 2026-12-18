@@ -81,30 +81,33 @@ theorem init_wp {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (ht : F
     by rw [o.mem, ht.msg]; rfl, by obtain ⟨a, he⟩ := ht.env; exact ⟨a, by rw [o.mem]; exact he⟩⟩
 
 /-- The block before a layer's call: the lanes' addresses and the call's arguments. -/
-theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t) {pk a : List Byte}
+theorem lblock_ok {p : Params} (hz : Sz p) (hh : p.hp < 2 ^ 15) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t)
+    {pk a : List Byte}
     (he : Env p t.mem (σ.gpr .r10) pk a) (hL : (t.gpr .r21).toNat < 2 ^ 32) {Q : State → Prop}
     (k : ∀ u, Ctx p σ u → Env p u.mem (σ.gpr .r10) pk (layerTree (t.gpr .r21).toNat (t.gpr .r22).toNat) →
-      (∀ r, r ∉ [.r7, .r9, .r3, .r4, .r5] → u.gpr r = t.gpr r) → u.gpr .r3 = σ.gpr .r10 →
-      u.gpr .r4 = t.gpr .r23 → u.gpr .r5 = t.gpr .r20 →
+      (∀ r, r ∉ [.r7, .r9, .r3, .r4, .r5, .r6] → u.gpr r = t.gpr r) → u.gpr .r3 = σ.gpr .r10 →
+      u.gpr .r4 = t.gpr .r23 → u.gpr .r5 = t.gpr .r20 → u.gpr .r6 = BitVec.ofNat 64 p.hp →
       Frame (adrsRegions p.n (σ.gpr .r10)) t.mem u.mem → Q u) :
     WP isa (.block (Impl.SlhDsa.PPC64LE.Shake.treeLanes p .r21 .r22 ++
       ([Impl.SlhDsa.PPC64LE.Thash4.mov .r3 .r19, Impl.SlhDsa.PPC64LE.Thash4.mov .r4 .r23,
-        Impl.SlhDsa.PPC64LE.Thash4.mov .r5 .r20] : List Instr))) t Q := by
+        Impl.SlhDsa.PPC64LE.Thash4.mov .r5 .r20, .li .r6 p.hp] : List Instr))) t Q := by
   have hw : (⟨σ.gpr .r10, scratchLen⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp
   refine treeLanes_ok (p := p) hz.nv (by decide) (by decide) hc.r19 hw hL fun u₁ k₁ f₁ a₁ => ?_
-  refine wp_mov (by decide) fun u₂ v₂ => wp_mov (by decide) fun u₃ v₃ => wp_mov (by decide) fun u₄ v₄ =>
-    WP.block_nil ?_
-  have k₄ : Keep [.r7, .r9, .r3, .r4, .r5] t u₄ :=
-    (k₁.mono (by decide)).trans ((v₂.rest (by decide)).trans ((v₃.rest (by decide)).trans (v₄.rest (by decide))))
-  have hm : u₄.mem = u₁.mem := by rw [v₄.mem, v₃.mem, v₂.mem]
-  refine k u₄ ?_ ?_ (fun r hr => k₄.gpr r hr) ?_ ?_ ?_ (by rw [hm]; exact f₁)
+  refine wp_mov (by decide) fun u₂ v₂ => wp_mov (by decide) fun u₃ v₃ => wp_mov (by decide) fun u₄' v₄' =>
+    wp_li hh fun u₄ v₄ => WP.block_nil ?_
+  have k₄ : Keep [.r7, .r9, .r3, .r4, .r5, .r6] t u₄ :=
+    (k₁.mono (by decide)).trans ((v₂.rest (by decide)).trans ((v₃.rest (by decide)).trans
+      ((v₄'.rest (by decide)).trans (v₄.rest (by decide)))))
+  have hm : u₄.mem = u₁.mem := by rw [v₄.mem, v₄'.mem, v₃.mem, v₂.mem]
+  refine k u₄ ?_ ?_ (fun r hr => k₄.gpr r hr) ?_ ?_ ?_ v₄.gpr (by rw [hm]; exact f₁)
   · exact hc.of_frame hz.n32 hK k₄.rd k₄.wr k₄.sp (k₄.gpr .r19 (by decide)) (k₄.gpr .r24 (by decide))
       (k₄.gpr .r28 (by decide)) (fun r hr => k₄.gpr r (by revert r; decide)) (by rw [hm]; exact f₁)
       (adrs_free hz.n32 σ)
   · rw [hm]; exact Sign.env_adrs hz.n32 he.seedA he.seedB he.tab f₁ a₁
-  · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, k₁.gpr .r19 (by decide), hc.r19]
-  · rw [v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), k₁.gpr .r23 (by decide)]
-  · rw [v₄.gpr, v₃.other _ (by decide), v₂.other _ (by decide), k₁.gpr .r20 (by decide)]
+  · rw [v₄.other _ (by decide), v₄'.other _ (by decide), v₃.other _ (by decide), v₂.gpr, k₁.gpr .r19 (by decide),
+      hc.r19]
+  · rw [v₄.other _ (by decide), v₄'.other _ (by decide), v₃.gpr, v₂.other _ (by decide), k₁.gpr .r23 (by decide)]
+  · rw [v₄.other _ (by decide), v₄'.gpr, v₃.other _ (by decide), v₂.other _ (by decide), k₁.gpr .r20 (by decide)]
 
 /-- At a layer's call of `xmssPk`. -/
 structure LB (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
@@ -113,6 +116,7 @@ structure LB (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
   r3 : u.gpr .r3 = σ.gpr .r10
   r4 : u.gpr .r4 = BitVec.ofNat 64 (htV p σ j).2.2
   r5 : u.gpr .r5 = σ.gpr .r8 + BitVec.ofNat 64 (p.n + p.forsSigLen + j * p.xmssSigLen)
+  r6 : u.gpr .r6 = BitVec.ofNat 64 p.hp
   r20 : u.gpr .r20 = σ.gpr .r8 + BitVec.ofNat 64 (p.n + p.forsSigLen + j * p.xmssSigLen)
   r21 : u.gpr .r21 = BitVec.ofNat 64 j
   r22 : u.gpr .r22 = BitVec.ofNat 64 (htV p σ j).2.1
@@ -122,14 +126,14 @@ theorem lb_wp {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) {j : Nat}
     (hL : LI p σ j t) :
     WP isa (.block (Impl.SlhDsa.PPC64LE.Shake.treeLanes p .r21 .r22 ++
       ([Impl.SlhDsa.PPC64LE.Thash4.mov .r3 .r19, Impl.SlhDsa.PPC64LE.Thash4.mov .r4 .r23,
-        Impl.SlhDsa.PPC64LE.Thash4.mov .r5 .r20] : List Instr))) t (LB p σ j) := by
+        Impl.SlhDsa.PPC64LE.Thash4.mov .r5 .r20, .li .r6 p.hp] : List Instr))) t (LB p σ j) := by
   have hz := Sz.of_vpar hp
   have hn := hz.n32
   have hd := hp.d22
   obtain ⟨a, he⟩ := hL.env
   have hT' : (htV p σ j).2.1 < 2 ^ 64 := Nat.lt_of_le_of_lt (htV_tree σ j) (Tv_lt hp σ)
-  refine lblock_ok hz hK hL.ctx he (by rw [hL.r21, BitVec.toNat_ofNat]; omega)
-    fun u hcu heu hgu h3 h4 h5 hfu => ⟨hcu, ?_, h3, by rw [h4, hL.r23], by rw [h5, hL.r20],
+  refine lblock_ok hz (by have := hp.hp9; omega) hK hL.ctx he (by rw [hL.r21, BitVec.toNat_ofNat]; omega)
+    fun u hcu heu hgu h3 h4 h5 h6 hfu => ⟨hcu, ?_, h3, by rw [h4, hL.r23], by rw [h5, hL.r20], h6,
       by rw [hgu .r20 (by decide), hL.r20], by rw [hgu .r21 (by decide), hL.r21],
       by rw [hgu .r22 (by decide), hL.r22], ?_⟩
   · rw [hL.r21, hL.r22, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
@@ -163,7 +167,8 @@ theorem xmss_pre {p : Params} (hp : VPar p) {σ u : State} (hK : VG p σ) (hsl :
     fun r h => by rw [State.withRegions_gpr, State.callEntry_gpr _ h]
   exact ⟨⟨regions_ok hK hu.ctx hsl (xoff hp hj) hp.xpos (by decide) (by decide) hu.r3 hu.r5,
     ⟨_, _, by rw [hg _ (by decide), hu.r3]; exact hu.env⟩,
-    by rw [hg _ (by decide), hu.r4, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hI'⟩, hcv, hcw⟩
+    by rw [hg _ (by decide), hu.r4, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hI',
+    by rw [hg _ (by decide), hu.r6]⟩, hcv, hcw⟩
 
 /-- The layer's XMSS signature, at the call of `xmssPk`. -/
 theorem xmss_sig {p : Params} (hp : VPar p) {σ u : State} (hK : VG p σ) (hsl : (σ.gpr .r9).toNat = p.sigLen)
