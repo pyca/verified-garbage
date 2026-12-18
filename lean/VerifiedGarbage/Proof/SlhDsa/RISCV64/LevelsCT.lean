@@ -70,7 +70,7 @@ theorem ct_scan (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s3, .s4,
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_lanes (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s2, .s3, .s7], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Tree.levelLanes L)) fun _ _ => True := by
+    RelCT isa P (Tree.levelLanes L) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_args (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s2], x.gpr r = y.gpr r) :
@@ -144,7 +144,7 @@ theorem gb_eq {hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁} {hE₂ : E
 theorem lanes_gb (hE : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hz : Sz p) {z P : Nat} {L : List (List Byte)}
     {t₀ : State} (hs : LvStart hE t₀ L z P) {g : Nat} (hjP : 4 * g < P) {u : State}
     (hI : LvI hE t₀ L z P (4 * g) u) :
-    WP isa (.block (Tree.levelLanes ⟨p.n, p.len⟩)) u (GB hE (4 * g) P) := by
+    WP isa (Tree.levelLanes ⟨p.n, p.len⟩) u (GB hE (4 * g) P) := by
   have hc13 := hE.c_le hz
   have hbase : baseA σ₁ S < 2 ^ 32 := hE.v1
   have hB : baseA σ₁ S / 2 ^ (z + 1) ≤ baseA σ₁ S / 2 := by

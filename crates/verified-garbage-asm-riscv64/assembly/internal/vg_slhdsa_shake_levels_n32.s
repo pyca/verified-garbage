@@ -220,210 +220,64 @@ vg_slhdsa_shake_levels_n32:
 	slli t4, t4, 5
 	add t4, t4, t4
 	add t4, t4, s3
+	addi t5, s2, 1024
+25:
 	lwu t1, 488(s2)
 	srli t0, t1, 24
-	sb t0, 1072(s2)
+	sb t0, 48(t5)
 	srli t0, t1, 16
-	sb t0, 1073(s2)
+	sb t0, 49(t5)
 	srli t0, t1, 8
-	sb t0, 1074(s2)
+	sb t0, 50(t5)
 	srli t0, t1, 0
-	sb t0, 1075(s2)
+	sb t0, 51(t5)
 	lwu t1, 496(s2)
 	srli t0, t1, 24
-	sb t0, 1076(s2)
+	sb t0, 52(t5)
 	srli t0, t1, 16
-	sb t0, 1077(s2)
+	sb t0, 53(t5)
 	srli t0, t1, 8
-	sb t0, 1078(s2)
+	sb t0, 54(t5)
 	srli t0, t1, 0
-	sb t0, 1079(s2)
+	sb t0, 55(t5)
 	srli t0, t2, 24
-	sb t0, 1080(s2)
+	sb t0, 56(t5)
 	srli t0, t2, 16
-	sb t0, 1081(s2)
+	sb t0, 57(t5)
 	srli t0, t2, 8
-	sb t0, 1082(s2)
+	sb t0, 58(t5)
 	srli t0, t2, 0
-	sb t0, 1083(s2)
-	addi t1, t3, 0
-	srli t0, t1, 24
-	sb t0, 1084(s2)
-	srli t0, t1, 16
-	sb t0, 1085(s2)
-	srli t0, t1, 8
-	sb t0, 1086(s2)
-	srli t0, t1, 0
-	sb t0, 1087(s2)
+	sb t0, 59(t5)
+	srli t0, t3, 24
+	sb t0, 60(t5)
+	srli t0, t3, 16
+	sb t0, 61(t5)
+	srli t0, t3, 8
+	sb t0, 62(t5)
+	srli t0, t3, 0
+	sb t0, 63(t5)
 	ld t6, 0(t4)
-	sd t6, 1088(s2)
+	sd t6, 64(t5)
 	ld t6, 8(t4)
-	sd t6, 1096(s2)
+	sd t6, 72(t5)
 	ld t6, 16(t4)
-	sd t6, 1104(s2)
+	sd t6, 80(t5)
 	ld t6, 24(t4)
-	sd t6, 1112(s2)
+	sd t6, 88(t5)
 	ld t6, 32(t4)
-	sd t6, 1120(s2)
+	sd t6, 96(t5)
 	ld t6, 40(t4)
-	sd t6, 1128(s2)
+	sd t6, 104(t5)
 	ld t6, 48(t4)
-	sd t6, 1136(s2)
+	sd t6, 112(t5)
 	ld t6, 56(t4)
-	sd t6, 1144(s2)
-	lwu t1, 488(s2)
-	srli t0, t1, 24
-	sb t0, 1200(s2)
-	srli t0, t1, 16
-	sb t0, 1201(s2)
-	srli t0, t1, 8
-	sb t0, 1202(s2)
-	srli t0, t1, 0
-	sb t0, 1203(s2)
-	lwu t1, 496(s2)
-	srli t0, t1, 24
-	sb t0, 1204(s2)
-	srli t0, t1, 16
-	sb t0, 1205(s2)
-	srli t0, t1, 8
-	sb t0, 1206(s2)
-	srli t0, t1, 0
-	sb t0, 1207(s2)
-	srli t0, t2, 24
-	sb t0, 1208(s2)
-	srli t0, t2, 16
-	sb t0, 1209(s2)
-	srli t0, t2, 8
-	sb t0, 1210(s2)
-	srli t0, t2, 0
-	sb t0, 1211(s2)
-	addi t1, t3, 1
-	srli t0, t1, 24
-	sb t0, 1212(s2)
-	srli t0, t1, 16
-	sb t0, 1213(s2)
-	srli t0, t1, 8
-	sb t0, 1214(s2)
-	srli t0, t1, 0
-	sb t0, 1215(s2)
-	ld t6, 64(t4)
-	sd t6, 1216(s2)
-	ld t6, 72(t4)
-	sd t6, 1224(s2)
-	ld t6, 80(t4)
-	sd t6, 1232(s2)
-	ld t6, 88(t4)
-	sd t6, 1240(s2)
-	ld t6, 96(t4)
-	sd t6, 1248(s2)
-	ld t6, 104(t4)
-	sd t6, 1256(s2)
-	ld t6, 112(t4)
-	sd t6, 1264(s2)
-	ld t6, 120(t4)
-	sd t6, 1272(s2)
-	lwu t1, 488(s2)
-	srli t0, t1, 24
-	sb t0, 1328(s2)
-	srli t0, t1, 16
-	sb t0, 1329(s2)
-	srli t0, t1, 8
-	sb t0, 1330(s2)
-	srli t0, t1, 0
-	sb t0, 1331(s2)
-	lwu t1, 496(s2)
-	srli t0, t1, 24
-	sb t0, 1332(s2)
-	srli t0, t1, 16
-	sb t0, 1333(s2)
-	srli t0, t1, 8
-	sb t0, 1334(s2)
-	srli t0, t1, 0
-	sb t0, 1335(s2)
-	srli t0, t2, 24
-	sb t0, 1336(s2)
-	srli t0, t2, 16
-	sb t0, 1337(s2)
-	srli t0, t2, 8
-	sb t0, 1338(s2)
-	srli t0, t2, 0
-	sb t0, 1339(s2)
-	addi t1, t3, 2
-	srli t0, t1, 24
-	sb t0, 1340(s2)
-	srli t0, t1, 16
-	sb t0, 1341(s2)
-	srli t0, t1, 8
-	sb t0, 1342(s2)
-	srli t0, t1, 0
-	sb t0, 1343(s2)
-	ld t6, 128(t4)
-	sd t6, 1344(s2)
-	ld t6, 136(t4)
-	sd t6, 1352(s2)
-	ld t6, 144(t4)
-	sd t6, 1360(s2)
-	ld t6, 152(t4)
-	sd t6, 1368(s2)
-	ld t6, 160(t4)
-	sd t6, 1376(s2)
-	ld t6, 168(t4)
-	sd t6, 1384(s2)
-	ld t6, 176(t4)
-	sd t6, 1392(s2)
-	ld t6, 184(t4)
-	sd t6, 1400(s2)
-	lwu t1, 488(s2)
-	srli t0, t1, 24
-	sb t0, 1456(s2)
-	srli t0, t1, 16
-	sb t0, 1457(s2)
-	srli t0, t1, 8
-	sb t0, 1458(s2)
-	srli t0, t1, 0
-	sb t0, 1459(s2)
-	lwu t1, 496(s2)
-	srli t0, t1, 24
-	sb t0, 1460(s2)
-	srli t0, t1, 16
-	sb t0, 1461(s2)
-	srli t0, t1, 8
-	sb t0, 1462(s2)
-	srli t0, t1, 0
-	sb t0, 1463(s2)
-	srli t0, t2, 24
-	sb t0, 1464(s2)
-	srli t0, t2, 16
-	sb t0, 1465(s2)
-	srli t0, t2, 8
-	sb t0, 1466(s2)
-	srli t0, t2, 0
-	sb t0, 1467(s2)
-	addi t1, t3, 3
-	srli t0, t1, 24
-	sb t0, 1468(s2)
-	srli t0, t1, 16
-	sb t0, 1469(s2)
-	srli t0, t1, 8
-	sb t0, 1470(s2)
-	srli t0, t1, 0
-	sb t0, 1471(s2)
-	ld t6, 192(t4)
-	sd t6, 1472(s2)
-	ld t6, 200(t4)
-	sd t6, 1480(s2)
-	ld t6, 208(t4)
-	sd t6, 1488(s2)
-	ld t6, 216(t4)
-	sd t6, 1496(s2)
-	ld t6, 224(t4)
-	sd t6, 1504(s2)
-	ld t6, 232(t4)
-	sd t6, 1512(s2)
-	ld t6, 240(t4)
-	sd t6, 1520(s2)
-	ld t6, 248(t4)
-	sd t6, 1528(s2)
+	sd t6, 120(t5)
+	addi t3, t3, 1
+	addi t4, t4, 64
+	addi t5, t5, 128
+	addi t1, t5, -1536
+	sub t1, t1, s2
+	bnez t1, 25b
 	addi a0, s2, 1024
 	addi a1, zero, 128
 	addi a2, zero, 128
