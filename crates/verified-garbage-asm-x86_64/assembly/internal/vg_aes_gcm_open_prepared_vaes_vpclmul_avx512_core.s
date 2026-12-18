@@ -10,7 +10,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2608
-	.cfi_def_cfa_offset 1312
+	.cfi_def_cfa_offset 2616
 	test byte ptr [rsp], 0
 	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [rsp+2616]
@@ -1147,7 +1147,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 20:
 	.cfi_def_cfa_offset 8
 	sub rsp, 2608
-	.cfi_def_cfa_offset 1312
+	.cfi_def_cfa_offset 2616
 	test byte ptr [rsp], 0
 	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [rsp+2616]

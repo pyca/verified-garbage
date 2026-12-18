@@ -5,8 +5,28 @@
 // gives.
 
 vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
-	sub rsp, 776
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 776
+	.cfi_def_cfa_offset 816
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 816
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -1031,6 +1051,7 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 776
+	.cfi_def_cfa_offset 40
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1049,10 +1070,14 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	.cfi_def_cfa_offset 824
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 824
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -1079,7 +1104,9 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 776
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1088,12 +1115,42 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
-	sub rsp, 776
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 776
+	.cfi_def_cfa_offset 816
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 816
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -2502,6 +2559,7 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 776
+	.cfi_def_cfa_offset 40
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2520,10 +2578,14 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	.cfi_def_cfa_offset 824
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 824
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -2550,7 +2612,9 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 776
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2559,8 +2623,19 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 212:
+	.cfi_def_cfa_offset 816
+	.cfi_offset 6, -16
 	mov r12, QWORD PTR [r15+232]
 	mov rbp, QWORD PTR [r15+240]
 	xor r11d, r11d
@@ -2591,11 +2666,32 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	jne 217b
 216:
 	jmp 213b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal_aesni_pclmul_avx:
-	sub rsp, 776
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 776
+	.cfi_def_cfa_offset 816
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 816
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -3752,6 +3848,7 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 776
+	.cfi_def_cfa_offset 40
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3770,10 +3867,14 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	.cfi_def_cfa_offset 824
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 824
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -3800,7 +3901,9 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 776
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3809,12 +3912,42 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_aesni_pclmul_avx:
-	sub rsp, 776
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 776
+	.cfi_def_cfa_offset 816
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 816
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -5586,6 +5719,7 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 776
+	.cfi_def_cfa_offset 40
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5604,10 +5738,14 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	.cfi_def_cfa_offset 824
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 824
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -5634,7 +5772,9 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 776
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5643,8 +5783,19 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 212:
+	.cfi_def_cfa_offset 816
+	.cfi_offset 6, -16
 	mov r12, QWORD PTR [r15+232]
 	mov rbp, QWORD PTR [r15+240]
 	xor r11d, r11d
@@ -5675,11 +5826,32 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	jne 217b
 216:
 	jmp 213b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal_aesni_pclmul:
-	sub rsp, 776
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 776
+	.cfi_def_cfa_offset 816
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 816
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -5828,6 +6000,7 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 776
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5846,10 +6019,14 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	.cfi_def_cfa_offset 824
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 824
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
 	movdqu XMMWORD PTR [rsp+728], xmm0
@@ -5900,7 +6077,9 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 776
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5909,12 +6088,42 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_aesni_pclmul:
-	sub rsp, 776
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 776
+	.cfi_def_cfa_offset 816
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 816
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -6077,6 +6286,7 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 776
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -6095,10 +6305,14 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 776
+	.cfi_def_cfa_offset 824
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 824
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
 	movdqu XMMWORD PTR [rsp+728], xmm0
@@ -6149,7 +6363,9 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 776
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6158,8 +6374,19 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 20:
+	.cfi_def_cfa_offset 816
+	.cfi_offset 6, -16
 	mov r12, QWORD PTR [r15+232]
 	mov rbp, QWORD PTR [r15+240]
 	xor r11d, r11d
@@ -6190,15 +6417,36 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	jne 25b
 24:
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal_aesni_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	mov rax, QWORD PTR [rsp+8]
 	or rax, r8
 	cmp rax, 128
 	jae 20f
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -6777,6 +7025,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -6796,10 +7045,14 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 295:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -6810,7 +7063,9 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	jne 295b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6819,10 +7074,23 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 20:
+	.cfi_def_cfa_offset 40
+	.cfi_offset 6, -16
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -7581,16 +7849,38 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_aesni_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	mov rax, QWORD PTR [rsp+8]
 	or rax, r8
 	cmp rax, 128
 	jae 20f
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -8208,6 +8498,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -8227,10 +8518,14 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 2103:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -8241,7 +8536,9 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	jne 2103b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -8250,10 +8547,23 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 20:
+	.cfi_def_cfa_offset 40
+	.cfi_offset 6, -16
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -9051,12 +9361,34 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal_aesni:
-	sub rsp, 3848
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -9635,6 +9967,7 @@ vg_aes_gcm_siv_seal_aesni:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -9653,10 +9986,14 @@ vg_aes_gcm_siv_seal_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 234:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -9667,7 +10004,9 @@ vg_aes_gcm_siv_seal_aesni:
 	jne 234b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -9676,12 +10015,42 @@ vg_aes_gcm_siv_seal_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_aesni:
-	sub rsp, 3848
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -10299,6 +10668,7 @@ vg_aes_gcm_siv_open_aesni:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -10317,10 +10687,14 @@ vg_aes_gcm_siv_open_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -10331,7 +10705,9 @@ vg_aes_gcm_siv_open_aesni:
 	jne 238b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -10340,16 +10716,46 @@ vg_aes_gcm_siv_open_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal_pclmul_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	mov rax, QWORD PTR [rsp+8]
 	or rax, r8
 	cmp rax, 128
 	jae 20f
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -10928,6 +11334,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -10947,10 +11354,14 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 295:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -10961,7 +11372,9 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	jne 295b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -10970,10 +11383,23 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 20:
+	.cfi_def_cfa_offset 40
+	.cfi_offset 6, -16
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -11732,16 +12158,38 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_pclmul_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	mov rax, QWORD PTR [rsp+8]
 	or rax, r8
 	cmp rax, 128
 	jae 20f
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -12359,6 +12807,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -12378,10 +12827,14 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 2103:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -12392,7 +12845,9 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	jne 2103b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12401,10 +12856,23 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 20:
+	.cfi_def_cfa_offset 40
+	.cfi_offset 6, -16
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -13202,12 +13670,34 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal_pclmul:
-	sub rsp, 3848
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -13786,6 +14276,7 @@ vg_aes_gcm_siv_seal_pclmul:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -13804,10 +14295,14 @@ vg_aes_gcm_siv_seal_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 234:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -13818,7 +14313,9 @@ vg_aes_gcm_siv_seal_pclmul:
 	jne 234b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -13827,12 +14324,42 @@ vg_aes_gcm_siv_seal_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_pclmul:
-	sub rsp, 3848
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -14450,6 +14977,7 @@ vg_aes_gcm_siv_open_pclmul:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -14468,10 +14996,14 @@ vg_aes_gcm_siv_open_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -14482,7 +15014,9 @@ vg_aes_gcm_siv_open_pclmul:
 	jne 238b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14491,16 +15025,46 @@ vg_aes_gcm_siv_open_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	mov rax, QWORD PTR [rsp+8]
 	or rax, r8
 	cmp rax, 128
 	jae 20f
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -15079,6 +15643,7 @@ vg_aes_gcm_siv_seal_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -15098,10 +15663,14 @@ vg_aes_gcm_siv_seal_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 295:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -15112,7 +15681,9 @@ vg_aes_gcm_siv_seal_avx2:
 	jne 295b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -15121,10 +15692,23 @@ vg_aes_gcm_siv_seal_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 20:
+	.cfi_def_cfa_offset 40
+	.cfi_offset 6, -16
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -15883,16 +16467,38 @@ vg_aes_gcm_siv_seal_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	mov rax, QWORD PTR [rsp+8]
 	or rax, r8
 	cmp rax, 128
 	jae 20f
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -16510,6 +17116,7 @@ vg_aes_gcm_siv_open_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -16529,10 +17136,14 @@ vg_aes_gcm_siv_open_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 2103:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -16543,7 +17154,9 @@ vg_aes_gcm_siv_open_avx2:
 	jne 2103b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -16552,10 +17165,23 @@ vg_aes_gcm_siv_open_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 20:
+	.cfi_def_cfa_offset 40
+	.cfi_offset 6, -16
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -17353,12 +17979,34 @@ vg_aes_gcm_siv_open_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_seal:
-	sub rsp, 3848
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -17937,6 +18585,7 @@ vg_aes_gcm_siv_seal:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -17955,10 +18604,14 @@ vg_aes_gcm_siv_seal:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 234:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -17969,7 +18622,9 @@ vg_aes_gcm_siv_seal:
 	jne 234b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -17978,12 +18633,42 @@ vg_aes_gcm_siv_seal:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_gcm_siv_open:
-	sub rsp, 3848
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
+	sub rsp, 3848
+	.cfi_def_cfa_offset 3888
+	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3888
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -18601,6 +19286,7 @@ vg_aes_gcm_siv_open:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -18619,10 +19305,14 @@ vg_aes_gcm_siv_open:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3896
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3896
 	mov ecx, 3840
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -18633,7 +19323,9 @@ vg_aes_gcm_siv_open:
 	jne 238b
 	mov QWORD PTR [rsp], r11
 	add rsp, 3848
+	.cfi_def_cfa_offset 48
 	add rsp, 8
+	.cfi_def_cfa_offset 40
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -18642,5 +19334,15 @@ vg_aes_gcm_siv_open:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -16,11 +16,24 @@
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 248 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 256 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_cbc_encrypt_chained(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs8AAAAPYEJABJieFJg8EITYnJSYmZqAAAAEmJqbAAAABNiaG4AAAATYmpwAAAAE2JscgAAABNibnQAAAAZkwPbvpNhcA="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIHs8AAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "SYnhSYPBCE2JyUmJmagAAABJiamwAAAATYmhuAAAAE2JqcAAAABNibHIAAAATYm50AAAAGZMD276TYXA"
 je 20f
 .base64 "SIsBSDMCSIkB"
 20:
@@ -39,8 +52,26 @@ je 23f
 jne 22b
 .base64 "ZkwPfvhJi2kQSIko"
 21:
-.base64 "SYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiBxPAAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezwAAAA9gQkAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHE8AAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
-.p2align 6"#,
+.base64 "SYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiBxPAAAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiB7PAAAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 264"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 264"),
+        r#".base64 "8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
         vg_cast5_mode_encrypt = sym super::cast5::vg_cast5_mode_encrypt::vg_cast5_mode_encrypt,
     )
@@ -59,11 +90,24 @@ jne 22b
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 248 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 256 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_cbc_decrypt_chained(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs8AAAAPYEJABJieFJg8EITYnJSYmZqAAAAEmJqbAAAABNiaG4AAAATYmpwAAAAE2JscgAAABNibnQAAAASIsCSYmB2AAAAE2FwA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIHs8AAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "SYnhSYPBCE2JyUmJmagAAABJiamwAAAATYmhuAAAAE2JqcAAAABNibHIAAAATYm50AAAAEiLAkmJgdgAAABNhcA="
 je 20f
 .base64 "TInASIPoAUjB4ANIAchIixhIiRo="
 20:
@@ -96,8 +140,26 @@ jne 28b
 .base64 "SYncTSnV"
 jne 22b
 21:
-.base64 "SYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiBxPAAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezwAAAA9gQkAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHE8AAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
-.p2align 6"#,
+.base64 "SYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiBxPAAAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiB7PAAAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 264"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 264"),
+        r#".base64 "8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
         vg_cast5_mode_decrypt = sym super::cast5::vg_cast5_mode_decrypt::vg_cast5_mode_decrypt,
     )

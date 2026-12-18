@@ -5,8 +5,19 @@
 // gives.
 
 vg_sm4_ctr:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 3208
+	.cfi_def_cfa_offset 3224
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3224
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -208,6 +219,7 @@ vg_sm4_ctr:
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
 	add rsp, 3208
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -226,10 +238,14 @@ vg_sm4_ctr:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	.cfi_def_cfa_offset 3240
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3240
 	mov ecx, 3200
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -240,7 +256,9 @@ vg_sm4_ctr:
 	jne 25b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3216
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -249,12 +267,27 @@ vg_sm4_ctr:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm4_ctr_final:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 72
+	.cfi_def_cfa_offset 88
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 88
 	mov r8, rsp
 	add r8, 8
 	mov rax, r8
@@ -306,6 +339,7 @@ vg_sm4_ctr_final:
 	mov r14, QWORD PTR [rax+32]
 	mov r15, QWORD PTR [rax+40]
 	add rsp, 72
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -324,10 +358,14 @@ vg_sm4_ctr_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3296
+	.cfi_def_cfa_offset 3320
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3320
 	mov ecx, 3264
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -339,7 +377,9 @@ vg_sm4_ctr_final:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3296
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -348,5 +388,9 @@ vg_sm4_ctr_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

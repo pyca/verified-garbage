@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_fors_128s_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImfYAoAAEiJr2gKAABMiadwCgAATImveAoAAEyJt4AKAABMib+ICgAASIn7SYn2SYnUSIn9SIHFYHYAAEmJ/0mBxyB3AAAPtkUASMHgEA+2TQFIweEISAnID7ZNAkgJyEjB6AxIJf8PAABIiYNgegAAD7ZFAUjB4BAPtk0CSMHhCEgJyA+2TQNICchIwegISCX/DwAASImDaHoAAA+2RQNIweAQD7ZNBEjB4QhICcgPtk0FSAnISMHoDEgl/w8AAEiJg3B6AAAPtkUESMHgEA+2TQVIweEISAnID7ZNBkgJyEjB6AhIJf8PAABIiYN4egAAD7ZFBkjB4BAPtk0HSMHhCEgJyA+2TQhICchIwegMSCX/DwAASImDgHoAAA+2RQdIweAQD7ZNCEjB4QhICcgPtk0JSAnISMHoCEgl/w8AAEiJg4h6AAAPtkUJSMHgEA+2TQpIweEISAnID7ZNC0gJyEjB6AxIJf8PAABIiYOQegAAD7ZFCkjB4BAPtk0LSMHhCEgJyA+2TQxICchIwegISCX/DwAASImDmHoAAA+2RQxIweAQD7ZNDUjB4QhICcgPtk0OSAnISMHoDEgl/w8AAEiJg6B6AAAPtkUNSMHgEA+2TQ5IweEISAnID7ZND0gJyEjB6AhIJf8PAABIiYOoegAAD7ZFD0jB4BAPtk0QSMHhCEgJyA+2TRFICchIwegMSCX/DwAASImDsHoAAA+2RRBIweAQD7ZNEUjB4QhICcgPtk0SSAnISMHoCEgl/w8AAEiJg7h6AAAPtkUSSMHgEA+2TRNIweEISAnID7ZNFEgJyEjB6AxIJf8PAABIiYPAegAAD7ZFE0jB4BAPtk0USMHhCEgJyA+2TRVICchIwegISCX/DwAASImDyHoAALgAAAAASImDkAoAAEiJg7AKAABMibOYCgAA"
 20:
 .base64 "SIuDkAoAAEyLrMNgegAASIuzmAoAALgAAAAASIkGSIlGCEiJRhBIiUYYSIlGIEiJRihIiUYwSIlGOEiJRkBIiUZISIlGUEiJRlhIiUZgSIlGaEiJRnBIiUZ4SImGgAAAAEiJhogAAABIiYaQAAAASImGmAAAAEiJhqAAAABIiYaoAAAASImGsAAAAEiJhrgAAABIiYbAAAAASImGyAAAAEiJg6AKAAA="
@@ -33,8 +34,9 @@ call {vg_slhdsa_shake_levels_n16_avx2}
 jne 20b
 .base64 "uAQAAAAPyImDAA8AAESJ4A/IiYMEDwAAuAAAAAAPyImDCA8AALgAAAAAD8iJgwwPAABIid9IgcfgDgAAvqAIAAC6EAEAAEiJ+UiDwTBJidg="
 call {vg_slhdsa_shake_thash4_n16_avx2}
-.base64 "SIuDEA8AAEmJB0iLgxgPAABJiUcITIu7iAoAAEyLs4AKAABMi6t4CgAATIujcAoAAEiLq2gKAABIi5tgCgAAww=="
-.p2align 6"#,
+.base64 "SIuDEA8AAEmJB0iLgxgPAABJiUcITIu7iAoAAEyLs4AKAABMi6t4CgAATIujcAoAAEiLq2gKAABIi5tgCgAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_slhdsa_shake_thash4_n16_avx2 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx2::vg_slhdsa_shake_thash4_n16_avx2,
         vg_slhdsa_shake_levels_n16_avx2 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_levels_n16_avx2::vg_slhdsa_shake_levels_n16_avx2,
     )

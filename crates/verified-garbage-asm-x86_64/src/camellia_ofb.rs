@@ -16,11 +16,24 @@
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3288 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3296 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ofb(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAAZkwPbvpIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIHs0AwAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3296"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3296"),
+        r#".base64 "SYnhSYPBCE2JyUmJmYgMAABJiamQDAAATYmhmAwAAE2JqaAMAABNibGoDAAATYm5sAwAAGZMD276SInKTYnASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hI="
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -37,12 +50,30 @@ call {vg_camellia_crypt_prepared}
 .base64 "TIniTYnoTIn3SIsCSTOByAsAAEiJAkiLQghJM4HQCwAASIlCCEiDwhBJg+gB"
 jne 23b
 22:
-.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs0AwAAPYEJAC5wAwAAA=="
+.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiB7NAMAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 3304"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3304"),
+        r#".base64 "ucAMAAA="
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
-.base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "8w9/BCRIgcTQDAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
@@ -62,11 +93,24 @@ jne 24b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3288 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3296 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ofb_final(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAAZkwPbvpIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIHs0AwAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3296"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3296"),
+        r#".base64 "SYnhSYPBCE2JyUmJmYgMAABJiamQDAAATYmhmAwAAE2JqaAMAABNibGoDAAATYm5sAwAAGZMD276SInKTYnASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hI="
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -92,12 +136,30 @@ jne 26b
 25:
 jne 23b
 22:
-.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs0AwAAPYEJAC5wAwAAA=="
+.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiB7NAMAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 3304"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3304"),
+        r#".base64 "ucAMAAA="
 27:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 27b
-.base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "8w9/BCRIgcTQDAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,

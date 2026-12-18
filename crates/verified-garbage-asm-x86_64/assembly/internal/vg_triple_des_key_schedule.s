@@ -5,6 +5,7 @@
 // gives.
 
 vg_triple_des_key_schedule:
+	.cfi_startproc
 	mov rbx, 0
 	mov rbp, rax
 	and rbp, 268435456
@@ -417,4 +418,5 @@ vg_triple_des_key_schedule:
 	cmp r14, 16
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

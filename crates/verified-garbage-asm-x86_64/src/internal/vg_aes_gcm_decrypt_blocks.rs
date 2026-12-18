@@ -22,7 +22,7 @@ call {vg_aes_ctr32}
 .base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
-        vg_ghash = sym crate::gcm::vg_ghash::vg_ghash,
-        vg_aes_ctr32 = sym crate::gcm::vg_aes_ctr32::vg_aes_ctr32,
+        vg_ghash = sym crate::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
 }

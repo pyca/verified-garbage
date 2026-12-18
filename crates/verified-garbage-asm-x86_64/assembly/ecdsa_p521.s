@@ -5,8 +5,19 @@
 // gives.
 
 vg_ecdsa_p521_verify_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 88
+	.cfi_def_cfa_offset 104
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 104
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -1511,6 +1522,7 @@ vg_ecdsa_p521_verify_ifma:
 221:
 	call {vg_ecdsa_p521_verify_tail_adx}
 	add rsp, 88
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1545,16 +1557,22 @@ vg_ecdsa_p521_verify_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	.cfi_def_cfa_offset 136
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 136
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1563,12 +1581,27 @@ vg_ecdsa_p521_verify_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_verify_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 88
+	.cfi_def_cfa_offset 104
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 104
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -2985,6 +3018,7 @@ vg_ecdsa_p521_verify_avx2:
 221:
 	call {vg_ecdsa_p521_verify_tail}
 	add rsp, 88
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3003,16 +3037,22 @@ vg_ecdsa_p521_verify_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	.cfi_def_cfa_offset 136
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 136
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3021,12 +3061,27 @@ vg_ecdsa_p521_verify_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_verify:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 88
+	.cfi_def_cfa_offset 104
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 104
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -3177,6 +3232,7 @@ vg_ecdsa_p521_verify:
 	call {vg_p521_joint}
 	call {vg_ecdsa_p521_verify_tail}
 	add rsp, 88
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3195,10 +3251,14 @@ vg_ecdsa_p521_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	.cfi_def_cfa_offset 136
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 136
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -3207,7 +3267,9 @@ vg_ecdsa_p521_verify:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3216,18 +3278,34 @@ vg_ecdsa_p521_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_sign_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	lea rax, {vg_ecdsa_p521_sign_k_ifma}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
 	mov QWORD PTR [rsp+8], rax
 	call {vg_ecdsa_rfc6979_sign_q66}
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3262,10 +3340,14 @@ vg_ecdsa_p521_sign_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 656
+	.cfi_def_cfa_offset 680
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 680
 	vmovdqu YMMWORD PTR [rsp+624], ymm0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
@@ -3288,7 +3370,9 @@ vg_ecdsa_p521_sign_ifma:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 656
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3297,18 +3381,34 @@ vg_ecdsa_p521_sign_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_sign_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	lea rax, {vg_ecdsa_p521_sign_k_avx2_noadx}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
 	mov QWORD PTR [rsp+8], rax
 	call {vg_ecdsa_rfc6979_sign_q66}
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3327,10 +3427,14 @@ vg_ecdsa_p521_sign_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 656
+	.cfi_def_cfa_offset 680
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 680
 	vmovdqu YMMWORD PTR [rsp+624], ymm0
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
@@ -3353,7 +3457,9 @@ vg_ecdsa_p521_sign_avx2:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 656
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3362,18 +3468,34 @@ vg_ecdsa_p521_sign_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_sign:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	lea rax, {vg_ecdsa_p521_sign_k}
 	mov QWORD PTR [rsp], rax
 	mov eax, 8
 	mov QWORD PTR [rsp+8], rax
 	call {vg_ecdsa_rfc6979_sign_q66}
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3392,10 +3514,14 @@ vg_ecdsa_p521_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 656
+	.cfi_def_cfa_offset 680
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 680
 	movdqu XMMWORD PTR [rsp+640], xmm0
 	movdqu XMMWORD PTR [rsp+624], xmm0
 	movdqu XMMWORD PTR [rsp+608], xmm0
@@ -3438,7 +3564,9 @@ vg_ecdsa_p521_sign:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 656
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3447,5 +3575,9 @@ vg_ecdsa_p521_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

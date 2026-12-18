@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni_pclmul_avx_c
         r#".base64 "SIuHAAQAAEiD+BA="
 jae 20f
 .base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1312"),
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
         r#".base64 "9gQkAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2616"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
@@ -148,7 +148,7 @@ jmp 26f
 20:"#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
         r#".base64 "SIHsMAoAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1312"),
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
         r#".base64 "9gQkAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 2616"),
         r#".base64 "SIuEJDgKAABIiUQkCEiLhCRACgAASIlEJBBIi4QkSAoAAEiJRCQYSIuEJFAKAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYgAAAAEiJqIgAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJzUiLXCQgSYmf4AAAADHJSIP7BA=="
@@ -397,10 +397,10 @@ jmp 235f
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
-        vg_ghash_pclmul = sym crate::gcm::vg_ghash_pclmul::vg_ghash_pclmul,
-        vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx = sym crate::gcm::vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx::vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx,
-        vg_aes_ctr32_aesni = sym crate::gcm::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
-        vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx = sym crate::gcm::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx,
+        vg_ghash_pclmul = sym crate::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
+        vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx::vg_aes_gcm_decrypt_blocks_aesni_pclmul_avx,
+        vg_aes_ctr32_aesni = sym crate::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
+        vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx,
         VG_GCM_CONSTS = sym crate::consts::VG_GCM_CONSTS,
     )
 }

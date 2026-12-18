@@ -17,11 +17,24 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
-/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp512r1_verify(public: *const [u8; 129], digest: *const u8, digest_len: usize, sig: *const [u8; 128], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsWPYEJABJieFJg8EISIP6QA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsWA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "SYnhSYPBCEiD+kA="
 jb 20f
 .base64 "TYnLukAAAAA="
 22:
@@ -80,8 +93,26 @@ call {vg_brainpoolp512r1_mul_p}
 call {vg_brainpoolp512r1_mul_p}
 .base64 "ScfEAAkAAEnHxcACAABJx8bACQAA"
 call {vg_brainpoolp512r1_mul_n}
-.base64 "TIuHwAkAAEyLj8gJAABMi5fQCQAATIuf2AkAAEyLp+AJAABMi6/oCQAATIu38AkAAEyLv/gJAABMK4cACgAATBuPCAoAAEwblxAKAABMG58YCgAATBunIAoAAEwbrygKAABMG7cwCgAATBu/OAoAAEgZwEiLl4AAAABIIcJIiZfAAAAASIuXiAAAAEghwkiJl8gAAABIi5eQAAAASCHCSImX0AAAAEiLl5gAAABIIcJIiZfYAAAASIuXoAAAAEghwkiJl+AAAABIi5eoAAAASCHCSImX6AAAAEiLl7AAAABIIcJIiZfwAAAASIuXuAAAAEghwkiJl/gAAABMA4fAAAAATBOPyAAAAEwTl9AAAABME5/YAAAATBOn4AAAAEwTr+gAAABME7fwAAAATBO/+AAAAEyJh0AKAABMiY9ICgAATImXUAoAAEyJn1gKAABMiadgCgAATImvaAoAAEyJt3AKAABMib94CgAASIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAAEgLl2AEAABIC5doBAAASAuXcAQAAEgLl3gEAAAxyUgp0UgZ0kiLh0ALAABIIdBIiYdACwAASIuXQAoAAEgLl0gKAABIC5dQCgAASAuXWAoAAEgLl2AKAABIC5doCgAASAuXcAoAAEgLl3gKAABIg/oBSBnSSIuHQAsAAEgh0EiJh0ALAABIi4dACwAASIPgAUiLH0iLbwhMi2cQTItvGEyLdyBMi38oSIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Gj2BCQA8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxGhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
-.p2align 6"#,
+.base64 "TIuHwAkAAEyLj8gJAABMi5fQCQAATIuf2AkAAEyLp+AJAABMi6/oCQAATIu38AkAAEyLv/gJAABMK4cACgAATBuPCAoAAEwblxAKAABMG58YCgAATBunIAoAAEwbrygKAABMG7cwCgAATBu/OAoAAEgZwEiLl4AAAABIIcJIiZfAAAAASIuXiAAAAEghwkiJl8gAAABIi5eQAAAASCHCSImX0AAAAEiLl5gAAABIIcJIiZfYAAAASIuXoAAAAEghwkiJl+AAAABIi5eoAAAASCHCSImX6AAAAEiLl7AAAABIIcJIiZfwAAAASIuXuAAAAEghwkiJl/gAAABMA4fAAAAATBOPyAAAAEwTl9AAAABME5/YAAAATBOn4AAAAEwTr+gAAABME7fwAAAATBO/+AAAAEyJh0AKAABMiY9ICgAATImXUAoAAEyJn1gKAABMiadgCgAATImvaAoAAEyJt3AKAABMib94CgAASIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAAEgLl2AEAABIC5doBAAASAuXcAQAAEgLl3gEAAAxyUgp0UgZ0kiLh0ALAABIIdBIiYdACwAASIuXQAoAAEgLl0gKAABIC5dQCgAASAuXWAoAAEgLl2AKAABIC5doCgAASAuXcAoAAEgLl3gKAABIg/oBSBnSSIuHQAsAAEgh0EiJh0ALAABIi4dACwAASIPgAUiLH0iLbwhMi2cQTItvGEyLdyBMi38oSIPEWA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiD7Gg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxGg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
         vg_brainpoolp512r1_peer = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_peer::vg_brainpoolp512r1_peer,
         vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
@@ -112,17 +143,47 @@ call {vg_brainpoolp512r1_mul_n}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 736 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp512r1_sign(out: *mut [u8; 128], d: *const [u8; 64], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsUPYEJAA="
-lea rax, [rip + {vg_ecdsa_brainpoolp512r1_sign_k}]
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsUA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#"lea rax, [rip + {vg_ecdsa_brainpoolp512r1_sign_k}]
 .base64 "SIkEJLiAAAAASIlEJAhIuGkAqZyCloe1SIlEJBBIuN3aXQiB07EdSIlEJBhIuEcQrH8ZYYZBSIlEJCBIuBkmqUxBXD5VSIlEJChIuHAIM3DKnGPWSIlEJDBIuA7SybOzjTDLSIlEJDhIuAf8yTOu5tQ/SIlEJEBIuIvE6du4nd2qSIlEJEg="
 call {vg_ecdsa_rfc6979_sign_q64}
-.base64 "SIPEUGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7NACAAD2BCQA8w9/hCTAAgAA8w9/hCSwAgAA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTQAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "SIPEUA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiB7NACAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 744"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 744"),
+        r#".base64 "8w9/hCTAAgAA8w9/hCSwAgAA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTQAgAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ecdsa_rfc6979_sign_q64 = sym super::ecdsa_brainpoolp512r1::vg_ecdsa_rfc6979_sign_q64::vg_ecdsa_rfc6979_sign_q64,
         vg_ecdsa_brainpoolp512r1_sign_k = sym super::ecdsa_brainpoolp512r1::vg_ecdsa_brainpoolp512r1_sign_k::vg_ecdsa_brainpoolp512r1_sign_k,
     )

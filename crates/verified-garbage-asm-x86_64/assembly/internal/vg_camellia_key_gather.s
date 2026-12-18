@@ -5,6 +5,7 @@
 // gives.
 
 vg_camellia_key_gather:
+	.cfi_startproc
 	movabs r14, 4294901760
 	mov QWORD PTR [r9+8], r14
 	movabs r14, 280375465148160
@@ -212,4 +213,5 @@ vg_camellia_key_gather:
 	ror r14, 48
 	xor r13, r14
 	ret
+	.cfi_endproc
 	.p2align 6

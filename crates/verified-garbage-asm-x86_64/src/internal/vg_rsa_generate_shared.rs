@@ -11,7 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_generate_shared() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsoAAAAPYEJABMiWQkSEmJ5EmJPCRJiVQkEEmJTCQYTYlEJCBNiUwkKEiLhCSoAAAASYlEJDBIi4QksAAAAEmJRCQ4SItICEyLSDBJiUwkCDHSSYlUJEBIicpIweIDSYnTSMHiAkwB2kmJy0nB4wZJuAAAAAAAAAADTTnBSQ9E00mJVCRYSYsEJEmJRCRgSYtMJAhIweECSYlMJGhMiedIi3dgSItPaDHA"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIHsoAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 168"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 168"),
+        r#".base64 "TIlkJEhJieRJiTwkSYlUJBBJiUwkGE2JRCQgTYlMJChIi4QkqAAAAEmJRCQwSIuEJLAAAABJiUQkOEiLSAhMi0gwSYlMJAgx0kmJVCRASInKSMHiA0mJ00jB4gJMAdpJictJweMGSbgAAAAAAAAAA005wUkPRNNJiVQkWEmLBCRJiUQkYEmLTCQISMHhAkmJTCRoTInnSIt3YEiLT2gxwA=="
 20:
 .base64 "iAZIg8YBSIPpAQ=="
 jne 20b
@@ -20,9 +25,15 @@ jne 20b
 .base64 "iAZIg8YBSIPpAQ=="
 jne 21b
 22:
-.base64 "SIPsMPYEJABJi0QkOEyLUCBJi3QkCEmJ8UnB4QJNAwwkTInPSAH3RTHbTYXSSQ9E+UkPRPNIiTQkSYt0JAhJi1QkGEkDVCRASIlUJAhJi1QkIEkrVCRASIlUJBBJi1QkKEiJVCQYSYtUJDBIiVQkIEiJRCQoSYtUJBBIicFIg8EwQbgIAAAA"
+.base64 "SIPsMA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 216"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 216"),
+        r#".base64 "SYtEJDhMi1AgSYt0JAhJifFJweECTQMMJEyJz0gB90Ux202F0kkPRPlJD0TzSIk0JEmLdCQISYtUJBhJA1QkQEiJVCQISYtUJCBJK1QkQEiJVCQQSYtUJChIiVQkGEmLVCQwSIlUJCBIiUQkKEmLVCQQSInBSIPBMEG4CAAAAA=="
 call {vg_rsa_prime_search_shared}
-.base64 "SIPEMInASYtMJBBIiwlJi1QkQEgBykmJVCRASIXA"
+.base64 "SIPEMA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 168"),
+        r#".base64 "icBJi0wkEEiLCUmLVCRASAHKSYlUJEBIhcA="
 je 23f
 .base64 "SIP4Aw=="
 je 25f
@@ -30,9 +41,15 @@ je 25f
 je 27f
 .base64 "SYtEJDhIi0ggSIXJ"
 je 29f
-.base64 "SIPsYPYEJABNi0wkCEmLPCRMic5I0eZIifpIAfJIifFJidBJAfBMicBMAchIiQQkTIlMJAhMAchIiUQkEEyJTCQYTAHISIlEJCBMiUwkKEwByEiJRCQwTIlMJDhJi0QkOEiDwDBIiUQkQLgIAAAASIlEJEhJi0QkKEiJRCRQSYtEJDBIiUQkWA=="
+.base64 "SIPsYA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 264"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 264"),
+        r#".base64 "TYtMJAhJizwkTInOSNHmSIn6SAHySInxSYnQSQHwTInATAHISIkEJEyJTCQITAHISIlEJBBMiUwkGEwByEiJRCQgTIlMJChMAchIiUQkMEyJTCQ4SYtEJDhIg8AwSIlEJEC4CAAAAEiJRCRISYtEJChIiUQkUEmLRCQwSIlEJFg="
 call {vg_rsa_keygen_key}
-.base64 "SIPEYInASIP4AQ=="
+.base64 "SIPEYA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 168"),
+        r#".base64 "icBIg/gB"
 je 211f
 .base64 "SIP4Ag=="
 je 213f
@@ -81,8 +98,11 @@ jmp 24f
 24:
 .base64 "SYtEJFBIg/gE"
 je 22b
-.base64 "SYtEJBBJi0wkQEiJCEmLRCRQTYtkJEhIgcSgAAAAww=="
-.p2align 6"#,
+.base64 "SYtEJBBJi0wkQEiJCEmLRCRQTYtkJEhIgcSgAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_prime_search_shared = sym crate::rsa::vg_rsa_prime_search_shared::vg_rsa_prime_search_shared,
         vg_rsa_keygen_key = sym crate::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
     )
