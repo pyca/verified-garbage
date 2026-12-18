@@ -158,10 +158,10 @@ theorem gp_R : gp Spec.Gcm.R = X ^ 7 + X ^ 2 + X + 1 := by
     · decide
     · decide
     · decide
-    · simp only [bit, h0, decide_false, h1, Bool.or_self, h2, h7, Bool.false_eq_true, ↓reduceIte, add_zero, show (1 : Nat) ≠ d from fun h => h1 h.symm]
+    · simp only [bit, h0, decide_false, h1, Bool.or_self, h2, h7, Bool.false_eq_true, ↓reduceIte, add_zero]
   · have e : Spec.Gcm.R.getMsbD d = false := by simp only [BitVec.getMsbD, Nat.add_one_sub_one, Bool.and_eq_false_imp, decide_eq_true_eq]; omega_using [hd]
     rw [e]
-    simp only [show d ≠ 7 by omega_using [hd], show d ≠ 2 by omega_using [hd], show 1 ≠ d by omega_using [hd], show d ≠ 0 by omega_using [hd],
+    simp only [show d ≠ 7 by omega_using [hd], show d ≠ 2 by omega_using [hd], show d ≠ 1 by omega_using [hd], show d ≠ 0 by omega_using [hd],
       ite_false]
     rfl
 

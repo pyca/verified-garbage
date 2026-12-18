@@ -138,12 +138,11 @@ theorem gp_xInvB : gp xInvB = 1 + X + X ^ 6 + X ^ 127 := by
     · decide
     · decide
     · decide
-    · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, h7, Bool.false_eq_true, ↓reduceIte,
-        show (1 : Nat) ≠ d from fun h => h1 h.symm, add_zero]
+    · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, h7, Bool.false_eq_true, ↓reduceIte, add_zero]
   · have e : xInvB.getMsbD d = false := by
       simp only [BitVec.getMsbD, Nat.add_one_sub_one, Bool.and_eq_false_imp, decide_eq_true_eq]; omega_using [hd]
     rw [e]
-    simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 0 by omega_using [hd], show (1 : Nat) ≠ d by omega_using [hd],
+    simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 0 by omega_using [hd], show d ≠ 1 by omega_using [hd],
       add_zero, show d ≠ 6 by omega_using [hd], show d ≠ 127 by omega_using [hd]]
 
 theorem x_φ_xInvB : x * φ xInvB = 1 := by

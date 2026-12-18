@@ -187,10 +187,10 @@ theorem ψ_c : ψ (qword poly 1) = 1 + x + x ^ 6 := by
       · decide
       · decide
       · decide
-      · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, Bool.false_eq_true, ↓reduceIte, show (1 : Nat) ≠ d from fun h => h1 h.symm, add_zero]
+      · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, Bool.false_eq_true, ↓reduceIte, add_zero]
     · have e : (qword poly 1).getMsbD d = false := by simp only [BitVec.getMsbD, Nat.add_one_sub_one, Bool.and_eq_false_imp, decide_eq_true_eq]; omega_arith
       rw [e]
-      simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 0 by omega_arith, show (1 : Nat) ≠ d by omega_arith, add_zero, show d ≠ 6 by omega_arith]
+      simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 0 by omega_arith, show d ≠ 1 by omega_arith, add_zero, show d ≠ 6 by omega_arith]
   simp only [ψ, h, map_add, map_one, AdjoinRoot.mk_X, map_pow]
 
 theorem shufDwords_4e (a : BitVec 128) : shufDwords a 0x4e = qword a 0 ++ qword a 1 := by
@@ -231,10 +231,10 @@ theorem gp_xInv : gp xInv = 1 + X + X ^ 6 + X ^ 127 := by
     · decide
     · decide
     · decide
-    · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, h7, Bool.false_eq_true, ↓reduceIte, show (1 : Nat) ≠ d from fun h => h1 h.symm, add_zero]
+    · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, h7, Bool.false_eq_true, ↓reduceIte, add_zero]
   · have e : xInv.getMsbD d = false := by simp only [BitVec.getMsbD, Nat.add_one_sub_one, Bool.and_eq_false_imp, decide_eq_true_eq]; omega_arith
     rw [e]
-    simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 0 by omega_arith, show (1 : Nat) ≠ d by omega_arith, add_zero, show d ≠ 6 by omega_arith, show d ≠ 127 by omega_arith]
+    simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 0 by omega_arith, show d ≠ 1 by omega_arith, add_zero, show d ≠ 6 by omega_arith, show d ≠ 127 by omega_arith]
 
 theorem x_φ_xInv : x * φ xInv = 1 := by
   simp only [φ, gp_xInv, map_add, map_one, map_pow, AdjoinRoot.mk_X]
