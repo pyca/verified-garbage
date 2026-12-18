@@ -62,12 +62,11 @@ theorem Lv.of {p : Params} {stack : Nat} {s₀ s : State} (hps : PS p)
 
 /-- The first part of the block. -/
 abbrev hb1 (p : Params) : List Instr :=
-  [.mov .esi (.mem Impl.SlhDsa.X86.Xmss.aSig), .alu .add .esi (.imm (BitVec.ofNat 32 (p.len * p.n))),
-    .mov .eax (.imm 0)]
+  [.mov .esi (.mem Impl.SlhDsa.X86.Xmss.aSig), .alu .add .esi (.imm (BitVec.ofNat 32 (p.len * p.n)))]
 
 /-- The rest. -/
 abbrev hb2 (p : Params) : List Instr :=
-  (List.range (p.hp * p.n / 4)).map (fun w => .store (Impl.SlhDsa.X86.at_ .esi (4 * w)) .eax) ++
+  Impl.SlhDsa.X86.zeroWords .esi 0 (p.hp * p.n / 4) ++
     Impl.SlhDsa.X86.Tree.setParams (.mem Impl.SlhDsa.X86.Xmss.aIdx) (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
     Impl.SlhDsa.X86.scr .eax Layout.oN ++
     ([.mov .ecx (.imm (BitVec.ofNat 32 (2 ^ p.hp))), .mov .edx (.imm 0)] : List Instr)
@@ -82,7 +81,7 @@ theorem hb_eq (p : Params) (t4name ln : String) (t4 : Prog isa) :
 
 /-- After the first part. -/
 def A3 (p : Params) (stack : Nat) (s₀ s : State) : Prop :=
-  Lv p stack s₀ s ∧ s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (p.len * p.n) ∧ s.gpr .eax = 0
+  Lv p stack s₀ s ∧ s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (p.len * p.n)
 
 theorem Lv.regs {p : Params} {stack : Nat} {s₀ s s' : State} (h : Lv p stack s₀ s)
     (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hb : s'.gpr .ebx = s.gpr .ebx)
@@ -96,11 +95,11 @@ theorem hb1_wp {p : Params} {stack : Nat} {s₀ s : State} (he : Ent p stack s�
     WP isa (.block (hb1 p)) s (A3 p stack s₀) := by
   simp only [hb1, Impl.SlhDsa.X86.Xmss.aSig, Impl.SlhDsa.X86.argAt, Impl.SlhDsa.X86.at_]
   refine wp_ldm' h.ctx.sp (addr_arg s₀ 0) (arg_in he h.ctx (by decide)) fun s₁ u₁ => ?_
-  refine wp_addi fun s₂ u₂ => wp_movi fun s₃ u₃ => WP.block_nil ⟨?_, ?_, u₃.gpr⟩
-  · exact h.regs (by rw [u₃.mem, u₂.mem, u₁.mem]) (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr])
-      (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)])
-      (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)])
-  · rw [u₃.other _ (by decide), u₂.gpr, u₁.gpr, h.ctx.arg he (by decide)]
+  refine wp_addi fun s₂ u₂ => WP.block_nil ⟨?_, ?_⟩
+  · exact h.regs (by rw [u₂.mem, u₁.mem]) (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr])
+      (by rw [u₂.other _ (by decide), u₁.other _ (by decide)])
+      (by rw [u₂.other _ (by decide), u₁.other _ (by decide)])
+  · rw [u₂.gpr, u₁.gpr, h.ctx.arg he (by decide)]
 
 theorem hb1_taint (p : Params) :
     (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (hb1 p)) (.block [] 1024)).isSome = true := by
@@ -170,7 +169,7 @@ structure HB (p : Params) (stack : Nat) (s₀ s : State) : Prop where
 
 theorem hb2_wp {p : Params} {stack : Nat} {s₀ s : State} (he : Ent p stack s₀) (h : A3 p stack s₀ s) :
     WP isa (.block (hb2 p)) s (HB p stack s₀) := by
-  obtain ⟨hl, hesi, heax⟩ := h
+  obtain ⟨hl, hesi⟩ := h
   have hc := hl.ctx
   have hps := he.ps
   have hn32 := hps.n32
@@ -188,15 +187,17 @@ theorem hb2_wp {p : Params} {stack : Nat} {s₀ s : State} (he : Ent p stack s�
     rw [Proof.MlKem.X86.addr_add (by omega_arith), eA, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
   have hsigW : (⟨sigA s₀, p.xmssSigLen⟩ : Region) ∈ s.wr := by rw [hc.wr, he.R.wr_eq]; simp
   have hAs : Region.Sub ⟨A, p.hp * p.n⟩ ⟨sigA s₀, p.xmssSigLen⟩ := by rw [eA]; exact Offset.sub_base _ (by omega_arith)
-  simp only [hb2, List.range_eq_range', List.append_assoc]
-  refine zeros_wp (A := A) (W := p.hp * p.n / 4) hA (by omega_arith) (m₀ := s.mem) (g := s.gpr) (rd := s.rd)
-    (wr := s.wr) hesi heax (fun w hw => ⟨_, hsigW, by
-      rw [eA, BitVec.add_assoc, BitVec.ofNat_add_ofNat]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
-    (p.hp * p.n / 4) 0 (by omega_arith) rfl rfl rfl (fun _ h => absurd h (by omega_arith)) (Frame.refl _ _)
-    fun s₁ g₁ r₁ w₁ z₁ f₁ => ?_
+  simp only [hb2, List.append_assoc]
+  refine WP.block_append ((Copy.zeroWords_wp (D := A) (by decide)
+    (fun j hj => by rw [hesi, Nat.zero_add]; exact hA j hj) ⟨_, hsigW, by
+      rw [eA, eW]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)⟩ (by omega_arith)).mono
+    fun s₁ c => ?_)
+  have f₁ := c.frame
+  have r₁ := c.rd
+  have w₁ := c.wr
   rw [eW] at f₁
   -- the state after the zeros
-  have hc₁ : Ctx p stack s₀ s₁ := hc.step (by rw [g₁]) (by rw [g₁]) r₁ w₁ f₁ fun r hr => by
+  have hc₁ : Ctx p stack s₀ s₁ := hc.step (c.gpr _ (by decide)) (c.gpr _ (by decide)) r₁ w₁ f₁ fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by simp [W], hAs⟩
   have b₁ : s₁.gpr .ebx = s₀.gpr .ebx := hc₁.bx
   have ad : ∀ i, i ≤ 8 → addr (s₀.gpr .ebx) (Layout.oVar 4 i) = at' (scrA s₀) (Layout.oVar 4 i) := fun i hi =>
@@ -252,7 +253,7 @@ theorem hb2_wp {p : Params} {stack : Nat} {s₀ s : State} (he : Ent p stack s�
       (by rw [eVar]; simp only [Layout.oFrame, Layout.oVars]; omega_arith)
   have hregs : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t₁₄.gpr r = s.gpr r := fun r h₁ h₂ h₃ => by
     rw [e₁₄.other _ h₃, e₁₃.other _ h₂, e₁₂.other _ h₁, e₁₁.other _ h₁, e₁₀.gpr, e₉.other _ h₁, e₈.gpr,
-      e₇.other _ h₁, e₆.gpr, e₅.other _ h₁, e₄.gpr, e₃.other _ h₁, e₂.gpr, e₁.other _ h₁, g₁]
+      e₇.other _ h₁, e₆.gpr, e₅.other _ h₁, e₄.gpr, e₃.other _ h₁, e₂.gpr, e₁.other _ h₁, c.gpr _ h₁]
   have hrd : t₁₄.rd = s.rd := by
     rw [e₁₄.rd, e₁₃.rd, e₁₂.rd, e₁₁.rd, e₁₀.rd, e₉.rd, e₈.rd, e₇.rd, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, e₁.rd, r₁]
   have hwr : t₁₄.wr = s.wr := by
@@ -286,7 +287,7 @@ theorem hb2_wp {p : Params} {stack : Nat} {s₀ s : State} (he : Ent p stack s�
   · rw [e₁₄.other _ (by decide), e₁₃.gpr]
   · rw [e₁₄.gpr]
   · rw [frame_byte FV fun r hr => ?_]
-    · have := zero_bytes z₁ (i := i) (by omega_arith)
+    · have := c.bytes i (by omega_arith)
       rwa [eA, BitVec.add_assoc, BitVec.ofNat_add_ofNat] at this
     simp only [List.mem_singleton] at hr; subst hr
     exact hsigV.sub_left (Offset.sub_base _ (by omega_arith))
@@ -603,7 +604,7 @@ theorem heights_piece (hps : PS p) :
       rcases hr with rfl | rfl | rfl
       · rw [h.1.ctx.sp, h'.1.ctx.sp, hp.2.1]
       · rw [h.1.ctx.bx, h'.1.ctx.bx, hp.1]
-      · rw [h.2.1, h'.2.1, hp.2.2]) (hb2_taint hps)
+      · rw [h.2, h'.2, hp.2.2]) (hb2_taint hps)
 
 end LPiece
 

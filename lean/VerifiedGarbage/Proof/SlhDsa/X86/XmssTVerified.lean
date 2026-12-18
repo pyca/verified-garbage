@@ -273,8 +273,8 @@ theorem nosp_copy (w : Nat) :
 
 theorem nosp_hb (p : Params) : NoSp (.block (hb1 p ++ hb2 p)) := by
   show ∀ i ∈ hb1 p ++ hb2 p, Taint.clobbers i .esp = false
-  simp only [hb1, hb2, Impl.SlhDsa.X86.Tree.setParams, Impl.SlhDsa.X86.scr, List.forall_mem_cons,
-    List.forall_mem_append, List.forall_mem_map]
+  simp only [hb1, hb2, Copy.zeroWords_split, Impl.SlhDsa.X86.Tree.setParams, Impl.SlhDsa.X86.scr,
+    List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map]
   repeat' (first | (intro _ h; exact absurd h List.not_mem_nil) | (intro _ _) | constructor)
 
 theorem nosp_leafBody {p : Params} {t4name wn : String} {t4 : Prog isa} (h : NoSp (wotsC p t4name t4)) :

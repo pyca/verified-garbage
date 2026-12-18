@@ -110,7 +110,7 @@ value, `ecx` = the block, `edx` = one block, `edi` = its scratch space. -/
 def midPrep : List Instr :=
   (List.range 8).flatMap (fun k => [.mov .eax (.imm Spec.Sha256.H0[k]!), .store (at_ .ebx (oMid + 4 * k)) .eax]) +++
     copyWords .ebx oBlk .ebx Layout.oPkSeed (p.n / 4) +++
-    .mov .eax (.imm 0) :: (List.range ((64 - p.n) / 4)).map (fun i => .store (at_ .ebx (oBlk + p.n + 4 * i)) .eax) +++
+    zeroWords .ebx (oBlk + p.n) ((64 - p.n) / 4) +++
     scr .eax oMid +++ scr .ecx oBlk +++ [.mov .edx (.imm 1)] +++ scr .edi oCScr
 
 /-- The hash value after `PK.seed`'s block, to `work[oMid]`. -/

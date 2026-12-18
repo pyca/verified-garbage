@@ -169,18 +169,10 @@ vg_slhdsa_shake_xmss_128f:
 	mov esi, DWORD PTR [esp+20]
 	add esi, 560
 	mov eax, 0
-	mov DWORD PTR [esi], eax
-	mov DWORD PTR [esi+4], eax
-	mov DWORD PTR [esi+8], eax
-	mov DWORD PTR [esi+12], eax
-	mov DWORD PTR [esi+16], eax
-	mov DWORD PTR [esi+20], eax
-	mov DWORD PTR [esi+24], eax
-	mov DWORD PTR [esi+28], eax
-	mov DWORD PTR [esi+32], eax
-	mov DWORD PTR [esi+36], eax
-	mov DWORD PTR [esi+40], eax
-	mov DWORD PTR [esi+44], eax
+	pxor xmm0, xmm0
+	movdqu XMMWORD PTR [esi], xmm0
+	movdqu XMMWORD PTR [esi+16], xmm0
+	movdqu XMMWORD PTR [esi+32], xmm0
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [ebx+2912], eax
 	mov eax, 0
