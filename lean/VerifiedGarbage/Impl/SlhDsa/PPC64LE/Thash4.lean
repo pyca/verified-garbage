@@ -39,6 +39,12 @@ each to its output. Its temporaries are `r9`–`r12` and `r0`.
 The only branches are on `r29` and `r27`, and every address is a register
 that depends only on the pointers, `stride`, `len` and the position, plus
 an immediate, so only the pointers, `stride` and `len` can affect timing.
+
+`thash2` is the same code with the first pair of states alone: it hashes
+lanes 0 and 1, with one call of the two-way permutation per block, for the
+hashes of verification whose other lanes no one reads (`thash1`). It zeroes
+the pair's 400 bytes, XORs only messages 0 and 1, and writes only their
+outputs.
 -/
 
 @[expose] public section
@@ -139,5 +145,38 @@ def thash4 (n : Nat) : Prog isa :=
   .seq (.block pro)
     (.seq (.loop body (.nonzero .d .r27))
       (.seq (.block pad) (.seq perm (.block (extract n ++ restore)))))
+
+/-! ## `thash2`: the first pair alone -/
+
+/-- The first pair's state zeroed: 50 stores of the zeroed `r9`. -/
+def zero2 : List Instr := .li .r9 0 :: (List.range 50).map fun i => .store .d .r9 .r21 (8 * i)
+
+/-- `pro`, zeroing the first pair alone. -/
+def pro2 : List Instr :=
+  save ++ [mov .r21 .r7, mov .r22 .r3, .add .r23 .r22 .r4, .add .r24 .r23 .r4, .add .r25 .r24 .r4,
+    .li .r26 0, mov .r27 .r5, mov .r28 .r21, .li .r29 17] ++ zero2
+
+/-- A row of messages 0 and 1. -/
+def row2 : List Instr :=
+  xorPair 0 ++ [.addi .r26 .r26 8, .addi .r28 .r28 16, .subi .r27 .r27 8, .subi .r29 .r29 1]
+
+/-- Permute the first pair, and start the next block at row 0. -/
+def permuteKeep2 : Prog isa := .seq (permAt 0) (.block [mov .r28 .r21, .li .r29 17])
+
+/-- The loop's body for the first pair. -/
+def body2 : Prog isa := .seq (.block row2) (.ite (.zero .d .r29) permuteKeep2 (.block []))
+
+/-- The padding of the first pair. -/
+def pad2 : List Instr :=
+  .li .r10 0x1f :: ([0, 8].flatMap fun o =>
+    [.load .d .r9 .r28 o, .logic .xor .r9 .r9 .r10, .store .d .r9 .r28 o]) ++
+  .li .r10 0x80 :: .lsl .r10 .r10 56 :: ([256, 264].flatMap fun o =>
+    [.load .d .r9 .r21 o, .logic .xor .r9 .r9 .r10, .store .d .r9 .r21 o])
+
+/-- `thash2` for outputs of `n` bytes: lanes 0 and 1 of `thash4`. -/
+def thash2 (n : Nat) : Prog isa :=
+  .seq (.block pro2)
+    (.seq (.loop body2 (.nonzero .d .r27))
+      (.seq (.block pad2) (.seq (permAt 0) (.block (extractPair n 0 ++ restore)))))
 
 end VG.Impl.SlhDsa.PPC64LE.Thash4

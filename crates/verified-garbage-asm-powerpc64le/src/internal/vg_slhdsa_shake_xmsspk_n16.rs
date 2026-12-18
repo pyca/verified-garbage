@@ -52,7 +52,7 @@ bne %cr0, 25b
 .base64 "FLJTfQAFSokUUnN9QAdriQAAijnkJox5FJqMfcAM8+jADuz4yAzz6MgO7PgUslN9AQVKiRRSc31AB2uJAACKOeQmjHkUmox9QA3z6MAO7PhIDfPoyA7s+BSyU30CBUqJFFJzfUAHa4kAAIo55CaMeRSajH3ADfPowA7s+MgN8+jIDuz4FLJTfQMFSokUUnN9QAdriQAAijnkJox5FJqMfUAO8+jADuz4SA7z6MgO7PgEANY63f82OeAPKXkAACko"
 bne %cr0, 23b
 .base64 "AAEgPQAAKWGwDjORtA4gOSxNk34AACA5uA4zkQAAIDm8DjORkA5zOKAIgDhgAqA4MADDOAAA8zg="
-bl {vg_slhdsa_shake_thash4_n16}
+bl {vg_slhdsa_shake_thash2_n16}
 .base64 "wA7z6MAM8/jIDvPoyAzz+AAAIDsAAFQ7"
 210:
 .base64 "AACZOeQmjHkUqox9MAKMOQEAIDk4SEl/AAApKA=="
@@ -63,10 +63,11 @@ b 212f
 .base64 "AADs6NAM8/gIAOzo2Azz+A=="
 212:
 .base64 "AAIgPQAAKWGwDDORAAAgObQMM5EBAFk5uAwgOSxNU31C+Fp7vAwgOSxNU3+QDHM4gACAOFAAoDgwAMM4AADzOA=="
-bl {vg_slhdsa_shake_thash4_n16}
+bl {vg_slhdsa_shake_thash2_n16}
 .base64 "AQA5O1DIO30AACko"
 bne %cr0, 210b
 .base64 "wAzz6MAH8/jIDPPoyAfz+MgEE+imAwh8iAST6pAEs+qYBNPqoATz6qgEE+uwBDPruART68AEc+uABHPqIACATg==""#,
         vg_slhdsa_shake_thash4_n16 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
+        vg_slhdsa_shake_thash2_n16 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_thash2_n16::vg_slhdsa_shake_thash2_n16,
     )
 }

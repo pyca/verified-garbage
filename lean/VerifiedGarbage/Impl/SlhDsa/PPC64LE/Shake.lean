@@ -57,7 +57,7 @@ structure Fns where
   t4name : String
   t4 : Prog isa
   /-- `thash1`, lane 0 of `thash4` alone, for the hashes whose other lanes no
-  one reads: for SHAKE, `thash4` itself. -/
+  one reads: for SHAKE, `thash2`, lanes 0 and 1 alone. -/
   t1name : String
   t1 : Prog isa
   wotsName : String
@@ -74,13 +74,14 @@ variable (p : Params) (f : Fns)
 
 /-- The functions of the SHAKE parameter set `p`, named `set` (`"128s"`,
 …): `vg_slhdsa_shake_thash4_n16`, `…_wots4_n16` and `…_levels_n16` for
-`n = 16`, which every parameter set of that `n` shares, and
+`n = 16`, which every parameter set of that `n` shares,
+`vg_slhdsa_shake_thash2_n16`, its first pair alone (`thash1`), and
 `vg_slhdsa_shake_xmss_{set}` and `vg_slhdsa_shake_fors_{set}`. -/
 def Fns.ofShake (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}"
   t4 := Thash4.thash4 p.n
-  t1name := s!"vg_slhdsa_shake_thash4_n{p.n}"
-  t1 := Thash4.thash4 p.n
+  t1name := s!"vg_slhdsa_shake_thash2_n{p.n}"
+  t1 := Thash4.thash2 p.n
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}"
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}"
