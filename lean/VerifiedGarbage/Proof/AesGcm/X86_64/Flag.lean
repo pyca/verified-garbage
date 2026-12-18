@@ -111,6 +111,31 @@ theorem open_of_base {c : Prog isa}
   Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
     (fun _ _ _ _ _ _ _ _ _ _ _ h => h.1) open_satF) (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
 
+theorem open_satF2648 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Spec.Gcm.openPreparedPre 64)
+    (Proof.AesGcm.openRoundsPost 64) true 2648 none).pre s := by
+  refine ⟨openSatF, ?_⟩
+  sig_pre [Spec.Gcm.openPreparedSig, Spec.Gcm.openPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openRoundsPost, X86_64.abi,
+    X86_64.argRegs, openSatF, openFrameSat, openSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ _ => rfl)))
+
+/-- `open_of_base`, with the 16 bytes more stack of a frame that saves `rbp`. -/
+theorem open_of_base2648 {c : Prog isa}
+    (h : Verified target c (Proof.AesGcm.openRoundsContract abi 2648)) :
+    Verified target c (AesGcm.Flag.openRoundsContract abi 2648) :=
+  Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
+    (fun _ _ _ _ _ _ _ _ _ _ _ h => h.1) open_satF2648) (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
+
 /-- From its proof leaking only whether the count is at least `t`. -/
 theorem open_ofB {t : Nat} (ht : t = 16 ∨ t = 48) {c : Prog isa} {stack : Nat}
     (h : Verified target c (AesGcm.Flag.openRoundsContractB t abi stack)) :

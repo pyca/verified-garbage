@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Save.X86_64Args
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 
 public import VerifiedGarbage.Impl.AesGcm.X86_64
@@ -72,7 +73,7 @@ def openCodeP (short : Bool) (c : Callees) : Prog isa :=
 
 /-- `Spec.Gcm.openPreparedApi`'s function on the key context alone, as emitted. -/
 def openW (v : VecLevel) (short : Bool) (c : Callees) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 40 4 <| scrubAll v 32 2632 (withStackArgScratch 2608 4 (openCode short c))
+  scrubAll v 32 2648 (Impl.Save.X86_64.withSaveArgScratch 2616 4 (openCode short c))
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function on the key context alone, as emitted. -/
 def streamEncryptW (v : VecLevel) (c : Callees) : Prog isa :=

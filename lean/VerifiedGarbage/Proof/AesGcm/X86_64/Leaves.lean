@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
 
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Instances
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.WidenArray
 public import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
@@ -144,10 +145,10 @@ theorem openPreparedOut (stack : Nat) :
 context. -/
 def openWPlain (v : GcmVariant) : Unscrubbed Spec.Gcm.openPreparedApi X86_64.target where
   suffix := v.impl.suffix
-  code := withStackArgScratch 2608 4 (v.impl.openCode v.impl.callees)
-  stack := 2632
-  verified := VG.Proof.AesGcm.Flag.open_keyed (Flag.open_of_base (openSel_framed v.impl Short.shortFacts))
-  spSafe := X86_64.withStackArgScratch_spSafe (openCode_spSafe v.impl v.impl.blkB)
+  code := Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.impl.openCode v.impl.callees)
+  stack := 2648
+  verified := VG.Proof.AesGcm.Flag.open_keyed (Flag.open_of_base2648 (openSel_savedFramed v.impl Short.shortFacts))
+  spSafe := X86_64.withSaveArgScratch_spSafe (openCode_spSafe v.impl v.impl.blkB)
 
 /-! ## The one-shot functions wiped whole
 
@@ -490,6 +491,13 @@ theorem openCode_fill {k : Nat} (c : Callees) (h : CalleesSide k c) (s : Bool) :
   unfold Impl.AesGcm.X86_64.Fn.openCode
   cases s <;> fill_calls
 
+theorem openCode_fillS {k : Nat} (c : Callees) (h : CalleesSide k c) (s : Bool) :
+    Fill k blkN (Impl.Save.X86_64.withSaveArgScratch 2616 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5))
+      (Impl.Save.X86_64.withSaveArgScratch 2616 4 (Impl.AesGcm.X86_64.Fn.openCode s c)) := by
+  obtain ⟨h1, h2, h3, he, hd⟩ := h
+  unfold Impl.AesGcm.X86_64.Fn.openCode
+  cases s <;> fill_calls
+
 theorem openCodeP_fill {k : Nat} (c : Callees) (h : CalleesSide k c) (s : Bool) :
     Fill k blkN (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP s stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP s c)) := by
   obtain ⟨h1, h2, h3, he, hd⟩ := h
@@ -507,13 +515,14 @@ theorem streamDecrypt_fill {k : Nat} (c : Callees) (h : CalleesSide k c) :
   fill_calls
 
 theorem openW_of (v : GcmVariant) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lv.level)
-    (ha : stubSide (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5)) ks blkN 2632 [] = true) :
+    (ha : stubSide (Impl.Save.X86_64.withSaveArgScratch 2616 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5)) ks blkN 2648 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openW v.lv v.impl.short v.impl.callees)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2680) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2648) 32 := by
   rw [← hs] at ha
-  have hf := openCode_fill _ (callees_side v) v.impl.short
-  exact verifiedScrubbedAllFillA (api := Spec.Gcm.openPreparedApi) (ks := ks) (n := blkN) (a := withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5))
-    (openWPlain v) v.lv (fun _ => openPreparedOut _) hf hks (Nat.le_refl _) SaveArgsLocal.open_saveFacts (ha := ha)
+  have hf := openCode_fillS _ (callees_side v) v.impl.short
+  exact verifiedScrubbedAllFill (api := Spec.Gcm.openPreparedApi) (ks := ks) (n := blkN)
+    (a := Impl.Save.X86_64.withSaveArgScratch 2616 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5))
+    (openWPlain v) v.lv (openPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
 
 theorem streamEncryptW_of (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
     (ha : stubSide (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) ks blkN 2608 [] = true) :
@@ -642,7 +651,7 @@ constant time and returns without secret residue: `openW_of`, its code over
 stubs evaluated for each kind of interleaved loops. -/
 theorem openW_scrubbed (v : GcmVariant) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openW v.lv v.impl.short v.impl.callees)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2680) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2648) 32 := by
   rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
   · exact openW_of _ false 0 rfl (Nat.zero_le _) (by lit_decide)
   · cases name
@@ -1153,7 +1162,7 @@ stack pointer only in its frames and calls (`…_spSafeFn`). -/
 calls (the registration's `spSafe`). -/
 theorem openW_spSafeFn (v : GcmVariant) :
     (Impl.AesGcm.X86_64.Fn.openW v.lv v.impl.short v.impl.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  withSaveArgs_spSafe <| scrubKs_spSafe ((openWPlain v).spSafe)
+  scrubKs_spSafe ((openWPlain v).spSafe)
 
 /-- `openToPreparedApi`'s function over `v`: its code writes the stack pointer only in its frames
 and calls (the registration's `spSafe`). -/

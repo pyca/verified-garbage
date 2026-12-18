@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Data.List.Dedup
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Proof.AesGcm.Scratch
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Absorb
@@ -35,6 +36,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 meta import VerifiedGarbage.Impl.AesGcm.X86_64
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Absorb
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.AbsorbCT
@@ -1706,5 +1708,30 @@ theorem open_framed :
       (Impl.StackScratch.X86_64.withStackArgScratch 2608 4 («open» v.callees))
       (Proof.AesGcm.openRoundsContract X86_64.abi 2632) :=
   openCode_framed (open_verified v) (open_spSafe v) (open_xdepth v)
+
+theorem openFrameSat_pre2648 : ∃ s, (Proof.AesGcm.openRoundsContract X86_64.abi 2648).pre s := by
+  implies_sat [Proof.AesGcm.openRoundsContract, Spec.Gcm.openSig, Spec.Gcm.openPre, Proof.AesGcm.openRoundsPost,
+    Spec.Gcm.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, openSat] using openFrameSat
+
+/-- `vg_aes_gcm_open` in a frame that saves `rbp` and holds its working space
+(`Verified.saveArgScratch`), for any code that meets the contract within
+it. -/
+theorem openCode_savedFramed {c : Prog isa}
+    (hv : Verified X86_64.target c (Proof.AesGcm.openScratchContract X86_64.abi 24))
+    (hsp : c.all (fun i => !X86_64.isa.writesSp i) = true) (hxd : c.x86_64Depth ≤ 24) :
+    Verified X86_64.target (Impl.Save.X86_64.withSaveArgScratch 2616 4 c)
+      (Proof.AesGcm.openRoundsContract X86_64.abi 2648) :=
+  X86_64.Verified.saveArgScratch (hpostOut := openPostOut_local _) (sig := Spec.Gcm.openSig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.openPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (leak := some (Spec.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2616) hv
+    (by decide) (by decide) (by decide) hsp hxd (openPre_local _)
+    (openPost_local _) openFrameSat_pre2648 (hleak := openLeak_local _)
+
+theorem open_savedFramed :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2616 4 («open» v.callees))
+      (Proof.AesGcm.openRoundsContract X86_64.abi 2648) :=
+  openCode_savedFramed (open_verified v) (open_spSafe v) (open_xdepth v)
 
 end VG.Proof.AesGcm.X86_64
