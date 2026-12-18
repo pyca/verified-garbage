@@ -5,45 +5,45 @@
 // gives.
 
 vg_rsa_private_checked_precomputed_ifma:
-	sub rsp, 3224
+	sub rsp, 1192
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rdx
 	mov QWORD PTR [rsp+128], rcx
 	mov QWORD PTR [rsp+136], r8
 	mov QWORD PTR [rsp+144], r9
-	mov rax, QWORD PTR [rsp+3248]
+	mov rax, QWORD PTR [rsp+1216]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+3256]
+	mov rax, QWORD PTR [rsp+1224]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+3264]
+	mov rax, QWORD PTR [rsp+1232]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+3272]
+	mov rax, QWORD PTR [rsp+1240]
 	mov QWORD PTR [rsp+24], rax
-	mov rax, QWORD PTR [rsp+3280]
+	mov rax, QWORD PTR [rsp+1248]
 	mov QWORD PTR [rsp+32], rax
-	mov rax, QWORD PTR [rsp+3288]
+	mov rax, QWORD PTR [rsp+1256]
 	mov QWORD PTR [rsp+40], rax
-	mov rax, QWORD PTR [rsp+3296]
+	mov rax, QWORD PTR [rsp+1264]
 	mov QWORD PTR [rsp+48], rax
-	mov rax, QWORD PTR [rsp+3304]
+	mov rax, QWORD PTR [rsp+1272]
 	mov QWORD PTR [rsp+56], rax
-	mov rax, QWORD PTR [rsp+3312]
+	mov rax, QWORD PTR [rsp+1280]
 	mov QWORD PTR [rsp+64], rax
-	mov rax, QWORD PTR [rsp+3320]
+	mov rax, QWORD PTR [rsp+1288]
 	mov QWORD PTR [rsp+72], rax
-	mov rax, QWORD PTR [rsp+3328]
+	mov rax, QWORD PTR [rsp+1296]
 	mov QWORD PTR [rsp+80], rax
-	mov rax, QWORD PTR [rsp+3336]
+	mov rax, QWORD PTR [rsp+1304]
 	mov QWORD PTR [rsp+88], rax
 	mov rdi, rsp
 	add rdi, 168
 	mov rsi, rcx
-	mov r8, QWORD PTR [rsp+3232]
+	mov r8, QWORD PTR [rsp+1200]
 	mov r9, rcx
-	mov rax, QWORD PTR [rsp+3344]
+	mov rax, QWORD PTR [rsp+1312]
 	mov QWORD PTR [rsp+96], rax
-	mov rax, QWORD PTR [rsp+3352]
+	mov rax, QWORD PTR [rsp+1320]
 	mov QWORD PTR [rsp+104], rax
 	call {vg_rsa_private_crt_precomputed_ifma}
 	mov QWORD PTR [rsp+152], rax
@@ -51,7 +51,7 @@ vg_rsa_private_checked_precomputed_ifma:
 	mov QWORD PTR [rsp+160], rax
 	mov rdi, QWORD PTR [rsp+112]
 	mov rsi, QWORD PTR [rsp+128]
-	mov rdx, QWORD PTR [rsp+3344]
+	mov rdx, QWORD PTR [rsp+1312]
 	mov rcx, QWORD PTR [rsp+128]
 	add rcx, 7
 	shr rcx, 3
@@ -63,9 +63,9 @@ vg_rsa_private_checked_precomputed_ifma:
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+3328]
+	mov rax, QWORD PTR [rsp+1296]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+3336]
+	mov rax, QWORD PTR [rsp+1304]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_rsa_public_precomputed_checked_ifma}
 	and rax, QWORD PTR [rsp+152]
@@ -73,7 +73,7 @@ vg_rsa_private_checked_precomputed_ifma:
 	and rax, 1
 	mov r11, rax
 	mov rdi, QWORD PTR [rsp+112]
-	mov rsi, QWORD PTR [rsp+3232]
+	mov rsi, QWORD PTR [rsp+1200]
 	mov rcx, QWORD PTR [rsp+128]
 	xor r10d, r10d
 	xor edx, edx
@@ -107,6 +107,6 @@ vg_rsa_private_checked_precomputed_ifma:
 	cmp r10, rcx
 	jne 21b
 	mov rax, r11
-	add rsp, 3224
+	add rsp, 1192
 	ret
 	.p2align 6

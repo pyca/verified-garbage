@@ -458,9 +458,9 @@ theorem dec_fill (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) {k so : Nat} (
   rw [this]
   fill_calls
 
-theorem dec_stub0 : stubSide (decStub 0) VecLevel.sse.level decStack 3480 [] = true := by lit_decide
-theorem dec_stub112 : stubSide (decStub 112) VecLevel.sse.level decStack 3480 [] = true := by lit_decide
-theorem dec_stub560 : stubSide (decStub 560) VecLevel.sse.level decStack 3480 [] = true := by lit_decide
+theorem dec_stub0 : stubSide (decStub 0) VecLevel.sse.level decStack 1448 [] = true := by lit_decide
+theorem dec_stub112 : stubSide (decStub 112) VecLevel.sse.level decStack 1448 [] = true := by lit_decide
+theorem dec_stub560 : stubSide (decStub 560) VecLevel.sse.level decStack 1448 [] = true := by lit_decide
 
 /-- The stack the public operation needs. -/
 def pubStack : String → Nat := fun _ => 8

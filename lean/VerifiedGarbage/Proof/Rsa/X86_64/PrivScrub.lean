@@ -45,16 +45,16 @@ def privStack : String → Nat := fun s => if s = "crt" then 24 else 16
 theorem privCodeP_eq (c : CrtImpl) : Proof.RsaPkcs1Enc.X86_64.privCodeP c = fillCallsG (privSigma c) privStub := by
   unfold Proof.RsaPkcs1Enc.X86_64.privCodeP privStub; kernel_rfl
 
-theorem priv_stub : stubCalleeG privStub VecLevel.sse.level privStack 3256 = true := by lit_decide
+theorem priv_stub : stubCalleeG privStub VecLevel.sse.level privStack 1224 = true := by lit_decide
 
 theorem priv_stubUp :
-    (decide (depthG privStack privStub ≤ 3256) && privStub.allInstrs (fun i => decide (i.vecLevel ≤ 1)) &&
+    (decide (depthG privStack privStub ≤ 1224) && privStub.allInstrs (fun i => decide (i.vecLevel ≤ 1)) &&
       UpperLock.up privStub true && (UpperLock.inames privStub).isEmpty) = true := by
   rw [← upF_eq]; lit_decide
 
 /-- What the cleanup of a padding function at a level `k` at least `c`'s needs of its call. -/
 theorem priv_side (c : CrtImpl) {k : Nat} (hk : (level c).level ≤ k) :
-    calleeSide (Proof.RsaPkcs1Enc.X86_64.privCodeP c) k 3256 = true := by
+    calleeSide (Proof.RsaPkcs1Enc.X86_64.privCodeP c) k 1224 = true := by
   rw [privCodeP_eq]
   refine calleeSide_of_fillG (fillG_of ?_ _) (Nat.zero_le _) priv_stub
   intro f g d h
@@ -75,7 +75,7 @@ theorem priv_side (c : CrtImpl) {k : Nat} (hk : (level c).level ≤ k) :
 
 /-- What the cleanup of a padding function at the level `sse` needs of its call. -/
 theorem priv_up (c : CrtImpl) (hl : level c = .sse) :
-    upCallee (Proof.RsaPkcs1Enc.X86_64.privCodeP c) 3256 = true := by
+    upCallee (Proof.RsaPkcs1Enc.X86_64.privCodeP c) 1224 = true := by
   obtain ⟨h1, h2⟩ := level_sse hl
   rw [privCodeP_eq]
   refine upCallee_fillCallsG ?_ _ priv_stubUp
@@ -96,14 +96,14 @@ def callSigma (c : CrtImpl) (f : String) : Option (String × Prog isa) :=
   if f = "priv" then some (Proof.RsaPkcs1Enc.X86_64.privNameP c, Proof.RsaPkcs1Enc.X86_64.privCodeP c) else none
 
 /-- The stack the checked private operation (called) needs. -/
-def callStack : String → Nat := fun _ => 3264
+def callStack : String → Nat := fun _ => 1232
 
 theorem callSigma_up (c : CrtImpl) (hl : level c = .sse) :
     ∀ f g d, callSigma c f = some (g, d) → upCallee (.call g d) (callStack f) = true := by
   intro f g d h
   unfold callSigma at h
   split at h
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact upCallee_call (m := 3256) _ (priv_up c hl)
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact upCallee_call (m := 1224) _ (priv_up c hl)
   cases h
 
 theorem callSigma_side (c : CrtImpl) (_hl : level c ≠ .sse) :
@@ -111,7 +111,7 @@ theorem callSigma_side (c : CrtImpl) (_hl : level c ≠ .sse) :
   intro f g d h
   unfold callSigma at h
   split at h
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact FillG.calleeSide_call (m := 3256) _ (priv_side c (Nat.le_refl _))
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact FillG.calleeSide_call (m := 1224) _ (priv_side c (Nat.le_refl _))
   cases h
 
 end VG.Proof.Rsa.X86_64.PrivScrub

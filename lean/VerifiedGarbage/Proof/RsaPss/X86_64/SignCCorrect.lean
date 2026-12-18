@@ -238,7 +238,7 @@ theorem enc_pre {T : Tabs} {Hs Gs : Spec.Mgf1.Hash} {s t : State} (hp : SPre tsH
   have hk2 := hp.k2
   obtain hsl := hp.hsl; have wS := hp.wS
   have h392 : frameBytes = 392 := rfl
-  have hss : signStack = 3656 := rfl
+  have hss : signStack = 1624 := rfl
   have c1 : oEm = 2560 := rfl
   have c3 : oEnc = 4096 := rfl
   obtain h8' := fb_sub8' hp
@@ -364,7 +364,7 @@ theorem enc_call {T : Tabs} {Hs Gs : Spec.Mgf1.Hash} {encN : String} {encC : Pro
   have := hp.sp1; have := hp.sp2
   obtain hk2 := hp.k2; have hsl := hp.hsl; have wS := hp.wS; have hk1 := hp.k1
   have h392 : frameBytes = 392 := rfl
-  have hss : signStack = 3656 := rfl
+  have hss : signStack = 1624 := rfl
   have c1 : oEm = 2560 := rfl
   have c3 : oEnc = 4096 := rfl
   have c2 : oRsa = 8192 := rfl

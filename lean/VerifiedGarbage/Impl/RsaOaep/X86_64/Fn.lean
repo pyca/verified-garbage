@@ -28,7 +28,7 @@ open VG.Impl.Mgf1.X86_64.Table (Fns)
 over the hash functions `f` and the checked private operation `privC` named
 `privN`. -/
 def decryptPrecomputed (v : VecLevel) (f : Fns) (privN : String) (privC : Prog isa) : Prog isa :=
-  scrubAll v 32 3560 (decryptP f privN privC)
+  scrubAll v 32 1528 (decryptP f privN privC)
 
 /-- `Spec.RsaOaep.encryptMdTablesApi`'s function as emitted, over the hash
 functions `f` and the public operation `pubC` named `pubN`. -/
