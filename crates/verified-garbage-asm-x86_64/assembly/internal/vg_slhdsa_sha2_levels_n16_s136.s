@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_slhdsa_sha2_levels_n16_shani.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_sha2_levels_n16_s136.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_sha2_levels_n16_shani:
+vg_slhdsa_sha2_levels_n16_s136:
 	mov QWORD PTR [rdi+2912], rbx
 	mov QWORD PTR [rdi+2920], rbp
 	mov QWORD PTR [rdi+2928], r12
@@ -164,7 +164,7 @@ vg_slhdsa_sha2_levels_n16_shani:
 	mov rcx, rdi
 	add rcx, 48
 	mov r8, rbx
-	call {vg_slhdsa_sha2_thash4_n16_shani}
+	call QWORD PTR [rsp+136]
 	mov rdx, rbp
 	shl rdx, 4
 	add rdx, r12

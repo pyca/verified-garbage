@@ -26,9 +26,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 
 `sign` over any implementation `T` of `thash4`, with `forsSign` over `T`
 (`forsFn`), meets `signContract` in constant time (`sign_verified`), never
-writes `rsp` but in its frame (`sign_spSafe`), and its contract's
-postcondition reads the memory on return only within its outputs
-(`signOut`). The entries that call it as shared code
+writes `rsp` but in its frame (`sign_spSafe`). The entries that call it as
+shared code
 (`Proof/SlhDsa/X86_64/SharedSign.lean`) use these.
 -/
 
@@ -144,27 +143,5 @@ theorem signWith_spSafe {body : Prog isa} (hb : NoSp body) :
 theorem sign_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
     (ht : f.t4 = T.code) : (Impl.SlhDsa.X86_64.Shake.sign p f).all (fun i => !isa.writesSp i) = true :=
   signWith_spSafe (signBody_nosp hp T ht)
-
-/-! ## Without secret residue -/
-
-theorem signOut (p : Params) (stack : Nat) :
-    PostOut (signContract p X86_64.abi stack) ((signSig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      have e := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1
-      revert h
-      show (match formatMessage (Spec.Sha3.bytesAt m ctx cl.toNat) (Spec.Sha3.bytesAt m msg ml.toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₁ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => r = 1 ∧ Spec.Sha3.bytesAt m₁ sig p.sigLen =
-            signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n)) →
-        (match formatMessage (Spec.Sha3.bytesAt m ctx cl.toNat) (Spec.Sha3.bytesAt m msg ml.toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => r = 1 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen =
-            signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n))
-      rw [e]
-      exact id
 
 end VG.Proof.SlhDsa.X86_64.SignTop

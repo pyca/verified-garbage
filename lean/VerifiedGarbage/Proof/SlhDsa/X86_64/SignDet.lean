@@ -31,9 +31,9 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
 /-!
-# SLH-DSA (SHAKE) on x86-64: deterministic signing
+# SLH-DSA on x86-64: deterministic signing
 
-`vg_slhdsa_shake_*_sign_deterministic(sk = rdi, msg = rsi, msg_len = rdx,
+`vg_slhdsa_*_sign_deterministic(sk = rdi, msg = rsi, msg_len = rdx,
 ctx = rcx, ctx_len = r8, sig = r9, scratch = [rsp + 8])`
 (`Impl.SlhDsa.X86_64.Fn.signDetBody`) calls signing, any code `body` that
 meets `signContract` with 120 bytes of stack, from a frame of 16 bytes that
@@ -42,9 +42,9 @@ private key's `PK.seed` (`signDet_verified`). The callee runs with the
 permissions of its contract (`nuOf`): the private key, the message, the
 context, `PK.seed` and the frame read only, the signature and the scratch
 writable. Its leak is its caller's, as `PK.seed` is the private key's bytes
-`2n` to `3n - 1` (`skPkSeed`). SHA2's emitted function calls signing as
-emitted; SHAKE's calls signing as code shared by the implementations of
-`thash4` (`SharedSign.lean`).
+`2n` to `3n - 1` (`skPkSeed`). The emitted functions call it as code
+shared by the implementations of the hashes (`SharedSign.lean`,
+`SharedSha2.lean`).
 -/
 
 @[expose] public section
@@ -556,71 +556,10 @@ theorem signDet_verified (hp : Sets7 p) (hv : Verified X86_64.target body (signC
 
 end
 
-/-! ## What the cleanup needs of signing, as emitted -/
-
-theorem calleeSide_seq' {a b : Prog isa} {k n : Nat} (ha : calleeSide a k n = true) (hb : calleeSide b k n = true) :
-    calleeSide (.seq a b) k n = true := by
-  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha hb ⊢
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · simp only [Code.x86_64Depth]; exact Nat.max_le.mpr ⟨ha.1.1, hb.1.1⟩
-  · show a.allInstrs _ && b.allInstrs _ = true
-    rw [ha.1.2, hb.1.2]; rfl
-  · rw [List.isEmpty_iff, show UpperLock.inames (.seq a b) = UpperLock.inames a ++ UpperLock.inames b from rfl,
-      List.append_eq_nil_iff]
-    exact ⟨List.isEmpty_iff.mp ha.2, List.isEmpty_iff.mp hb.2⟩
-
-theorem calleeSide_kClear (kc : List KReg) (k n : Nat) :
-    calleeSide (.block (Impl.Scrub.X86_64.kClear kc)) k n = true := by
-  have hl : lvAll k (.block (Impl.Scrub.X86_64.kClear kc) : Prog isa) = true := by
-    rw [lvAll_eq, Code.allInstrs_eq, List.all_eq_true]
-    intro i hi
-    simp only [instrs, Impl.Scrub.X86_64.kClear, List.mem_map] at hi
-    obtain ⟨_, _, rfl⟩ := hi
-    rfl
-  rw [calleeSide_eq, hl]
-  simp [Code.x86_64Depth, UpperLock.inames]
-
-theorem calleeSide_kSeq {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true) :
-    ∀ kc, calleeSide (Impl.Scrub.X86_64.kSeq c kc) k n = true
-  | [] => h
-  | _ :: _ => calleeSide_seq' h (calleeSide_kClear _ _ _)
-
-/-- The cleanup of signing, at each level. -/
-theorem tail_side (v : VecLevel) :
-    calleeSide (Impl.Scrub.X86_64.scrubTail v 32 Impl.Scrub.X86_64.xregs
-      (Impl.Scrub.X86_64.psOf (Impl.Scrub.X86_64.wipeKs (Impl.Scrub.X86_64.chunksA 120)))
-      (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.wipeKs (Impl.Scrub.X86_64.chunksA 120)))
-      (Impl.Scrub.X86_64.wipeKs (Impl.Scrub.X86_64.chunksA 120)) (Impl.Scrub.X86_64.chunksA 120) .avx)
-      v.level 120 = true := by
-  cases v <;> lit_decide
+/-! ## The depth of a callee -/
 
 theorem depth_of_side {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true) : c.x86_64Depth ≤ n := by
   simp only [calleeSide_eq, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.1.1
-
-/-! ## Without secret residue -/
-
-theorem signDetOut (p : Params) (stack : Nat) :
-    PostOut (signDeterministicContract p X86_64.abi stack) ((signDeterministicSig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, msg, ml, ctx, cl, sig, sc], _ =>
-      simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      have e := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
-      revert h
-      show (match formatMessage (Spec.Sha3.bytesAt m ctx cl.toNat) (Spec.Sha3.bytesAt m msg ml.toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₁ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => r = 1 ∧ Spec.Sha3.bytesAt m₁ sig p.sigLen =
-            signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (skPkSeed p (Spec.Sha3.bytesAt m sk p.skLen))) →
-        (match formatMessage (Spec.Sha3.bytesAt m ctx cl.toNat) (Spec.Sha3.bytesAt m msg ml.toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => r = 1 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen =
-            signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (skPkSeed p (Spec.Sha3.bytesAt m sk p.skLen)))
-      rw [e]
-      exact id
-
-/-- The code of deterministic signing over a stub for signing. -/
-def stubDet (p : Params) : Prog isa := signDetBody p "f" (.block [])
 
 end VG.Proof.SlhDsa.X86_64.SignDet

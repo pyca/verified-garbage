@@ -18,10 +18,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 /-!
 # SLH-DSA (SHAKE) on x86-64: what key generation's cleanup needs
 
-Key generation never writes `rsp` (`keyGen_nosp`), and its contract's
-postcondition reads the memory on return only within its outputs
-(`keyGenOut`). The entry that calls it as shared code
-(`Proof/SlhDsa/X86_64/Shared.lean`) uses these.
+Key generation never writes `rsp` (`keyGen_nosp`). The entry that calls it
+as shared code (`Proof/SlhDsa/X86_64/Shared.lean`) uses this.
 -/
 
 @[expose] public section
@@ -43,17 +41,6 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
   simp only [Region.Contains, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]
   have := Nat.mod_le i (2 ^ 64)
   omega_using [this, hi, hn]
-
-theorem keyGenOut (p : Params) (stack : Nat) :
-    PostOut (keyGenContract p X86_64.abi stack) ((keyGenSig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [seeds, sk, pk, sc], _ =>
-      simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      show (Spec.Sha3.bytesAt m₂ sk p.skLen, Spec.Sha3.bytesAt m₂ pk p.pkLen) = _
-      rw [bytesAt_of (Nat.le_refl _) hb.2.1, bytesAt_of (Nat.le_refl _) hb.2.2.1]
-      exact h
 
 /-- An instruction that does not clobber `rsp` does not write it. -/
 theorem writesSp_of_clobbers (i : Instr) (h : Taint.clobbers i .rsp = false) : isa.writesSp i = false := by

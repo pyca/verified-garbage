@@ -26,7 +26,7 @@ that calls the shared code with `t`'s address in its frame
 namespace VG.Proof.SlhDsa.X86_64.Shared
 
 open VG VG.X86_64 VG.X86_64.Scrub
-open VG.Impl.SlhDsa.X86_64.Shared (pushBytes slotC fnsShared t4Name)
+open VG.Impl.SlhDsa.X86_64.Shared (pushBytes slotC slotCL fnsShared t4Name)
 open VG.Impl.Scrub.X86_64 (VecLevel)
 open VG.Spec.SlhDsa
 
@@ -35,29 +35,38 @@ theorem pushBytes_spec {i : Instr} {e : Nat} (h : pushBytes i = some e) :
   unfold pushBytes at h
   split at h <;> simp_all [Instr.frameBytes, Instr.dynFrame]
 
-/-- `slotC` makes the calls of `t` calls through `t`'s slot `j`. -/
-theorem slotC_slotted' {slots : List (Nat × String)} {t : String} {j : Nat} (hm : (j, t) ∈ slots) :
-    ∀ (c : Prog isa) (d : Nat), Slotted slots d c (slotC t j d c)
+/-- `slotCL` makes the calls of each function of `ts` calls through its slot. -/
+theorem slotCL_slotted {slots : List (Nat × String)} {ts : List (String × Nat)} {j₀ : Nat} {rn : String → String}
+    (hm : ∀ t j, (t, j) ∈ ts → (j, t) ∈ slots) :
+    ∀ (c : Prog isa) (d : Nat), Slotted slots d c (slotCL ts j₀ rn d c)
   | .block _, _ => .refl _
-  | .seq a b, d => .seq (slotC_slotted' hm a d) (slotC_slotted' hm b d)
-  | .ite k a b, d => .ite k (slotC_slotted' hm a d) (slotC_slotted' hm b d)
-  | .loop b k, d => .loop k (slotC_slotted' hm b d)
+  | .seq a b, d => .seq (slotCL_slotted hm a d) (slotCL_slotted hm b d)
+  | .ite k a b, d => .ite k (slotCL_slotted hm a d) (slotCL_slotted hm b d)
+  | .loop b k, d => .loop k (slotCL_slotted hm b d)
   | .call n b, d => by
-    unfold slotC
+    unfold slotCL
     split
-    · subst n
-      exact .slot b hm
+    · rename_i t j he
+      obtain ⟨hmem, ht⟩ : (t, j) ∈ ts ∧ ((t, j).1 == n) = true :=
+        ⟨List.mem_of_find?_eq_some he, List.find?_some (p := fun x : String × Nat => x.fst == n) he⟩
+      obtain rfl : t = n := by simpa using ht
+      exact .slot b (hm _ _ hmem)
     · split
-      · exact .call n _ (slotC_slotted' hm b (d + 8))
+      · exact .call n _ (slotCL_slotted hm b (d + 8))
       · exact .refl _
   | .frame i b k, d => by
-    unfold slotC
+    unfold slotCL
     split
     · rename_i e he
       obtain ⟨h₁, h₂⟩ := pushBytes_spec he
-      exact .frame i k (by rw [h₁]; exact slotC_slotted' hm b (d + e)) h₂
+      exact .frame i k (by rw [h₁]; exact slotCL_slotted hm b (d + e)) h₂
     · exact .refl _
   | .icall _ _ _ _, _ => .refl _
+
+/-- `slotC` makes the calls of `t` calls through `t`'s slot `j`. -/
+theorem slotC_slotted' {slots : List (Nat × String)} {t : String} {j : Nat} (hm : (j, t) ∈ slots) (c : Prog isa)
+    (d : Nat) : Slotted slots d c (slotC t j d c) :=
+  slotCL_slotted (fun t' j' h => by simp only [List.mem_singleton, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h; exact hm) c d
 
 /-- `slotC` makes the calls of `t` calls through the one slot of `t`. -/
 theorem slotC_slotted {t : String} {m : Nat} (c : Prog isa) (d : Nat) :

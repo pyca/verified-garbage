@@ -17,10 +17,9 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 /-!
 # SLH-DSA on x86-64: what verification's cleanup needs
 
-Verification never writes `rsp` but in its frame (`verify_spSafe`), and its
-contract's postcondition does not read the memory on return (`verifyOut`).
-The entry that calls it as shared code
-(`Proof/SlhDsa/X86_64/SharedVerify.lean`) uses these.
+Verification never writes `rsp` but in its frame (`verify_spSafe`). The
+entry that calls it as shared code (`Proof/SlhDsa/X86_64/SharedVerify.lean`)
+uses this.
 -/
 
 @[expose] public section
@@ -43,11 +42,5 @@ theorem verify_spSafe {p : Params} (hS : S6 p) (T : Thash4Impl p.family p.n) {f 
     (ht : f.t4 = T.code) (gv : Impl.SlhDsa.X86_64.Verify.VFns) :
     (Impl.SlhDsa.X86_64.Verify.verify p f gv).all (fun i => !isa.writesSp i) = true :=
   verify_codeAll _ (by rw [ht]; exact spSafe_of_nosp T.nosp) (verify_own_wsp hS)
-
-theorem verifyOut (p : Params) (stack : Nat) :
-    PostOut (verifyContract p X86_64.abi stack) ((verifySig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [_, _, _, _, _, _, _, _], _ => exact h
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop
