@@ -67,6 +67,25 @@ where an implementation requires a CPU feature. It names
 `deps` is hand-written (`go/internal/deps/` here). A feature it has no
 variable for fails the generated package's build.
 
+## The bytes of each line
+
+The proofs are about the model's machine code of each instruction
+(`Instr.encode`), which the Rust crates have byte for byte. Go's assembler
+writes its own: of a Go instruction the printer prints (`PUSHQ BX`), its
+encoding, and of `BYTE`/`WORD` lines, their values. So that what it writes
+is checked rather than trusted, the emitter also gives each `vg_<goarch>.s`
+as a *noted* copy (`Arch.files`), which it writes only where it is asked to
+(`Emit.lean`'s `--go-bytes DIR`), never in the module: the same file, but
+that every line the printer gives the model's machine code of (`Line.code`)
+ends in those bytes, `\t// =` and their hexadecimal digits in the order
+they are in memory (`bytesNote`). `ci/check_go_bytes.py` checks that the
+copy without its notes is the file, assembles the file (`go tool asm -S`,
+which lists each instruction with its line and offset, and each function's
+bytes), and fails on a noted line whose bytes are not those. The other lines
+are not checked: labels, branches and calls, whose bytes the assembler and
+linker choose, the address of a table (`Line.sym`), and the stubs, which
+are trusted (see above).
+
 ## What the emitter owns
 
 It owns every file under the directory of generated packages
@@ -376,16 +395,32 @@ def Arch.goLine : Line → String
   | .sym reg _ n => A.symLine reg (local_ n)
   | .code asm _ => asm
 
+/-- The lowercase hexadecimal digits of bytes, two for each. -/
+def hexBytes (bs : List Nat) : String :=
+  let d := fun (n : Nat) => if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
+  String.ofList (bs.flatMap fun b => [d (b / 16 % 16), d (b % 16)])
+
+/-- The note after a line of the model's machine code `bs` in a noted copy
+(see "The bytes of each line"): `\t// =4889d8`. -/
+def bytesNote (bs : List Nat) : String := "\t// =" ++ hexBytes bs
+
+/-- A line of a function's body: its Go text (`Arch.goLine`), and in a noted
+copy (`notes`), the model's bytes of a `Line.code` after it (`bytesNote`). -/
+def Arch.bodyLine (notes : Bool) : Line → String
+  | l@(.code _ bs) => A.goLine l ++ (if notes then bytesNote bs else "")
+  | l => A.goLine l
+
 /-- Whether a line is a label (no instruction). -/
 def isLabel : Line → Bool
   | .text s => (labelLine s).endsWith ":"
   | _ => false
 
-/-- A file-local function: its `TEXT`, alignment and lines. -/
-def Arch.localFunction (name : String) (lines : List Line) : String :=
+/-- A file-local function: its `TEXT`, alignment and lines; with `notes`, as
+the noted copy has it (see "The bytes of each line"). -/
+def Arch.localFunction (notes : Bool) (name : String) (lines : List Line) : String :=
   s!"\nTEXT {local_ name}, {A.textFlags}, $0-0\n\tPCALIGN $64\n" ++
     String.join (lines.map fun l =>
-      if isLabel l then A.goLine l ++ "\n" else "\t" ++ A.goLine l ++ "\n")
+      if isLabel l then A.goLine l ++ "\n" else "\t" ++ A.bodyLine notes l ++ "\n")
 
 /-- No line of the function `name` is one the architecture refuses. -/
 def Arch.checkLines (name : String) (lines : List Line) : Except String Unit := do
@@ -665,13 +700,14 @@ def Artifacts.of (A : Arch) (arts : List (String × List (Artifact A.target.toTa
 def Artifacts.toTarget (g : Artifacts) : TargetArtifacts := ⟨g.arch.target, g.arts⟩
 
 /-- The generated files of the package `pkg` on the architecture `A`,
-of the artifacts `as` (`packageArts`), as paths relative to the module's directory, after
+of the artifacts `as` (`packageArts`), as paths relative to the module's directory, and
+the noted copy of its `.s` file (see "The bytes of each line"), after
 the checks of every emitter (`Rust.Checked.check`), the stubs'
 (`checkStub`) and the architecture's (`checkLines`); an error also if a
 function has no dispatcher (its base requires CPU features), which Go code
 could then not call. -/
 def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
-    Except String (List (String × String)) := do
+    Except String (List (String × String) × (String × String)) := do
   let t := A.target.name
   let c := Rust.Checked.of A.target as A.mode
   c.check
@@ -692,9 +728,9 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
   -- The tables, each once.
   let tables := (c.ps.flatMap (·.tables) ++ c.l.hs.flatMap (·.tables)).foldl (init := [])
     fun acc (n, ws) => if acc.any (·.1 == n) then acc else acc ++ [(n, ws)]
-  let asm := header ++ "\n//go:build !purego\n\n#include \"textflag.h\"\n\n" ++
+  let asm (notes : Bool) := header ++ "\n//go:build !purego\n\n#include \"textflag.h\"\n\n" ++
     String.join (tables.map fun (n, ws) => tableData n ws) ++
-    String.join (fns.map fun (n, ls) => A.localFunction n ls) ++
+    String.join (fns.map fun (n, ls) => A.localFunction notes n ls) ++
     String.join (stubs.map A.stubText)
   let useVars := A.useVars pkg dispatched
   let go := header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n" ++
@@ -703,8 +739,8 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     (if A.hasOk && !dispatchers.isEmpty then "\n" ++ A.modeCheck pkg else "")
   if (go.splitOn "go:nosplit").length > 1 then
     throw s!"{t}: the Go code of the package {pkg} has a //go:nosplit function"
-  return [(s!"{packageDir pkg}/vg_{A.goarch}.s", asm),
-    (s!"{packageDir pkg}/vg_{A.goarch}.go", go)]
+  let path := s!"{packageDir pkg}/vg_{A.goarch}.s"
+  return ([(path, asm false), (s!"{packageDir pkg}/vg_{A.goarch}.go", go)], (path, asm true))
 
 /-- The artifacts `as` of a Go target by package, in the order the packages
 first have one: each package's (`packageOf` of its `Api`'s module), and with
@@ -725,16 +761,17 @@ def packageArts {T : Target} (as : List (Artifact T)) :
 
 /-- The generated files of the Go targets `all`, each architecture's: those
 of each of its packages (`packageArts`, `Arch.files`), of the artifacts of
-all its registration modules; an error if two are of one architecture, whose
-files would be the same ones. -/
-def files (all : List Artifacts) : Except String (List (String × String)) := do
+all its registration modules, and the noted copies of their `.s` files; an
+error if two are of one architecture, whose files would be the same ones. -/
+def files (all : List Artifacts) :
+    Except String (List (String × String) × List (String × String)) := do
   let archs := all.map (·.arch.goarch)
   if let some a := archs.find? fun a => (archs.filter (· == a)).length > 1 then
     throw s!"two Go targets are of the architecture {a}"
   let perArch ← all.mapM fun g =>
     match packageArts (g.arts.flatMap (·.2)) with
     | .error e => .error e
-    | .ok pkgs => return (← pkgs.mapM fun (p, as) => g.arch.files p as).flatten
-  return perArch.flatten
+    | .ok pkgs => return (← pkgs.mapM fun (p, as) => g.arch.files p as)
+  return (perArch.flatten.flatMap (·.1), perArch.flatten.map (·.2))
 
 end VG.Go
