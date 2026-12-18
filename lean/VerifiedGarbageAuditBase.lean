@@ -121,8 +121,10 @@ import Mathlib.Data.Option.Basic
 import Mathlib.Data.Prod.Basic
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Data.Sym.Sym2.Init
+import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.ZMod.Defs
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.Order.Defs.LinearOrder
 import Mathlib.Order.Lattice
