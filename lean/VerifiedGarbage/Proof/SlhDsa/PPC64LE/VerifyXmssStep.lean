@@ -68,10 +68,10 @@ structure SI (p : Params) (σ tg : State) (S sig : Addr) (pk a : List Byte) (D :
   r22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g)
   r23 : t.gpr .r23 = BitVec.ofNat 64 j
   r24 : t.gpr .r24 = BitVec.ofNat 64 t₀
-  fields : ∀ k < 4, LaneF p t.mem S k (σ.gpr .r4).toNat (cOf p g k)
+  fields : ∀ k < 4, LaneF p t.mem S k (σ.gpr .r4).toNat (cOf p D g k)
   msg : ∀ k < 4, bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-    V p pk a (σ.gpr .r4).toNat (cOf p g k) (D.getD (cOf p g k) 0)
-      (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n) t₀ j
+    V p pk a (σ.gpr .r4).toNat (cOf p D g k) (D.getD (cOf p D g k) 0)
+      (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) t₀ j
   frame : Frame (aW p S σ.sp) tg.mem t.mem
 
 /-! ## The hash addresses -/
@@ -119,35 +119,35 @@ theorem hfields_ok (hz : Sz p) {t : State} {S : Addr} (h19 : t.gpr .r19 = S) (hw
 /-- `restoreLane k` after step `j`: lane `k`'s message is its signature value
 back if its digit is above `j`. -/
 theorem restoreLane_ok (hz : Sz p) {g k j : Nat} (hg : 4 * g < p.len) (hk : k < 4) (hj : j < 16) {t : State}
-    {S sig : Addr} (hI : LaneIn p S sig t) (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g))
-    (h23 : t.gpr .r23 = BitVec.ofNat 64 j) {Q : State → Prop}
+    {S sig : Addr} {D : List Nat} (hI : LaneIn p S sig t) (hT : TblOk p D S t.mem)
+    (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g)) (h23 : t.gpr .r23 = BitVec.ofNat 64 j) {Q : State → Prop}
     (K : ∀ t', Keep [.r6, .r7, .r8, .r10, .r11, .r12] t t' →
       Frame [⟨at' S (Layout.laneA k + p.n + 32), p.n⟩] t.mem t'.mem →
       bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-        (if j < digitAt t.mem S (cOf p g k) then bytesAt t.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n
+        (if j < digitAt t.mem S (cOf p D g k) then bytesAt t.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n
           else bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n) → Q t') :
     WP isa (Impl.SlhDsa.PPC64LE.Verify.restoreLane p k) t Q := by
-  have hcl := cOf_lt hz g k
+  have hcl := cOf_lt hz hT.dlt g k
   simp only [Impl.SlhDsa.PPC64LE.Verify.restoreLane, Impl.SlhDsa.PPC64LE.Shake.layout, Layout.msgOff]
   refine WP.seq ?_
-  refine chainOf_ok hz hg hk hI.r19 h22 hI.scr fun t₁ o₁ c₁ d₁ => wo_sub fun t₂ o₂ e₂ =>
+  refine chainOf_ok hz hg hk hI.r19 h22 hI.scr hT fun t₁ o₁ c₁ d₁ => wo_sub fun t₂ o₂ e₂ =>
     wo_lsr (by decide) fun t₃ o₃ e₃ => WP.block_nil ?_
-  have hd16 : digitAt t.mem S (cOf p g k) < 2 ^ 63 := by
-    have := (t.mem (at' S (Layout.oDigits + cOf p g k))).isLt; simp only [digitAt]; omega
-  have v8 : t₃.gpr .r8 = BitVec.ofNat 64 (if j < digitAt t.mem S (cOf p g k) then 1 else 0) := by
+  have hd16 : digitAt t.mem S (cOf p D g k) < 2 ^ 63 := by
+    have := (t.mem (at' S (Layout.oDigits + cOf p D g k))).isLt; simp only [digitAt]; omega
+  have v8 : t₃.gpr .r8 = BitVec.ofNat 64 (if j < digitAt t.mem S (cOf p D g k) then 1 else 0) := by
     rw [e₃, e₂, o₁.vg .r23, h23, d₁, lt_bit (by omega) hd16]
   have O3 : Only [.r10, .r8, .r7, .r6, .r11] t t₃ := (o₁.vcat (o₂.vcat o₃)).mono (by decide)
   have m3 : t₃.mem = t.mem := O3.mem
   have hI3 : LaneIn p S sig t₃ := hI.keep (by decide) O3.keep
-  have x10₃ : t₃.gpr .r10 = BitVec.ofNat 64 (cOf p g k) := by rw [o₃.vg .r10, o₂.vg .r10, c₁]
-  have hb : isa.eval (.zero .d .r8) t₃ = some (decide ((if j < digitAt t.mem S (cOf p g k) then 1 else 0) = 0)) :=
+  have x10₃ : t₃.gpr .r10 = BitVec.ofNat 64 (cOf p D g k) := by rw [o₃.vg .r10, o₂.vg .r10, c₁]
+  have hb : isa.eval (.zero .d .r8) t₃ = some (decide ((if j < digitAt t.mem S (cOf p D g k) then 1 else 0) = 0)) :=
     eval_zero_ofNat _ _ (by split <;> decide) v8
   refine WP.ite _ hb (fun hb₁ => ?_) (fun hb₀ => ?_)
-  · have hn : ¬ j < digitAt t.mem S (cOf p g k) := by
+  · have hn : ¬ j < digitAt t.mem S (cOf p D g k) := by
       intro h; have := of_decide_eq_true hb₁; simp only [h, ↓reduceIte] at this; exact absurd this (by decide)
     refine WP.block_nil (K t₃ (O3.keep.mono (by decide)) (by rw [m3]; exact Frame.refl _ _) ?_)
     simp only [hn, ↓reduceIte, m3]
-  · have hy : j < digitAt t.mem S (cOf p g k) := by
+  · have hy : j < digitAt t.mem S (cOf p D g k) := by
       by_contra h; have := of_decide_eq_false hb₀; simp [h] at this
     have := sigCopy_ok hz hk hcl hI3 x10₃ (is := []) fun t' k' f' b' => WP.block_nil (K t' ((O3.keep.vcat k').mono
       (by decide)) (by rw [m3] at f'; exact f') (by simp only [b', hy, ↓reduceIte, m3]))
@@ -224,7 +224,7 @@ structure Mid (p : Params) (σ tg : State) (S sig : Addr) (pk a : List Byte) (D 
   r22 : u.gpr .r22 = BitVec.ofNat 64 (4 * g)
   r23 : u.gpr .r23 = BitVec.ofNat 64 j
   r24 : u.gpr .r24 = BitVec.ofNat 64 t₀
-  fields : ∀ k < 4, LaneF p u.mem S k (σ.gpr .r4).toNat (cOf p g k)
+  fields : ∀ k < 4, LaneF p u.mem S k (σ.gpr .r4).toNat (cOf p D g k)
   frame : Frame (aW p S σ.sp) tg.mem u.mem
 
 /-- Lane `k`'s restore within a step, then `rest`. -/
@@ -233,15 +233,15 @@ theorem restore_step (hz : Sz p) (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] �
     (hM : Mid p σ tg S sig pk a D g t₀ j t) {rest : Prog isa} {Q : State → Prop}
     (K : ∀ t', Mid p σ tg S sig pk a D g t₀ j t' →
       bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-        (if j < D.getD (cOf p g k) 0 then bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n
+        (if j < D.getD (cOf p D g k) 0 then bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n
           else bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n) →
       (∀ k' < 4, k' ≠ k → bytesAt t'.mem (at' S (Layout.laneA k' + p.n + 32)) p.n =
         bytesAt t.mem (at' S (Layout.laneA k' + p.n + 32)) p.n) → WP isa rest t' Q) :
     WP isa (.seq (Impl.SlhDsa.PPC64LE.Verify.restoreLane p k) rest) t Q := by
   have hn32 := hz.n32
-  have hcl := cOf_lt hz g k
+  have hcl := cOf_lt hz hM.xk.dlt g k
   have eA : ∀ i, Layout.laneA i = 3216 + 128 * i := fun _ => rfl
-  refine WP.seq (restoreLane_ok hz hg hk hj (hM.xk.laneIn hR hidx) hM.r22 hM.r23 fun t' k' f' b' => ?_)
+  refine WP.seq (restoreLane_ok hz hg hk hj (hM.xk.laneIn hR hidx) hM.xk.tb hM.r22 hM.r23 fun t' k' f' b' => ?_)
   have hW : ∀ r ∈ [(⟨at' S (Layout.laneA k + p.n + 32), p.n⟩ : Region)], ∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l :=
     fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -251,7 +251,7 @@ theorem restore_step (hz : Sz p) (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] �
     bytesAt_frame f' (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint S h₁ (by omega) (by rw [eA]; omega)) (by omega)
-  have dig : digitAt t.mem S (cOf p g k) = D.getD (cOf p g k) 0 := hM.xk.dig _ hcl
+  have dig : digitAt t.mem S (cOf p D g k) = D.getD (cOf p D g k) 0 := hM.xk.dig _ hcl
   refine K t' ⟨XK.step hz hM.xk (by decide) k' f' hW, by rw [k'.vg .r22, hM.r22], by rw [k'.vg .r23, hM.r23],
     by rw [k'.vg .r24, hM.r24], fun i hi => ?_, hM.frame.trans (f'.sub fun r hr => ?_)⟩ ?_ ?_
   · have F := hM.fields i hi
@@ -312,7 +312,7 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64
   rw [← List.append_nil (List.flatMap _ _)]
   refine hfields_ok hz hS.xk.r19 hwS (by omega) hS.r23 fun t₁ k₁ f₁ b₁ => WP.block_nil ?_
   have X₁ : XK p σ S sig pk a D t₁ := XK.step hz hS.xk (by decide) k₁ f₁ (hW_safe hz)
-  have F₁ : ∀ k < 4, LaneF p t₁.mem S k (σ.gpr .r4).toNat (cOf p g k) := fun k hk => by
+  have F₁ : ∀ k < 4, LaneF p t₁.mem S k (σ.gpr .r4).toNat (cOf p D g k) := fun k hk => by
     have F := hS.fields k hk
     have dj : ∀ {o l : Nat}, (o + l ≤ Layout.laneA k + p.n + 28) → Layout.laneA k ≤ o →
         bytesAt t₁.mem (at' S o) l = bytesAt t.mem (at' S o) l := fun h₁ h₂ =>
@@ -349,7 +349,7 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64
         rcases hr with rfl | rfl
         · exact Offset.disjoint_base S hw (by omega)
         · exact (X₁.stkS.sub_right (TreeBase.sub_scr S hb)).symm) (by omega)
-  have F₂ : ∀ k < 4, LaneF p t₂.mem S k (σ.gpr .r4).toNat (cOf p g k) := fun k hk => by
+  have F₂ : ∀ k < 4, LaneF p t₂.mem S k (σ.gpr .r4).toNat (cOf p D g k) := fun k hk => by
     have F := F₁ k hk
     have h' : ∀ {o : Nat}, Layout.laneA k + p.n + 16 ≤ o → o + 4 ≤ Layout.laneA k + p.n + 32 →
         bytesAt t₂.mem (at' S o) 4 = bytesAt t₁.mem (at' S o) 4 := fun h₁ h₂ =>
@@ -358,9 +358,9 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64
     exact ⟨by rw [h' (by omega) (by omega)]; exact F.ty, by rw [h' (by omega) (by omega)]; exact F.kp,
       by rw [h' (by omega) (by omega)]; exact F.ch⟩
   have Fv : ∀ k < 4, bytesAt t₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-      F p pk (adrsOf a 0 (σ.gpr .r4).toNat (cOf p g k) j)
-        (V p pk a (σ.gpr .r4).toNat (cOf p g k) (D.getD (cOf p g k) 0)
-          (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n) t₀ j) := fun k hk => by
+      F p pk (adrsOf a 0 (σ.gpr .r4).toNat (cOf p D g k) j)
+        (V p pk a (σ.gpr .r4).toNat (cOf p D g k) (D.getD (cOf p D g k) 0)
+          (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) t₀ j) := fun k hk => by
     rw [ForsPk.ACall.outA hc (X₁.env.tabAt (o := Layout.oA) (.inl rfl)) hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk,
       hS.msg k hk, F_th hz _ (TreeBase.env_pk X₁.env) (VG.Proof.SlhDsa.adrsOf_length (TreeBase.env_a16 X₁.env) _ _ _ _)]
   have hgx : ∀ r ∈ [Reg.r22, .r23, .r24], t₂.gpr r = t.gpr r := fun r hr => by

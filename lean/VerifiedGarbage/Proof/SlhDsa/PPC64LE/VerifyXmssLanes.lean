@@ -10,9 +10,11 @@ import VerifiedGarbage.Proof.Framework.Omega
 # SLH-DSA on PPC64LE, `xmssPk`: a lane's chain, and what the code may write
 
 As AArch64's (`Proof/SlhDsa/AArch64/VerifyXmssLanes.lean`). The least of two
-digits without a branch (`min_eq`); a lane's chain `c = min(c₀ + k, len - 1)`
-and its digit (`chainOf_ok`); the ranges of `scratch` the code may write
-(`Safe`), and `XK` past a block that writes only those (`XK.step`).
+digits without a branch (`min_eq`); a lane's chain `c`, the table's entry at
+`min(c₀ + k, len - 1)` (`cOf`), and its digit (`chainOf_ok`); the ranges of
+`scratch` the code may write (`Safe`), and `XK` past a block that writes only
+those (`XK.step`), or `XK0` past one that also writes the table's frame
+(`XK0.stepS'`).
 -/
 
 @[expose] public section
@@ -45,53 +47,93 @@ theorem min_eq {m d : Nat} (hm : m < 2 ^ 62) (hd : d < 2 ^ 62) :
 
 /-! ## A lane's chain and digit -/
 
-/-- The chain of lane `k` of group `g`. -/
-def cOf (p : Params) (g k : Nat) : Nat := min (4 * g + k) (p.len - 1)
+/-- The place of lane `k` of group `g` in the table. -/
+def iOf (p : Params) (g k : Nat) : Nat := min (4 * g + k) (p.len - 1)
 
-theorem cOf_lt (hz : Sz p) (g k : Nat) : cOf p g k < p.len := by
-  have := hz.len; simp only [cOf]; omega
+/-- The chain of lane `k` of group `g`: the table's entry at its place. -/
+def cOf (p : Params) (D : List Nat) (g k : Nat) : Nat := (permL p D).getD (iOf p g k) 0
 
-/-- `chainOf p k`: the chain of lane `k` of group `g` (`r22 = 4g`) to `r10`,
-its digit to `r11`. -/
-theorem chainOf_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : State} {S : Addr}
+/-- What `chainOf` reads: the table, and the digits below 16 it is sorted by. -/
+structure TblOk (p : Params) (D : List Nat) (S : Addr) (m : Mem) : Prop where
+  tbl : PermOk m S (permL p D)
+  dlt : ∀ i < p.len, D.getD i 0 < 16
+
+theorem permL_length {D : List Nat} (hd : ∀ i < p.len, D.getD i 0 < 16) : (permL p D).length = p.len :=
+  sorted_length fun c hc => by have := hd c hc; omega
+
+theorem permL_lt {D : List Nat} {i : Nat} (h : i < (permL p D).length) : (permL p D)[i] < p.len :=
+  sorted_lt 16 (List.getElem_mem h)
+
+theorem iOf_lt (hz : Sz p) (g k : Nat) : iOf p g k < p.len := by
+  have := hz.len; have := hz.n32; simp only [iOf]; omega
+
+theorem cOf_eq (hz : Sz p) {D : List Nat} (hd : ∀ i < p.len, D.getD i 0 < 16) (g k : Nat) :
+    cOf p D g k = (permL p D)[iOf p g k]'(by rw [permL_length hd]; exact iOf_lt hz g k) := by
+  simp only [cOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [permL_length hd]; exact iOf_lt hz g k),
+    Option.getD_some]
+
+theorem cOf_lt (hz : Sz p) {D : List Nat} (hd : ∀ i < p.len, D.getD i 0 < 16) (g k : Nat) : cOf p D g k < p.len := by
+  rw [cOf_eq hz hd]; exact permL_lt _
+
+/-- The table's byte at `4g + k`, which the last group's fourth lane reads
+as the repeated last entry. -/
+theorem cOf_byte (hz : Sz p) {D : List Nat} {S : Addr} {m : Mem} (hT : TblOk p D S m)
+    {g k : Nat} (hi : 4 * g + k ≤ p.len) :
+    BitVec.ofNat 64 (m (at' S (Impl.SlhDsa.PPC64LE.Verify.oPerm + (4 * g + k)))).toNat =
+      BitVec.ofNat 64 (cOf p D g k) := by
+  rw [hT.tbl _ (by rw [permL_length hT.dlt]; exact hi), permL_length hT.dlt]
+  change BitVec.ofNat 64 (BitVec.ofNat 8 (cOf p D g k)).toNat = _
+  have h := cOf_lt hz hT.dlt g k
+  have hl := hz.len
+  have hn := hz.n32
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show cOf p D g k < 2 ^ 8 by omega)]
+
+/-- `chainIdx k`: the chain of lane `k` of group `g` (`r22 = 4g`) to `r10`. -/
+theorem chainIdx_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : State} {S : Addr} {D : List Nat}
     (h19 : t.gpr .r19 = S) (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g)) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
-    {is : List Instr} {Q : State → Prop}
-    (K : ∀ t', Only [.r10, .r8, .r7, .r6, .r11] t t' → t'.gpr .r10 = BitVec.ofNat 64 (cOf p g k) →
-      t'.gpr .r11 = BitVec.ofNat 64 (digitAt t.mem S (cOf p g k)) → WP isa (.block is) t' Q) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainOf p k ++ is)) t Q := by
+    (hT : TblOk p D S t.mem) {is : List Instr} {Q : State → Prop}
+    (K : ∀ t', Only [.r10, .r8, .r7, .r6] t t' → t'.gpr .r10 = BitVec.ofNat 64 (cOf p D g k) →
+      WP isa (.block is) t' Q) :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainIdx k ++ is)) t Q := by
   have hl := hz.len
   have hn32 := hz.n32
-  simp only [Impl.SlhDsa.PPC64LE.Verify.chainOf, List.cons_append, List.nil_append]
-  refine wo_addi (by decide) (by omega) fun t₁ o₁ e₁ => wo_li (by omega) fun t₂ o₂ e₂ =>
-    wo_sub fun t₃ o₃ e₃ => wo_lsr (by decide) fun t₄ o₄ e₄ => wo_subi (by decide) (by omega) fun t₅ o₅ e₅ =>
-    wo_li (by decide) fun t₆ o₆ e₆ => wo_sub fun t₇ o₇ e₇ => wo_and fun t₈ o₈ e₈ => wo_sub fun t₉ o₉ e₉ =>
-    wo_add fun t₁₀ o₁₀ e₁₀ => ?_
-  have hc₀ : 4 * g + k < 2 ^ 62 := by omega
-  have v₁ : t₂.gpr .r10 = BitVec.ofNat 64 (4 * g + k) := by rw [o₂.vg .r10, e₁, h22, BitVec.ofNat_add]
-  have v₄ : t₄.gpr .r10 = BitVec.ofNat 64 (4 * g + k) := by rw [o₄.vg .r10, o₃.vg .r10, v₁]
-  have r8_4 : t₄.gpr .r8 = (BitVec.ofNat 64 (p.len - 1) - BitVec.ofNat 64 (4 * g + k)) >>> 63 := by
-    rw [e₄, e₃, e₂, v₁]
-  have r6_7 : t₇.gpr .r6 = BitVec.ofNat 64 0 - (BitVec.ofNat 64 (p.len - 1) - BitVec.ofNat 64 (4 * g + k)) >>> 63 := by
-    rw [e₇, e₆, o₆.vg .r8, o₅.vg .r8, r8_4]
-  have r7_7 : t₇.gpr .r7 = BitVec.ofNat 64 (4 * g + k) - BitVec.ofNat 64 (p.len - 1) := by
-    rw [o₇.vg .r7, o₆.vg .r7, e₅, v₄]
-  have r10_8 : t₈.gpr .r10 = BitVec.ofNat 64 (4 * g + k) := by
-    rw [o₈.vg .r10, o₇.vg .r10, o₆.vg .r10, o₅.vg .r10, v₄]
-  have v₉ : t₉.gpr .r10 = BitVec.ofNat 64 (cOf p g k) := by
-    rw [e₉, e₈, r10_8, r6_7, r7_7, clamp_eq hc₀ (by omega)]
-    rfl
-  have g19 : t₉.gpr .r19 = S := by
-    rw [o₉.vg .r19, o₈.vg .r19, o₇.vg .r19, o₆.vg .r19, o₅.vg .r19, o₄.vg .r19, o₃.vg .r19, o₂.vg .r19,
-      o₁.vg .r19, h19]
-  have hcl := cOf_lt hz g k
-  have O₁₀ : Only [.r10, .r8, .r7, .r6, .r11] t t₁₀ :=
-    (o₁.vcat (o₂.vcat (o₃.vcat (o₄.vcat (o₅.vcat (o₆.vcat (o₇.vcat (o₈.vcat (o₉.vcat o₁₀))))))))).mono (by decide)
-  refine VG.Proof.X25519.PPC64LE.wp_lbz (a := at' S (Layout.oDigits + cOf p g k)) (by decide) (by decide)
-    (by rw [e₁₀, g19, v₉, Blocks.ofNat_add', Nat.add_comm (cOf p g k)])
-    (by rw [O₁₀.rd, O₁₀.wr]; exact in_scr' hw (by simp only [Layout.oDigits]; omega))
-    fun t₁₁ u₁₁ => K t₁₁ ((O₁₀.vcat (Only.ofUpd u₁₁)).mono (by decide)) ?_ ?_
-  · rw [u₁₁.other _ (by decide), o₁₀.vg .r10, v₉]
-  · rw [u₁₁.gpr, O₁₀.mem]; rfl
+  have hil : 4 * g + k ≤ p.len := by rcases hz.nv with h | h | h <;> omega
+  have eP : Impl.SlhDsa.PPC64LE.Verify.oPerm = 1280 := rfl
+  simp only [Impl.SlhDsa.PPC64LE.Verify.chainIdx, List.cons_append, List.nil_append]
+  refine wo_add fun t₁ o₁ e₁ => VG.Proof.X25519.PPC64LE.wp_lbz
+    (a := at' S (Impl.SlhDsa.PPC64LE.Verify.oPerm + (4 * g + k))) (by decide) (by rw [eP]; omega)
+    (by rw [e₁, h19, h22, Blocks.ofNat_add']; exact congrArg (fun x => S + BitVec.ofNat 64 x) (by omega))
+    (by rw [o₁.rd, o₁.wr]; exact in_scr' hw (by rw [eP]; omega)) fun t₂ u₂ =>
+    K t₂ ((o₁.vcat (Only.ofUpd u₂)).mono (by decide)) ?_
+  rw [u₂.gpr, o₁.mem, cOf_byte hz hT hil]
+
+/-- `chainDig`: the digit of chain `c` (`r10`) to `r11`. -/
+theorem chainDig_ok (hz : Sz p) {t : State} {S : Addr} {c : Nat} (hc : c < p.len)
+    (h19 : t.gpr .r19 = S) (h10 : t.gpr .r10 = BitVec.ofNat 64 c) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
+    {is : List Instr} {Q : State → Prop}
+    (K : ∀ t', Only [.r11] t t' → t'.gpr .r11 = BitVec.ofNat 64 (digitAt t.mem S c) → WP isa (.block is) t' Q) :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainDig ++ is)) t Q := by
+  have hl := hz.len
+  have hn32 := hz.n32
+  simp only [Impl.SlhDsa.PPC64LE.Verify.chainDig, List.cons_append, List.nil_append]
+  refine wo_add fun t₁ o₁ e₁ => VG.Proof.X25519.PPC64LE.wp_lbz (a := at' S (Layout.oDigits + c)) (by decide)
+    (by decide) (by rw [e₁, h19, h10, Blocks.ofNat_add', Nat.add_comm c])
+    (by rw [o₁.rd, o₁.wr]; exact in_scr' hw (by simp only [Layout.oDigits]; omega))
+    fun t₂ u₂ => K t₂ ((o₁.vcat (Only.ofUpd u₂)).mono (by decide)) ?_
+  rw [u₂.gpr, o₁.mem]; rfl
+
+/-- `chainOf k`: the chain of lane `k` of group `g` (`r22 = 4g`) to `r10`,
+its digit to `r11`. -/
+theorem chainOf_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : State} {S : Addr} {D : List Nat}
+    (h19 : t.gpr .r19 = S) (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g)) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
+    (hT : TblOk p D S t.mem) {is : List Instr} {Q : State → Prop}
+    (K : ∀ t', Only [.r10, .r8, .r7, .r6, .r11] t t' → t'.gpr .r10 = BitVec.ofNat 64 (cOf p D g k) →
+      t'.gpr .r11 = BitVec.ofNat 64 (digitAt t.mem S (cOf p D g k)) → WP isa (.block is) t' Q) :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainOf k ++ is)) t Q := by
+  rw [Impl.SlhDsa.PPC64LE.Verify.chainOf, List.append_assoc]
+  refine chainIdx_ok hz hg hk h19 h22 hw hT fun t₁ o₁ c₁ => ?_
+  refine chainDig_ok hz (cOf_lt hz hT.dlt g k) (by rw [o₁.vg .r19, h19]) c₁ (by rw [o₁.wr]; exact hw)
+    fun t₂ o₂ d₂ => K t₂ ((o₁.vcat o₂).mono (by decide)) (by rw [o₂.vg .r10, c₁]) (by rw [d₂, o₁.mem])
 
 /-! ## What `xmssPk` may write -/
 
@@ -189,22 +231,72 @@ abbrev xBR : List Reg := [.r19, .r20, .r21, .r2, .r14, .r15, .r16, .r17, .r18, .
 
 theorem xKR_xBR : ∀ r ∈ xKR, r ∈ xBR := by decide
 
-/-- `XK` past a block that writes the registers `R`, safe ranges and the stack only. -/
-theorem XK.stepS (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
-    (hx : XK p σ S sig pk a D t) {R : List Reg} (hR : ∀ r ∈ xBR, r ∉ R)
+/-- The table of the chains is apart from every safe range and from the stack. -/
+theorem safe_perm (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint ⟨S, 65536⟩) {W : List Region}
+    (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) ∨ r = below sp t4Stack) :
+    ∀ r ∈ W, Region.Disjoint ⟨at' S Impl.SlhDsa.PPC64LE.Verify.oPerm, 128⟩ r := by
+  have hn32 := hz.n32
+  have eP : Impl.SlhDsa.PPC64LE.Verify.oPerm = 1280 := rfl
+  intro r hr
+  rcases hW r hr with ⟨o, l, rfl, hs⟩ | rfl
+  · refine Offset.disjoint S ?_ (by rw [eP]; omega) (by have := Safe.lt hz hs; omega)
+    rcases hs with h | ⟨h₁, h₂⟩ | ⟨k, hk, ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩⟩ <;>
+      simp only [workUsed, Layout.oMsg, Layout.laneA, Layout.laneB, Layout.oA, Layout.oB, Layout.strideA,
+        Layout.strideB, eP] at * <;> omega
+  · exact (hstk.sub_right (TreeBase.sub_scr S (by rw [eP]; omega))).symm
+
+/-- A range of the table's frame. -/
+def PermR (o l : Nat) : Prop :=
+  Impl.SlhDsa.PPC64LE.Verify.oPerm ≤ o ∧ o + l ≤ Impl.SlhDsa.PPC64LE.Verify.oPerm + 128
+
+/-- A write of a safe range, of the table's frame, or of the stack is apart
+from the saved slots, the digits, the lanes' `PK.seed` and `a16`, and the
+table of `thash4`. -/
+theorem apartW (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint ⟨S, 65536⟩) {W : List Region}
+    (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ (Safe p o l ∨ PermR o l)) ∨ r = below sp t4Stack) :
+    (∀ {o' l' : Nat}, Kept p o' l' → ∀ r ∈ W, Region.Disjoint ⟨at' S o', l'⟩ r) ∧
+      ∀ r ∈ W, Region.Disjoint (tabR S) r := by
+  have hn32 := hz.n32
+  have eP : Impl.SlhDsa.PPC64LE.Verify.oPerm = 1280 := rfl
+  refine ⟨fun {o' l'} h' r hr => ?_, fun r hr => ?_⟩
+  · rcases hW r hr with ⟨o, l, rfl, hs | hs⟩ | rfl
+    · exact safe_disjS hz hstk (W := [⟨at' S o, l⟩]) (fun r' hr' => by
+        simp only [List.mem_singleton] at hr'; exact .inl ⟨o, l, hr', hs⟩) h' _ (List.mem_singleton_self _)
+    · simp only [PermR, eP] at hs
+      have hb := Kept.lt hz h'
+      refine Offset.disjoint S ?_ (by omega) (by omega)
+      simp only [Kept, Layout.oDigits, Layout.laneA, Layout.laneB, Layout.oA, Layout.oB, Layout.strideA,
+        Layout.strideB] at h'
+      omega
+    · exact safe_disjS hz hstk (W := [below sp t4Stack]) (fun r' hr' => by
+        simp only [List.mem_singleton] at hr'; exact .inr hr') h' _ (List.mem_singleton_self _)
+  · rcases hW r hr with ⟨o, l, rfl, hs | hs⟩ | rfl
+    · exact safe_tab hz hstk (W := [⟨at' S o, l⟩]) (fun r' hr' => by
+        simp only [List.mem_singleton] at hr'; exact .inl ⟨o, l, hr', hs⟩) _ (List.mem_singleton_self _)
+    · simp only [PermR, eP] at hs
+      exact Offset.disjoint S (by simp only [tabOff]; omega) (by simp only [tabOff, tabLen]; omega) (by omega)
+    · exact safe_tab hz hstk (W := [below sp t4Stack]) (fun r' hr' => by
+        simp only [List.mem_singleton] at hr'; exact .inr hr') _ (List.mem_singleton_self _)
+
+/-- `XK0` past a block that writes the registers `R`, safe ranges, the
+table's frame and the stack only. -/
+theorem XK0.stepS' (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
+    (hx : XK0 p σ S sig pk a D t) {R : List Reg} (hR : ∀ r ∈ xBR, r ∉ R)
     (hk : Keep R t t') {W : List Region} (hf : Frame W t.mem t'.mem)
-    (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) ∨ r = below σ.sp t4Stack) : XK p σ S sig pk a D t' := by
+    (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ (Safe p o l ∨ PermR o l)) ∨ r = below σ.sp t4Stack) :
+    XK0 p σ S sig pk a D t' := by
   have hn32 := hz.n32
   have hl := hz.len
+  have hA := apartW hz hx.stk hW
   have keepB : ∀ {o' l' : Nat}, Kept p o' l' → bytesAt t'.mem (at' S o') l' = bytesAt t.mem (at' S o') l' :=
-    fun {o' l'} h' => bytesAt_frame hf (safe_disjS hz hx.stk hW (o' := o') (l' := l') h') (by
+    fun {o' l'} h' => bytesAt_frame hf (hA.1 (o' := o') (l' := l') h') (by
       have := Kept.lt hz h'; omega)
   refine ⟨by rw [hk.gpr _ (hR _ (by decide)), hx.r19], by rw [hk.gpr _ (hR _ (by decide)), hx.r20],
     by rw [hk.gpr _ (hR _ (by decide)), hx.r21], fun r hr => by rw [hk.gpr _ (hR r (xKR_xBR r hr)), hx.kept r hr],
     by rw [hk.sp, hx.sp], by rw [hk.rd, hx.rd], by rw [hk.wr, hx.wr],
     ⟨fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_,
-      (famOf p).tab_frame hx.env.tab hf (safe_tab hz hx.stk hW)⟩,
-    savedX_frame hx.saved hf (safe_disjS hz hx.stk hW (.inl ⟨Nat.le_refl _, Nat.le_refl _⟩)), fun i hi => ?_,
+      (famOf p).tab_frame hx.env.tab hf hA.2⟩,
+    savedX_frame hx.saved hf (hA.1 (.inl ⟨Nat.le_refl _, Nat.le_refl _⟩)), fun i hi => ?_,
     hx.frame.trans (hf.sub fun r hr => ?_), hx.sp_le, hx.stk⟩
   · rw [keepB (o' := Layout.laneA k) (l' := p.n) (.inr (.inr ⟨k, hk', .inl ⟨Nat.le_refl _, by omega⟩⟩)),
       hx.env.seedA k hk']
@@ -219,10 +311,52 @@ theorem XK.stepS (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte}
     have e' := congrArg (fun l => l.getD 0 0) e
     simp only [getD_bytesAt _ _ (show 0 < 1 by decide), BitVec.add_zero] at e'
     rw [e']; exact hx.dig i hi
-  · rcases hW r hr with ⟨o, l, rfl, hs⟩ | rfl
+  · rcases hW r hr with ⟨o, l, rfl, hs | hs⟩ | rfl
     · obtain ⟨R, hR', hs'⟩ := Safe.sub hz hs S
       exact ⟨R, List.mem_append_left _ hR', hs'⟩
+    · simp only [PermR, Impl.SlhDsa.PPC64LE.Verify.oPerm, Layout.oFrame, Layout.oVars, Layout.frameLen] at hs
+      exact ⟨⟨at' S Layout.oVars, 4 * Layout.frameLen⟩, List.mem_append_left _ (by simp [changes]),
+        Offset.sub S (by simp only [Layout.oVars]; omega) (by simp only [Layout.oVars, Layout.frameLen]; omega)⟩
     · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun _ h => h⟩
+
+/-- The table's byte `i`, past writes apart from the table. -/
+theorem perm_frame (hz : Sz p) {S : Addr} {m m' : Mem} {W : List Region} (hf : Frame W m m')
+    (hd : ∀ r ∈ W, Region.Disjoint ⟨at' S Impl.SlhDsa.PPC64LE.Verify.oPerm, 128⟩ r) {i : Nat} (hi : i ≤ p.len) :
+    m' (at' S (Impl.SlhDsa.PPC64LE.Verify.oPerm + i)) = m (at' S (Impl.SlhDsa.PPC64LE.Verify.oPerm + i)) :=
+  hf _ fun r hr hc => hd r hr _ (Offset.sub S (d := Impl.SlhDsa.PPC64LE.Verify.oPerm + i)
+    (n := 1) (e := Impl.SlhDsa.PPC64LE.Verify.oPerm) (k := 128) (by omega)
+    (by have := hz.len; have := hz.n32; simp only [Impl.SlhDsa.PPC64LE.Verify.oPerm, Layout.oFrame, Layout.oVars,
+      Layout.frameLen]; omega) _ (by simp [Region.Contains])) hc
+
+/-- `XK` past a block that writes the registers `R`, safe ranges and the stack only. -/
+theorem XK.stepS (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
+    (hx : XK p σ S sig pk a D t) {R : List Reg} (hR : ∀ r ∈ xBR, r ∉ R)
+    (hk : Keep R t t') {W : List Region} (hf : Frame W t.mem t'.mem)
+    (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) ∨ r = below σ.sp t4Stack) : XK p σ S sig pk a D t' := by
+  refine ⟨XK0.stepS' hz hx.toXK0 hR hk hf fun r hr => (hW r hr).imp (fun ⟨o, l, e, hs⟩ => ⟨o, l, e, .inl hs⟩) id,
+    fun i hi => ?_, hx.dlt⟩
+  have hil : i ≤ p.len := by rw [permL_length hx.dlt] at hi; exact hi
+  rw [perm_frame hz hf (safe_perm hz hx.stk hW) hil]
+  exact hx.tbl i hi
+
+theorem XK.tb {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} (hx : XK p σ S sig pk a D t) :
+    TblOk p D S t.mem := ⟨hx.tbl, hx.dlt⟩
+
+/-- The table past writes of safe ranges only. -/
+theorem TblOk.frame (hz : Sz p) {D : List Nat} {S : Addr} {m m' : Mem} (hT : TblOk p D S m) {W : List Region}
+    (hf : Frame W m m') (hW : ∀ r ∈ W, ∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) : TblOk p D S m' := by
+  refine ⟨fun i hi => ?_, hT.dlt⟩
+  have hil : i ≤ p.len := by rw [permL_length hT.dlt] at hi; exact hi
+  have hd : ∀ r ∈ W, Region.Disjoint ⟨at' S Impl.SlhDsa.PPC64LE.Verify.oPerm, 128⟩ r := fun r hr => by
+    have hn32 := hz.n32
+    have eP : Impl.SlhDsa.PPC64LE.Verify.oPerm = 1280 := rfl
+    obtain ⟨o, l, rfl, hs⟩ := hW r hr
+    refine Offset.disjoint S ?_ (by rw [eP]; omega) (by have := Safe.lt hz hs; omega)
+    rcases hs with h | ⟨h₁, h₂⟩ | ⟨k, hk, ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩⟩ <;>
+      simp only [workUsed, Layout.oMsg, Layout.laneA, Layout.laneB, Layout.oA, Layout.oB, Layout.strideA,
+        Layout.strideB, eP] at * <;> omega
+  rw [perm_frame hz hf hd hil]
+  exact hT.tbl i hi
 
 /-- `XK` past a block that writes the registers `R` and safe ranges `W` only. -/
 theorem XK.step (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}

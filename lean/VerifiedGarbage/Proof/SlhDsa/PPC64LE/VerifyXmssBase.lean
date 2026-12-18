@@ -2,6 +2,7 @@ module
 
 -- separate module: the entry and the invariant `XK`, which the later phases' proofs do not change
 
+public import VerifiedGarbage.Proof.SlhDsa.ChainOrder
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.VerifyForsBase
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.Offset
@@ -19,10 +20,11 @@ WOTS⁺ digits of the message (`digits_ok`).
 `xmssPk(scratch = r3, idx = r4, sig = r5)` (`Impl/SlhDsa/PPC64LE/Verify.lean`)
 saves the return address and the caller's `r19`–`r26` in frame 1, keeps
 `scratch`, `idx` and `sig` in `r19`–`r21` and computes the digits of the
-message at `oMsg` (`entry_ok`). Throughout (`XK`), it keeps those, the
+message at `oMsg` (`entry_ok`). From then on (`XK0`), it keeps those, the
 callee-saved registers it does not use, the stack pointer, the permissions,
 `Env`, the saved registers and the digits, and changes memory only in
-`changes p S` and the `t4Stack` bytes below the stack pointer.
+`changes p S` and the `t4Stack` bytes below the stack pointer; from the
+table of the chains in the order of their digits on (`XK`), that table too.
 -/
 
 @[expose] public section
@@ -387,9 +389,9 @@ theorem xpro_eq : Impl.SlhDsa.PPC64LE.Verify.xpro =
 
 theorem xsaved_get : ∀ i (h : i < 8), xsaved[i]'h = xsaved.getD i .r19 := by decide
 
-/-- What holds throughout `xmssPk`, from its entry state `σ`, with `scratch`
-at `S`, the signature at `sig`, and the digits `D`. -/
-structure XK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (t : State) : Prop where
+/-- What holds throughout `xmssPk` from the digits on, from its entry state
+`σ`, with `scratch` at `S`, the signature at `sig`, and the digits `D`. -/
+structure XK0 (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (t : State) : Prop where
   r19 : t.gpr .r19 = S
   r20 : t.gpr .r20 = σ.gpr .r4
   r21 : t.gpr .r21 = sig
@@ -403,6 +405,21 @@ structure XK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : Li
   frame : Frame (changes p S ++ [below σ.sp t4Stack]) σ.mem t.mem
   sp_le : t4Stack ≤ σ.sp.toNat
   stk : (below σ.sp t4Stack).Disjoint ⟨S, 65536⟩
+
+/-- The chains in the order of the digits `D`. -/
+def permL (p : Params) (D : List Nat) : List Nat := sortedBelow p.len (fun c => D.getD c 0) 16
+
+/-- The table at `oPerm` holds `L` followed by a copy of its last byte. -/
+def PermOk (m : Mem) (S : Addr) (L : List Nat) : Prop :=
+  ∀ i ≤ L.length, m (at' S (Impl.SlhDsa.PPC64LE.Verify.oPerm + i)) =
+    BitVec.ofNat 8 (L.getD (min i (L.length - 1)) 0)
+
+/-- What holds throughout `xmssPk` from the table on: `XK0`, the table of the
+chains in the order of the digits, which are below 16. -/
+structure XK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (t : State) : Prop
+    extends XK0 p σ S sig pk a D t where
+  tbl : PermOk t.mem S (permL p D)
+  dlt : ∀ i < p.len, D.getD i 0 < 16
 
 theorem XK.spLe {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} (hx : XK p σ S sig pk a D t) :
     t4Stack ≤ t.sp.toNat := by rw [hx.sp]; exact hx.sp_le
@@ -423,7 +440,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .r3 = S)
     (hR : Regions σ S [⟨σ.gpr .r5, p.xmssSigLen⟩] ⟨S, 0⟩) {pk a : List Byte} (hE : Env p σ.mem S pk a) :
     WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.xpro ++ Impl.SlhDsa.PPC64LE.Xmss.digits ⟨p.n, p.len⟩ ++
       ([.li .r22 0] : List Instr))) σ fun t =>
-      XK p σ S (σ.gpr .r5) pk a (wotsDigits p (bytesAt σ.mem (at' S Layout.oMsg) p.n)) t ∧
+      XK0 p σ S (σ.gpr .r5) pk a (wotsDigits p (bytesAt σ.mem (at' S Layout.oMsg) p.n)) t ∧
         t.gpr .r22 = BitVec.ofNat 64 0 := by
   have hn32 := hz.n32
   have hl := hz.len

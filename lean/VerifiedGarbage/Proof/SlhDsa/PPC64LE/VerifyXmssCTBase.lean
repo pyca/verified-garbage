@@ -58,6 +58,49 @@ theorem ct_pinit (hr : Ag P [.r20]) :
     RelCT isa P (.block [.li .r25 0, Impl.SlhDsa.PPC64LE.Thash4.mov .r26 .r20]) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
+theorem ct_lanePre (hr : Ag P []) : RelCT isa P (.block [.li .r24 15]) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_permPre (hr : Ag P []) : RelCT isa P (.block [.li .r10 0, .li .r12 0]) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_permIPre (hr : Ag P []) : RelCT isa P (.block [.li .r10 0]) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_clearCounts (hr : Ag P [.r19]) :
+    RelCT isa P (.block Impl.SlhDsa.PPC64LE.Verify.clearCounts) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_readKey (hr : Ag P [.r19, .r10]) :
+    RelCT isa P (.block Impl.SlhDsa.PPC64LE.Verify.key) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_readCursor (hr : Ag P [.r19, .r11]) :
+    RelCT isa P (.block Impl.SlhDsa.PPC64LE.Verify.cursor) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_sendIndex (f : Bool) (hr : Ag P [.r19, .r7]) :
+    RelCT isa P (.block (if f then Impl.SlhDsa.PPC64LE.Verify.emitIndex else [])) fun _ _ => True := by
+  cases f <;> exact taintR _ hr (by taint_decide)
+
+theorem ct_prefixStep (hr : Ag P [.r19, .r10]) :
+    RelCT isa P (.block Impl.SlhDsa.PPC64LE.Verify.prefixStep) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+/-- A lane's chain from the table, from `r19` and `r22`. -/
+theorem ct_chainIdx {k : Nat} (hk : k < 4) (hr : Ag P [.r19, .r22]) :
+    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.chainIdx k)) fun _ _ => True := by
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
+    exact taintR _ hr (by taint_decide)
+
+/-- The rest of the head of `restoreLane k`, from its chain in `r10`: the
+digit, and `r8 ← [j < digit]`. -/
+theorem ct_rdig (hr : Ag P [.r19, .r10, .r23]) :
+    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.chainDig ++
+      ([.sub .r8 .r23 .r11, .lsr .d .r8 .r8 63] : List Instr))) fun _ _ => True := by
+  simp only [Impl.SlhDsa.PPC64LE.Verify.chainDig]
+  exact taintR _ hr (by taint_decide)
+
 variable {p : Params} (hz : Sz p)
 include hz
 
@@ -68,23 +111,49 @@ theorem ct_xentry (hr : Ag P [.r3]) :
   have hl := hz.len
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
-/-- A group's lanes. -/
-theorem ct_chainLanes (hr : Ag P [.r19, .r20, .r21, .r22]) :
-    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.chainLanes p)) fun _ _ => True := by
+theorem ct_repeatLast (hr : Ag P [.r19]) :
+    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.repeatLast p)) fun _ _ => True := by
   have hl := hz.len
-  simp only [Impl.SlhDsa.PPC64LE.Verify.chainLanes, Impl.SlhDsa.PPC64LE.Verify.chainOf,
-    Impl.SlhDsa.PPC64LE.Verify.chainSig, Impl.SlhDsa.PPC64LE.Shake.layout, Layout.adrsOff, Layout.msgOff]
+  rcases hz.nv with hn | hn | hn <;> simp only [Impl.SlhDsa.PPC64LE.Verify.repeatLast, hl, hn] <;>
+    exact taintR _ hr (by taint_decide)
+
+theorem ct_advance (hr : Ag P [.r8]) :
+    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.advance p)) fun _ _ => True := by
+  have hl := hz.len
+  simp only [Impl.SlhDsa.PPC64LE.Verify.advance]
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
-/-- A group's ends, to lane 0 of `B`. -/
-theorem ct_ends (hr : Ag P [.r19, .r22]) :
-    RelCT isa P (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.PPC64LE.Verify.chainOf p k ++
-      [Impl.SlhDsa.PPC64LE.Thash4.mov .r12 .r10] ++ Impl.SlhDsa.PPC64LE.mulN p.n .r12 .r8 ++
-      ([.add .r12 .r12 .r19] : List Instr) ++
-      Impl.SlhDsa.PPC64LE.copyWords .r12 (Layout.laneB 0 + (p.n + 32)) .r19 (Layout.laneA k + (p.n + 32)) (p.n / 8)) ++
-      ([.addi .r22 .r22 4, .subi .r9 .r22 p.len, .lsr .d .r9 .r9 63] : List Instr))) fun _ _ => True := by
+/-- The rest of a lane's setup, from its chain in `r10`. -/
+theorem ct_laneRest {k : Nat} (hk : k < 4) (hr : Ag P [.r19, .r20, .r21, .r10]) :
+    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.chainDig ++
+      (Impl.SlhDsa.PPC64LE.setField .r19 (Layout.laneA k + p.n + 16) 0 ++
+        Impl.SlhDsa.PPC64LE.setFieldR .r19 (Layout.laneA k + p.n + 20) .r20 ++
+        Impl.SlhDsa.PPC64LE.setFieldR .r19 (Layout.laneA k + p.n + 24) .r10 ++
+        Impl.SlhDsa.PPC64LE.Verify.chainSig p ++
+        Impl.SlhDsa.PPC64LE.copyWords .r19 (Layout.laneA k + (p.n + 32)) .r12 0 (p.n / 8) ++
+        ([.sub .r8 .r24 .r11, .lsr .d .r8 .r8 63, .li .r6 0, .sub .r6 .r6 .r8,
+          .logic .xor .r8 .r11 .r24, .logic .and .r8 .r8 .r6, .logic .xor .r24 .r8 .r11] : List Instr))))
+      fun _ _ => True := by
+  simp only [Impl.SlhDsa.PPC64LE.Verify.chainDig, Impl.SlhDsa.PPC64LE.Verify.chainSig]
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
+  rcases hz.nv with hn | hn | hn <;> simp only [hn] <;> exact taintR _ hr (by taint_decide)
+
+/-- The rest of a lane's end, from its chain in `r10`. -/
+theorem ct_endRest {k : Nat} (hk : k < 4) (hr : Ag P [.r19, .r10]) :
+    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.chainDig ++
+      ([Impl.SlhDsa.PPC64LE.Thash4.mov .r12 .r10] ++ Impl.SlhDsa.PPC64LE.mulN p.n .r12 .r8 ++
+        ([.add .r12 .r12 .r19] : List Instr) ++
+        Impl.SlhDsa.PPC64LE.copyWords .r12 (Layout.laneB 0 + (p.n + 32)) .r19 (Layout.laneA k + (p.n + 32)) (p.n / 8))))
+      fun _ _ => True := by
+  simp only [Impl.SlhDsa.PPC64LE.Verify.chainDig]
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
+  rcases hz.nv with hn | hn | hn <;> simp only [hn] <;> exact taintR _ hr (by taint_decide)
+
+/-- A group's counter, after its ends. -/
+theorem ct_endFin (hr : Ag P []) :
+    RelCT isa P (.block ([.addi .r22 .r22 4, .subi .r9 .r22 p.len, .lsr .d .r9 .r9 63] : List Instr))
+      fun _ _ => True := by
   have hl := hz.len
-  simp only [Impl.SlhDsa.PPC64LE.Verify.chainOf]
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
 /-- A step's hash addresses. -/
@@ -112,15 +181,6 @@ theorem ct_argsW (hr : Ag P [.r19]) :
   have hl := hz.len
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn, thashArgs, Layout.msgOff] <;>
     exact taintR _ hr (by taint_decide)
-
-/-- The head of `restoreLane k`: chain and digit of lane `k`, and `r8 ← [j < digit]`. -/
-theorem ct_rhead {k : Nat} (hk : k < 4) (hr : Ag P [.r19, .r22, .r23]) :
-    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.chainOf p k ++
-      ([.sub .r8 .r23 .r11, .lsr .d .r8 .r8 63] : List Instr))) fun _ _ => True := by
-  have hl := hz.len
-  simp only [Impl.SlhDsa.PPC64LE.Verify.chainOf]
-  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
-  rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
 /-- The copy of `restoreLane k`: lane `k`'s signature value back. -/
 theorem ct_rcopy {k : Nat} (hk : k < 4) (hr : Ag P [.r19, .r10, .r21]) :

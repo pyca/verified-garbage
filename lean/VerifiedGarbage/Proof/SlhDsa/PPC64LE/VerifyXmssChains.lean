@@ -11,10 +11,11 @@ import VerifiedGarbage.Proof.Framework.Omega
 # SLH-DSA on PPC64LE, `xmssPk`: the chains
 
 As AArch64's (`Proof/SlhDsa/AArch64/VerifyXmssChains.lean`). A group of four
-chains (`chainGroup_ok`): the lanes, the steps from the least digit to 14,
-each lane's end, `chain(sig_c, d_c, 15 - d_c)` (`chain_restore`), copied to
-chain `c`'s place in lane 0 of `B`; and the loop over the groups
-(`chains_ok`).
+chains (`chainGroup_ok`), the table's next four entries: the lanes, the steps
+from the least digit to 14, each lane's end, `chain(sig_c, d_c, 15 - d_c)`
+(`chain_restore`), copied to chain `c`'s place in lane 0 of `B`; and the loop
+over the groups (`chains_ok`), whose groups take every chain, since the table
+holds each once (`pcOf_surj`).
 -/
 
 @[expose] public section
@@ -36,37 +37,45 @@ variable {p : Params}
 /-- Where chain `c`'s end goes: lane 0 of `B`'s message, at `c·n`. -/
 abbrev endAt (p : Params) (c : Nat) : Nat := Layout.laneB 0 + p.n + 32 + c * p.n
 
-/-- Lane `k`'s end to chain `c`'s place in lane 0 of `B`. -/
-theorem endCopy_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : State} {S : Addr}
-    (h19 : t.gpr .r19 = S) (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g)) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
-    {is : List Instr} {Q : State → Prop}
-    (K : ∀ t', Keep [.r6, .r7, .r8, .r10, .r11, .r12] t t' → Frame [⟨at' S (endAt p (cOf p g k)), p.n⟩] t.mem t'.mem →
-      bytesAt t'.mem (at' S (endAt p (cOf p g k))) p.n = bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n →
+/-- A lane's end to its chain's place, after its chain and digit. -/
+def endTail (p : Params) (k : Nat) : List Instr :=
+  [Impl.SlhDsa.PPC64LE.Thash4.mov .r12 .r10] ++ Impl.SlhDsa.PPC64LE.mulN p.n .r12 .r8 ++
+    ([.add .r12 .r12 .r19] : List Instr) ++
+    Impl.SlhDsa.PPC64LE.copyWords .r12 (Layout.laneB 0 + (p.n + 32)) .r19 (Layout.laneA k + (p.n + 32)) (p.n / 8)
+
+/-- Lane `k`'s end to chain `c`'s place in lane 0 of `B`, after its chain (`chainIdx`), from `t₀`. -/
+theorem endRest_ok (hz : Sz p) {g k : Nat} (hk : k < 4) {t : State} {S : Addr} {D : List Nat}
+    (h19 : t.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
+    (hT : TblOk p D S t.mem) {t₀ : State} (o₀ : Only [.r10, .r8, .r7, .r6] t t₀)
+    (c₀ : t₀.gpr .r10 = BitVec.ofNat 64 (cOf p D g k)) {is : List Instr} {Q : State → Prop}
+    (K : ∀ t', Keep [.r6, .r7, .r8, .r10, .r11, .r12] t t' →
+      Frame [⟨at' S (endAt p (cOf p D g k)), p.n⟩] t.mem t'.mem →
+      bytesAt t'.mem (at' S (endAt p (cOf p D g k))) p.n = bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n →
       WP isa (.block is) t' Q) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainOf p k ++ [Impl.SlhDsa.PPC64LE.Thash4.mov .r12 .r10] ++
-      Impl.SlhDsa.PPC64LE.mulN p.n .r12 .r8 ++ ([.add .r12 .r12 .r19] : List Instr) ++
-      Impl.SlhDsa.PPC64LE.copyWords .r12 (Layout.laneB 0 + (p.n + 32)) .r19 (Layout.laneA k + (p.n + 32)) (p.n / 8) ++
-      is)) t Q := by
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainDig ++ (endTail p k ++ is))) t₀ Q := by
   have hn32 := hz.n32
   have hn8 := hz.n8
   have hl := hz.len
-  have hcl := cOf_lt hz g k
-  have hcn : cOf p g k * p.n + p.n ≤ p.len * p.n := by
+  have hcl := cOf_lt hz hT.dlt g k
+  have hcn : cOf p D g k * p.n + p.n ≤ p.len * p.n := by
     rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ (by omega)
   have hln : p.len * p.n ≤ 67 * 32 := Nat.mul_le_mul (by omega) hn32
   have eA : Layout.laneA k = 3216 + 128 * k := rfl
   have eB : Layout.laneB 0 = 3728 := rfl
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine chainOf_ok hz hg hk h19 h22 hw fun t₁ o₁ c₁ _ => wo_mov (by decide) fun t₂ o₂ e₂ => ?_
+  simp only [endTail, List.append_assoc, List.cons_append, List.nil_append]
+  refine chainDig_ok hz hcl (by rw [o₀.vg .r19, h19]) c₀ (by rw [o₀.wr]; exact hw) fun t₁ o₁' _ => ?_
+  have o₁ : Only [.r10, .r8, .r7, .r6, .r11] t t₁ := (o₀.vcat o₁').mono (by decide)
+  have c₁ : t₁.gpr .r10 = BitVec.ofNat 64 (cOf p D g k) := by rw [o₁'.vg .r10, c₀]
+  refine wo_mov (by decide) fun t₂ o₂ e₂ => ?_
   rw [c₁] at e₂
   refine wo_mulN hz.nv (r := .r12) (tmp := .r8) (by decide) e₂ fun t₃ o₃ e₃ => wo_add fun t₄ o₄ e₄ => ?_
   have O₄ : Only [.r10, .r8, .r7, .r6, .r11, .r12] t t₄ := (o₁.vcat (o₂.vcat (o₃.vcat o₄))).mono (by decide)
   have g19 : t₄.gpr .r19 = S := by rw [O₄.vg .r19, h19]
-  have e12 : t₄.gpr .r12 = S + BitVec.ofNat 64 (cOf p g k * p.n) := by
+  have e12 : t₄.gpr .r12 = S + BitVec.ofNat 64 (cOf p D g k * p.n) := by
     rw [e₄, e₃, o₃.vg .r19, o₂.vg .r19, o₁.vg .r19, h19, BitVec.add_comm]
   have h8n : 8 * (p.n / 8) = p.n := by omega
-  have ed : S + BitVec.ofNat 64 (cOf p g k * p.n) + BitVec.ofNat 64 (Layout.laneB 0 + (p.n + 32)) =
-      at' S (endAt p (cOf p g k)) := by
+  have ed : S + BitVec.ofNat 64 (cOf p D g k * p.n) + BitVec.ofNat 64 (Layout.laneB 0 + (p.n + 32)) =
+      at' S (endAt p (cOf p D g k)) := by
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; simp only [endAt]; omega
   refine copyW (t := .r12) (sr := .r19) (d₂ := Layout.laneB 0 + (p.n + 32)) (d₁ := Layout.laneA k + (p.n + 32))
     (w := p.n / 8) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ (by rw [eA]; omega) (by rw [eB]; omega)
@@ -79,6 +88,18 @@ theorem endCopy_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t 
   rw [e12, ed, h8n, O₄.mem] at f₅
   rw [e12, ed, h8n, g19, O₄.mem, show Layout.laneA k + (p.n + 32) = Layout.laneA k + p.n + 32 by omega] at b₅
   exact K t₅ ((O₄.keep.vcat k₅).mono (by decide)) f₅ b₅
+
+/-- Lane `k`'s end to chain `c`'s place in lane 0 of `B`. -/
+theorem endCopy_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : State} {S : Addr} {D : List Nat}
+    (h19 : t.gpr .r19 = S) (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g)) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
+    (hT : TblOk p D S t.mem) {is : List Instr} {Q : State → Prop}
+    (K : ∀ t', Keep [.r6, .r7, .r8, .r10, .r11, .r12] t t' →
+      Frame [⟨at' S (endAt p (cOf p D g k)), p.n⟩] t.mem t'.mem →
+      bytesAt t'.mem (at' S (endAt p (cOf p D g k))) p.n = bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n →
+      WP isa (.block is) t' Q) :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainOf k ++ (endTail p k ++ is))) t Q := by
+  rw [Impl.SlhDsa.PPC64LE.Verify.chainOf, List.append_assoc]
+  exact chainIdx_ok hz hg hk h19 h22 hw hT fun t₀ o₀ c₀ => endRest_ok hz hk h19 hw hT o₀ c₀ K
 
 /-- Chain `c`'s value from the signature. -/
 abbrev Xc (p : Params) (σ : State) (sig : Addr) (c : Nat) : List Byte :=
@@ -93,25 +114,54 @@ theorem V_end {pk a : List Byte} (ha : a.length = 16) {idx c d t₀ : Nat} {X : 
   rw [← chain_restore p pk (adrsOf a 0 idx c 0) X h₀ hd]
   simp only [V, restoreRun, setHashAddress_adrsOf ha]
 
-theorem mnOf_le (p : Params) (m : Mem) (S : Addr) (g : Nat) :
-    ∀ j, ∀ k < j, mnOf p m S g j ≤ digitAt m S (cOf p g k)
+theorem mnOf_le (p : Params) (D : List Nat) (m : Mem) (S : Addr) (g : Nat) :
+    ∀ j, ∀ k < j, mnOf p D m S g j ≤ digitAt m S (cOf p D g k)
   | 0, k, hk => absurd hk (by omega)
   | j + 1, k, hk => by
     simp only [mnOf]
     by_cases e : k = j
     · subst e; omega
-    · have := mnOf_le p m S g j k (by omega); omega
+    · have := mnOf_le p D m S g j k (by omega); omega
 
-theorem mnOf_le15 (p : Params) (m : Mem) (S : Addr) (g : Nat) : ∀ j, mnOf p m S g j ≤ 15
+theorem mnOf_le15 (p : Params) (D : List Nat) (m : Mem) (S : Addr) (g : Nat) : ∀ j, mnOf p D m S g j ≤ 15
   | 0 => by simp [mnOf]
-  | j + 1 => by simp only [mnOf]; have := mnOf_le15 p m S g j; omega
+  | j + 1 => by simp only [mnOf]; have := mnOf_le15 p D m S g j; omega
 
-/-- Before group `g`: the ends of the chains below `4g`. -/
+/-- The table's entry `i`, the chain at place `i` in the order of the digits. -/
+abbrev pcOf (p : Params) (D : List Nat) (i : Nat) : Nat := (permL p D).getD i 0
+
+theorem pcOf_eq {D : List Nat} (hd : ∀ i < p.len, D.getD i 0 < 16) {i : Nat} (hi : i < p.len) :
+    pcOf p D i = (permL p D)[i]'(by rw [permL_length hd]; exact hi) := by
+  simp only [pcOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [permL_length hd]; exact hi),
+    Option.getD_some]
+
+theorem pcOf_lt {D : List Nat} (hd : ∀ i < p.len, D.getD i 0 < 16) {i : Nat} (hi : i < p.len) :
+    pcOf p D i < p.len := by
+  rw [pcOf_eq hd hi]; exact permL_lt _
+
+/-- Two places of the table hold two chains. -/
+theorem pcOf_inj {D : List Nat} (hd : ∀ i < p.len, D.getD i 0 < 16) {i j : Nat} (hi : i < p.len)
+    (hj : j < p.len) (h : pcOf p D i = pcOf p D j) : i = j := by
+  have hn : (permL p D).Nodup := (sorted_perm fun c hc => by have := hd c hc; omega).nodup_iff.mpr List.nodup_range
+  rw [pcOf_eq hd hi, pcOf_eq hd hj] at h
+  exact (List.Nodup.getElem_inj hn).mp h
+
+/-- Every chain is at a place of the table. -/
+theorem pcOf_surj {D : List Nat} (hd : ∀ i < p.len, D.getD i 0 < 16) {c : Nat} (hc : c < p.len) :
+    ∃ i < p.len, pcOf p D i = c := by
+  obtain ⟨i, hi, e⟩ := sorted_surj (len := p.len) (dg := fun c => D.getD c 0)
+    (fun c hc => by have := hd c hc; omega) hc
+  exact ⟨i, hi, by rw [pcOf_eq hd hi]; exact e⟩
+
+theorem cOf_pc {D : List Nat} {g k : Nat} : cOf p D g k = pcOf p D (iOf p g k) := rfl
+
+/-- Before group `g`: the ends of the chains at the table's places below `4g`. -/
 structure GI (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (g : Nat) (t : State) :
     Prop where
   xk : XK p σ S sig pk a D t
   r22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g)
-  ends : ∀ c < min (4 * g) p.len, bytesAt t.mem (at' S (endAt p c)) p.n = chainEnd p σ sig pk a D c
+  ends : ∀ i < min (4 * g) p.len, bytesAt t.mem (at' S (endAt p (pcOf p D i))) p.n =
+    chainEnd p σ sig pk a D (pcOf p D i)
 
 theorem endAt_lt (hz : Sz p) {c : Nat} (hc : c < p.len) : endAt p c + p.n ≤ Layout.laneB 0 + Layout.strideB := by
   have hn32 := hz.n32
@@ -125,7 +175,7 @@ theorem endAt_lt (hz : Sz p) {c : Nat} (hc : c < p.len) : endAt p c + p.n ≤ La
 theorem endAt_safe (hz : Sz p) {c : Nat} (hc : c < p.len) : Safe p (endAt p c) p.n :=
   .inr (.inr ⟨0, by decide, .inr ⟨by simp only [endAt]; omega, endAt_lt hz hc⟩⟩)
 
-theorem cOf_ge {g k : Nat} (hg : 4 * g < p.len) : 4 * g ≤ cOf p g k := by simp only [cOf]; omega
+theorem iOf_ge {g k : Nat} (hg : 4 * g < p.len) : 4 * g ≤ iOf p g k := by simp only [iOf]; omega
 
 theorem endAt_disj {c c' : Nat} (h : c ≠ c') :
     endAt p c + p.n ≤ endAt p c' ∨ endAt p c' + p.n ≤ endAt p c := by
@@ -134,69 +184,97 @@ theorem endAt_disj {c c' : Nat} (h : c ≠ c') :
   · left; have := Nat.mul_le_mul_right p.n (show c + 1 ≤ c' by omega); rw [Nat.succ_mul] at this; omega
   · right; have := Nat.mul_le_mul_right p.n (show c' + 1 ≤ c by omega); rw [Nat.succ_mul] at this; omega
 
-/-- The ends of group `g`, and its counter. -/
-theorem ends_ok (hz : Sz p) {g : Nat} (hg : 4 * g < p.len) {σ t : State} {S sig : Addr} {pk a : List Byte}
-    {D : List Nat} (hx : XK p σ S sig pk a D t) (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g))
-    (hA : ∀ k < 4, bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n = chainEnd p σ sig pk a D (cOf p g k))
-    (hE : ∀ c < min (4 * g) p.len, bytesAt t.mem (at' S (endAt p c)) p.n = chainEnd p σ sig pk a D c)
-    (hfit : (⟨S, 65536⟩ : Region) ∈ t.wr) {Q : State → Prop}
-    (K : ∀ t', GI p σ S sig pk a D (g + 1) t' →
-      t'.gpr .r9 = (BitVec.ofNat 64 (4 * g + 4) - BitVec.ofNat 64 p.len) >>> 63 → Q t') :
-    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.PPC64LE.Verify.chainOf p k ++
-      [Impl.SlhDsa.PPC64LE.Thash4.mov .r12 .r10] ++ Impl.SlhDsa.PPC64LE.mulN p.n .r12 .r8 ++
-      ([.add .r12 .r12 .r19] : List Instr) ++
-      Impl.SlhDsa.PPC64LE.copyWords .r12 (Layout.laneB 0 + (p.n + 32)) .r19 (Layout.laneA k + (p.n + 32)) (p.n / 8)) ++
-      ([.addi .r22 .r22 4, .subi .r9 .r22 p.len, .lsr .d .r9 .r9 63] : List Instr))) t Q := by
+/-- Within the ends of group `g`, after `i` lanes. -/
+def EP (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (g i : Nat) (u : State) : Prop :=
+  XK p σ S sig pk a D u ∧ u.gpr .r22 = BitVec.ofNat 64 (4 * g) ∧
+    (∀ k < 4, bytesAt u.mem (at' S (Layout.laneA k + p.n + 32)) p.n = chainEnd p σ sig pk a D (cOf p D g k)) ∧
+    (∀ c < min (4 * g) p.len, bytesAt u.mem (at' S (endAt p (pcOf p D c))) p.n =
+      chainEnd p σ sig pk a D (pcOf p D c)) ∧
+    ∀ k < i, bytesAt u.mem (at' S (endAt p (cOf p D g k))) p.n = chainEnd p σ sig pk a D (cOf p D g k)
+
+/-- Lane `i`'s end, after its chain (`chainIdx`), from `u₀`. -/
+theorem endLaneRest_ok (hz : Sz p) {g i : Nat} (hg : 4 * g < p.len) (hi : i < 4) {σ u u₀ : State} {S sig : Addr}
+    {pk a : List Byte} {D : List Nat} (hfit : (⟨S, 65536⟩ : Region) ∈ σ.wr) (hu : EP p σ S sig pk a D g i u)
+    (o₀ : Only [.r10, .r8, .r7, .r6] u u₀) (c₀ : u₀.gpr .r10 = BitVec.ofNat 64 (cOf p D g i))
+    {is : List Instr} {Q : State → Prop} (K : ∀ u', EP p σ S sig pk a D g (i + 1) u' → WP isa (.block is) u' Q) :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.chainDig ++ (endTail p i ++ is))) u₀ Q := by
   have hn32 := hz.n32
   have hl := hz.len
   have eA : ∀ i, Layout.laneA i = 3216 + 128 * i := fun _ => rfl
-  have hcl : ∀ k, cOf p g k < p.len := cOf_lt hz g
-  refine wp_flatRange (P := fun i u => XK p σ S sig pk a D u ∧ u.gpr .r22 = BitVec.ofNat 64 (4 * g) ∧
-      (∀ k < 4, bytesAt u.mem (at' S (Layout.laneA k + p.n + 32)) p.n = chainEnd p σ sig pk a D (cOf p g k)) ∧
-      (∀ c < min (4 * g) p.len, bytesAt u.mem (at' S (endAt p c)) p.n = chainEnd p σ sig pk a D c) ∧
-      ∀ k < i, bytesAt u.mem (at' S (endAt p (cOf p g k))) p.n = chainEnd p σ sig pk a D (cOf p g k)) 4
-    ⟨hx, h22, hA, hE, fun k hk => absurd hk (by omega)⟩ (fun i hi u is' ⟨xu, u22, uA, uE, uD⟩ k' => ?_) ?_
-  · refine endCopy_ok hz hg hi xu.r19 u22 (by rw [xu.wr, ← hx.wr]; exact hfit) fun u' k₁ f₁ b₁ => k' u' ?_
-    have hW : ∀ r ∈ [(⟨at' S (endAt p (cOf p g i)), p.n⟩ : Region)], ∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l :=
-      fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, _, rfl, endAt_safe hz (hcl i)⟩
-    have dj : ∀ {o l : Nat}, (o + l ≤ endAt p (cOf p g i) ∨ endAt p (cOf p g i) + p.n ≤ o) → o + l ≤ 65536 →
-        bytesAt u'.mem (at' S o) l = bytesAt u.mem (at' S o) l := fun h₁ h₂ =>
-      bytesAt_frame f₁ (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        have := endAt_lt hz (hcl i)
-        simp only [Layout.laneB, Layout.oB, Layout.strideB] at this
-        exact Offset.disjoint S h₁ (by omega) (by omega)) (by omega)
-    have hB : ∀ c, c < p.len → endAt p c + p.n ≤ 65536 := fun c hc => by
-      have := endAt_lt hz hc; simp only [Layout.laneB, Layout.oB, Layout.strideB] at this; omega
-    have eB : Layout.laneB 0 = 3728 := rfl
-    have hB0 : 3728 + p.n + 32 ≤ endAt p (cOf p g i) := by simp only [endAt]; rw [eB]; omega
-    refine ⟨XK.step hz xu (by decide) k₁ f₁ hW, by rw [k₁.vg .r22, u22], fun k hk => ?_, fun c hc => ?_,
-      fun k hk => ?_⟩
-    · rw [dj (.inl (by rw [eA]; omega)) (by rw [eA]; omega)]
-      exact uA k hk
-    · rw [dj (endAt_disj (show c ≠ cOf p g i by have := cOf_ge (p := p) (k := i) hg; omega)) (hB c (by omega))]
-      exact uE c hc
-    · by_cases e : cOf p g k = cOf p g i
-      · rw [e, b₁, uA i hi]
-      · have hki : k < i := by
-          rcases Nat.lt_succ_iff_lt_or_eq.mp hk with h | h
-          · exact h
-          · exact absurd (h ▸ rfl) e
-        rw [dj (endAt_disj e) (hB _ (hcl k))]; exact uD k hki
-  · intro u ⟨xu, u22, uA, uE, uD⟩
-    refine wo_addi (by decide) (by decide) fun u₁ v₁ e₁ => wo_subi (by decide) (by omega) fun u₂ v₂ e₂ =>
-      wo_lsr (by decide) fun u₃ v₃ e₃ => WP.block_nil (K u₃ ⟨XK.regs hz xu (by decide)
-        ((v₁.vcat (v₂.vcat v₃)).keep) (by rw [v₃.mem, v₂.mem, v₁.mem]),
-        by rw [v₃.vg .r22, v₂.vg .r22, e₁, u22, show 4 * (g + 1) = 4 * g + 4 by omega, BitVec.ofNat_add],
-        fun c hc => ?_⟩ ?_)
-    · rw [v₃.mem, v₂.mem, v₁.mem]
-      by_cases h : c < 4 * g
-      · exact uE c (by omega)
-      · have hk : c - 4 * g < 4 := by omega
-        have e : cOf p g (c - 4 * g) = c := by simp only [cOf]; omega
-        have := uD (c - 4 * g) hk
-        rw [e] at this; exact this
-    · rw [e₃, e₂, e₁, u22, BitVec.ofNat_add]
+  obtain ⟨xu, u22, uA, uE, uD⟩ := hu
+  have hcl : ∀ k, cOf p D g k < p.len := fun k => cOf_lt hz xu.dlt g k
+  refine endRest_ok hz hi xu.r19 (by rw [xu.wr]; exact hfit) xu.tb o₀ c₀ fun u' k₁ f₁ b₁ => K u' ?_
+  have hW : ∀ r ∈ [(⟨at' S (endAt p (cOf p D g i)), p.n⟩ : Region)], ∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l :=
+    fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, _, rfl, endAt_safe hz (hcl i)⟩
+  have dj : ∀ {o l : Nat}, (o + l ≤ endAt p (cOf p D g i) ∨ endAt p (cOf p D g i) + p.n ≤ o) → o + l ≤ 65536 →
+      bytesAt u'.mem (at' S o) l = bytesAt u.mem (at' S o) l := fun h₁ h₂ =>
+    bytesAt_frame f₁ (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      have := endAt_lt hz (hcl i)
+      simp only [Layout.laneB, Layout.oB, Layout.strideB] at this
+      exact Offset.disjoint S h₁ (by omega) (by omega)) (by omega)
+  have hB : ∀ c, c < p.len → endAt p c + p.n ≤ 65536 := fun c hc => by
+    have := endAt_lt hz hc; simp only [Layout.laneB, Layout.oB, Layout.strideB] at this; omega
+  have eB : Layout.laneB 0 = 3728 := rfl
+  have hB0 : 3728 + p.n + 32 ≤ endAt p (cOf p D g i) := by simp only [endAt]; rw [eB]; omega
+  refine ⟨XK.step hz xu (by decide) k₁ f₁ hW, by rw [k₁.vg .r22, u22], fun k hk => ?_, fun c hc => ?_,
+    fun k hk => ?_⟩
+  · rw [dj (.inl (by rw [eA]; omega)) (by rw [eA]; omega)]
+    exact uA k hk
+  · have hc' : c < p.len := by omega
+    rw [dj (endAt_disj (show pcOf p D c ≠ cOf p D g i from fun e => by
+        have := pcOf_inj xu.dlt hc' (iOf_lt hz g i) e; have := iOf_ge (p := p) (k := i) hg; omega))
+      (hB _ (pcOf_lt xu.dlt hc'))]
+    exact uE c hc
+  · by_cases e : cOf p D g k = cOf p D g i
+    · rw [e, b₁, uA i hi]
+    · have hki : k < i := by
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hk with h | h
+        · exact h
+        · exact absurd (h ▸ rfl) e
+      rw [dj (endAt_disj e) (hB _ (hcl k))]; exact uD k hki
+
+/-- The counter after the ends of group `g`. -/
+theorem endsFin_ok (hz : Sz p) {g : Nat} (hg : 4 * g < p.len) {σ u : State} {S sig : Addr} {pk a : List Byte}
+    {D : List Nat} (hu : EP p σ S sig pk a D g 4 u) {Q : State → Prop}
+    (K : ∀ t', GI p σ S sig pk a D (g + 1) t' →
+      t'.gpr .r9 = (BitVec.ofNat 64 (4 * g + 4) - BitVec.ofNat 64 p.len) >>> 63 → Q t') :
+    WP isa (.block ([.addi .r22 .r22 4, .subi .r9 .r22 p.len, .lsr .d .r9 .r9 63] : List Instr)) u Q := by
+  have hn32 := hz.n32
+  have hl := hz.len
+  obtain ⟨xu, u22, uA, uE, uD⟩ := hu
+  refine wo_addi (by decide) (by decide) fun u₁ v₁ e₁ => wo_subi (by decide) (by omega) fun u₂ v₂ e₂ =>
+    wo_lsr (by decide) fun u₃ v₃ e₃ => WP.block_nil (K u₃ ⟨XK.regs hz xu (by decide)
+      ((v₁.vcat (v₂.vcat v₃)).keep) (by rw [v₃.mem, v₂.mem, v₁.mem]),
+      by rw [v₃.vg .r22, v₂.vg .r22, e₁, u22, show 4 * (g + 1) = 4 * g + 4 by omega, BitVec.ofNat_add],
+      fun c hc => ?_⟩ ?_)
+  · rw [v₃.mem, v₂.mem, v₁.mem]
+    by_cases h : c < 4 * g
+    · exact uE c (by omega)
+    · have hk : c - 4 * g < 4 := by omega
+      have e : cOf p D g (c - 4 * g) = pcOf p D c := by rw [cOf_pc]; congr 1; simp only [iOf]; omega
+      have := uD (c - 4 * g) hk
+      rw [e] at this; exact this
+  · rw [e₃, e₂, e₁, u22, BitVec.ofNat_add]
+
+/-- The ends of group `g`, and its counter. -/
+theorem ends_ok (hz : Sz p) {g : Nat} (hg : 4 * g < p.len) {σ t : State} {S sig : Addr} {pk a : List Byte}
+    {D : List Nat} (hx : XK p σ S sig pk a D t) (h22 : t.gpr .r22 = BitVec.ofNat 64 (4 * g))
+    (hA : ∀ k < 4, bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n = chainEnd p σ sig pk a D (cOf p D g k))
+    (hE : ∀ i < min (4 * g) p.len, bytesAt t.mem (at' S (endAt p (pcOf p D i))) p.n =
+      chainEnd p σ sig pk a D (pcOf p D i))
+    (hfit : (⟨S, 65536⟩ : Region) ∈ t.wr) {Q : State → Prop}
+    (K : ∀ t', GI p σ S sig pk a D (g + 1) t' →
+      t'.gpr .r9 = (BitVec.ofNat 64 (4 * g + 4) - BitVec.ofNat 64 p.len) >>> 63 → Q t') :
+    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.PPC64LE.Verify.chainOf k ++ endTail p k) ++
+      ([.addi .r22 .r22 4, .subi .r9 .r22 p.len, .lsr .d .r9 .r9 63] : List Instr))) t Q := by
+  have hf : (⟨S, 65536⟩ : Region) ∈ σ.wr := by rw [← hx.wr]; exact hfit
+  refine wp_flatRange (P := EP p σ S sig pk a D g) 4
+    ⟨hx, h22, hA, hE, fun k hk => absurd hk (by omega)⟩ (fun i hi u is' hu k' => ?_)
+    (fun u hu => endsFin_ok hz hg hu K)
+  rw [Impl.SlhDsa.PPC64LE.Verify.chainOf, List.append_assoc, List.append_assoc]
+  exact chainIdx_ok hz hg hi hu.1.r19 hu.2.1 (by rw [hu.1.wr]; exact hf) hu.1.tb fun u₀ o₀ c₀ =>
+    endLaneRest_ok hz hg hi hf hu o₀ c₀ k'
 
 theorem sub15_eq : ∀ j < 16, (BitVec.ofNat 64 j - BitVec.ofNat 64 15 == 0) = decide (j = 15) := by decide
 
@@ -279,13 +357,14 @@ theorem groupIte_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.P
 /-- The least of group `g`'s first `j` digits, from the digits `D`. -/
 def mnD (p : Params) (D : List Nat) (g : Nat) : Nat → Nat
   | 0 => 15
-  | j + 1 => min (mnD p D g j) (D.getD (cOf p g j) 0)
+  | j + 1 => min (mnD p D g j) (D.getD (cOf p D g j) 0)
 
 theorem mnOf_eq (hz : Sz p) {m : Mem} {S : Addr} {D : List Nat} {g : Nat}
-    (hd : ∀ i < p.len, digitAt m S i = D.getD i 0) : ∀ j, mnOf p m S g j = mnD p D g j
+    (hdl : ∀ i < p.len, D.getD i 0 < 16)
+    (hd : ∀ i < p.len, digitAt m S i = D.getD i 0) : ∀ j, mnOf p D m S g j = mnD p D g j
   | 0 => rfl
   | j + 1 => by
-    simp only [mnOf, mnD, mnOf_eq hz hd j, hd _ (cOf_lt hz g j)]
+    simp only [mnOf, mnD, mnOf_eq hz hdl hd j, hd _ (cOf_lt hz hdl g j)]
 
 /-- After the lanes of group `g` and `r23 ← r24`: the steps from the least digit. -/
 structure PM (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (g : Nat) (t₃ : State) :
@@ -293,17 +372,18 @@ structure PM (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : Li
   h15 : mnD p D g 4 ≤ 15
   r9 : t₃.gpr .r9 = BitVec.ofNat 64 (mnD p D g 4) - BitVec.ofNat 64 15
   si : SI p σ t₃ S sig pk a D g (mnD p D g 4) (mnD p D g 4) t₃
-  le : ∀ k < 4, mnD p D g 4 ≤ D.getD (cOf p g k) 0
-  ends : ∀ c < min (4 * g) p.len, bytesAt t₃.mem (at' S (endAt p c)) p.n = chainEnd p σ sig pk a D c
+  le : ∀ k < 4, mnD p D g 4 ≤ D.getD (cOf p D g k) 0
+  ends : ∀ i < min (4 * g) p.len, bytesAt t₃.mem (at' S (endAt p (pcOf p D i))) p.n =
+    chainEnd p σ sig pk a D (pcOf p D i)
 
 /-- `r23 ← r24` and `r9 ← r24 - 15`, after the lanes. -/
 theorem lanesMid_ok (hz : Sz p) {σ t t₁ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) {g : Nat}
-    (hG : GI p σ S sig pk a D g t) (c₁ : CLI p t S sig g 4 t₁) :
+    (hG : GI p σ S sig pk a D g t) (c₁ : CLI p D t S sig g 4 t₁) :
     WP isa (.block [Impl.SlhDsa.PPC64LE.Thash4.mov .r23 .r24, .subi .r9 .r24 15]) t₁
       (PM p σ S sig pk a D g) := by
-  have hcl : ∀ k, cOf p g k < p.len := cOf_lt hz g
-  have et₀ := mnOf_eq (g := g) hz hG.xk.dig 4
+  have hcl : ∀ k, cOf p D g k < p.len := cOf_lt hz hG.xk.dlt g
+  have et₀ := mnOf_eq (g := g) hz hG.xk.dlt hG.xk.dig 4
   have X₁ : XK p σ S sig pk a D t₁ := XK.step hz hG.xk (by decide) c₁.keep c₁.frame (allW_safe hz)
   refine wo_mov (by decide) fun t₂ o₂ e₂ => wo_subi (by decide) (by decide) fun t₃ o₃ e₃ => WP.block_nil ?_
   have O3 : Only [.r23, .r9] t₁ t₃ := (o₂.vcat o₃).mono (by decide)
@@ -311,7 +391,7 @@ theorem lanesMid_ok (hz : Sz p) {σ t t₁ : State} {S sig : Addr} {pk a : List 
   have v24 : t₃.gpr .r24 = BitVec.ofNat 64 (mnD p D g 4) := by rw [O3.vg .r24, c₁.r24, et₀]
   have m3 : t₃.mem = t₁.mem := O3.mem
   have X₃ : XK p σ S sig pk a D t₃ := XK.regs hz X₁ (by decide) O3.keep m3
-  refine ⟨et₀ ▸ mnOf_le15 p t.mem S g 4, by rw [e₃, o₂.vg .r24, c₁.r24, et₀], ?_,
+  refine ⟨et₀ ▸ mnOf_le15 p D t.mem S g 4, by rw [e₃, o₂.vg .r24, c₁.r24, et₀], ?_,
     fun k hk => ?_, fun c hc => ?_⟩
   · refine ⟨X₃, by rw [O3.vg .r22, c₁.keep.vg .r22, hG.r22], v23, v24, fun k hk => ?_, fun k hk => ?_,
       Frame.refl _ _⟩
@@ -320,37 +400,41 @@ theorem lanesMid_ok (hz : Sz p) {σ t t₁ : State} {S sig : Addr} {pk a : List 
       rw [m3]; exact ⟨L.ty, L.kp, L.ch⟩
     · rw [m3, (c₁.lanes k hk).msg, hG.xk.sigB hz hR (cn_le (hcl k))]
       simp only [V, Nat.sub_self, List.range_zero, List.foldl_nil]
-  · have hle := mnOf_le p t.mem S g 4 k hk
+  · have hle := mnOf_le p D t.mem S g 4 k hk
     rw [et₀, hG.xk.dig _ (hcl k)] at hle
     exact hle
-  · have hc' : c < p.len := by omega
+  · have hc' : pcOf p D c < p.len := pcOf_lt hG.xk.dlt (by omega)
     have hb := endAt_lt hz hc'
     simp only [Layout.laneB, Layout.oB, Layout.strideB] at hb
     rw [m3, bytesAt_frame c₁.frame (endAt_allW hz hc') (by omega)]
     exact hG.ends c hc
+
+/-- What the ends of group `g` start from, after its steps. -/
+theorem groupEnd_ep (hz : Sz p) {σ t₃ u : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
+    (ha : a.length = 16)
+    (hD : ∀ i < p.len, D.getD i 0 < 16) {g : Nat} (hP : PM p σ S sig pk a D g t₃)
+    (hu : SI p σ t₃ S sig pk a D g (mnD p D g 4) 15 u) : EP p σ S sig pk a D g 0 u := by
+  have hcl : ∀ k, cOf p D g k < p.len := fun k => cOf_lt hz hD g k
+  refine ⟨hu.xk, hu.r22, fun k hk => ?_, fun c hc => ?_, fun k hk => absurd hk (by omega)⟩
+  · rw [hu.msg k hk]
+    exact V_end ha (hP.le k hk) (by have := hD _ (hcl k); omega)
+  · have hc' : pcOf p D c < p.len := pcOf_lt hD (by omega)
+    have hb := endAt_lt hz hc'
+    simp only [Layout.laneB, Layout.oB, Layout.strideB] at hb
+    rw [bytesAt_frame hu.frame (endAt_aW hz hc' hu.xk.stk) (by omega)]
+    exact hP.ends c hc
 
 /-- The ends of group `g`, after its steps. -/
 theorem groupEnd_ok (hz : Sz p) {σ t₃ u : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) {g : Nat} (hg : 4 * g < p.len) (hP : PM p σ S sig pk a D g t₃)
     (hu : SI p σ t₃ S sig pk a D g (mnD p D g 4) 15 u) :
-    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.PPC64LE.Verify.chainOf p k ++
-      [Impl.SlhDsa.PPC64LE.Thash4.mov .r12 .r10] ++ Impl.SlhDsa.PPC64LE.mulN p.n .r12 .r8 ++
-      ([.add .r12 .r12 .r19] : List Instr) ++
-      Impl.SlhDsa.PPC64LE.copyWords .r12 (Layout.laneB 0 + (p.n + 32)) .r19 (Layout.laneA k + (p.n + 32)) (p.n / 8)) ++
+    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.PPC64LE.Verify.chainOf k ++ endTail p k) ++
       ([.addi .r22 .r22 4, .subi .r9 .r22 p.len, .lsr .d .r9 .r9 63] : List Instr))) u fun t' =>
       GI p σ S sig pk a D (g + 1) t' ∧
         t'.gpr .r9 = (BitVec.ofNat 64 (4 * g + 4) - BitVec.ofNat 64 p.len) >>> 63 := by
-  have hcl : ∀ k, cOf p g k < p.len := cOf_lt hz g
-  have hfit : (⟨S, 65536⟩ : Region) ∈ u.wr := by rw [hu.xk.wr]; exact regions_scr hR
-  refine ends_ok hz hg hu.xk hu.r22 (fun k hk => ?_) (fun c hc => ?_) hfit fun t' h₁ h₂ => ⟨h₁, h₂⟩
-  · rw [hu.msg k hk]
-    exact V_end ha (hP.le k hk) (by have := hD _ (hcl k); omega)
-  · have hc' : c < p.len := by omega
-    have hb := endAt_lt hz hc'
-    simp only [Layout.laneB, Layout.oB, Layout.strideB] at hb
-    rw [bytesAt_frame hu.frame (endAt_aW hz hc' hu.xk.stk) (by omega)]
-    exact hP.ends c hc
+  obtain ⟨hx, h22, hA, hE, -⟩ := groupEnd_ep hz ha hD hP hu
+  exact ends_ok hz hg hx h22 hA hE (by rw [hx.wr]; exact regions_scr hR) fun t' h₁ h₂ => ⟨h₁, h₂⟩
 
 /-- Group `g` of four chains. -/
 theorem chainGroup_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (ht : f.t4 = T.code)
@@ -363,7 +447,7 @@ theorem chainGroup_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa
   simp only [Impl.SlhDsa.PPC64LE.Shake.layout, Layout.msgOff]
   refine WP.seq ?_
   rw [← List.append_nil (Impl.SlhDsa.PPC64LE.Verify.chainLanes p)]
-  refine chainLanes_ok hz hg (hG.xk.laneIn hR hidx) hG.r22 fun t₁ c₁ => WP.block_nil ?_
+  refine chainLanes_ok hz hg (hG.xk.laneIn hR hidx) hG.xk.tb hG.r22 fun t₁ c₁ => WP.block_nil ?_
   refine WP.seq (WP.mono (lanesMid_ok hz hR hG c₁) fun t₃ hP => ?_)
   exact WP.seq (WP.mono (groupIte_ok hz T ht hR hidx hg hP.h15 hP.r9 hP.si) fun u hu =>
     groupEnd_ok hz hR ha hD hg hP hu)
@@ -401,7 +485,9 @@ theorem groups_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.P
   · have : m = 1 := by simpa using hc
     subst this
     rw [show nG p - 1 + 1 = nG p by omega] at hs
-    exact ⟨hs.xk, fun c hc => hs.ends c (by simp only [nG]; omega)⟩
+    refine ⟨hs.xk, fun c hc => ?_⟩
+    obtain ⟨i, hi, rfl⟩ := pcOf_surj hD hc
+    exact hs.ends i (by simp only [nG]; omega)
   · have : m ≠ 1 := by simpa using hc
     exact ⟨by omega, by omega, by omega, by rwa [show nG p - (m - 1) = nG p - m + 1 by omega]⟩
 

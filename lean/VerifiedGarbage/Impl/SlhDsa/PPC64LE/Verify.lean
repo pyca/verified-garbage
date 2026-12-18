@@ -20,8 +20,9 @@ verification is public, so its code may branch on them.
 * `xmssPk(scratch = r3, idx = r4, sig = r5)` writes the root the XMSS
   signature at `sig` of the `n` bytes at `oMsg` by the key pair `idx` gives
   (`xmss_pkFromSig`, Algorithm 11) to `oMsg`: the digits of
-  `msg` (`Xmss.digits`), the ends of its WOTS⁺ chains four at a time (a last
-  group repeats the last chain), each lane running from step `digit` to 14,
+  `msg` (`Xmss.digits`), the chains in the order of their digits
+  (`permTable`), the ends of its WOTS⁺ chains four at a time in that order (a
+  last group repeats the last chain), each lane running from step `digit` to 14,
   its value put back after every earlier step of the group (`wots_pkFromSig`,
   Algorithm 8); `T_len` of them in lane 0 of `B`; then `h′` `H`s up the
   authentication path, in lane 0 of `A`. These two hash lane 0 alone
@@ -144,12 +145,65 @@ def xsaved : List Reg := [.r19, .r20, .r21, .r22, .r23, .r24, .r25, .r26]
 
 def xpro : List Instr := saveRegs 1 .r3 xsaved ++ [mov .r19 .r3, mov .r20 .r4, mov .r21 .r5]
 
-/-- Lane `k`'s chain `c = min(c₀ + k, len - 1)` in `r10` and its digit in `r11`. -/
-def chainOf (k' : Nat) : List Instr :=
-  [.addi .r10 .r22 k', .li .r8 (p.len - 1), .sub .r8 .r8 .r10,
-    .lsr .d .r8 .r8 63, .subi .r7 .r10 (p.len - 1), .li .r6 0, .sub .r6 .r6 .r8,
-    .logic .and .r7 .r7 .r6, .sub .r10 .r10 .r7,
-    .add .r11 .r19 .r10, .lbz .r11 .r11 Layout.oDigits]
+/-- The chains in the order of their digits, a byte each, in frame 2 (that
+of `forsPk`, which is not running). -/
+def oPerm : Nat := Layout.oFrame 2
+
+/-- Sixteen byte counters in frame 2, past all 67 possible chain indices. -/
+def oCount : Nat := oPerm + 80
+
+/-- The public digit of chain `r10` to `r11`, then its bucket's cursor to
+`r7`, the counter's address in `r8`. -/
+def key : List Instr := [.add .r11 .r19 .r10, .lbz .r11 .r11 Layout.oDigits]
+def cursor : List Instr := [.add .r8 .r19 .r11, .lbz .r7 .r8 oCount]
+
+/-- In the second pass, the chain to its place before the cursor moves on. -/
+def emitIndex : List Instr := [.add .r12 .r19 .r7, .stb .r10 .r12 oPerm]
+
+/-- The cursor moves on; then `c + 1`, with `r9 = 0` after the last chain. -/
+def advance : List Instr :=
+  [.addi .r7 .r7 1, .stb .r7 .r8 oCount, .addi .r10 .r10 1, .subi .r9 .r10 p.len]
+
+def scanStep (scatter : Bool) : Prog isa :=
+  .seq (.block key) (.seq (.block cursor) (.seq (.block (if scatter then emitIndex else [])) (.block (advance p))))
+
+/-- Replace the counts with exclusive prefix sums (in `r12`). -/
+def prefixStep : List Instr :=
+  [.add .r8 .r19 .r10, .lbz .r7 .r8 oCount, .stb .r12 .r8 oCount, .add .r12 .r12 .r7,
+    .addi .r10 .r10 1, .subi .r9 .r10 16]
+
+def clearCounts : List Instr :=
+  [.li .r10 0, .store .d .r10 .r19 oCount, .store .d .r10 .r19 (oCount + 8)]
+
+/-- Stable counting sort on the sixteen public WOTS⁺ digits: count each
+digit's chains, replace the counts by where each digit's chains start, then
+write each chain at its digit's cursor. -/
+def sortChains : Prog isa :=
+  .seq (.block clearCounts)
+    (.seq (.loop (scanStep p false) (.nonzero .d .r9))
+      (.seq (.block [.li .r10 0, .li .r12 0])
+        (.seq (.loop (.block prefixStep) (.nonzero .d .r9))
+          (.seq (.block [.li .r10 0]) (.loop (scanStep p true) (.nonzero .d .r9))))))
+
+/-- Every supported chain count is 3 modulo 4: the last index once more, so
+that all four lanes of every group, the last too, read at a fixed offset. -/
+def repeatLast : List Instr :=
+  [.lbz .r11 .r19 (oPerm + (p.len - 1)), .stb .r11 .r19 (oPerm + p.len)]
+
+/-- The table: the chains in the order of their digits, so that the four
+chains of a group have digits close together and its steps, from the least
+of them, are few. -/
+def permTable : Prog isa := .seq (sortChains p) (.block (repeatLast p))
+
+/-- Lane `k`'s chain `c`, the table's entry `c₀ + k`, in `r10`. -/
+def chainIdx (k' : Nat) : List Instr :=
+  [.add .r10 .r19 .r22, .lbz .r10 .r10 (oPerm + k')]
+
+/-- Chain `c`'s (`r10`) digit in `r11`. -/
+def chainDig : List Instr := [.add .r11 .r19 .r10, .lbz .r11 .r11 Layout.oDigits]
+
+/-- Lane `k`'s chain `c` in `r10` and its digit in `r11`. -/
+def chainOf (k' : Nat) : List Instr := chainIdx k' ++ chainDig
 
 /-- `r12 ← sig + c·n`, chain `c`'s signature value. -/
 def chainSig : List Instr := [mov .r12 .r10] ++ mulN p.n .r12 .r8 ++ [.add .r12 .r12 .r21]
@@ -159,7 +213,7 @@ message chain `c`'s signature value; the group's first step, the least of
 its digits, to `r24`. -/
 def chainLanes : List Instr :=
   [.li .r24 15] ++
-  (List.range 4).flatMap fun k' => chainOf p k' ++
+  (List.range 4).flatMap fun k' => chainOf k' ++
     setField .r19 (Layout.laneA k' + (layout p).adrsOff + 16) 0 ++
     setFieldR .r19 (Layout.laneA k' + (layout p).adrsOff + 20) .r20 ++
     setFieldR .r19 (Layout.laneA k' + (layout p).adrsOff + 24) .r10 ++ chainSig p ++
@@ -171,7 +225,7 @@ def chainLanes : List Instr :=
 /-- After step `j` (`r23`) of the group, each lane whose digit is above `j`
 gets its signature value back. -/
 def restoreLane (k' : Nat) : Prog isa :=
-  .seq (.block (chainOf p k' ++ [.sub .r8 .r23 .r11, .lsr .d .r8 .r8 63]))
+  .seq (.block (chainOf k' ++ [.sub .r8 .r23 .r11, .lsr .d .r8 .r8 63]))
     (.ite (.zero .d .r8) (.block [])
       (.block (chainSig p ++ copyWords .r19 (Layout.laneA k' + (layout p).msgOff) .r12 0 (p.n / 8))))
 
@@ -190,7 +244,7 @@ def chainGroup : Prog isa :=
   .seq (.block (chainLanes p))
     (.seq (.block [mov .r23 .r24, .subi .r9 .r24 15])
       (.seq (.ite (.zero .d .r9) (.block []) (.loop (stepBody p f) (.nonzero .d .r9)))
-        (.block ((List.range 4).flatMap (fun k' => chainOf p k' ++ [mov .r12 .r10] ++ mulN p.n .r12 .r8 ++
+        (.block ((List.range 4).flatMap (fun k' => chainOf k' ++ [mov .r12 .r10] ++ mulN p.n .r12 .r8 ++
             [.add .r12 .r12 .r19] ++
             copyWords .r12 (Layout.laneB 0 + (layout p).msgOff) .r19 (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
           [.addi .r22 .r22 4, .subi .r9 .r22 p.len, .lsr .d .r9 .r9 63]))))
@@ -226,12 +280,12 @@ def pathBody : Prog isa :=
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
   .seq (.block (xpro ++ Xmss.digits (layout p) ++ [.li .r22 0]))
-    (.seq (.loop (chainGroup p f) (.nonzero .d .r9))
+    (.seq (permTable p) (.seq (.loop (chainGroup p f) (.nonzero .d .r9))
       (.seq (wotsPk p f)
         (.seq (.block [.li .r25 0, mov .r26 .r20])
           (.seq (.loop (pathBody p f) (.nonzero .d .r9))
             (.block (copyWords .r19 Layout.oMsg .r19 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++
-              restoreRegs 1 xsaved))))))
+              restoreRegs 1 xsaved)))))))
 
 end Xmss
 

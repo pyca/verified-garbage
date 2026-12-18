@@ -3,6 +3,7 @@ module
 -- separate module: the whole function's correctness, which the constant-time proof does not change
 
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.VerifyXmssPk
+import VerifiedGarbage.Proof.SlhDsa.PPC64LE.VerifyXmssPerm
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.VerifyForsMain
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.Offset
@@ -13,7 +14,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 
 As AArch64's (`Proof/SlhDsa/AArch64/VerifyXmssMain.lean`). The whole
 function from `xmssPkContract`'s precondition: the prologue and the digits
-(`entry_ok`), the chains (`chains_ok`), the WOTS⁺ public key (`wotsPk_ok`),
+(`entry_ok`), the table of the chains in the order of their digits
+(`permTable_ok`), the chains (`chains_ok`), the WOTS⁺ public key (`wotsPk_ok`),
 the path (`path_ok`), and the root to `oMsg` (`xmssPk_wp`), which is
 `xmssPkFromSig` (`xmssPkFromSig_eq`).
 -/
@@ -84,7 +86,8 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC
   simp only [Impl.SlhDsa.PPC64LE.Shake.layout, Layout.msgOff]
   refine WP.seq (WP.mono (entry_ok hz hS hR hE) fun u ⟨hu, h22⟩ => ?_)
   rw [eM'] at hu
-  refine WP.seq (WP.mono (chains_ok hz T ht hR hidx32 ha hD hu h22) fun u₁ ⟨X₁, hE₁⟩ => ?_)
+  refine WP.seq (permTable_ok hz hR hu h22 hD fun u' hu' h22' => ?_)
+  refine WP.seq (WP.mono (chains_ok hz T ht hR hidx32 ha hD hu' h22') fun u₁ ⟨X₁, hE₁⟩ => ?_)
   refine WP.seq (WP.mono (wotsPk_ok hz T ht1 hR hidx32 X₁ hE₁) fun u₂ ⟨X₂, hW⟩ => ?_)
   refine WP.seq (wo_li (by decide) fun u₃ o₃ e₃ => wo_mov (by decide) fun u₄ o₄ e₄ => WP.block_nil ?_)
   have O4 : Only [.r25, .r26] u₂ u₄ := (o₃.vcat o₄).mono (by decide)
