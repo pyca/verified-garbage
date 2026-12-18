@@ -163,7 +163,7 @@ class Output(unittest.TestCase):
 
     def test_go_runs_when_its_inputs_change(self):
         for path in ("go/internal/generated/nistec/vg_amd64.s", "go/go.mod",
-                     ".github/actions/sde/action.yml",
+                     ".github/actions/sde/action.yml", "ci/sde/patch.py",
                      ".github/workflows/ci.yml",
                      "vectors/nist-cavp/ecc-cdh/KAS_ECC_CDH_PrimitiveTest.txt"):
             with self.subTest(path=path):
@@ -280,8 +280,7 @@ class Workflow(unittest.TestCase):
         self.assertIn("needs: go", job("cancel-go"))
 
     def test_go_job_starts_when_its_scripts_change(self):
-        # None today: one it comes to run is added to GO_FILES.
-        used = set(re.findall(r"ci/[A-Za-z0-9_.-]+", job("go")))
+        used = set(re.findall(r"ci/[A-Za-z0-9_./-]+", job("go")))
         self.assertEqual({p for p in used if not rust_arches.go_reaches(p)}, set())
 
     def test_provider_job_runs_when_rust_arches_says(self):

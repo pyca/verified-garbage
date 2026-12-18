@@ -495,9 +495,10 @@ jobs:
           GOARCH=amd64 go build -asmflags=all=-spectre=ret -gcflags=all=-spectre=ret ./...
       - uses: ./.github/actions/sde
         if: ${{ matrix.arch == 'amd64' }}
-      # On amd64, natively and under SDE presenting Ice Lake (ci/sde_exec.sh,
-      # which says how it handles SDE's deadlock at exit); on arm64, where
-      # every function has one implementation, natively.
+      - name: Patch Intel SDE for Go
+        if: ${{ matrix.arch == 'amd64' }}
+        run: python3 ci/sde/patch.py "$RUNNER_TEMP/sde/intel64/pinbin"
+      # Test amd64 natively and under SDE presenting Ice Lake, and arm64 natively.
       - name: Test
         working-directory: go
         timeout-minutes: 30
@@ -508,12 +509,9 @@ jobs:
           dirs=$cov/native
           if [ "${{ matrix.arch }}" = amd64 ]; then
             mkdir -p "$cov/icx"
-            # -test.v: if the binary hangs, its output (which go test shows
-            # only for a failed package) names the last test it started.
-            # -timeout 20m: under SDE, go/tests takes up to about 8 minutes on
-            # some hosts; ci/sde_exec.sh's watchdog (1000 s) reports a hang first.
-            go test -timeout 20m -cover -coverpkg=./... -short -exec "$GITHUB_WORKSPACE/ci/sde_exec.sh" ./... \
-              -args -test.v -test.gocoverdir="$cov/icx"
+            # Some hosts take up to eight minutes under SDE.
+            go test -timeout 20m -cover -coverpkg=./... -short -exec "$SDE -icx --" ./... \
+              -args -test.gocoverdir="$cov/icx"
             dirs=$dirs,$cov/icx
           fi
           go tool covdata textfmt -i="$dirs" -o "$RUNNER_TEMP/go.cov"
