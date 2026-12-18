@@ -72,22 +72,6 @@ def Reg.name (sz : Size) (r : Reg) : String :=
 /-- `v<n>.<t>` -/
 def VReg.arr (r : VReg) (t : String) : String := s!"v{r.index}.{t}"
 
-/-- `v<n>.16b` -/
-def VReg.b (r : VReg) : String := r.arr "16b"
-
-/-- `q<n>` -/
-def VReg.q (r : VReg) : String := s!"q{r.index}"
-
-/-- `s<n>` -/
-def VReg.s (r : VReg) : String := s!"s{r.index}"
-
-def VArr.name : VArr → String
-  | .s4 => "4s" | .d2 => "2d" | .b16 => "16b" | .h8 => "8h"
-
-/-- The element size of an arrangement, in an element operand (`v<n>.<t>[i]`). -/
-def VArr.elem : VArr → String
-  | .s4 => "s" | .d2 => "d" | .b16 => "b" | .h8 => "h"
-
 def VLogicOp.name : VLogicOp → String
   | .and => "and" | .orr => "orr" | .eor => "eor" | .bic => "bic" | .orn => "orn"
 
@@ -97,10 +81,6 @@ def VShiftOp.name : VShiftOp → String
 
 def VSelOp.name : VSelOp → String
   | .bsl => "bsl" | .bit => "bit" | .bif => "bif"
-
-/-- `{vn.16b, …}`: the `len` registers from `n`. -/
-def tableList (n : VReg) (len : Nat) : String :=
-  "{" ++ ", ".intercalate ((List.range len).map fun i => (Nat.repeat VReg.succ i n).b) ++ "}"
 
 def VPermOp.name : VPermOp → String
   | .zip1 => "zip1" | .zip2 => "zip2" | .trn1 => "trn1" | .trn2 => "trn2" | .uzp1 => "uzp1"
@@ -112,180 +92,366 @@ def VMulHOp.name : VMulHOp → String
 def VCmpOp.name : VCmpOp → String
   | .hi => "cmhi" | .hs => "cmhs"
 
-/-- The scalar register of a lane of the arrangement (`b<n>`, `h<n>`, `s<n>`,
-`d<n>`), or of twice its size if `long`, as in ADDV and UADDLV. -/
-def VReg.scalar (r : VReg) (a : VArr) (long : Bool) : String :=
-  let p := match a, long with
-    | .b16, false => "b" | .h8, false | .b16, true => "h" | .s4, false | .h8, true => "s"
-    | .d2, false | .s4, true => "d" | .d2, true => "q"
-  s!"{p}{r.index}"
-
 def Sha1Op.name : Sha1Op → String
   | .c => "sha1c" | .p => "sha1p" | .m => "sha1m"
 
-def VOp.asm : VOp → String
-  | .mov d n => s!"mov {d.b}, {n.b}"
-  | .movi0 d => s!"movi {d.arr "2d"}, #0"
-  | .dup .s4 d n => s!"dup {d.arr "4s"}, {n.name .w}"
-  | .dup .d2 d n => s!"dup {d.arr "2d"}, {n.name .x}"
-  | .ins .s4 d i n => s!"mov v{d.index}.s[{i}], {n.name .w}"
-  | .ins .d2 d i n => s!"mov v{d.index}.d[{i}], {n.name .x}"
-  | .dup .b16 d n => s!"dup {d.b}, {n.name .w}"
-  | .ins .b16 d i n => s!"mov v{d.index}.b[{i}], {n.name .w}"
-  | .dup .h8 d n => s!"dup {d.arr "8h"}, {n.name .w}"
-  | .ins .h8 d i n => s!"mov v{d.index}.h[{i}], {n.name .w}"
-  | .dupS d n i => s!"dup {d.s}, v{n.index}.s[{i}]"
-  | .dupE a d n i => s!"dup {d.arr a.name}, v{n.index}.{a.elem}[{i}]"
-  | .insE a d i n j => s!"mov v{d.index}.{a.elem}[{i}], v{n.index}.{a.elem}[{j}]"
-  | .cmeq a d n m => s!"cmeq {d.arr a.name}, {n.arr a.name}, {m.arr a.name}"
-  | .cmp op a d n m => s!"{op.name} {d.arr a.name}, {n.arr a.name}, {m.arr a.name}"
-  | .bsel op d n m => s!"{op.name} {d.b}, {n.b}, {m.b}"
-  | .logic op d n m => s!"{op.name} {d.b}, {n.b}, {m.b}"
-  | .not d n => s!"not {d.b}, {n.b}"
-  | .add a d n m => s!"add {d.arr a.name}, {n.arr a.name}, {m.arr a.name}"
-  | .sub a d n m => s!"sub {d.arr a.name}, {n.arr a.name}, {m.arr a.name}"
-  | .addv a d n => s!"addv {d.scalar a false}, {n.arr a.name}"
-  | .uaddlv a d n => s!"uaddlv {d.scalar a true}, {n.arr a.name}"
-  | .shift op a d n sh => s!"{op.name} {d.arr a.name}, {n.arr a.name}, #{sh}"
-  | .ext d n m imm => s!"ext {d.b}, {n.b}, {m.b}, #{imm}"
-  | .rev .rev32b d n => s!"rev32 {d.b}, {n.b}"
-  | .rev .rev32h d n => s!"rev32 {d.arr "8h"}, {n.arr "8h"}"
-  | .rev .rev64b d n => s!"rev64 {d.b}, {n.b}"
-  | .rev .rev64s d n => s!"rev64 {d.arr "4s"}, {n.arr "4s"}"
-  | .perm op a d n m => s!"{op.name} {d.arr a.name}, {n.arr a.name}, {m.arr a.name}"
-  | .tbl d n m => s!"tbl {d.b}, \{{n.b}}, {m.b}"
-  | .tblN x len d n m => s!"{if x then "tbx" else "tbl"} {d.b}, {tableList n len}, {m.b}"
-  | .umull false d n m => s!"umull {d.arr "2d"}, {n.arr "2s"}, {m.arr "2s"}"
-  | .umull true d n m => s!"umull2 {d.arr "2d"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .umlal false d n m => s!"umlal {d.arr "2d"}, {n.arr "2s"}, {m.arr "2s"}"
-  | .umlal true d n m => s!"umlal2 {d.arr "2d"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .umullH false d n m => s!"umull {d.arr "4s"}, {n.arr "4h"}, {m.arr "4h"}"
-  | .umullH true d n m => s!"umull2 {d.arr "4s"}, {n.arr "8h"}, {m.arr "8h"}"
-  | .umlalH false d n m => s!"umlal {d.arr "4s"}, {n.arr "4h"}, {m.arr "4h"}"
-  | .umlalH true d n m => s!"umlal2 {d.arr "4s"}, {n.arr "8h"}, {m.arr "8h"}"
-  | .mul d n m => s!"mul {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .mla d n m => s!"mla {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .mls d n m => s!"mls {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .sqdmulh d n m => s!"sqdmulh {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .umin d n m => s!"umin {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .mulH op d n m => s!"{op.name} {d.arr "8h"}, {n.arr "8h"}, {m.arr "8h"}"
-  | .mulHE op d n m i => s!"{op.name} {d.arr "8h"}, {n.arr "8h"}, v{m.index}.h[{i}]"
-  | .pmull false d n m => s!"pmull {d.arr "1q"}, {n.arr "1d"}, {m.arr "1d"}"
-  | .pmull true d n m => s!"pmull2 {d.arr "1q"}, {n.arr "2d"}, {m.arr "2d"}"
-  | .pmull8 false d n m => s!"pmull {d.arr "8h"}, {n.arr "8b"}, {m.arr "8b"}"
-  | .pmull8 true d n m => s!"pmull2 {d.arr "8h"}, {n.arr "16b"}, {m.arr "16b"}"
-  | .aese d n => s!"aese {d.b}, {n.b}"
-  | .aesd d n => s!"aesd {d.b}, {n.b}"
-  | .aesmc d n => s!"aesmc {d.b}, {n.b}"
-  | .aesimc d n => s!"aesimc {d.b}, {n.b}"
-  | .sha1 op d n m => s!"{op.name} {d.q}, {n.s}, {m.arr "4s"}"
-  | .sha1h d n => s!"sha1h {d.s}, {n.s}"
-  | .sha1su0 d n m => s!"sha1su0 {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .sha1su1 d n => s!"sha1su1 {d.arr "4s"}, {n.arr "4s"}"
-  | .sha256h d n m => s!"sha256h {d.q}, {n.q}, {m.arr "4s"}"
-  | .sha256h2 d n m => s!"sha256h2 {d.q}, {n.q}, {m.arr "4s"}"
-  | .sha256su0 d n => s!"sha256su0 {d.arr "4s"}, {n.arr "4s"}"
-  | .sha256su1 d n m => s!"sha256su1 {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .sha512h d n m => s!"sha512h {d.q}, {n.q}, {m.arr "2d"}"
-  | .sha512h2 d n m => s!"sha512h2 {d.q}, {n.q}, {m.arr "2d"}"
-  | .sha512su0 d n => s!"sha512su0 {d.arr "2d"}, {n.arr "2d"}"
-  | .sha512su1 d n m => s!"sha512su1 {d.arr "2d"}, {n.arr "2d"}, {m.arr "2d"}"
-  | .sm4e d n => s!"sm4e {d.arr "4s"}, {n.arr "4s"}"
-  | .sm4ekey d n m => s!"sm4ekey {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .sm3ss1 d n m a => s!"sm3ss1 {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}, {a.arr "4s"}"
-  | .sm3tt op d n m i =>
-    let name := match op with
-      | .tt1a => "sm3tt1a" | .tt1b => "sm3tt1b" | .tt2a => "sm3tt2a" | .tt2b => "sm3tt2b"
-    s!"{name} {d.arr "4s"}, {n.arr "4s"}, v{m.index}.s[{i}]"
-  | .sm3partw1 d n m => s!"sm3partw1 {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .sm3partw2 d n m => s!"sm3partw2 {d.arr "4s"}, {n.arr "4s"}, {m.arr "4s"}"
-  | .eor3 d n m a => s!"eor3 {d.b}, {n.b}, {m.b}, {a.b}"
-  | .bcax d n m a => s!"bcax {d.b}, {n.b}, {m.b}, {a.b}"
-  | .rax1 d n m => s!"rax1 {d.arr "2d"}, {n.arr "2d"}, {m.arr "2d"}"
-  | .xar d n m imm => s!"xar {d.arr "2d"}, {n.arr "2d"}, {m.arr "2d"}, #{imm}"
-  | .xarS d m rot => s!"xar z{d.index}.s, z{d.index}.s, z{m.index}.s, #{rot}"
+/-- A `q` register, `q<n>`, of an Advanced SIMD load or store (`VReg.q`). -/
+def VReg.q (r : VReg) : String := s!"q{r.index}"
+
+/-- The number of lanes of an arrangement: `4` for `4s`. -/
+def VArr.count : VArr → Nat
+  | .s4 => 4 | .d2 => 2 | .b16 => 16 | .h8 => 8
+
+/-- The lane letter of an arrangement: `s` for `4s`. -/
+def VArr.lane : VArr → Char
+  | .s4 => 's' | .d2 => 'd' | .b16 => 'b' | .h8 => 'h'
+
+/-- The general register of `dup` and `mov` from a general register: `x` for
+`2d`, `w` for the others. -/
+def VArr.gp : VArr → Size
+  | .d2 => .x | .s4 | .b16 | .h8 => .w
+
+/-- The lane letter of the scalar that `addv` (`long` false) or `uaddlv` (`long`
+true) writes: `b`, `h`, `s` or `d`, and `q` for `uaddlv` of `2d`. -/
+def scalarLane : VArr → Bool → Char
+  | .s4, false => 's' | .s4, true => 'd' | .d2, false => 'd' | .d2, true => 'q'
+  | .b16, false => 'b' | .b16, true => 'h' | .h8, false => 'h' | .h8, true => 's'
 
 def LogicOp.name : LogicOp → String
   | .and => "and" | .orr => "orr" | .eor => "eor"
 
-def Instr.asm : Instr → List String
-  | .add sz d n m => [s!"add {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .sub sz d n m => [s!"sub {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .adds sz d n m => [s!"adds {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .adcs sz d n m => [s!"adcs {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .subs sz d n m => [s!"subs {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .sbcs sz d n m => [s!"sbcs {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .adc sz d n m => [s!"adc {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .sbc sz d n m => [s!"sbc {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .csel sz d n m => [s!"csel {d.name sz}, {n.name sz}, {m.name sz}, hs"]
-  | .tst sz n m => [s!"tst {n.name sz}, {m.name sz}"]
-  | .ccmp sz n imm nzcv cond => [s!"ccmp {n.name sz}, #{imm}, #{nzcv}, {cond.name}"]
-  | .cselc sz d n m cond => [s!"csel {d.name sz}, {n.name sz}, {m.name sz}, {cond.name}"]
-  | .csneg sz d n m cond => [s!"csneg {d.name sz}, {n.name sz}, {m.name sz}, {cond.name}"]
-  | .adrSym d name => [s!"adrp {d.name .x}, {name}", s!"add {d.name .x}, {d.name .x}, :lo12:{name}"]
-  | .addImm sz d n imm => [s!"add {d.name sz}, {n.name sz}, #{imm}"]
-  | .subImm sz d n imm => [s!"sub {d.name sz}, {n.name sz}, #{imm}"]
-  | .logic op sz d n m => [s!"{op.name} {d.name sz}, {n.name sz}, {m.name sz}"]
+/-! ## Each instruction once, in both syntaxes
+
+An instruction's text is a list of `Form`s, one for each of its lines. A form
+has its mnemonic and operands in Arm's order, which `Form.arm` writes, and says
+how Go's assembler writes the same instruction (`Form.go` in
+`TCB/AArch64/Go/Print.lean`): Go's mnemonic and its operands' order. So each
+instruction is listed once, with both syntaxes' texts computed from it. -/
+
+/-- An operand of an instruction. Arm's syntax and Go's assembler write each
+kind of operand differently: `Opd.arm` here, `Opd.go` in `Go/Print.lean`. -/
+inductive Opd where
+  /-- `w<n>` or `x<n>`, by the size; Go's `R<n>`. -/
+  | gpr (sz : Size) (r : Reg)
+  /-- `sp`; Go's `RSP`. -/
+  | sp
+  /-- `v<n>.<count><lane>`, a vector register's arrangement (`v0.4s`); Go's
+  `V<n>.S4`. -/
+  | vec (r : VReg) (count : Nat) (lane : Char)
+  /-- `v<n>.<lane>[i]`, an element of a vector register (`v0.s[1]`); Go's
+  `V<n>.S[1]`. -/
+  | elem (r : VReg) (lane : Char) (i : Nat)
+  /-- `<lane><n>`, a scalar of a vector register (`s0`, `q1`); Go's `V<n>`. -/
+  | sca (lane : Char) (r : VReg)
+  /-- `q<n>`, the register of an Advanced SIMD load or store; Go's `F<n>`. -/
+  | freg (r : VReg)
+  /-- `{v<n>.16b, …}`, `len` consecutive registers from `r` (`tbl`'s table);
+  Go's `[V<n>.B16, …]`. -/
+  | list (r : VReg) (len : Nat)
+  /-- `#n`; Go's `$n`. -/
+  | imm (n : Nat)
+  /-- `#0x<hex>`, the bitmask `n` of a logical immediate; Go writes it in
+  decimal, `$n`. -/
+  | bitmask (n : Nat)
+  /-- `#imm, lsl #sh`, a `movz`-style wide immediate; Go's `$(imm<<sh)`. -/
+  | wide (imm sh : Nat)
+  /-- `hs`, a condition; Go's `HS`. -/
+  | cond (c : CondCode)
+  /-- `[x<n>, #off]`; Go's `off(R<n>)`. -/
+  | mem (n : Reg) (off : Nat)
+  /-- `[sp, #off]`; Go's `off(RSP)`. -/
+  | spMem (off : Nat)
+  /-- `x<n>, ror #sh`, a register rotated right, as two of Arm's operands;
+  Go's `R<n>@>sh`. -/
+  | ror (sz : Size) (r : Reg) (sh : Nat)
+  /-- `t1, t2`, two registers of a pair, as two of Arm's operands; Go's
+  `(t1, t2)`, one operand. -/
+  | pair (a b : Opd)
+  /-- Text of one syntax only: `arm` in Arm's, `go` in Go's. An empty `arm` is
+  no operand (`isb`). -/
+  | raw (arm go : String)
+
+/-- An instruction's text (one of its lines): its mnemonic and its operands, in
+Arm's order, and how Go's assembler writes it. `goName` is Go's mnemonic, `none`
+for an instruction Go's assembler does not have; `goOrd` is the order of Go's
+operands, as indices into `ops`, `none` for the reverse of Arm's order (what
+most three-operand instructions are: `add d, n, m` is Go's `ADD m, n, d`). -/
+structure Form where
+  mnem : String
+  ops : List Opd
+  goName : Option String := none
+  goOrd : Option (List Nat) := none
+
+/-- The Arm text of an operand. -/
+def Opd.arm : Opd → String
+  | .gpr sz r => r.name sz
+  | .sp => "sp"
+  | .vec r n l => s!"v{r.index}.{n}{l}"
+  | .elem r l i => s!"v{r.index}.{l}[{i}]"
+  | .sca l r => s!"{l}{r.index}"
+  | .freg r => r.q
+  | .list r len =>
+    "{" ++ ", ".intercalate ((List.range len).map fun i => (Nat.repeat VReg.succ i r).arr "16b") ++ "}"
+  | .imm n => s!"#{n}"
+  | .bitmask n => s!"#0x{String.ofList (Nat.toDigits 16 n)}"
+  | .wide v sh => s!"#{v}, lsl #{sh}"
+  | .cond c => c.name
+  | .mem n off => s!"[{n.name .x}, #{off}]"
+  | .spMem off => s!"[sp, #{off}]"
+  | .ror sz r sh => s!"{r.name sz}, ror #{sh}"
+  | .pair a b => s!"{a.arm}, {b.arm}"
+  | .raw arm _ => arm
+
+/-- The Arm text of a form, as the assembler reads it. -/
+def Form.arm (f : Form) : String :=
+  match (f.ops.map Opd.arm).filter (· ≠ "") with
+  | [] => f.mnem
+  | os => f.mnem ++ " " ++ ", ".intercalate os
+
+/-- Go's suffix of an operand size: `ADDW` is the 32-bit `add`. -/
+def goSfx : Size → String
+  | .w => "W" | .x => ""
+
+/-- A vector instruction, whose Go name is its mnemonic in capitals with `V`. -/
+def vf (m : String) (ops : List Opd) : Form :=
+  { mnem := m, ops := ops, goName := some ("V" ++ m.toUpper) }
+
+/-- A general-register instruction, whose Go name is its mnemonic in capitals,
+with the size's suffix. -/
+def gf (sz : Size) (m : String) (ops : List Opd) : Form :=
+  { mnem := m, ops := ops, goName := some (m.toUpper ++ goSfx sz) }
+
+/-- An instruction whose Go name is its mnemonic in capitals. -/
+def uf (m : String) (ops : List Opd) : Form :=
+  { mnem := m, ops := ops, goName := some m.toUpper }
+
+/-- An instruction Go's assembler does not have. -/
+def xf (m : String) (ops : List Opd) : Form :=
+  { mnem := m, ops := ops }
+
+/-- A store, whose Go operands are in Arm's order (`str t, [n, #off]` is Go's
+`MOVD t, off(n)`). -/
+def stF (m : String) (ops : List Opd) (go : String) : Form :=
+  { mnem := m, ops := ops, goName := some go, goOrd := some (List.range ops.length) }
+
+def vlogicGo : VLogicOp → Option String
+  | .and => some "VAND" | .orr => some "VORR" | .eor => some "VEOR" | .bic | .orn => none
+
+def vshiftGo : VShiftOp → Option String
+  | .shl => some "VSHL" | .ushr => some "VUSHR" | .sri => some "VSRI" | .sli => some "VSLI"
+  | .sshr => none | .usra => some "VUSRA"
+
+def sm3ttName : Sm3TtOp → String
+  | .tt1a => "sm3tt1a" | .tt1b => "sm3tt1b" | .tt2a => "sm3tt2a" | .tt2b => "sm3tt2b"
+
+/-- Each Advanced SIMD instruction, as its form. -/
+def VOp.form : VOp → Form
+  | .mov d n => vf "mov" [.vec d 16 'b', .vec n 16 'b']
+  | .movi0 d => xf "movi" [.vec d 2 'd', .imm 0]
+  | .dup a d n => vf "dup" [.vec d a.count a.lane, .gpr a.gp n]
+  | .ins a d i n => vf "mov" [.elem d a.lane i, .gpr a.gp n]
+  | .dupS d n i => xf "dup" [.sca 's' d, .elem n 's' i]
+  | .dupE a d n i => vf "dup" [.vec d a.count a.lane, .elem n a.lane i]
+  | .insE a d i n j => vf "mov" [.elem d a.lane i, .elem n a.lane j]
+  | .cmeq a d n m =>
+    vf "cmeq" [.vec d a.count a.lane, .vec n a.count a.lane, .vec m a.count a.lane]
+  | .cmp op a d n m =>
+    xf (VCmpOp.name op) [.vec d a.count a.lane, .vec n a.count a.lane, .vec m a.count a.lane]
+  | .bsel op d n m => vf op.name [.vec d 16 'b', .vec n 16 'b', .vec m 16 'b']
+  | .logic op d n m =>
+    { mnem := VLogicOp.name op, ops := [.vec d 16 'b', .vec n 16 'b', .vec m 16 'b'],
+      goName := vlogicGo op }
+  | .not d n => xf "not" [.vec d 16 'b', .vec n 16 'b']
+  | .add a d n m =>
+    vf "add" [.vec d a.count a.lane, .vec n a.count a.lane, .vec m a.count a.lane]
+  | .sub a d n m =>
+    vf "sub" [.vec d a.count a.lane, .vec n a.count a.lane, .vec m a.count a.lane]
+  | .addv a d n => vf "addv" [.sca (scalarLane a false) d, .vec n a.count a.lane]
+  | .uaddlv a d n => vf "uaddlv" [.sca (scalarLane a true) d, .vec n a.count a.lane]
+  | .shift op a d n sh =>
+    { mnem := VShiftOp.name op, ops := [.vec d a.count a.lane, .vec n a.count a.lane, .imm sh],
+      goName := vshiftGo op }
+  | .ext d n m imm => vf "ext" [.vec d 16 'b', .vec n 16 'b', .vec m 16 'b', .imm imm]
+  | .rev .rev32b d n => vf "rev32" [.vec d 16 'b', .vec n 16 'b']
+  | .rev .rev32h d n => vf "rev32" [.vec d 8 'h', .vec n 8 'h']
+  | .rev .rev64b d n => vf "rev64" [.vec d 16 'b', .vec n 16 'b']
+  | .rev .rev64s d n => vf "rev64" [.vec d 4 's', .vec n 4 's']
+  | .perm op a d n m =>
+    vf (VPermOp.name op) [.vec d a.count a.lane, .vec n a.count a.lane, .vec m a.count a.lane]
+  | .tbl d n m => vf "tbl" [.vec d 16 'b', .list n 1, .vec m 16 'b']
+  | .tblN x len d n m =>
+    { mnem := if x then "tbx" else "tbl", ops := [.vec d 16 'b', .list n len, .vec m 16 'b'],
+      goName := some (if x then "VTBX" else "VTBL") }
+  | .umull false d n m => xf "umull" [.vec d 2 'd', .vec n 2 's', .vec m 2 's']
+  | .umull true d n m => xf "umull2" [.vec d 2 'd', .vec n 4 's', .vec m 4 's']
+  | .umlal false d n m => xf "umlal" [.vec d 2 'd', .vec n 2 's', .vec m 2 's']
+  | .umlal true d n m => xf "umlal2" [.vec d 2 'd', .vec n 4 's', .vec m 4 's']
+  | .umullH false d n m => xf "umull" [.vec d 4 's', .vec n 4 'h', .vec m 4 'h']
+  | .umullH true d n m => xf "umull2" [.vec d 4 's', .vec n 8 'h', .vec m 8 'h']
+  | .umlalH false d n m => xf "umlal" [.vec d 4 's', .vec n 4 'h', .vec m 4 'h']
+  | .umlalH true d n m => xf "umlal2" [.vec d 4 's', .vec n 8 'h', .vec m 8 'h']
+  | .mul d n m => xf "mul" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .mla d n m => xf "mla" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .mls d n m => xf "mls" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .sqdmulh d n m => xf "sqdmulh" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .umin d n m => vf "umin" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .mulH op d n m => xf (VMulHOp.name op) [.vec d 8 'h', .vec n 8 'h', .vec m 8 'h']
+  | .mulHE op d n m i => xf (VMulHOp.name op) [.vec d 8 'h', .vec n 8 'h', .elem m 'h' i]
+  | .pmull false d n m => vf "pmull" [.vec d 1 'q', .vec n 1 'd', .vec m 1 'd']
+  | .pmull true d n m => vf "pmull2" [.vec d 1 'q', .vec n 2 'd', .vec m 2 'd']
+  | .pmull8 false d n m => vf "pmull" [.vec d 8 'h', .vec n 8 'b', .vec m 8 'b']
+  | .pmull8 true d n m => vf "pmull2" [.vec d 8 'h', .vec n 16 'b', .vec m 16 'b']
+  | .aese d n => uf "aese" [.vec d 16 'b', .vec n 16 'b']
+  | .aesd d n => uf "aesd" [.vec d 16 'b', .vec n 16 'b']
+  | .aesmc d n => uf "aesmc" [.vec d 16 'b', .vec n 16 'b']
+  | .aesimc d n => uf "aesimc" [.vec d 16 'b', .vec n 16 'b']
+  | .sha1 op d n m => uf (Sha1Op.name op) [.sca 'q' d, .sca 's' n, .vec m 4 's']
+  | .sha1h d n => uf "sha1h" [.sca 's' d, .sca 's' n]
+  | .sha1su0 d n m => uf "sha1su0" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .sha1su1 d n => uf "sha1su1" [.vec d 4 's', .vec n 4 's']
+  | .sha256h d n m => uf "sha256h" [.sca 'q' d, .sca 'q' n, .vec m 4 's']
+  | .sha256h2 d n m => uf "sha256h2" [.sca 'q' d, .sca 'q' n, .vec m 4 's']
+  | .sha256su0 d n => uf "sha256su0" [.vec d 4 's', .vec n 4 's']
+  | .sha256su1 d n m => uf "sha256su1" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .sha512h d n m => uf "sha512h" [.sca 'q' d, .sca 'q' n, .vec m 2 'd']
+  | .sha512h2 d n m => uf "sha512h2" [.sca 'q' d, .sca 'q' n, .vec m 2 'd']
+  | .sha512su0 d n => uf "sha512su0" [.vec d 2 'd', .vec n 2 'd']
+  | .sha512su1 d n m => uf "sha512su1" [.vec d 2 'd', .vec n 2 'd', .vec m 2 'd']
+  | .sm4e d n => xf "sm4e" [.vec d 4 's', .vec n 4 's']
+  | .sm4ekey d n m => xf "sm4ekey" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .sm3ss1 d n m a => xf "sm3ss1" [.vec d 4 's', .vec n 4 's', .vec m 4 's', .vec a 4 's']
+  | .sm3tt op d n m i => xf (sm3ttName op) [.vec d 4 's', .vec n 4 's', .elem m 's' i]
+  | .sm3partw1 d n m => xf "sm3partw1" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .sm3partw2 d n m => xf "sm3partw2" [.vec d 4 's', .vec n 4 's', .vec m 4 's']
+  | .eor3 d n m a => vf "eor3" [.vec d 16 'b', .vec n 16 'b', .vec m 16 'b', .vec a 16 'b']
+  | .bcax d n m a => vf "bcax" [.vec d 16 'b', .vec n 16 'b', .vec m 16 'b', .vec a 16 'b']
+  | .rax1 d n m => vf "rax1" [.vec d 2 'd', .vec n 2 'd', .vec m 2 'd']
+  | .xar d n m imm => vf "xar" [.vec d 2 'd', .vec n 2 'd', .vec m 2 'd', .imm imm]
+  | .xarS d m rot =>
+    xf "xar" [.raw s!"z{d.index}.s" "", .raw s!"z{d.index}.s" "", .raw s!"z{m.index}.s" "", .imm rot]
+
+/-- The Go name of a general-register instruction's `W`-sized form and its
+`MOVZ`/`MOVN`/`MOVK`; a zero wide immediate is refused by Go's assembler. -/
+def wideForm (op : String) (sz : Size) (d : Reg) (imm : BitVec 16) (hw : Nat) : Form :=
+  { mnem := op.toLower, ops := [.gpr sz d, .wide imm.toNat (16 * hw)], goOrd := none,
+    goName := if imm.toNat = 0 then none else some (op ++ goSfx sz) }
+
+/-- The forms of an instruction's lines, in order: each line of its text (`asm`). -/
+def Instr.forms : Instr → List Form
+  | .add sz d n m => [gf sz "add" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .sub sz d n m => [gf sz "sub" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .adds sz d n m => [gf sz "adds" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .adcs sz d n m => [gf sz "adcs" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .subs sz d n m => [gf sz "subs" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .sbcs sz d n m => [gf sz "sbcs" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .adc sz d n m => [gf sz "adc" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .sbc sz d n m => [gf sz "sbc" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  -- Go's `CSEL` takes the condition first, then the sources in Arm's order.
+  | .csel sz d n m =>
+    [{ mnem := "csel", ops := [.gpr sz d, .gpr sz n, .gpr sz m, .cond .hs],
+       goName := some ("CSEL" ++ goSfx sz), goOrd := some [3, 1, 2, 0] }]
+  | .tst sz n m => [gf sz "tst" [.gpr sz n, .gpr sz m]]
+  -- Go's `CCMP` takes the condition first: `CCMP cond, Rn, $imm, $nzcv`.
+  | .ccmp sz n imm nzcv c =>
+    [{ mnem := "ccmp", ops := [.gpr sz n, .imm imm, .imm nzcv, .cond c],
+       goName := some ("CCMP" ++ goSfx sz), goOrd := some [3, 0, 1, 2] }]
+  | .cselc sz d n m c =>
+    [{ mnem := "csel", ops := [.gpr sz d, .gpr sz n, .gpr sz m, .cond c],
+       goName := some ("CSEL" ++ goSfx sz), goOrd := some [3, 1, 2, 0] }]
+  | .csneg sz d n m c =>
+    [{ mnem := "csneg", ops := [.gpr sz d, .gpr sz n, .gpr sz m, .cond c],
+       goName := some ("CSNEG" ++ goSfx sz), goOrd := some [3, 1, 2, 0] }]
+  | .adrSym d name =>
+    [xf "adrp" [.gpr .x d, .raw name ""], xf "add" [.gpr .x d, .gpr .x d, .raw s!":lo12:{name}" ""]]
+  | .addImm sz d n imm => [gf sz "add" [.gpr sz d, .gpr sz n, .imm imm]]
+  | .subImm sz d n imm => [gf sz "sub" [.gpr sz d, .gpr sz n, .imm imm]]
+  | .logic op sz d n m => [gf sz (LogicOp.name op) [.gpr sz d, .gpr sz n, .gpr sz m]]
   | .logicRor op sz d n m sh =>
-    [s!"{op.name} {d.name sz}, {n.name sz}, {m.name sz}, ror #{sh}"]
-  | .bicRor sz d n m sh =>
-    [s!"bic {d.name sz}, {n.name sz}, {m.name sz}, ror #{sh}"]
+    [gf sz (LogicOp.name op) [.gpr sz d, .gpr sz n, .ror sz m sh]]
+  | .bicRor sz d n m sh => [gf sz "bic" [.gpr sz d, .gpr sz n, .ror sz m sh]]
   | .andImm d n bitN immr imms =>
-    [s!"and {d.name .x}, {n.name .x}, #0x{String.ofList (Nat.toDigits 16 (decodeBitMask bitN immr imms).toNat)}"]
-  | .ror sz d n sh => [s!"ror {d.name sz}, {n.name sz}, #{sh}"]
-  | .extr sz d n m lsb => [s!"extr {d.name sz}, {n.name sz}, {m.name sz}, #{lsb}"]
-  | .lsr sz d n sh => [s!"lsr {d.name sz}, {n.name sz}, #{sh}"]
-  | .lsl sz d n sh => [s!"lsl {d.name sz}, {n.name sz}, #{sh}"]
-  | .madd sz d n m a => [s!"madd {d.name sz}, {n.name sz}, {m.name sz}, {a.name sz}"]
-  | .mul sz d n m => [s!"mul {d.name sz}, {n.name sz}, {m.name sz}"]
-  | .umulh d n m => [s!"umulh {d.name .x}, {n.name .x}, {m.name .x}"]
-  | .umaddl d n m a => [s!"umaddl {d.name .x}, {n.name .w}, {m.name .w}, {a.name .x}"]
-  | .umull d n m => [s!"umull {d.name .x}, {n.name .w}, {m.name .w}"]
-  | .clz sz d n => [s!"clz {d.name sz}, {n.name sz}"]
-  | .rbit sz d n => [s!"rbit {d.name sz}, {n.name sz}"]
-  | .rev32 d n => [s!"rev {d.name .w}, {n.name .w}"]
-  | .rev d n => [s!"rev {d.name .x}, {n.name .x}"]
-  | .movz sz d imm hw => [s!"movz {d.name sz}, #{imm.toNat}, lsl #{16 * hw}"]
-  | .movn sz d imm hw => [s!"movn {d.name sz}, #{imm.toNat}, lsl #{16 * hw}"]
-  | .movk sz d imm hw => [s!"movk {d.name sz}, #{imm.toNat}, lsl #{16 * hw}"]
-  | .ldr sz t n off => [s!"ldr {t.name sz}, [{n.name .x}, #{off}]"]
-  | .str sz t n off => [s!"str {t.name sz}, [{n.name .x}, #{off}]"]
-  | .ldrb t n off => [s!"ldrb {t.name .w}, [{n.name .x}, #{off}]"]
-  | .strb t n off => [s!"strb {t.name .w}, [{n.name .x}, #{off}]"]
-  | .ldp t1 t2 n off => [s!"ldp {t1.name .x}, {t2.name .x}, [{n.name .x}, #{off}]"]
-  | .stp t1 t2 n off => [s!"stp {t1.name .x}, {t2.name .x}, [{n.name .x}, #{off}]"]
-  | .blr n => [s!"blr {n.name .x}"]
-  | .push r => [s!"str {r.name .x}, [sp, #-16]!"]
-  | .pop r => [s!"ldr {r.name .x}, [sp], #16"]
-  | .pushPair t1 t2 bytes => [s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
-  | .popPair t1 t2 bytes => [s!"ldp {t1.name .x}, {t2.name .x}, [sp], #{bytes}"]
-  | .addSp d imm => [s!"add {d.name .x}, sp, #{imm}"]
-  | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b => [s!"sub sp, sp, #{b}", "ldr xzr, [sp]"]
-  | .free bytes => (freeParts bytes).map fun b => s!"add sp, sp, #{b}"
+    [gf .x "and" [.gpr .x d, .gpr .x n, .bitmask (decodeBitMask bitN immr imms).toNat]]
+  | .ror sz d n sh => [gf sz "ror" [.gpr sz d, .gpr sz n, .imm sh]]
+  | .extr sz d n m lsb => [gf sz "extr" [.gpr sz d, .gpr sz n, .gpr sz m, .imm lsb]]
+  | .lsr sz d n sh => [gf sz "lsr" [.gpr sz d, .gpr sz n, .imm sh]]
+  | .lsl sz d n sh => [gf sz "lsl" [.gpr sz d, .gpr sz n, .imm sh]]
+  -- Go's `MADD Rm, Ra, Rn, Rd`.
+  | .madd sz d n m a =>
+    [{ mnem := "madd", ops := [.gpr sz d, .gpr sz n, .gpr sz m, .gpr sz a],
+       goName := some ("MADD" ++ goSfx sz), goOrd := some [2, 3, 1, 0] }]
+  | .mul sz d n m => [gf sz "mul" [.gpr sz d, .gpr sz n, .gpr sz m]]
+  | .umulh d n m => [gf .x "umulh" [.gpr .x d, .gpr .x n, .gpr .x m]]
+  | .blr n => [xf "blr" [.gpr .x n]]
+  -- Go's `UMADDL Rm, Ra, Rn, Rd`.
+  | .umaddl d n m a =>
+    [{ mnem := "umaddl", ops := [.gpr .x d, .gpr .w n, .gpr .w m, .gpr .x a],
+       goName := some "UMADDL", goOrd := some [2, 3, 1, 0] }]
+  | .umull d n m => [uf "umull" [.gpr .x d, .gpr .w n, .gpr .w m]]
+  | .clz sz d n => [gf sz "clz" [.gpr sz d, .gpr sz n]]
+  | .rbit sz d n => [gf sz "rbit" [.gpr sz d, .gpr sz n]]
+  | .rev32 d n => [{ mnem := "rev", ops := [.gpr .w d, .gpr .w n], goName := some "REVW" }]
+  | .rev d n => [{ mnem := "rev", ops := [.gpr .x d, .gpr .x n], goName := some "REV" }]
+  | .movz sz d imm hw => [wideForm "MOVZ" sz d imm hw]
+  | .movn sz d imm hw => [wideForm "MOVN" sz d imm hw]
+  | .movk sz d imm hw => [wideForm "MOVK" sz d imm hw]
+  | .ldr sz t n off =>
+    [{ mnem := "ldr", ops := [.gpr sz t, .mem n off],
+       goName := some (match sz with | .x => "MOVD" | .w => "MOVWU") }]
+  | .str sz t n off =>
+    [stF "str" [.gpr sz t, .mem n off] (match sz with | .x => "MOVD" | .w => "MOVW")]
+  | .ldrb t n off => [{ mnem := "ldrb", ops := [.gpr .w t, .mem n off], goName := some "MOVBU" }]
+  | .strb t n off => [stF "strb" [.gpr .w t, .mem n off] "MOVB"]
+  -- Go's assembler refuses a pair whose two registers are one.
+  | .ldp t1 t2 n off =>
+    [{ mnem := "ldp", ops := [.pair (.gpr .x t1) (.gpr .x t2), .mem n off],
+       goName := if t1 == t2 then none else some "LDP" }]
+  | .stp t1 t2 n off =>
+    [stF "stp" [.pair (.gpr .x t1) (.gpr .x t2), .mem n off] "STP"]
+  | .ldrSp t off => [{ mnem := "ldr", ops := [.gpr .x t, .spMem off], goName := some "MOVD" }]
+  | .strSp t off => [stF "str" [.gpr .x t, .spMem off] "MOVD"]
+  | .addSp d imm => [{ mnem := "add", ops := [.gpr .x d, .sp, .imm imm], goName := some "ADD" }]
+  | .alloc bytes =>
+    (frameSteps probeStep bytes).flatMap fun b =>
+      [xf "sub" [.sp, .sp, .imm b], xf "ldr" [.raw "xzr" "", .raw "[sp]" ""]]
+  | .free bytes => (freeParts bytes).map fun b => xf "add" [.sp, .sp, .imm b]
   | .allocDyn r tmp _ =>
-    let t := tmp.name .x
-    [s!"mov {t}, sp", s!"sub {t}, {t}, {r.name .x}", s!"add {t}, {t}, #{probeStep - 16}", "b 5f",
-      "4:", s!"sub sp, sp, #{probeStep}", "ldr xzr, [sp]", "5:", s!"cmp sp, {t}", "b.hi 4b",
-      s!"sub sp, {t}, #{probeStep}", s!"add {t}, sp, {r.name .x}", s!"add {t}, {t}, #16",
-      s!"str {t}, [sp]"]
-  | .freeDyn tmp => [s!"ldr {tmp.name .x}, [sp]", s!"mov sp, {tmp.name .x}"]
-  | .ldrSp t off => [s!"ldr {t.name .x}, [sp, #{off}]"]
-  | .strSp t off => [s!"str {t.name .x}, [sp, #{off}]"]
-  | .vop op => [op.asm]
-  | .ldrq t n off => [s!"ldr {t.q}, [{n.name .x}, #{off}]"]
-  | .ldrqTbl t n off .. => [s!"ldr {t.q}, [{n.name .x}, #{off}]"]
-  | .ldrTbl sz t n off .. => [s!"ldr {t.name sz}, [{n.name .x}, #{off}]"]
-  | .strq t n off => [s!"str {t.q}, [{n.name .x}, #{off}]"]
-  | .ldpq t1 t2 n off => [s!"ldp {t1.q}, {t2.q}, [{n.name .x}, #{off}]"]
-  | .stpq t1 t2 n off => [s!"stp {t1.q}, {t2.q}, [{n.name .x}, #{off}]"]
-  | .umov .w d n i => [s!"umov {d.name .w}, v{n.index}.s[{i}]"]
-  | .umov .x d n i => [s!"umov {d.name .x}, v{n.index}.d[{i}]"]
-  | .mrsDit t => [s!"mrs {t.name .x}, DIT"]
-  | .msrDitImm on => [s!"msr DIT, #{on.toNat}"]
-  | .barrier .dsbSy => ["dsb sy"]
-  | .barrier .isb => ["isb"]
-  | .barrier .sb => ["sb"]
-  | .align k => [s!".p2align {k}"]
+    let t := Opd.gpr .x tmp
+    [xf "mov" [t, .sp], xf "sub" [t, t, .gpr .x r], xf "add" [t, t, .imm (probeStep - 16)],
+     xf "b" [.raw "5f" ""], xf "4:" [], xf "sub" [.sp, .sp, .imm probeStep],
+     xf "ldr" [.raw "xzr" "", .raw "[sp]" ""], xf "5:" [], xf "cmp" [.sp, t],
+     xf "b.hi" [.raw "4b" ""], xf "sub" [.sp, t, .imm probeStep], xf "add" [t, .sp, .gpr .x r],
+     xf "add" [t, t, .imm 16], xf "str" [t, .raw "[sp]" ""]]
+  | .freeDyn tmp => [xf "ldr" [.gpr .x tmp, .raw "[sp]" ""], xf "mov" [.sp, .gpr .x tmp]]
+  | .vop op => [VOp.form op]
+  | .ldrq t n off => [{ mnem := "ldr", ops := [.freg t, .mem n off], goName := some "FMOVQ" }]
+  | .ldrqTbl t n off .. => [{ mnem := "ldr", ops := [.freg t, .mem n off], goName := some "FMOVQ" }]
+  | .ldrTbl sz t n off .. =>
+    [{ mnem := "ldr", ops := [.gpr sz t, .mem n off],
+       goName := some (match sz with | .x => "MOVD" | .w => "MOVWU") }]
+  | .strq t n off => [stF "str" [.freg t, .mem n off] "FMOVQ"]
+  | .ldpq t1 t2 n off =>
+    [{ mnem := "ldp", ops := [.pair (.freg t1) (.freg t2), .mem n off],
+       goName := if t1 == t2 then none else some "FLDPQ" }]
+  | .stpq t1 t2 n off =>
+    [stF "stp" [.pair (.freg t1) (.freg t2), .mem n off] "FSTPQ"]
+  -- Go's `umov` is `VMOV` (`cmd/internal/obj/arm64/doc.go`).
+  | .umov .w d n i => [{ mnem := "umov", ops := [.gpr .w d, .elem n 's' i], goName := some "VMOV" }]
+  | .umov .x d n i => [{ mnem := "umov", ops := [.gpr .x d, .elem n 'd' i], goName := some "VMOV" }]
+  | .mrsDit t => [xf "mrs" [.gpr .x t, .raw "DIT" "DIT"]]
+  | .msrDitImm on => [xf "msr" [.raw "DIT" "DIT", .imm on.toNat]]
+  | .barrier .dsbSy => [{ mnem := "dsb", ops := [.raw "sy" "$15"], goName := some "DSB" }]
+  | .barrier .isb => [{ mnem := "isb", ops := [.raw "" "$15"], goName := some "ISB" }]
+  | .barrier .sb => [xf "sb" []]
+  | .push r => [xf "str" [.gpr .x r, .raw "[sp, #-16]!" ""]]
+  | .pop r => [xf "ldr" [.gpr .x r, .raw "[sp], #16" ""]]
+  | .pushPair t1 t2 bytes =>
+    [xf "stp" [.pair (.gpr .x t1) (.gpr .x t2), .raw s!"[sp, #-{bytes}]!" ""]]
+  | .popPair t1 t2 bytes =>
+    [xf "ldp" [.pair (.gpr .x t1) (.gpr .x t2), .raw s!"[sp], #{bytes}" ""]]
+  | .align k => [xf ".p2align" [.raw (toString k) ""]]
+
+/-- The Arm text of each line of an instruction (`Form.arm` of `Instr.forms`). -/
+def Instr.asm (i : Instr) : List String := i.forms.map Form.arm
 
 /-- Whether a line of an instruction's text is a label or a branch, which
 only `allocDyn`'s loop has: text, with no word (`Instr.encode`), which the
