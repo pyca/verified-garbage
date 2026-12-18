@@ -32,17 +32,18 @@ meta import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Proof.MlKem.X86.Leaf
 
 /-!
-# SLH-DSA-SHA2-128s on x86 (32-bit): signing without secret residue
+# SLH-DSA-SHA2-128s on x86 (32-bit): signing's code, for its cleanup
 
-Signing (`Impl.SlhDsa.X86.FnSha2.signSha2`) and deterministic signing
-(`signDeterministicSha2`) of SLH-DSA-SHA2-128s as emitted, over any
-implementation `T` of SHA2's `thash4` and any backend `b` of SHA-256 (its
-compression function, and its streaming functions for the hashes of the
-message: `fnsOf`), meet their contracts in constant time and return without
-secret residue (`signSha2_scrubbed`, `signDetSha2_scrubbed`). The checks the
-kernel evaluates of signing's blocks for the parameter set (`checks`), a
-state the precondition holds in, and what the cleanup needs of the code,
-from a stub whose callees are empty frames of their stack (`FillB`).
+Signing's code (`Impl.SlhDsa.X86.FnSha2.signCode`) of SLH-DSA-SHA2-128s,
+over any implementation `T` of SHA2's `thash4` and any backend `b` of
+SHA-256 (its compression function, and its streaming functions for the
+hashes of the message: `fnsOf`), meets its contract in constant time
+(`sign_verified`): the checks the kernel evaluates of signing's blocks for
+the parameter set (`checks`), a state the precondition holds in, and what
+the cleanup needs of the code (`sign_side`), from a stub whose callees are
+empty frames of their stack (`FillB`). The functions as emitted, which call
+one copy of this code for every implementation of SHA-256, are
+`SharedSha2.lean`'s.
 -/
 
 @[expose] public section
@@ -111,83 +112,5 @@ theorem sign_side (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :
   have hU : calleeSide b.stream.upd 20 = true := calleeSide_of_le b.stream.updSU b.updScrub
   have hF : calleeSide b.stream.fin 20 = true := calleeSide_of_le b.stream.finSU b.finScrub
   exact scrubFSide_of_fillB (a := stubS) (by unfold stubS stubFns; fillB_calls) sideS
-
-/-! ## Signing as emitted -/
-
-/-- The code as emitted never writes `esp` itself. -/
-theorem signSha2_spSafe (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :
-    (Impl.SlhDsa.X86.FnSha2.signSha2 sha2_128s (fnsOf T b set)).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (sign2_nosp (hyp T b set)))
-
-/-- `vg_slhdsa_sha2_128s_sign` as emitted, over any implementation `T` of
-`thash4` and any backend `b` of SHA-256, meets its contract in constant time
-and returns without secret residue. -/
-theorem signSha2_scrubbed (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :
-    VerifiedScrubbed X86.target (Impl.SlhDsa.X86.FnSha2.signSha2 sha2_128s (fnsOf T b set))
-      (signSha2_128sApi.contract X86.abi 136) 32 :=
-  verifiedScrubbedAll (api := signSha2_128sApi)
-    { code := Impl.SlhDsa.X86.FnSha2.signCode sha2_128s (fnsOf T b set)
-      verified := sign_verified T b set
-      spSafe := writesSp_of_noSp (sign2_nosp (hyp T b set)) }
-    (by exact signOut sha2_128s _) (sign_side T b set)
-
-/-! ## Deterministic signing as emitted -/
-
-/-- Signing as emitted uses at most 136 bytes of stack. -/
-theorem fn_stackUse (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :
-    stackUse (Impl.SlhDsa.X86.FnSha2.signSha2 sha2_128s (fnsOf T b set)) ≤ 136 := by
-  have h := (of_scrubFSide (sign_side T b set)).1
-  have hw : stackUse (Impl.Scrub.X86.wipeBelow 136 : Prog isa) = 136 := by decide
-  simp only [Impl.SlhDsa.X86.FnSha2.signSha2, Impl.Scrub.X86.scrubAll, stackUse, hw,
-    Impl.SlhDsa.X86.FnSha2.stackSSha2, Nat.max_le]
-  omega_arith
-
-/-- What the cleanup of a function that calls signing's body needs of it. -/
-theorem body_callee (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :
-    calleeSide (Impl.SlhDsa.X86.FnSha2.signCode sha2_128s (fnsOf T b set)) 136 = true := by
-  obtain ⟨hs, ht, hm, -⟩ := of_scrubFSide (sign_side T b set)
-  refine calleeSide_iff.mpr ⟨hs, (calleeOk_iff _).mpr ⟨?_, hm⟩⟩
-  rw [← inames_nil_iff, inames_walk, List.eq_nil_iff_forall_not_mem]
-  intro f hf
-  have := List.all_eq_true.mp ht f hf
-  simp [tableFns] at this
-
-/-- The code of deterministic signing, with an empty body for signing's. -/
-def stubD : Prog isa := signDetBody sha2_128s "f" (Impl.Scrub.X86.scrubAll 32 136 (holeStub 136))
-
-theorem sideD : scrubFSide stubD [] 172 = true := by lit_decide
-
-/-- What the cleanup needs of deterministic signing's code over `T` and `b`, from the stub's. -/
-theorem det_side (T : Thash4Impl .sha2 16) (b : Backend) (set name : String) :
-    scrubFSide (signDetBody sha2_128s name (Impl.SlhDsa.X86.FnSha2.signSha2 sha2_128s (fnsOf T b set))) [] 172 =
-      true :=
-  scrubFSide_of_fillB (FillB.frame _ _ (FillB.seq (FillB.refl _) (FillB.call _ _ (FillB.seq
-    (FillB.hole (body_callee T b set)) (FillB.refl _))))) sideD
-
-theorem det_sat : ∃ s, (signDeterministicContract sha2_128s X86.abi 172).pre s := by
-  refine ⟨SignDet.detSat sha2_128s, ?_⟩
-  sig_sat_check [signDeterministicContract, signDeterministicSig, X86.abi, X86.argSlots, X86.argVal,
-    X86.argBytes, SignDet.detSat, satState, SignDet.detSatMem]
-
-/-- The code as emitted never writes `esp` itself. -/
-theorem signDetSha2_spSafe (T : Thash4Impl .sha2 16) (b : Backend) (set sfx : String) :
-    (Impl.SlhDsa.X86.FnSha2.signDeterministicSha2 sha2_128s (fnsOf T b set) set sfx).all
-      (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (SignDet.body_noSp (noSp_of_all (signSha2_spSafe T b set))))
-
-/-- `vg_slhdsa_sha2_128s_sign_deterministic` as emitted, calling
-`vg_slhdsa_sha2_128s_sign{sfx}` as emitted, over any implementation `T` of
-`thash4` and any backend `b` of SHA-256, meets its contract in constant time
-and returns without secret residue. -/
-theorem signDetSha2_scrubbed (T : Thash4Impl .sha2 16) (b : Backend) (set sfx : String) :
-    VerifiedScrubbed X86.target (Impl.SlhDsa.X86.FnSha2.signDeterministicSha2 sha2_128s (fnsOf T b set) set sfx)
-      (signDeterministicSha2_128sApi.contract X86.abi 172) 32 :=
-  verifiedScrubbedAll (api := signDeterministicSha2_128sApi)
-    { code := signDetBody sha2_128s s!"vg_slhdsa_sha2_{set}_sign{sfx}"
-        (Impl.SlhDsa.X86.FnSha2.signSha2 sha2_128s (fnsOf T b set))
-      verified := SignDet.signDet_verified_of (stack := 136) (signSha2_scrubbed T b set).verified
-        (noSp_of_all (signSha2_spSafe T b set)) (fn_stackUse T b set) det_sat
-      spSafe := writesSp_of_noSp (SignDet.body_noSp (noSp_of_all (signSha2_spSafe T b set))) }
-    (by exact SignDet.signDetOut sha2_128s _) (det_side T b set _)
 
 end VG.Proof.SlhDsa.X86.SignSha2

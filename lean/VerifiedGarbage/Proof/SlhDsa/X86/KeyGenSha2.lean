@@ -49,13 +49,14 @@ SHA2's `thash4` reads (`KeyGen.PT`). `midState` runs in the environment
 regions are those within what the body may change, apart from `PK.seed`.
 
 For any implementation `T` of SHA2's `thash4` and the compression function
-`cCode` of SHA-256 it is built on (`keyGenSha2_scrubbed_of`; for one of
-SHA-256's backends, `keyGenSha2_scrubbed`), key generation as emitted
-(`Impl.SlhDsa.X86.FnSha2.keyGenSha2`) meets its contract with 136 bytes of
-stack in constant time and returns without secret residue: its code is its
-code over the stub `stubF`, whose `thash4` and compression function are
-empty, with `T`'s and `cCode` where it calls them (`Fill`), so the kernel
-evaluates what the cleanup needs of the stub once (`sideKg`).
+`cCode` of SHA-256 it is built on, key generation's body
+(`Impl.SlhDsa.X86.FnSha2.keyGenBody`) meets its contract with 136 bytes of
+stack in constant time (`keyGenBody_verified`), and what its cleanup needs
+of it (`keyGen_side`) is what it needs of its code over the stub `stubF`,
+whose `thash4` and compression function are empty, with `T`'s and `cCode`
+where it calls them (`Fill`), so the kernel evaluates it of the stub once
+(`sideKg`). The function as emitted, which calls one copy of this code for
+every implementation of SHA-256, is `SharedSha2.lean`'s.
 -/
 
 @[expose] public section
@@ -252,27 +253,6 @@ theorem keyGenBody_verified {stkX : Nat} (hst : stkX ≤ 108)
   obtain ⟨habi, -, -, s, hd, hm, -⟩ := hq
   exact ⟨habi, done_post (pre_of h₀) hd hm⟩
 
-/-- `vg_slhdsa_sha2_128s_keygen` as emitted, from the compression function's
-and `xmssTree`'s `Verified`. -/
-theorem keyGenSha2_scrubbed_of (module name : String) {stkX : Nat} (hst : stkX ≤ 108)
-    (hv : Verified X86.target f.cCode Proof.Sha256.compressX86) (hsp : NoSp f.cCode) (hs0 : stackUse f.cCode = 0)
-    (hvX : Verified X86.target (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) (xmssContract sha2_128s stkX))
-    (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns))
-    (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) ≤ stkX)
-    (hs : scrubFSide (Impl.SlhDsa.X86.FnSha2.keyGenBody sha2_128s f) [] 136 = true) :
-    VerifiedScrubbed X86.target (Impl.SlhDsa.X86.FnSha2.keyGenSha2 sha2_128s f)
-      ((keyGenApi sha2_128s module name).contract X86.abi 136) 0 :=
-  verifiedScrubbedAll (api := keyGenApi sha2_128s module name)
-    { code := Impl.SlhDsa.X86.FnSha2.keyGenBody sha2_128s f
-      verified := keyGenBody_verified hst hv hsp hs0 hvX hspX hsuX
-      spSafe := writesSp_of_noSp (keyGenBody_nosp hsp hspX) }
-    (by exact keyGenOut sha2_128s _) hs
-
-/-- The code as emitted never writes `esp` itself. -/
-theorem keyGenSha2Fn_spSafe (hsp : NoSp f.cCode) (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns)) :
-    (Impl.SlhDsa.X86.FnSha2.keyGenSha2 sha2_128s f).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (keyGenBody_nosp hsp hspX))
-
 end Whole
 
 /-! ## Over any `thash4` and compression function -/
@@ -306,20 +286,5 @@ theorem keyGen_side (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Bac
   have hT : calleeSide T.code 36 = true := T.sideMax
   have hc : calleeSide b.cmpC 36 = true := calleeSide_of_eq b.cmpStack b.cmpScrub
   exact scrubFSide_of_fill (n := 36) (m := 100) (a := stubKg) (by unfold stubKg; fill_calls) sideKg
-
-/-- `vg_slhdsa_sha2_128s_keygen` as emitted, over any implementation `T` of
-SHA2's `thash4` and SHA-256's backend `b`, meets its contract in constant time
-and returns without secret residue. -/
-theorem keyGenSha2_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
-    VerifiedScrubbed X86.target (Impl.SlhDsa.X86.FnSha2.keyGenSha2 sha2_128s (fnsOf T b "128s"))
-      (keyGenSha2_128sApi.contract X86.abi 136) 0 := by
-  have := InstSha2.stack_le T
-  exact keyGenSha2_scrubbed_of "slhdsa_sha2_128s" "SLH-DSA-SHA2-128s" (stkX := T.stack + 72) (by omega) b.cmp
-    b.cmpSp b.cmpStack (InstSha2.xmss_verified T "128s") (InstSha2.xmss_nosp T "128s") (InstSha2.xmss_stackUse T "128s")
-    (keyGen_side T b "128s")
-
-theorem keyGenSha2_spSafe (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
-    (Impl.SlhDsa.X86.FnSha2.keyGenSha2 sha2_128s (fnsOf T b "128s")).all (fun i => !isa.writesSp i) = true :=
-  keyGenSha2Fn_spSafe b.cmpSp (InstSha2.xmss_nosp T "128s")
 
 end VG.Proof.SlhDsa.X86.KeyGenSha2
