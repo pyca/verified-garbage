@@ -466,7 +466,7 @@ theorem exec_vpr {i : Instr} {s s' : State} (hi : vWrites i = false) (h : exec i
       obtain ⟨a, -, v, -, rfl⟩ := h
       rfl
   | vop _ | lxvd2x _ _ _ | lxvd2xTbl _ _ _ _ _ | mtvsrd _ _ | xxlogic _ _ _ _ => simp [vWrites] at hi
-  | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl => simp only [reduceExec, reduceCtorEq] at h
   | _ =>
     simp only [reduceExec] at h
     first

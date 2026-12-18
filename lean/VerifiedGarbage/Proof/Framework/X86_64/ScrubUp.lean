@@ -160,7 +160,7 @@ theorem Verified.scrubU {lm : Nat} {c : Prog isa} {v : VecLevel} {xs : List XReg
     obtain ⟨m₁, -, rfl, hmo₁, ht₁⟩ := tail s₁ _ _ _ _ h₁ a₁ b₁
     obtain ⟨m₂, -, rfl, hmo₂, ht₂⟩ := tail s₂ _ _ _ _ h₂ a₂ b₂
     -- The two runs of `c` have the same trace, so they end with the same unknowns.
-    obtain ⟨-, hU⟩ := Exec.unknowns_agree a₁ [] [] a₂ (hsy _ _ hp) hun
+    obtain ⟨-, hU⟩ := Exec.unknowns_agree a₁ [] [] a₂ hsp (hsy _ _ hp) (contract_pub_rsp hA hp) hun
       (by rw [List.append_nil, List.append_nil]; exact hct _ _ _ _ _ _ h₁ h₂ hp a₁ a₂)
     obtain ⟨ha₁, -, -, -⟩ := run s₁ _ _ h₁ a₁
     obtain ⟨ha₂, -, -, -⟩ := run s₂ _ _ h₂ a₂

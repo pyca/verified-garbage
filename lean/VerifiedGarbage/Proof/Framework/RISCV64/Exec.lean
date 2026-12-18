@@ -211,23 +211,37 @@ theorem execBlock_sp {is : List Instr} {s s' : State} {t : List Leak}
       obtain ⟨rfl, -⟩ := he'
       rw [ih h]; exact exec_sp he
 
-/-- A frame's push moves `sp` down by the frame (the region it adds). -/
+/-- A frame's push moves `sp` down by the frame: the region it adds, `k`
+bytes above the new `sp`, and those `k` bytes. -/
 theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
-    ∃ n, s₁.sp = s.sp - BitVec.ofNat 64 n ∧ s₁.wr.head? = some ⟨s₁.sp, n⟩ := by
+    ∃ k n, s₁.sp = s.sp - (BitVec.ofNat 64 k + BitVec.ofNat 64 n) ∧
+      s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ := by
   cases i <;> simp only [push, reduceCtorEq] at h
-  · split at h <;> cases h; exact ⟨16, rfl, rfl⟩
-  · split at h <;> cases h; exact ⟨_, rfl, rfl⟩
+  · split at h <;> cases h
+    exact ⟨0, 16, by rw [BitVec.zero_add]; rfl, by rw [BitVec.add_zero]; rfl⟩
+  · split at h <;> cases h
+    exact ⟨0, _, by rw [BitVec.zero_add], by rw [BitVec.add_zero]; rfl⟩
+  · split at h <;> cases h
+    exact ⟨16, _, by rw [← BitVec.ofNat_add, Nat.add_comm], rfl⟩
 
 /-- A frame's pop moves `sp` up by the frame its push made (the head of the
-regions). -/
+regions, `k` bytes above `sp`, and those `k` bytes). -/
 theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s') :
-    s₂.sp = s₁.sp ∧ ∃ n, s₁.wr.head? = some ⟨s₁.sp, n⟩ ∧ s'.sp = s₂.sp + BitVec.ofNat 64 n := by
+    s₂.sp = s₁.sp ∧ ∃ k n, s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
+      s'.sp = s₂.sp + (BitVec.ofNat 64 k + BitVec.ofNat 64 n) := by
   cases j <;> simp only [pop, reduceCtorEq] at h
   · split at h <;> cases h
-    rename_i hc; exact ⟨hc.1, 16, hc.2.2, rfl⟩
+    rename_i hc
+    exact ⟨hc.1, 0, 16, by rw [BitVec.add_zero]; exact hc.2.2, by rw [BitVec.zero_add]; rfl⟩
   · split at h <;> cases h
     rename_i hc
-    exact ⟨hc.2.2.2.1, _, hc.2.2.2.2.2, rfl⟩
+    exact ⟨hc.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [BitVec.zero_add]⟩
+  · split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      exact ⟨hc.2.1, 16, v, by rw [hd, hc.1]; rfl, by rw [← BitVec.ofNat_add, Nat.add_comm]⟩
+    · cases h
 
 /-- No modelled instruction changes `sp`, and frames restore it. -/
 theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c s t s') :
@@ -247,11 +261,12 @@ theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c
     simp only [isa, call, ret, Option.some.injEq] at hc hr
     subst hc; split at hr <;> cases hr; exact ih
   | frame hp hb hq ih =>
-    obtain ⟨h₁, n', hh', h₂⟩ := pop_sp hq
-    obtain ⟨n, hs, hh⟩ := push_sp hp
+    obtain ⟨h₁, k', n', hh', h₂⟩ := pop_sp hq
+    obtain ⟨k, n, hs, hh⟩ := push_sp hp
     rw [hh] at hh'
-    obtain rfl : n = n' := by cases hh'; rfl
-    rw [h₂, ih, hs, BitVec.sub_add_cancel]
+    simp only [Option.some.injEq, Region.mk.injEq] at hh'
+    obtain ⟨hk, rfl⟩ := hh'
+    rw [h₂, ih, ← (BitVec.add_right_inj _).mp hk, hs, BitVec.sub_add_cancel]
 
 /-! Symbolic execution of a block, one instruction at a time (see `runStep`).
 These are deliberately not proved by `rfl`: `simp` would use an `rfl` lemma

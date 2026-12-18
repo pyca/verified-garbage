@@ -78,7 +78,7 @@ theorem random_public {s t : State} (H : (randomSignCheckedContract abi 236).pub
 theorem alloc_push {s₀ : State} (A : RandomSignABI s₀) :
     isa.push (.alloc Random.frameBytes) s₀ = some (allocated Random.frameBytes s₀) := by
   have hsp : Random.frameBytes ≤ (s₀.gpr .esp).toNat := by have := A.stackLow; unfold Random.frameBytes; omega_using [this]
-  have hn : 0 < Random.frameBytes ∧ Random.frameBytes < 4096 ∧ Random.frameBytes % 4 = 0 := by decide
+  have hn : 0 < Random.frameBytes ∧ Random.frameBytes ≤ frameMax ∧ Random.frameBytes % 4 = 0 := by decide
   simp only [isa, push, hn.1, hn.2.1, hn.2.2, hsp, and_self, ite_true]
   rfl
 

@@ -227,11 +227,148 @@ theorem push_mem {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hi
   simp only [isa, push] at h
   split at h <;> cases h; exact ⟨_, rfl, rfl, rfl⟩
 
+/-- A frame's pop changes memory only in the frame, the bytes from the stack
+pointer to the end of the region at the head of `wr`, whose bytes it loses
+(the region is at the stack pointer, but `allocDyn`'s, above its back
+chain). -/
 theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
-    ∃ n, s₁.wr.head? = some ⟨s₁.sp, n⟩ ∧ Frame [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> split at h <;> cases h
-  · next hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
-  · next hc => exact ⟨_, hc.2.2.2.2.2, hc.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+    ∃ r, s₁.wr.head? = some r ∧
+      Frame [⟨s₁.sp, (r.base - s₁.sp).toNat + r.len⟩] s₂.mem s'.mem := by
+  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  case pop =>
+    split at h <;> cases h
+    next hc => exact ⟨_, hc.2.2, by rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.1]
+                                    exact lose_frame _ _ _ _⟩
+  case free =>
+    split at h <;> cases h
+    next hc => exact ⟨_, hc.2.2.2.2.2, by rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add,
+                                              ← hc.2.2.2.1]; exact lose_frame _ _ _ _⟩
+  case freeDyn =>
+    split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      next hc =>
+        refine ⟨_, hd, ?_⟩
+        rw [show (b - s₁.sp).toNat = 16 by rw [hc.1]; bv_omega, Nat.add_comm,
+          ← hc.2.1]
+        exact lose_frame _ _ _ _
+    · cases h
+
+/-- The pop of a frame at the stack pointer (as every frame but `allocDyn`'s
+is) changes memory only in it. -/
+theorem pop_mem_sp {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s₁ s₂ = some s')
+    (hb : s₁.wr.head? = some ⟨s₁.sp, n⟩) : Frame [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
+  obtain ⟨r, hr, f⟩ := pop_mem h
+  rw [hb, Option.some.injEq] at hr
+  subst hr
+  simpa only [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add] using f
+
+/-- The most bytes a frame's push moves the stack pointer down by: those of
+`allocDyn`'s largest frame. -/
+def Instr.frameBytes : Instr → Nat
+  | .push _ => 16
+  | .alloc n => n
+  | .allocDyn _ _ max => max + 16
+  | _ => 0
+
+/-- What a frame's push changes: the stack pointer moves down by the frame's
+`n` bytes, at most `frameBytes` and at most the stack pointer, memory
+changes only in them, and its region, in them and ending where they end, is
+added at the head of `wr`. -/
+theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
+    ∃ n, n ≤ i.frameBytes ∧ 0 < n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
+      Frame [below s.sp n] s.mem s₁.mem ∧
+      ∃ r, s₁.wr = r :: s.wr ∧ Region.Sub r (below s.sp n) ∧ (r.base - s₁.sp).toNat + r.len = n := by
+  cases i with
+  | push r =>
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rename_i hc
+    simp only [Instr.frameBytes]
+    refine ⟨16, Nat.le_refl _, by decide, hc, rfl, ?_, _, rfl, fun x hx => hx, by simp⟩
+    refine Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ ?_
+    simp only [Region.Contains]
+    rw [show s.sp - 16 + 8 - (s.sp - BitVec.ofNat 64 16) = BitVec.ofNat 64 8 by bv_omega]
+    decide
+  | alloc n =>
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rename_i hc
+    obtain ⟨h1, -, -, hsp⟩ := hc
+    simp only [Instr.frameBytes]
+    exact ⟨n, Nat.le_refl _, h1, hsp, rfl, Frame.refl _ _, _, rfl, fun x hx => hx, by simp⟩
+  | allocDyn r tmp max =>
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rename_i hc
+    obtain ⟨h0, hm, -, hsp, -, -⟩ := hc
+    refine ⟨(s.gpr r).toNat + 16, Nat.add_le_add_right hm 16, Nat.succ_pos _, hsp, rfl, ?_, _, rfl,
+      ?_, ?_⟩
+    · refine Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ ?_
+      simp only [Region.Contains]
+      bv_omega
+    · intro x hx
+      simp only [Region.Contains] at hx ⊢
+      rw [show x - (s.sp - BitVec.ofNat 64 ((s.gpr r).toNat + 16)) =
+        x - (s.sp - BitVec.ofNat 64 ((s.gpr r).toNat + 16) + 16) + 16 by bv_omega]
+      bv_omega
+    · rw [show ∀ a : Addr, a + 16 - a = 16 from fun a => by bv_omega]
+      exact Nat.add_comm _ _
+  | _ => simp [isa, push] at h
+
+/-- A frame's release uses the unknowns of the bytes from the stack pointer
+to the end of the region at the head of `wr`, the frame. -/
+theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
+    ∃ r, s₁.wr.head? = some r ∧
+      s'.unknowns = fun m => s₂.unknowns (m + ((r.base - s₁.sp).toNat + r.len) / 4) := by
+  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  · split at h <;> cases h
+    rename_i hc
+    refine ⟨_, hc.2.2, ?_⟩
+    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
+    dsimp only [Nat.reduceDiv]
+  · split at h <;> cases h
+    rename_i hc
+    refine ⟨_, hc.2.2.2.2.2, ?_⟩
+    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
+  · split at h
+    · rename_i b v hw
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨_, hw, ?_⟩
+      rw [hc.1, show s₁.sp + 16 - s₁.sp = 16 by bv_omega, Nat.add_comm]
+      rfl
+    · cases h
+
+/-- A frame's release uses one unknown for every 4 bytes its push moved the
+stack pointer down by. -/
+theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s = some s₁)
+    (hq : isa.pop j s₁ s₂ = some s') :
+    s'.unknowns = fun m => s₂.unknowns (m + (s.sp - s₁.sp).toNat / 4) := by
+  obtain ⟨n, -, -, hn, p₁, -, r, w₁, -, hl⟩ := push_any hp
+  obtain ⟨r', hr', hu⟩ := pop_unknowns_head hq
+  rw [w₁, List.head?_cons, Option.some.injEq] at hr'
+  rw [hu, ← hr', hl, p₁, show s.sp - (s.sp - BitVec.ofNat 64 n) = BitVec.ofNat 64 n by bv_omega,
+    BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hn, s.sp.isLt])]
+
+/-- Two pushes of the same instruction from the same stack pointer that
+leak the same addresses move it to the same place. -/
+theorem push_sp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s = some s₁)
+    (h' : isa.push i s' = some s₁') (hs : s.sp = s'.sp)
+    (ha : (isa.addrs i s).map Leak.addr = (isa.addrs i s').map Leak.addr) : s₁.sp = s₁'.sp := by
+  cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
+    split at h' <;> cases h'
+  · show s.sp - 16 = s'.sp - 16
+    rw [hs]
+  · show s.sp - _ = s'.sp - _
+    rw [hs]
+  · rename_i r _ _ _ _
+    change [Leak.addr (s.sp - (s.gpr r + 16))] = [Leak.addr (s'.sp - (s'.gpr r + 16))] at ha
+    simp only [List.cons.injEq, Leak.addr.injEq, and_true] at ha
+    show s.sp - _ = s'.sp - _
+    rw [BitVec.ofNat_add, BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.ofNat_toNat,
+      BitVec.setWidth_eq, BitVec.setWidth_eq]
+    exact ha
 
 /-- Code whose frames all save a register changes memory only within the
 regions it may write and within `16 * fdepth` bytes below the stack pointer
@@ -290,9 +427,8 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
     rw [show 16 * (b.fdepth + 1) = 16 * b.fdepth + 16 by omega_using []] at hd ⊢
     simp only [pushFrames, Bool.and_eq_true] at hpf
     obtain ⟨v, m₁, w₁, p₁⟩ := push_mem hp hpf.1
-    obtain ⟨n, hn, f₂⟩ := pop_mem hq
-    rw [w₁, p₁, List.head?_cons, Option.some.injEq, Region.mk.injEq] at hn
-    rw [p₁, ← hn.2] at f₂
+    have f₂ := pop_mem_sp (n := 16) hq (by rw [w₁, p₁]; rfl)
+    rw [p₁] at f₂
     have f₁ := ih (by omega_using [hd]) hpf.2
     rw [w₁, p₁, m₁] at f₁
     have f₀ : Frame (s₀.wr ++ [below s₀.sp (16 * b.fdepth + 16)]) s₀.mem

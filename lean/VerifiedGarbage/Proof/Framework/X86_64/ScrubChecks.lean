@@ -29,7 +29,13 @@ namespace VG
 def X86_64.Instr.frameBytes : X86_64.Instr → Nat
   | .push rs => 8 * rs.length
   | .subRsp bytes => bytes
+  | .allocDyn _ _ max => max + 8
   | _ => 0
+
+/-- Whether a frame's push is `allocDyn`, whose size is a register's. -/
+def X86_64.Instr.dynFrame : X86_64.Instr → Bool
+  | .allocDyn .. => true
+  | _ => false
 
 /-- The most stack below `rsp` that `c` uses at once, in bytes. -/
 def Code.x86_64Depth : Prog X86_64.isa → Nat
@@ -69,7 +75,8 @@ def dstOf : Instr → Option Reg
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore ..
   | .e5Load .. | .e5Store .. | .e5Broadcast .. | .vpcompressw ..
   | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad ..
-  | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ => none
+  | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn
+  | .callr _ | .callm _ => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
@@ -79,6 +86,10 @@ def clobbers (i : Instr) (r : Reg) : Bool :=
   -- The push and pop of a frame move `rsp`, and the pop loads `d`.
   | .push _ | .subRsp _ | .addRsp _ => r == .rsp
   | .pop d _ => r == .rsp || r == d
+  -- A frame whose size is in a register keeps it, and leaves its scratch
+  -- register the back chain.
+  | .allocDyn _ t _ => r == .rsp || r == t
+  | .freeDyn => r == .rsp
   | _ => dstOf i == some r
 
 end Taint

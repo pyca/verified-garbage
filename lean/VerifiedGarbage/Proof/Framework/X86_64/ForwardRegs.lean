@@ -293,7 +293,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
     rw [storedS_rsp, allocState_rsp']
   have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
-    exact ite_eq_left ⟨hb0, hb1, hb2, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, by omega_using [hsb]⟩
   have hblock : execBlock isa (storeAddrs j fns) (allocState bytes s) =
       some (z, storeTrace (s.gpr .rsp - BitVec.ofNat 64 bytes) j fns) := by
     rw [storesS_run (fun i hi => ?_), allocState_rsp']
@@ -328,7 +328,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
     have h6 : (allocState bytes s).wr.head? = some ⟨(allocState bytes s).gpr .rsp, bytes⟩ := by
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
-    rw [ite_eq_left ⟨hb0, hb1, hb2, h4, h5, h6⟩]
+    rw [ite_eq_left ⟨hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, h4, h5, h6⟩]
     simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardAt bytes j fns name body) s _ _ :=

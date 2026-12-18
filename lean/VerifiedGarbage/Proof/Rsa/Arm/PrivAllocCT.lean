@@ -18,7 +18,7 @@ theorem PrivFnInput.pushAlloc {g : PrivGeometry} {bs : Fin 8 → List Byte} {s :
     have := h.stackFit
     simp only [stackBytes, frameBytes] at *
     omega_using [this]
-  have hn : 0 < frameBytes ∧ frameBytes < 4096 ∧ frameBytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 frameBytes) = true := by decide
+  have hn : 0 < frameBytes ∧ frameBytes ≤ frameMax ∧ frameBytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 frameBytes) = true := by decide
   simp only [isa, push, hn.1, hn.2.1, hn.2.2.1, hn.2.2.2, allocation, and_self, ite_true]
   rfl
 

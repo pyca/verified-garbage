@@ -712,7 +712,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     exact ⟨_, rfl, h.upd (set_mono hw d hp) h.flags (h.killM d) empty_subset'⟩
   | push _ => simp only [reduceStep, reduceCtorEq] at hs
   | pop _ _ => simp only [reduceStep, reduceCtorEq] at hs
-  | subRsp _ | addRsp _ => simp only [reduceStep, reduceCtorEq] at hs
+  | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn => simp only [reduceStep, reduceCtorEq] at hs
   | callr _ | callm _ => simp only [reduceStep, reduceCtorEq] at hs
 
 end
@@ -956,7 +956,8 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     split at hs <;> [skip; cases hs]
     rw [storeStep_regs hs]; exact hr
   case vmovdquStore l _ _ => cases l <;> (rw [storeStep_regs hs]; exact hr)
-  case push | pop | subRsp | addRsp | callr | callm => simp only [reduceStep, reduceCtorEq] at hs
+  case push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm =>
+    simp only [reduceStep, reduceCtorEq] at hs
   case xop op =>
     cases op <;> (simp only [reduceStep, Option.some.injEq] at hs; subst hs; first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr))
   case movqR d r =>

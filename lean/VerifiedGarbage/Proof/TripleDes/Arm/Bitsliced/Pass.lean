@@ -927,7 +927,7 @@ checked of every instruction by evaluation, and `exec_keepsWord`). -/
 not write `r3`. -/
 def keepsW (k : Nat) : Instr → Bool
   | .str _ n d => n == .r3 && d % 4 == 0 && d / 4 != k && decide (d < 1024)
-  | .strb .. | .push _ | .pop .. | .alloc _ | .free _ => false
+  | .strb .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => false
   | i => !clobbers i .r3
 
 theorem keepsW_r3 {k : Nat} {i : Instr} (hi : keepsW k i = true) : clobbers i .r3 = false := by

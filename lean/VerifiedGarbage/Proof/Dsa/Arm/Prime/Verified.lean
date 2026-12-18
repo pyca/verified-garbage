@@ -248,7 +248,7 @@ theorem mkG_eq {s₁ s₂ : State} (h : (Proof.Dsa.parameterSearchAskedContract 
 
 theorem alloc_push {s : State} (h : CIn s) : isa.push (.alloc F) s = some (allocated F s) := by
   have hsp : F ≤ s.sp.toNat := by have := h.spLo; simp only [F]; omega_using [this]
-  have hn : 0 < F ∧ F < 4096 ∧ F % 8 = 0 ∧ encodable (BitVec.ofNat 32 F) = true := by decide
+  have hn : 0 < F ∧ F ≤ frameMax ∧ F % 8 = 0 ∧ encodable (BitVec.ofNat 32 F) = true := by decide
   simp only [isa, push, hn.1, hn.2.1, hn.2.2.1, hn.2.2.2, hsp, and_self, ite_true]
   rfl
 
@@ -1252,7 +1252,7 @@ theorem pre_ct :
       simp [addrs, h2]
 
 theorem alloc_push {s : State} (h : 32 ≤ s.sp.toNat) : isa.push (.alloc 32) s = some (allocated 32 s) := by
-  simp only [isa, push, show (0 : Nat) < 32 ∧ 32 < 4096 ∧ 32 % 8 = 0 ∧ encodable (BitVec.ofNat 32 32) = true from
+  simp only [isa, push, show (0 : Nat) < 32 ∧ 32 ≤ frameMax ∧ 32 % 8 = 0 ∧ encodable (BitVec.ofNat 32 32) = true from
     by decide, h, and_self, ite_true]
   rfl
 

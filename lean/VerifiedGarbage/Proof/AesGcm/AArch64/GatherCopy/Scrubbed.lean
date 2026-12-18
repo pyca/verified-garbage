@@ -121,17 +121,29 @@ open VG.Proof.AesGcm.AArch64.Gather (K Nn NL Ad AL Src Cnt Dst L Tg nR aR dsR ls
 
 /-! ## What each phase keeps -/
 
+/-- Whether an instruction keeps the flags, run or as a frame's push or pop:
+it sets none, and is not `allocDyn`, whose probes compare. -/
+def keepsFlags : Instr → Bool
+  | .allocDyn .. => false
+  | i => !RTaint.setsFlags i
+
 /-- Code without flag-setting instructions and calls keeps the flags. -/
-theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, RTaint.setsFlags i = false) (hn : c.noCalls = true)
+theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsFlags i = true) (hn : c.noCalls = true)
     {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
     s'.c = s.c ∧ s'.nf = s.nf ∧ s'.zf = s.zf ∧ s'.vf = s.vf := by
-  have := Exec.keep (M := isa) (fun s : State => (s.c, s.nf, s.zf, s.vf)) (ok := fun i => RTaint.setsFlags i = false)
-    (fun hi he => by obtain ⟨a, b, c, d⟩ := RTaint.exec_flags hi he; simp only [a, b, c, d])
-    (fun {i j s s₁ s₂ s'} _ hp hq hb => by
+  have := Exec.keepFrames (M := isa) (fun s : State => (s.c, s.nf, s.zf, s.vf)) (ok := fun i => keepsFlags i = true)
+    (fun {i _ _} hi he => by
+      have hi' : RTaint.setsFlags i = false := by
+        revert hi; unfold keepsFlags; split
+        · exact fun h => absurd h Bool.false_ne_true
+        · exact fun h => by simpa only [Bool.not_eq_true'] using h
+      obtain ⟨a, b, c, d⟩ := RTaint.exec_flags hi' he; simp only [a, b, c, d])
+    (fun {i j s s₁ s₂ s'} hi _ hp hq hb => by
       have e₁ : (s₁.c, s₁.nf, s₁.zf, s₁.vf) = (s.c, s.nf, s.zf, s.vf) := by
-        cases i <;> simp only [isa, push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;> rfl
+        cases i <;> simp only [keepsFlags, Bool.false_eq_true] at hi <;>
+          simp only [isa, push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;> rfl
       have e₂ : (s'.c, s'.nf, s'.zf, s'.vf) = (s₂.c, s₂.nf, s₂.zf, s₂.vf) := by
-        cases j <;> simp only [isa, pop, reduceCtorEq] at hq <;> split at hq <;> cases hq <;> rfl
+        cases j <;> simp only [isa, pop, reduceCtorEq] at hq <;> (repeat' split at hq) <;> cases hq <;> rfl
       exact e₂.trans (hb.trans e₁))
     hc (.inl hn) h
   simp only [Prod.mk.injEq] at this
@@ -139,7 +151,7 @@ theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, RTaint.setsFlags i =
 
 /-- Whether an instruction is not a frame's release. -/
 def notPop : Instr → Bool
-  | .free _ | .pop _ | .popPair .. => false
+  | .free _ | .pop _ | .popPair .. | .freeDyn _ => false
   | _ => true
 
 /-- Code without frames' releases or calls keeps the unknowns. -/
@@ -588,7 +600,9 @@ theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract)
   obtain ⟨m', am', out⟩ := NoResidue.unreached hr hd (call_pre cp₁) (call_pre cp₂') hpub' ho' hu' hA ez₁ ez₂
   -- The callee's runs leave the same unknowns.
   have htz := hv.2.1 _ _ _ _ _ _ (call_pre cp₁) (call_pre cp₂) hpub₀ ez₁ ez₂
-  obtain ⟨-, hz⟩ := Scrub.Exec.unknowns_agreeS ez₁ [] [] ez₂ (by rw [hi]; simp) hu' (by rw [htz])
+  obtain ⟨-, hz⟩ := Scrub.Exec.unknowns_agreeS ez₁ [] [] ez₂ (by rw [hi]; simp)
+    (by simp only [hn₁, hn₂, State.withRegions_sp, State.callEntry_sp, A₁.ready.sp, A₂.ready.sp, hB]) hu'
+    (by rw [htz])
   -- The frame's bytes.
   have fr : ∀ x, (FR s₁).Contains x 1 → z₁.mem x = z₂.mem x := fun x hx => by
     rw [frame_kept l₁ A₁.ready hd (by rw [← hn₁]; exact ez₁) hx,

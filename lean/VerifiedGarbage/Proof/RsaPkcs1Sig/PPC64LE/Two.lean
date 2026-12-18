@@ -79,9 +79,10 @@ theorem two_ite {α : Type} {Φ : α → State → Prop} {cond : isa.Cond} {th e
 stack pointer. -/
 theorem two_alloc {α : Type} {Φ : α → State → Prop} {bytes : Nat} {body : Prog isa}
     {R : State → State → Prop} (hsp : Pins Φ [])
-    (hb : RelCT isa (Two fun a u => ∃ s, Φ a s ∧ u = allocated bytes s) body R) :
+    (hb : RelCT isa (Two fun a u => ∃ s, Φ a s ∧ u = allocated bytes s) body R)
+    (hn : bytes ≤ 4096 := by decide) :
     RelCT isa (Two Φ) (.frame (.alloc bytes) body (.free bytes)) fun _ _ => True :=
   RelCT.alloc (fun _ _ ⟨a, h₁, h₂⟩ => (hsp a _ _ h₁ h₂).1)
-    (hb.mono (fun _ _ ⟨s, t, ⟨a, h₁, h₂⟩, e₁, e₂⟩ => ⟨a, ⟨s, h₁, e₁⟩, t, h₂, e₂⟩) fun _ _ h => h)
+    (hb.mono (fun _ _ ⟨s, t, ⟨a, h₁, h₂⟩, e₁, e₂⟩ => ⟨a, ⟨s, h₁, e₁⟩, t, h₂, e₂⟩) fun _ _ h => h) hn
 
 end VG.Proof.RsaPkcs1Sig.PPC64LE

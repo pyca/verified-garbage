@@ -66,8 +66,12 @@ theorem push_withDit (i : Instr) (s : State) (d : Bool) :
 
 theorem pop_withDit (i : Instr) (s₁ s₂ : State) (d₁ d₂ : Bool) :
     pop i (s₁.withDit d₁) (s₂.withDit d₂) = (pop i s₁ s₂).map (State.withDit · d₂) := by
-  cases i <;> simp only [pop, Option.map_none] <;>
-    simp only [apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl
+  cases i
+  case freeDyn =>
+    rcases hh : s₁.wr.head? with _ | ⟨b, v⟩ <;>
+      simp only [pop, hh, apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl
+  all_goals (simp only [pop, Option.map_none] <;>
+    simp only [apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl)
 
 theorem ret_withDit (s₁ s₂ : State) (d₁ d₂ : Bool) :
     ret (s₁.withDit d₁) (s₂.withDit d₂) = (ret s₁ s₂).map (State.withDit · d₂) := by

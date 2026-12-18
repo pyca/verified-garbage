@@ -172,13 +172,15 @@ theorem wrap_ct {F : Nat} (hF : FrameOk F) {body : Prog isa} {P : State → Stat
       have hn : F ≤ (pcPushed s0).sp.toNat := by
         change F ≤ (s0.sp - BitVec.ofNat 32 56).toNat
         rw [FrameStack.sub_toNat' (by omega_using [fs])]; omega_using [fs]
-      simp only [isa, push, hF.1, hF.2.1, hF.2.2.1, hF.2.2.2, hn, and_self, ite_true]
+      simp only [isa, push, hF.1, (show F ≤ frameMax by unfold frameMax; omega_using [hF.2.1]), hF.2.2.1,
+        hF.2.2.2, hn, and_self, ite_true]
       rfl
     have alloc_t : isa.push (.alloc F) (pcPushed t0) = some (entered F t0) := by
       have hn : F ≤ (pcPushed t0).sp.toNat := by
         change F ≤ (t0.sp - BitVec.ofNat 32 56).toNat
         rw [FrameStack.sub_toNat' (by omega_using [ft])]; omega_using [ft]
-      simp only [isa, push, hF.1, hF.2.1, hF.2.2.1, hF.2.2.2, hn, and_self, ite_true]
+      simp only [isa, push, hF.1, (show F ≤ frameMax by unfold frameMax; omega_using [hF.2.1]), hF.2.2.1,
+        hF.2.2.2, hn, and_self, ite_true]
       rfl
     have ea : entered F s0 = a := Option.some.inj (alloc_s.symm.trans pa)
     have eb : entered F t0 = b := Option.some.inj (alloc_t.symm.trans pb)

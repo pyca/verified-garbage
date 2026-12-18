@@ -1589,7 +1589,7 @@ open VG.Impl.Aes.Arm (sb)
 and does not write `sb`. -/
 def storesIn (lo hi : Nat) : Instr → Bool
   | .str _ n d => n == sb && decide (lo ≤ d) && decide (d + 4 ≤ hi)
-  | .strb .. | .push _ | .pop .. | .alloc _ | .free _ => false
+  | .strb .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => false
   | i => !clobbers i sb
 
 /-- The bytes `[sb + lo, sb + hi)`. -/

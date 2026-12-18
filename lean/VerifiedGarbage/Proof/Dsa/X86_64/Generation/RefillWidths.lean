@@ -301,7 +301,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
   -- The frame's push.
   have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
-    exact ite_eq_left ⟨by omega_using [hb, hm], hb1, hb2, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨by omega_using [hb, hm], (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, by omega_using [hsb]⟩
   -- The callee's regions are within the caller's and the frame.
   have hbufR : ∀ a ∈ Sig.bufs sig.params (allArgs sig s), a.2 = false → a.1 ∈ s.rd := fun a ha h => by
     rw [hrd]
@@ -368,7 +368,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
     have h6 : (allocState bytes s).wr.head? = some ⟨(allocState bytes s).gpr .rsp, bytes⟩ := by
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
-    rw [ite_eq_left ⟨by omega_using [hb, hm], hb1, hb2, h4, h5, h6⟩]
+    rw [ite_eq_left ⟨by omega_using [hb, hm], (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, h4, h5, h6⟩]
     simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardFns bytes (nStack sig) (Impl.Dsa.X86_64.ParameterSearch.fnAddrs u f p) name body)

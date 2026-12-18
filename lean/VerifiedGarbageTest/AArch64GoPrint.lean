@@ -23,6 +23,11 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.add .x .x0 .x1 .x2) = ["WORD $0x8b020020\t// add x0, x1, x2"]
 #guard go (.alloc 64) = ["SUB $64, RSP", "WORD $0xf94003ff\t// ldr xzr, [sp]"]
 #guard go (.free 64) = ["ADD $64, RSP"]
+-- A frame of more than a page: a `SUB` and a probe for each of its steps, and an
+-- `ADD` of its pages and one of the rest, each one instruction.
+#guard go (.alloc 4112) = ["SUB $16, RSP", "WORD $0xf94003ff\t// ldr xzr, [sp]",
+  "SUB $4096, RSP", "WORD $0xf94003ff\t// ldr xzr, [sp]"]
+#guard go (.free 4112) = ["ADD $4096, RSP", "ADD $16, RSP"]
 #guard go (.align 6) = ["PCALIGN $64"]
 
 -- `x28` in any operand, at either width, is refused; other registers are not.
@@ -39,6 +44,8 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard (AArch64Go.printer.unencodable (.push .x30)).isSome
 #guard (AArch64Go.printer.unencodable (.pushPair .x30 .x19 64)).isSome
 #guard (AArch64Go.printer.unencodable (.alloc 64)).isNone
+#guard (AArch64Go.printer.unencodable (.allocDyn .x0 .x9 65536)).isSome
+#guard (AArch64Go.printer.unencodable (.freeDyn .x9)).isSome
 
 -- A branch on `x28` is refused by the emitter (`Go.Arch.checkLines`), not printed.
 #guard (AArch64Go.arch.checkLines "f" (AArch64Go.printer.branch (.zero .x .x28) "20f")).toBool == false

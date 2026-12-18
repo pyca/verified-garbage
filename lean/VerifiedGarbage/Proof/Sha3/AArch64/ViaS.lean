@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.MemIn
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFillI
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipe
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
+import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -44,7 +45,8 @@ inductive Via (L : List String) : Nat → Prog isa → Prog isa → Prop
   | ite {d cd a a' b b'} : Via L d a a' → Via L d b b' → Via L d (.ite cd a b) (.ite cd a' b')
   | loop {d cd b b'} : Via L d b b' → Via L d (.loop b cd) (.loop b' cd)
   | call {d m m' b b'} : Via L d b b' → Via L d (.call m b) (.call m' b')
-  | frame {d i b b' j} : Via L (d + pushBytes i) b b' → Via L d (.frame i b j) (.frame i b' j)
+  | frame {d i b b' j} (h : Via L (d + pushBytes i) b b') (hi : fixedFrame i = true := by decide) :
+      Via L d (.frame i b j) (.frame i b' j)
   | byAddr {d m b k} : L[k]? = some m → Via L d (.call m b) (callS (d + 8 * k) m b)
 
 abbrev Code.viaSAt := VG.Impl.Sha3.AArch64.viaSAt
@@ -61,7 +63,11 @@ theorem via_viaSAt (L : List String) : ∀ (c : Prog isa) (d : Nat), Via L d c (
       have hm : m ∈ L := by simpa using h
       exact .byAddr (by rw [List.getElem?_eq_getElem (List.idxOf_lt_length_of_mem hm), List.getElem_idxOf])
     · exact .call (via_viaSAt L b d)
-  | .frame i b _, d => .frame (via_viaSAt L b (d + pushBytes i))
+  | .frame i b _, d => by
+    simp only [viaSAt]
+    split
+    · exact .frame (via_viaSAt L b (d + pushBytes i)) ‹_›
+    · exact .refl
   | .icall .., _ => .refl
 
 theorem Via.depth {L : List String} {d : Nat} {c c' : Prog isa} (h : Via L d c c') :
@@ -69,7 +75,7 @@ theorem Via.depth {L : List String} {d : Nat} {c c' : Prog isa} (h : Via L d c c
   induction h with
   | refl => rfl
   | seq _ _ iha ihb | ite _ _ iha ihb => simp only [Code.aarch64Depth, iha, ihb]
-  | loop _ ih | call _ ih | frame _ ih => simp only [Code.aarch64Depth, ih]
+  | loop _ ih | call _ ih | frame _ _ ih => simp only [Code.aarch64Depth, ih]
   | byAddr _ => simp only [callS, Code.aarch64Depth, Nat.zero_max, Nat.max_zero]
 
 /-! ## Memory outside the regions and above the stack pointer -/
@@ -96,11 +102,12 @@ theorem execBlock_memOff : ∀ {is : List Instr} {s s' : State} {t : List Leak},
       exact ⟨fun x hx => by have := ho x hx; rw [← hm] at this; exact this.trans (o x hx), w⟩
 
 /-- What a push does. -/
-theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
+theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hi : fixedFrame i = true) :
     pushBytes i ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 (pushBytes i) ∧
       s₁.wr = ⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩ :: s.wr ∧ s₁.rd = s.rd ∧
       s₁.syms = s.syms ∧ MemOff [⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩] s.mem s₁.mem := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
+  case allocDyn => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
     rename_i hb
@@ -127,8 +134,10 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     intro x hx
     exact (memOff_write_in hw₁ _ _ x hx).trans (memOff_write_in hw₂ _ _ x hx)
 
-theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : pushBytes i = 16 * i.frameUnits := by
+theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hi : fixedFrame i = true) :
+    pushBytes i = 16 * i.frameUnits := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
+  case allocDyn => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
     rename_i hb
@@ -141,39 +150,25 @@ theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     simp only [pushBytes, frameBytes, Instr.frameUnits]
     omega
 
-theorem lose_off {m : Mem} {a : Addr} {n : Nat} {u : Nat → BitVec 64} : MemOff [⟨a, n⟩] m (lose m a n u) := by
-  intro x hx
-  have h := hx _ (List.mem_singleton_self _)
-  simp only [Region.Contains] at h
-  simp only [lose]
-  split
-  · omega
-  · rfl
-
-/-- What a pop leaves of the memory. -/
-theorem pop_spec {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s₁ s₂ = some s')
-    (hw : s₁.wr.head? = some ⟨s₁.sp, n⟩) : MemOff [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
-  all_goals split at h <;> cases h
-  all_goals rename_i hb
-  case free b =>
-    have : b = n := by
-      have := hb.2.2.2.2.2.symm.trans hw
-      simpa using this
-    subst this
-    rw [← hb.2.2.2.1]; exact lose_off
-  case popPair t1 t2 b =>
-    have : b = n := by
-      have := hb.2.2.2.2.2.2.symm.trans hw
-      simpa using this
-    subst this
-    rw [← hb.2.2.2.2.1]; exact lose_off
-  case pop r =>
-    have : 16 = n := by
-      have := hb.2.2.symm.trans hw
-      simpa using this
-    subst this
-    rw [← hb.1]; exact lose_off
+/-- What a push leaves, for frames of every size: it moves `sp` down by `n`
+bytes, changing memory only in them, and gives the frame the bytes from `k`
+above the new `sp` (16 for `allocDyn`, the back chain below them). -/
+theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
+    ∃ n k, k ≤ n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
+      s₁.wr = ⟨s₁.sp + BitVec.ofNat 64 k, n - k⟩ :: s.wr ∧ MemOff [⟨s₁.sp, n⟩] s.mem s₁.mem := by
+  cases hf : fixedFrame i
+  · cases i <;> simp only [fixedFrame, Bool.true_eq_false] at hf
+    case allocDyn r tmp max =>
+      simp only [isa, push] at h
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨(s.gpr r).toNat + 16, 16, by omega, by omega_using [hc.2.2.2.1], rfl,
+        by rw [Nat.add_sub_cancel]; rfl, ?_⟩
+      exact memOff_write_in ⟨_, List.mem_singleton_self _, by
+        simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩ _ _
+  · obtain ⟨hn, h₁, hw, -, -, ho⟩ := push_spec h hf
+    exact ⟨pushBytes i, 0, Nat.zero_le _, hn, h₁, by rw [hw, BitVec.add_zero, h₁, Nat.sub_zero],
+      by rwa [h₁]⟩
 
 theorem frame_notIn {sp x : Addr} {n : Nat} (hn : n ≤ sp.toNat) (hx : sp.toNat ≤ x.toNat) :
     ¬ Region.Contains ⟨sp - BitVec.ofNat 64 n, n⟩ x 1 := by
@@ -203,16 +198,28 @@ theorem Exec.memOff {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa 
     simp only [isa, call, ret, Option.some.injEq] at hc hr
     subst hc; obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp hr; cases h; exact ih x hs hx
   | icallNext _ _ _ ih => exact ih
-  | frame hp e hq ih =>
+  | @frame _ _ _ _ s₁ _ _ _ hp e hq ih =>
     intro x hs hx
-    obtain ⟨hn, h₁, hw, -, -, ho⟩ := push_spec hp
+    obtain ⟨n, k, hk, hn, h₁, hw, ho⟩ := push_off hp
     have hni := frame_notIn hn hs
-    have hh := pop_spec hq (n := _) (by rw [hw, h₁]; rfl)
-    rw [← hh x (fun r hr => by rw [List.mem_singleton.mp hr, h₁]; exact hni)]
+    rw [← h₁] at hni
+    obtain ⟨f, hf, hh⟩ := pop_mem hq
+    rw [hw, List.head?_cons, Option.some.injEq] at hf
+    subst hf
+    have hk' : (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat = k := by
+      have := s.sp.isLt
+      rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    dsimp only at hh
+    rw [hk', Nat.add_sub_cancel' hk] at hh
+    rw [hh x (fun r hr => by rw [List.mem_singleton.mp hr]; exact hni)]
     rw [ih x (by rw [h₁, BitVec.toNat_sub, BitVec.toNat_ofNat]; have := x.isLt; omega) (fun r hr => by
       rw [hw] at hr
       rcases List.mem_cons.mp hr with rfl | hr
-      · exact hni
+      · intro hc
+        apply hni
+        simp only [Region.Contains, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at hc ⊢
+        have := x.isLt; have := s₁.sp.isLt
+        omega
       · exact hx r hr)]
     exact (ho x (fun r hr => by rw [List.mem_singleton.mp hr]; exact hni)).symm
 
@@ -256,8 +263,8 @@ theorem SL.call {L : List String} {d : Nat} {s s' : State} (hc : isa.call s = so
   subst hc; exact h
 
 theorem SL.push {L : List String} {d : Nat} {i : Instr} {s s' : State} (hc : isa.push i s = some s')
-    (h : SL L d s) : SL L (d + pushBytes i) s' := by
-  obtain ⟨hn, h₁, hw, hr, hy, ho⟩ := push_spec hc
+    (hi : fixedFrame i = true) (h : SL L d s) : SL L (d + pushBytes i) s' := by
+  obtain ⟨hn, h₁, hw, hr, hy, ho⟩ := push_spec hc hi
   have hsp : s'.sp.toNat = s.sp.toNat - pushBytes i := by
     rw [h₁, BitVec.toNat_sub, BitVec.toNat_ofNat]; have := s.sp.isLt; omega
   have hd : ∀ x, s.sp.toNat + d ≤ x.toNat → ¬ Region.Contains ⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩ x 1 :=
@@ -568,19 +575,19 @@ theorem Exec.toSL {L : List String} {c c' : Prog isa} {d : Nat} {s₁ s₂ s₁'
     intro t₂ e₂ ht
     cases hv with
     | refl => exact ⟨_, Exec.frame p₁ a₁ q₁, ht ▸ e₂⟩
-    | frame vb =>
+    | frame vb hi =>
       cases e₂ with
       | frame p₂ a₂ q₂ =>
         simp only [List.append_assoc] at ht
         have hA := List.append_inj ht (by simp only [List.length_map]; exact addrs_length _ _ _)
         obtain rfl := Exec.prefixS hc a₁ a₂ hA.2
         have hB := List.append_cancel_left hA.2
-        obtain ⟨u, x₁, x₂⟩ := ih vb hc (by rw [push_units p₁]; omega)
+        obtain ⟨u, x₁, x₂⟩ := ih vb hc (by rw [push_units p₁ hi]; omega)
           (Nat.le_sub_of_add_le hD) (by
             have := Nat.le_trans (Nat.le_add_left ..) hD
-            rw [push_units p₁]; omega) (h₁.push p₁) (h₂.push p₂)
-          (by rw [(push_spec p₁).2.1, (push_spec p₂).2.1, hsp])
-          (by rw [(push_spec p₁).2.2.2.2.1, (push_spec p₂).2.2.2.2.1]; exact hy) _ a₂ rfl
+            rw [push_units p₁ hi]; omega) (h₁.push p₁ hi) (h₂.push p₂ hi)
+          (by rw [(push_spec p₁ hi).2.1, (push_spec p₂ hi).2.1, hsp])
+          (by rw [(push_spec p₁ hi).2.2.2.2.1, (push_spec p₂ hi).2.2.2.2.1]; exact hy) _ a₂ rfl
         have y₂ := Exec.frame p₂ x₂ q₂
         rw [← hA.1, ← hB] at y₂
         exact ⟨_, Exec.frame p₁ x₁ q₁, y₂⟩

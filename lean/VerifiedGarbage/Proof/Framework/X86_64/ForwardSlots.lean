@@ -663,7 +663,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
   -- The frame's push.
   have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
-    exact ite_eq_left ⟨hb0, hb1, hb2, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, by omega_using [hsb]⟩
   -- The copies, then the stores.
   have hframe : ∀ d k, d + k ≤ bytes → InRegions w.wr (s.gpr .rsp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 d) k :=
     fun d k hdk => ⟨_, by rw [hwr']; exact List.mem_cons_self .., Offset.contains_base _ hdk (by omega_using [hdk, hb1])⟩
@@ -730,7 +730,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
     have h6 : (allocState bytes s).wr.head? = some ⟨(allocState bytes s).gpr .rsp, bytes⟩ := by
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
-    rw [ite_eq_left ⟨hb0, hb1, hb2, h4, h5, h6⟩]
+    rw [ite_eq_left ⟨hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, h4, h5, h6⟩]
     simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardS bytes (nStack sig) fns name body) s _ _ :=

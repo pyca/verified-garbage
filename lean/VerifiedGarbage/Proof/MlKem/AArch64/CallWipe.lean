@@ -1064,7 +1064,8 @@ private theorem entry_exec_iff {L : List String} {R : List (String × VReg)}
             putTrace (s.sp - BitVec.ofNat 64 (frameDS L.length R.length)) 0 L) : List Leak) ++ tc ++ tl := by
   have hp : ∀ {s₁}, isa.push (.alloc (frameDS L.length R.length)) s = some s₁ ↔
       frameDS L.length R.length ≤ s.sp.toNat ∧ allocated (frameDS L.length R.length) s = s₁ := fun {s₁} => by
-    simp only [isa, push, frameDS_pos, hF, frameDS_mod16, true_and]
+    simp only [isa, push, frameDS_pos,
+      (show frameDS L.length R.length ≤ frameMax by unfold frameMax; omega_using [hF]), frameDS_mod16, true_and]
     change (if frameDS L.length R.length ≤ s.sp.toNat then some (allocated (frameDS L.length R.length) s) else none) = _ ↔ _
     split <;> simp [*]
   have hr := enterS_run hF s

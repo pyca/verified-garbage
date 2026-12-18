@@ -31,6 +31,11 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go (.subRsp 64) = ["ADJSP $64",
   "BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00\t// test byte ptr [rsp], 0"]
 #guard go (.addRsp 64) = ["ADJSP $-64"]
+-- A frame of more than a page: an `ADJSP` and a probe for each of its steps.
+#guard go (.subRsp 4160) = ["ADJSP $64",
+  "BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00\t// test byte ptr [rsp], 0", "ADJSP $4096",
+  "BYTE $0xf6; BYTE $0x04; BYTE $0x24; BYTE $0x00\t// test byte ptr [rsp], 0"]
+#guard go (.addRsp 4160) = ["ADJSP $-4160"]
 #guard go (.push [.rbx, .r12]) = ["PUSHQ BX", "PUSHQ R12"]
 #guard go (.pop .rbx 2) = ["POPQ BX", "POPQ BX"]
 -- A call through a register is Go's instruction, not its bytes, so that the
@@ -41,6 +46,9 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard (X86_64Go.printer.unencodable (.callr .r11)).isNone
 #guard (X86_64Go.printer.unencodable (.callm { base := .rsp, disp := 16 })).isSome
 #guard (X86_64Go.printer.unencodable (.mov .rax (.reg .rbx))).isNone
+-- Nor does it record how a frame whose size is in a register moves `rsp`.
+#guard (X86_64Go.printer.unencodable (.allocDyn .rdi .rax 65536)).isSome
+#guard (X86_64Go.printer.unencodable .freeDyn).isSome
 
 -- The stack a function with `n` arguments on the stack may use, with its stub
 -- (its frame, the saved frame pointer, the return address and a retpoline

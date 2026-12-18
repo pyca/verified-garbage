@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.Arm.Frame
 public import VerifiedGarbage.Proof.Framework.Arm.Call
-import VerifiedGarbage.Proof.Framework.Arm.CallF
+public import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Mem
 
 /-!
@@ -29,6 +29,7 @@ def stackUse : Prog isa → Nat
   | .call _ b => stackUse b
   | .frame (.push rs) b _ => 4 * rs.length + stackUse b
   | .frame (.alloc n) b _ => n + stackUse b
+  | .frame (.allocDyn _ _ max) b _ => max + 8 + stackUse b
   | .frame _ b _ => stackUse b
   | .icall _ _ b n => max (stackUse b) (stackUse n)
 
@@ -77,15 +78,6 @@ theorem storeWords_frame (m : Mem) (a : BitVec 32) (vs : List (BitVec 32)) (h : 
     simp only [Region.Contains] at hx ⊢
     bv_omega
 
-/-- A frame's pop changes memory only in the frame, the region at the head of
-the push's writable regions, whose bytes it loses. -/
-theorem pop_mem' {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
-    ∃ n, s₁.wr.head? = some ⟨State.addr s₁.sp, n⟩ ∧ Frame [⟨State.addr s₁.sp, n⟩] s₂.mem s'.mem := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
-  all_goals split at h <;> cases h
-  · next hc => exact ⟨_, hc.2.2.2.2.2.2, by rw [← hc.2.2.2.2.1]; exact lose_frame _ _ _ _⟩
-  · next hc => exact ⟨_, hc.2.2.2.2, by rw [← hc.2.2.1]; exact lose_frame _ _ _ _⟩
-
 theorem push_pushed' {rs : List Reg} {s a : State} (h : isa.push (.push rs) s = some a) :
     a = pushed rs s ∧ 4 * rs.length ≤ s.sp.toNat := by
   simp only [isa, push] at h
@@ -93,118 +85,25 @@ theorem push_pushed' {rs : List Reg} {s a : State} (h : isa.push (.push rs) s = 
   · rename_i hc; exact ⟨(Option.some.inj h).symm, hc.2⟩
   · cases h
 
+/-- `stackUse` is the framework's `armStack`. -/
+theorem stackUse_eq : ∀ c : Prog isa, stackUse c = FrameStack.armStack c
+  | .block _ => rfl
+  | .seq a b => by simp only [stackUse, FrameStack.armStack, stackUse_eq a, stackUse_eq b]
+  | .ite _ a b => by simp only [stackUse, FrameStack.armStack, stackUse_eq a, stackUse_eq b]
+  | .loop b _ => by simp only [stackUse, FrameStack.armStack, stackUse_eq b]
+  | .call _ b => by simp only [stackUse, FrameStack.armStack, stackUse_eq b]
+  | .frame i b _ => by
+    cases i <;> simp only [stackUse, FrameStack.armStack, stackUse_eq b, Nat.add_comm]
+  | .icall _ _ b n => by simp only [stackUse, FrameStack.armStack, stackUse_eq b, stackUse_eq n]
+
 /-- Code changes memory only within the regions it may write and within
 `stackUse c` bytes below the stack pointer (its frames). -/
 theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c s t s')
     (hd : stackUse c ≤ s.sp.toNat) :
     Frame (s.wr ++ [belowA s.sp (stackUse c)]) s.mem s'.mem := by
-  induction h with
-  | icall _ hc _ hr ih =>
-    simp only [stackUse] at hd ⊢
-    obtain ⟨-, w₁, p₁, m₁, -⟩ := call_eq hc
-    rw [ret_eq hr]
-    have := ih (by rw [p₁]; omega_using [hd])
-    rw [w₁, p₁, m₁] at this
-    refine this.sub fun r hr => ?_
-    rcases List.mem_append.mp hr with hr | hr
-    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-    · rw [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_sub (by omega_using [])⟩
-  | icallNext _ _ _ ih =>
-    simp only [stackUse] at hd ⊢
-    refine (ih (by simp only [stackUse]; omega_using [hd])).sub fun r hr => ?_
-    rcases List.mem_append.mp hr with hr | hr
-    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-    · rw [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
-        belowA_sub (by simp only [stackUse]; omega_using [])⟩
-  | block h => exact Frame.mono (execBlock_regions h).2.2.2 fun r hr => List.mem_append_left _ hr
-  | @seq c₁ c₂ _ s₂ _ _ _ h₁ _ ih₁ ih₂ =>
-    simp only [stackUse] at hd ⊢
-    obtain ⟨-, w₁, p₁⟩ := Exec.rdwr h₁
-    have f₁ := ih₁ (by omega_using [hd])
-    have f₂ := ih₂ (by rw [p₁]; omega_using [hd])
-    rw [w₁, p₁] at f₂
-    refine (f₁.sub fun r hr => ?_).trans (f₂.sub fun r hr => ?_)
-    · rcases List.mem_append.mp hr with hr | hr
-      · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-      · rw [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_sub (by omega_using [])⟩
-    · rcases List.mem_append.mp hr with hr | hr
-      · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-      · rw [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_sub (by omega_using [])⟩
-  | iteT _ _ ih =>
-    simp only [stackUse] at hd ⊢
-    refine (ih (by omega_using [hd])).sub fun r hr => ?_
-    rcases List.mem_append.mp hr with hr | hr
-    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-    · rw [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_sub (by omega_using [])⟩
-  | iteF _ _ ih =>
-    simp only [stackUse] at hd ⊢
-    refine (ih (by omega_using [hd])).sub fun r hr => ?_
-    rcases List.mem_append.mp hr with hr | hr
-    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-    · rw [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_sub (by omega_using [])⟩
-  | loopExit _ _ ih => exact ih hd
-  | loopNext h₁ _ _ ih₁ ih₂ =>
-    obtain ⟨-, w₁, p₁⟩ := Exec.rdwr h₁
-    have f₂ := ih₂ (by rw [p₁]; exact hd)
-    rw [w₁, p₁] at f₂
-    exact (ih₁ hd).trans f₂
-  | call hc _ hr ih =>
-    simp only [stackUse] at hd ⊢
-    obtain ⟨-, w₁, p₁, m₁, -⟩ := call_eq hc
-    rw [ret_eq hr]
-    have := ih (by rw [p₁]; exact hd)
-    rwa [w₁, p₁, m₁] at this
-  | @frame i j b s₀ s₁ s₂ _ _ hp _ hq ih =>
-    obtain ⟨nf, hnf, f₂⟩ := pop_mem' hq
-    cases i with
-    | push rs =>
-      simp only [stackUse] at hd ⊢
-      obtain ⟨rfl, hk⟩ := push_pushed' hp
-      rw [pushed_wr, pushed_sp, List.head?_cons, Option.some.injEq, Region.mk.injEq] at hnf
-      rw [pushed_sp, ← hnf.2] at f₂
-      have f₁ := ih (by rw [pushed_sp]; have := s₀.sp.isLt; bv_omega)
-      rw [pushed_wr, pushed_sp] at f₁
-      have f₀ : Frame [⟨State.addr (s₀.sp - BitVec.ofNat 32 (4 * rs.length)), 4 * (rs.map s₀.gpr).length⟩] s₀.mem
-          (pushed rs s₀).mem := storeWords_frame _ _ _ (by
-        rw [List.length_map]; have := s₀.sp.isLt; bv_omega)
-      rw [List.length_map] at f₀
-      refine ((f₀.sub fun r hr => ?_).trans (f₁.sub fun r hr => ?_)).trans (f₂.sub fun r hr => ?_)
-      rotate_left 2
-      · rw [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), frame_belowA hd⟩
-      · rw [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), frame_belowA hd⟩
-      · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | hr | rfl
-        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), frame_belowA hd⟩
-        · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_push hd⟩
-    | alloc bytes =>
-      simp only [stackUse] at hd ⊢
-      simp only [isa, push] at hp
-      split at hp <;> [skip; cases hp]
-      cases hp
-      simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hnf
-      rw [← hnf.2] at f₂
-      have f₁ := ih (by
-        change stackUse b ≤ (s₀.sp - BitVec.ofNat 32 bytes).toNat
-        bv_omega_using [hd])
-      refine (f₁.sub fun r hr => ?_).trans (f₂.sub fun r hr => ?_)
-      rotate_left
-      · rw [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), frame_belowA hd⟩
-      simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | hr | rfl
-      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), frame_belowA hd⟩
-      · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_push hd⟩
-    | _ => simp only [isa, push, reduceCtorEq] at hp
+  rw [stackUse_eq] at hd ⊢
+  have := FrameStack.Exec.frameSp h hd
+  rwa [FrameStack.belowA, FrameStack.addr_sub' hd] at this
 
 /-- Calling verified code that may have frames: as `WP.callCalls`, but the
 callee may also change the `stackUse c` bytes below the stack pointer. -/

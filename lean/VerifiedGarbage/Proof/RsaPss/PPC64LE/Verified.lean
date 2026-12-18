@@ -338,7 +338,7 @@ theorem priv_ct {D : Nat} {Pre : State → Prop} {Pub : State → State → Prop
     (hQ : ∀ {a s}, Pub a s → PubK pc a s) : RelCT isa (Two (B Ss vS Pre Pub)) (priv pc) fun _ _ => True := by
   have X := signOk D hP hQ
   unfold priv
-  refine two_alloc (R := fun _ _ => True) (pins_of X (an := id) (fun _ _ h => h) []) ?_
+  refine two_alloc (R := fun _ _ => True) (pins_of X (an := id) (fun _ _ h => h) []) ?_ (by cases pc <;> decide)
   refine two_seq (Ψ := APriv pc D) (privArgs_taint pc fun a u₁ u₂ ⟨t₁, h₁, e₁⟩ ⟨t₂, h₂, e₂⟩ =>
       ⟨by rw [e₁, e₂, allocated_sp, allocated_sp, h₁.sp X, h₂.sp X], fun _ h => nomatch h⟩)
     (fun a u ⟨t, ⟨s, P, p, b⟩, e⟩ => by

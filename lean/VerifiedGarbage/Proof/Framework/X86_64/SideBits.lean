@@ -42,6 +42,8 @@ def clobBits (i : Instr) : Nat :=
   | .mulx hi lo _ => Nat.lor (regBit hi) (regBit lo)
   | .push _ | .subRsp _ | .addRsp _ => regBit .rsp
   | .pop d _ => Nat.lor (regBit .rsp) (regBit d)
+  | .allocDyn _ t _ => Nat.lor (regBit .rsp) (regBit t)
+  | .freeDyn => regBit .rsp
   | i => optBit (Taint.dstOf i)
 
 /-- Bit 16: it writes a vector register. -/

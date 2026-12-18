@@ -1824,9 +1824,12 @@ end Two
 
 /-! ## The frame -/
 
-theorem alloc_eq {n : Nat} {s a : State} (h : isa.push (.alloc n) s = some a) : a = allocated n s := by
+theorem alloc_eq {n : Nat} {s a : State} (hn : n ≤ 4096) (h : isa.push (.alloc n) s = some a) :
+    a = allocated n s := by
   simp only [isa, push] at h
   split at h <;> cases h
+  rename_i hc
+  rw [chainStores_page (by omega) hn]
   rfl
 
 /-- Two runs of a frame that reserves stack leak the same trace if the runs of
@@ -1853,8 +1856,8 @@ theorem derive_rel :
   unfold Impl.Argon2.PPC64LE.Derive.derive
   refine RelCT.allocFrame (fun s₁ s₂ h => h.2.2.1.1) ?_
   intro a b t₁ t₂ a' b' ⟨s₁, s₂, ⟨h₁, h₂, hpub⟩, pa, pb⟩ e₁ e₂
-  have ea := alloc_eq pa
-  have eb := alloc_eq pb
+  have ea := alloc_eq (by decide) pa
+  have eb := alloc_eq (by decide) pb
   subst ea eb
   exact Two.body_rel ⟨h₁, h₂, hpub.1⟩ hpub.2 _ _ t₁ t₂ a' b' ⟨rfl, rfl⟩ e₁ e₂
 

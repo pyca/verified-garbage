@@ -11,6 +11,8 @@ namespace VG
 
 def AArch64.Instr.frameUnits : AArch64.Instr → Nat
   | .alloc bytes | .pushPair _ _ bytes => bytes / 16
+  -- The largest frame, of `max + 16` bytes, in whole units.
+  | .allocDyn _ _ max => (max + 31) / 16
   | _ => 1
 
 /-- Maximum simultaneous stack consumption in 16-byte units. For ordinary

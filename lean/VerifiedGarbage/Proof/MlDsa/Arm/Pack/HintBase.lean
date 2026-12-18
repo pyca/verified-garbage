@@ -98,7 +98,7 @@ theorem exec_pure {i : Instr} (hi : ∀ t n off, i ≠ .ldr t n off ∧ i ≠ .l
   | strb t n off => exact absurd rfl (hi t n off).2.2.2.1
   | ldrSp t off => exact absurd rfl (hi t t off).2.2.2.2
   | push => simp only [reduceExec, reduceCtorEq] at h
-  | pop | alloc | free | blx => simp only [reduceExec, reduceCtorEq] at h
+  | pop | alloc | free | allocDyn | freeDyn | blx => simp only [reduceExec, reduceCtorEq] at h
   | addSp d imm =>
     simp only [reduceExec] at h
     split at h <;> cases h
@@ -205,7 +205,7 @@ theorem mstep_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
   | mla => exact base (fun _ _ _ => by simp) hs e₁ e₂
   | addSp => exact base (fun _ _ _ => by simp) hs e₁ e₂
   | umaal => exact base (fun _ _ _ => by simp) hs e₁ e₂
-  | alloc | free | blx => simp only [reduceExec, reduceCtorEq] at e₁
+  | alloc | free | allocDyn | freeDyn | blx => simp only [reduceExec, reduceCtorEq] at e₁
 
 /-- Taint tracking over memory both runs agree on, for ARMv7. -/
 def memTaint : VG.Taint isa where
@@ -255,7 +255,7 @@ theorem RelCT.narrow {c : Prog isa} {P : State → State → Prop} (rd wr : Stat
 
 /-- The instructions whose addresses depend only on the stack pointer. -/
 def spOnly : Instr → Bool
-  | .ldr .. | .str .. | .ldrb .. | .strb .. | .push _ | .pop .. => false
+  | .ldr .. | .str .. | .ldrb .. | .strb .. | .push _ | .pop .. | .allocDyn .. => false
   | _ => true
 
 theorem addrs_spOnly {i : Instr} (hi : spOnly i = true) {s₁ s₂ : State} (hsp : s₁.sp = s₂.sp) :

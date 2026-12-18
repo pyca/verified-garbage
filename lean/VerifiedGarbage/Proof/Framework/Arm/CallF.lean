@@ -31,6 +31,7 @@ def armStack : Prog isa → Nat
   | .call _ b => armStack b
   | .frame (.push rs) b _ => armStack b + 4 * rs.length
   | .frame (.alloc n) b _ => armStack b + n
+  | .frame (.allocDyn _ _ max) b _ => armStack b + (max + 8)
   | .frame _ b _ => armStack b
   | .icall _ _ b nx => max (armStack b) (armStack nx)
 
@@ -106,14 +107,72 @@ theorem pushed_frameA {rs : List Reg} {s : State} (hn : 4 * rs.length ≤ s.sp.t
     rw [List.length_map, sub_toNat' hn]; have := s.sp.isLt; omega_using [hn])
   rwa [List.length_map] at this
 
-/-- A frame's pop changes memory only in the frame, the region at the head of
-the push's writable regions, whose bytes it loses. -/
+/-- The probes of `allocDyn` store in the frame: the `n` bytes below `a`,
+of which `K` whole steps are at most all. -/
+theorem dynStores_frame (m : Mem) (a v : BitVec 32) {K n : Nat} (hK : probeStep * K ≤ n)
+    (hn : n ≤ a.toNat) : Frame [belowA a n] m (dynStores m a v K) := by
+  induction K with
+  | zero => exact Frame.refl _ _
+  | succ k ih =>
+    refine (ih (by unfold probeStep at hK ⊢; omega)).writeW (List.mem_singleton_self _) _ ?_
+    have hp : probeStep * (k + 1) ≤ a.toNat := Nat.le_trans hK hn
+    simp only [Region.Contains]
+    rw [addr_sub' hp, addr_sub' hn]
+    unfold probeStep at hK hp ⊢
+    simp only [State.addr]
+    bv_omega
+
+/-- A frame's pop changes memory only in the frame: from the stack pointer to
+the end of the region at the head of the push's writable regions, whose
+bytes it loses. -/
 theorem pop_memA {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
-    ∃ n, s₁.wr.head? = some ⟨State.addr s₁.sp, n⟩ ∧ Frame [⟨State.addr s₁.sp, n⟩] s₂.mem s'.mem := by
+    ∃ r, s₁.wr.head? = some r ∧ ∃ k, k ≤ 8 ∧ r.base = State.addr (s₁.sp + BitVec.ofNat 32 k) ∧
+      Frame [⟨State.addr s₁.sp, k + r.len⟩] s₂.mem s'.mem := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  case freeDyn =>
+    split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨_, hd, 8, by decide, hc.1, ?_⟩
+      rw [Nat.add_comm, ← hc.2.1]
+      exact lose_frame _ _ _ _
+    · cases h
   all_goals split at h <;> cases h
-  · next hc => exact ⟨_, hc.2.2.2.2.2.2, by rw [← hc.2.2.2.2.1]; exact lose_frame _ _ _ _⟩
-  · next hc => exact ⟨_, hc.2.2.2.2, by rw [← hc.2.2.1]; exact lose_frame _ _ _ _⟩
+  · next hc =>
+    refine ⟨_, hc.2.2.2.2.2.2, 0, by decide, by rw [BitVec.add_zero], ?_⟩
+    rw [Nat.zero_add, ← hc.2.2.2.2.1]; exact lose_frame _ _ _ _
+  · next hc =>
+    refine ⟨_, hc.2.2.2.2, 0, by decide, by rw [BitVec.add_zero], ?_⟩
+    rw [Nat.zero_add, ← hc.2.2.1]; exact lose_frame _ _ _ _
+
+/-- Two offsets below `2 ^ 32` from the same 32-bit address are the same
+address only if they are equal. -/
+theorem addr_add_inj {x : BitVec 32} {k l : Nat} (hk : k < 2 ^ 32) (hl : l < 2 ^ 32)
+    (h : State.addr (x + BitVec.ofNat 32 k) = State.addr (x + BitVec.ofNat 32 l)) : k = l := by
+  simp only [State.addr] at h
+  have := congrArg BitVec.toNat h
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat] at this
+  have hx := x.isLt
+  omega
+
+/-- The pop of a frame whose region is `k` bytes above the stack pointer
+changes memory only from the stack pointer to the end of that region. -/
+theorem pop_memA_at {j : Instr} {s₁ s₂ s' : State} {k n : Nat} (h : isa.pop j s₁ s₂ = some s') (hk : k ≤ 8)
+    (hb : s₁.wr.head? = some ⟨State.addr (s₁.sp + BitVec.ofNat 32 k), n⟩) :
+    Frame [⟨State.addr s₁.sp, k + n⟩] s₂.mem s'.mem := by
+  obtain ⟨r, hr, k', hk', hbase, f⟩ := pop_memA h
+  rw [hb, Option.some.injEq] at hr
+  subst hr
+  obtain rfl := addr_add_inj (by omega) (by omega) hbase
+  exact f
+
+/-- The pop of a frame at the stack pointer (every frame but `allocDyn`'s)
+changes memory only in it. -/
+theorem pop_memA_sp {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s₁ s₂ = some s')
+    (hb : s₁.wr.head? = some ⟨State.addr s₁.sp, n⟩) : Frame [⟨State.addr s₁.sp, n⟩] s₂.mem s'.mem := by
+  have := pop_memA_at (k := 0) h (by decide) (by rw [BitVec.add_zero]; exact hb)
+  rwa [Nat.zero_add] at this
 
 /-- Code changes memory only within the regions it may write, and within the
 `armStack` bytes below the stack pointer (its frames). -/
@@ -159,13 +218,11 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
     have := ih (by rw [p₁]; exact hd)
     rwa [w₁, p₁, m₁] at this
   | @frame i _ b s₀ s₁ s₂ _ _ hp _ hq ih =>
-    obtain ⟨nf, hnf, f₂⟩ := pop_memA hq
     cases i <;> simp only [isa, push, reduceCtorEq] at hp
     case push rs =>
       split at hp <;> [rename_i hc; cases hp]
       cases hp
-      simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hnf
-      rw [← hnf.2] at f₂
+      have f₂ := pop_memA_sp hq rfl
       simp only [armStack] at hd ⊢
       refine Frame.trans ?_ (f₂.sub fun r hr => ?_)
       rotate_left
@@ -188,8 +245,7 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
     case alloc bytes =>
       split at hp <;> [rename_i hc; cases hp]
       cases hp
-      simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hnf
-      rw [← hnf.2] at f₂
+      have f₂ := pop_memA_sp hq rfl
       simp only [armStack] at hd ⊢
       refine Frame.trans ?_ (f₂.sub fun r hr => ?_)
       rotate_left
@@ -207,6 +263,44 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
           belowA_sub (sp := s₀.sp) (a := bytes) (by omega_using []) hd⟩
       · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
       · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), belowA_inner (by omega_using []) hd⟩
+    case allocDyn r tmp max =>
+      split at hp <;> [rename_i hc; cases hp]
+      cases hp
+      have f₂ := pop_memA_at (k := 8) hq (by decide) rfl
+      simp only [armStack] at hd ⊢
+      obtain ⟨-, hm, -, hn, -, -⟩ := hc
+      have hv : (s₀.gpr r).toNat + 8 ≤ s₀.sp.toNat := hn
+      have hbig : ∀ {a : Nat}, a ≤ (s₀.gpr r).toNat + 8 →
+          Region.Sub (belowA s₀.sp a) (belowA s₀.sp (armStack b + (max + 8))) :=
+        fun ha => belowA_sub (by omega_using [ha, hm]) hd
+      have hbody : State.addr (s₀.sp - BitVec.ofNat 32 ((s₀.gpr r).toNat + 8) + 8) =
+          State.addr (s₀.sp - BitVec.ofNat 32 (s₀.gpr r).toNat) := by
+        simp only [State.addr]; bv_omega
+      have f₀ : Frame [belowA s₀.sp ((s₀.gpr r).toNat + 8)] s₀.mem
+          ((dynStores s₀.mem s₀.sp (s₀.sp - BitVec.ofNat 32 ((s₀.gpr r).toNat + 8) + BitVec.ofNat 32 probeStep)
+            (((s₀.gpr r).toNat + 7) / probeStep)).writeW
+            (State.addr (s₀.sp - BitVec.ofNat 32 ((s₀.gpr r).toNat + 8))) s₀.sp) :=
+        (dynStores_frame _ _ _ (by unfold probeStep; omega) hv).writeW (List.mem_singleton_self _) _
+          (by simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega)
+      have f₁ := ih (by show armStack b ≤ (s₀.sp - BitVec.ofNat 32 ((s₀.gpr r).toNat + 8)).toNat
+                        rw [sub_toNat' hv]; omega_using [hd, hm])
+      simp only at f₁ f₂
+      refine Frame.trans (Frame.sub f₀ fun r' hr => ?_) (Frame.trans (Frame.sub f₁ fun r' hr => ?_)
+        (Frame.sub f₂ fun r' hr => ?_))
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hbig (Nat.le_refl _)⟩
+      · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | hr | rfl
+        · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
+          rw [hbody]
+          exact hbig (Nat.le_add_right _ 8)
+        · exact ⟨r', List.mem_append_left _ hr, fun _ h => h⟩
+        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+            belowA_inner (by omega_using [hm]) hd⟩
+      · simp only [List.mem_singleton] at hr; subst hr
+        refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
+        rw [Nat.add_comm 8]
+        exact hbig (Nat.le_refl _)
 
 /-- Calling verified code that may have frames: as `WP.callCalls`, but the
 callee may also change the `armStack` bytes below the stack pointer. -/

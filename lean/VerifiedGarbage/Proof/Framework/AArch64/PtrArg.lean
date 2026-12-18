@@ -492,7 +492,7 @@ theorem withPtrArg_run {c : Prog isa} (hA : ArgsOk sig)
   have hpos : 0 < bytes := by omega_using [hb0]
   have hpush : isa.push (.alloc bytes) s = some (allocated bytes s) := by
     simp only [isa, push, allocated]
-    exact ite_eq_left ⟨hpos, hb1, hb2, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨hpos, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, by omega_using [hsb]⟩
   have hbufR : ∀ a ∈ Sig.bufs sig.params (allArgs sig s), a.2 = false → a.1 ∈ s.rd :=
     fun a ha h => by
       rw [hrd]
@@ -538,7 +538,7 @@ theorem withPtrArg_run {c : Prog isa} (hA : ArgsOk sig)
       (s₃.withRegions s.rd (⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions, allocated, hsp₃, List.head?_cons, List.tail_cons, hpos,
-      hb1, hb2, and_self, ite_true, BitVec.sub_add_cancel]
+      (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, and_self, ite_true, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex
@@ -1041,7 +1041,8 @@ theorem noResidue_ptrArg {c : Prog isa} {rb : Nat}
     rw [narrowP_unknowns, narrowP_unknowns, hu]
   obtain ⟨-, -, g3, x3, -, c3, n3, z3, vf3, d3, vv3, m3⟩ := hr _ _ _ _ _ _ pre₁ pre₂ pub hin hU f₁ f₂
   have hU3 : s₃₁.unknowns = s₃₂.unknowns :=
-    (Exec.unknowns_agreeS f₁ [] [] f₂ (by rw [hic]; simp) hU
+    (Exec.unknowns_agreeS f₁ [] [] f₂ (by rw [hic]; simp)
+      (by simp only [narrowP, State.withRegions_sp, setPtrState_sp]; show s₁.sp - _ = s₂.sp - _; rw [hsp]) hU
       (by rw [List.append_nil, List.append_nil]; exact hv.2.1 _ _ _ _ _ _ pre₁ pre₂ pub f₁ f₂)).2
   obtain ⟨hrd₃, hwr₃, -⟩ := Exec.rdwr f₁
   obtain ⟨-, -, hbufIn⟩ := frameFacts (post := post) (leak := leak) hA hl hb h₁

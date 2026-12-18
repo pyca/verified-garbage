@@ -280,6 +280,21 @@ theorem regs_inv {fs : List F} {a₁ a₂ b₁ b₂ : State} (hm₁ : b₁.mxcsr
     simp only [Hold, hg₁ r hr, hg₂ r hr]; exact hi.2 _ hf
   | slot _ _ => simp at hk
 
+/-- The facts on registers other than `rsp` that a frame's push keeps
+survive it. -/
+theorem push_inv {i : Instr} {fs : List F} {a₁ a₂ b₁ b₂ : State} (h₁ : isa.push i a₁ = some b₁)
+    (h₂ : isa.push i a₂ = some b₂) (hi : Inv fs a₁ a₂) : Inv ((regs fs).filter (keep i)) b₁ b₂ := by
+  obtain ⟨-, -, -, g₁, -⟩ := push_eq h₁
+  obtain ⟨-, -, -, g₂, -⟩ := push_eq h₂
+  refine ⟨by rw [push_mxcsr h₁, push_mxcsr h₂, hi.1], fun f hf => ?_⟩
+  obtain ⟨hf, hk'⟩ := List.mem_filter.mp hf
+  obtain ⟨hf, hk⟩ := List.mem_filter.mp hf
+  cases f with
+  | reg r =>
+    have hc : Taint.clobbers i r = false := by simpa [keep] using hk'
+    simp only [Hold, g₁ r hc, g₂ r hc]; exact hi.2 _ hf
+  | slot _ _ => simp at hk
+
 /-- Two runs of `c` whose traces agree, extended by `r₁` and `r₂`, from
 states that agree on MXCSR and the facts `fs`: their traces are the same,
 and they agree on MXCSR and the facts after `c`. -/
@@ -393,11 +408,9 @@ theorem mx_ok {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ : Exe
       have ht0 := ht
       simp only [List.append_assoc] at ht
       obtain ⟨-, ht⟩ := UpperLock.append_cancel (by simp only [List.length_map]; exact addrs_length _ _ _) ht
-      obtain ⟨k₁, -, -, pg₁, -⟩ := push_eq hp₁
-      obtain ⟨k₂, -, -, pg₂, -⟩ := push_eq hp₂
       obtain ⟨-, -, -, qg₁, -⟩ := pop_eq hq₁
       obtain ⟨-, -, -, qg₂, -⟩ := pop_eq hq₂
-      have hin := regs_inv (push_mxcsr hp₁) (push_mxcsr hp₂) pg₁ pg₂ hi
+      have hin := push_inv hp₁ hp₂ hi
       obtain ⟨h, i'⟩ := ih x₂ ht _ g (.inl hg) hin
       subst h
       refine ⟨(UpperLock.append_cancel ?_ ht0).1, ⟨by rw [pop_mxcsr hq₁, pop_mxcsr hq₂, i'.1], fun f hf => ?_⟩⟩

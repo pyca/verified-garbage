@@ -615,6 +615,7 @@ theorem withStackScratch_runSp {c : Prog isa} (hk : (sig.words abi.ptrBits).leng
       Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₄.mem (popState bytes s s₄).mem ∧
       (popState bytes s s₄).gpr = s₄.gpr := by
   obtain ⟨hb0, hb1, hb2, hb3⟩ := hb
+  replace hb1 : bytes ≤ frameMax := by unfold frameMax; omega
   obtain ⟨hr2, hra, -⟩ := argRegs_scratch _ hk
   have hpush : isa.push (.alloc bytes) s = some (allocd bytes s) := by
     show push (.alloc bytes) s = some (allocd bytes s)

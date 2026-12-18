@@ -868,7 +868,7 @@ theorem withStackScratch_run {c : Prog isa}
       (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 bytes := Taint.sub_setWidth (by omega_using [hst])
   -- The frame's push and `setArgs`.
   have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
-    simp only [isa, push, show 0 < bytes by omega_using [hb], hb1, hb2, show bytes ≤ (s.gpr .esp).toNat by omega_using [hst],
+    simp only [isa, push, show 0 < bytes by omega_using [hb], (show bytes ≤ frameMax by unfold frameMax; omega), hb2, show bytes ≤ (s.gpr .esp).toNat by omega_using [hst],
       and_self, ite_true]
     rfl
   -- The regions of `narrow`: the buffers, and the frame's buffer and arguments.
@@ -937,7 +937,7 @@ theorem withStackScratch_run {c : Prog isa}
       (s₃.withRegions s.rd (⟨(s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64, bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr, allocState_esp, allocState_wr,
-      hesp₃, List.head?_cons, show 0 < bytes by omega_using [hb], hb1, hb2, and_self, ite_true, List.tail_cons,
+      hesp₃, List.head?_cons, show 0 < bytes by omega_using [hb], (show bytes ≤ frameMax by unfold frameMax; omega), hb2, and_self, ite_true, List.tail_cons,
       BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop

@@ -36,9 +36,11 @@ is printed as Go instructions:
   `-spectre=ret` can make it a retpoline.
 
 The printer is partial, and the emitter refuses code with an instruction it
-refuses (`Printer.unencodable`): what the System V printer refuses, and a
+refuses (`Printer.unencodable`): what the System V printer refuses, a
 call through memory (`callm`), since `-spectre=ret` refuses `CALL mem`
-(`cmd/internal/obj/x86/asm6.go`).
+(`cmd/internal/obj/x86/asm6.go`), and a frame whose size is in a register
+(`allocDyn`, `freeDyn`), whose stack the assembler's stack-pointer table
+and the linker's `NOSPLIT` check need as a constant.
 -/
 
 @[expose] public section
@@ -74,7 +76,8 @@ see (see the module docs), one for each instruction of its text
 def frameGo : Instr → Option (List String)
   | .push rs => some (rs.map fun r => s!"PUSHQ {r.go}")
   | .pop r k => some (List.replicate k s!"POPQ {r.go}")
-  | .subRsp bytes => some [s!"ADJSP ${bytes}", bytesLine probeAsm probeBytes]
+  | .subRsp bytes => some <| (frameSteps probeStep bytes).flatMap fun b =>
+    [s!"ADJSP ${b}", bytesLine probeAsm probeBytes]
   | .addRsp bytes => some [s!"ADJSP $-{bytes}"]
   | _ => none
 
@@ -127,6 +130,9 @@ def printer : Printer isa where
   unencodable i := X86_64.printer.unencodable i <|>
     match i with
     | .leaSym .. => none
+    | .allocDyn .. | .freeDyn => some "its frame's size is in a register, which Go's assembler \
+        cannot record in the function's stack-pointer table (pcsp), nor its linker add up in \
+        the NOSPLIT check; take a frame of a fixed size"
     | .callm _ => some "it calls through memory, which Go's -spectre=ret cannot make a retpoline \
         (cmd/internal/obj/x86/asm6.go: non-retpoline-compatible); load the address into a \
         register and call that"

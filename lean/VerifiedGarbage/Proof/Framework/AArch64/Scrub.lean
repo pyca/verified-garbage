@@ -221,7 +221,7 @@ theorem tailG_run {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) {ks : List 
   let b := u.sp - BitVec.ofNat 64 W
   let u₁ : State := { u with sp := b, wr := ⟨b, W⟩ :: u.wr }
   have hpush : isa.push (.alloc W) u = some u₁ := by
-    simp only [isa, push, hW.1, hW.2.1, hW.2.2, hsp, and_self, ↓reduceIte]; rfl
+    simp only [isa, push, hW.1, (show W ≤ frameMax by unfold frameMax; omega), hW.2.2, hsp, and_self, ↓reduceIte]; rfl
   let u₂ : State := (u₁.setV .v31 0).write .x .x9 u₁.sp
   have h₂ : execBlock isa [.vop (.movi0 .v31), .addSp .x9 0] u₁ = some (u₂, []) := by
     simp [execBlock, isa, reduceExec, VOp.eval, addrs, u₂, State.setV]
@@ -239,8 +239,8 @@ theorem tailG_run {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) {ks : List 
   have hpop : isa.pop (.free W) u₁ u₃ = some { u₃ with
       sp := u₃.sp + BitVec.ofNat 64 W, wr := u₃.wr.tail,
       mem := lose u₃.mem u₃.sp W u₃.unknowns, unknowns := fun n => u₃.unknowns (n + W / 4) } := by
-    have hc : 0 < W ∧ W < 4096 ∧ W % 16 = 0 ∧ u₃.sp = u₁.sp ∧ u₃.wr = u₁.wr ∧
-        u₁.wr.head? = some ⟨u₁.sp, W⟩ := ⟨hW.1, hW.2.1, hW.2.2, rfl, rfl, rfl⟩
+    have hc : 0 < W ∧ W ≤ frameMax ∧ W % 16 = 0 ∧ u₃.sp = u₁.sp ∧ u₃.wr = u₁.wr ∧
+        u₁.wr.head? = some ⟨u₁.sp, W⟩ := ⟨hW.1, (show W ≤ frameMax by unfold frameMax; omega), hW.2.2, rfl, rfl, rfl⟩
     simp only [isa, pop, hc, and_self, ↓reduceIte]
   let u₄ : State := { u₃ with
     sp := u₃.sp + BitVec.ofNat 64 W
@@ -519,14 +519,14 @@ theorem tailLoop_run {W : Nat} (hW : 64 ≤ W ∧ W < 4096 ∧ W % 16 = 0) (u : 
   let b := u.sp - BitVec.ofNat 64 W
   let u₁ : State := { u with sp := b, wr := ⟨b, W⟩ :: u.wr }
   have hpush : isa.push (.alloc W) u = some u₁ := by
-    simp only [isa, push, show 0 < W by omega, hW.2.1, hW.2.2, hsp, and_self, ↓reduceIte]; rfl
+    simp only [isa, push, show 0 < W by omega, (show W ≤ frameMax by unfold frameMax; omega), hW.2.2, hsp, and_self, ↓reduceIte]; rfl
   have hb := loopBody_run (by omega) hW.1 hW.2.2 u₁ (allIn_of (by omega) (by simp [u₁])) rfl
   let u₃ := passSt (u₁.setV .v31 0) (b + BitVec.ofNat 64 (16 * (4 * (W / 64)))) 0 (zeroG b (List.range (W / 16)) u₁.mem)
   have hpop : isa.pop (.free W) u₁ u₃ = some { u₃ with
       sp := u₃.sp + BitVec.ofNat 64 W, wr := u₃.wr.tail,
       mem := lose u₃.mem u₃.sp W u₃.unknowns, unknowns := fun n => u₃.unknowns (n + W / 4) } := by
-    have hc : 0 < W ∧ W < 4096 ∧ W % 16 = 0 ∧ u₃.sp = u₁.sp ∧ u₃.wr = u₁.wr ∧
-        u₁.wr.head? = some ⟨u₁.sp, W⟩ := ⟨by omega, hW.2.1, hW.2.2, rfl, rfl, rfl⟩
+    have hc : 0 < W ∧ W ≤ frameMax ∧ W % 16 = 0 ∧ u₃.sp = u₁.sp ∧ u₃.wr = u₁.wr ∧
+        u₁.wr.head? = some ⟨u₁.sp, W⟩ := ⟨by omega, (show W ≤ frameMax by unfold frameMax; omega), hW.2.2, rfl, rfl, rfl⟩
     simp only [isa, pop, hc, and_self, ↓reduceIte]
   refine ⟨{ u₃ with
       sp := u₃.sp + BitVec.ofNat 64 W, wr := u₃.wr.tail,
@@ -613,13 +613,13 @@ theorem tailL_run {W : Nat} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) (u : Sta
   have hbo : b + BitVec.ofNat 64 4080 = o := by rw [← hob, BitVec.sub_add_cancel]
   let u₁ : State := { u with sp := o, wr := ⟨o, W - 4080⟩ :: u.wr }
   have hpush : isa.push (.alloc (W - 4080)) u = some u₁ := by
-    have : 0 < W - 4080 ∧ W - 4080 < 4096 ∧ (W - 4080) % 16 = 0 ∧ W - 4080 ≤ u.sp.toNat :=
-      ⟨by omega, by omega, by omega, by omega⟩
+    have : 0 < W - 4080 ∧ W - 4080 ≤ frameMax ∧ (W - 4080) % 16 = 0 ∧ W - 4080 ≤ u.sp.toNat :=
+      ⟨by omega, by unfold frameMax; omega, by omega, by omega⟩
     simp only [isa, push, this, and_self, ↓reduceIte]; rfl
   let u₁' : State := { u₁ with sp := b, wr := ⟨b, 4080⟩ :: u₁.wr }
   have hpush' : isa.push (.alloc 4080) u₁ = some u₁' := by
     have : 4080 ≤ u₁.sp.toNat := by show 4080 ≤ o.toNat; omega
-    simp only [isa, push, this, and_self]
+    simp only [isa, push, this, show 4080 ≤ frameMax by decide, and_self]
     simp only [u₁', u₁, hob]; rfl
   have hR : AllIn u₁'.wr b W := by
     intro k hk'
@@ -641,7 +641,7 @@ theorem tailL_run {W : Nat} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) (u : Sta
     sp := u₃.sp + BitVec.ofNat 64 4080, wr := u₃.wr.tail,
     mem := lose u₃.mem u₃.sp 4080 u₃.unknowns, unknowns := fun n => u₃.unknowns (n + 4080 / 4) }
   have hpop' : isa.pop (.free 4080) u₁' u₃ = some u₄ := by
-    have hc : 0 < 4080 ∧ 4080 < 4096 ∧ 4080 % 16 = 0 ∧ u₃.sp = u₁'.sp ∧ u₃.wr = u₁'.wr ∧
+    have hc : 0 < 4080 ∧ 4080 ≤ frameMax ∧ 4080 % 16 = 0 ∧ u₃.sp = u₁'.sp ∧ u₃.wr = u₁'.wr ∧
         u₁'.wr.head? = some ⟨u₁'.sp, 4080⟩ := ⟨by decide, by decide, by decide, rfl, rfl, rfl⟩
     simp only [isa, pop, hc, and_self, ↓reduceIte]
     rfl
@@ -652,8 +652,8 @@ theorem tailL_run {W : Nat} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) (u : Sta
     sp := o + BitVec.ofNat 64 (W - 4080), wr := u₄.wr.tail,
     mem := lose u₄.mem o (W - 4080) u₄.unknowns, unknowns := fun n => u₄.unknowns (n + (W - 4080) / 4) }
   have hpop : isa.pop (.free (W - 4080)) u₁ u₄ = some u₅ := by
-    have hc : 0 < W - 4080 ∧ W - 4080 < 4096 ∧ (W - 4080) % 16 = 0 ∧ u₄.sp = u₁.sp ∧ u₄.wr = u₁.wr ∧
-        u₁.wr.head? = some ⟨u₁.sp, W - 4080⟩ := ⟨by omega, by omega, by omega, hsp₄, rfl, rfl⟩
+    have hc : 0 < W - 4080 ∧ W - 4080 ≤ frameMax ∧ (W - 4080) % 16 = 0 ∧ u₄.sp = u₁.sp ∧ u₄.wr = u₁.wr ∧
+        u₁.wr.head? = some ⟨u₁.sp, W - 4080⟩ := ⟨by omega, by unfold frameMax; omega, by omega, hsp₄, rfl, rfl⟩
     simp only [isa, pop, hc, and_self, ↓reduceIte]
     rfl
   refine ⟨u₅, ?_, ?_⟩

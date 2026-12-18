@@ -42,12 +42,12 @@ def State.withRegions (s : State) (rd wr : List Region) : State := { s with rd :
     stackArgAddr (s.withRegions rd wr) i = stackArgAddr s i := rfl
 
 /-- The register an instruction writes, if any (a frame's pop writes its
-register, and an allocation's probe `r12`); for `umaal`, which writes two
-(`dsts`), the low one. -/
+register, an allocation's probe `r12`, and a dynamic frame's push and pop
+its scratch register); for `umaal`, which writes two (`dsts`), the low one. -/
 def dstOf : Instr → Option Reg
   | .mov d _ | .mvn d _ | .dp _ d _ _ | .adds d _ _ | .adc d _ _ | .subs d _ _ | .movw d _ | .movt d _ | .rev d _
   | .addSp d _ | .mul d _ _ | .mla d _ _ _ | .ldr d _ _ | .ldrb d _ _ | .ldrSp d _ | .pop d _ | .adrSym d _
-  | .umaal d _ _ _ => some d
+  | .umaal d _ _ _ | .allocDyn _ d _ | .freeDyn d => some d
   | .alloc _ => some .r12
   | .cmp .. | .str .. | .strb .. | .push _ | .free _ | .blx _ | .align _ => none
 
@@ -138,7 +138,8 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     rename_i hi
     simp only [hi, ite_true, Option.some.injEq] at h ⊢
     subst h; rfl
-  | push _ | pop _ _ | alloc _ | free _ | blx _ => simp only [reduceExec, reduceCtorEq] at h
+  | push _ | pop _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _ | blx _ =>
+    simp only [reduceExec, reduceCtorEq] at h
   | umaal lo hi n m =>
     simp only [reduceExec] at h ⊢
     split at h <;> [cases h; rename_i hne]
@@ -225,33 +226,55 @@ theorem call_eq {s s' : State} (h : isa.call s = some s') :
 theorem ret_eq {s₁ s₂ s' : State} (h : isa.ret s₁ s₂ = some s') : s' = s₂ := by
   simp only [isa, ret] at h; split at h <;> cases h; rfl
 
-/-- A frame's push adds its region at the head of `wr`, and changes no register
-but the one it writes (`dstOf`: an allocation's probe zeroes `r12`). -/
+/-- A frame's push adds its region at the head of `wr`, changes no register
+but the one it writes (`dstOf`: an allocation's probe zeroes `r12`,
+`allocDyn` its scratch register), and moves `sp` down by that region and the
+`k` bytes below it, at the new `sp`. -/
 theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    ∃ n, s₁.rd = s.rd ∧ s₁.wr = ⟨State.addr s₁.sp, n⟩ :: s.wr ∧
-      (∀ r, dstOf i ≠ some r → s₁.gpr r = s.gpr r) ∧ s₁.sp = s.sp - BitVec.ofNat 32 n := by
+    ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧
+      (∀ r, dstOf i ≠ some r → s₁.gpr r = s.gpr r) ∧
+      ∃ k, s₁.sp = s.sp - (BitVec.ofNat 32 k + BitVec.ofNat 32 f.len) ∧
+        f.base = State.addr (s₁.sp + BitVec.ofNat 32 k) := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   all_goals split at h <;> cases h
   case alloc =>
-    refine ⟨_, rfl, rfl, fun r hr => ?_, rfl⟩
+    refine ⟨_, rfl, rfl, fun r hr => ?_, 0, by rw [BitVec.zero_add] <;> rfl, by rw [BitVec.add_zero]⟩
     have : r ≠ .r12 := fun e => hr (by rw [e]; rfl)
     simp only [State.setReg, this, ite_false]
-  all_goals exact ⟨_, rfl, rfl, fun _ _ => rfl, rfl⟩
+  case allocDyn r tmp max _ =>
+    refine ⟨_, rfl, rfl, fun q hq => ?_, 8, by rw [← BitVec.ofNat_add, Nat.add_comm], rfl⟩
+    simp only [dstOf, ne_eq, Option.some.injEq] at hq
+    simp [subFlags, State.setReg, Ne.symm hq]
+  all_goals exact ⟨_, rfl, rfl, fun _ _ => rfl, 0, by rw [BitVec.zero_add] <;> rfl,
+    by rw [BitVec.add_zero]⟩
 
-/-- A frame's pop removes the region at the head of `wr`, and changes only
-its register. -/
+/-- A frame's pop removes the region at the head of `wr`, changes only its
+register, and moves `sp` up by that region and the `k` bytes below it. -/
 theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     s₂.wr = s₁.wr ∧ s'.rd = s₂.rd ∧ s'.wr = s₂.wr.tail ∧
       (∀ r, dstOf j ≠ some r → s'.gpr r = s₂.gpr r) ∧ s₂.sp = s₁.sp ∧
-      ∃ n, s₁.wr.head? = some ⟨State.addr s₁.sp, n⟩ ∧ s'.sp = s₂.sp + BitVec.ofNat 32 n := by
+      ∃ k, s'.sp = s₂.sp + (BitVec.ofNat 32 k + BitVec.ofNat 32 (s₁.wr.headD ⟨0, 0⟩).len) := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  case freeDyn tmp =>
+    split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨hc.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.1, 8, ?_⟩
+      · simp only [dstOf, ne_eq, Option.some.injEq] at hr
+        simp [State.setReg, Ne.symm hr]
+      · simp only [List.headD_eq_head?_getD, hd, Option.getD_some]
+        rw [← BitVec.ofNat_add, Nat.add_comm]
+    · cases h
   all_goals split at h <;> cases h
   case pop r n hc =>
-    refine ⟨hc.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.1, _, hc.2.2.2.2, rfl⟩
-    simp only [dstOf, ne_eq, Option.some.injEq] at hr
-    simp [State.setReg, Ne.symm hr]
+    refine ⟨hc.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.1, 0, ?_⟩
+    · simp only [dstOf, ne_eq, Option.some.injEq] at hr
+      simp [State.setReg, Ne.symm hr]
+    · simp only [List.headD_eq_head?_getD, hc.2.2.2.2, Option.getD_some, BitVec.zero_add]
   case free bytes hc =>
-    exact ⟨hc.2.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.2.1, _, hc.2.2.2.2.2.2, rfl⟩
+    refine ⟨hc.2.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.2.1, 0, ?_⟩
+    simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2.2, Option.getD_some, BitVec.zero_add]
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ ∀ rd wr,
@@ -260,12 +283,20 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
   all_goals
     split at h <;> cases h
     rename_i hc
-    exact ⟨_, rfl, rfl, fun rd wr => by simp only [isa, push, State.withRegions_sp, hc, and_self, ite_true]; rfl⟩
+    exact ⟨_, rfl, rfl, fun rd wr => (ite_eq_left hc).trans rfl⟩
 
 theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') (rd : List Region)
     {wr : List Region} (hw : wr.head? = s₁.wr.head?) :
     isa.pop j (s₁.withRegions rd wr) (s₂.withRegions rd wr) = some (s'.withRegions rd wr.tail) := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  case freeDyn tmp =>
+    split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      simp only [isa, pop, State.withRegions_wr, hw, hd]
+      exact (ite_eq_left ⟨hc.1, hc.2.1, trivial, hc.2.2.2⟩).trans rfl
+    · cases h
   all_goals split at h <;> cases h
   case pop r n hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.1,

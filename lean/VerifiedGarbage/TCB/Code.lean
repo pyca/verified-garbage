@@ -256,6 +256,43 @@ inductive Exec : Prog M → M.State → List Leak → M.State → Prop
       Exec (.icall i name' body' next) s t s' →
       Exec (.icall i name body (.icall i name' body' next)) s t s'
 
+/-- The most bytes the push of one frame of a fixed size takes, on every
+target: four pages, each of which its printed code accesses as it takes it
+(`frameSteps`), so that frames that nest never reach past the guard page
+below the stack (`Rust.checkProbes`). Its code grows with its pages: a
+larger frame is one whose size is in a register (each target's `allocDyn`),
+whose push is a loop over its pages (`loopSteps`), as long whatever its
+size. -/
+def frameMax : Nat := 16384
+
+/-- The steps, of at most `step` bytes each, in which the printed code of the
+push of a frame of `bytes` bytes moves the stack pointer down, accessing the
+stack after each: what is left over beyond whole steps first, then whole
+steps. So each access after the first is `step` bytes below the one before,
+and on PowerPC, which stores the stack pointer at each step's bottom before
+it moves the stack pointer (`TCB/PPC64LE/Isa.lean`), what it stores is
+always a whole step above the frame's bottom. -/
+def frameSteps (step bytes : Nat) : List Nat :=
+  (if bytes % step = 0 then [] else [bytes % step]) ++ List.replicate (bytes / step) step
+
+/-- The steps, of at most `step` bytes each, in which the printed loop of the
+push of a frame whose size is in a register, of `bytes` bytes in all, moves
+the stack pointer down, accessing the stack after each: whole steps while
+more than a step is left, then what is left, more than 0 and at most a step
+(each target's `allocDyn`). -/
+def loopSteps (step bytes : Nat) : List Nat :=
+  List.replicate ((bytes - 1) / step) step ++ [bytes - step * ((bytes - 1) / step)]
+
+/-- The last of `loopSteps step bytes`: what is left in the register that
+counts down the loop when it ends. -/
+def loopRest (step bytes : Nat) : Nat := bytes - step * ((bytes - 1) / step)
+
+/-- How far above the bottom of the frame each of `steps` leaves the stack
+pointer, in order (`frameSteps`): the last is 0. -/
+def stepOffsets : List Nat → List Nat
+  | [] => []
+  | _ :: rest => rest.sum :: stepOffsets rest
+
 /-- `c` is constant-time with respect to `Pub` ("the two initial states agree
 on all public data") under the precondition `Pre`: any two terminating runs
 from states that agree on public data produce identical leakage traces. -/

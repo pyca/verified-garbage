@@ -106,11 +106,13 @@ theorem push_vk0 {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : v
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   case push rs => split at h <;> cases h; exact pushRegs_vk0 s rs
   case subRsp => split at h <;> cases h; rfl
+  case allocDyn => split at h <;> cases h; rfl
 
 theorem pop_vk0 {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') : vk0 s' = vk0 s₂ := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   case pop r k => split at h <;> cases h; exact popReg_vk0 s₂ r k
   case addRsp => split at h <;> cases h; rfl
+  case freeDyn => (repeat' split at h) <;> cases h; rfl
 
 theorem callret_vk0 {s s₁ s₂ s' : State} (hc : isa.call s = some s₁) (hr : isa.ret s₁ s₂ = some s')
     (hb : vk0 s₂ = vk0 s₁) : vk0 s' = vk0 s := by
@@ -169,10 +171,12 @@ theorem Exec.xmmKeep {c : Prog isa} (hc : ∀ i ∈ instrs c, Impl.Scrub.X86_64.
         cases i <;> simp only [isa, push, reduceCtorEq] at hp
         case push rs => split at hp <;> cases hp; exact pushRegs_xmm s rs
         case subRsp => split at hp <;> cases hp; rfl
+        case allocDyn => split at hp <;> cases hp; rfl
       have e₂ : s'.xmm = s₂.xmm := by
         cases j <;> simp only [isa, pop, reduceCtorEq] at hq
         case pop r k => split at hq <;> cases hq; exact popReg_xmm s₂ _ _
         case addRsp => split at hq <;> cases hq; rfl
+        case freeDyn => (repeat' split at hq) <;> cases hq; rfl
       show s'.xmm = s.xmm
       rw [e₂, show s₂.xmm = s₁.xmm from hb, e₁]) hc
     (.inr fun _ _ _ _ hc hr hb => by
@@ -324,10 +328,12 @@ theorem Exec.kregKeep {c : Prog isa} (hc : ∀ i ∈ instrs c, writesK i = false
         cases i <;> simp only [isa, push, reduceCtorEq] at hp
         case push rs => split at hp <;> cases hp; exact pushRegs_kreg s rs
         case subRsp => split at hp <;> cases hp; rfl
+        case allocDyn => split at hp <;> cases hp; rfl
       have e₂ : s'.kreg = s₂.kreg := by
         cases j <;> simp only [isa, pop, reduceCtorEq] at hq
         case pop r k => split at hq <;> cases hq; exact popReg_kreg s₂ _ _
         case addRsp => split at hq <;> cases hq; rfl
+        case freeDyn => (repeat' split at hq) <;> cases hq; rfl
       show s'.kreg = s.kreg
       rw [e₂, show s₂.kreg = s₁.kreg from hb, e₁]) hc
     (.inr fun _ _ _ _ hc hr hb => by
@@ -402,10 +408,12 @@ theorem Exec.kregKeepQ {c : Prog isa} {q : KReg} (hc : ∀ i ∈ instrs c, (kWri
         cases i <;> simp only [isa, push, reduceCtorEq] at hp
         case push rs => split at hp <;> cases hp; exact pushRegs_kreg s rs
         case subRsp => split at hp <;> cases hp; rfl
+        case allocDyn => split at hp <;> cases hp; rfl
       have e₂ : s'.kreg = s₂.kreg := by
         cases j <;> simp only [isa, pop, reduceCtorEq] at hq
         case pop r k => split at hq <;> cases hq; exact popReg_kreg s₂ _ _
         case addRsp => split at hq <;> cases hq; rfl
+        case freeDyn => (repeat' split at hq) <;> cases hq; rfl
       show s'.kreg q = s.kreg q
       rw [e₂, show s₂.kreg q = s₁.kreg q from hb, e₁]) hc
     (.inr fun _ _ _ _ hc hr hb => by

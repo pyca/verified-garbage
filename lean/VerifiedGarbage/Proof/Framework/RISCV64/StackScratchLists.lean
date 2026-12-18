@@ -229,10 +229,11 @@ theorem withStackScratch_runLists {c : Prog isa} (hk : (sig.words abi.ptrBits).l
   rw [pre_regsLists (by omega_arith)] at hs
   obtain ⟨⟨-, hwf⟩, -, -, -, -, -, -⟩ := hs
   have hsb : stack + bytes ≤ s.sp.toNat := by rcases hwf with h | h <;> omega_arith
+  have hbM : bytes ≤ frameMax := by unfold frameMax; omega_using [hb1]
   have hpush : isa.push (.alloc bytes) s = some (allocd bytes s) := by
     show push (.alloc bytes) s = some (allocd bytes s)
     unfold push
-    exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hb0, hb1, hb2, by omega_arith⟩) |>.trans rfl
+    exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hb0, hbM, hb2, by omega_arith⟩) |>.trans rfl
   have hblk : Exec isa (.block [.addSp (scratchReg sig) 0]) (allocd bytes s) [] (scratchState sig bytes s) :=
     .block (by
       simp only [execBlock, isa, exec_addSp (show (0 : Nat) < 2048 by decide), Option.map_some, addrs,
@@ -260,7 +261,7 @@ theorem withStackScratch_runLists {c : Prog isa} (hk : (sig.words abi.ptrBits).l
       (s₄.withRegions s.rd (⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
         some (popState bytes s s₄) := by
     simp only [isa, pop, State.withRegions, allocd, hsp₄, List.head?_cons, List.tail_cons, hb0,
-      hb1, hb2, and_self, ite_true, BitVec.sub_add_cancel]
+      hbM, hb2, and_self, ite_true, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq hblk hw) hpop
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex

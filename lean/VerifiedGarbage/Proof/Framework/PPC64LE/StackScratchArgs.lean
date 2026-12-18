@@ -715,9 +715,10 @@ theorem withStackScratchArgs_run {c : Prog isa} (hk : (sig.words abi.ptrBits).le
   obtain ⟨⟨hst, -⟩, hrd, hwr, -, -, -, -⟩ := hs
   have hsb : stack + bytes ≤ s.sp.toNat := by rcases hst with h | h <;> omega_using [h, hb0]
   -- The frame's push.
+  have hbM : bytes ≤ frameMax := by unfold frameMax; omega_using [hb1]
   have hpush : isa.push (.alloc bytes) s = some (allocated bytes s) := by
-    simp only [isa, push, allocated]
-    exact ite_eq_left ⟨by omega_using [hb0], hb1, hb2, by omega_using [hsb]⟩
+    simp only [isa, push, allocated, chainStores_page (b := bytes) (by omega_using [hb0]) (by omega_using [hb1])]
+    exact ite_eq_left ⟨by omega_using [hb0], hbM, hb2, by omega_using [hsb]⟩
   -- The regions of `narrowA`: the buffers, and the frame's buffer and copies.
   have hF : ∀ {d k : Nat}, 32 ≤ d → d + k ≤ bytes →
       Covers [⟨s.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 d, k⟩] (frameR bytes s :: s.wr) :=
@@ -764,7 +765,7 @@ theorem withStackScratchArgs_run {c : Prog isa} (hk : (sig.words abi.ptrBits).le
   have hpop : isa.pop (.free bytes) (allocated bytes s)
       (s₃.withRegions s.rd (frameR bytes s :: s.wr)) = some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions, allocated, hsp₃, List.head?_cons, List.tail_cons,
-      show 32 < bytes by omega_using [hb0], hb1, hb2, and_self, ite_true, BitVec.sub_add_cancel]
+      show 32 < bytes by omega_using [hb0], hbM, hb2, and_self, ite_true, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop
   simp only [isa, addrs, List.map_cons, List.map_nil, List.nil_append, List.append_nil,

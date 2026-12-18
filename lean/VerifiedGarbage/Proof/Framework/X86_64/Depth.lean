@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
@@ -73,34 +74,54 @@ theorem exec_rsp {i : Instr} {s s' : State} (hw : isa.writesSp i = false) (h : e
     simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hw
     simp only [Taint.clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h => hw.1 h.symm, fun h => hw.2 h.symm⟩
-  case push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  case push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm =>
+    simp only [reduceExec, reduceCtorEq] at h
   all_goals first | exact hw | decide
-
-/-- A frame restores `rsp`. -/
-theorem frame_rsp {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s = some s₁)
-    (hq : isa.pop j s₁ s₂ = some s') (hb : s₂.gpr .rsp = s₁.gpr .rsp) : s'.gpr .rsp = s.gpr .rsp := by
-  obtain ⟨k, -, w₁, -, e₁⟩ := push_eq hp
-  obtain ⟨-, -, -, -, -, k', h₃, e₃⟩ := pop_eq hq
-  rw [w₁] at h₃
-  simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at h₃
-  have : k = k' := by omega_using [h₃]
-  subst this
-  rw [e₃, hb, e₁, BitVec.sub_add_cancel]
 
 /-- Code that writes `rsp` only in its frames keeps it. -/
 theorem Exec.rsp {c : Prog isa} (hc : SpSafe c) {s s' : State} {t : List Leak}
     (h : Exec isa c s t s') : s'.gpr .rsp = s.gpr .rsp :=
   Exec.keep (fun s : State => s.gpr .rsp) (ok := fun i => isa.writesSp i = false)
-    (fun hi he => exec_rsp hi he) (fun _ hp hq hb => frame_rsp hp hq hb) hc
+    (fun hi he => exec_rsp hi he) (fun _ hp hq _ => frame_rsp hp hq) hc
     (.inr fun _ _ _ _ hc hr hb => call_ret_gpr hc hr hb) h
 
-/-- A frame's push takes `i.frameBytes` bytes below `rsp`, which become the
+/-- A frame's push takes `n ≤ i.frameBytes` bytes below `rsp`, of which
+those `k` above the new `rsp` (`allocDyn`'s back chain) become the head of
+the writable regions, and stores only within them. -/
+theorem push_frameD {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
+    ∃ n k, n ≤ i.frameBytes ∧ k ≤ n ∧ n ≤ (s.gpr .rsp).toNat ∧
+      s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 n ∧
+      s₁.wr = ⟨s₁.gpr .rsp + BitVec.ofNat 64 k, n - k⟩ :: s.wr ∧
+      Frame [below (s.gpr .rsp) n] s.mem s₁.mem := by
+  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  case push rs =>
+    split at h <;> cases h
+    rename_i hc
+    obtain ⟨-, -, h₃, -⟩ := pushRegs_eq s rs
+    refine ⟨_, 0, Nat.le_refl _, Nat.zero_le _, hc.2.2, h₃, ?_, (pushRegs_mem s rs hc.2.1 hc.2.2).1⟩
+    rw [h₃, BitVec.add_zero, Nat.sub_zero]; rfl
+  case subRsp bytes =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨bytes, 0, Nat.le_refl _, Nat.zero_le _, hc.2.2.2, ?_, ?_, Frame.refl _ _⟩ <;>
+      simp [State.setReg, State.setFlags]
+  case allocDyn r tmp max =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨_, 8, by simp only [Instr.frameBytes]; omega_using [hc.2.1], by omega_using [], hc.2.2.2.1, ?_, ?_, ?_⟩
+    · simp only [State.setReg, ite_true]
+    · simp only [State.setReg, ite_true, Nat.add_sub_cancel]; rfl
+    · exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
+        (Offset.contains_below _ (Nat.le_refl _) (by omega_using []) (by omega_using [hc.2.2.2.1, (s.gpr Reg.rsp).isLt]))
+
+/-- A frame's push of a fixed size takes `i.frameBytes` bytes below `rsp`, which become the
 head of the writable regions, and stores only within them. -/
-theorem push_frame {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
+theorem push_frame {i : Instr} (hi : i.dynFrame = false) {s s₁ : State} (h : isa.push i s = some s₁) :
     s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 i.frameBytes ∧
       s₁.wr = ⟨s₁.gpr .rsp, i.frameBytes⟩ :: s.wr ∧ i.frameBytes ≤ (s.gpr .rsp).toNat ∧
       Frame [below (s.gpr .rsp) i.frameBytes] s.mem s₁.mem := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
+  case allocDyn => cases hi
   case push rs =>
     split at h <;> cases h
     rename_i hc
@@ -111,25 +132,37 @@ theorem push_frame {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     rename_i hc
     refine ⟨?_, ?_, hc.2.2.2, Frame.refl _ _⟩ <;> simp [State.setReg, State.setFlags, Instr.frameBytes]
 
-/-- A frame's pop changes memory only in the frame it releases, the head of
-the push's writable regions (`lose`). -/
+/-- A frame's pop changes memory only in the frame it releases, from `rsp`
+to the end of the region at the head of the push's writable regions
+(`lose`). -/
 theorem pop_frame {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
-    Frame s₁.wr s₂.mem s'.mem := by
+    ∃ f, s₁.wr.head? = some f ∧
+      Frame [⟨s₁.gpr .rsp, (f.base - s₁.gpr .rsp).toNat + f.len⟩] s₂.mem s'.mem := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   case pop r k =>
     split at h <;> cases h
     rename_i hc
-    refine (lose_frame _ _ _ _).mono fun x hx => ?_
-    simp only [List.mem_singleton] at hx; subst hx
-    rw [hc.2.2.1]
-    exact List.mem_of_mem_head? hc.2.2.2.2
+    refine ⟨_, hc.2.2.2.2, ?_⟩
+    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.2.2.1]
+    exact lose_frame _ _ _ _
   case addRsp bytes =>
     split at h <;> cases h
     rename_i hc
-    refine (lose_frame _ _ _ _).mono fun x hx => ?_
-    simp only [List.mem_singleton] at hx; subst hx
-    rw [hc.2.2.2.1]
-    exact List.mem_of_mem_head? hc.2.2.2.2.2
+    refine ⟨_, hc.2.2.2.2.2, ?_⟩
+    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.2.2.2.1]
+    exact lose_frame _ _ _ _
+  case freeDyn =>
+    cases hd : s₁.wr.head? with
+    | none => simp only [hd, reduceCtorEq] at h
+    | some f =>
+      obtain ⟨b, v⟩ := f
+      simp only [hd] at h
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨_, rfl, ?_⟩
+      rw [hc.1, BitVec.add_comm _ (8 : Addr), BitVec.add_sub_cancel, show ((8 : Addr)).toNat = 8 from rfl,
+        Nat.add_comm, ← hc.2.1]
+      exact lose_frame _ _ _ _
 
 /-- The stack below `sp - a`, within the stack below `sp`. -/
 theorem below_below (sp : Addr) (a n : Nat) : Region.Sub (below (sp - BitVec.ofNat 64 a) n) (below sp (n + a)) := by
@@ -173,24 +206,30 @@ theorem Exec.stackFrame {c : Prog isa} (hc : SpSafe c) {s s' : State} {t : List 
   | @frame i j b s₀ s₁ s₂ s₃ _ hp _ hq ih =>
     simp only [Code.x86_64Depth] at hd ⊢
     have hb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])
-    obtain ⟨e₁, w₁, -, f₀⟩ := push_frame hp
+    obtain ⟨n, k, hn, hk, hns, e₁, w₁, f₀⟩ := push_frameD hp
     have f₁ := ih hb (by omega_using [hd])
     rw [w₁, e₁] at f₁
-    have f₂ := pop_frame hq
-    rw [w₁, e₁] at f₂
+    obtain ⟨f, hf, f₂⟩ := pop_frame hq
+    rw [w₁, List.head?_cons, Option.some.injEq] at hf
+    subst hf
+    have hk' : (BitVec.ofNat 64 k).toNat = k := by
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk, hns, (s₀.gpr Reg.rsp).isLt])]
+    rw [BitVec.add_comm (s₁.gpr Reg.rsp), BitVec.add_sub_cancel, hk', Nat.add_sub_cancel' hk, e₁] at f₂
+    have hs : Region.Sub (below (s₀.gpr .rsp) n) (below (s₀.gpr .rsp) (b.x86_64Depth + i.frameBytes)) :=
+      below_sub (by omega_using [hn]) (by omega_using [hd])
     refine Frame.trans (Frame.trans (Frame.sub f₀ fun r hr => ?_) (Frame.sub f₁ fun r hr => ?_))
       (Frame.sub f₂ fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_sub (by omega_using []) (by omega_using [hd])⟩
+      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hs⟩
     · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | hr | rfl
-      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_sub (by omega_using []) (by omega_using [hd])⟩
+      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+          fun x hx => hs x (Offset.sub_base _ (by omega_using [hk]) x hx)⟩
       · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_below _ _ _⟩
-    · simp only [List.mem_cons] at hr
-      rcases hr with rfl | hr
-      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_sub (by omega_using []) (by omega_using [hd])⟩
-      · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+      · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+          fun x hx => below_sub (by omega_using [hn]) (by omega_using [hd]) x (below_below _ _ _ x hx)⟩
+    · simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hs⟩
   | @call _ b s₀ s₁ s₂ s₃ _ hc₁ hb hr ih =>
     simp only [Code.x86_64Depth] at hd ⊢
     have e₁ : s₁ = s₀.callEntry := (Option.some.inj ((call_callEntry s₀).symm.trans hc₁)).symm

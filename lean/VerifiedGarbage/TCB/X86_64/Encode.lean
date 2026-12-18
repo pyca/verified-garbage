@@ -572,8 +572,9 @@ def E5Op.encode : E5Op → Option (List Nat)
 def probeBytes : List Nat := [0xF6, 0x04, 0x24, 0x00]
 
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
-order; `none` if an operand does not fit its field (see the module docs),
-or for `leaSym`, which is text. -/
+order, and none for a branch or label of `allocDyn`'s loop; `none` if an
+operand does not fit its field (see the module docs), or for `leaSym`,
+which is text. -/
 def Instr.encode : Instr → Option (List (List Nat))
   -- "MOV": `REX.W 89 /r` between registers, `REX.W C7 /0 id`, `REX.W 8B /r`
   -- (a load), `REX.W 89 /r` (a store); without `REX.W` 32-bit, and
@@ -771,14 +772,31 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "SUB" (`REX.W 83 /5 ib`, `REX.W 81 /5 id`) of `rsp` and `bytes`, and "ADD"
   -- (`REX.W 83 /0 ib`, `REX.W 81 /0 id`); for 128 bytes, `add rsp, -128` and
   -- `sub rsp, -128`, whose immediates fit in a byte (see `Instr.subRsp`).
-  -- Then the probe ("Probes" in `Print.lean`), `probeBytes`.
-  | .subRsp bytes => do
-    let sub ← if bytes = 128 then Enc.alu true .add .rsp (.imm (BitVec.ofInt 32 (-128)))
-      else Enc.alu true .sub .rsp (.imm (BitVec.ofNat 32 bytes))
+  -- Each followed by the probe, for each step of the frame ("Probes" in
+  -- `Print.lean`), `probeBytes`.
+  | .subRsp bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
+    let sub ← if b = 128 then Enc.alu true .add .rsp (.imm (BitVec.ofInt 32 (-128)))
+      else Enc.alu true .sub .rsp (.imm (BitVec.ofNat 32 b))
     return [sub, probeBytes]
   | .addRsp bytes =>
     (if bytes = 128 then Enc.alu true .sub .rsp (.imm (BitVec.ofInt 32 (-128)))
     else Enc.alu true .add .rsp (.imm (BitVec.ofNat 32 bytes))).map ([·])
+  -- `allocDyn`'s "MOV", "SUB" and "ADD" of `tmp`, the loop's "SUB" of `rsp`
+  -- by `probeStep` and probe, then "CMP", "LEA" (`REX.W 8D /r`) of `rsp` and
+  -- of `tmp`, and "MOV" (a store); its jumps (`jmp 5f`, `ja 4b`) and labels
+  -- have no bytes, and are text, which the assembler lays out ("Probes" in
+  -- `Print.lean`).
+  | .allocDyn r tmp _ => do
+    return [← legacy [] true [0x89] (reg .rsp) (.reg (reg tmp)),
+      ← Enc.alu true .sub tmp (.reg r),
+      ← Enc.alu true .add tmp (.imm (BitVec.ofNat 32 (probeStep - 8))), [], [],
+      ← Enc.alu true .sub .rsp (.imm (BitVec.ofNat 32 probeStep)), probeBytes, [],
+      ← Enc.alu true .cmp .rsp (.reg tmp), [],
+      ← legacy [] true [0x8D] (reg .rsp) (.mem ⟨tmp, none, 1, -(probeStep : Int)⟩),
+      ← legacy [] true [0x8D] (reg tmp) (.mem ⟨.rsp, some r, 1, 8⟩),
+      ← legacy [] true [0x89] (reg tmp) (.mem ⟨.rsp, none, 1, 0⟩)]
+  -- "POP" (`58+rd`) of `rsp`.
+  | .freeDyn => some [plusReg false [] 0x58 (reg .rsp)]
 
 /-- `ret` ("RET", `C3`). -/
 def retBytes : List Nat := [0xC3]

@@ -767,7 +767,7 @@ theorem random_public {s t : State} (H : (Spec.Dsa.generateKeyContract abi 232).
 theorem alloc_push {s₀ : State} (A : KeyABI s₀) :
     isa.push (.alloc KeyRandom.frameBytes) s₀ = some (allocated KeyRandom.frameBytes s₀) := by
   have hsp : KeyRandom.frameBytes ≤ (s₀.gpr .esp).toNat := by have := A.stackLow; unfold KeyRandom.frameBytes; omega_using [this]
-  have hn : 0 < KeyRandom.frameBytes ∧ KeyRandom.frameBytes < 4096 ∧ KeyRandom.frameBytes % 4 = 0 := by decide
+  have hn : 0 < KeyRandom.frameBytes ∧ KeyRandom.frameBytes ≤ frameMax ∧ KeyRandom.frameBytes % 4 = 0 := by decide
   simp only [isa, push, hn.1, hn.2.1, hn.2.2, hsp, and_self, ite_true]
   rfl
 

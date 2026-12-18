@@ -178,7 +178,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     cases h
     simp only [State.withRegions_gpr, State.withRegions_syms, hi, and_self, ite_true]
     rfl
-  | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
+  | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
     simp only [exec, reduceCtorEq] at h
   | align _ =>
     simp only [exec, Option.some.injEq] at h ⊢
@@ -258,7 +258,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [exec] at h
     split at h <;> [skip; cases h]
     cases h; exact ⟨rfl, rfl, Frame.refl _ _⟩
-  | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
+  | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
     simp only [exec, reduceCtorEq] at h
   | align _ =>
     simp only [exec, Option.some.injEq] at h
@@ -307,7 +307,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) (h : ex
       split at h <;> [skip; cases h]
       simp only [Option.some.injEq] at h
       subst h; rfl
-    | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
+    | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
       simp only [exec, reduceCtorEq] at h
     | align _ =>
       simp only [exec, Option.some.injEq] at h
@@ -347,34 +347,67 @@ theorem popReg_withRegions (s : State) (d : Reg) (k : Nat) (rd wr : List Region)
   | succ k ih =>
     exact ih ((s.setReg d (s.mem.readW ((s.gpr .esp).setWidth 64) 32)).setReg .esp (s.gpr .esp + 4))
 
-/-- A frame's push adds its region at the head of `wr`, and changes no
-register but `esp` and the destination of a static-address push. -/
+/-- The bytes between `esp` and the region of a frame: `allocDyn`'s back
+chain. -/
+def pushOff : Instr → Nat
+  | .allocDyn .. => 4
+  | _ => 0
+
+/-- The bytes between `esp` and the region of the frame a pop releases:
+`freeDyn`'s back chain. -/
+def popOff : Instr → Nat
+  | .freeDyn => 4
+  | _ => 0
+
+theorem pushOff_le (i : Instr) : pushOff i ≤ 4 := by cases i <;> simp only [pushOff] <;> omega_using []
+
+theorem popOff_le (j : Instr) : popOff j ≤ 4 := by cases j <;> simp only [popOff] <;> omega_using []
+
+/-- A frame's push adds its region, `pushOff i` bytes above the new `esp`,
+at the head of `wr`, and changes no register but `esp` and its
+destination. -/
 theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    ∃ k l, l ≤ 4 * k ∧ 4 * k < l + 4 ∧ s₁.rd = s.rd ∧ s₁.wr = ⟨(s₁.gpr .esp).setWidth 64, l⟩ :: s.wr ∧
+    ∃ k l, l + pushOff i ≤ 4 * k ∧ 4 * k < l + pushOff i + 4 ∧ (pushOff i = 0 ∨ 4 * k = l + pushOff i) ∧
+      s₁.rd = s.rd ∧
+      s₁.wr = ⟨(s₁.gpr .esp + BitVec.ofNat 32 (pushOff i)).setWidth 64, l⟩ :: s.wr ∧
       (∀ r, r ≠ .esp → dstOf i ≠ some r → s₁.gpr r = s.gpr r) ∧
-      s₁.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (4 * k) := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+      s₁.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (4 * k) ∧ 4 * k ≤ (s.gpr .esp).toNat := by
+  cases i <;> simp only [isa, push, reduceCtorEq, pushOff, BitVec.add_zero, Nat.add_zero,
+    true_or, true_and, false_or] at h ⊢
+  case allocDyn r tmp max =>
+    split at h <;> cases h
+    rename_i hc
+    have e : 4 * (((s.gpr r).toNat + 4) / 4) = (s.gpr r).toNat + 4 := by omega_using [hc.2.2.1]
+    refine ⟨((s.gpr r).toNat + 4) / 4, (s.gpr r).toNat, by omega_using [e], by omega_using [e], e, rfl, ?_,
+      fun q hq hd => ?_, ?_, by omega_using [e, hc.2.2.2.1]⟩
+    · simp only [State.setReg, ite_true]; rfl
+    · have hd' : q ≠ tmp := fun e => hd (by simp [dstOf, Taint.dst, e])
+      simp only [State.setReg, State.setFlags, hq, hd', ite_false]
+    · simp only [State.setReg, ite_true, e]
   case mmxEnter =>
     split at h <;> cases h
-    exact ⟨0, 0, by omega_using [], by omega_using [], rfl, rfl, fun _ _ _ => rfl, by simp⟩
+    exact ⟨0, 0, by omega_using [], by omega_using [], rfl, rfl, fun _ _ _ => rfl, by simp, by omega_using []⟩
   case mcdtEnter d =>
     split at h <;> cases h
     rename_i hc
     have he : Reg.esp ≠ d := fun e => hc.1 e.symm
-    refine ⟨3, 9, by omega_using [], by omega_using [], rfl, ?_, fun r hr hd => ?_, ?_⟩
+    refine ⟨3, 9, by omega_using [], by omega_using [], rfl, ?_, fun r hr hd => ?_, ?_, by omega_using [hc.2]⟩
     · simp only [State.setReg, he, ↓reduceIte]
     · have hd' : r ≠ d := fun e => hd (by simp [dstOf, Taint.dst, e])
       simp only [State.setReg, hr, hd', ↓reduceIte]
     · simp only [State.setReg, he, ↓reduceIte]; rfl
   case push rs =>
     split at h <;> cases h
+    rename_i hc
     obtain ⟨h₁, -, h₃, h₄⟩ := pushRegs_eq s rs
-    exact ⟨rs.length, 4 * rs.length, by omega_using [], by omega_using [], h₁, by rw [h₃], fun r hr _ => h₄ r hr, h₃⟩
+    exact ⟨rs.length, 4 * rs.length, by omega_using [], by omega_using [], h₁, by rw [h₃], fun r hr _ => h₄ r hr, h₃,
+      hc.2.2⟩
   case alloc bytes =>
     split at h <;> cases h
     rename_i hc
     have e : 4 * (bytes / 4) = bytes := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.2.1)
-    refine ⟨bytes / 4, bytes, by omega_using [hc], by omega_using [], rfl, ?_, fun r hr _ => ?_, ?_⟩
+    refine ⟨bytes / 4, bytes, by omega_using [hc], by omega_using [], rfl, ?_, fun r hr _ => ?_, ?_,
+      by omega_using [e, hc.2.2.2]⟩
     · simp only [State.setReg, ite_true]
     · simp only [State.setReg, hr, ite_false, State.setFlags]
     · simp only [State.setReg, ite_true, e]
@@ -383,45 +416,62 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     split at h <;> cases h
     rename_i hc
     have he : Reg.esp ≠ d := hc.1.symm
-    refine ⟨1, 4, by omega_using [], by omega_using [], rfl, ?_, fun r hr hd => ?_, ?_⟩
+    refine ⟨1, 4, by omega_using [], by omega_using [], rfl, ?_, fun r hr hd => ?_, ?_, by omega_using [hc.2]⟩
     · simp only [State.setReg, he, ↓reduceIte]
     · have hd' : r ≠ d := fun e => hd (by simp [dstOf, Taint.dst, e])
       simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, hd', ↓reduceIte]
     · simp only [State.setReg, he, ↓reduceIte]; rfl
 
-/-- A frame's pop removes the region at the head of `wr`, and changes only
-its register and `esp`. -/
+/-- A frame's pop removes the region at the head of `wr`, `popOff j` bytes
+above `esp`, moving `esp` by `n` bytes, the region's and those below it
+rounded up to a word; it changes only its register and `esp`. -/
 theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     s₂.wr = s₁.wr ∧ s'.rd = s₂.rd ∧ s'.wr = s₂.wr.tail ∧
       (∀ r, r ≠ .esp → dstOf j ≠ some r → s'.gpr r = s₂.gpr r) ∧ s₂.gpr .esp = s₁.gpr .esp ∧
-      ∃ k l, l ≤ 4 * k ∧ 4 * k < l + 4 ∧ s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, l⟩ ∧
-        s'.gpr .esp = s₂.gpr .esp + BitVec.ofNat 32 (4 * k) := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+      ∃ n l, l + popOff j ≤ n ∧ n < l + popOff j + 4 ∧
+        (popOff j = 0 ∧ n % 4 = 0 ∨ popOff j ≠ 0 ∧ n = l + popOff j) ∧
+        s₁.wr.head? = some ⟨(s₁.gpr .esp + BitVec.ofNat 32 (popOff j)).setWidth 64, l⟩ ∧
+        s'.gpr .esp = s₂.gpr .esp + BitVec.ofNat 32 n := by
+  cases j <;> simp only [isa, pop, reduceCtorEq, popOff, BitVec.add_zero, Nat.add_zero,
+    true_and, false_and, false_or] at h ⊢
   case emms =>
     split at h <;> cases h
     rename_i hc
-    exact ⟨hc.2.2.1, rfl, rfl, fun _ _ _ => rfl, hc.2.1, 0, 0, by omega_using [], by omega_using [], hc.2.2.2, by simp⟩
+    exact ⟨hc.2.2.1, rfl, rfl, fun _ _ _ => rfl, hc.2.1, 0, 0, by omega_using [], by omega_using [],
+      by omega_using [], hc.2.2.2, by simp⟩
   case mcdtLeave =>
     split at h <;> cases h
     rename_i hc
-    refine ⟨hc.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.1, 3, 9, by omega_using [], by omega_using [], hc.2.2.2.1, ?_⟩
+    refine ⟨hc.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.1, 12, 9, by omega_using [], by omega_using [],
+      by omega_using [], hc.2.2.2.1, ?_⟩
     · simp only [State.setReg, hr, ite_false]
     · simp only [State.setReg, ite_true]; rfl
   case pop d k =>
     split at h <;> cases h
     rename_i hc
     obtain ⟨h₁, -, h₃, h₄⟩ := popReg_eq s₂ d k
-    refine ⟨hc.2.2.2.1, h₁, rfl, fun r hr hd => h₄ r hr ?_, hc.2.2.1, k, 4 * k, by omega_using [], by omega_using [],
-      hc.2.2.2.2, h₃⟩
+    refine ⟨hc.2.2.2.1, h₁, rfl, fun r hr hd => h₄ r hr ?_, hc.2.2.1, 4 * k, 4 * k, by omega_using [], by omega_using [],
+      by omega_using [], hc.2.2.2.2, h₃⟩
     intro e; exact hd (by simp [dstOf, Taint.dst, e])
   case free bytes =>
     split at h <;> cases h
     rename_i hc
-    have e : 4 * (bytes / 4) = bytes := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.2.1)
-    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.2.2.1, bytes / 4, bytes, by omega_using [e], by omega_using [],
-      hc.2.2.2.2.2, ?_⟩
+    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.2.2.1, bytes, bytes, by omega_using [], by omega_using [],
+      by omega_using [hc.2.2.1], hc.2.2.2.2.2, ?_⟩
     · simp only [State.setReg, hr, ite_false]
-    · simp only [State.setReg, ite_true, e]
+    · simp only [State.setReg, ite_true]
+  case freeDyn =>
+    cases hd : s₁.wr.head? with
+    | none => simp only [hd, reduceCtorEq] at h
+    | some f =>
+      obtain ⟨b, v⟩ := f
+      simp only [hd] at h
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨hc.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.1, v + 4, v, by omega_using [], by omega_using [],
+        ⟨by decide, rfl⟩, by rw [hc.1]; rfl, ?_⟩
+      · simp only [State.setReg, hr, ite_false]
+      · simp only [State.setReg, ite_true]
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ ∀ rd wr,
@@ -453,6 +503,10 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     refine ⟨_, rfl, rfl, fun rd wr => ?_⟩
     simp only [isa, push, State.withRegions_gpr, hc.1, hc.2.1, hc.2.2.1, hc.2.2.2, and_self, ite_true]
     rfl
+  case allocDyn =>
+    split at h <;> cases h
+    rename_i hc
+    exact ⟨_, rfl, rfl, fun rd wr => (ite_eq_left hc).trans rfl⟩
 
   case symPush d name =>
     split at h <;> cases h
@@ -494,6 +548,16 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.1,
       hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
     rfl
+  case freeDyn =>
+    cases hd : s₁.wr.head? with
+    | none => simp only [hd, reduceCtorEq] at h
+    | some f =>
+      obtain ⟨b, v⟩ := f
+      simp only [hd] at h
+      split at h <;> cases h
+      rename_i hc
+      simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr, State.withRegions_mem, hw, hd]
+      exact (ite_eq_left ⟨hc.1, hc.2.1, trivial, hc.2.2.2⟩).trans rfl
 
 /-- A call and its return restore every register, `esp` included. -/
 theorem call_ret_gpr {s s₁ s₂ s' : State} (hc : isa.call s = some s₁) (hr : isa.ret s₁ s₂ = some s')
@@ -506,19 +570,36 @@ theorem call_ret_gpr {s s₁ s₂ s' : State} (hc : isa.call s = some s₁) (hr 
     exact BitVec.sub_add_cancel _ _
   · simp only [hrs, ite_false, hb, call_gpr hc]
 
+/-- A frame's pop moves `esp` back by the bytes its push moved it by: the
+`n` of `pop_eq` is the `4 * k` of `push_eq`. -/
+theorem frame_off {i j : Instr} {s s₁ : State} {k l n l' : Nat} (hl₁ : l + pushOff i ≤ 4 * k)
+    (hl₂ : 4 * k < l + pushOff i + 4) (hl₃ : pushOff i = 0 ∨ 4 * k = l + pushOff i) (hl₁' : l' + popOff j ≤ n)
+    (hl₂' : n < l' + popOff j + 4) (hl₃' : popOff j = 0 ∧ n % 4 = 0 ∨ popOff j ≠ 0 ∧ n = l' + popOff j)
+    (hw : s₁.wr = ⟨(s₁.gpr .esp + BitVec.ofNat 32 (pushOff i)).setWidth 64, l⟩ :: s.wr)
+    (hh : s₁.wr.head? = some ⟨(s₁.gpr .esp + BitVec.ofNat 32 (popOff j)).setWidth 64, l'⟩) : 4 * k = n := by
+  rw [hw] at hh
+  simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
+  obtain ⟨hb, rfl⟩ := hh
+  have ho : pushOff i = popOff j := by
+    have := congrArg BitVec.toNat hb
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat] at this
+    have h₁ := pushOff_le i
+    have h₂ := popOff_le j
+    have hlt := (s₁.gpr Reg.esp).isLt
+    rw [Nat.mod_eq_of_lt (a := pushOff i) (by omega_using [h₁]),
+      Nat.mod_eq_of_lt (a := popOff j) (by omega_using [h₂])] at this
+    omega_using [this, h₁, h₂, hlt]
+  omega_using [hl₁, hl₂, hl₃, hl₁', hl₂', hl₃', ho]
+
 /-- A frame restores registers written by neither its push nor its pop. -/
 theorem frame_gpr {i j : Instr} {s s₁ s₂ s' : State} {r : Reg} (hi : Taint.clobbers i r = false) (hj : Taint.clobbers j r = false)
     (hp : isa.push i s = some s₁) (hq : isa.pop j s₁ s₂ = some s') (hb : s₂.gpr r = s₁.gpr r) :
     s'.gpr r = s.gpr r := by
-  obtain ⟨k, l, hl₁, hl₂, -, w₁, g₁, e₁⟩ := push_eq hp
-  obtain ⟨-, -, -, g₂, e₂, k', l', hl₁', hl₂', h₃, e₃⟩ := pop_eq hq
+  obtain ⟨k, l, hl₁, hl₂, hl₃, -, w₁, g₁, e₁, -⟩ := push_eq hp
+  obtain ⟨-, -, -, g₂, e₂, n, l', hl₁', hl₂', hl₃', h₃, e₃⟩ := pop_eq hq
   by_cases hrs : r = .esp
   · subst hrs
-    rw [w₁] at h₃
-    simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at h₃
-    have : k = k' := by omega_using [hl₁, hl₂, hl₁', hl₂', h₃]
-    subst this
-    rw [e₃, hb, e₁, BitVec.sub_add_cancel]
+    rw [e₃, hb, e₁, ← frame_off hl₁ hl₂ hl₃ hl₁' hl₂' hl₃' w₁ h₃, BitVec.sub_add_cancel]
   · rw [g₂ r hrs (Taint.dst_ne_of_clobbers hj), hb, g₁ r hrs (Taint.dst_ne_of_clobbers hi)]
 
 /-- The permissions of x86 states, for the inlining theory

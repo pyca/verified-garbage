@@ -833,7 +833,7 @@ theorem withStackArgScratch_run {c : Prog isa} (hA : ArgsOk sig)
   -- The frame's allocation.
   have hpush : isa.push (.alloc bytes) s = some (allocated bytes s) := by
     simp only [isa, push, allocated]
-    exact ite_eq_left ⟨hpos, hb1, hb2, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨hpos, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, by omega_using [hsb]⟩
   -- The regions of `narrowS`: the buffers, and the frame's buffer and copies.
   have hbufR : ∀ a ∈ Sig.bufs sig.params (allArgs sig s), a.2 = false → a.1 ∈ s.rd :=
     fun a ha h => by
@@ -879,7 +879,7 @@ theorem withStackArgScratch_run {c : Prog isa} (hA : ArgsOk sig)
       (s₃.withRegions s.rd (⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions, allocated, hsp₃, List.head?_cons, List.tail_cons, hpos,
-      hb1, hb2, and_self, ite_true, BitVec.sub_add_cancel]
+      (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, and_self, ite_true, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex

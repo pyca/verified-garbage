@@ -757,9 +757,11 @@ def jumped {M : ISA} : Prog M := .seq (.block []) (.block [])
 #guard [RISCV64.Instr.addi .a0 .a0 2048, .addi .a0 .a0 (-2049), .li .a0 4096,
     .addiw .a0 .a0 2048, .logicImm .and .a0 .a0 (-2049), .shift .sll .d .a0 .a0 64,
     .shift .sra .w .a0 .a0 32, .load .d .a0 .a0 2048, .store .b .a0 .a0 2048, .addSp .a0 2048,
-    .alloc 4096, .free 4096].all (·.unencodable.isSome)
+    ].all (·.unencodable.isSome)
 #guard RISCV64.Instr.unencodable (.lla .a0 "VG_TABLE") == none
 #guard RISCV64.Instr.unencodable (.alloc 4064) == none
+#guard RISCV64.Instr.unencodable (.alloc 16384) == none
+#guard RISCV64.Instr.unencodable (.free 16384) == none
 -- RISC-V alignment padding: `.p2align k`, as text (the assembler lays out
 -- the padding with `nop` and `c.nop`), ahead of a loop's label, and refused
 -- for any `k` but 4, 5 and 6; a NOP in the model that requires no feature.
@@ -853,6 +855,14 @@ example (s : RISCV64.State) : RISCV64.addrs (.align 5) s = [] := rfl
 #guard RISCV64.Instr.asm (.free 2304) == ["addi sp, sp, 272", "addi sp, sp, 2032"]
 #guard RISCV64.Instr.asm (.alloc 2032) == ["addi sp, sp, -2032", "ld zero, 0(sp)"]
 #guard RISCV64.Instr.asm (.alloc 16) == ["addi sp, sp, -16", "ld zero, 0(sp)"]
+-- A frame of more than 4080 bytes: the `addi`s and a load for each of its steps, what
+-- is left over beyond steps of 4080 bytes first; its release, what is left over
+-- beyond steps of 2032 bytes, then those steps.
+#guard RISCV64.Instr.asm (.alloc 8224) == ["addi sp, sp, -64", "ld zero, 0(sp)",
+  "addi sp, sp, -2032", "addi sp, sp, -2048", "ld zero, 0(sp)",
+  "addi sp, sp, -2032", "addi sp, sp, -2048", "ld zero, 0(sp)"]
+#guard RISCV64.Instr.asm (.free 8224) ==
+  ["addi sp, sp, 96", "addi sp, sp, 2032", "addi sp, sp, 2032", "addi sp, sp, 2032", "addi sp, sp, 2032"]
 
 -- The address of a static (RISC-V): `lla` of its symbol, a `sym` operand,
 -- which the assembler expands to `auipc` and `addi`. `asm` gives the text
@@ -1061,6 +1071,13 @@ instructions. -/
   "        r\"addis %r4, %r4, ({VG_TABLE} - 2b)@ha\",\n"
 #guard Rust.line PPC64LE.printer.call (.sym "addi %r4, %r4, (" .ppcLo "VG_TABLE") ==
   "        r\"addi %r4, %r4, ({VG_TABLE} - 2b)@l\",\n"
+-- A frame of more than a page: a `stdu` for each of its steps, what is left over
+-- beyond pages first; its release, one `addi` (the words are LLVM 18's, `llvm-mc
+-- -triple=powerpc64le -show-encoding`).
+#guard PPC64LE.Instr.asm (.alloc 9216) ==
+  ["stdu %r1, -1024(%r1)", "stdu %r1, -4096(%r1)", "stdu %r1, -4096(%r1)"]
+#guard PPC64LE.Instr.encode (.alloc 9216) == some [0xf821fc01, 0xf821f001, 0xf821f001]
+#guard PPC64LE.Instr.encode (.free 9216) == some [0x38212400]
 #guard PPC64LE.Instr.asm (.adrSym .r4 "VG_TABLE") == [
   "bcl 20, 31, 2f", "2:", "mflr %r4", "addis %r4, %r4, (VG_TABLE - 2b)@ha",
   "addi %r4, %r4, (VG_TABLE - 2b)@l"]
@@ -1241,5 +1258,81 @@ def safeDoc : String := "Does things.\n\n# Safety\n\n* `p` must be valid."
   "/// The CPU features `vg_f_umaal` requires (`Artifact.features`).\n#[cfg(c)]\n\
   pub const VG_F_UMAAL_FEATURES: verified_garbage_cpu::Features = \
   verified_garbage_cpu::Features(verified_garbage_cpu::feature::UMAAL);\n\n"
+
+
+/-! ## Frames whose size is in a register (`allocDyn`, `freeDyn`)
+
+A loop over the frame's pages, probing each, then what is left, and the back
+chain stored at the frame's bottom; its pop loads the back chain into the
+stack pointer. The machine code is each instruction's but the loop's
+branches and labels, which are text for the assembler to lay out (the bytes
+are LLVM 18's, `llvm-mc -show-encoding`, with `-triple=` `x86_64`, `i686`,
+`aarch64`, `riscv64 -mattr=+c` and `powerpc64le`; Arm's text assembles for
+`armv7` and `thumbv7`). -/
+
+#guard X86_64.printer.instr (.allocDyn .rdi .rax 65536) ++ X86_64.printer.instr .freeDyn == [
+  .code "mov rax, rsp" [0x48, 0x89, 0xe0], .code "sub rax, rdi" [0x48, 0x29, 0xf8],
+  .code "add rax, 4088" [0x48, 0x05, 0xf8, 0x0f, 0x00, 0x00], .text "jmp 5f", .text "4:",
+  .code "sub rsp, 4096" [0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00],
+  .code "test byte ptr [rsp], 0" [0xf6, 0x04, 0x24, 0x00], .text "5:",
+  .code "cmp rsp, rax" [0x48, 0x39, 0xc4], .text "ja 4b",
+  .code "lea rsp, [rax - 4096]" [0x48, 0x8d, 0xa0, 0x00, 0xf0, 0xff, 0xff],
+  .code "lea rax, [rsp + rdi + 8]" [0x48, 0x8d, 0x44, 0x3c, 0x08],
+  .code "mov QWORD PTR [rsp], rax" [0x48, 0x89, 0x04, 0x24], .code "pop rsp" [0x5c]]
+-- With registers that REX extends (`B`, `X` and `R`).
+#guard X86_64.printer.instr (.allocDyn .r10 .r13 65536) == [
+  .code "mov r13, rsp" [0x49, 0x89, 0xe5], .code "sub r13, r10" [0x4d, 0x29, 0xd5],
+  .code "add r13, 4088" [0x49, 0x81, 0xc5, 0xf8, 0x0f, 0x00, 0x00], .text "jmp 5f", .text "4:",
+  .code "sub rsp, 4096" [0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00],
+  .code "test byte ptr [rsp], 0" [0xf6, 0x04, 0x24, 0x00], .text "5:",
+  .code "cmp rsp, r13" [0x4c, 0x39, 0xec], .text "ja 4b",
+  .code "lea rsp, [r13 - 4096]" [0x49, 0x8d, 0xa5, 0x00, 0xf0, 0xff, 0xff],
+  .code "lea r13, [rsp + r10 + 8]" [0x4e, 0x8d, 0x6c, 0x14, 0x08],
+  .code "mov QWORD PTR [rsp], r13" [0x4c, 0x89, 0x2c, 0x24]]
+#guard X86.printer.instr (.allocDyn .edi .eax 65536) ++ X86.printer.instr .freeDyn == [
+  .code "mov eax, esp" [0x89, 0xe0], .code "sub eax, edi" [0x29, 0xf8],
+  .code "add eax, 4092" [0x05, 0xfc, 0x0f, 0x00, 0x00], .text "jmp 5f", .text "4:",
+  .code "sub esp, 4096" [0x81, 0xec, 0x00, 0x10, 0x00, 0x00],
+  .code "test byte ptr [esp], 0" [0xf6, 0x04, 0x24, 0x00], .text "5:",
+  .code "cmp esp, eax" [0x39, 0xc4], .text "ja 4b",
+  .code "lea esp, [eax - 4096]" [0x8d, 0xa0, 0x00, 0xf0, 0xff, 0xff],
+  .code "lea eax, [esp + edi + 4]" [0x8d, 0x44, 0x3c, 0x04],
+  .code "mov DWORD PTR [esp], eax" [0x89, 0x04, 0x24], .code "pop esp" [0x5c]]
+#guard AArch64.printer.instr (.allocDyn .x0 .x9 65536) ++ AArch64.printer.instr (.freeDyn .x9) ==
+  ["// mov x9, sp", ".inst 0x910003e9", "// sub x9, x9, x0", ".inst 0xcb000129",
+    "// add x9, x9, #4080", ".inst 0x913fc129", "b 5f", "4:", "// sub sp, sp, #4096", ".inst 0xd14007ff",
+    "// ldr xzr, [sp]", ".inst 0xf94003ff", "5:", "// cmp sp, x9", ".inst 0xeb2963ff", "b.hi 4b",
+    "// sub sp, x9, #4096", ".inst 0xd140053f", "// add x9, sp, x0", ".inst 0x8b2063e9",
+    "// add x9, x9, #16", ".inst 0x91004129", "// str x9, [sp]", ".inst 0xf90003e9",
+    "// ldr x9, [sp]", ".inst 0xf94003e9", "// mov sp, x9", ".inst 0x9100013f"].map .text
+#guard Arm.printer.instr (.allocDyn .r0 .r12 65536) ++ Arm.printer.instr (.freeDyn .r12) ==
+  ["sub r12, sp, r0", "add r12, r12, #4096", "sub r12, r12, #8", "b 5f", "4:", "sub sp, sp, #4096",
+    "str r12, [sp]", "5:", "cmp sp, r12", "bhi 4b", "mov sp, r12", "sub sp, sp, #4096",
+    "add r12, sp, r0", "add r12, r12, #8", "str r12, [sp]", "ldr r12, [sp]", "mov sp, r12"].map .text
+#guard RISCV64.printer.instr (.allocDyn .a0 .t0 65536) ++ RISCV64.printer.instr .freeDyn == [
+  .code "sub t0, sp, a0" [0xb3, 0x02, 0xa1, 0x40],
+  .code "addi t0, t0, 2016" [0x93, 0x82, 0x02, 0x7e], .text "4:", .text "bgeu t0, sp, 5f",
+  .code "addi sp, sp, -2032" [0x13, 0x01, 0x01, 0x81],
+  .code "ld zero, 0(sp)" [0x03, 0x30, 0x01, 0x00], .text "j 4b", .text "5:",
+  .code "addi sp, t0, -2032" [0x13, 0x81, 0x02, 0x81],
+  .code "add t0, sp, a0" [0xb3, 0x02, 0xa1, 0x00], .code "addi t0, t0, 16" [0xc1, 0x02],
+  .code "sd t0, 0(sp)" [0x16, 0xe0], .code "ld sp, 0(sp)" [0x02, 0x61]]
+#guard PPC64LE.printer.instr (.allocDyn .r3 .r4 65536) ++ PPC64LE.printer.instr .freeDyn == [
+  .code "subf %r4, %r3, %r1" [0x50, 0x08, 0x83, 0x7c],
+  .code "addi %r4, %r4, 4064" [0xe0, 0x0f, 0x84, 0x38], .text "b 5f", .text "4:",
+  .code "stdu %r1, -4096(%r1)" [0x01, 0xf0, 0x21, 0xf8], .text "5:",
+  .code "cmpld %cr0, %r1, %r4" [0x40, 0x20, 0x21, 0x7c], .text "bgt %cr0, 4b",
+  .code "subf %r4, %r1, %r4" [0x50, 0x20, 0x81, 0x7c],
+  .code "addi %r4, %r4, -4096" [0x00, 0xf0, 0x84, 0x38],
+  .code "stdux %r1, %r1, %r4" [0x6a, 0x21, 0x21, 0x7c],
+  .code "add %r4, %r1, %r3" [0x14, 0x1a, 0x81, 0x7c],
+  .code "addi %r4, %r4, 32" [0x20, 0x00, 0x84, 0x38],
+  .code "std %r4, 0(%r1)" [0x00, 0x00, 0x81, 0xf8],
+  .code "ld %r1, 0(%r1)" [0x00, 0x00, 0x21, 0xe8]]
+#guard (X86_64.printer.unencodable (.allocDyn .rdi .rax 65536)).isNone &&
+  (X86.printer.unencodable (.allocDyn .edi .eax 65536)).isNone &&
+  (AArch64.printer.unencodable (.allocDyn .x0 .x9 65536)).isNone &&
+  (RISCV64.printer.unencodable (.allocDyn .a0 .t0 65536)).isNone &&
+  (PPC64LE.printer.unencodable (.allocDyn .r3 .r4 65536)).isNone
 
 end VG.Test

@@ -631,7 +631,7 @@ theorem sel_ok (r : Reg) (hr : r ≠ .a6) (v : Nat) (hv : v < 2 ^ 32) (hl : load
 
 /-- An instruction that accesses no memory. -/
 def noMem : Instr → Bool
-  | .load .. | .store .. | .push _ | .pop _ => false
+  | .load .. | .store .. | .push _ | .pop _ | .allocDyn .. | .freeDyn => false
   | _ => true
 
 theorem addrs_noMem {i : Instr} (h : noMem i = true) (s : State) : VG.RISCV64.addrs i s = [] := by

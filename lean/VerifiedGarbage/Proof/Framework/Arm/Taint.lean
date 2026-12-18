@@ -212,7 +212,7 @@ def step (τ : T) : Instr → Option T
     if off + 4 ≤ τ.argLen then some { τ with regs := set τ t true, bases := spBases τ t off } else none
   -- Frames are not analysed.
   | .align _ => some τ
-  | .push _ | .pop .. | .alloc _ | .free _ | .blx _ => none
+  | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ | .blx _ => none
 
 def meet (τ₁ τ₂ : T) : T where
   regs := τ₁.regs.inter τ₂.regs
@@ -595,7 +595,8 @@ do not; a frame's pop writes its register). -/
 def dst : Instr → Option Reg
   | .mov d _ | .mvn d _ | .dp _ d _ _ | .adds d _ _ | .adc d _ _ | .subs d _ _ | .movw d _ | .movt d _ | .rev d _
   | .addSp d _ | .mul d _ _ | .mla d _ _ _ | .ldr d _ _ | .ldrb d _ _ | .ldrSp d _ | .pop d _ | .adrSym d _ => some d
-  | .cmp .. | .str .. | .strb .. | .push _ | .alloc _ | .free _ | .umaal .. | .blx _ | .align _ => none
+  | .cmp .. | .str .. | .strb .. | .push _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ | .umaal .. | .blx _
+  | .align _ => none
 
 theorem exec_dst {i : Instr} {d : Reg} (hd : dst i = some d) {s s' : State}
     (h : exec i s = some s') :
@@ -652,7 +653,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | push | pop | alloc | free | blx | umaal => simp only [step, reduceCtorEq] at hs
+  | push | pop | alloc | free | allocDyn | freeDyn | blx | umaal => simp only [step, reduceCtorEq] at hs
   | align k =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
@@ -1005,7 +1006,7 @@ def stepK (τ : T) : Instr → Option T
     bif Nat.ble (off + 4) τ.argLen then some { τ with regs := setK τ t true, bases := spBasesK τ t off }
     else none
   | .align _ => some τ
-  | .push _ | .pop .. | .alloc _ | .free _ | .blx _ => none
+  | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ | .blx _ => none
 
 /-- `l.contains a`, for a known base address. -/
 def memB (a : Reg × Nat) (l : List (Reg × Nat)) : Bool := any l fun b => regEq a.1 b.1 && Nat.beq a.2 b.2
@@ -1177,7 +1178,7 @@ def stepKDFn : Instr → Step
     bif Nat.ble (off + 4) τ.argLen then some { τ with regs := setK τ t true, bases := spBasesK τ t off }
     else none⟩
   | .align _ => ⟨fun τ => some τ⟩
-  | .push _ | .pop .. | .alloc _ | .free _ | .blx _ => ⟨fun _ => none⟩
+  | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ | .blx _ => ⟨fun _ => none⟩
 
 /-- Apply the preclassified instruction to the incoming taint. -/
 def stepKD (τ : T) (i : Instr) : Option T := (stepKDFn i).run τ

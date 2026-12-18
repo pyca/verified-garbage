@@ -572,7 +572,7 @@ theorem s_candidate_call_ct (c : Cand) :
 theorem s_candidate_run_ct (c : Cand) :
     RelCT isa (Two SReady) (candidateRun c.call) (fun _ _ => True) := by
   unfold candidateRun
-  apply RelCT.alloc
+  apply RelCT.alloc (hn := by decide)
   · rintro _ _ ⟨_, _, _, hsp⟩; exact hsp
   refine (RelCT.seq (two_post (two_taint [.r31] s_allocated_pins (by taint_decide)) arguments_ready)
     (s_candidate_call_ct c)).mono ?_ (fun _ _ h => h)

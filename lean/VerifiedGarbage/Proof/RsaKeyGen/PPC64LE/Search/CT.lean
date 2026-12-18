@@ -443,7 +443,7 @@ theorem search_call_ct (c : Cand) : RelCT isa (Two CallCT) c.call (fun _ _ => Tr
 theorem search_candidate_run_ct (c : Cand) :
     RelCT isa (Two ReadyCT) (candidateRun c.call) (fun _ _ => True) := by
   unfold candidateRun
-  apply RelCT.alloc
+  apply RelCT.alloc (hn := by decide)
   · rintro _ _ ⟨_, _, _, hsp⟩; exact hsp
   refine (RelCT.seq (two_piece [.r31] alloc_pins (by taint_decide) stack_ready)
     (RelCT.seq (two_piece [.r31] stack_pins (by taint_decide) arguments_ready)
@@ -802,7 +802,7 @@ theorem search_finish_ct : RelCT isa (Two DoneCT) (.block finish) (fun _ _ => Tr
 theorem search_code_ct (c : Cand) :
     RelCT isa (Two SearchStart) (code c.call) (fun _ _ => True) := by
   unfold code
-  apply RelCT.alloc
+  apply RelCT.alloc (hn := by decide)
   · rintro _ _ ⟨_, _, _, hsp⟩; exact hsp
   refine (RelCT.seq (two_post (two_taint [] no_pins (by taint_decide)) save_ready)
     (RelCT.seq (two_post search_load_ct load_ready)

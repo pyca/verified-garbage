@@ -293,7 +293,6 @@ BARE_ASSUMPTION_ALLOWED = {
 # `max` of two variables per case), and proofs being changed elsewhere when
 # the rule was added. Same rule.
 DEPTH_OMEGA_ALLOWED = {
-    "VerifiedGarbage/Proof/MlKem/Arm/CallF.lean": 1,
     "VerifiedGarbage/Proof/Pbkdf2/Md/AArch64/Core.lean": 3,
 }
 

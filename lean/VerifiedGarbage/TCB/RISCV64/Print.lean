@@ -17,14 +17,16 @@ the text in its assembly file (`Rust.template`, `Rust.assembly`), so the
 assembler only copies the bytes. The text
 (`Instr.asm`) is the base instruction the model's semantics describes, with
 registers written by their ABI names (`a0`, `sp`, `zero`); a frame of 2048
-bytes or more (`alloc`, `free`) is its two `addi`s (see `push` in
-`Isa.lean`).
+bytes or more (`alloc`, `free`) is its `addi`s (`allocAddis`, `freeAddis`,
+see `push` in `Isa.lean`).
 
 ## Probes
 
 After it moves the stack pointer, an `alloc` loads the lowest doubleword of its
-frame into `zero` (`ld zero, 0(sp)`), so that the stack it takes is accessed as
-it takes it, and frames that nest, in one function or across calls, never reach
+frame into `zero` (`ld zero, 0(sp)`); a frame of more than `probeStep` bytes is
+the `addi`s and a load for each of its steps (`frameSteps probeStep`), so that
+the stack it takes is accessed as it takes it, at most a page below what was
+before, and frames that nest, in one function or across calls, never reach
 past the guard page below the stack before an access faults in it
 (`Rust.checkProbes`). The model has no such load, which it would not see: it
 changes no memory, and no register, since `zero` discards it (RV32I, "Load and
@@ -32,6 +34,13 @@ Store Instructions": "Loads with a destination of `x0` must still raise any
 exceptions and cause any other side effects even though the load value is
 discarded"; stack memory has no other side effects); its address is `sp`'s,
 which is public, and in the frame, which is writable.
+
+`allocDyn r tmp max`, whose frame's size is in `r`, is a loop: it moves `sp`
+down `loopStep` bytes and probes there, as `alloc` does, while it is more
+than that above the frame's bottom (`loopSteps`), then moves it to the
+bottom and stores the back chain there, which accesses the stack at the stack
+pointer it leaves. Its branches and labels (`4` and `5`, which
+`Printer.lower`'s never are) are text, as the structured code's are.
 
 The branches (`beqz`, `bnez`, `beq`, `bne`, `bltu`, `bgeu`), the jump (`j`)
 and `call`, whose bytes depend on where their target is, are printed as
@@ -108,33 +117,55 @@ def Instr.asm : Instr → List String
   | .store wd t n off => [s!"{wd.store} {t.name}, {off}({n.name})"]
   | .push r => ["addi sp, sp, -16", s!"sd {r.name}, 8(sp)"]
   | .pop r => [s!"ld {r.name}, 8(sp)", "addi sp, sp, 16"]
-  | .alloc bytes =>
-    (if bytes < 2048 then [s!"addi sp, sp, -{bytes}"]
-      else ["addi sp, sp, -2032", s!"addi sp, sp, -{bytes - 2032}"]) ++ ["ld zero, 0(sp)"]
-  | .free bytes =>
-    if bytes < 2048 then [s!"addi sp, sp, {bytes}"]
-    else [s!"addi sp, sp, {bytes - 2032}", "addi sp, sp, 2032"]
+  | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b =>
+    (allocAddis b).map (fun i => s!"addi sp, sp, {i}") ++ ["ld zero, 0(sp)"]
+  | .free bytes => (freeAddis bytes).map fun i => s!"addi sp, sp, {i}"
+  | .allocDyn r tmp _ => [s!"sub {tmp.name}, sp, {r.name}", s!"addi {tmp.name}, {tmp.name}, {loopStep - 16}",
+      "4:", s!"bgeu {tmp.name}, sp, 5f", s!"addi sp, sp, -{loopStep}", "ld zero, 0(sp)", "j 4b", "5:",
+      s!"addi sp, {tmp.name}, -{loopStep}", s!"add {tmp.name}, sp, {r.name}",
+      s!"addi {tmp.name}, {tmp.name}, 16", s!"sd {tmp.name}, 0(sp)"]
+  | .freeDyn => ["ld sp, 0(sp)"]
   | .addSp d imm => [s!"addi {d.name}, sp, {imm}"]
   | .lla d name => [s!"lla {d.name}, {name}"]
   | .jalr n => [s!"jalr ra, 0({n.name})"]
   | .align k => [s!".p2align {k}"]
 
+/-- Whether a line of an instruction's text is a label or a branch, which
+only `allocDyn`'s loop has: text, with no word (`Instr.encode`), which the
+assembler lays out (as `Printer.lower`'s, with labels of their own, `4` and
+`5`). -/
+def Instr.textOnly (t : String) : Bool :=
+  t.endsWith ":" || t.startsWith "j " || t.startsWith "bgeu "
+
 /-- The lines of an instruction: each of its base instructions' text
 (`asm`) with the bytes of that instruction's word (`encode`, `insnBytes`),
-a `Line.code`; its text if it has no encoding (`align`, `lla`, printed by `symLines`, or an instruction that
-`unencodable` reports, which the emitter refuses). -/
+a `Line.code`, but a label or branch (`textOnly`), its text; its text if it
+has no encoding (`align`, `lla`, printed by `symLines`, or an instruction
+that `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List Line :=
   match i.encode with
-  | some ws => (i.asm.zip ws).map fun (t, w) => .code t (insnBytes w)
+  | some ws => go i.asm ws
   | none => i.asm.map .text
+where
+  go : List String → List Nat → List Line
+    | [], _ => []
+    | t :: ts, ws =>
+      if Instr.textOnly t then .text t :: go ts ws
+      else match ws with
+        | w :: ws => .code t (insnBytes w) :: go ts ws
+        | [] => [.text t]
 
 /-- Why `i` has no encoding (`encode`): an operand that does not fit its
-field; `none` for `lla`, which is text, and for `align` with `k` 4, 5 or
-6, the only ones printed. -/
+field, or a text of another number of instructions than its words; `none`
+for `lla`, which is text, and for `align` with `k` 4, 5 or 6, the only ones
+printed. -/
 def Instr.unencodable : Instr → Option String
   | .lla .. => none
   | .align k => if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
-  | i => if i.encode.isNone then some "an operand does not fit its field" else none
+  | i => match i.encode with
+    | none => some "an operand does not fit its field"
+    | some ws => if (i.asm.filter (!Instr.textOnly ·)).length == ws.length then none
+      else some "its text and its encoding have different numbers of instructions"
 
 def Cond.asm (c : Cond) (l : String) : String :=
   match c with
@@ -179,10 +210,12 @@ def emitter : Emitter isa where
   frameBytes
     | .push _ => 16
     | .alloc bytes => bytes
+    | .allocDyn _ _ max => max + 16
     | _ => 0
-  frameAccess
-    | .push _ => some 8
-    | .alloc _ => some 0
-    | _ => none
+  frameAccesses
+    | .push _ => [8]
+    | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
+    | .allocDyn _ _ max => stepOffsets (loopSteps loopStep (max + 16))
+    | _ => []
 
 end VG.RISCV64

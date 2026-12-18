@@ -477,7 +477,7 @@ theorem search_call_ct (v : RoundImpl) : RelCT isa (Two CallSCT) (searchCall v) 
 theorem search_run_ct (v : RoundImpl) :
     RelCT isa (Two GenCTL) (searchRun (searchCall v)) fun _ _ => True := by
   unfold searchRun
-  apply RelCT.alloc
+  apply RelCT.alloc (hn := by decide)
   · rintro _ _ ⟨_, _, _, hsp⟩; exact hsp
   refine (RelCT.seq (two_piece [.r31] alloc_s_pins (by taint_decide) stack_s_ready)
     (RelCT.seq (two_post search_args_ct args_s_ready) (search_call_ct v))).mono ?_ (fun _ _ h => h)
@@ -577,7 +577,7 @@ theorem key_call_ct [InvLaw] : RelCT isa (Two CallKCT) keyCall fun _ _ => True :
 
 theorem key_run_ct [InvLaw] : RelCT isa (Two KeyCT) (keyRun keyCall) fun _ _ => True := by
   unfold keyRun
-  apply RelCT.alloc
+  apply RelCT.alloc (hn := by decide)
   · rintro _ _ ⟨_, _, _, hsp⟩; exact hsp
   refine (RelCT.seq (two_piece [.r31] alloc_k_pins (by taint_decide) stack_k_ready)
     (RelCT.seq (two_post (two_taint [.r31] stack_k_pins (by taint_decide)) args_k_ready) key_call_ct)).mono ?_
@@ -1117,7 +1117,7 @@ theorem finish_ct : RelCT isa (Two Restored) (.block finish) fun _ _ => True := 
 
 theorem gen_code_ct [InvLaw] (v : RoundImpl) : RelCT isa (Two GenStart) (genCode v) fun _ _ => True := by
   unfold genCode code
-  apply RelCT.alloc
+  apply RelCT.alloc (hn := by decide)
   · rintro _ _ ⟨_, _, _, hsp⟩; exact hsp
   simp only [seqs]
   unfold body

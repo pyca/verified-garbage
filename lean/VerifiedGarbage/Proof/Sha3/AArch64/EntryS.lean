@@ -1011,7 +1011,7 @@ theorem Via.allInstrs {p : Instr → Bool} (hl : ∀ off, p (.ldrSp .x16 off) = 
     simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
     exact ⟨iha h.1, ihb h.2⟩
   | loop _ ih | call _ ih => exact ih h
-  | frame _ ih =>
+  | frame _ _ ih =>
     simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
     exact ⟨⟨h.1.1, ih h.1.2⟩, h.2⟩
   | byAddr _ =>
@@ -1029,7 +1029,7 @@ theorem Via.inames {S : List String} {d : Nat} {c c' : Prog isa} (hv : Via S d c
     intro m hm
     simp only [AArch64.Scrub.inames, List.mem_append] at hm
     exact hm.elim (iha h.1 m) (ihb h.2 m)
-  | loop _ ih | call _ ih | frame _ ih => exact ih h
+  | loop _ ih | call _ ih | frame _ _ ih => exact ih h
   | @byAddr _ n b k hk =>
     intro m hm
     have hb : AArch64.Scrub.inames b = [] := h

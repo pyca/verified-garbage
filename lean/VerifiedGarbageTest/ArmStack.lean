@@ -42,7 +42,11 @@ private def reserved := push (.alloc 224) initial
 #guard (pop (.free 224) initial initial).isNone
 #guard (push (.alloc 0) initial).isNone
 #guard (push (.alloc 12) initial).isNone
-#guard (push (.alloc 4096) initial).isNone
+#guard (push (.alloc 4096) { initial with sp := 0x10000 }).isSome
+#guard (push (.alloc 16384) { initial with sp := 0x10000 }).isSome
+#guard (push (.alloc 16392) { initial with sp := 0x10000 }).isNone
+-- 0x2008 is not an A32 modified immediate.
+#guard (push (.alloc 8200) { initial with sp := 0x10000 }).isNone
 #guard (push (.alloc 224) { initial with sp := 128 }).isNone
 #guard (push (.alloc 248) initial).isSome
 -- Sizes up to a page, if A32 encodes them (an 8-bit value rotated by an even
@@ -64,6 +68,12 @@ private def reserved := push (.alloc 224) initial
   fun s => s.gpr .r3) == some 0
 #guard Instr.asm (.alloc 224) == ["sub sp, sp, #224", "ldr r12, [sp]", "mov r12, #0"]
 #guard Instr.asm (.free 224) == ["add sp, sp, #224"]
+-- A frame of more than a page: a `sub` and a load for each of its steps, what is
+-- left over beyond pages first, then the `mov`; its release, one `add` (A32 and
+-- T32 encode each: `llvm-mc -triple=armv7` and `-triple=thumbv7`).
+#guard Instr.asm (.alloc 4352) ==
+  ["sub sp, sp, #256", "ldr r12, [sp]", "sub sp, sp, #4096", "ldr r12, [sp]", "mov r12, #0"]
+#guard Instr.asm (.free 12288) == ["add sp, sp, #12288"]
 #guard Instr.asm (.addSp .r3 192) == ["add r3, sp, #192"]
 
 -- The taint domain knows SP is public only when it tracks stack arguments.

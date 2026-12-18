@@ -41,7 +41,7 @@ theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms 
     split at h <;> [skip; cases h]
     simp only [State.store64] at h
     split at h <;> cases h; rfl
-  | symPush | push | pop | alloc | free | callr | mmxEnter | emms | mcdtEnter | mcdtLeave =>
+  | symPush | push | pop | alloc | free | allocDyn | freeDyn | callr | mmxEnter | emms | mcdtEnter | mcdtLeave =>
     simp only [exec, reduceCtorEq] at h
   | pmuludq | pmullw | pmulhw | movdquTbl | movqTbl =>
     simp only [exec] at h
@@ -62,7 +62,7 @@ theorem pop_syms {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some 
     intro k; induction k with
     | zero => intro r t; rfl
     | succ k ih => intro r t; exact (ih _ _).trans rfl
-  cases j <;> simp only [pop, reduceCtorEq] at h <;> split at h <;> cases h <;>
+  cases j <;> simp only [pop, reduceCtorEq] at h <;> (repeat' split at h) <;> cases h <;>
     first | rfl | exact hp _ _ _
 
 theorem execBlock_syms : ∀ {is : List Instr} {s s' : State} {t : List Leak},

@@ -757,7 +757,7 @@ theorem withStackScratchArgs_run {c : Prog isa} (hk : (sig.words abi.ptrBits).le
   have hpush : isa.push (.alloc bytes) s = some (allocd bytes s) := by
     show push (.alloc bytes) s = some (allocd bytes s)
     unfold push
-    exact ite_eq_left_of_eq_true _ _ (eq_true ⟨by omega_using [hb0], by omega_using [hsa, hb2, hb1], hb2,
+    exact ite_eq_left_of_eq_true _ _ (eq_true ⟨by omega_using [hb0], by unfold frameMax; omega_using [hsa, hb2, hb1], hb2,
       by omega_using [hsb]⟩) |>.trans rfl
   -- The regions of `narrowA`: the buffers, and the frame's buffer and copies.
   have hF : ∀ {d k : Nat}, d + k ≤ bytes →
@@ -806,7 +806,7 @@ theorem withStackScratchArgs_run {c : Prog isa} (hk : (sig.words abi.ptrBits).le
       (s₃.withRegions s.rd (⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
         some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions, allocd, hsp₃, List.head?_cons, List.tail_cons,
-      show 0 < bytes by omega_using [hb0], show bytes ≤ 4064 by omega_using [hsa, hb2, hb1], hb2, and_self,
+      show 0 < bytes by omega_using [hb0], show bytes ≤ frameMax by unfold frameMax; omega_using [hsa, hb2, hb1], hb2, and_self,
       ite_true, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop

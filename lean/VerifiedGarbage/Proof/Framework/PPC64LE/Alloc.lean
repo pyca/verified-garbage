@@ -37,9 +37,8 @@ theorem abiPreserved_lost {s t : State} {m : Mem} {u : Nat → BitVec 64} (h : a
 
 theorem push_alloc {bytes : Nat} {s : State} (hn : 32 < bytes ∧ bytes < 4096 ∧ bytes % 16 = 0)
     (hsp : bytes ≤ s.sp.toNat) : isa.push (.alloc bytes) s = some (allocated bytes s) := by
-  show push (.alloc bytes) s = some (allocated bytes s)
-  unfold push
-  exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hn.1, hn.2.1, hn.2.2, hsp⟩) |>.trans rfl
+  simp only [isa, push, chainStores_page (b := bytes) (by omega) (by omega)]
+  exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hn.1, (by unfold frameMax; omega), hn.2.2, hsp⟩) |>.trans rfl
 
 /-- A frame of `bytes` bytes: its body runs from `allocated bytes s`, and the
 frame is freed to `freed bytes s₂`, of which the postcondition may rely on
@@ -60,7 +59,7 @@ theorem WP.alloc {bytes : Nat} {body : Prog isa} {s : State} {Q : State → Prop
       mem := lose s₂.mem s₂.sp bytes s₂.unknowns, unknowns := fun k => s₂.unknowns (k + bytes / 4) } := by
     show pop (.free bytes) (allocated bytes s) s₂ = _
     unfold pop
-    exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hn.1, hn.2.1, hn.2.2, hp, hw, rfl⟩) |>.trans rfl
+    exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hn.1, (by unfold frameMax; omega), hn.2.2, hp, hw, rfl⟩) |>.trans rfl
   have hl : Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₂.mem (lose s₂.mem s₂.sp bytes s₂.unknowns) := by
     rw [show s.sp - BitVec.ofNat 64 bytes = s₂.sp from hp.symm]; exact lose_frame _ _ _ _
   exact ⟨_, _, Exec.frame (push_alloc hn hsp) he hf, hq _ _ hl⟩
@@ -77,17 +76,20 @@ theorem WP.allocOf {bytes : Nat} {body : Prog isa} {s : State} {Q : State → Pr
     WP isa (.frame (.alloc bytes) body (.free bytes)) s Q :=
   WP.alloc hn hsp (WP.mono hb fun s₂ hq m u f => hQ s₂ m u f hq)
 
-/-- Allocating and freeing a frame leaks the stack pointer, which the two
-runs agree on. -/
+/-- Allocating and freeing a frame of at most a page (one `stdu`) leaks the
+stack pointer, which the two runs agree on. -/
 theorem RelCT.alloc {bytes : Nat} {body : Prog isa} {P R : State → State → Prop}
     (hsp : ∀ s t, P s t → s.sp = t.sp)
-    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = allocated bytes s ∧ b = allocated bytes t) body R) :
+    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = allocated bytes s ∧ b = allocated bytes t) body R)
+    (hn : bytes ≤ 4096 := by decide) :
     RelCT isa P (.frame (.alloc bytes) body (.free bytes)) fun _ _ => True := by
   intro s t ts tt s' t' hp es et
   have alloc_eq : ∀ {a b : State}, isa.push (.alloc bytes) a = some b → b = allocated bytes a := by
     intro a b h
     simp only [isa, push] at h
     split at h <;> cases h
+    rename_i hc
+    rw [chainStores_page (by omega) hn]
     rfl
   cases es with
   | frame ps bs qs =>

@@ -612,12 +612,12 @@ theorem WP.alloc {body : Prog isa} {s : State} {Q : State → Prop}
   have hp := Exec.gpr hsp he'
   have hpush : isa.push (.alloc 512) s = some (entered s) := by
     simp only [isa, push]
-    exact ite_eq_left ⟨by omega_arith, by omega_arith, by decide, hn⟩
+    exact ite_eq_left ⟨by omega_arith, by decide, by decide, hn⟩
   have hpop : isa.pop (.free 512) (entered s) s₂ = some { released s₂ with
       mem := lose s₂.mem ((s₂.gpr .esp).setWidth 64) 512 s₂.unknowns
       unknowns := fun n => s₂.unknowns (n + 512 / 2) } := by
     simp only [isa, pop]
-    exact ite_eq_left ⟨by omega_arith, by omega_arith, by decide, hp, hw, rfl⟩
+    exact ite_eq_left ⟨by omega_arith, by decide, by decide, hp, hw, rfl⟩
   have e : (s₂.gpr .esp).setWidth 64 = (below (s.gpr .esp) 512).base := by
     rw [hp]; simp [entered, allocState, State.setReg]
   exact ⟨_, _, Exec.frame hpush he' hpop, hq _ _ (by rw [e]; exact lose_frame _ _ _ _)⟩

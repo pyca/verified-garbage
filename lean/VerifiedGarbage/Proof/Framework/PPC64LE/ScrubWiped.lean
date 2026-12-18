@@ -63,10 +63,12 @@ theorem Exec.agreeWiped {R : List Region} {B w : Nat} {r : Reg} {body : Prog isa
   cases e₁ with | @frame _ _ _ _ f₁ y₁ _ tb₁ hp₁ b₁ hq₁ =>
   cases e₂ with | @frame _ _ _ _ f₂ y₂ _ tb₂ hp₂ b₂ hq₂ =>
   have hAg : Agr R L s₁.sp s₁.mem s₂.mem := fun x hx _ => hA x hx
-  obtain ⟨sp₁, w₁, uk₁, hA₁, hsp₁, f, hwf, hf⟩ :=
-    push_agr (L := L) (T := s₁.sp) hp₁ hp₂ hsp hwr hu hAg (by simp only [frameBytes]; omega_using [hL, hBs])
-      (Nat.le_refl _)
-  have hspf : f₁.sp = s₁.sp - BitVec.ofNat 64 B := by simpa [frameBytes] using hsp₁
+  obtain ⟨sp₁, w₁, uk₁, hA₁, -, f, hwf, hf⟩ :=
+    push_agr (L := L) (T := s₁.sp) hp₁ hp₂ hsp hwr hu hAg
+      (show [Leak.addr (s₁.sp - _)] = [Leak.addr (s₂.sp - _)] by rw [hsp])
+      (by simp only [frameBytes]; omega_using [hL, hBs]) (Nat.le_refl _)
+  have hspf : f₁.sp = s₁.sp - BitVec.ofNat 64 B := by
+    simp only [isa, push] at hp₁; split at hp₁ <;> [skip; cases hp₁]; cases hp₁; rfl
   have hfT : f₁.sp.toNat = s₁.sp.toNat - B := by rw [hspf, hLd]; exact hL
   -- The frame's body: its trace is the same in both runs.
   have ht' : tb₁ = tb₂ := by
@@ -123,7 +125,7 @@ theorem Exec.agreeWiped {R : List Region} {B w : Nat} {r : Reg} {body : Prog isa
     · exact hAy x hx hz
   obtain ⟨-, -, py₁⟩ := Exec.rdwr b₁
   obtain ⟨-, -, py₂⟩ := Exec.rdwr b₂
-  obtain ⟨q₁, q₂, hA'⟩ := pop_agr hq₁ hq₂ (by rw [py₁, py₂, sp₁]) hU hAll
+  obtain ⟨_, q₁, q₂, hA'⟩ := pop_agr hq₁ hq₂ (by rw [py₁, py₂, sp₁]) w₁ hU hAll
   refine ⟨by rw [q₁, q₂, hU], fun x hx => hA' x hx ?_⟩
   simp only [InZ]; omega_using []
 

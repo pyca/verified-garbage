@@ -951,9 +951,10 @@ theorem withStackScratch_run {c : Prog isa} (hcl : ScratchOnStack sig) (hN : nsa
   have hscr : sa (s.sp - BitVec.ofNat 32 bytes) (4 * m + 8) =
       State.addr s.sp - BitVec.ofNat 64 (bytes - (4 * m + 8)) := sa_sub (by omega_using [hb1]) (by omega_using [hsb])
   -- The frame's push.
+  have hbM : bytes ≤ frameMax := by unfold frameMax; omega_using [hb2]
   have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
     simp only [isa, push]
-    exact ite_eq_left ⟨by omega_using [hb1], hb2, hb3, hb4, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨by omega_using [hb1], hbM, hb3, hb4, by omega_using [hsb]⟩
   -- The regions of `narrow`: the buffers, and the frame's buffer and arguments.
   have hF : ∀ {a k : Nat}, a ≤ bytes → bytes - a + k ≤ bytes →
       Covers [⟨State.addr s.sp - BitVec.ofNat 64 a, k⟩]
@@ -1014,7 +1015,7 @@ theorem withStackScratch_run {c : Prog isa} (hcl : ScratchOnStack sig) (hN : nsa
       (s₃.withRegions s.rd (⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, allocState_sp, allocState_wr,
-      hsp₃, List.head?_cons, show 0 < bytes by omega_using [hb1], hb2, hb3, hb4, and_self, ite_true,
+      hsp₃, List.head?_cons, show 0 < bytes by omega_using [hb1], hbM, hb3, hb4, and_self, ite_true,
       List.tail_cons, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop

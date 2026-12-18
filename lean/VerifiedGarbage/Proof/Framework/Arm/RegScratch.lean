@@ -251,7 +251,7 @@ theorem withRegScratch_run {c : Prog isa} (hcl : ScratchInReg sig r) (hb : FitsR
     addr_sub' (by omega_using [hsb])
   have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
     simp only [isa, push]
-    exact ite_eq_left ⟨hb0, hb1, hb2, hb3, by omega_using [hsb]⟩
+    exact ite_eq_left ⟨hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, hb3, by omega_using [hsb]⟩
   have hblk : Exec isa (.block [.addSp r 0]) (allocState bytes s) [] (regState bytes r s) :=
     .block (by simp only [execBlock, isa, reduceExec, show (0 : Nat) < 256 by decide, ite_true,
       Option.map_some, addrs, List.map_nil, List.append_nil, regState])
@@ -269,7 +269,7 @@ theorem withRegScratch_run {c : Prog isa} (hcl : ScratchInReg sig r) (hb : FitsR
       (s₃.withRegions s.rd (⟨State.addr (s.sp - BitVec.ofNat 32 bytes), bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, allocState_sp, allocState_wr,
-      hsp₃, List.head?_cons, hb0, hb1, hb2, hb3, and_self, ite_true, List.tail_cons,
+      hsp₃, List.head?_cons, hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, hb3, and_self, ite_true, List.tail_cons,
       BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq hblk hw) hpop

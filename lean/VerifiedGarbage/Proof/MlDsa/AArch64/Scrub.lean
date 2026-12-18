@@ -812,7 +812,7 @@ private theorem via_all {q : Instr → Bool} (hl : ∀ off, q (.ldrSp .x16 off) 
     simp only [Code.all, Bool.and_eq_true] at h ⊢
     exact ⟨iha h.1, ihb h.2⟩
   | loop _ ih | call _ ih => exact ih h
-  | frame _ ih =>
+  | frame _ _ ih =>
     simp only [Code.all, Bool.and_eq_true] at h ⊢
     exact ⟨⟨h.1.1, ih h.1.2⟩, h.2⟩
   | byAddr _ =>
@@ -827,7 +827,7 @@ private theorem via_okI {S : List String} {d : Nat} {c c' : Prog isa} (hv : Via 
   | seq _ _ iha ihb | ite _ _ iha ihb =>
     simp only [Proof.Sha3.AArch64.Code.okI, Bool.and_eq_true] at h ⊢
     exact ⟨iha h.1, ihb h.2⟩
-  | loop _ ih | call _ ih | frame _ ih => exact ih h
+  | loop _ ih | call _ ih | frame _ _ ih => exact ih h
   | byAddr _ =>
     simp only [Impl.Sha3.AArch64.callS, Proof.Sha3.AArch64.Code.okI, Bool.true_and, Bool.and_true]
     exact h
@@ -842,7 +842,7 @@ private theorem via_inames {S : List String} {d : Nat} {c c' : Prog isa} (hv : V
     simp only [inames, List.mem_append] at hm
     exact hm.elim (iha (fun x hx => h x (List.mem_append_left _ hx)) m)
       (ihb (fun x hx => h x (List.mem_append_right _ hx)) m)
-  | loop _ ih | call _ ih | frame _ ih => exact ih h
+  | loop _ ih | call _ ih | frame _ _ ih => exact ih h
   | @byAddr _ n b k hk =>
     intro m hm
     simp only [Impl.Sha3.AArch64.callS, inames, List.nil_append, List.append_nil, List.mem_cons] at hm

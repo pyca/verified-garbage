@@ -377,7 +377,7 @@ def step (τ : T) : Instr → Option T
     else none
   -- A frame's push and pop are analysed by the `push` and `pop` hooks
   -- (`pushStep`, `popStep`), not here; the SSE instructions are not analysed.
-  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
+  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtEnter _ | .mcdtLeave => none
   | .align _ => some τ
 
@@ -916,16 +916,16 @@ theorem alu_sound {τ : T} {op : AluOp} {d : Reg} {src : Src} {s₁ s₂ : State
 stores, and for `mul`, which writes two). -/
 def dst : Instr → Option Reg
   | .symPush d _ | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _
-  | .mcdtEnter d | .imul3 d .. => some d
+  | .mcdtEnter d | .imul3 d .. | .allocDyn _ d _ => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
-  | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ | .align _ => none
+  | .alloc _ | .free _ | .freeDyn | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ | .align _ => none
 
 /-- Whether an instruction leaves `esp` as it is: `!isa.writesSp i`
 (`keepsSp_eq`), in one match and a comparison of the registers' indices, for
 the kernel (`SpTest`, `Proof/Framework/SpTest.lean`). -/
 def keepsSp : Instr → Bool
   | .symPush d _ | .mcdtEnter d | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _
-  | .pop d _ | .imul3 d .. => !Nat.beq d.ctorIdx Reg.esp.ctorIdx
+  | .pop d _ | .imul3 d .. | .allocDyn _ d _ => !Nat.beq d.ctorIdx Reg.esp.ctorIdx
   | _ => true
 
 kernel_fn @Code.allInstrs isa.Instr isa.Cond keepsSp
@@ -952,7 +952,7 @@ theorem exec_dst {i : Instr} {d : Reg} (hd : dst i = some d) {s s' : State}
     (h : exec i s = some s') :
     s'.wr = s.wr ∧ s'.mem = s.mem ∧ ∀ r, r ≠ d → s'.gpr r = s.gpr r := by
   cases i with
-  | symPush | push | pop | alloc | free | callr | mcdtEnter => simp only [reduceExec, reduceCtorEq] at h
+  | symPush | push | pop | alloc | free | allocDyn | freeDyn | callr | mcdtEnter => simp only [reduceExec, reduceCtorEq] at h
   | mov d' src =>
     simp only [dst, Option.some.injEq] at hd; subst hd
     simp only [reduceExec, Option.map_eq_some_iff] at h
@@ -1132,7 +1132,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | symPush | push | pop | alloc | free | callr | movdquLoad | movdquStore | movqLoad | movqStore | movdquTbl | movqTbl | xop | mop | mmxStore | mmxEnter | emms
+  | symPush | push | pop | alloc | free | allocDyn | freeDyn | callr | movdquLoad | movdquStore | movqLoad | movqStore | movdquTbl | movqTbl | xop | mop | mmxStore | mmxEnter | emms
   | pmuludq | pmullw | pmulhw | mcdtEnter | mcdtLeave => simp only [step, reduceCtorEq] at hs
   | align k =>
     simp only [step, Option.some.injEq] at hs
@@ -2617,7 +2617,7 @@ def stepK (τ : T) : Instr → Option T
   | .imul3 d r _ =>
     bif !regEq d .esp then some { τ with regs := setK τ d (pub τ r), flags := pub τ r, bases := killK τ d }
     else none
-  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
+  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtEnter _ | .mcdtLeave => none
   | .align _ => some τ
 
@@ -2825,7 +2825,7 @@ def stepKDFn : Instr → Step
   | .imul3 d r _ => ⟨fun τ => match τ with
     | ⟨_, _, l, _, s, w, al, ab, st, ro⟩ =>
     bif !regEq d .esp then some ⟨setK τ d (pub τ r), pub τ r, l, killK τ d, s, w, al, ab, st, ro⟩ else none⟩
-  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
+  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtEnter _ | .mcdtLeave => ⟨fun _ => none⟩
   | .align _ => ⟨fun τ => some τ⟩
 

@@ -612,7 +612,7 @@ theorem key_attempt_call_ct (a : Attempt) :
 theorem key_attempt_run_ct (a : Attempt) :
     RelCT isa (Two KeyReady) (attemptRun a.call) (fun _ _ => True) := by
   unfold attemptRun
-  apply RelCT.alloc
+  apply RelCT.alloc (hn := by decide)
   · rintro _ _ ⟨_, _, _, hsp⟩; exact hsp
   refine (RelCT.seq (two_post (two_taint [.r31] key_allocated_pins (by taint_decide)) arguments_ready)
     (key_attempt_call_ct a)).mono ?_ (fun _ _ h => h)

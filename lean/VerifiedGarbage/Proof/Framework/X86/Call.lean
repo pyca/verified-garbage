@@ -27,6 +27,7 @@ def frameBytes : Instr → Nat
   | .alloc bytes => bytes
   | .symPush .. => 4
   | .mcdtEnter _ => 12
+  | .allocDyn _ _ max => max + 4
   | _ => 0
 
 /-- The bytes below `esp` that the calls and frames of `c`, and of the
@@ -111,12 +112,14 @@ theorem push_pushed {rs : List Reg} {s : State} (hne : rs ≠ []) (hrs : .esp �
   rfl
 
 /-- The pop of a frame changes memory only within the bytes it releases at
-`esp`: the frame at the head of the writable regions, or the 12 bytes of an
-MCDT frame, whose region has 9. -/
+`esp`: the frame at the head of the writable regions, the 12 bytes of an
+MCDT frame, whose region has 9, or a dynamic frame's region and the back
+chain below it. -/
 theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     ∃ n, Frame [⟨(s₁.gpr .esp).setWidth 64, n⟩] s₂.mem s'.mem ∧
       (s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, n⟩ ∨
-        n = 12 ∧ s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, 9⟩) := by
+        n = 12 ∧ s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, 9⟩ ∨
+        ∃ v, n = v + 4 ∧ s₁.wr.head? = some ⟨(s₁.gpr .esp + 4).setWidth 64, v⟩) := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   case pop => split at h <;> cases h; rename_i hc
               exact ⟨_, by rw [← hc.2.2.1]; exact lose_frame _ _ _ _, .inl hc.2.2.2.2⟩
@@ -124,16 +127,39 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
                exact ⟨_, by rw [← hc.2.2.2.1]; exact lose_frame _ _ _ _, .inl hc.2.2.2.2.2⟩
   case emms => split at h <;> cases h; rename_i hc; exact ⟨0, Frame.refl _ _, .inl hc.2.2.2⟩
   case mcdtLeave => split at h <;> cases h; rename_i hc
-                    exact ⟨12, by rw [← hc.2.1]; exact lose_frame _ _ _ _, .inr ⟨rfl, hc.2.2.2.1⟩⟩
+                    exact ⟨12, by rw [← hc.2.1]; exact lose_frame _ _ _ _, .inr (.inl ⟨rfl, hc.2.2.2.1⟩)⟩
+  case freeDyn =>
+    cases hd : s₁.wr.head? with
+    | none => simp only [hd, reduceCtorEq] at h
+    | some f =>
+      obtain ⟨b, v⟩ := f
+      simp only [hd] at h
+      split at h <;> cases h
+      rename_i hc
+      exact ⟨_, by rw [← hc.2.1]; exact lose_frame _ _ _ _, .inr (.inr ⟨v, rfl, by rw [hc.1]⟩)⟩
+
+/-- A 32-bit address and the address four bytes above it differ. -/
+theorem setWidth_add4_ne (x : BitVec 32) : (x + 4).setWidth 64 ≠ x.setWidth 64 := by
+  intro h
+  have := congrArg BitVec.toNat h
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_add] at this
+  have hx := x.isLt
+  rw [show (4 : BitVec 32).toNat = 4 from rfl] at this
+  omega_using [this, hx]
 
 /-- A push whose frame's region has 9 bytes is an MCDT frame's, of 12. -/
 theorem push_head9 {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁)
-    (hh : s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, 9⟩) : frameBytes i = 12 := by
+    (hh : s₁.wr.head? = some ⟨(s₁.gpr .esp).setWidth 64, 9⟩) :
+    frameBytes i = 12 ∧ s₁.gpr .esp = s.gpr .esp - BitVec.ofNat 32 12 := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   case push rs =>
     obtain ⟨-, -, -, rfl⟩ := push_some (rs := rs) (by simpa only [isa, push] using h)
     simp only [pushed, List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
     omega_using [hh.2]
+  case allocDyn =>
+    split at h <;> cases h
+    simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
+    exact absurd hh.1 (setWidth_add4_ne _)
   case alloc bytes =>
     split at h <;> cases h; rename_i hc
     simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
@@ -142,11 +168,33 @@ theorem push_head9 {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁)
     split at h <;> cases h
     simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
     omega_using [hh.2]
-  case mcdtEnter => rfl
+  case mcdtEnter =>
+    split at h <;> cases h
+    rename_i hc
+    exact ⟨rfl, by simp [State.setReg, Ne.symm hc.1]⟩
   case symPush =>
     split at h <;> cases h
     simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
     omega_using [hh.2]
+
+/-- A push whose frame's region starts four bytes above `esp` is
+`allocDyn`'s, whose frame is the region and the back chain below it. -/
+theorem push_headDyn {i : Instr} {s s₁ : State} {v : Nat} (h : isa.push i s = some s₁)
+    (hh : s₁.wr.head? = some ⟨(s₁.gpr .esp + 4).setWidth 64, v⟩) :
+    v + 4 ≤ frameBytes i ∧ s₁.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (v + 4) := by
+  cases i
+  case allocDyn r t m =>
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rename_i hc
+    simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
+    rw [← hh.2]
+    exact ⟨by simp only [frameBytes]; omega_using [hc.2.1], by simp only [State.setReg, ite_true]⟩
+  all_goals
+    obtain ⟨k, l, -, -, -, -, w, -, -, -⟩ := push_eq h
+    rw [w, List.head?_cons, Option.some.injEq, Region.mk.injEq] at hh
+    simp only [pushOff, BitVec.add_zero] at hh
+    exact absurd hh.1.symm (setWidth_add4_ne _)
 
 @[simp] theorem pushed_rd (rs : List Reg) (s : State) : (pushed rs s).rd = s.rd :=
   (pushRegs_eq s rs).1
@@ -206,41 +254,52 @@ theorem arg_callEntry {s : State} {j : Nat} (h₁ : 4 ≤ (s.gpr .esp).toNat)
     rw [Taint.sub_setWidth h₁] at hx'
     exact Offset.disjoint_below_above _ (m := 4) (a := 4 * j) (l := 4) (by omega_using [h₂]) x hx' hx
 
-/-- A frame's push takes `frameBytes i` bytes below `esp`, among which is the
-new head of the writable regions (all of them but for an MCDT frame), and
-stores only within them. -/
+/-- A frame's push takes `n ≤ frameBytes i` bytes below `esp` (`n` is
+`frameBytes i` but for `allocDyn`), among which is the new head of the
+writable regions (all of them but for an MCDT frame and the back chain of
+`allocDyn`), and stores only within them. -/
 theorem push_frame {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    s₁.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (frameBytes i) ∧
-      (∃ f, s₁.wr = f :: s.wr ∧ Region.Sub f (below (s.gpr .esp) (frameBytes i))) ∧
-      frameBytes i ≤ (s.gpr .esp).toNat ∧
-      Frame [below (s.gpr .esp) (frameBytes i)] s.mem s₁.mem := by
+    ∃ n, n ≤ frameBytes i ∧ s₁.gpr .esp = s.gpr .esp - BitVec.ofNat 32 n ∧
+      (∃ f, s₁.wr = f :: s.wr ∧ Region.Sub f (below (s.gpr .esp) n)) ∧
+      n ≤ (s.gpr .esp).toNat ∧
+      Frame [below (s.gpr .esp) n] s.mem s₁.mem := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   case push rs =>
     obtain ⟨-, hrs, hn, rfl⟩ := push_some (rs := rs) (by simpa only [isa, push] using h)
-    exact ⟨pushed_esp rs s, ⟨_, pushed_wr rs s, fun _ h => h⟩, hn, pushed_frame hrs hn⟩
+    exact ⟨_, Nat.le_refl _, pushed_esp rs s, ⟨_, pushed_wr rs s, fun _ h => h⟩, hn, pushed_frame hrs hn⟩
   case alloc bytes =>
     split at h <;> cases h
     rename_i hc
-    exact ⟨by simp [State.setReg, frameBytes], ⟨_, rfl, fun _ h => h⟩, hc.2.2.2, Frame.refl _ _⟩
+    exact ⟨bytes, Nat.le_refl _, by simp [State.setReg], ⟨_, rfl, fun _ h => h⟩, hc.2.2.2, Frame.refl _ _⟩
+  case allocDyn r tmp max =>
+    split at h <;> cases h
+    rename_i hc
+    have hv : BitVec.ofNat 32 ((s.gpr r).toNat + 4) = BitVec.ofNat 32 (s.gpr r).toNat + 4 := BitVec.ofNat_add _ _
+    refine ⟨(s.gpr r).toNat + 4, by simp only [frameBytes]; omega_using [hc.2.1], ?_, ⟨_, rfl, ?_⟩, hc.2.2.2.1, ?_⟩
+    · simp only [State.setReg, ite_true]
+    · rw [hv, ← BitVec.sub_sub, BitVec.sub_add_cancel]
+      exact below_sub (by omega_using []) hc.2.2.2.1
+    · exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
+        (below_top (Nat.le_refl _) hc.2.2.2.1 (by omega_using []))
   case mmxEnter =>
     split at h <;> cases h
-    exact ⟨by simp [frameBytes], ⟨_, by simp [below, frameBytes], fun _ h => h⟩, by simp [frameBytes],
+    exact ⟨0, Nat.le_refl _, by simp, ⟨_, by simp [below], fun _ h => h⟩, by simp,
       Frame.refl _ _⟩
   case mcdtEnter d =>
     split at h <;> cases h
     rename_i hc
     have hb : below (s.gpr .esp - BitVec.ofNat 32 3) 9 = ⟨(s.gpr .esp - 12).setWidth 64, 9⟩ := by
       simp only [below, BitVec.sub_sub]; rfl
-    refine ⟨by simp [frameBytes, State.setReg, Ne.symm hc.1], ⟨_, rfl, ?_⟩, hc.2, ?_⟩
-    · rw [← hb]; exact below_inner (by simp [frameBytes]) hc.2
+    refine ⟨12, Nat.le_refl _, by simp [State.setReg, Ne.symm hc.1], ⟨_, rfl, ?_⟩, hc.2, ?_⟩
+    · rw [← hb]; exact below_inner (by omega_using []) hc.2
     · exact Frame.writeW (Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
           (below_top (by decide) hc.2 (by decide)))
         (List.mem_singleton_self _) _ (below_top (Nat.le_refl 12) hc.2 (by decide))
   case symPush dst name =>
     split at h <;> cases h
     rename_i hc
-    refine ⟨?_, ⟨_, rfl, fun _ h => h⟩, hc.2, ?_⟩
-    · simp [frameBytes, State.setReg, arithFlags, Ne.symm hc.1]
+    refine ⟨4, Nat.le_refl _, ?_, ⟨_, rfl, fun _ h => h⟩, hc.2, ?_⟩
+    · simp [State.setReg, arithFlags, Ne.symm hc.1]
     · exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
         (below_top (Nat.le_refl 4) hc.2 (by decide))
 
@@ -324,16 +383,23 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
       exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
         below_inner (k := 4) (Nat.le_refl _) hd⟩
   | @frame i _ b s₀ s₁ s₂ _ _ hp _ hq ih =>
-    obtain ⟨e₁, ⟨f, w₁, hf⟩, hn, f₀⟩ := push_frame hp
+    obtain ⟨n, hnf, e₁, ⟨f, w₁, hf⟩, hn, f₀⟩ := push_frame hp
     simp only [stackUse] at hd ⊢
     obtain ⟨nl, f₂, hl⟩ := pop_mem hq
+    have hfb : Region.Sub (below (s₀.gpr .esp) n) (below (s₀.gpr .esp) (frameBytes i)) :=
+      below_sub hnf (by omega_using [hd])
     have hsub : Region.Sub ⟨(s₁.gpr .esp).setWidth 64, nl⟩ (below (s₀.gpr .esp) (frameBytes i)) := by
-      rcases hl with hl | ⟨rfl, hl⟩
-      · rw [w₁, List.head?_cons, Option.some.injEq] at hl; rw [← hl]; exact hf
-      · have e12 := push_head9 hp hl
-        rw [e₁, e12]; exact fun _ h => h
+      rcases hl with hl | ⟨rfl, hl⟩ | ⟨v, rfl, hl⟩
+      · rw [w₁, List.head?_cons, Option.some.injEq] at hl; rw [← hl]
+        exact fun a h => hfb a (hf a h)
+      · obtain ⟨e12, hs12⟩ := push_head9 hp hl
+        rw [hs12, ← e12]
+        exact fun a h => h
+      · obtain ⟨hv, hsv⟩ := push_headDyn hp hl
+        rw [hsv]
+        exact below_sub hv (by omega_using [hd])
     have hc' : NoSp b := fun i hi => hc i (by simp [instrs, hi])
-    have f₁ := ih hc' (by rw [e₁, sub_toNat hn]; omega_using [hd])
+    have f₁ := ih hc' (by rw [e₁, sub_toNat hn]; omega_using [hd, hnf])
     rw [w₁, e₁] at f₁
     refine Frame.trans (Frame.trans (fun x hx => f₀ x fun r hr => ?_) (Frame.sub f₁ fun r hr => ?_))
       (Frame.sub f₂ fun r hr => ?_)
@@ -343,14 +409,14 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
         fun a h => below_sub (by omega_using []) hd a (hsub a h)⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact fun hc => hx _ (List.mem_append_right _ (List.mem_singleton_self _))
-        (below_sub (by omega_using []) hd _ hc)
+        (below_sub (by omega_using []) hd _ (hfb _ hc))
     · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | hr | rfl
       · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
-          fun a h => below_sub (by omega_using []) hd a (hf a h)⟩
+          fun a h => below_sub (by omega_using []) hd a (hfb a (hf a h))⟩
       · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
       · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
-          below_inner (by omega_using []) hd⟩
+          below_inner (by omega_using [hnf]) hd⟩
 
 /-- Calling verified code: from a state `s` such that, once the call has
 stored its return address (`State.callEntry`), the callee's precondition

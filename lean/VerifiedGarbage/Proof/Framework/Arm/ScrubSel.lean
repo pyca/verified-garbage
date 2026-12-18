@@ -91,7 +91,7 @@ theorem wipeSel_run {n : Nat} (hn : FrameOk n) (ws : List Nat) (hws : ∀ k ∈ 
     have hlt := w.sp.isLt
     let a := allocated n w
     have ha : isa.push (.alloc n) w = some a := by
-      simp only [isa, push, h0, h1, h8, henc, hsp, and_self, ite_true]
+      simp only [isa, push, h0, (show n ≤ frameMax by unfold frameMax; omega_using [h1]), h8, henc, hsp, and_self, ite_true]
       rfl
     let u₀ := (a.setReg .r12 (a.sp + BitVec.ofNat 32 0)).setReg .r2 0
     have h12 : u₀.gpr .r12 = w.sp - BitVec.ofNat 32 n := by
@@ -113,7 +113,7 @@ theorem wipeSel_run {n : Nat} (hn : FrameOk n) (ws : List Nat) (hws : ∀ k ∈ 
     have hfr : isa.pop (.free n) a v = some { v with
         sp := v.sp + BitVec.ofNat 32 n, wr := v.wr.tail,
         mem := lose v.mem (State.addr v.sp) n v.unknowns, unknowns := fun k => v.unknowns (k + n / 2) } := by
-      simp only [isa, pop, h0, h1, h8, henc, v, u₀, a, allocated, RegUpd.sp_setReg, RegUpd.wr_setReg,
+      simp only [isa, pop, h0, (show n ≤ frameMax by unfold frameMax; omega_using [h1]), h8, henc, v, u₀, a, allocated, RegUpd.sp_setReg, RegUpd.wr_setReg,
         List.head?_cons, and_self, ite_true]
     refine ⟨_, by simpa [addrs, wipeSel, wipeSelTr] using Exec.frame ha (Exec.block hblk) hfr,
       ?_, ?_, ?_, fun r h12' h2' => ?_, ?_⟩

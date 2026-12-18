@@ -103,7 +103,8 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     simp only [Taint.execAluW_eq, Option.map_eq_some_iff] at h
     obtain ⟨_, _, rfl⟩ := h; split <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquTbl d m n ws | vmovdqu32Tbl d m n ws | movdquTbl d m n ws => simp only [reduceExec] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
-  | push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm =>
+    simp only [reduceExec, reduceCtorEq] at h
   | _ => simp only [reduceExec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms = s.syms :=
@@ -126,7 +127,7 @@ theorem pop_syms {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some 
     intro k; induction k with
     | zero => intro r t; rfl
     | succ k ih => intro r t; exact (ih _ _).trans rfl
-  cases j <;> simp only [pop, reduceCtorEq] at h <;> split at h <;> cases h <;>
+  cases j <;> simp only [pop, reduceCtorEq] at h <;> (repeat' split at h) <;> cases h <;>
     first | rfl | exact hp _ _ _
 
 theorem execBlock_syms : ∀ {is : List Instr} {s s' : State} {t : List Leak},

@@ -70,9 +70,9 @@ theorem Exec.gpr_callFree {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dst
   | loopNext _ _ _ ih₁ ih₂ => rw [ih₂ hc hn, ih₁ hc hn]
   | call => simp [callFree] at hn
   | frame hp _ hq ih =>
-    obtain ⟨-, -, -, hg, -⟩ := push_eq hp
+    obtain ⟨-, -, -, -, hg, -⟩ := push_eq hp
     rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])),
-      ih (fun i hi => hc i (by simp [instrs, hi])) hn, hg]
+      ih (fun i hi => hc i (by simp [instrs, hi])) hn, hg r (hc _ (by simp [instrs]))]
 
 /-- Every instruction of the code writes only registers among `rs`. -/
 noncomputable def writesOnly (rs : List Reg) (c : Prog isa) : Bool :=

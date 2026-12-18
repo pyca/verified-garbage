@@ -164,7 +164,7 @@ def step (τ : T) : Instr → Option T
   | .ldrSp t off =>
     if off + 4 ≤ τ.argLen then some { τ with regs := set τ t true, bases := spBases τ t off } else none
   | .align _ => some τ
-  | .push _ | .pop .. | .alloc _ | .free _ | .blx _ => none
+  | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ | .blx _ => none
 
 def meet (τ₁ τ₂ : T) : T where
   regs := τ₁.regs.inter τ₂.regs

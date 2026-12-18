@@ -67,13 +67,13 @@ theorem Covers.push {xs ys xs' ys' : List Region} (f : Region) (h : Covers (xs +
     fun hi => InRegions_append_cons.mpr (.inr (h a n hi))
 
 /-- The register an instruction writes, if any (a frame's pop writes its
-register). -/
+register, and `allocDyn` its scratch register, the back chain). -/
 def dstOf : Instr → Option Reg
   | .add d .. | .sub d .. | .mul d .. | .mulhu d .. | .addc d .. | .adde d .. | .addze d _
   | .subc d .. | .sube d .. | .addi d .. | .subi d .. | .li d _ | .lis d _ | .ori d .. | .oris d .. | .xori d .. | .xoris d ..
   | .logic _ d .. | .rotr _ d .. | .lsr _ d .. | .lsl d .. | .load _ d .. | .lbz d .. | .loadRev _ d ..
-  | .mflr d | .pop d | .addSp d _ | .adrSym d _ | .mfvsrd d _ => some d
-  | .store .. | .stb .. | .storeRev .. | .mtlr _ | .push _ | .alloc _ | .free _
+  | .mflr d | .pop d | .addSp d _ | .adrSym d _ | .mfvsrd d _ | .allocDyn _ d _ => some d
+  | .store .. | .stb .. | .storeRev .. | .mtlr _ | .push _ | .alloc _ | .free _ | .freeDyn
   | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .dcbz .. | .bctrl | .xxlogic .. => none
 
 section
@@ -124,7 +124,8 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨⟨d, v⟩, hv, rfl⟩ := h
     change (op.eval s.vpr).map _ = _
     rw [hv]; rfl
-  | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+    simp only [reduceExec, reduceCtorEq] at h
   | xxlogic op d n m =>
     simp only [reduceExec, Option.some.injEq] at h ⊢; subst h
     cases d <;> rfl
@@ -176,7 +177,8 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨⟨d, v⟩, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+    simp only [reduceExec, reduceCtorEq] at h
   | xxlogic op d n m =>
     simp only [reduceExec, Option.some.injEq] at h; subst h
     cases d <;> exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
@@ -240,7 +242,8 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : dstOf i ≠ some r) (h : exec i s =
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     exact hw s d _ fun e => hi (by simp [dstOf, e])
-  | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+    simp only [reduceExec, reduceCtorEq] at h
   | xxlogic op d n m =>
     simp only [reduceExec, Option.some.injEq] at h; subst h
     cases d <;> rfl
@@ -295,16 +298,20 @@ theorem ret_eq {s₁ s₂ s' : State} (h : isa.ret s₁ s₂ = some s') : s' = s
   simp only [isa, ret] at h; split at h <;> cases h; rfl
 
 /-- A frame's push adds its region (its local variable space) at the head
-of `wr`, changes no register, and moves `sp` down by that region and the
-32-byte header. -/
+of `wr`, changes only the register it writes (`dstOf`), and moves `sp` down
+by that region and the 32-byte header. -/
 theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ s₁.gpr = s.gpr ∧
+    ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ (∀ r, dstOf i ≠ some r → s₁.gpr r = s.gpr r) ∧
       s₁.sp = s.sp - BitVec.ofNat 64 (f.len + 32) := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
-  · split at h <;> cases h; exact ⟨_, rfl, rfl, rfl, rfl⟩
+  · split at h <;> cases h; exact ⟨_, rfl, rfl, fun _ _ => rfl, rfl⟩
   · split at h <;> cases h
     rename_i hc
-    exact ⟨_, rfl, rfl, rfl, by simp only; rw [Nat.sub_add_cancel (by omega_using [hc])]⟩
+    exact ⟨_, rfl, rfl, fun _ _ => rfl, by simp only; rw [Nat.sub_add_cancel (by omega_using [hc])]⟩
+  · split at h <;> cases h
+    refine ⟨_, rfl, rfl, fun r hr => ?_, rfl⟩
+    simp only [dstOf, ne_eq, Option.some.injEq] at hr
+    simp [State.write, Ne.symm hr]
 
 /-- A frame's pop removes the region at the head of `wr`, and changes only
 its register. -/
@@ -322,13 +329,22 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
     rename_i hc
     exact ⟨hc.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.1, _, hc.2.2.2.2.2,
       by rw [Nat.sub_add_cancel (by omega)]⟩
+  · split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      exact ⟨hc.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.1, v, by rw [hd, hc.1], rfl⟩
+    · cases h
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (rd wr : List Region) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧
       isa.push i (s.withRegions rd wr) = some (s₁.withRegions rd (f :: wr)) := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h <;>
   · rename_i hc
-    exact ⟨_, rfl, rfl, by simp only [isa, push, State.withRegions_sp, hc, ite_true]; rfl⟩
+    exact ⟨_, rfl, rfl, by
+      simp only [isa, push, State.withRegions_sp, State.withRegions_gpr, hc, ne_eq, not_false_eq_true,
+        and_self, ite_true]
+      rfl⟩
 
 theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') (rd : List Region)
     {wr : List Region} (hw : wr.head? = s₁.wr.head?) :
@@ -344,6 +360,13 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.1,
       hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
     rfl
+  · split at h
+    · rename_i b v hd
+      split at h <;> cases h
+      rename_i hc
+      simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, State.withRegions_mem, hw, hd]
+      split <;> [rfl; (rename_i hn; exact absurd ⟨hc.1, hc.2.1, trivial, hc.2.2.2⟩ hn)]
+    · cases h
 
 /-- Code never changes its permissions or the stack pointer. -/
 theorem Exec.rdwr {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
@@ -536,7 +559,7 @@ theorem Exec.gpr {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i ≠ 
     · simp [Code.noCalls] at hn
     · obtain ⟨-, -, -, hg, -⟩ := push_eq hp
       rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])),
-        ih (fun i hi => hc i (by simp [instrs, hi])) (.inr hn), hg]
+        ih (fun i hi => hc i (by simp [instrs, hi])) (.inr hn), hg r (hc _ (by simp [instrs]))]
 
 /-- A register that no instruction writes keeps its value, as a
 postcondition. -/

@@ -230,8 +230,8 @@ def stepB (τ : T) : Instr → Option T
   | .movdquStore m x => some (storeT τ (wpOf τ m.base) m.disp 16 (pubX τ x))
   | .movqStore m x => some (storeT τ (wpOf τ m.base) m.disp 8 (pubX τ x))
   | .xop op => some (setX τ (xdst op) (xzero op))
-  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .mop _ | .mmxStore .. | .mmxEnter
-  | .emms | .mcdtEnter _ | .mcdtLeave => none
+  | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .callr _ | .mop _
+  | .mmxStore .. | .mmxEnter | .emms | .mcdtEnter _ | .mcdtLeave => none
   | .align _ => some τ
 
 /-- The base register of an access to memory. -/

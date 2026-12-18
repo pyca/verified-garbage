@@ -293,9 +293,10 @@ theorem withStackScratch_runLists {c : Prog isa} (hk : (sig.words abi.ptrBits).l
   rw [pre_regsLists (by omega_arith)] at hs
   obtain ⟨hwf, -, -, -, -, -, -⟩ := hs
   have hsb : stack + bytes ≤ s.sp.toNat := by rcases hwf with h | h <;> omega_arith
+  have hbM : bytes ≤ frameMax := by unfold frameMax; omega_using [hb1]
   have hpush : isa.push (.alloc bytes) s = some (allocated bytes s) := by
-    simp only [isa, push, allocated]
-    exact ite_eq_left ⟨hb0, hb1, hb2, by omega_arith⟩
+    simp only [isa, push, allocated, chainStores_page (b := bytes) (by omega_using [hb0]) (by omega_using [hb1])]
+    exact ite_eq_left ⟨hb0, hbM, hb2, by omega_arith⟩
   have hblk : Exec isa (.block [.addSp (argRegs.getD (sig.words abi.ptrBits).length .r3) 32])
       (allocated bytes s) [] (scratchState sig bytes s) :=
     .block (by simp only [execBlock, isa, reduceExec, show (32 : Nat) < 2 ^ 15 by decide, ite_true,
@@ -312,7 +313,7 @@ theorem withStackScratch_runLists {c : Prog isa} (hk : (sig.words abi.ptrBits).l
   have hpop : isa.pop (.free bytes) (allocated bytes s)
       (s₃.withRegions s.rd (frameR bytes s :: s.wr)) = some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions, allocated, hsp₃, List.head?_cons, List.tail_cons, hb0,
-      hb1, hb2, and_self, ite_true, BitVec.sub_add_cancel]
+      hbM, hb2, and_self, ite_true, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq hblk hw) hpop
   simp only [isa, addrs, List.map_cons, List.map_nil, List.nil_append, List.append_nil,

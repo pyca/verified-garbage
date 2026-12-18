@@ -558,7 +558,7 @@ theorem stepB_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
     (hb : ∀ n, base i = some n → pubR τ n = true) (hs : stepB τ i = some τ')
     (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') : AgreeOk τ' s₁' s₂' := by
   cases i with
-  | blx | push | pop | alloc | free => simp only [stepB, reduceCtorEq] at hs
+  | blx | push | pop | alloc | free | allocDyn | freeDyn => simp only [stepB, reduceCtorEq] at hs
   | align _ =>
     simp only [stepB, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂

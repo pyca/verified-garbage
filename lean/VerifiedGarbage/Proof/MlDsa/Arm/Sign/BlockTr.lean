@@ -27,7 +27,7 @@ loads and stores of `[b, #off]`, none for the instructions without a memory
 access, and `none` for the others (the stack pointer's). -/
 def memBase : Instr → Option (List Reg)
   | .ldr _ n _ | .str _ n _ | .ldrb _ n _ | .strb _ n _ => some [n]
-  | .ldrSp .. | .push _ | .pop .. => none
+  | .ldrSp .. | .push _ | .pop .. | .allocDyn .. | .freeDyn .. => none
   | _ => some []
 
 /-- Every instruction's addresses use only `rs`, which none writes. -/

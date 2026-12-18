@@ -42,11 +42,13 @@ private def reserved := push (.alloc 256) initial
 #guard (reserved.bind fun s => (pop (.pop .ecx 64) s s).map fun t => (t.gpr .esp, t.wr)) ==
     some (0x1000, initial.wr)
 
--- Size: positive, a multiple of 4, less than 4096; no wrapping.
+-- Size: positive, a multiple of 4, at most `frameMax`; no wrapping.
 #guard (push (.alloc 0) initial).isNone
 #guard (push (.alloc 6) initial).isNone
-#guard (push (.alloc 4096) initial).isNone
+#guard (push (.alloc 4096) initial).isSome
 #guard (push (.alloc 4092) initial).isSome
+#guard (push (.alloc 16384) (initial.setReg .esp 0x10000)).isSome
+#guard (push (.alloc 16388) (initial.setReg .esp 0x10000)).isNone
 #guard (push (.alloc 256) (initial.setReg .esp 128)).isNone
 #guard (push (.alloc 128) (initial.setReg .esp 128)).isSome
 #guard (exec (.alloc 256) initial).isNone
@@ -58,6 +60,14 @@ private def reserved := push (.alloc 256) initial
 #guard Instr.asm (.free 256) == ["lea esp, [esp+256]"]
 #guard Instr.encode (.alloc 256) == some [[0x8d, 0xa4, 0x24, 0x00, 0xff, 0xff, 0xff], [0xf6, 0x04, 0x24, 0x00]]
 #guard Instr.encode (.alloc 8) == some [[0x8d, 0x64, 0x24, 0xf8], [0xf6, 0x04, 0x24, 0x00]]
+-- A frame of more than a page: a `lea` and a probe for each of its steps, what is
+-- left over beyond pages first (the encodings are LLVM 18's, `llvm-mc -triple=i686
+-- -show-encoding`); its release, one `lea`.
+#guard Instr.asm (.alloc 8196) == ["lea esp, [esp-4]", "test byte ptr [esp], 0",
+  "lea esp, [esp-4096]", "test byte ptr [esp], 0", "lea esp, [esp-4096]", "test byte ptr [esp], 0"]
+#guard Instr.encode (.alloc 8196) == some [[0x8d, 0x64, 0x24, 0xfc], [0xf6, 0x04, 0x24, 0x00],
+  [0x8d, 0xa4, 0x24, 0x00, 0xf0, 0xff, 0xff], [0xf6, 0x04, 0x24, 0x00], [0x8d, 0xa4, 0x24, 0x00, 0xf0, 0xff, 0xff], [0xf6, 0x04, 0x24, 0x00]]
+#guard Instr.encode (.free 8196) == some [[0x8d, 0xa4, 0x24, 0x04, 0x20, 0x00, 0x00]]
 #guard ([Instr.alloc 256, .free 256].all (·.requires.isEmpty))
 #guard isa.writesSp (.alloc 256) == false
 #guard isa.writesSp (.free 256) == false
