@@ -1235,9 +1235,12 @@ private theorem toNat_swC (x : BitVec 64) : (x.setWidth abi.ptrBits).toNat = x.t
   exact Nat.mod_eq_of_lt x.isLt
 
 /-- The precomputation's contract reads the memory only within its buffers,
-and is met for the stack of the frame that copies its stack argument. -/
-theorem precompute_saveFacts :
-    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts 8 24 where
+and is met for the stack of the frame that copies its stack argument, for
+code that uses `stack` bytes of stack. -/
+theorem precompute_saveFactsS {stack : Nat}
+    (hsat : ∃ s, (Spec.Ffdh.generationPrecomputeContract
+      (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) (stack + 24 + 8)).pre s) :
+    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts stack 24 where
   uniform := by
     refine ⟨_, _, _, fun n => (rfl : Spec.Ffdh.generationPrecomputeContract (abiC _) n = _), ?_, ?_, ?_⟩
     · show PreLocalA Spec.Ffdh.generationPrecomputeSig _
@@ -1282,11 +1285,16 @@ theorem precompute_saveFacts :
         exact congrArg (fun l => List.map (·.toNat) l) (e _ (toNat_swC domLen)).symm
   args := by decide
   frame := by decide
-  sat := Cached.precompute_sat40
+  sat := hsat
+
+/-- `precompute_saveFactsS` for code that uses 8 bytes of stack. -/
+theorem precompute_saveFacts :
+    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts 8 24 :=
+  precompute_saveFactsS Cached.precompute_sat40
 
 /-- `verifiedScrubbedAllFillG` of a function with tables of constants, in
 a frame that saves `rbp` and copies the stack arguments. -/
-theorem verifiedScrubbedAllFillGAC {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedAllFillGAC {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb b : Nat} {cs : List (String × List (BitVec 64))}
     (hpost : ∀ k, PostOut (api.contract (abiC cs) k) (retBitsOf r)) (hf : FillG k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level)
@@ -1295,16 +1303,16 @@ theorem verifiedScrubbedAllFillGAC {api : Api} (r : Unscrubbed api target) (v : 
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = [] := by rfl)
     (ha : stubSideG a ks n stack [] = true := by lit_decide)
     (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) (scrubAll v rb stack r.code))
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) (scrubAll v rb stack r.code lm))
       (api.contract (abiC cs) (stack + b + 8)) rb := by
   have hpr : PostOut r.contract (retBitsOf r) := by rw [hA]; exact hpost _
-  have h := verifiedScrubbedAllFillG r v hpr hf hks hk [] hn hb htb ha hl
+  have h := verifiedScrubbedAllFillG (lm := lm) r v hpr hf hks hk [] hn hb htb ha hl
   have ha' := ha
   simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'
   obtain ⟨⟨hd, -⟩, ht⟩ := ha'
   have hl' := hl
   simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
-  have hin : UpperLock.inames (scrubAll v rb stack r.code) = UpperLock.inames r.code := scrubKs_inames_eq ..
+  have hin : UpperLock.inames (scrubAll v rb stack r.code lm) = UpperLock.inames r.code := scrubKs_inames_eq ..
   rw [hA, hn] at h
   subst hn hb
   exact VerifiedScrubbed.savedArgsC h (scrubKs_spSafe r.spSafe)

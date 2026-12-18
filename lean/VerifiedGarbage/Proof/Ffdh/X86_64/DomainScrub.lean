@@ -262,7 +262,7 @@ def stubStack : String → Nat := fun _ => 8
 
 /-- `verifiedScrubbedAllFillG` in a frame that saves `rbp` and copies the
 stack arguments. -/
-private theorem verifiedScrubbedAllFillGAP {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+private theorem verifiedScrubbedAllFillGAP {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb b m : Nat}
     (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r)) (hf : FillG k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level) (hsf : SaveArgsFactsP api r.stack b)
@@ -273,11 +273,11 @@ private theorem verifiedScrubbedAllFillGAP {api : Api} (r : Unscrubbed api targe
     (hm : nStack api.sig = m := by rfl)
     {kc : Contract isa}
     (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code)) kc rb := by
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code lm)) kc rb := by
   subst hkc hm
   have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
   have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
-  have h := verifiedScrubbedAllFillG r v hpr hf hks hk [] hn hb htb ha hl
+  have h := verifiedScrubbedAllFillG (lm := lm) r v hpr hf hks hk [] hn hb htb ha hl
   subst hn hb
   have ha' := ha
   simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'
