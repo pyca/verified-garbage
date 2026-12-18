@@ -136,8 +136,8 @@ def topHeights : Prog isa :=
 /-- Tree `t`: its index, its signature zeroed, its subtrees and the heights
 above them; then `t + 1`, with `r9 = 0` after the last. -/
 def treeBody : Prog isa :=
-  .seq (.block ([.lsl .r9 .r23 3, .add .r9 .r9 .r19, .load .d .r21 .r9 Layout.oFidx] ++
-      zeroWords .r24 0 ((a + 1) * L.n / 8) ++ [.li .r25 0]))
+  .seq (.seq (.block [.lsl .r9 .r23 3, .add .r9 .r9 .r19, .load .d .r21 .r9 Layout.oFidx])
+      (.seq (zeroLoop .r24 ((a + 1) * L.n / 8)) (.block [.li .r25 0])))
     (.seq (.loop (subtreeBody L a t4name levelsName t4) (.nonzero .d .r9))
       (.seq (topHeights L a t4name levelsName t4)
         (.block ([.addi .r24 .r24 ((a + 1) * L.n)] ++ movV .r10 (2 ^ a) ++

@@ -151,12 +151,14 @@ vg_slhdsa_shake_xmss_128f:
 	bne %cr0, 20b
 	addi %r10, %r21, 560
 	li %r7, 0
-	std %r7, 0(%r10)
-	std %r7, 8(%r10)
-	std %r7, 16(%r10)
-	std %r7, 24(%r10)
-	std %r7, 32(%r10)
-	std %r7, 40(%r10)
+	li %r8, 6
+	addi %r9, %r10, 0
+21:
+	std %r7, 0(%r9)
+	addi %r9, %r9, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 21b
 	li %r9, 0
 	std %r9, 1496(%r19)
 	li %r9, 0

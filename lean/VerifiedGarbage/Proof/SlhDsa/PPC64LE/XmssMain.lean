@@ -36,13 +36,14 @@ variable {p : Params}
 /-! ## The heights block -/
 
 /-- The heights block, as `heights` has it. -/
-abbrev hbList (n len hp : Nat) : List Instr :=
-  ([.addi .r10 .r21 (len * n)] : List Instr) ++ Impl.SlhDsa.PPC64LE.zeroWords .r10 0 (hp * n / 8) ++
-    Impl.SlhDsa.PPC64LE.Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
-    ([mov .r3 .r19] : List Instr) ++ Impl.SlhDsa.PPC64LE.lea .r4 .r19 Layout.oN ++
-    Impl.SlhDsa.PPC64LE.movV .r5 (2 ^ hp) ++ ([.li .r6 0, mov .r7 .r10, mov .r8 .r20] : List Instr)
+abbrev hbList (n len hp : Nat) : Prog isa :=
+  .seq (.block ([.addi .r10 .r21 (len * n)] : List Instr))
+    (.seq (Impl.SlhDsa.PPC64LE.zeroLoop .r10 (hp * n / 8)) (.block (
+      Impl.SlhDsa.PPC64LE.Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
+      ([mov .r3 .r19] : List Instr) ++ Impl.SlhDsa.PPC64LE.lea .r4 .r19 Layout.oN ++
+      Impl.SlhDsa.PPC64LE.movV .r5 (2 ^ hp) ++ ([.li .r6 0, mov .r7 .r10, mov .r8 .r20] : List Instr))))
 
-abbrev hbCode (p : Params) : List Instr := hbList p.n p.len p.hp
+abbrev hbCode (p : Params) : Prog isa := hbList p.n p.len p.hp
 
 /-- The registers the heights block writes. -/
 abbrev hbRegs : List Reg := [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10]
@@ -68,12 +69,12 @@ theorem readW_write_other (m : Mem) {a b : Addr} (v : BitVec 64) (h : Mem.Sep a 
 
 /-- The heights block: the authentication path zeroed, `levels`'s parameters
 and arguments. -/
-theorem hblock_ok (hz : Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Addr}
+theorem hblock_ok (hz : Sz p) (hhp1 : 1 ≤ p.hp) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Addr}
     (h19 : u.gpr .r19 = S) (h21 : u.gpr .r21 = sig) (hwS : (⟨S, 65536⟩ : Region) ∈ u.wr)
     (hws : (⟨sig, p.xmssSigLen⟩ : Region) ∈ u.wr) (hf : sig.toNat + p.xmssSigLen ≤ 2 ^ 64)
     (hAd : Region.Disjoint ⟨sig, p.xmssSigLen⟩ ⟨S, Layout.oSigTmp⟩) {Q : State → Prop}
     (k : ∀ v, HB p u v S (sig + BitVec.ofNat 64 (p.len * p.n)) → Q v) :
-    WP isa (.block (hbCode p)) u Q := by
+    WP isa (hbCode p) u Q := by
   have hn32 := hz.n32
   have hn8 := hz.n8
   have hln : p.len * p.n ≤ 2144 := by rw [hz.len]; rcases hz.nv with e | e | e <;> rw [e] <;> decide
@@ -85,18 +86,18 @@ theorem hblock_ok (hz : Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Addr}
   obtain ⟨AU, hAU⟩ : ∃ AU, AU = sig + BitVec.ofNat 64 (p.len * p.n) := ⟨_, rfl⟩
   rw [← hAU] at k
   have hSL := xmssSigLen_eq (p := p)
+  have hpn16 : 16 ≤ p.hp * p.n := Nat.mul_le_mul hhp1 hz.n16
   rw [hbCode, hbList]
-  generalize hMV : Impl.SlhDsa.PPC64LE.movV .r5 (2 ^ p.hp) = MV
-  generalize hLE : Impl.SlhDsa.PPC64LE.lea .r4 .r19 Layout.oN = LE
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_addi (by decide) (by omega) fun t₁ o₁ => ?_
+  refine WP.seq (wp_addi (by decide) (by omega) fun t₁ o₁ => WP.block_nil ?_)
   have h10 : t₁.gpr .r10 = AU := by rw [o₁.gpr, h21, hAU]
-  refine zeroWords_ok (t := .r10) ⟨by decide, by decide⟩ ⟨by decide, by omega⟩ (by
-      rw [o₁.wr, h10, BitVec.add_zero, hw8]
+  refine WP.seq (WP.mono (zeroLoop_ok (t := .r10) ⟨by decide, by decide, by decide⟩ (by omega) (by omega) (by
+      rw [o₁.wr, h10, hw8]
       refine ⟨_, hws, ?_⟩
       rw [hAU]
-      exact Offset.contains_base sig (by rw [hSL]) (by omega)) fun t₂ k₂ f₂ z₂ => ?_
-  rw [h10, hw8, BitVec.add_zero] at f₂ z₂
+      exact Offset.contains_base sig (by rw [hSL]) (by omega))) fun t₂ ⟨k₂, f₂, z₂⟩ => ?_)
+  rw [h10, hw8] at f₂ z₂
+  generalize hMV : Impl.SlhDsa.PPC64LE.movV .r5 (2 ^ p.hp) = MV
+  generalize hLE : Impl.SlhDsa.PPC64LE.lea .r4 .r19 Layout.oN = LE
   have h19₂ : t₂.gpr .r19 = S := by rw [k₂.gpr .r19 (by decide), o₁.other .r19 (by decide), h19]
   have hwS₂ : (⟨S, 65536⟩ : Region) ∈ t₂.wr := by rw [k₂.wr, o₁.wr]; exact hwS
   -- `setParams`
@@ -264,7 +265,7 @@ theorem heights_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String
     have := Nat.mul_le_mul (show 2 ^ p.hp + 8 ≤ 520 by omega) hn32; omega
   obtain ⟨AU, hAU⟩ : ∃ AU, AU = sig + BitVec.ofNat 64 (p.len * p.n) := ⟨_, rfl⟩
   unfold heightsCode Impl.SlhDsa.PPC64LE.Xmss.heights
-  refine WP.seq (hblock_ok hz hhp9 hI.r19 hI.r21 (by rw [hI.wr]; exact hwS) (by rw [hI.wr]; exact hws) hR.out_fit
+  refine WP.seq (hblock_ok hz (by omega) hhp9 hI.r19 hI.r21 (by rw [hI.wr]; exact hwS) (by rw [hI.wr]; exact hws) hR.out_fit
     hsigd fun v hv => ?_)
   rw [← hAU] at hv
   have hvfr : ∀ {o l : Nat}, o + l ≤ Layout.oVar 3 0 ∨ Layout.oVar 3 0 + 32 ≤ o → o + l ≤ Layout.oSigTmp →

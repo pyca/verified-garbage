@@ -162,9 +162,11 @@ def setFieldR (b : Reg) (d : Nat) (r : Reg) : List Instr := [.li .r9 d, .storeRe
 def copyWords (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) : List Instr :=
   (List.range w).flatMap fun i => [.load .d .r7 s (d₁ + 8 * i), .store .d .r7 t (d₂ + 8 * i)]
 
-/-- Zero `w` doublewords at `[t + d]`, with the zeroed `r7`. -/
-def zeroWords (t : Reg) (d w : Nat) : List Instr :=
-  .li .r7 0 :: (List.range w).map fun i => .store .d .r7 t (d + 8 * i)
+/-- Zero `w ≥ 1` doublewords at `[t]`, in a loop: `r7` = 0, `r9` the
+doubleword's address, `r8` the doublewords left. -/
+def zeroLoop (t : Reg) (w : Nat) : Prog isa :=
+  .seq (.block [.li .r7 0, .li .r8 w, .addi .r9 t 0])
+    (.loop (.block [.store .d .r7 .r9 0, .addi .r9 .r9 8, .subi .r8 .r8 1]) (.nonzero .d .r8))
 
 /-- `r ← r·n` (`n` 16, 24 or 32), through `tmp`. -/
 def mulN (n : Nat) (r tmp : Reg) : List Instr :=

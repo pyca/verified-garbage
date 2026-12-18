@@ -68,7 +68,7 @@ theorem ct_args (hr : ∀ x y, P x y → x.sp = y.sp) :
 
 theorem ct_hb {n hp : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) (hh : Hps hp)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.r19, .r21], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (hbList n (2 * n + 3) hp)) fun _ _ => True := by
+    RelCT isa P (hbList n (2 * n + 3) hp) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl <;> rcases hh with rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_tail {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32)
@@ -135,11 +135,11 @@ structure Call2 (p : Params) (σ : State) (S AU : Addr) (v : State) : Prop where
 theorem hb1_ok (hz : Sz p) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .r4).toNat < 2 ^ 32)
     {u : State} (hI : LInv p σ S sig pk a sk M (2 ^ (p.hp - 2)) u) :
-    WP isa (.block (hbCode p)) u (Call2 p σ S (sig + BitVec.ofNat 64 (p.len * p.n))) := by
+    WP isa (hbCode p) u (Call2 p σ S (sig + BitVec.ofNat 64 (p.len * p.n))) := by
   have hn32 := hz.n32
   have hSL := xmssSigLen_eq (p := p)
   have hsigd : Region.Disjoint ⟨sig, p.xmssSigLen⟩ ⟨S, Layout.oSigTmp⟩ := hR.out_scr
-  refine hblock_ok hz hhp9 hI.r19 hI.r21 (by rw [hI.wr]; exact regions_scr hR) (by rw [hI.wr]; exact regions_out hR)
+  refine hblock_ok hz (by omega) hhp9 hI.r19 hI.r21 (by rw [hI.wr]; exact regions_scr hR) (by rw [hI.wr]; exact regions_out hR)
     hR.out_fit hsigd fun v hv => ?_
   have hvenv : Env p v.mem S pk a := env_frame hn32 hI.env hv.frame fun {o l} h₁ h₂ r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -177,7 +177,7 @@ theorem heights_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String
   have hhp := hh.two
   have hhp9 := hh.nine
   unfold heightsCode Impl.SlhDsa.PPC64LE.Xmss.heights
-  refine relSeq (c₁ := .block (hbCode p)) (B₁ := Call2 p σ₁ S _) (B₂ := Call2 p σ₂ S _)
+  refine relSeq (c₁ := hbCode p) (B₁ := Call2 p σ₁ S _) (B₂ := Call2 p σ₂ S _)
     (by
       rw [hbCode_eq hz]
       refine ct_hb hz.nv hh fun x y ⟨hx, hy⟩ => ⟨by rw [hx.sp, hy.sp, hsp], fun r hr => ?_⟩
@@ -243,7 +243,8 @@ theorem levels_noFrames (L : Impl.SlhDsa.PPC64LE.Layout) (name : String) {t4 : P
 /-- `xmssTree` makes no frames, if its `thash4` makes none. -/
 theorem xmss_noFrames (L : Impl.SlhDsa.PPC64LE.Layout) (hp : Nat) (t4name wn ln : String) {t4 : Prog isa}
     (h : t4.noFrames = true) : (Impl.SlhDsa.PPC64LE.Xmss.xmssTree L hp t4name wn ln t4).noFrames = true := by
-  simp [Impl.SlhDsa.PPC64LE.Xmss.xmssTree, Impl.SlhDsa.PPC64LE.Xmss.leafBody, Impl.SlhDsa.PPC64LE.Xmss.heights,
+  simp [Impl.SlhDsa.PPC64LE.Xmss.xmssTree, Impl.SlhDsa.PPC64LE.zeroLoop, Impl.SlhDsa.PPC64LE.Xmss.leafBody,
+    Impl.SlhDsa.PPC64LE.Xmss.heights,
     Code.noFrames, Wots4.wots4_noFrames L t4name h, levels_noFrames L t4name h]
 
 /-- `Callees` from `levels`'s proof, `wotsLeaves4`'s being `wots4_verified`. -/

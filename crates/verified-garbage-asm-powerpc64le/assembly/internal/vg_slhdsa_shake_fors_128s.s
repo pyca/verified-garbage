@@ -179,36 +179,18 @@ vg_slhdsa_shake_fors_128s:
 	add %r9, %r9, %r19
 	ld %r21, 2048(%r9)
 	li %r7, 0
-	std %r7, 0(%r24)
-	std %r7, 8(%r24)
-	std %r7, 16(%r24)
-	std %r7, 24(%r24)
-	std %r7, 32(%r24)
-	std %r7, 40(%r24)
-	std %r7, 48(%r24)
-	std %r7, 56(%r24)
-	std %r7, 64(%r24)
-	std %r7, 72(%r24)
-	std %r7, 80(%r24)
-	std %r7, 88(%r24)
-	std %r7, 96(%r24)
-	std %r7, 104(%r24)
-	std %r7, 112(%r24)
-	std %r7, 120(%r24)
-	std %r7, 128(%r24)
-	std %r7, 136(%r24)
-	std %r7, 144(%r24)
-	std %r7, 152(%r24)
-	std %r7, 160(%r24)
-	std %r7, 168(%r24)
-	std %r7, 176(%r24)
-	std %r7, 184(%r24)
-	std %r7, 192(%r24)
-	std %r7, 200(%r24)
-	li %r25, 0
+	li %r8, 26
+	addi %r9, %r24, 0
 21:
-	li %r26, 0
+	std %r7, 0(%r9)
+	addi %r9, %r9, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 21b
+	li %r25, 0
 22:
+	li %r26, 0
+23:
 	add %r10, %r27, %r25
 	add %r10, %r10, %r26
 	lis %r9, 1536
@@ -378,7 +360,7 @@ vg_slhdsa_shake_fors_128s:
 	addi %r26, %r26, 4
 	addi %r9, %r26, -512
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 22b
+	bne %cr0, 23b
 	addi %r10, %r24, 16
 	add %r11, %r27, %r25
 	addi %r9, %r25, 0
@@ -407,7 +389,7 @@ vg_slhdsa_shake_fors_128s:
 	li %r10, 4096
 	subf %r9, %r10, %r25
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 21b
+	bne %cr0, 22b
 	ld %r7, 29200(%r19)
 	std %r7, 12560(%r19)
 	ld %r7, 29208(%r19)

@@ -32,7 +32,7 @@ namespace VG.Proof.SlhDsa.PPC64LE.Fors
 
 open VG VG.PPC64LE
 open VG.Spec.SlhDsa
-open VG.Impl.SlhDsa.PPC64LE (Layout setField setFieldR copyWords zeroWords mulN movV lea thashArgs)
+open VG.Impl.SlhDsa.PPC64LE (Layout setField setFieldR copyWords zeroLoop mulN movV lea thashArgs)
 open VG.Impl.SlhDsa.PPC64LE.Fors
 open VG.Proof.SlhDsa.PPC64LE.TreeBase (taintR)
 
@@ -142,8 +142,8 @@ theorem ct_nextSub (hr : Agree P []) :
 omit hz in
 /-- The tree's index, its signature zeroed, the first subtree. -/
 theorem ct_tree0 (hr : Agree P [.r19, .r23, .r24]) :
-    RelCT isa P (.block (([.lsl .r9 .r23 3, .add .r9 .r9 .r19, .load .d .r21 .r9 Layout.oFidx] : List Instr) ++
-      zeroWords .r24 0 ((p.a + 1) * (⟨p.n, p.len⟩ : Layout).n / 8) ++ ([.li .r25 0] : List Instr)))
+    RelCT isa P (.seq (.block ([.lsl .r9 .r23 3, .add .r9 .r9 .r19, .load .d .r21 .r9 Layout.oFidx] : List Instr))
+      (.seq (zeroLoop .r24 ((p.a + 1) * (⟨p.n, p.len⟩ : Layout).n / 8)) (.block ([.li .r25 0] : List Instr))))
       fun _ _ => True := by
   rcases hA with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
     simp only [hn, ha] <;> exact taintR _ hr (by taint_decide)

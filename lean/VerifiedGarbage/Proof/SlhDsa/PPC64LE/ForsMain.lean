@@ -93,13 +93,13 @@ theorem MC.dxst {S SG : Addr} {t₀ : State} (M : MC p S SG t₀) {o l : Nat} (h
 /-! ## The first block of a tree -/
 
 /-- The first block of `treeBody`. -/
-abbrev t0List (n a : Nat) : List Instr :=
-  ([.lsl .r9 .r23 3, .add .r9 .r9 .r19, .load .d .r21 .r9 Layout.oFidx] : List Instr) ++
-    Impl.SlhDsa.PPC64LE.zeroWords .r24 0 ((a + 1) * n / 8) ++ ([.li .r25 0] : List Instr)
+abbrev t0List (n a : Nat) : Prog isa :=
+  .seq (.block ([.lsl .r9 .r23 3, .add .r9 .r9 .r19, .load .d .r21 .r9 Layout.oFidx] : List Instr))
+    (.seq (Impl.SlhDsa.PPC64LE.zeroLoop .r24 ((a + 1) * n / 8)) (.block ([.li .r25 0] : List Instr)))
 
 /-- What the first block of tree `tt` leaves, besides the subtrees' loop's entry. -/
 structure T0 (p : Params) (S SG : Addr) (tt : Nat) (t t₁ : State) : Prop where
-  keep : Keep [.r9, .r21, .r7, .r25] t t₁
+  keep : Keep [.r9, .r21, .r7, .r8, .r25] t t₁
   frame : Frame [⟨SG + BitVec.ofNat 64 (tt * tsl p), tsl p⟩] t.mem t₁.mem
 
 theorem shl3 (x : Nat) : BitVec.ofNat 64 x <<< 3 = BitVec.ofNat 64 (x * 8) := by
@@ -129,7 +129,7 @@ theorem st0 (hz : Sz p) (ha : p.a ≤ 14) {S AU : Addr} {pk a16 sk : List Byte} 
 theorem tree0_ok {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ : State} (M : MC p S SG t₀)
     (hix : ∀ i < p.k, ix i < 2 ^ p.a) {tt : Nat} (htt : tt < p.k) {t : State}
     (hI : TL p S SG pk a16 sk ix t₀ tt t) :
-    WP isa (.block (t0List p.n p.a)) t fun t₁ =>
+    WP isa (t0List p.n p.a) t fun t₁ =>
       SC p S SG (SG + BitVec.ofNat 64 (tt * tsl p)) (p.k * tsl p) (tt * tsl p) tt (ix tt) t₁ ∧
       ST p S (SG + BitVec.ofNat 64 (tt * tsl p)) pk a16 sk (t₁.gpr .r20).toNat tt (ix tt) t₁ 0 t₁ ∧
       T0 p S SG tt t t₁ := by
@@ -149,7 +149,7 @@ theorem tree0_ok {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ 
     rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), M.r19]
   have hw : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [hI.wr]; exact M.w
   have hwG : (⟨SG, p.k * tsl p⟩ : Region) ∈ t.wr := by rw [hI.wr]; exact M.wG
-  simp only [t0List, List.append_assoc, List.cons_append]
+  refine WP.seq ?_
   refine wp_lsl (by decide) fun t₁ u₁ => wp_add fun t₂ u₂ => ?_
   have h9 : t₂.gpr .r9 = at' S (tt * 8) := by
     rw [u₂.gpr, u₁.gpr, u₁.other _ (by decide), hI.r23, h19, shl3, at', BitVec.add_comm]
@@ -158,15 +158,16 @@ theorem tree0_ok {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ 
     (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact in_scr' hw (by have := M.k35; rw [eF]; omega)) fun t₃ o₃ => ?_
   have k₃ : Keep [.r9, .r21] t t₃ := (((upK u₁).trans (upK u₂)).trans (upK o₃)).mono
   have hm₃ : t₃.mem = t.mem := by rw [o₃.mem, u₂.mem, u₁.mem]
-  have hAU : t₃.gpr .r24 + BitVec.ofNat 64 0 = SG + BitVec.ofNat 64 (tt * tsl p) := by
-    rw [BitVec.add_zero, k₃.get .r24, hI.r24]
-  refine zeroWords_ok (by decide) ⟨by decide, by rw [Nat.zero_add, e8]; omega⟩ (by
-      rw [hAU, e8, k₃.wr]
-      exact ⟨_, hwG, Offset.contains_base SG (by omega) (by have := M.Gf; omega)⟩) fun t₄ k₄' f₄ z₄ => ?_
+  have hAU : t₃.gpr .r24 = SG + BitVec.ofNat 64 (tt * tsl p) := by rw [k₃.get .r24, hI.r24]
+  refine WP.block_nil (WP.seq (WP.mono (zeroLoop_ok (t := .r24) ⟨by decide, by decide, by decide⟩
+      (by omega) (by omega) (by
+        rw [hAU, e8, k₃.wr]
+        exact ⟨_, hwG, Offset.contains_base SG (by omega) (by have := M.Gf; omega)⟩))
+    fun t₄ ⟨k₄', f₄, z₄⟩ => ?_))
   have k₄ := Keep.ofRest k₄'
   rw [hAU, e8] at f₄ z₄
   refine wp_li (by decide) fun t₅ u₅ => WP.block_nil ?_
-  have k₅ : Keep [.r9, .r21, .r7, .r25] t t₅ := ((k₃.trans k₄).trans (upK u₅)).mono
+  have k₅ : Keep [.r9, .r21, .r7, .r8, .r25] t t₅ := ((k₃.trans k₄).trans (upK u₅)).mono
   have hm₅ : t₅.mem = t₄.mem := u₅.mem
   have g₅ : ∀ r ∈ preserved, r ≠ .r21 → r ≠ .r23 → r ≠ .r24 → r ≠ .r25 → r ≠ .r26 → r ≠ .r27 →
       t₅.gpr r = t₀.gpr r := fun r hr h₁ h₂ h₃ h₄ h₅ h₆ => by

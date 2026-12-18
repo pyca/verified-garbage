@@ -17,7 +17,7 @@ the registers it may change (`Only`, or `Keep` when it writes memory), the
 bytes it writes (`bytesAt`) and the ranges it writes in (`Frame`).
 
 * constants and addresses: `movV_ok`, `lea_ok`;
-* zeroing of doublewords: `zeroWords_ok`;
+* zeroing of doublewords: `zeroLoop_ok`;
 * saving and restoring registers and the return address: `saveRegsAt_ok`,
   which saves the link register as the function was entered (`mflr`
   first), and `restoreRegsAt_ok`, which restores it (`mtlr`) before the
@@ -29,7 +29,7 @@ bytes it writes (`bytesAt`) and the ranges it writes in (`Frame`).
 namespace VG.Proof.SlhDsa.PPC64LE
 
 open VG VG.PPC64LE
-open VG.Proof.X25519.PPC64LE (Upd Mupd Rest WP.cons wp_add wp_li wp_ori wp_lsl)
+open VG.Proof.X25519.PPC64LE (Upd Mupd Rest WP.cons wp_add wp_li wp_ori wp_lsl wp_addi wp_subi)
 open VG.Proof.SlhDsa.PPC64LE.Blocks (wp_ld wp_std wp_oris ofNat_add' inRegions_off frame_writeW)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.PPC64LE
@@ -124,58 +124,82 @@ theorem lea_ok {d b : Reg} {off : Nat} (hb : b ≠ .r0) (hd : off < 2 ^ 15 ∨ d
 
 /-! ## Zeroing -/
 
-/-- `zeroWords t d w`: the `8w` bytes at `t + d` zeroed; only `r7` changes. -/
-theorem zeroWords_ok {t : Reg} {d w : Nat} (ht : t ≠ .r7 ∧ t ≠ .r0) (hd : d % 8 = 0 ∧ d + 8 * w ≤ 32768)
-    (hout : InRegions s.wr (s.gpr t + BitVec.ofNat 64 d) (8 * w))
-    (k : ∀ s', Keep [.r7] s s' → Frame [⟨s.gpr t + BitVec.ofNat 64 d, 8 * w⟩] s.mem s'.mem →
-      bytesAt s'.mem (s.gpr t + BitVec.ofNat 64 d) (8 * w) = List.replicate (8 * w) 0 → WP isa (.block is) s' Q) :
-    WP isa (.block (zeroWords t d w ++ is)) s Q := by
-  simp only [zeroWords, List.cons_append]
-  refine wp_li (by decide) fun s₀ u₀ => ?_
-  have ht₀ : s₀.gpr t = s.gpr t := u₀.other _ ht.1
+theorem ofNat64_bne {x : Nat} (hx : x < 2 ^ 64) : (BitVec.ofNat 64 x != 0) = decide (x ≠ 0) := by
+  by_cases h : x = 0
+  · subst h; rfl
+  · have e : BitVec.ofNat 64 x ≠ 0 := fun e => h (by
+      have := congrArg BitVec.toNat e
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx] at this
+      exact this)
+    simp only [bne_iff_ne, ne_eq, e, not_false_eq_true, h, decide_true]
+
+/-- `zeroLoop t w`: the `8w` bytes at `t` zeroed; only `r7` to `r9` change. -/
+theorem zeroLoop_ok {t : Reg} {w : Nat} (ht : t ≠ .r0 ∧ t ≠ .r7 ∧ t ≠ .r8) (hw1 : 1 ≤ w) (hw : 8 * w ≤ 32768)
+    (hout : InRegions s.wr (s.gpr t) (8 * w)) :
+    WP isa (zeroLoop t w) s fun s' => Keep [.r7, .r8, .r9] s s' ∧ Frame [⟨s.gpr t, 8 * w⟩] s.mem s'.mem ∧
+      bytesAt s'.mem (s.gpr t) (8 * w) = List.replicate (8 * w) 0 := by
+  obtain ⟨B, hB⟩ : ∃ B, B = s.gpr t := ⟨_, rfl⟩
+  rw [← hB] at hout ⊢
   -- after `q` of the stores
-  have hq : ∀ q ≤ w, ∀ {rest : List Instr},
-      (∀ st, Keep [.r7] s st → st.gpr .r7 = 0 → Frame [⟨s.gpr t + BitVec.ofNat 64 d, 8 * w⟩] s.mem st.mem →
-        (∀ j < 8 * q, st.mem (s.gpr t + BitVec.ofNat 64 d + BitVec.ofNat 64 j) = 0) → WP isa (.block rest) st Q) →
-      WP isa (.block ((List.range q).map (fun i => .store .d .r7 t (d + 8 * i)) ++ rest)) s₀ Q := by
-    intro q
-    induction q with
-    | zero =>
-      intro _ rest k'
-      exact k' _ (u₀.rest (List.mem_singleton_self _)) (by rw [u₀.gpr]; rfl) (by rw [u₀.mem]; exact Frame.refl _ _)
-        fun j hj => absurd hj (by omega_using [])
-    | succ q ih =>
-      intro hqw rest k'
-      rw [List.range_succ, List.map_append, List.append_assoc]
-      refine ih (by omega_using [hqw]) fun st k₁ z₁ f₁ b₁ => ?_
-      simp only [List.map_cons, List.map_nil, List.cons_append, List.nil_append]
-      refine wp_std (a := s.gpr t + BitVec.ofNat 64 d + BitVec.ofNat 64 (8 * q)) ht.2
-        ⟨by omega_using [hd, hqw], by omega_using [hd]⟩
-        (by rw [k₁.gpr t (by simpa using ht.1), ofNat_add'])
-        (by rw [k₁.wr]; exact inRegions_off hout (by omega_using [hqw])) fun st' m₂ =>
-          k' st' (k₁.trans (m₂.rest [.r7])) (by rw [m₂.gpr, z₁]) ?_ ?_
-      · rw [m₂.mem]
-        exact f₁.writeW (List.mem_singleton_self _) _
-          (Offset.contains_base _ (by omega_using [hqw]) (by omega_using [hqw, hd]))
-      · intro j hj
-        rw [m₂.mem, z₁]
-        by_cases hj' : j < 8 * q
-        · rw [Mem.writeW, Mem.write_apply (by
-            rw [ofNat_add', ofNat_add', ← ofNat_add', ← ofNat_add' _ d (8 * q),
-              Offset.lt_iff _ _ (by omega_using [hd, hqw]), Mem.sub_ofNat_toNat _ (by omega_using [hj, hd, hqw])]
-            omega_using [hj'])]
-          exact b₁ j hj'
-        · rw [show s.gpr t + BitVec.ofNat 64 d + BitVec.ofNat 64 j =
-              s.gpr t + BitVec.ofNat 64 d + BitVec.ofNat 64 (8 * q) + BitVec.ofNat 64 (j - 8 * q) by
-              rw [ofNat_add', ofNat_add', ofNat_add', show d + (8 * q + (j - 8 * q)) = d + j by omega_using [hj']]]
-          rw [Blocks.writeW64_in _ _ _ (by omega_using [hj, hj'])]
-          simp
-  exact hq w (Nat.le_refl _) fun st k₁ _ f₁ b₁ => k st k₁ f₁ (by
-    apply List.ext_getElem (by simp [bytesAt])
-    intro j h₁ _
-    simp only [bytesAt, List.length_map, List.length_range] at h₁
-    simp only [bytesAt, List.getElem_map, List.getElem_range, List.getElem_replicate]
-    exact b₁ j h₁)
+  let J : Nat → State → Prop := fun q st => Keep [.r7, .r8, .r9] s st ∧ st.gpr .r7 = 0 ∧
+    st.gpr .r9 = B + BitVec.ofNat 64 (8 * q) ∧ st.gpr .r8 = BitVec.ofNat 64 (w - q) ∧
+    Frame [⟨B, 8 * w⟩] s.mem st.mem ∧ ∀ j < 8 * q, st.mem (B + BitVec.ofNat 64 j) = 0
+  have step : ∀ q, q < w → ∀ st, J q st →
+      WP isa (.block [.store .d .r7 .r9 0, .addi .r9 .r9 8, .subi .r8 .r8 1]) st (J (q + 1)) := by
+    intro q hq st ⟨k₁, z₁, a₁, c₁, f₁, b₁⟩
+    refine wp_std (a := B + BitVec.ofNat 64 (8 * q)) (by decide) ⟨by decide, by decide⟩
+      (by rw [a₁, BitVec.add_zero]) (by rw [k₁.wr]; exact inRegions_off hout (by omega_using [hq]))
+      fun s₁ m₁ => wp_addi (by decide) (by decide) fun s₂ u₂ => wp_subi (by decide) (by decide) fun s₃ u₃ =>
+        WP.block_nil ⟨((k₁.trans (m₁.rest _)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide)), ?_, ?_,
+          ?_, ?_, ?_⟩
+    · rw [u₃.other _ (by decide), u₂.other _ (by decide), m₁.gpr, z₁]
+    · rw [u₃.other _ (by decide), u₂.gpr, m₁.gpr, a₁, ofNat_add', show 8 * q + 8 = 8 * (q + 1) by omega_using []]
+    · rw [u₃.gpr, u₂.other _ (by decide), m₁.gpr, c₁]
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
+      omega_using [hq, hw]
+    · rw [u₃.mem, u₂.mem, m₁.mem]
+      exact f₁.writeW (List.mem_singleton_self _) _
+        (Offset.contains_base _ (by omega_using [hq]) (by omega_using [hq, hw]))
+    · intro j hj
+      rw [u₃.mem, u₂.mem, m₁.mem, z₁]
+      by_cases hj' : j < 8 * q
+      · have fw : Frame [⟨B + BitVec.ofNat 64 (8 * q), 8⟩] st.mem
+            (st.mem.writeW (B + BitVec.ofNat 64 (8 * q)) (0 : BitVec 64)) :=
+          (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+        rw [fw _ fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr
+          exact Offset.disjoint B (d := j) (n := 1) (e := 8 * q) (k := 8) (.inl (by omega_using [hj'])) (by omega_using [hj', hq, hw])
+            (by omega_using [hq, hw]) _ (by simp [Region.Contains])]
+        exact b₁ j hj'
+      · rw [show B + BitVec.ofNat 64 j = B + BitVec.ofNat 64 (8 * q) + BitVec.ofNat 64 (j - 8 * q) by
+            rw [ofNat_add', show 8 * q + (j - 8 * q) = j by omega_using [hj']],
+          Blocks.writeW64_in _ _ _ (by omega_using [hj, hj'])]
+        simp
+  unfold zeroLoop
+  refine WP.seq (wp_li (by decide) fun s₁ u₁ => wp_li (by omega_using [hw]) fun s₂ u₂ =>
+    wp_addi ht.1 (by decide) fun s₃ u₃ => WP.block_nil ?_)
+  have J0 : J 0 s₃ := ⟨((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide)),
+    by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]; rfl,
+    by rw [u₃.gpr, u₂.other _ ht.2.2, u₁.other _ ht.2.1, ← hB],
+    by rw [u₃.other _ (by decide), u₂.gpr]; rfl,
+    by rw [u₃.mem, u₂.mem, u₁.mem]; exact Frame.refl _ _, fun j hj => absurd hj (by omega_using [])⟩
+  · refine WP.mono (WP.loop (M := isa) (Q := J w)
+      (fun (m : Nat) (st : State) => ∃ q, m = w - q ∧ q + 1 ≤ w ∧ J q st) ?_ w s₃ ⟨0, rfl, hw1, J0⟩)
+      fun s' ⟨k', _, _, _, f', b'⟩ => ⟨k', f', ?_⟩
+    · rintro m st ⟨q, rfl, hq, hJ⟩
+      refine WP.mono (step q (by omega_using [hq]) st hJ) fun st' h' => ?_
+      have ev : isa.eval (.nonzero .d .r8) st' = some (decide (w - (q + 1) ≠ 0)) := by
+        rw [VG.Proof.X25519.PPC64LE.eval_nonzero, h'.2.2.2.1, ofNat64_bne (by omega_using [hw])]
+      by_cases e : q + 1 = w
+      · exact Or.inl ⟨by rw [ev]; simp [e], e ▸ h'⟩
+      · exact Or.inr ⟨by rw [ev]; simp; omega_using [hq, e], _, by omega_using [hq, e], q + 1, rfl,
+          by omega_using [hq, e], h'⟩
+    · apply List.ext_getElem (by simp [bytesAt])
+      intro j h₁ _
+      simp only [bytesAt, List.length_map, List.length_range] at h₁
+      simp only [bytesAt, List.getElem_map, List.getElem_range, List.getElem_replicate]
+      exact b' j h₁
 
 end
 

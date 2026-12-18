@@ -388,24 +388,18 @@ vg_slhdsa_shake_fors_128f:
 	add %r9, %r9, %r19
 	ld %r21, 2048(%r9)
 	li %r7, 0
-	std %r7, 0(%r24)
-	std %r7, 8(%r24)
-	std %r7, 16(%r24)
-	std %r7, 24(%r24)
-	std %r7, 32(%r24)
-	std %r7, 40(%r24)
-	std %r7, 48(%r24)
-	std %r7, 56(%r24)
-	std %r7, 64(%r24)
-	std %r7, 72(%r24)
-	std %r7, 80(%r24)
-	std %r7, 88(%r24)
-	std %r7, 96(%r24)
-	std %r7, 104(%r24)
-	li %r25, 0
+	li %r8, 14
+	addi %r9, %r24, 0
 21:
-	li %r26, 0
+	std %r7, 0(%r9)
+	addi %r9, %r9, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 21b
+	li %r25, 0
 22:
+	li %r26, 0
+23:
 	add %r10, %r27, %r25
 	add %r10, %r10, %r26
 	lis %r9, 1536
@@ -575,7 +569,7 @@ vg_slhdsa_shake_fors_128f:
 	addi %r26, %r26, 4
 	addi %r9, %r26, -64
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 22b
+	bne %cr0, 23b
 	addi %r10, %r24, 16
 	add %r11, %r27, %r25
 	addi %r9, %r25, 0
@@ -604,7 +598,7 @@ vg_slhdsa_shake_fors_128f:
 	li %r10, 64
 	subf %r9, %r10, %r25
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 21b
+	bne %cr0, 22b
 	addi %r10, %r23, 0
 	rldicr %r10, %r10, 4, 59
 	add %r10, %r10, %r19
