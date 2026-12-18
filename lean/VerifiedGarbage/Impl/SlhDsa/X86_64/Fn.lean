@@ -28,8 +28,8 @@ ctx = rcx, ctx_len = r8, sig = r9, scratch = [rsp + 8])` calls
 bytes `2n` to `3n - 1` (`signDetBody`): a frame of 16 bytes holds `sign`'s
 stack arguments, `sig` and `scratch`. It wipes the 176 bytes below the
 stack pointer: its frame, the call's return address and `sign`'s 152. It
-runs in a frame that saves `rbp` and copies its stack argument
-(`withSaveArgs 24 1`), 32 bytes more (208).
+needs no frame that saves `rbp`: its own code does not write it, and
+`sign`, which does, saves it in its own frame.
 `vg_slhdsa_shake_*_public_key(sk = rdi, pk = rsi)` copies the last `2n`
 bytes of the private key, a quadword at a time through `rax`
 (`publicKeyBody`), and uses no stack.
@@ -68,7 +68,7 @@ def signDetBody (p : Spec.SlhDsa.Params) (name : String) (body : Prog isa) : Pro
 /-- `vg_slhdsa_shake_{set}_sign_deterministic{sfx}`, as emitted: it calls
 `vg_slhdsa_shake_{set}_sign{sfx}`, as emitted. -/
 def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set sfx : String) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 176 (signDetBody p s!"vg_slhdsa_shake_{set}_sign{sfx}" (sign v p f))
+  scrubAll v 32 176 (signDetBody p s!"vg_slhdsa_shake_{set}_sign{sfx}" (sign v p f))
 
 /-- The public key of a private key: its last `2n` bytes, `n / 4` quadwords. -/
 def publicKeyBody (p : Spec.SlhDsa.Params) : Prog isa :=
@@ -93,6 +93,6 @@ def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Verif
 /-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: as SHAKE's,
 calling `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted. -/
 def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 176 (signDetBody p s!"vg_slhdsa_sha2_{set}_sign{sfx}" (signSha2 v p f))
+  scrubAll v 32 176 (signDetBody p s!"vg_slhdsa_sha2_{set}_sign{sfx}" (signSha2 v p f))
 
 end VG.Impl.SlhDsa.X86_64.Fn

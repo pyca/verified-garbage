@@ -660,45 +660,6 @@ theorem signDetOut (p : Params) (stack : Nat) :
       rw [e]
       exact id
 
-/-- What the frame that saves `rbp` and copies the stack argument needs of
-deterministic signing's `Api`: its postcondition and leak read only its
-buffers. -/
-theorem signDet_saveFacts {p : Params} (hp : Sets7 p) (module name : String) :
-    SaveArgsFacts (signDeterministicApi p module name) 176 24 where
-  uniform := by
-    refine ⟨_, _, _, contract_eq_of rfl abi,
-      PreLocalA.const fun vs _ m₂ _ => (congrFun (Curry.apply_const (fun _ => True) _ vs) m₂).mpr trivial,
-      fun vs m₁ m₂ m' r hl hb _ h => ?_, ?_⟩
-    · match vs, hl with
-      | [sk, msg, ml, ctx, cl, sig, sc], _ =>
-        simp only [signDeterministicApi, signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-        have h' : (match formatMessage (bytesAt m₁ ctx cl.toNat) (bytesAt m₁ msg ml.toNat) with
-          | none => r = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₁ sig p.sigLen
-          | some M' => r = 1 ∧ bytesAt m' sig p.sigLen =
-              signInternal p M' (bytesAt m₁ sk p.skLen) (skPkSeed p (bytesAt m₁ sk p.skLen))) := h
-        show (match formatMessage (bytesAt m₂ ctx cl.toNat) (bytesAt m₂ msg ml.toNat) with
-          | none => r = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₂ sig p.sigLen
-          | some M' => r = 1 ∧ bytesAt m' sig p.sigLen =
-              signInternal p M' (bytesAt m₂ sk p.skLen) (skPkSeed p (bytesAt m₂ sk p.skLen)))
-        rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1,
-          KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
-        exact h'
-    · intro vs m₁ m₂ hl hb _
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, sig, sc], _ =>
-        simp only [signDeterministicApi, signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-        show signMessageLeak p (bytesAt m₁ sk p.skLen) (bytesAt m₁ msg ml.toNat) (bytesAt m₁ ctx cl.toNat)
-            (skPkSeed p (bytesAt m₁ sk p.skLen)) =
-          signMessageLeak p (bytesAt m₂ sk p.skLen) (bytesAt m₂ msg ml.toNat) (bytesAt m₂ ctx cl.toNat)
-            (skPkSeed p (bytesAt m₂ sk p.skLen))
-        rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1,
-          KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
-  args := ⟨by show 6 ≤ 7; decide, by show 0 < 1; decide⟩
-  frame := by show 8 * 1 + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8; decide
-  sat := dg_sat hp 207 (by decide)
-
 /-- The code of deterministic signing over a stub for signing. -/
 def stubDet (p : Params) : Prog isa := signDetBody p "f" (.block [])
 
@@ -713,30 +674,30 @@ theorem detBody_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n
 theorem signDet_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level p (fnsOf p T set) set T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  withSaveArgs_spSafe (scrubKs_spSafe (detBody_spSafe hp T set _))
+  scrubKs_spSafe (detBody_spSafe hp T set _)
 
 theorem signDet_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     {a : Prog isa} (ha : stubCallee a VecLevel.sse.level (fun _ => 16) 120 = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.sign p (fnsOf p T set)))
     (hs : stubSide (stubDet p) VecLevel.sse.level (fun _ => 152) 176 [] = true) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level p (fnsOf p T set) set T.sfx)
-      ((signDeterministicApi p module name).contract X86_64.abi 208) 32 :=
+      ((signDeterministicApi p module name).contract X86_64.abi 176) 32 :=
   have hc := sign_side T set ha hf
-  verifiedScrubbedAllFillA (api := signDeterministicApi p module name)
+  verifiedScrubbedAllFill (api := signDeterministicApi p module name)
     { suffix := T.sfx
       code := signDetBody p s!"vg_slhdsa_shake_{set}_sign{T.sfx}" (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set))
       verified := signDet_verified (.of_shake hp) (SignTop.sign_scrubbed hp T "" "" set).verified
         (SpSafe.of_all (SignTop.sign_spSafeFn hp T set)) (depth_of_side hc)
       spSafe := detBody_spSafe hp T set _ }
-    T.level (fun n => signDetOut p n) (.frame _ _ (.seq (.block _) (.hole "f" _ hc))) (by cases T.level <;> decide)
-    (Nat.le_refl _) (signDet_saveFacts (.of_shake hp) module name) (ha := hs)
+    T.level (signDetOut p 176) (.frame _ _ (.seq (.block _) (.hole "f" _ hc))) (by cases T.level <;> decide)
+    (Nat.le_refl _) (ha := hs)
 
 /-! The parameter sets, as their registrations name them. -/
 
 theorem signDet128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128s (fnsOf shake_128s T "128s") "128s" T.sfx)
-      (signDeterministicShake_128sApi.contract X86_64.abi 208) 32 := by
+      (signDeterministicShake_128sApi.contract X86_64.abi 176) 32 := by
   have := T.side
   exact signDet_scrubbed_of (.inl rfl) T _ _ "128s" (a := SignTop.stubS128s) (by lit_decide) (by fill_calls)
     (by lit_decide)
@@ -749,7 +710,7 @@ theorem signDet128s_spSafe (T : Thash4Impl .shake 16) :
 theorem signDet128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128f (fnsOf shake_128f T "128f") "128f" T.sfx)
-      (signDeterministicShake_128fApi.contract X86_64.abi 208) 32 := by
+      (signDeterministicShake_128fApi.contract X86_64.abi 176) 32 := by
   have := T.side
   exact signDet_scrubbed_of (.inr (.inl rfl)) T _ _ "128f" (a := SignTop.stubS128f) (by lit_decide)
     (by fill_calls) (by lit_decide)
@@ -762,7 +723,7 @@ theorem signDet128f_spSafe (T : Thash4Impl .shake 16) :
 theorem signDet256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_256s (fnsOf shake_256s T "256s") "256s" T.sfx)
-      (signDeterministicShake_256sApi.contract X86_64.abi 208) 32 := by
+      (signDeterministicShake_256sApi.contract X86_64.abi 176) 32 := by
   have := T.side
   exact signDet_scrubbed_of (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s" (a := SignTop.stubS256s)
     (by lit_decide) (by fill_calls) (by lit_decide)

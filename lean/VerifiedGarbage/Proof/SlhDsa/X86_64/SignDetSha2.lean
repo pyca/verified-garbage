@@ -56,23 +56,22 @@ theorem detBody2_spSafe (V : Sha2Impl) (name : String) :
 theorem signDetSha2_128s_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministicSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
-      (signDeterministicSha2_128sApi.contract X86_64.abi 208) 32 :=
+      (signDeterministicSha2_128sApi.contract X86_64.abi 176) 32 :=
   have hc := sign2_side V
-  verifiedScrubbedAllFillA (api := signDeterministicSha2_128sApi)
+  verifiedScrubbedAllFill (api := signDeterministicSha2_128sApi)
     { suffix := V.T.sfx
       code := signDetBody sha2_128s s!"vg_slhdsa_sha2_128s_sign{V.T.sfx}"
         (Impl.SlhDsa.X86_64.Fn.signSha2 V.T.level sha2_128s (V.fns sha2_128s "128s"))
       verified := signDet_verified (.inr (.inr (.inr (.inr (.inr (.inr rfl))))))
         (SignTop.sign2_scrubbed V).verified (SpSafe.of_all (SignTop.sign2_spSafeFn V)) (depth_of_side hc)
       spSafe := detBody2_spSafe V _ }
-    V.T.level (fun n => signDetOut sha2_128s n) (.frame _ _ (.seq (.block _) (.hole "f" _ hc)))
+    V.T.level (signDetOut sha2_128s 176) (.frame _ _ (.seq (.block _) (.hole "f" _ hc)))
     (by cases V.T.level <;> decide) (Nat.le_refl _)
-    (by exact signDet_saveFacts (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) _ _)
     (ha := show stubSide (stubDet sha2_128s) VecLevel.sse.level (fun _ => 152) 176 [] = true by lit_decide)
 
 theorem signDetSha2_128s_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Fn.signDeterministicSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  withSaveArgs_spSafe (scrubKs_spSafe (detBody2_spSafe V _))
+  scrubKs_spSafe (detBody2_spSafe V _)
 
 end VG.Proof.SlhDsa.X86_64.SignDet

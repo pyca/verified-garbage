@@ -829,20 +829,10 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push rbp
-	.cfi_def_cfa_offset 16
-	.cfi_offset 6, -16
-	sub rsp, 24
-	.cfi_def_cfa_offset 40
-	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 40
-	mov rax, QWORD PTR [rsp+40]
-	mov QWORD PTR [rsp+8], rax
-	xor eax, eax
 	sub rsp, 16
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 24
 	mov rax, QWORD PTR [rsp+24]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -850,7 +840,7 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	add r9, 32
 	call {vg_slhdsa_sha2_128s_sign_shani}
 	add rsp, 16
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -869,14 +859,14 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 168
-	.cfi_def_cfa_offset 216
+	.cfi_def_cfa_offset 184
 	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 216
+	.cfi_def_cfa_offset 184
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
@@ -889,9 +879,9 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 168
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -900,14 +890,6 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
-	mov r11d, 0
-	mov QWORD PTR [rsp+8], r11
-	add rsp, 24
-	.cfi_def_cfa_offset 16
-	xor r11d, r11d
-	pop rbp
-	.cfi_def_cfa_offset 8
-	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -2219,20 +2201,10 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push rbp
-	.cfi_def_cfa_offset 16
-	.cfi_offset 6, -16
-	sub rsp, 24
-	.cfi_def_cfa_offset 40
-	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 40
-	mov rax, QWORD PTR [rsp+40]
-	mov QWORD PTR [rsp+8], rax
-	xor eax, eax
 	sub rsp, 16
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 24
 	mov rax, QWORD PTR [rsp+24]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
@@ -2240,7 +2212,7 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	add r9, 32
 	call {vg_slhdsa_sha2_128s_sign}
 	add rsp, 16
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2259,14 +2231,14 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 168
-	.cfi_def_cfa_offset 216
+	.cfi_def_cfa_offset 184
 	test byte ptr [rsp], 0
-	.cfi_def_cfa_offset 216
+	.cfi_def_cfa_offset 184
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
@@ -2279,9 +2251,9 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 168
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2290,14 +2262,6 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
-	mov r11d, 0
-	mov QWORD PTR [rsp+8], r11
-	add rsp, 24
-	.cfi_def_cfa_offset 16
-	xor r11d, r11d
-	pop rbp
-	.cfi_def_cfa_offset 8
-	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
