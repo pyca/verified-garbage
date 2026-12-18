@@ -23,7 +23,6 @@ vg_slhdsa_shake_wots4_n32:
 	li %r9, 3780
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 3776(%r19)
 	li %r9, 0
 	stw %r9, 3784(%r19)
@@ -35,7 +34,6 @@ vg_slhdsa_shake_wots4_n32:
 	li %r9, 5988
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 5984(%r19)
 	li %r9, 0
 	stw %r9, 5992(%r19)
@@ -47,7 +45,6 @@ vg_slhdsa_shake_wots4_n32:
 	li %r9, 8196
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 8192(%r19)
 	li %r9, 0
 	stw %r9, 8200(%r19)
@@ -59,7 +56,6 @@ vg_slhdsa_shake_wots4_n32:
 	li %r9, 10404
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 10400(%r19)
 	li %r9, 0
 	stw %r9, 10408(%r19)
@@ -68,7 +64,6 @@ vg_slhdsa_shake_wots4_n32:
 	li %r21, 0
 20:
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3264(%r19)
 	li %r9, 3272
 	stwbrx %r21, %r19, %r9
@@ -83,7 +78,6 @@ vg_slhdsa_shake_wots4_n32:
 	ld %r7, 1688(%r19)
 	std %r7, 3304(%r19)
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3392(%r19)
 	li %r9, 3400
 	stwbrx %r21, %r19, %r9
@@ -98,7 +92,6 @@ vg_slhdsa_shake_wots4_n32:
 	ld %r7, 1688(%r19)
 	std %r7, 3432(%r19)
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3520(%r19)
 	li %r9, 3528
 	stwbrx %r21, %r19, %r9
@@ -113,7 +106,6 @@ vg_slhdsa_shake_wots4_n32:
 	ld %r7, 1688(%r19)
 	std %r7, 3560(%r19)
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3648(%r19)
 	li %r9, 3656
 	stwbrx %r21, %r19, %r9

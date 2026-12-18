@@ -145,10 +145,11 @@ def bswap32 (v : Nat) : Nat :=
   (v % 256) * 2 ^ 24 + (v / 256 % 256) * 2 ^ 16 + (v / 65536 % 256) * 256 + v / 2 ^ 24 % 256
 
 /-- The low 32 bits of `r9` set to `u < 2³²`: `li` below `2¹⁵`, else `lis`
-and `ori` (whose high 32 bits, which `stw` does not store, `lis` fills with
-the sign). -/
+and, unless its low 16 bits are 0, `ori` (whose high 32 bits, which `stw`
+does not store, `lis` fills with the sign). -/
 def movW9 (u : Nat) : List Instr :=
   if u < 2 ^ 15 then [.li .r9 u]
+  else if u % 65536 = 0 then [.lis .r9 (BitVec.ofNat 16 (u / 65536))]
   else [.lis .r9 (BitVec.ofNat 16 (u / 65536)), .ori .r9 .r9 (BitVec.ofNat 16 u)]
 
 /-- The 32-bit field at `b + d` set to `v` (below `2³²`), big-endian, through `r9`. -/

@@ -79,7 +79,6 @@ vg_slhdsa_shake_forspk_256s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3264(%r19)
 	li %r9, 3268
 	stwbrx %r20, %r19, %r9
@@ -113,7 +112,6 @@ vg_slhdsa_shake_forspk_256s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3392(%r19)
 	li %r9, 3396
 	stwbrx %r20, %r19, %r9
@@ -147,7 +145,6 @@ vg_slhdsa_shake_forspk_256s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3520(%r19)
 	li %r9, 3524
 	stwbrx %r20, %r19, %r9
@@ -181,7 +178,6 @@ vg_slhdsa_shake_forspk_256s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3648(%r19)
 	li %r9, 3652
 	stwbrx %r20, %r19, %r9
@@ -513,7 +509,6 @@ vg_slhdsa_shake_forspk_256s:
 	cmpldi %cr0, %r9, 0
 	bne %cr0, 21b
 	lis %r9, 1024
-	ori %r9, %r9, 0
 	stw %r9, 3776(%r19)
 	li %r9, 3780
 	stwbrx %r20, %r19, %r9

@@ -80,7 +80,6 @@ vg_slhdsa_shake_fors_256s:
 	add %r10, %r27, %r25
 	add %r10, %r10, %r26
 	lis %r9, 1536
-	ori %r9, %r9, 0
 	stw %r9, 3264(%r19)
 	li %r9, 3268
 	stwbrx %r20, %r19, %r9
@@ -98,7 +97,6 @@ vg_slhdsa_shake_fors_256s:
 	ld %r7, 1688(%r19)
 	std %r7, 3304(%r19)
 	lis %r9, 1536
-	ori %r9, %r9, 0
 	stw %r9, 3392(%r19)
 	li %r9, 3396
 	stwbrx %r20, %r19, %r9
@@ -116,7 +114,6 @@ vg_slhdsa_shake_fors_256s:
 	ld %r7, 1688(%r19)
 	std %r7, 3432(%r19)
 	lis %r9, 1536
-	ori %r9, %r9, 0
 	stw %r9, 3520(%r19)
 	li %r9, 3524
 	stwbrx %r20, %r19, %r9
@@ -134,7 +131,6 @@ vg_slhdsa_shake_fors_256s:
 	ld %r7, 1688(%r19)
 	std %r7, 3560(%r19)
 	lis %r9, 1536
-	ori %r9, %r9, 0
 	stw %r9, 3648(%r19)
 	li %r9, 3652
 	stwbrx %r20, %r19, %r9
@@ -263,16 +259,12 @@ vg_slhdsa_shake_fors_256s:
 	xor %r7, %r7, %r8
 	std %r7, 24(%r24)
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3264(%r19)
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3392(%r19)
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3520(%r19)
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3648(%r19)
 	addi %r3, %r19, 3216
 	li %r4, 128
@@ -643,7 +635,6 @@ vg_slhdsa_shake_fors_256s:
 	cmpldi %cr0, %r9, 0
 	bne %cr0, 21b
 	lis %r9, 1024
-	ori %r9, %r9, 0
 	stw %r9, 3776(%r19)
 	li %r9, 3780
 	stwbrx %r20, %r19, %r9

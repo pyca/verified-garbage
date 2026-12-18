@@ -79,7 +79,6 @@ vg_slhdsa_sha2_forspk_128s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3248(%r19)
 	li %r9, 3252
 	stwbrx %r20, %r19, %r9
@@ -109,7 +108,6 @@ vg_slhdsa_sha2_forspk_128s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3376(%r19)
 	li %r9, 3380
 	stwbrx %r20, %r19, %r9
@@ -139,7 +137,6 @@ vg_slhdsa_sha2_forspk_128s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3504(%r19)
 	li %r9, 3508
 	stwbrx %r20, %r19, %r9
@@ -169,7 +166,6 @@ vg_slhdsa_sha2_forspk_128s:
 	mulld %r12, %r10, %r8
 	add %r12, %r12, %r21
 	lis %r9, 768
-	ori %r9, %r9, 0
 	stw %r9, 3632(%r19)
 	li %r9, 3636
 	stwbrx %r20, %r19, %r9
@@ -433,7 +429,6 @@ vg_slhdsa_sha2_forspk_128s:
 	cmpldi %cr0, %r9, 0
 	bne %cr0, 21b
 	lis %r9, 1024
-	ori %r9, %r9, 0
 	stw %r9, 3760(%r19)
 	li %r9, 3764
 	stwbrx %r20, %r19, %r9
