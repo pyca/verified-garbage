@@ -80,30 +80,30 @@ open VG.Proof.Sha256.X86.Variants (pbkdf2Fns pbkdf2Fns224)
 
 abbrev cmpN := "vg_sha256_compress_shani"
 abbrev cmpC := Impl.Sha256.X86.ShaNi.compress
+/-- The compression function reads its round constants from this table, whose
+address its callers pass in `edx` (`Impl.CallTbl.X86.callT`). -/
+abbrev cmpT : Option String := some Impl.Sha256.X86.ShaNi.kName
+/-- SHA-256's streaming parameters, with the compression function's table. -/
+abbrev paramsT : Impl.MdStream.X86.Params := { params with tbl := cmpT }
 
-abbrev sha256Update := Impl.MdStream.X86.update params cmpN cmpC
+abbrev sha256Update := Impl.MdStream.X86.update paramsT cmpN cmpC
 materialize_code sha256Update
-abbrev sha256Finalize := Impl.MdStream.X86.finalize params cmpN cmpC
+abbrev sha256Finalize := Impl.MdStream.X86.finalize paramsT cmpN cmpC
 materialize_code sha256Finalize
 
-theorem callee : CalleeOk (P := params) md cmpC :=
+theorem callee : CalleeOk (P := paramsT) md cmpC :=
   ⟨Proof.Sha256.X86.ShaNi.compress_verified.1, Proof.Sha256.X86.ShaNi.compress_nosp,
     Proof.Sha256.X86.ShaNi.compress_stack⟩
 
-theorem update_ct : ConstantTime isa (updK (P := params) md 160).pre
-    (updK (P := params) md 160).pub sha256Update :=
-  VG.Taint.constantTime (A := sseTaint) (Proof.MdStream.X86.Update.τ₀ params 160)
-    (fun _ _ h₁ h₂ hp => Proof.MdStream.X86.Update.agree₀ dims h₁ h₂ hp) (by taint_decide)
+theorem update_ct : ConstantTime isa (updK (P := paramsT) md 160).pre
+    (updK (P := paramsT) md 160).pub sha256Update :=
+  VG.Taint.constantTime (A := sseTaint) (Proof.MdStream.X86.Update.τ₀ paramsT 160)
+    (fun _ _ h₁ h₂ hp => Proof.MdStream.X86.Update.agree₀ (Proof.Sha256.X86.Stream.dimsT cmpT) h₁ h₂ hp) (by taint_decide)
 
-theorem finalize_ct : ConstantTime isa (finK (P := params) md 160).pre
-    (finK (P := params) md 160).pub sha256Finalize :=
-  VG.Taint.constantTime (A := sseTaint) (Proof.MdStream.X86.Finalize.τ₀ params 160)
-    (fun _ _ h₁ h₂ hp => Proof.MdStream.X86.Finalize.agree₀ dims h₁ h₂ hp) (by taint_decide)
-
-theorem compress_shared : Verified X86.target cmpC (Proof.Sha256.compressContract X86.abi) :=
-  (Proof.Sha256.X86.Shared.compressWide_of Proof.Sha256.X86.ShaNi.compress_verified
-    Proof.Sha256.X86.Shared.compressWide_implies.sat_left).of_implies
-      Proof.Sha256.X86.Shared.compressWide_implies
+theorem finalize_ct : ConstantTime isa (finK (P := paramsT) md 160).pre
+    (finK (P := paramsT) md 160).pub sha256Finalize :=
+  VG.Taint.constantTime (A := sseTaint) (Proof.MdStream.X86.Finalize.τ₀ paramsT 160)
+    (fun _ _ h₁ h₂ hp => Proof.MdStream.X86.Finalize.agree₀ (Proof.Sha256.X86.Stream.dimsT cmpT) h₁ h₂ hp) (by taint_decide)
 
 /-- The streaming functions made with the SHA-NI compression function. Its checks of the code are one kernel
 evaluation (`taint_decide_all`). -/
@@ -120,32 +120,40 @@ def stream : Sha256Stream := by
     finSU := ?_ }
   taint_decide_all
 
-materialize_code sha256HInit := (sha256M stream cmpN cmpC).hmacInit
-materialize_code sha256HFinalize := (sha256M stream cmpN cmpC).hmacFin
-materialize_code sha256HIterate := (sha256M stream cmpN cmpC).iterate
-materialize_code sha256HPbkdf2 := (pbkdf2Fns stream cmpN cmpC).pbkdf2
-materialize_code sha224HInit := (sha224M stream cmpN cmpC).hmacInit
-materialize_code sha224HFinalize := (sha224M stream cmpN cmpC).hmacFin
-materialize_code sha224HIterate := (sha224M stream cmpN cmpC).iterate
-materialize_code sha224HPbkdf2 := (pbkdf2Fns224 stream cmpN cmpC).pbkdf2
+materialize_code sha256HInit := (sha256M stream cmpN cmpC cmpT).hmacInit
+materialize_code sha256HFinalize := (sha256M stream cmpN cmpC cmpT).hmacFin
+materialize_code sha256HIterate := (sha256M stream cmpN cmpC cmpT).iterate
+materialize_code sha256HPbkdf2 := (pbkdf2Fns stream cmpN cmpC cmpT).pbkdf2
+materialize_code sha224HInit := (sha224M stream cmpN cmpC cmpT).hmacInit
+materialize_code sha224HFinalize := (sha224M stream cmpN cmpC cmpT).hmacFin
+materialize_code sha224HIterate := (sha224M stream cmpN cmpC cmpT).iterate
+materialize_code sha224HPbkdf2 := (pbkdf2Fns224 stream cmpN cmpC cmpT).pbkdf2
 
-abbrev sha224Finalize := Impl.Sha256.X86.Stream.finalize224 cmpN cmpC
+abbrev sha224Finalize := Impl.Sha256.X86.Stream.finalize224 cmpN cmpC cmpT
 materialize_code sha224Finalize
 
+/-- What the cleanup needs of SHA-224's `finalize` with a stub of the compression
+function that takes the table's address. -/
+theorem finalize224_side :
+    X86.Scrub.scrubFSide (Impl.StackScratch.X86.withStackScratch 184 4
+      (Impl.Sha256.X86.Stream.finalize224 "" (.block []) cmpT)) [] (20 + 184) = true := by
+  lit_decide
+
 theorem finalize224_ct : ConstantTime isa
-    (Proof.MdStream.X86.finKD (P := Impl.Sha256.X86.Stream.params224) Proof.Sha256.md 160 28).pre
-    (Proof.MdStream.X86.finKD (P := Impl.Sha256.X86.Stream.params224) Proof.Sha256.md 160 28).pub sha224Finalize :=
-  VG.Taint.constantTime (A := sseTaint) (Proof.MdStream.X86.Finalize.τ₀D Impl.Sha256.X86.Stream.params224 160 28)
-    (fun _ _ h₁ h₂ hp => Proof.MdStream.X86.Finalize.agree₀D Proof.Sha256.X86.Stream.dims224 (by decide) h₁ h₂ hp)
+    (Proof.MdStream.X86.finKD (P := { Impl.Sha256.X86.Stream.params224 with tbl := cmpT }) Proof.Sha256.md 160 28).pre
+    (Proof.MdStream.X86.finKD (P := { Impl.Sha256.X86.Stream.params224 with tbl := cmpT }) Proof.Sha256.md 160 28).pub sha224Finalize :=
+  VG.Taint.constantTime (A := sseTaint) (Proof.MdStream.X86.Finalize.τ₀D { Impl.Sha256.X86.Stream.params224 with tbl := cmpT } 160 28)
+    (fun _ _ h₁ h₂ hp => Proof.MdStream.X86.Finalize.agree₀D ⟨Proof.Sha256.X86.Stream.dims224.B, Proof.Sha256.X86.Stream.dims224.N,
+      Proof.Sha256.X86.Stream.dims224.L, Proof.Sha256.X86.Stream.dims224.so, Proof.Sha256.X86.Stream.dims224.S⟩ (by decide) h₁ h₂ hp)
     (by taint_decide)
 
 materialize_code digestCode := Impl.MdStream.X86.Digest.digest (Proof.Pbkdf2.Stream.X86.sha256H stream)
 
 materialize_code digest224Code := Impl.MdStream.X86.Digest.digest (Proof.Pbkdf2.Stream.X86.sha224H stream)
 
-materialize_code hmacInitCode := Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC) (pbkdf2Fns stream cmpN cmpC)
+materialize_code hmacInitCode := Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC cmpT) (pbkdf2Fns stream cmpN cmpC cmpT)
 
-materialize_code hmacInit224Code := Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC) (pbkdf2Fns224 stream cmpN cmpC)
+materialize_code hmacInit224Code := Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC cmpT) (pbkdf2Fns224 stream cmpN cmpC cmpT)
 
 /-- What the cleanups of `vg_sha256_digest`, `vg_sha224_digest`,
 `vg_hmac_sha256_init` and `vg_hmac_sha224_init` with this implementation need of
@@ -159,9 +167,9 @@ theorem sels :
       (48 + Impl.MdStream.X86.Digest.dframe (Proof.Pbkdf2.Stream.X86.sha224H stream)) Impl.MdStream.X86.Digest.selWords
       (Impl.MdStream.X86.Digest.digest (Proof.Pbkdf2.Stream.X86.sha224H stream))) ∧
     (VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
-      (Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC) (pbkdf2Fns stream cmpN cmpC))) ∧
+      (Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC cmpT) (pbkdf2Fns stream cmpN cmpC cmpT))) ∧
     (VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
-      (Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC) (pbkdf2Fns224 stream cmpN cmpC))) := by
+      (Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC cmpT) (pbkdf2Fns224 stream cmpN cmpC cmpT))) := by
   taint_decide_ct_all
 
 /-- The backend. Its checks of the code (`spSafe`, `NoSp`, the stack) are one kernel
@@ -171,6 +179,7 @@ def variant : Proof.Sha256.X86.Variants.Backend := by
   refine {
     cmpN := cmpN,
     cmpC := cmpC,
+    tbl := cmpT,
     cmp := Proof.Sha256.X86.ShaNi.compress_verified,
     cmpSp := Proof.Sha256.X86.ShaNi.compress_nosp,
     cmpStack := Proof.Sha256.X86.ShaNi.compress_stack,
@@ -194,7 +203,8 @@ def variant : Proof.Sha256.X86.Variants.Backend := by
           ?_ ?_
         spSafe := Code.all_of_allInstrs ?_
         post := Proof.Sha256.X86.Variants.finalize224Out _
-        scrub := Proof.Sha256.X86.Variants.finalize224_scrub cmpN cmpC ?_ Proof.Sha256.X86.ShaNi.compress_stack },
+        scrub := Proof.Sha256.X86.Variants.finalize224_scrubT cmpN cmpC _ ?_ Proof.Sha256.X86.ShaNi.compress_stack
+          finalize224_side },
     cmpScrub := ?_,
     updScrub := ?_,
     finScrub := ?_,

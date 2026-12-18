@@ -144,6 +144,7 @@ def variant : Proof.Sha256.X86.Variants.Backend := by
   refine {
     cmpN := "vg_sha256_compress",
     cmpC := Impl.Sha256.X86.compress,
+    tbl := none,
     cmp := Proof.Sha256.X86.compress_verified,
     cmpSp := NoSp.of_all ?_,
     cmpStack := ?_,

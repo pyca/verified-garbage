@@ -68,7 +68,7 @@ public def artifacts : List (Artifact X86.target) :=
       spSafe := Proof.Sha256.X86.Variants.Backend.finalize_spSafe v },
     Spec.Sha256.finalize224Api.artifact X86.target {
       suffix := v.suffix
-      code := Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC
+      code := Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC v.tbl
       verified := Proof.Sha256.X86.Variants.Backend.finalize224_scrubbed v
       spSafe := Proof.Sha256.X86.Variants.Backend.finalize224_spSafe v }])
 
