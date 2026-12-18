@@ -60,7 +60,7 @@ def plan (f : AlignedWipe.Frame) (sp : Addr) : List Nat :=
 theorem covers (f : AlignedWipe.Frame) (sp : Addr) (i : Nat) :
     (∃ off ∈ plan f sp, off ≤ i ∧ i < off+32) ↔ i < f.inner := by
   let d := delta sp 32
-  have size : f.inner = 32*f.count+40 := rfl
+  have size : f.inner = 32*f.count+56 := rfl
   have dw : d ≤ 32 := Nat.sub_le _ _
   have interior (hd : d ≤ i) (he : i < f.count * 32) :
       ∃ off ∈ plan f sp, off ≤ i ∧ i < off+32 := by

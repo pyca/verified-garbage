@@ -1361,31 +1361,14 @@ open VG.Impl.AesGcm.X86_64 (Fn Callees)
 open VG.Impl.AesGcm.X86_64.DirectGather
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 open VG.Impl.Gcm.X86_64.Flag (onFlag)
-open VG.Impl.StackScratch.X86_64 (withStackArgScratch)
-open VG.Impl.Save.X86_64 (withSaveArgs)
-
-/-- An aligned wipe of `r`'s code in a frame that saves `rbp` and copies the
-stack arguments. -/
-theorem savedWipe {api : Api} (r : Unscrubbed api target) (f : AlignedWipe.Frame) {a : Prog isa}
-    {ks k : Nat} {n : String → Nat} {b rb' : Nat}
-    (h : VerifiedScrubbed target (AlignedWipe.scrub f r.code) r.contract 0)
-    (hf : Fill k n a r.code) (ha : stubSide a ks n r.stack [] = true) (hfb : f.bytes ≤ r.stack)
-    (hpost : ∀ n, PostOut (api.contract abi n) rb') (hcs : r.consts = []) (htb : r.tables = [])
-    (hsf : SaveArgsFacts api r.stack b) :
-    VerifiedScrubbed target (withSaveArgs b (nStack api.sig) (AlignedWipe.scrub f r.code))
-      (api.contract abi (r.stack + b + 8)) 0 := by
-  simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
-  obtain ⟨⟨hd, -⟩, ht⟩ := ha
-  have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq, htb]; exact ht
-  exact Unscrubbed.savedArgs r h (GatherWipe.spSafe f r.spSafe)
-    (GatherWipe.depth_le f (Nat.le_trans hf.depth_leH hd) hfb) (GatherWipe.inames_eq f _) hic hpost hcs htb hsf
+open VG.Impl.Save.X86_64 (withSaveArgScratch)
 
 abbrev baseCore (c : Callees) (ctr : Fn) := enter (general c ctr none)
 abbrev readyCore (c : Callees) (ctr f : Fn) := dispatch (quick f) (general c ctr (some f))
 abbrev baseStub := Finished (baseCore stub5 ctrToStub)
 abbrev readyStub := Finished (readyCore stub5 ctrToStub (fnStub "B"))
-abbrev rawStub := withStackArgScratch 2616 5 baseStub
-abbrev flagStub (n : Nat) := onFlag n (withStackArgScratch 2616 5 readyStub) rawStub
+abbrev rawStub := withSaveArgScratch 2624 5 baseStub
+abbrev flagStub (n : Nat) := onFlag n (withSaveArgScratch 2624 5 readyStub) rawStub
 
 private theorem fillBase {k : Nat} {c : Callees} {ctr : Fn} (hs : CalleesSide k c)
     (ht : calleeSide ctr.code k 24=true) :
@@ -1453,39 +1436,39 @@ theorem preparedSafe (v : GcmImpl) (ctr f : Fn) {k : Nat} (hk : 1≤k) (hc : Cal
   decide +kernel
 
 private theorem frameFill {k : Nat} {a b : Prog isa} (f : Fill k (fun _=>24) a b) :
-    Fill k (fun _=>24) (withStackArgScratch 2616 5 a) (withStackArgScratch 2616 5 b) :=
-  .frame _ _ (.seq (.block _) f)
+    Fill k (fun _=>24) (withSaveArgScratch 2624 5 a) (withSaveArgScratch 2624 5 b) :=
+  .frame _ _ (.frame _ _ (.seq (.block _) f))
 
-private theorem raw_ok : stubSide rawStub 0 (fun _=>24) 2672 []=true := by lit_decide
-private theorem flag_ok {n : Nat} (hn : n=16 ∨ n=48) : stubSide (flagStub n) 1 (fun _=>24) 2672 []=true := by
+private theorem raw_ok : stubSide rawStub 0 (fun _=>24) 2688 []=true := by lit_decide
+private theorem flag_ok {n : Nat} (hn : n=16 ∨ n=48) : stubSide (flagStub n) 1 (fun _=>24) 2688 []=true := by
   rcases hn with rfl|rfl <;> lit_decide
 
-abbrev publicContract := Spec.Gcm.sealGatherPreparedApi.contract X86_64.abi 2672
+abbrev publicContract := Spec.Gcm.sealGatherPreparedApi.contract X86_64.abi 2688
 
-/-- The contract of the entry, in its frame that saves `rbp`. -/
-abbrev savedContract := Spec.Gcm.sealGatherPreparedApi.contract X86_64.abi 2736
+/-- The contract of the entry, whose frame saves `rbp`. -/
+abbrev savedContract := publicContract
 
 theorem base_scrub {c : Callees} {ctr : Fn} (lv : VecLevel) (hs : CalleesSide lv.level c)
     (ct : calleeSide ctr.code lv.level 24=true)
     (verified : Verified target (plain c ctr) publicContract) (safe : CoreSafe (baseCore c ctr)) :
-    VerifiedScrubbed target (withSaveArgs 56 5 (scrubAll lv 0 2672 (plain c ctr))) savedContract 0 :=
-  verifiedScrubbedAllFillA (api:=Spec.Gcm.sealGatherPreparedApi)
-    { suffix := "", code := plain c ctr, stack := 2672, verified := verified, spSafe := withStackArgScratch_spSafe safe.sp }
-    lv sealGatherPreparedOut (frameFill (fillBase hs ct)) (Nat.zero_le _) (Nat.le_refl _) SaveArgsLocal.sealGather_saveFacts
+    VerifiedScrubbed target (scrubAll lv 0 2688 (plain c ctr)) savedContract 0 :=
+  verifiedScrubbedAllFill (api:=Spec.Gcm.sealGatherPreparedApi)
+    { suffix := "", code := plain c ctr, stack := 2688, verified := verified, spSafe := withSaveArgScratch_spSafe safe.sp }
+    lv (sealGatherPreparedOut _) (frameFill (fillBase hs ct)) (Nat.zero_le _) (Nat.le_refl _)
     (ha:=raw_ok)
 
 theorem prepared_scrub {c : Callees} {ctr b : Fn} (lv : VecLevel) (hk : 1≤lv.level) {n : Nat} (hn : n=16 ∨ n=48)
     (hs : CalleesSide lv.level c) (ct : calleeSide ctr.code lv.level 24=true) (bt : calleeSide b.code lv.level 24=true)
     (verified : Verified target (onFlag n (prepared c ctr b) (plain c ctr)) publicContract)
     (rs : CoreSafe (readyCore c ctr b)) (ws : CoreSafe (baseCore c ctr)) :
-    VerifiedScrubbed target (withSaveArgs 56 5 (scrubAll lv 0 2672 (onFlag n (prepared c ctr b) (plain c ctr))))
+    VerifiedScrubbed target (scrubAll lv 0 2688 (onFlag n (prepared c ctr b) (plain c ctr)))
       savedContract 0 := by
   have f := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag n))
     (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) (frameFill (fillReady hs ct bt))) (frameFill (fillBase hs ct)))
-  exact verifiedScrubbedAllFillA (api:=Spec.Gcm.sealGatherPreparedApi)
-    { suffix := "", code := onFlag n (prepared c ctr b) (plain c ctr), stack := 2672, verified := verified,
-      spSafe := onFlag_spSafe (withStackArgScratch_spSafe rs.sp) (withStackArgScratch_spSafe ws.sp) }
-    lv sealGatherPreparedOut f hk (Nat.le_refl _) SaveArgsLocal.sealGather_saveFacts (ha:=flag_ok hn)
+  exact verifiedScrubbedAllFill (api:=Spec.Gcm.sealGatherPreparedApi)
+    { suffix := "", code := onFlag n (prepared c ctr b) (plain c ctr), stack := 2688, verified := verified,
+      spSafe := onFlag_spSafe (withSaveArgScratch_spSafe rs.sp) (withSaveArgScratch_spSafe ws.sp) }
+    lv (sealGatherPreparedOut _) f hk (Nat.le_refl _) (ha:=flag_ok hn)
 
 abbrev boundedCore (c : Callees) (ctr f : Fn) :=
   dispatch (withBounded (quick f)) (withBounded (general c ctr (some f)))
@@ -1508,7 +1491,7 @@ private theorem fillBounded {k : Nat} {c : Callees} {ctr f : Fn} (hs : CalleesSi
 
 private theorem boundedStub_ok : stubCallee boundedStub 2 (fun _=>24) 56 = true := by lit_decide
 private theorem boundedFlag_ok :
-    stubSide (onFlag 48 (withStackArgScratch 2616 5 boundedStub) rawStub) 2 (fun _=>24) 2672 []=true := by lit_decide
+    stubSide (onFlag 48 (withSaveArgScratch 2624 5 boundedStub) rawStub) 2 (fun _=>24) 2688 []=true := by lit_decide
 
 private theorem bounded_sp {p : Prog isa} (h : p.all (fun i => !isa.writesSp i)=true) :
     (withBounded p).all (fun i => !isa.writesSp i)=true := by
@@ -1532,31 +1515,13 @@ theorem bounded_scrub {c : Callees} {ctr b : Fn} (lv : VecLevel) (hk : 2≤lv.le
     (hs : CalleesSide lv.level c) (ct : calleeSide ctr.code lv.level 24=true) (bt : calleeSide b.code lv.level 24=true)
     (verified : Verified target (onFlag 48 (preparedBounded c ctr b) (plain c ctr)) publicContract)
     (rs : CoreSafe (boundedCore c ctr b)) (ws : CoreSafe (baseCore c ctr)) :
-    VerifiedScrubbed target (scrubAll lv 0 2672 (onFlag 48 (preparedBounded c ctr b) (plain c ctr))) publicContract 0 := by
+    VerifiedScrubbed target (scrubAll lv 0 2688 (onFlag 48 (preparedBounded c ctr b) (plain c ctr))) publicContract 0 := by
   have f := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag 48))
     (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) (frameFill (fillBounded hs ct bt))) (frameFill (fillBase hs ct)))
   exact verifiedScrubbedAllFill (api:=Spec.Gcm.sealGatherPreparedApi)
-    { suffix := "", code := onFlag 48 (preparedBounded c ctr b) (plain c ctr), stack := 2672, verified := verified,
-      spSafe := onFlag_spSafe (withStackArgScratch_spSafe rs.sp) (withStackArgScratch_spSafe ws.sp) }
+    { suffix := "", code := onFlag 48 (preparedBounded c ctr b) (plain c ctr), stack := 2688, verified := verified,
+      spSafe := onFlag_spSafe (withSaveArgScratch_spSafe rs.sp) (withSaveArgScratch_spSafe ws.sp) }
     lv (sealGatherPreparedOut _) f hk (Nat.le_refl _) (ha:=boundedFlag_ok)
-
-/-- `bounded_scrub`'s code under the aligned wipe, in the frame that saves
-`rbp`. -/
-theorem bounded_saved {c : Callees} {ctr b : Fn} {k : Nat} (hs : CalleesSide k c) (ct : calleeSide ctr.code k 24=true)
-    (bt : calleeSide b.code k 24=true)
-    (verified : Verified target (onFlag 48 (preparedBounded c ctr b) (plain c ctr)) publicContract)
-    (rs : CoreSafe (boundedCore c ctr b)) (ws : CoreSafe (baseCore c ctr))
-    (h : VerifiedScrubbed target (AlignedWipe.scrub .gather (onFlag 48 (preparedBounded c ctr b) (plain c ctr)))
-      publicContract 0) :
-    VerifiedScrubbed target
-      (withSaveArgs 56 5 (AlignedWipe.scrub .gather (onFlag 48 (preparedBounded c ctr b) (plain c ctr))))
-      savedContract 0 := by
-  have f := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag 48))
-    (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) (frameFill (fillBounded hs ct bt))) (frameFill (fillBase hs ct)))
-  exact savedWipe (api:=Spec.Gcm.sealGatherPreparedApi)
-    { suffix := "", code := onFlag 48 (preparedBounded c ctr b) (plain c ctr), stack := 2672, verified := verified,
-      spSafe := onFlag_spSafe (withStackArgScratch_spSafe rs.sp) (withStackArgScratch_spSafe ws.sp) }
-    .gather h f boundedFlag_ok (show _ ≤ 2672 by decide) sealGatherPreparedOut rfl rfl SaveArgsLocal.sealGather_saveFacts
 
 end VG.Proof.AesGcm.X86_64.DirectGather
 
@@ -1591,7 +1556,7 @@ theorem Layout.withBounded_rel (p : Layout (CtxMode.flaggedT 48) s) (q : Layout 
 theorem bounded_rounds (hf : ShortFacts) {c : Callees} {ctr : Fn} (T : BlocksTo.SealFn (CtxMode.flaggedT 48))
     (h : InitializedProof (CtxMode.flaggedT 48) (general c ctr (some T.fn)))
     (safe : CoreSafe (dispatch (withBounded (quick T.fn)) (withBounded (general c ctr (some T.fn))))) :
-    Verified X86_64.target (preparedBounded c ctr T.fn) (Proof.AesGcm.Flag.sealGatherFlaggedRoundsContract 48 X86_64.abi 2672) :=
+    Verified X86_64.target (preparedBounded c ctr T.fn) (Proof.AesGcm.Flag.sealGatherFlaggedRoundsContract 48 X86_64.abi 2688) :=
   ready_framed (by decide)
     (fun p => p.dispatch_wp (fun _ e g => p.withBounded_wp hf e (fun _ ex => p.quick_wp hf T (by decide) ex g))
       (fun _ e => p.withBounded_wp hf e (fun _ ex => h.run p ex)))
@@ -1642,7 +1607,7 @@ theorem base_verified (v : GcmVariant) :
 
 theorem base_spSafe (v : GcmVariant) :
     (directBase v.lvTW v.impl.callees (ctrFn v)).all (fun i => !isa.writesSp i)=true :=
-  withSaveArgs_spSafe (scrubKs_spSafe (withStackArgScratch_spSafe (plain_safe v).sp))
+  scrubKs_spSafe (withSaveArgScratch_spSafe (plain_safe v).sp)
 
 theorem lvG_le_T (v : GcmVariant) : v.lvG.level ≤ v.lvT.level := by
   exact join_mono_left _ (join_mono_left _ v.lv_le_lvA)
@@ -1668,8 +1633,8 @@ theorem prepared_verified (v : GcmVariant) (n : Nat) (hn : n=16 ∨ n=48) (b : B
 theorem prepared_spSafe (v : GcmVariant) (n : Nat) (b : BlocksTo.SealFn (CtxMode.flaggedT n))
     (bt : calleeSide b.fn.code v.lvG.level 24=true) :
     (directPrepared v.lvT n v.impl.callees (ctrFn v) b.fn).all (fun i => !isa.writesSp i)=true :=
-  withSaveArgs_spSafe (scrubKs_spSafe (onFlag_spSafe (withStackArgScratch_spSafe (ready_safe v b bt).sp)
-    (withStackArgScratch_spSafe (plain_safe v).sp)))
+  scrubKs_spSafe (onFlag_spSafe (withSaveArgScratch_spSafe (ready_safe v b bt).sp)
+    (withSaveArgScratch_spSafe (plain_safe v).sp))
 
 theorem selected_verified (v : GcmVariant) (n : Nat) (hn : n=16 ∨ n=48)
     (leaf : Option (BlocksTo.SealFn (CtxMode.flaggedT n)))
@@ -1713,12 +1678,11 @@ theorem boundedSelected (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (VG.Pro
       have sp := X86_64.onFlag_spSafe (t := 48)
         (c₁ := Impl.AesGcm.X86_64.DirectGather.preparedBounded v.impl.callees (DirectGather.ctrFn v) b.fn)
         (c₂ := Impl.AesGcm.X86_64.DirectGather.plain v.impl.callees (DirectGather.ctrFn v))
-        (X86_64.withStackArgScratch_spSafe rs.sp)
-        (X86_64.withStackArgScratch_spSafe ws.sp)
-      exact ⟨DirectGather.bounded_saved (callees_sideT v) cs bs h rs ws
-        (X86_64.Scrub.GatherWipe.verified .gather (X86_64.SpSafe.of_all sp)
-          (fun _ _ pub => pub.1.1.1) h.2.1 basic),
-        withSaveArgs_spSafe (X86_64.Scrub.GatherWipe.spSafe .gather sp)⟩
+        (X86_64.withSaveArgScratch_spSafe rs.sp)
+        (X86_64.withSaveArgScratch_spSafe ws.sp)
+      exact ⟨X86_64.Scrub.GatherWipe.verified .gather (X86_64.SpSafe.of_all sp)
+          (fun _ _ pub => pub.1.1.1) h.2.1 basic,
+        X86_64.Scrub.GatherWipe.spSafe .gather sp⟩
     · exact ⟨DirectGather.prepared_verified v 48 (.inr rfl) b bt,DirectGather.prepared_spSafe v 48 b bt⟩
 
 theorem bounded_selected_verified (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (CtxMode.flaggedT 48)))
@@ -1769,7 +1733,7 @@ private theorem fillFused {k : Nat} {f : Fn} (hf : calleeSide f.code k 8 = true)
     Fill k allowance (fused (fnStub "B")) (fused f) := by fill_calls
 
 private theorem frameFill {k : Nat} {r s : Prog isa} (f : Fill k allowance (core r) (core s)) :
-    Fill k allowance (framed r) (framed s) := .frame _ _ (.seq (.block _) f)
+    Fill k allowance (framed r) (framed s) := .frame _ _ (.frame _ _ (.seq (.block _) f))
 
 theorem selectedFill {k : Nat} {c : Callees} {ctr : Fn} {blocks : Option Fn}
     (defer wide : Bool) (n : Nat) (hs : CalleesSide k c) (ct : calleeSide ctr.code k 8=true)
@@ -1789,12 +1753,12 @@ theorem selectedFill {k : Nat} {c : Callees} {ctr : Fn} {blocks : Option Fn}
     · exact frameFill (fillDeferred hs ct)
 
 theorem plainSide (defer : Bool) :
-    stubSide (selected defer false 16 stub5 ctrToStub none) 0 allowance 2640 []=true := by
+    stubSide (selected defer false 16 stub5 ctrToStub none) 0 allowance 2656 []=true := by
   cases defer <;> lit_decide
 
 theorem vectorSide (wide : Bool) :
     stubSide (selected false wide (if wide then 48 else 16) stub5 ctrToStub (some (fnStub "B")))
-      (if wide then 2 else 1) allowance 2640 []=true := by
+      (if wide then 2 else 1) allowance 2656 []=true := by
   cases wide <;> lit_decide
 
 private theorem spParts (v : GcmImpl) :
@@ -1871,12 +1835,12 @@ theorem selectedSp (v : GcmImpl) {ctr : Fn} (defer wide : Bool) (n : Nat) {b : O
     (ct : Sp ctr.code) (hb : ∀ f∈b, Sp f.code) : Sp (selected defer wide n v.callees ctr b) := by
   have base (vec : Bool) : Sp (if defer then framed (deferredBody v.callees ctr) else one v.callees vec wide false (separate ctr v.callees.gh)) := by
     cases defer
-    · exact withStackArgScratch_spSafe (spBody v (separateSp v ct) vec wide false)
-    · exact withStackArgScratch_spSafe (spDeferred v ct)
+    · exact withSaveArgScratch_spSafe (spBody v (separateSp v ct) vec wide false)
+    · exact withSaveArgScratch_spSafe (spDeferred v ct)
   cases b with
   | none => exact base false
   | some f =>
-    exact onFlag_spSafe (withStackArgScratch_spSafe (spBody v (fusedSp (hb f rfl)) true wide true)) (base true)
+    exact onFlag_spSafe (withSaveArgScratch_spSafe (spBody v (fusedSp (hb f rfl)) true wide true)) (base true)
 
 open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
 open DirectGather (ctrFn)
@@ -1923,15 +1887,12 @@ open VG.Impl.AesGcm.X86_64 (Fn Callees)
 open VG.Impl.AesGcm.X86_64.Contiguous
 open DirectGather (ctrFn)
 
-/-- The contract of the entry, in its frame that saves `rbp`. -/
-abbrev savedContract := sealContiguousPreparedApi.contract abi 2688
+/-- The contract of the entry, whose frame saves `rbp`. -/
+abbrev savedContract := apiContract
 
 abbrev Certificate (code : Prog isa) := VerifiedScrubbed target code savedContract 0 ∧ Sp code
 
 theorem verified {code : Prog isa} (p : Certificate code) : VerifiedScrubbed target code savedContract 0 := p.1
-
-private theorem saveFacts : SaveArgsFacts sealContiguousPreparedApi 2640 40 :=
-  SaveArgsLocal.sealContiguous_saveFacts 2640 apiSat2688
 
 theorem spSafe {code : Prog isa} (p : Certificate code) : Sp code := p.2
 
@@ -1945,10 +1906,10 @@ theorem unstitched (v : GcmVariant) (defer : Bool) : Certificate
     cases defer <;> exact raw
   have sp := selectedSp v.impl (ctr:=ctrFn v) (b:=none) defer false 16 v.ctrTo.spSafe (fun _ h => nomatch h)
   have ct : calleeSide (ctrFn v).code v.lvTW.level 8=true := calleeSide_mono (level_join_right _ _) (show 0≤8 by decide) v.ctrTo.side
-  exact ⟨verifiedScrubbedAllFillA (api:=sealContiguousPreparedApi)
-    {suffix:="",code:=_,stack:=2640,verified:=h,spSafe:=sp} v.lvTW outputLocalAt
+  exact ⟨verifiedScrubbedAllFill (api:=sealContiguousPreparedApi)
+    {suffix:="",code:=_,stack:=2656,verified:=h,spSafe:=sp} v.lvTW outputLocal
     (selectedFill (ctr:=ctrFn v) (blocks:=none) defer false 16 (callees_sideTW v) ct (fun _ mem => nomatch mem))
-    (Nat.zero_le _) (Nat.le_refl _) saveFacts (ha:=plainSide defer),withSaveArgs_spSafe (scrubKs_spSafe sp)⟩
+    (Nat.zero_le _) (Nat.le_refl _) (ha:=plainSide defer),scrubKs_spSafe sp⟩
 
 private theorem masksFill {k : Nat} {c : Callees} {ctr enc : Fn} (hs : CalleesSide k c)
     (ct : calleeSide ctr.code k 8=true) (aes : calleeSide enc.code k 8=true) :
@@ -1980,7 +1941,7 @@ private theorem masksCoreSide :
     stubCallee (core (softwareBody stub5 ctrToStub (fnStub "aes"))) 0 allowance 24=true := by lit_decide
 
 private theorem masksSide :
-    stubSide (framed (softwareBody stub5 ctrToStub (fnStub "aes"))) 0 allowance 2640 []=true := by lit_decide
+    stubSide (framed (softwareBody stub5 ctrToStub (fnStub "aes"))) 0 allowance 2656 []=true := by lit_decide
 
 private theorem spMasks (v : GcmImpl) {ctr : Fn} (ct : Sp ctr.code) : Sp (core (softwareBody v.callees ctr maskAES)) := by
   obtain ⟨aa,_,tag⟩ := spParts v
@@ -2008,10 +1969,10 @@ theorem masks (v : GcmVariant) : Certificate (preparedMasks v.lvTW v.impl.callee
   have p : RecordProof CtxMode.base (softwareBody v.impl.callees ctr maskAES) :=
     ⟨softwareRecord_ok v.impl v.ctrTo,softwareRecord_ct v.impl v.ctrTo,safe⟩
   have raw := plainPublic (framedVerified (P:=preparedP) p preparedLocal (fun h => ⟨h.1,trivial⟩) prepInhabited)
-  have wrapper : Sp (framed (softwareBody v.impl.callees ctr maskAES)) := withStackArgScratch_spSafe sp
-  exact ⟨verifiedScrubbedAllFillA (api:=sealContiguousPreparedApi)
-    {suffix:="",code:=_,stack:=2640,verified:=raw,spSafe:=wrapper} v.lvTW outputLocalAt (frameFill fill)
-    (Nat.zero_le _) (Nat.le_refl _) saveFacts (ha:=masksSide),withSaveArgs_spSafe (scrubKs_spSafe wrapper)⟩
+  have wrapper : Sp (framed (softwareBody v.impl.callees ctr maskAES)) := withSaveArgScratch_spSafe sp
+  exact ⟨verifiedScrubbedAllFill (api:=sealContiguousPreparedApi)
+    {suffix:="",code:=_,stack:=2656,verified:=raw,spSafe:=wrapper} v.lvTW outputLocal (frameFill fill)
+    (Nat.zero_le _) (Nat.le_refl _) (ha:=masksSide),scrubKs_spSafe wrapper⟩
 
 private theorem stitched {M : CtxMode} (v : GcmVariant) (wide : Bool) (leaf : BlocksTo.SealFn M)
     (level : (if wide then 2 else 1)≤v.lvT.level)
@@ -2031,19 +1992,18 @@ private theorem stitched {M : CtxMode} (v : GcmVariant) (wide : Bool) (leaf : Bl
   have ct : calleeSide (ctrFn v).code v.lvT.level 8=true := calleeSide_mono (Nat.le_trans (level_join_right _ _) v.lvTW_le_lvT) (show 0≤8 by decide) v.ctrTo.side
   have fill := selectedFill (ctr:=ctrFn v) (blocks:=some leaf.fn) false wide n (callees_sideT v) ct (by
       intro f hf; obtain rfl : leaf.fn=f := Option.mem_some_iff.mp hf; exact side)
-  let r : Unscrubbed sealContiguousPreparedApi target := {suffix:="",code:=_,stack:=2640,verified:=h,spSafe:=sp}
+  let r : Unscrubbed sealContiguousPreparedApi target := {suffix:="",code:=_,stack:=2656,verified:=h,spSafe:=sp}
   by_cases enabled : wide = true ∧ v.lvT = .evex
   · simp only [prepared, ite_eq_left enabled]
     have basic : VerifiedScrubbed target
-        (Impl.Scrub.X86_64.scrubAll v.lvT 0 2640 (selected false wide n v.impl.callees (ctrFn v) (some leaf.fn))) apiContract 0 :=
+        (Impl.Scrub.X86_64.scrubAll v.lvT 0 2656 (selected false wide n v.impl.callees (ctrFn v) (some leaf.fn))) apiContract 0 :=
       verifiedScrubbedAllFill r v.lvT outputLocal fill level (Nat.le_refl _) (ha:=vectorSide wide)
     rw [enabled.2] at basic
-    exact ⟨DirectGather.savedWipe r .contiguous (X86_64.Scrub.GatherWipe.verified .contiguous (X86_64.SpSafe.of_all sp)
-      (fun _ _ pub => pub.1.1.1) h.2.1 basic) fill (vectorSide wide) (show _ ≤ 2640 by decide) outputLocalAt rfl rfl saveFacts,
-      withSaveArgs_spSafe (X86_64.Scrub.GatherWipe.spSafe .contiguous sp)⟩
+    exact ⟨X86_64.Scrub.GatherWipe.verified .contiguous (X86_64.SpSafe.of_all sp)
+      (fun _ _ pub => pub.1.1.1) h.2.1 basic, X86_64.Scrub.GatherWipe.spSafe .contiguous sp⟩
   · simp only [prepared, ite_eq_right enabled]
-    exact ⟨verifiedScrubbedAllFillA r v.lvT outputLocalAt fill level (Nat.le_refl _) saveFacts (ha:=vectorSide wide),
-      withSaveArgs_spSafe (scrubKs_spSafe sp)⟩
+    exact ⟨verifiedScrubbedAllFill r v.lvT outputLocal fill level (Nat.le_refl _) (ha:=vectorSide wide),
+      scrubKs_spSafe sp⟩
 
 theorem stitched16 (v : GcmVariant) {b} (hb : b∈sealLeafR16 v) : Certificate
     (prepared v.lvT false false 16 v.impl.callees (ctrFn v) (some b.fn)) :=
