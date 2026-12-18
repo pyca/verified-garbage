@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ed25519.X86_64.PublicKey
 
@@ -48,6 +49,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ed25519_key_pair`, calling the digest `dg` and the public key `pk`, its vector registers cleared at the level `lv`, as emitted: its code, then its cleanup. -/
-def keyPair (lv : VG.Impl.Scrub.X86_64.VecLevel) (dn : String) (dg : Prog isa) (pn : String) (pk : Prog isa) : Prog isa := scrubAll lv 0 1632 (_root_.VG.Impl.Ed25519.X86_64.KeyPair.keyPair dn dg pn pk)
+def keyPair (lv : VG.Impl.Scrub.X86_64.VecLevel) (dn : String) (dg : Prog isa) (pn : String) (pk : Prog isa) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll lv 0 1632 (_root_.VG.Impl.Ed25519.X86_64.KeyPair.keyPair dn dg pn pk)
 
 end VG.Impl.Ed25519.X86_64.KeyPair.Fn

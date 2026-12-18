@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_inverse_csub() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "Me1NichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAEyJzkgB9kwBzkgB9kgB9kgB9kgB/kiBxgABAAA="
 call {vg_rsa_sub_words}
 call {vg_rsa_select_words}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_sub_words = sym crate::rsa::vg_rsa_sub_words::vg_rsa_sub_words,
         vg_rsa_select_words = sym crate::rsa::vg_rsa_select_words::vg_rsa_select_words,
     )

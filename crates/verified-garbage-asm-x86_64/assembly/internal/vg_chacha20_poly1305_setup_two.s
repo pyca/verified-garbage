@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_setup_two:
+	.cfi_startproc
 	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
 	mov rax, 0
@@ -62,4 +63,5 @@ vg_chacha20_poly1305_setup_two:
 	vpaddd ymm3, ymm3, ymm12
 	mov r9, r12
 	ret
+	.cfi_endproc
 	.p2align 6

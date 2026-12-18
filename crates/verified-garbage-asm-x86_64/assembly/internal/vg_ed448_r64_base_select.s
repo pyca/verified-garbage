@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed448_r64_base_select:
+	.cfi_startproc
 	cmp r15, 0
 	mov rax, 0
 	cmove r8, rax
@@ -530,4 +531,5 @@ vg_ed448_r64_base_select:
 	mov QWORD PTR [rdi+680], r13
 	mov QWORD PTR [rdi+688], r14
 	ret
+	.cfi_endproc
 	.p2align 6

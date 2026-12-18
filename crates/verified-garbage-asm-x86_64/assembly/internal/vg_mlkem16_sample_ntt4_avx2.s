@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_sample_ntt4_avx2:
+	.cfi_startproc
 	mov QWORD PTR [rdx+4384], rbx
 	mov QWORD PTR [rdx+4392], rbp
 	mov QWORD PTR [rdx+4400], r12
@@ -884,4 +885,5 @@ vg_mlkem16_sample_ntt4_avx2:
 	mov rbp, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
+	.cfi_endproc
 	.p2align 6

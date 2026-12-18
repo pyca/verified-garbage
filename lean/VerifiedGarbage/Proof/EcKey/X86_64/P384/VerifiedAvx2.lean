@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -145,15 +146,15 @@ constant time and returns without secret residue. -/
 theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 32) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
+      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 40) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.EcKey.P384.publicKeyApi)
     { code := publicKeyP384Avx2NoAdx
       stack := 32
       verified := pk_verified_avx2 hL hO hI
       spSafe := publicKeyAvx2_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 32 Impl.Ecdsa.X86_64.p384s.combConsts)
 
 theorem publicKeyAvx2_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKeyAvx2_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe publicKeyAvx2_codeSp)
 
 end NoAdx
 

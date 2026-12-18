@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.X86_64
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64
 
 /-!
 # Deterministic ECDSA (RFC 6979) on x86-64: one signing function for each size of scalars
@@ -154,13 +155,17 @@ open VG.Impl.Ecdsa.Rfc6979.X86_64 (Cfg)
 and its frame. -/
 def stack (c : Cfg) : Nat := c.stack + 8 + c.wrapBytes
 
-/-- `vg_ecdsa_<curve>_sign`, as emitted: its code, then its cleanup. -/
-def sign (c : Cfg) : Prog isa := scrubAll .sse 32 (stack c) (Cfg.wrapper c)
+/-- `vg_ecdsa_<curve>_sign`, as emitted: its code, then its cleanup, in a
+frame that saves `rbp`. -/
+def sign (c : Cfg) : Prog isa :=
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 (stack c) (Cfg.wrapper c)
 
 /-- `sign`, for a signature that uses `EVEX` instructions. -/
-def signEvex (c : Cfg) : Prog isa := scrubAll .evex 32 (stack c) (Cfg.wrapper c)
+def signEvex (c : Cfg) : Prog isa :=
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll .evex 32 (stack c) (Cfg.wrapper c)
 
 /-- `sign`, for a signature that uses `VEX.256` instructions. -/
-def signAvx (c : Cfg) : Prog isa := scrubAll .avx 32 (stack c) (Cfg.wrapper c)
+def signAvx (c : Cfg) : Prog isa :=
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll .avx 32 (stack c) (Cfg.wrapper c)
 
 end VG.Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn

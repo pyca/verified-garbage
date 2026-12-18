@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_mul2:
+	.cfi_startproc
 	test rbp, rbp
 	je 20f
 	mov QWORD PTR [rdi+1984], rbx
@@ -1522,4 +1523,5 @@ vg_p384_mul2:
 	mov QWORD PTR [rdi+rax*1+32], r10
 	mov QWORD PTR [rdi+rax*1+40], r11
 	ret
+	.cfi_endproc
 	.p2align 6

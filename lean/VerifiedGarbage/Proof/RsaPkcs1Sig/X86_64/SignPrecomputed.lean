@@ -901,8 +901,8 @@ theorem pre_args : stackArg preState 0 = 0 ∧ stackArg preState 1 = 0x4000 ∧ 
 theorem stackArgs_seventeen (s : State) :
     List.map (stackArg s) (List.range 17) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3, stackArg s 4, stackArg s 5, stackArg s 6, stackArg s 7, stackArg s 8, stackArg s 9, stackArg s 10, stackArg s 11, stackArg s 12, stackArg s 13, stackArg s 14, stackArg s 15, stackArg s 16] := rfl
 
-/-- With 160 bytes more of the stack, for its callers' frame. -/
-theorem satisfiablePre160 : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi (sigStack + 160)).pre s := by
+/-- With 320 bytes more of the stack, for its callers' frames. -/
+theorem satisfiablePre320 : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi (sigStack + 320)).pre s := by
   refine ⟨preState, ?_⟩
   sig_pre [Spec.RsaPkcs1Sig.signPrecomputedContract, Spec.RsaPkcs1Sig.signPrecomputedSig,
     Spec.RsaPkcs1Sig.signSig, abi, argRegs, stackArgs_seventeen, List.append_eq, sigStack]
@@ -920,7 +920,7 @@ theorem satisfiablePre160 : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi
     | (simp only [Spec.Rsa.lenValid]; decide)
 
 theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi sigStack).pre s :=
-  let ⟨s, h⟩ := satisfiablePre160
+  let ⟨s, h⟩ := satisfiablePre320
   ⟨s, Sig.contract_pre_stack (by decide) (by decide) h⟩
 
 /-! ## The code -/

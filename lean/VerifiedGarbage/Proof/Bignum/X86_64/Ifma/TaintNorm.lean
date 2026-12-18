@@ -113,7 +113,7 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
     · cases e
     · exact st' (σ := { τ with kregs := τ.kregs.insert .k1 }) h e
   | xop op => cases op <;> (cases e; exact hs)
-  | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn
+  | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn | save _ | restore _
   | vpcompressw _ _ _ => cases e
   | _ => first
     | (cases e; first | exact hs | exact nx)
@@ -141,6 +141,24 @@ theorem retStep_slots_nil (h : τ.slots = []) {τ' : T} (e : retStep τ = some �
   split at e <;> [skip; cases e]
   cases e; exact h
 
+theorem pushStep_slots_nil {i : Instr} {τ' : T} (e : pushStep τ i = some τ') : τ'.slots = [] := by
+  unfold pushStep at e
+  split at e
+  · unfold saveStep at e
+    cases hp : pub τ .rsp <;> rw [hp] at e <;> simp only [Bool.cond_true, Bool.cond_false, reduceCtorEq,
+      Option.some.injEq] at e
+    subst e; rfl
+  · cases e
+
+theorem popStep_slots_nil {i : Instr} {τ' : T} (e : popStep τ i = some τ') : τ'.slots = [] := by
+  unfold popStep at e
+  split at e
+  · unfold restoreStep at e
+    cases hp : pub τ .rsp <;> rw [hp] at e <;> simp only [Bool.cond_true, Bool.cond_false, reduceCtorEq,
+      Option.some.injEq] at e
+    subst e; rfl
+  · cases e
+
 end
 
 end Taint
@@ -156,8 +174,8 @@ theorem taint_normInv : taint.MapInv Instr.norm Taint.Plain where
   meet_P h := ⟨taint_eraseInv.meet_P h.1, Taint.meet_slots_nil h.2⟩
   call_P h e := ⟨taint_eraseInv.call_P h.1 e, Taint.callStep_slots_nil e⟩
   ret_P h e := ⟨taint_eraseInv.ret_P h.1 e, Taint.retStep_slots_nil h.2 e⟩
-  push_P _ _ e := by cases e
-  pop_P _ _ e := by cases e
+  push_P i h e := ⟨taint_eraseInv.push_P i h.1 e, Taint.pushStep_slots_nil e⟩
+  pop_P i h e := ⟨taint_eraseInv.pop_P i h.1 e, Taint.popStep_slots_nil e⟩
 
 /-- The check of `c` from `τ`, which knows no region bases and no public
 slots, is the check of `c'`, which is `c` with `Instr.norm` of its

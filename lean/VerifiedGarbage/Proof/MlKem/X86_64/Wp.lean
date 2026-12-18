@@ -165,10 +165,11 @@ def writesIn (rs : List Reg) (i : Instr) : Bool :=
   match i with
   | .mul _ => rs.contains .rax && rs.contains .rdx
   | .mulx hi lo _ => rs.contains hi && rs.contains lo
-  | .push _ | .subRsp _ | .addRsp _ => rs.contains .rsp
+  | .push _ | .subRsp _ | .addRsp _ | .save _ => rs.contains .rsp
   | .pop d _ => rs.contains .rsp && rs.contains d
   | .allocDyn _ t _ => rs.contains .rsp && rs.contains t
   | .freeDyn => rs.contains .rsp
+  | .restore ds => rs.contains .rsp && ds.all rs.contains
   | _ => match Taint.dstOf i with
     | some r => rs.contains r
     | none => true
@@ -177,22 +178,13 @@ theorem writesIn_sound {rs : List Reg} {i : Instr} (h : writesIn rs i = true) {r
     (hr : Taint.clobbers i r = true) : rs.contains r = true := by
   unfold writesIn at h
   unfold Taint.clobbers at hr
-  split at hr <;> simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h hr
-  · rcases hr with rfl | rfl
-    exacts [h.1, h.2]
-  · rcases hr with rfl | rfl
-    exacts [h.1, h.2]
-  · subst hr; exact h
-  · subst hr; exact h
-  · subst hr; exact h
-  · rcases hr with rfl | rfl
-    exacts [h.1, h.2]
-  · rcases hr with rfl | rfl
-    exacts [h.1, h.2]
-  · subst hr; exact h
-  · split at h
-    · rename_i hd; rw [hr] at hd; cases hd; exact h
-    · rename_i hd; rw [hr] at hd; cases hd
+  split at hr <;> simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h hr <;> first
+    | (subst hr; exact h)
+    | (rcases hr with rfl | rfl <;> [exact h.1; exact h.2])
+    | (rcases hr with rfl | hr <;> [exact h.1; exact List.all_eq_true.mp h.2 _ (List.contains_iff_mem.mp hr)])
+    | (split at h
+       · rename_i hd; rw [hr] at hd; cases hd; exact h
+       · rename_i hd; rw [hr] at hd; cases hd)
 
 /-- Whether no instruction of `c` writes a register outside `rs`: of each
 instruction, only the registers it writes are looked up (`writesIn`), which the

@@ -5,6 +5,7 @@
 // gives.
 
 vg_ffdh_generate_parameters_shared:
+	.cfi_startproc
 	mov r8d, r8d
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rax+32], r12
@@ -28,7 +29,9 @@ vg_ffdh_generate_parameters_shared:
 	test rax, rax
 	je 21f
 	sub rsp, 32
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+48]
 	mov rdx, QWORD PTR [r12+56]
@@ -2030,6 +2033,7 @@ vg_ffdh_generate_parameters_shared:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	add rsp, 32
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	cmp rax, 1
 	je 2107f
@@ -2124,4 +2128,5 @@ vg_ffdh_generate_parameters_shared:
 	mov r12, QWORD PTR [r12+32]
 	mov QWORD PTR [rdx], rcx
 	ret
+	.cfi_endproc
 	.p2align 6

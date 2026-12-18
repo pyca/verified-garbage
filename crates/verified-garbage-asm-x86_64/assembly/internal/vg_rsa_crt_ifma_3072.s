@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_crt_ifma_3072:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi+240]
 	mov rax, QWORD PTR [rdx+120]
 	mov rdx, QWORD PTR [rdx+48]
@@ -1346,4 +1347,5 @@ vg_rsa_crt_ifma_3072:
 	jne 248b
 	mov rdi, QWORD PTR [rdi+128]
 	ret
+	.cfi_endproc
 	.p2align 6

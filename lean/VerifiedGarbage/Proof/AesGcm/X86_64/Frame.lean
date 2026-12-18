@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Data.List.Dedup
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Proof.AesGcm.Scratch
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Absorb
@@ -35,6 +36,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 meta import VerifiedGarbage.Impl.AesGcm.X86_64
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Absorb
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.AbsorbCT
@@ -1545,6 +1547,36 @@ theorem streamDecrypt_framed :
     (streamDecrypt_spSafe v) (streamDecrypt_xdepth v) (streamTextPre_local _) (streamDecryptPost_local _)
     streamDecryptFrameSat_pre
 
+theorem streamEncryptFrameSat_pre2624 : ∃ s, (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2624).pre s := by
+  implies_sat [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre,
+    Proof.AesGcm.streamEncryptRoundsPost, X86_64.abi, X86_64.argRegs] [crFrameSat, crSat] using crFrameSat
+
+theorem streamEncrypt_savedFramed :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamEncrypt v.callees))
+      (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2624) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamEncryptPostOut_local _) (sig := Spec.Gcm.streamCryptSig) (nm := "scratch") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.streamTextPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamEncryptRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (bytes := 2592) (streamEncrypt_verified v) (by decide) (by decide) (by decide)
+    (streamEncrypt_spSafe v) (streamEncrypt_xdepth v) (streamTextPre_local _) (streamEncryptPost_local _)
+    streamEncryptFrameSat_pre2624
+
+theorem streamDecryptFrameSat_pre2624 : ∃ s, (Proof.AesGcm.streamDecryptRoundsContract X86_64.abi 2624).pre s := by
+  implies_sat [Proof.AesGcm.streamDecryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre,
+    Proof.AesGcm.streamDecryptRoundsPost, X86_64.abi, X86_64.argRegs] [crFrameSat, crSat] using crFrameSat
+
+theorem streamDecrypt_savedFramed :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamDecrypt v.callees))
+      (Proof.AesGcm.streamDecryptRoundsContract X86_64.abi 2624) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamDecryptPostOut_local _) (sig := Spec.Gcm.streamCryptSig) (nm := "scratch") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.streamTextPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamDecryptRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (bytes := 2592) (streamDecrypt_verified v) (by decide) (by decide) (by decide)
+    (streamDecrypt_spSafe v) (streamDecrypt_xdepth v) (streamTextPre_local _) (streamDecryptPost_local _)
+    streamDecryptFrameSat_pre2624
+
 theorem streamFinish_xdepth : (streamFinish v.callees).x86_64Depth ≤ 8 := by
   simp only [init, streamInit, streamAad, streamEncrypt, streamDecrypt, streamFinish, streamVerify,
     ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail,
@@ -1594,6 +1626,9 @@ def verFrameSat : State :=
 theorem verFrameSat_pre : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 2592).pre s := by
   implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
     Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
+theorem verFrameSat_preS : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 2608).pre s := by
+  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
+    Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
 
 theorem streamVerify_framed :
     Verified X86_64.target
@@ -1605,6 +1640,16 @@ theorem streamVerify_framed :
     (bytes := 2584) (streamVerify_verified v) (by decide) (by decide) (by decide)
     (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
     (streamVerifyPost_local _) verFrameSat_pre
+theorem streamVerify_framedS :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamVerify v.callees))
+      (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 2608) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamVerifyPostOut_local _) (sig := Spec.Gcm.streamVerifySig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.streamVerifyPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamVerifyRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (bytes := 2592) (streamVerify_verified v) (by decide) (by decide) (by decide)
+    (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
+    (streamVerifyPost_local _) verFrameSat_preS
 
 /-- `vg_aes_gcm_stream_finish` over an implementation of `vg_aes_ctr32` that
 needs no working space, in a frame of only the 768 bytes it uses
@@ -1629,6 +1674,9 @@ needs no working space, in a frame of the 768 bytes it uses. -/
 theorem verFrameSat96_pre : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 800).pre s := by
   implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
     Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
+theorem verFrameSat96_preS : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 816).pre s := by
+  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
+    Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
 
 theorem streamVerify_framed96 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
     Verified X86_64.target
@@ -1640,6 +1688,16 @@ theorem streamVerify_framed96 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
     (bytes := 792) (streamVerify_verified96 v f) (by decide) (by decide) (by decide)
     (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
     (streamVerifyPost_local _) verFrameSat96_pre
+theorem streamVerify_framed96S (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 800 1 (streamVerify v.callees))
+      (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 816) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamVerifyPostOut_local _) (sig := Spec.Gcm.streamVerifySig) (nm := "work") (e := .u64)
+    (n := 96) (pre := Spec.Gcm.streamVerifyPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamVerifyRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (bytes := 800) (streamVerify_verified96 v f) (by decide) (by decide) (by decide)
+    (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
+    (streamVerifyPost_local _) verFrameSat96_preS
 
 /-- `vg_aes_gcm_stream_finish` over implementations of `vg_aes_ctr32` and
 `vg_ghash` that need no working space, in a frame of the 208 bytes it uses
@@ -1665,6 +1723,9 @@ itself (`streamVerify_verified34`). -/
 theorem verFrameSat34_pre : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 304).pre s := by
   implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
     Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
+theorem verFrameSat34_preS : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 320).pre s := by
+  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
+    Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
 
 theorem streamVerify_framed34 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) (g : GhashFree v.gh.fn.code) :
     Verified X86_64.target
@@ -1676,6 +1737,16 @@ theorem streamVerify_framed34 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) (g :
     (bytes := 296) (streamVerify_verified34 v f g) (by decide) (by decide) (by decide)
     (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
     (streamVerifyPost_local _) verFrameSat34_pre
+theorem streamVerify_framed34S (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) (g : GhashFree v.gh.fn.code) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 304 1 (streamVerify v.callees))
+      (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 320) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamVerifyPostOut_local _) (sig := Spec.Gcm.streamVerifySig) (nm := "work") (e := .u64)
+    (n := 34) (pre := Spec.Gcm.streamVerifyPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamVerifyRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (bytes := 304) (streamVerify_verified34 v f g) (by decide) (by decide) (by decide)
+    (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
+    (streamVerifyPost_local _) verFrameSat34_preS
 
 /-- A state satisfying `vg_aes_gcm_open`'s precondition, without the working
 space. -/
@@ -1706,5 +1777,30 @@ theorem open_framed :
       (Impl.StackScratch.X86_64.withStackArgScratch 2608 4 («open» v.callees))
       (Proof.AesGcm.openRoundsContract X86_64.abi 2632) :=
   openCode_framed (open_verified v) (open_spSafe v) (open_xdepth v)
+
+theorem openFrameSat_pre2648 : ∃ s, (Proof.AesGcm.openRoundsContract X86_64.abi 2648).pre s := by
+  implies_sat [Proof.AesGcm.openRoundsContract, Spec.Gcm.openSig, Spec.Gcm.openPre, Proof.AesGcm.openRoundsPost,
+    Spec.Gcm.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, openSat] using openFrameSat
+
+/-- `vg_aes_gcm_open` in a frame that saves `rbp` and holds its working space
+(`Verified.saveArgScratch`), for any code that meets the contract within
+it. -/
+theorem openCode_savedFramed {c : Prog isa}
+    (hv : Verified X86_64.target c (Proof.AesGcm.openScratchContract X86_64.abi 24))
+    (hsp : c.all (fun i => !X86_64.isa.writesSp i) = true) (hxd : c.x86_64Depth ≤ 24) :
+    Verified X86_64.target (Impl.Save.X86_64.withSaveArgScratch 2616 4 c)
+      (Proof.AesGcm.openRoundsContract X86_64.abi 2648) :=
+  X86_64.Verified.saveArgScratch (hpostOut := openPostOut_local _) (sig := Spec.Gcm.openSig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.openPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (leak := some (Spec.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2616) hv
+    (by decide) (by decide) (by decide) hsp hxd (openPre_local _)
+    (openPost_local _) openFrameSat_pre2648 (hleak := openLeak_local _)
+
+theorem open_savedFramed :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2616 4 («open» v.callees))
+      (Proof.AesGcm.openRoundsContract X86_64.abi 2648) :=
+  openCode_savedFramed (open_verified v) (open_spSafe v) (open_xdepth v)
 
 end VG.Proof.AesGcm.X86_64

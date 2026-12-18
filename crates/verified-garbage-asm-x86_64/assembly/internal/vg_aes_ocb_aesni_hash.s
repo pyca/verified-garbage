@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_ocb_aesni_hash:
+	.cfi_startproc
 	mov r11, QWORD PTR [r15+240]
 	mov r12, QWORD PTR [r15+248]
 	shr r12, 4
@@ -1097,4 +1098,5 @@ vg_aes_ocb_aesni_hash:
 233:
 	movdqu XMMWORD PTR [r15+48], xmm10
 	ret
+	.cfi_endproc
 	.p2align 6

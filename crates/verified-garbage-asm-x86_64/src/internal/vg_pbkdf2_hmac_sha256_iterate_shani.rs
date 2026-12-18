@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha256_iterate_shani() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChNicdJifxJic1BidZMicNIg8MwTInFSIPFUIsGiUUAi0YEiUUEi0YIiUUIi0YMiUUMi0YQiUUQi0YUiUUUi0YYiUUYi0YciUUcuIAAAACJRSAxwIlFJIlFKIlFLIlFMIlFNEG8YAAAAEyJ4EgBwEgBwEgBwEgPyEiJQ1hJifxNhfY="
 je 20f
 21:
@@ -21,8 +22,9 @@ call {vg_sha256_compress_shani}
 .base64 "SIn7SYnPiwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQi0MUD8iJRRSLQxgPyIlFGItDHA/IiUUci0UAQTNFAEGJRQCLRQRBM0UEQYlFBItFCEEzRQhBiUUIi0UMQTNFDEGJRQyLRRBBM0UQQYlFEItFFEEzRRRBiUUUi0UYQTNFGEGJRRiLRRxBM0UcQYlFHEmD7gE="
 jne 21b
 20:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD"
-.p2align 6"#,
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha256_compress_shani = sym crate::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
     )
 }

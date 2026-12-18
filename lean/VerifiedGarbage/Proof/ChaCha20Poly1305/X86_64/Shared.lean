@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Verified
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Verified
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 import VerifiedGarbage.Proof.Framework.Cold
 import VerifiedGarbage.Proof.Framework.EntryBranch
 import VerifiedGarbage.Proof.Framework.Offset
@@ -18,6 +19,7 @@ meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Verified
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Verified
 meta import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 meta import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+meta import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 meta import VerifiedGarbage.Proof.Framework.Cold
 meta import VerifiedGarbage.Proof.Framework.EntryBranch
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -1389,28 +1391,29 @@ theorem openCall_xdepth (v : XorImpl) : (openCall v.callee v.poly).x86_64Depth �
   simp only [openCall, Code.x86_64Depth, Nat.max_le]
   exact ⟨Nat.zero_le _, h⟩
 
-theorem sat_open : ∃ s, (contract false 1784).pre s := by
+theorem sat_open : ∃ s, (contract false 1800).pre s := by
   implies_sat [contract, Spec.ChaCha20Poly1305.openZeroContract, Spec.ChaCha20Poly1305.openSig,
     Spec.ChaCha20Poly1305.openZeroPost, Spec.ChaCha20Poly1305.openLeak, abi, argRegs]
     [openFrameSat, openSat] using openFrameSat
 
 /-- `open` of the instance calling the implementation `v` of
-`vg_chacha20_xor`, without a choice by the length, in its frame of `work`. -/
+`vg_chacha20_xor`, without a choice by the length, in its frame of `work`
+below one that saves `rbp`. -/
 theorem framed_verified (v : XorImpl) :
-    Verified target (framed (openCall v.callee v.poly)) (contract false 1784) :=
-  X86_64.Verified.stackArgScratch (sig := Spec.ChaCha20Poly1305.openSig) (nm := "work") (e := .u64)
+    Verified target (framedS (openCall v.callee v.poly)) (contract false 1800) :=
+  X86_64.Verified.saveArgScratch (sig := Spec.ChaCha20Poly1305.openSig) (nm := "work") (e := .u64)
     (n := 212) (post := Spec.ChaCha20Poly1305.openZeroPost X86_64.abi.ptrBits) (wa := true) (stack := 56)
     (leak := some (Spec.ChaCha20Poly1305.openLeak X86_64.abi.ptrBits))
-    (bytes := 1728) (openCall_verified v) (by decide) (by decide) (by decide)
+    (bytes := 1736) (openCall_verified v) (by decide) (by decide) (by decide)
     (openCall_spSafe v) (openCall_xdepth v) (pre_local _ _) (openZeroPost_local _)
     (openZeroPost_out _) sat_open (hleak := openLeak_local _)
 
 theorem framed_sp (v : XorImpl) :
-    (framed (openCall v.callee v.poly)).all (fun i => !isa.writesSp i) = true :=
-  withStackArgScratch_spSafe (openCall_spSafe v)
+    (framedS (openCall v.callee v.poly)).all (fun i => !isa.writesSp i) = true :=
+  withSaveArgScratch_spSafe (openCall_spSafe v)
 
 theorem open_verified (v : XorImpl) :
-    Verified target (openCode v.callee v.poly) (contract false 1784) := by
+    Verified target (openCode v.callee v.poly) (contract false 1800) := by
   cases hb : v.poly with
   | avx512 =>
     have hs := framed_verified v.small
@@ -1440,7 +1443,7 @@ theorem open_sp (v : XorImpl) : (openCode v.callee v.poly).all (fun i => !isa.wr
   have hw := framed_sp XorImpl.avx512vl.small
   rw [XorImpl.small_callee, v.small_poly] at hs
   rw [XorImpl.small_callee, XorImpl.avx512vl.small_poly] at hw
-  change (framed (openCall Impl.ChaCha20.X86_64.Callee.avx512vl.small .avx2)).all
+  change (framedS (openCall Impl.ChaCha20.X86_64.Callee.avx512vl.small .avx2)).all
     (fun i => !isa.writesSp i) = true at hw
   cases hb : v.poly with
   | avx512 =>

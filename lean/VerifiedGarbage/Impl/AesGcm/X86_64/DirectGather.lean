@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Fast
 public import VerifiedGarbage.Impl.AesGcm.X86_64.SealGather
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -130,7 +131,7 @@ def general (c : Callees) (ctr : Fn) (toFn : Option Fn) : Prog isa :=
 def enter (p : Prog isa) : Prog isa := .seq (.block (oneEntry 48 24 32)) p
 
 def framed (p : Prog isa) : Prog isa :=
-  Impl.StackScratch.X86_64.withStackArgScratch 2616 5
+  Impl.Save.X86_64.withSaveArgScratch 2624 5
     (.seq p (.block (tagOut (at_ .rsp 40) ++ restore)))
 
 def plain (c : Callees) (ctr : Fn) : Prog isa := framed (enter (general c ctr none))
@@ -143,11 +144,11 @@ def prepared (c : Callees) (ctr toFn : Fn) : Prog isa :=
 
 /-- Seal directly from the descriptors and wipe the gather frame. -/
 def directBase (lv : Impl.Scrub.X86_64.VecLevel) (c : Callees) (ctr : Fn) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll lv 0 2672 (plain c ctr)
+  Impl.Scrub.X86_64.scrubAll lv 0 2688 (plain c ctr)
 
 /-- Select the direct path for the publicly advertised number of prepared powers. -/
 def directPrepared (lv : Impl.Scrub.X86_64.VecLevel) (n : Nat) (c : Callees) (ctr blockTo : Fn) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll lv 0 2672 (Impl.Gcm.X86_64.Flag.onFlag n (prepared c ctr blockTo) (plain c ctr))
+  Impl.Scrub.X86_64.scrubAll lv 0 2688 (Impl.Gcm.X86_64.Flag.onFlag n (prepared c ctr blockTo) (plain c ctr))
 
 /-- Use the register-destination kernel when the CPU variant provides one. -/
 def directSeal (baseLv preparedLv : Impl.Scrub.X86_64.VecLevel) (n : Nat) (c : Callees) (ctr : Fn)

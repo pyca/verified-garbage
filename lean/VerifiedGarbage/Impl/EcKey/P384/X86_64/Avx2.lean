@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.P384.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Avx2
@@ -23,6 +24,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p384_public_key_avx2` without ADX, as emitted: its code, then its cleanup. -/
-def publicKeyP384Avx2NoAdx : Prog isa := scrubAll .avx 32 32 _root_.VG.Impl.EcKey.X86_64.publicKeyP384Avx2NoAdx
+def publicKeyP384Avx2NoAdx : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .avx 32 32 _root_.VG.Impl.EcKey.X86_64.publicKeyP384Avx2NoAdx
 
 end VG.Impl.EcKey.X86_64.Fn

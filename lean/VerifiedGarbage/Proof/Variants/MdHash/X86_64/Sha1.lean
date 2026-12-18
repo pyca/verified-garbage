@@ -55,7 +55,8 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (updFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 5)] (by taint_decide_lit)
 
-def update : Proof.Pbkdf2.Md.X86_64.StreamFnS (updFn compress).api := ⟨(updFn compress), (updOut compress), ⟨.sse, [(8, 5)], update_ok, stream_sides.1⟩, rfl⟩
+def update : Proof.Pbkdf2.Md.X86_64.StreamFnS (updFn compress).api := ⟨(updFn compress), (updOut compress), ⟨.sse, [(8, 5)], update_ok, stream_sides.1⟩, rfl,
+  by save_facts⟩
 
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (finFn compress).api.sig (finFn compress).stack []) (finFn compress).code h).any
@@ -63,7 +64,8 @@ theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (finFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 5)] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS (finFn compress).api := ⟨(finFn compress), (finOut compress), ⟨.sse, [(8, 5)], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS (finFn compress).api := ⟨(finFn compress), (finOut compress), ⟨.sse, [(8, 5)], finalize_ok, stream_sides.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (digFn compress).api.sig (digFn compress).stack []) (digFn compress).code h).any
@@ -71,7 +73,8 @@ theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (digFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(104, 5)] (by taint_decide_lit)
 
-def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS (digFn compress).api := ⟨(digFn compress), (digOut compress), ⟨.sse, [(104, 5)], digest_ok, stream_sides.2.2⟩, rfl⟩
+def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS (digFn compress).api := ⟨(digFn compress), (digOut compress), ⟨.sse, [(104, 5)], digest_ok, stream_sides.2.2⟩, rfl,
+  by save_facts⟩
 
 end Scrub
 
@@ -98,6 +101,6 @@ theorem fin_side : VG.X86_64.Scrub.scrubSideG
   lit_decide
 
 /-- HMAC's `finalize` over `variant`, with what its cleanup needs. -/
-def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.sse, [(24, 4), (232, 2)], fin_ok, fin_side⟩⟩
+def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.sse, [(24, 4), (232, 2)], fin_ok, fin_side⟩, by save_facts⟩
 
 end VG.Proof.Variants.MdHash.X86_64.Sha1

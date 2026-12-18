@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Fn
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.Save.X86_64Args
 
 /-! # SLH-DSA (SHAKE) on x86-64: code shared by the implementations of `thash4`
 
@@ -19,6 +20,12 @@ through the slot and every other call `n` of a function that calls `t`
 function's slot is above its own stack pointer on entry: its code depends on
 that and on nothing else of where it is called from. Calls of functions that
 do not call `t`, such as the Keccak sponge, stay as they are.
+
+The shared code writes `rbp`, so each entry runs, cleanup included, in a
+frame that saves it (`Impl.Save.X86_64.withSave [.rbp]`), for the unwind
+information: 8 bytes more of stack, and for an entry with stack arguments,
+which copies them below it (`Impl.Save.X86_64.withSaveArgs`), 8 bytes for each
+and 8 more.
 -/
 
 @[expose] public section
@@ -92,7 +99,7 @@ with `thash4`'s address at the top of a frame of 120 bytes, of
 code's stack pointer, so that the tree code it calls is the code signing
 calls, whose slot is there too. -/
 def keyGen (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 0 176 (ForwardCall.X86_64.forwardAt 120 14 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_shared"
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 0 176 (ForwardCall.X86_64.forwardAt 120 14 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_shared"
     (slotC f.t4name 120 0 (Shake.keyGen p f)))
 
 /-- The name of the signing code that signing and deterministic signing
@@ -109,7 +116,7 @@ of `vg_slhdsa_shake_{set}_sign_shared`, which calls the signing code with its
 stack arguments forwarded in a frame of 16 bytes, as deterministic signing
 does. -/
 def sign (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_sign_shared"
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_sign_shared"
     (slotC f.t4name 24 0 (ForwardCall.X86_64.forward 16 2 (signBodyName set) (Shake.sign p f))))
 
 /-- `vg_slhdsa_shake_{set}_sign_deterministic{sfx}`, as emitted: its cleanup
@@ -120,7 +127,7 @@ in a frame of 24 bytes, of
 code (`Fn.signDetBody`) with `thash4`'s slot 24 bytes above its stack pointer
 on entry, as signing does. -/
 def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 1 [signBodySlotted set, f.t4name]
+  Impl.Save.X86_64.withSaveArgs 16 1 <| scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 1 [signBodySlotted set, f.t4name]
     s!"vg_slhdsa_shake_{set}_sign_deterministic_shared"
     (slotC f.t4name 24 0 (Fn.signDetBody p (signBodyName set) (Shake.sign p f))))
 
@@ -128,7 +135,7 @@ def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (s
 call, with its two stack arguments and `thash4`'s address in a frame of 24
 bytes, of `vg_slhdsa_shake_{set}_verify_shared`. -/
 def verify (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 144 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 144 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
     (slotC f.t4name 24 0 (Verify.verify p f (Verify.VFns.ofVariant set ""))))
 
 /-! ## SHA2
@@ -175,23 +182,23 @@ def sha2NamesKG (f : Sha2.Fns) : List String := [f.t4name, f.cName]
 of `thash4` and the compression function at the top of a frame of 128
 bytes. -/
 def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 0 184 (ForwardCall.X86_64.forwardAt 128 14 (sha2NamesKG f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 0 184 (ForwardCall.X86_64.forwardAt 128 14 (sha2NamesKG f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
     (slotCL (sha2TargetsKG f 120) 120 (stripSfx sfx) 0 (Sha2.keyGen p f)))
 
 /-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted: as SHAKE's. -/
 def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
     (slotSha2 f sfx 24 (ForwardCall.X86_64.forward 16 2 (signBodyNameSha2 set) (Sha2.sign p f))))
 
 /-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: as SHAKE's. -/
 def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 1 (signBodySlottedSha2 set :: sha2Names f)
+  Impl.Save.X86_64.withSaveArgs 16 1 <| scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 1 (signBodySlottedSha2 set :: sha2Names f)
     s!"vg_slhdsa_sha2_{set}_sign_deterministic_shared"
     (slotSha2 f sfx 24 (Fn.signDetBody p (signBodyNameSha2 set) (Sha2.sign p f))))
 
 /-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted: as SHAKE's. -/
 def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 168 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_verify_shared"
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 168 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_verify_shared"
     (slotSha2 f sfx 24 (Sha2.verify p f (Sha2.vfnsOf set sfx))))
 
 end VG.Impl.SlhDsa.X86_64.Shared

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem1024_kpke_keygen_avx512:
+	.cfi_startproc
 	mov rax, rdi
 	mov rdi, rsi
 	mov rsi, r8
@@ -839,4 +840,5 @@ vg_mlkem1024_kpke_keygen_avx512:
 	jne 24b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

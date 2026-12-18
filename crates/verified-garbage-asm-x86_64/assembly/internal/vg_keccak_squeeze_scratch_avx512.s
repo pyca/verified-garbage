@@ -5,6 +5,7 @@
 // gives.
 
 vg_keccak_squeeze_scratch_avx512:
+	.cfi_startproc
 	mov QWORD PTR [r9+512], rbx
 	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
@@ -63,4 +64,5 @@ vg_keccak_squeeze_scratch_avx512:
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
 	ret
+	.cfi_endproc
 	.p2align 6

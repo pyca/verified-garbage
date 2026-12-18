@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_recover_divide() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"20:
 .base64 "TItnMEyLj+AAAABMic1IAe1MAc1IAe1MAc1IAe1IAf1IgcUAAQAATYnLTQHbTQHbTQHbTQHLSQH7SYHDAAEAAEiLj8gAAABIg+kBSYsUy0iJVQhMictIAdtMActIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHSTQHSSQH6SYHCAAEAAE2JyE0BwE0ByE0BwE0BwE0ByEkB+EmBwAABAABJ0exJg+wCS4t04vhKi1Tj+EqLROPwSYnxSSnRSYP5AU0ZyU2Jy0mD8/9MIdpJicZJidVIi0UASfflTAHwTBHqSInRSIPBAUmJxUiJyEj35kkpxk059U0Z/0wB+Ukh900B/kmJ90mD7wFNOfdIg9EATAnJS4tE4vBI9+FJicFJidNLi0Ti+Ej34UwB2EiD0gBOi2zj6E0pzU6LdOPwSRnGTot84/hJGddNiftNAdtNGdtMAdlLi0Ti8Ewh2EuLVOL4TCHaSQHFSRHWSYPXAE2J+00B200Z20wB2UuLROLwTCHYS4tU4vhMIdpJAcVJEdZJg9cASYsCSPfhSYnRSItVCEgpwkmJEEgZ7UG+AQAAAA=="
 21:
@@ -26,7 +27,8 @@ jne 22b
 jne 23b
 .base64 "TItnMEyLj+AAAABMictIAdtIAdtMActIAdtMActIAftIgcMAAQAASIuHyAAAAEwB2UiD6AFIiQzDSImHyAAAAA=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

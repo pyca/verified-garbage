@@ -712,7 +712,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     exact ⟨_, rfl, h.upd (set_mono hw d hp) h.flags (h.killM d) empty_subset'⟩
   | push _ => simp only [reduceStep, reduceCtorEq] at hs
   | pop _ _ => simp only [reduceStep, reduceCtorEq] at hs
-  | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn => simp only [reduceStep, reduceCtorEq] at hs
+  | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn | save _ | restore _ => simp only [reduceStep, reduceCtorEq] at hs
   | callr _ | callm _ => simp only [reduceStep, reduceCtorEq] at hs
 
 end
@@ -956,7 +956,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     split at hs <;> [skip; cases hs]
     rw [storeStep_regs hs]; exact hr
   case vmovdquStore l _ _ => cases l <;> (rw [storeStep_regs hs]; exact hr)
-  case push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm =>
+  case push | pop | subRsp | addRsp | allocDyn | freeDyn | save | restore | callr | callm =>
     simp only [reduceStep, reduceCtorEq] at hs
   case xop op =>
     cases op <;> (simp only [reduceStep, Option.some.injEq] at hs; subst hs; first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr))
@@ -1105,6 +1105,116 @@ theorem retStep_regs (hs : retStep σ = some τ') : τ'.regs = σ.regs := by
 
 end
 
+/-! ## Frames that save registers -/
+
+theorem testBit_eraseAll (s : RegSet Reg) (rs : List Reg) (j : Nat) :
+    (eraseAll s rs).bits.testBit j = true ↔ s.bits.testBit j = true ∧ ∀ x ∈ rs, RegIdx.idx x ≠ j := by
+  induction rs generalizing s with
+  | nil => simp [eraseAll]
+  | cons x xs ih =>
+    show (eraseAll (s.erase x) xs).bits.testBit j = true ↔ _
+    rw [ih, RegSet.erase_bits, Nat.testBit_xor, Nat.testBit_and, RegSet.testBit_bit]
+    by_cases h : RegIdx.idx x = j
+    · simp [h]
+    · simp only [h, decide_false, Bool.and_false, Bool.bne_false, List.mem_cons, forall_eq_or_imp]
+      exact ⟨fun ⟨a, b⟩ => ⟨a, h, b⟩, fun ⟨a, _, b⟩ => ⟨a, b⟩⟩
+
+theorem eraseAll_mono {a b : RegSet Reg} (h : a.subset b = true) (rs : List Reg) :
+    (eraseAll a rs).subset (eraseAll b rs) = true := by
+  refine RegSet.subset_iff.mpr fun j hj => ?_
+  rw [testBit_eraseAll] at hj ⊢
+  exact ⟨RegSet.subset_iff.mp h j hj.1, hj.2⟩
+
+variable {τ σ τ' : T}
+
+theorem saveStep_mono (h : Le τ σ) (hs : saveStep τ = some τ') : ∃ σ', saveStep σ = some σ' ∧ Le τ' σ' := by
+  unfold saveStep at hs ⊢
+  cases hp : pub τ .rsp <;> simp only [hp, Bool.cond_false, Bool.cond_true, reduceCtorEq] at hs
+  cases hs
+  rw [h.toLeW.pubM hp, Bool.cond_true]
+  obtain ⟨hb, hfn⟩ := h.killM .rsp
+  refine ⟨_, rfl, ⟨⟨h.regs, h.flags, ?_, fun p hp => ?_, (fun _ hx => by cases hx), empty_subset', h.xregs,
+    h.kregs⟩, fun p hp q hq e => ?_⟩⟩
+  · rcases h.lens with e | ⟨e, -⟩
+    · exact .inl (by simp only [e])
+    · exact .inr ⟨by simp only [e, List.isEmpty_nil, Bool.cond_true], rfl⟩
+  · obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hp
+    exact List.mem_map.mpr ⟨p', hb p' hp', rfl⟩
+  · obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hp
+    obtain ⟨q', hq', rfl⟩ := List.mem_map.mp hq
+    rw [hfn p' hp' q' hq' e]
+
+theorem restoreStep_mono (h : Le τ σ) (rs : List Reg) (hs : restoreStep τ rs = some τ') :
+    ∃ σ', restoreStep σ rs = some σ' ∧ Le τ' σ' := by
+  unfold restoreStep at hs ⊢
+  cases hp : pub τ .rsp <;> simp only [hp, Bool.cond_false, Bool.cond_true, reduceCtorEq] at hs
+  cases hs
+  rw [h.toLeW.pubM hp, Bool.cond_true]
+  obtain ⟨hb, hfn⟩ := h.killM .rsp
+  refine ⟨_, rfl, ⟨⟨eraseAll_mono h.regs rs, h.flags, ?_, fun p hp => ?_, (fun _ hx => by cases hx),
+    empty_subset', h.xregs, h.kregs⟩, fun p hp q hq e => ?_⟩⟩
+  · rcases h.lens with e | ⟨e, -⟩
+    · exact .inl (by simp only [restoreT, e])
+    · exact .inr ⟨by simp only [restoreT, e, List.tail_nil], rfl⟩
+  · obtain ⟨p', hp', e'⟩ := List.mem_filterMap.mp hp
+    exact List.mem_filterMap.mpr ⟨p', hb p' hp', e'⟩
+  · obtain ⟨p', hp', e₁⟩ := List.mem_filterMap.mp hp
+    obtain ⟨q', hq', e₂⟩ := List.mem_filterMap.mp hq
+    have k₁ : p.1 = p'.1 := by
+      revert e₁; cases (Nat.beq p'.2.1 0 || rs.contains p'.1) <;> intro e₁ <;> cases e₁; rfl
+    have k₂ : q.1 = q'.1 := by
+      revert e₂; cases (Nat.beq q'.2.1 0 || rs.contains q'.1) <;> intro e₂ <;> cases e₂; rfl
+    have := hfn p' hp' q' hq' (k₁.symm.trans (e.trans k₂))
+    subst this
+    exact Option.some.inj (e₁.symm.trans e₂)
+
+theorem pushStep_mono (h : Le τ σ) (i : Instr) (hs : pushStep τ i = some τ') :
+    ∃ σ', pushStep σ i = some σ' ∧ Le τ' σ' := by
+  cases i <;> first | exact saveStep_mono h hs | (simp only [pushStep, reduceCtorEq] at hs)
+
+theorem popStep_mono (h : Le τ σ) (i : Instr) (hs : popStep τ i = some τ') :
+    ∃ σ', popStep σ i = some σ' ∧ Le τ' σ' := by
+  cases i <;> first | exact restoreStep_mono h _ hs | (simp only [popStep, reduceCtorEq] at hs)
+
+theorem pushStep_regs {i : Instr} (hs : pushStep σ i = some τ') : τ'.regs = σ.regs := by
+  cases i <;> simp only [pushStep, reduceCtorEq] at hs
+  unfold saveStep at hs
+  cases hp : pub σ .rsp <;> simp only [hp, Bool.cond_false, Bool.cond_true, reduceCtorEq, Option.some.injEq] at hs
+  rw [← hs]
+
+theorem popStep_regs {i : Instr} (hs : popStep σ i = some τ') :
+    ∃ rs, i = .restore rs ∧ τ'.regs = eraseAll σ.regs rs := by
+  cases i <;> simp only [popStep, reduceCtorEq] at hs
+  rename_i rs
+  unfold restoreStep at hs
+  cases hp : pub σ .rsp <;> simp only [hp, Bool.cond_false, Bool.cond_true, reduceCtorEq, Option.some.injEq] at hs
+  exact ⟨rs, rfl, by rw [← hs]; rfl⟩
+
+theorem pushStep_keeps {F Φ : T} (i : Instr) (hk : keepsI F i = true) (hΦF : Le Φ F) (hΦ : Le Φ σ)
+    (hs : pushStep σ i = some τ') : Le Φ τ' := by
+  simp only [keepsI, Bool.and_eq_true] at hk
+  obtain ⟨σ'', hs', hle⟩ := pushStep_mono hΦ.right i hs
+  rw [hs] at hs'; cases hs'
+  exact le_of_frame hk.1 hΦF (by rw [pushStep_regs hs]; exact hΦ.regs) hle.fn
+
+theorem popStep_keeps {F Φ : T} (i : Instr) (hk : keepsI F i = true) (hΦF : Le Φ F) (hΦ : Le Φ σ)
+    (hs : popStep σ i = some τ') : Le Φ τ' := by
+  simp only [keepsI, Bool.and_eq_true, KList.all_eq, List.all_eq_true, Bool.or_eq_true,
+    Bool.not_eq_true'] at hk
+  obtain ⟨σ'', hs', hle⟩ := popStep_mono hΦ.right i hs
+  rw [hs] at hs'; cases hs'
+  obtain ⟨rs, rfl, hr⟩ := popStep_regs hs
+  refine le_of_frame hk.1 hΦF (RegSet.subset_iff.mpr fun j hj => ?_) hle.fn
+  rw [hr, testBit_eraseAll]
+  refine ⟨RegSet.subset_iff.mp hΦ.regs j hj, fun x hx e => ?_⟩
+  have hF : F.regs.mem x = true := RegSet.mem_iff.mpr (e ▸ RegSet.subset_iff.mp hΦF.regs j hj)
+  have := hk.2 x (mem_allRegs x)
+  rw [hF] at this
+  have hc : clobbers (.restore rs) x = true := by
+    simp only [clobbers, Bool.or_eq_true, beq_iff_eq, List.contains_iff_mem]; exact .inr hx
+  rw [hc] at this
+  exact this.elim Bool.noConfusion Bool.noConfusion
+
 end VG.X86_64.Taint
 
 namespace VG.X86_64
@@ -1127,10 +1237,10 @@ def taintS : VG.Taint isa where
   call_sound := Taint.call_sound
   ret := Taint.retStep
   ret_sound := Taint.ret_sound
-  push _ _ := none
-  push_sound _ h := by cases h
-  pop _ _ := none
-  pop_sound _ h := by cases h
+  push := Taint.pushStep
+  push_sound := Taint.save_sound
+  pop := Taint.popStep
+  pop_sound := Taint.restore_sound
 
 kernel_fn VG.Taint.check taintS
 
@@ -1156,8 +1266,12 @@ instance : VG.Taint.LeFrame taintS where
   ret h hs := by
     obtain ⟨σ', h₁, h₂⟩ := retStep_mono (leS_iff.mp h) hs
     exact ⟨σ', h₁, leS_iff.mpr h₂⟩
-  push _ _ hs := by cases hs
-  pop _ _ hs := by cases hs
+  push i h hs :=
+    let ⟨σ', h₁, h₂⟩ := pushStep_mono (leS_iff.mp h) i hs
+    ⟨σ', h₁, leS_iff.mpr h₂⟩
+  pop i h hs :=
+    let ⟨σ', h₁, h₂⟩ := popStep_mono (leS_iff.mp h) i hs
+    ⟨σ', h₁, leS_iff.mpr h₂⟩
 
   join := join
   bot := bot
@@ -1194,8 +1308,8 @@ instance : VG.Taint.LeFrame taintS where
     obtain ⟨σ'', h₁, h₂⟩ := retStep_mono hΦ.right hs
     rw [hs] at h₁; cases h₁
     exact leS_iff.mpr (le_of_frame hk (leS_iff.mp hΦF) (retStep_regs hs ▸ hΦ.regs) h₂.fn)
-  push_keeps _ _ _ _ hs := by cases hs
-  pop_keeps _ _ _ _ hs := by cases hs
+  push_keeps i hk hΦF hΦ hs := leS_iff.mpr (pushStep_keeps i hk (leS_iff.mp hΦF) (leS_iff.mp hΦ) hs)
+  pop_keeps i hk hΦF hΦ hs := leS_iff.mpr (popStep_keeps i hk (leS_iff.mp hΦF) (leS_iff.mp hΦ) hs)
 
 kernel_fn VG.Taint.checkSum taintS, VG.Taint.checkSumLe taintS, VG.Taint.keepsSum taintS
 

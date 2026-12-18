@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_equation() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SInQSInKSIkaSIlqCEyJYhBMiWoYTIlyIEyJeihIiboAHwAASImyCB8AAEiJghAfAABIidc="
 lea rax, [rip + {VG_ED25519_VERIFY_BASE}]
 .base64 "SImHGB8AAEiLlwgfAABIg8IgTIsCTItKCEyLUhBMi1oYTYnETYnNTYnWTYnfSLnt0/VcGmMSWEkpyEi51pz3ot753hRJGclJg9oASLkAAAAAAAAAEEkZyw=="
@@ -191,8 +192,9 @@ jmp 251f
 25:
 23:
 21:
-.base64 "SIn6SIsaSItqCEyLYhBMi2oYTItyIEyLeijD"
-.p2align 6"#,
+.base64 "SIn6SIsaSItqCEyLYhBMi2oYTItyIEyLeijD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ed25519_decode_powers = sym crate::ed25519::vg_ed25519_decode_powers::vg_ed25519_decode_powers,
         vg_ed25519_point_decode = sym crate::ed25519::vg_ed25519_point_decode::vg_ed25519_point_decode,
         vg_ed25519_r64_double_ext = sym crate::ed25519::vg_ed25519_r64_double_ext::vg_ed25519_r64_double_ext,

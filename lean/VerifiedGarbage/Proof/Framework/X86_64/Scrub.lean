@@ -1686,10 +1686,8 @@ theorem pushRegs_unknowns : ∀ (s : State) (rs : List Reg), (pushRegs s rs).unk
   | _, _ :: rs => pushRegs_unknowns _ rs
 
 theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.unknowns = s.unknowns := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h
-  · exact pushRegs_unknowns _ _
-  · rfl
-  · rfl
+  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h <;>
+    first | rfl | exact pushRegs_unknowns _ _
 
 /-- A frame's release uses the unknowns of its bytes from `rsp` to the end
 of the region at the head of the push's writable regions, four for each
@@ -1721,6 +1719,14 @@ theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁
       rw [hc.1, BitVec.add_comm _ (8 : Addr), BitVec.add_sub_cancel]
       show _ = n + (8 + v) / 4
       rw [Nat.add_comm 8]
+  case restore rs =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨_, hc.2.2.2.2.2, funext fun n => congrArg s₂.unknowns ?_⟩
+    rw [BitVec.add_comm (s₁.gpr .rsp), BitVec.add_sub_cancel, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (by omega_using [hc.2.2.1])]
+    dsimp only
+    omega
 
 /-- A frame uses the unknowns of the bytes its push moved `rsp` by. -/
 theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s = some s₁)
@@ -1747,6 +1753,9 @@ theorem push_rsp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s =
   cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
     split at h' <;> cases h'
   case push rs _ _ =>
+    show (pushRegs s rs).gpr .rsp = (pushRegs s' rs).gpr .rsp
+    rw [(pushRegs_eq s rs).2.2.1, (pushRegs_eq s' rs).2.2.1, hs]
+  case save rs _ _ =>
     show (pushRegs s rs).gpr .rsp = (pushRegs s' rs).gpr .rsp
     rw [(pushRegs_eq s rs).2.2.1, (pushRegs_eq s' rs).2.2.1, hs]
   case subRsp =>

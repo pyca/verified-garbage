@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha1_finalize_scratch_avx_bmi:
+	.cfi_startproc
 	mov QWORD PTR [rcx+112], rbx
 	mov QWORD PTR [rcx+120], rbp
 	mov QWORD PTR [rcx+128], r12
@@ -141,4 +142,5 @@ vg_sha1_finalize_scratch_avx_bmi:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	ret
+	.cfi_endproc
 	.p2align 6

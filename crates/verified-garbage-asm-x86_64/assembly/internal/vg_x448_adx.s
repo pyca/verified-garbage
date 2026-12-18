@@ -5,6 +5,7 @@
 // gives.
 
 vg_x448_adx:
+	.cfi_startproc
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+8], rbp
 	mov QWORD PTR [rcx+16], r12
@@ -381,4 +382,5 @@ vg_x448_adx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

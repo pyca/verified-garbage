@@ -275,8 +275,9 @@ class Targets(unittest.TestCase):
         # x86-64's streaming functions: the cleanup form of the function's
         # own fields, with exactly the theorem that states it.
         x = "VerifiedGarbage/Artifacts/A/X86_64.lean"
-        code = ("    code := Impl.Scrub.X86_64.scrubSel s.update.sel.level s.update.f.retBits "
-                "s.update.f.stack s.update.sel.runs\n      s.update.f.code\n")
+        code = ("    code := Impl.Save.X86_64.withSave [.rbp] (Impl.Scrub.X86_64.scrubSel "
+                "s.update.sel.level s.update.f.retBits s.update.f.stack s.update.sel.runs\n"
+                "      s.update.f.code)\n")
         with tree({x: rv("  api.artifact X86_64.target {\n" + code +
                          "    verified := Proof.Pbkdf2.Md.X86_64.StreamFnS.scrubbed s.update }")}) as d:
             self.assertEqual(check_registrations.problems(pathlib.Path(d)), [])
@@ -284,6 +285,11 @@ class Targets(unittest.TestCase):
                          "    verified := Proof.A.other s.update }")}) as d:
             [p] = check_registrations.problems(pathlib.Path(d))
             self.assertIn(":4: a streaming function's code", p)
+        # The cleanup without the frame that saves `rbp`.
+        bare = code.replace("Impl.Save.X86_64.withSave [.rbp] (", "").replace("code)\n", "code\n")
+        with tree({x: rv("  api.artifact X86_64.target {\n" + bare +
+                         "    verified := Proof.Pbkdf2.Md.X86_64.StreamFnS.scrubbed s.update }")}) as d:
+            self.assertNotEqual(check_registrations.problems(pathlib.Path(d)), [])
 
 
 

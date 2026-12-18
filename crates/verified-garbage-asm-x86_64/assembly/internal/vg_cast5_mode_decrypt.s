@@ -5,6 +5,7 @@
 // gives.
 
 vg_cast5_mode_decrypt:
+	.cfi_startproc
 	movq rcx, xmm15
 	mov r8, r9
 	mov QWORD PTR [r8+24], r12
@@ -492,4 +493,5 @@ vg_cast5_mode_decrypt:
 	add rcx, 1
 	movq xmm15, rcx
 	ret
+	.cfi_endproc
 	.p2align 6

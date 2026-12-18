@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem_add:
+	.cfi_startproc
 	mov eax, 3329
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0
@@ -24,4 +25,5 @@ vg_mlkem_add:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

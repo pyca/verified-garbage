@@ -7,6 +7,8 @@ public import VerifiedGarbage.Proof.AesOcb.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.X86_64.Registration
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.AesCcm.X86_64.Callee
@@ -515,18 +517,18 @@ theorem sealShared_verified :
   X86_64.Verified.recutArgsScratch (nm := "work") (n := 80) (old := Impl.AesOcb.X86_64AesNi.seal) (d := 0)
     (by decide +kernel) (by decide +kernel) (by kernel_rfl) seal_verified (by decide) (by decide) (sealPostOut_local _)
 
-theorem sealFrameSatF_pre : ∃ s, (Proof.AesOcb.sealRoundsContract X86_64.abi 696).pre s := by
+theorem sealFrameSatF_pre : ∃ s, (Proof.AesOcb.sealRoundsContract X86_64.abi 712).pre s := by
   implies_sat [Proof.AesOcb.sealRoundsContract, Spec.Ocb.sealSig, Spec.Ocb.sealPre, Proof.AesOcb.sealRoundsPost,
     X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
 
 theorem seal_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 688 4 Impl.AesOcb.X86_64AesNiShared.seal)
-      (Proof.AesOcb.sealRoundsContract X86_64.abi 696) :=
-  X86_64.Verified.stackArgScratchPre (hpostOut := sealPostOut_local _) (sig := Spec.Ocb.sealSig) (nm := "work") (e := .u64)
+      (Impl.Save.X86_64.withSaveArgScratch 696 4 Impl.AesOcb.X86_64AesNiShared.seal)
+      (Proof.AesOcb.sealRoundsContract X86_64.abi 712) :=
+  X86_64.Verified.saveArgScratchPre (hpostOut := sealPostOut_local _) (sig := Spec.Ocb.sealSig) (nm := "work") (e := .u64)
     (n := 80) (pre := Spec.Ocb.sealPre X86_64.abi.ptrBits)
     (post := Proof.AesOcb.sealRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 688) sealShared_verified (by decide) (by decide) (by decide)
+    (bytes := 696) sealShared_verified (by decide) (by decide) (by decide)
     seal_spSafe seal_xdepth (sealPre_local _) (sealPost_local _) sealFrameSatF_pre
 
 /-- `open` calling its shared parts. -/
@@ -537,18 +539,18 @@ theorem openShared_verified :
   X86_64.Verified.recutArgsScratch (nm := "work") (n := 106) (old := Impl.AesOcb.X86_64AesNi.open) (d := 0) (leak := some (Spec.Ocb.openLeak X86_64.abi.ptrBits))
     (by decide +kernel) (by decide +kernel) (by kernel_rfl) open_verified (by decide) (by decide) (openPostOut_local _)
 
-theorem openFrameSatF_pre : ∃ s, (Proof.AesOcb.openRoundsContract X86_64.abi 904).pre s := by
+theorem openFrameSatF_pre : ∃ s, (Proof.AesOcb.openRoundsContract X86_64.abi 920).pre s := by
   implies_sat [Proof.AesOcb.openRoundsContract, Spec.Ocb.openSig, Spec.Ocb.openPre, Proof.AesOcb.openRoundsPost,
     Spec.Ocb.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, sealSat] using openFrameSat
 
 theorem open_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 896 4 Impl.AesOcb.X86_64AesNiShared.open)
-      (Proof.AesOcb.openRoundsContract X86_64.abi 904) :=
-  X86_64.Verified.stackArgScratchPre (hpostOut := openPostOut_local _) (sig := Spec.Ocb.openSig) (nm := "work") (e := .u64)
+      (Impl.Save.X86_64.withSaveArgScratch 904 4 Impl.AesOcb.X86_64AesNiShared.open)
+      (Proof.AesOcb.openRoundsContract X86_64.abi 920) :=
+  X86_64.Verified.saveArgScratchPre (hpostOut := openPostOut_local _) (sig := Spec.Ocb.openSig) (nm := "work") (e := .u64)
     (n := 106) (pre := Spec.Ocb.openPre X86_64.abi.ptrBits)
     (post := Proof.AesOcb.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (leak := some (Spec.Ocb.openLeak X86_64.abi.ptrBits)) (bytes := 896) openShared_verified
+    (leak := some (Spec.Ocb.openLeak X86_64.abi.ptrBits)) (bytes := 904) openShared_verified
     (by decide) (by decide) (by decide) open_spSafe open_xdepth (openPre_local _)
     (openPost_local _) openFrameSatF_pre (hleak := openLeak_local _)
 
@@ -558,26 +560,26 @@ theorem open_framed :
 whole on return, meets its contract in constant time and returns without
 secret residue. -/
 theorem seal_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.AesOcb.X86_64.Fn.sealOnePass .sse) (Spec.Ocb.sealApi.contract X86_64.abi 696) 0 :=
+    VerifiedScrubbed X86_64.target (Impl.AesOcb.X86_64.Fn.sealOnePass .sse) (Spec.Ocb.sealApi.contract X86_64.abi 712) 0 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ocb.sealApi)
-    { code := Impl.StackScratch.X86_64.withStackArgScratch 688 4 Impl.AesOcb.X86_64AesNiShared.seal
+    { code := Impl.Save.X86_64.withSaveArgScratch 696 4 Impl.AesOcb.X86_64AesNiShared.seal
       verified := Proof.AesOcb.seal_keyed seal_framed
-      spSafe := VG.X86_64.withStackArgScratch_spSafe seal_spSafe }
+      spSafe := VG.X86_64.withSaveArgScratch_spSafe seal_spSafe }
     .sse (Proof.AesOcb.X86_64.Scrub.sealOut _)
 
 /-- `vg_aes_ocb_open_aesni`, as emitted (`Impl.AesOcb.X86_64.Fn.openOnePass`). -/
 theorem open_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.AesOcb.X86_64.Fn.openOnePass .sse) (Spec.Ocb.openApi.contract X86_64.abi 904) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.AesOcb.X86_64.Fn.openOnePass .sse) (Spec.Ocb.openApi.contract X86_64.abi 920) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ocb.openApi)
-    { code := Impl.StackScratch.X86_64.withStackArgScratch 896 4 Impl.AesOcb.X86_64AesNiShared.open
+    { code := Impl.Save.X86_64.withSaveArgScratch 904 4 Impl.AesOcb.X86_64AesNiShared.open
       verified := Proof.AesOcb.open_keyed open_framed
-      spSafe := VG.X86_64.withStackArgScratch_spSafe open_spSafe }
+      spSafe := VG.X86_64.withSaveArgScratch_spSafe open_spSafe }
     .sse (Proof.AesOcb.X86_64.Scrub.openOut _)
 
 theorem seal_spSafeFn : (Impl.AesOcb.X86_64.Fn.sealOnePass .sse).all (fun i => !X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (VG.X86_64.withStackArgScratch_spSafe seal_spSafe)
+  X86_64.Scrub.scrubKs_spSafe (VG.X86_64.withSaveArgScratch_spSafe seal_spSafe)
 
 theorem open_spSafeFn : (Impl.AesOcb.X86_64.Fn.openOnePass .sse).all (fun i => !X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (VG.X86_64.withStackArgScratch_spSafe open_spSafe)
+  X86_64.Scrub.scrubKs_spSafe (VG.X86_64.withSaveArgScratch_spSafe open_spSafe)
 
 end VG.Proof.AesOcb.X86_64.AesNi

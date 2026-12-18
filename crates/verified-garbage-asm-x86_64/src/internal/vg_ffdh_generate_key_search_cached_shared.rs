@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_search_cached_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SItEJDhMiWAgSYnESYl8JChJiVQkME2JRCR4TYlMJDhMi1QkCEyLXCQYSItEJCBIi0wkKEiLdCQwTYlUJEBNiVwkSEmJRCRQSYlMJGBJiXQkaDHASYlEJFg="
 20:
 .base64 "SYsEJEiFwA=="
@@ -19,9 +20,15 @@ je 21f
 je 23f
 .base64 "SYtEJFBJO0QkEA=="
 jb 25f
-.base64 "SIPsOPYEJABJi3wkKEmLdCQQSYtUJDBJi0wkEE2LRCQ4TYtMJEBJi0QkSE2LVCRgTYtcJGhIiTQkSIl0JBBIiUQkCEyJVCQYTIlcJCBIi0QkeEiJRCQoSIuEJIAAAABIiUQkMA=="
+.base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "SYt8JChJi3QkEEmLVCQwSYtMJBBNi0QkOE2LTCRASYtEJEhNi1QkYE2LXCRoSIk0JEiJdCQQSIlEJAhMiVQkGEyJXCQgSItEJHhIiUQkKEiLhCSAAAAASIlEJDA="
 call {vg_ffdh_generate_key_cached_shared}
-.base64 "SIPEOInASYtMJBBJi1QkSEmLdCRQTYtEJFhIAcpIKc5JAchJiVQkSEmJdCRQTYlEJFhIg/gB"
+.base64 "SIPEOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "icBJi0wkEEmLVCRISYt0JFBNi0QkWEgBykgpzkkByEmJVCRISYl0JFBNiUQkWEiD+AE="
 je 27f
 .base64 "SIP4Ag=="
 je 29f
@@ -82,8 +89,9 @@ jne 220b
 22:
 .base64 "SYtEJHBIg/gE"
 je 20b
-.base64 "SYtUJHhJi0wkWEmLRCRwTYtkJCBIiQrD"
-.p2align 6"#,
+.base64 "SYtUJHhJi0wkWEmLRCRwTYtkJCBIiQrD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ffdh_generate_key_cached_shared = sym crate::ffdh::vg_ffdh_generate_key_cached_shared::vg_ffdh_generate_key_cached_shared,
     )
 }

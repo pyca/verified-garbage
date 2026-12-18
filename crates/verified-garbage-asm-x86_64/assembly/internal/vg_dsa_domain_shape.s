@@ -5,6 +5,7 @@
 // gives.
 
 vg_dsa_domain_shape:
+	.cfi_startproc
 	mov rsi, QWORD PTR [rdi+256]
 	mov rcx, QWORD PTR [rdi+328]
 	xor r8d, r8d
@@ -122,4 +123,5 @@ vg_dsa_domain_shape:
 	mov rax, QWORD PTR [rdi+360]
 	test rax, rax
 	ret
+	.cfi_endproc
 	.p2align 6

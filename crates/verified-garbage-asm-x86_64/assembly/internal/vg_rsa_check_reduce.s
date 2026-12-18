@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_check_reduce:
+	.cfi_startproc
 20:
 	sub r13, 1
 	mov r15, QWORD PTR [r9+r13*8]
@@ -50,4 +51,5 @@ vg_rsa_check_reduce:
 	test r13, r13
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

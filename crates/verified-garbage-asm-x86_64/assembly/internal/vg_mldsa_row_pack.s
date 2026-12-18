@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_row_pack:
+	.cfi_startproc
 	mov r9, rcx
 	mov eax, 8380417
 	movq xmm15, rax
@@ -92,4 +93,5 @@ vg_mldsa_row_pack:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

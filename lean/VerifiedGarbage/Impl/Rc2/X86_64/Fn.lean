@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Rc2.X86_64.Cbc
 public import VerifiedGarbage.Impl.Rc2.X86_64.Shared
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
@@ -22,17 +23,17 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubSel)
 
 /-- `Spec.Rc2.cbcInitApi`'s function as emitted. -/
-def cbcInit : Prog isa :=
+def cbcInit : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 32 608 [(8, 2)]
     (Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72 (Impl.Rc2.X86_64.Shared.init Shared.piCall))
 
 /-- `Spec.Rc2.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+def cbcEncryptChained : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 528 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.encrypt)
 
 /-- `Spec.Rc2.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+def cbcDecryptChained : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 528 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.decrypt)
 

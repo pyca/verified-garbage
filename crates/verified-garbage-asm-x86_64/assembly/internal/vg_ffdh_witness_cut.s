@@ -5,6 +5,7 @@
 // gives.
 
 vg_ffdh_witness_cut:
+	.cfi_startproc
 	sub rdx, 1
 	and rdx, 7
 	mov r8d, 127
@@ -63,4 +64,5 @@ vg_ffdh_witness_cut:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

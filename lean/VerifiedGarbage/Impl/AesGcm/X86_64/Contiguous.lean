@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Impl.Aes.X86_64.Callee
 public import VerifiedGarbage.Impl.Gcm.X86_64.Flag
 public import VerifiedGarbage.Impl.Scrub.X86_64
@@ -172,14 +173,14 @@ def core (record : Prog isa) : Prog isa :=
   .seq (.block (oneEntry 40 16 24)) (.seq record (.seq (.block (tagOut (at_ .rsp 32))) (.block restore)))
 
 def framed (record : Prog isa) : Prog isa :=
-  Impl.StackScratch.X86_64.withStackArgScratch 2608 4 (core record)
+  Impl.Save.X86_64.withSaveArgScratch 2616 4 (core record)
 
 def one (c : Callees) (vec wide prepared : Bool) (kernel : Prog isa) : Prog isa :=
   framed (body c vec wide prepared kernel)
 
 /-- A preallocated record using bitsliced AES for both payload and tag masks. -/
 def preparedMasks (level : Impl.Scrub.X86_64.VecLevel) (c : Callees) (ctr : Fn) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll level 0 2640 (framed (softwareBody c ctr maskAES))
+  Impl.Scrub.X86_64.scrubAll level 0 2656 (framed (softwareBody c ctr maskAES))
 
 /-- One entry per CPU variant. The prepared flag selects whether the key
 already holds enough powers of the hash subkey. Buffer layout has no effect
@@ -196,6 +197,6 @@ def prepared (level : Impl.Scrub.X86_64.VecLevel) (defer wide : Bool) (threshold
     (c : Callees) (ctr : Fn) (blocks : Option Fn) : Prog isa :=
   let raw := selected defer wide threshold c ctr blocks
   if wide = true ∧ level = .evex then DirectGather.AlignedWipe.scrub .contiguous raw
-  else Impl.Scrub.X86_64.scrubAll level 0 2640 raw
+  else Impl.Scrub.X86_64.scrubAll level 0 2656 raw
 
 end VG.Impl.AesGcm.X86_64.Contiguous

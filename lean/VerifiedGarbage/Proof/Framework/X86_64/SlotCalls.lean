@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.LeaCall
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
@@ -200,7 +201,7 @@ theorem push (h : SlotInv slots sp D off s) {i : Instr} (hi : i.dynFrame = false
   refine ⟨by rw [e, h.rsp, BitVec.ofNat_add, BitVec.sub_sub], h.load ?_ (by omega) hD (push_syms hp) ?_, ?_, h.below⟩
   · exact Frame.sub f fun r hr => ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by
       rw [List.mem_singleton.mp hr]; exact hsub⟩
-  · obtain ⟨_, hr, -, -, -⟩ := push_eq hp
+  · obtain ⟨hr, -⟩ := push_eqS hi hp
     rw [hr, w]
     exact fun _ _ ⟨r, hr, hc⟩ => ⟨r, by
       rcases List.mem_append.mp hr with hr | hr
@@ -209,8 +210,7 @@ theorem push (h : SlotInv slots sp D off s) {i : Instr} (hi : i.dynFrame = false
   · intro p hp' r hr
     rw [w] at hr
     rcases List.mem_cons.mp hr with rfl | hr
-    · rw [e]
-      exact h.belowSp (n := i.frameBytes) (by omega) hD p hp'
+    · exact (h.belowSp (n := i.frameBytes) (by omega) hD p hp').sub_right (frameWr_sub _ _)
     · exact h.wr p hp' r hr
 
 end SlotInv
@@ -618,6 +618,54 @@ theorem verifiedScrubbedSlotted {lm : Nat} {name x : String} {xs : List String} 
   · intro n hn'
     have := hc.inames hn n (by simpa [forwardS, UpperLock.inames] using hn')
     simpa [slotOffs, List.mem_map, Function.comp_def] using this
+
+open Scrub VG.Impl.Scrub.X86_64 VG.Impl.ForwardCall.X86_64 in
+/-- `verifiedScrubbedSlotted` in a frame that saves `rbp` and copies the stack
+arguments (`Impl.Save.X86_64.withSaveArgs`), `b + 8` bytes more of stack. -/
+theorem verifiedScrubbedSlottedA {lm : Nat} {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb b : Nat}
+    (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hc : Slotted (slotOffs (nStack sig) (x :: xs)) 0 c c')
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hside : calleeSide c v.level stack = true)
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * (nStack sig + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hbA : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
+    (hst : stack + bytes + 8 + b + 16 ≤ 2 ^ 64)
+    (hpre : PreLocalA sig pre) (hpost : PostLocalP sig pre post)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + b + 8) leak).pre s)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
+    (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
+    VerifiedScrubbed target
+      (Impl.Save.X86_64.withSaveArgs b (nStack sig) (scrubAll v rb (stack + bytes + 8) (forwardS bytes (nStack sig) (x :: xs) name c') lm))
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + b + 8) leak) rb := by
+  have hsat₀ : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s :=
+    sat_anti (by omega) hsat
+  have h₀ := verifiedScrubbedSlotted (lm := lm) (name := name) v h hc hsp hside hk hb (by omega)
+    (fun vs m₁ m₂ hl hb hls hp => hpre vs m₁ m₂ hl hb hls hp)
+    hpost hpostOut hsat₀
+    (fun f hf vs m₁ m₂ hl hp hb hls => by
+      subst hf
+      have e := Sig.lists_eq_of_agree 64 hls
+      exact (hleak vs m₂ m₁ hl hp (fun b hb' a ha => (hb b hb' a ha).symm)
+        (fun r hr a ha => (hls r (e ▸ hr) a ha).symm)).symm) hrb hl
+  subst hrb
+  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
+  obtain ⟨⟨hd, -⟩, hn⟩ := hside
+  have hsp' : c'.all (fun i => !isa.writesSp i) = true := hc.all (fun _ => rfl) hsp
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  refine VerifiedScrubbed.saveArgsFns h₀ hk hm hbA (scrubKs_spSafe (forwardS_spSafe hsp'))
+    (scrubKs_depth_of (by simp only [forwardS, Code.x86_64Depth, hc.depth, Instr.frameBytes]; omega) hl'.1.1.2)
+    hpre hpost (postOut_of_local_pre ScrubAbi.plain hpostOut) hleak ?_ hsat (by omega)
+  intro n hn'
+  unfold scrubAll at hn'
+  rw [scrubKs_inames_eq] at hn'
+  have := hc.inames hn n (by simpa [forwardS, UpperLock.inames] using hn')
+  simpa [slotOffs, List.mem_map, Function.comp_def] using this
 
 end
 

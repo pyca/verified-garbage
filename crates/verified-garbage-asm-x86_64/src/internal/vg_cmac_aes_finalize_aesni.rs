@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_finalize_aesni() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYP4EA=="
 je 20f
 .base64 "McBJiYEACAAASYmBCAgAAE2FwA=="
@@ -27,8 +28,9 @@ jmp 21f
 21:
 .base64 "SYuBAAgAAEgzAkmJgQAIAABJi4EICAAASDNCCEmJgQgIAAAxwEiJAkiJQghIidFMicpIgcIACAAAQbgBAAAA"
 call {vg_aes_ctr32_aesni}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_ctr32_aesni = sym crate::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
     )
 }

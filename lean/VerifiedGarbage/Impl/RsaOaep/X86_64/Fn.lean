@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.RsaOaep.X86_64
 public import VerifiedGarbage.Impl.RsaOaep.X86_64.Precomputed
 
@@ -26,13 +27,15 @@ open VG.Impl.Mgf1.X86_64.Table (Fns)
 
 /-- `Spec.RsaOaep.decryptPrecomputedMdTablesApi`'s function as emitted,
 over the hash functions `f` and the checked private operation `privC` named
-`privN`. -/
+`privN`, in a frame that saves `rbp` and copies its 21 stack arguments
+(`withSaveArgs`). -/
 def decryptPrecomputed (v : VecLevel) (f : Fns) (privN : String) (privC : Prog isa) : Prog isa :=
-  scrubAll v 32 1528 (decryptP f privN privC)
+  Impl.Save.X86_64.withSaveArgs 184 21 (scrubAll v 32 1528 (decryptP f privN privC))
 
 /-- `Spec.RsaOaep.encryptMdTablesApi`'s function as emitted, over the hash
-functions `f` and the public operation `pubC` named `pubN`. -/
+functions `f` and the public operation `pubC` named `pubN`, in a frame that
+saves `rbp` and copies its twelve stack arguments (`withSaveArgs`). -/
 def encrypt (v : VecLevel) (f : Fns) (pubN : String) (pubC : Prog isa) : Prog isa :=
-  scrubAll v 32 312 (Precomputed.encrypt f pubN pubC)
+  Impl.Save.X86_64.withSaveArgs 104 12 (scrubAll v 32 312 (Precomputed.encrypt f pubN pubC))
 
 end VG.Impl.RsaOaep.X86_64.Fn

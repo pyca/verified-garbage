@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_setup() {
     core::arch::naked_asm!(
-        r#".base64 "xGJ9WifEwX1wxADEwX1wzFXEwX1w1KrEwX1w3P/EYn1aZxDEwX1w5ADEwX1w7FXEwX1w9KrEwX1w/P/EYn1aZzDEQX1wxADEQX1wzFXEQX1w1KrEQX1w3P/Ffm+pwAAAAMRBPf7FxGJ9WncgxEF9cOYAxEF9cO5VxEF9cP6qxX5/eUDEQX1w/v/Ffn95YMV+b7mAAAAAww=="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "xGJ9WifEwX1wxADEwX1wzFXEwX1w1KrEwX1w3P/EYn1aZxDEwX1w5ADEwX1w7FXEwX1w9KrEwX1w/P/EYn1aZzDEQX1wxADEQX1wzFXEQX1w1KrEQX1w3P/Ffm+pwAAAAMRBPf7FxGJ9WncgxEF9cOYAxEF9cO5VxEF9cP6qxX5/eUDEQX1w/v/Ffn95YMV+b7mAAAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

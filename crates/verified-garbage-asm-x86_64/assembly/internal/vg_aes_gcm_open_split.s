@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_open_split:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rax+128], rbx
 	mov QWORD PTR [rax+136], rbp
@@ -206,12 +207,18 @@ vg_aes_gcm_open_split:
 	mov rax, r15
 	add rax, 448
 	push rax
+	.cfi_def_cfa_offset 16
 	push r10
+	.cfi_def_cfa_offset 24
 	push r11
+	.cfi_def_cfa_offset 32
 	call {vg_aes_gcm_decrypt_blocks_to}
 	pop rax
+	.cfi_def_cfa_offset 24
 	pop rax
+	.cfi_def_cfa_offset 16
 	pop rax
+	.cfi_def_cfa_offset 8
 213:
 	mov rax, QWORD PTR [r15+192]
 	mov rcx, rax
@@ -413,4 +420,5 @@ vg_aes_gcm_open_split:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	ret
+	.cfi_endproc
 	.p2align 6

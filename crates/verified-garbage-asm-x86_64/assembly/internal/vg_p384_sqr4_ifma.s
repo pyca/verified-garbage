@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_sqr4_ifma:
+	.cfi_startproc
 	vmovdqu64 ymm31, YMMWORD PTR [r10]
 	vpaddq ymm31, ymm0, ymm31
 	vmovdqu64 ymm30, YMMWORD PTR [r10+32]
@@ -261,4 +262,5 @@ vg_p384_sqr4_ifma:
 	vpaddq ymm31, ymm22, ymm31
 	vpaddq ymm4, ymm31, ymm26
 	ret
+	.cfi_endproc
 	.p2align 6

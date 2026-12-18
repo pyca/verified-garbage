@@ -48,7 +48,7 @@ func init() {
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx512vl, avx512ifma, avx512bw,
 //     bmi2 and adx CPU features.
@@ -83,7 +83,7 @@ func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -115,7 +115,7 @@ func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noescape
@@ -148,7 +148,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx512vl, avx512ifma, bmi2 and adx
 //     CPU features.
@@ -183,7 +183,7 @@ func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -215,7 +215,7 @@ func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noescape
@@ -253,7 +253,7 @@ func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret 
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     stack or the 24 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx,
 //     avx512ifma and avx512bw CPU features.
@@ -293,7 +293,7 @@ func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]u
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 24 bytes of stack below it, or wrap around the end of the
+//     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx2 and avx CPU features.
 //
@@ -330,7 +330,7 @@ func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]u
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     stack or the 24 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -368,7 +368,7 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     stack or the 24 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx512f, avx512vl, bmi2, avx, avx2, adx and
 //     avx512ifma CPU features.
@@ -408,7 +408,7 @@ func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     stack or the 24 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx2 and bmi2 CPU features.
 //
@@ -445,7 +445,7 @@ func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     stack or the 24 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -484,7 +484,7 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the stack or the 128 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx,
 //     avx512ifma and avx512bw CPU features.
@@ -525,7 +525,7 @@ func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scrat
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 128 bytes of stack below it, or wrap around the end of
+//     the stack or the 136 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx2 and avx CPU features.
 //
@@ -563,7 +563,7 @@ func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scrat
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the stack or the 128 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -602,7 +602,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the stack or the 128 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx and
 //     avx512ifma CPU features.
@@ -643,7 +643,7 @@ func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scr
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the stack or the 128 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -681,7 +681,7 @@ func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scr
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the stack or the 128 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -715,7 +715,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noinline
@@ -761,7 +761,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noinline
@@ -812,7 +812,7 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uin
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 24 bytes of stack below it, or wrap around the end of the
+//     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -863,7 +863,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     stack or the 24 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -915,7 +915,7 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]ui
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 128 bytes of stack below it, or wrap around the end of
+//     the stack or the 136 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline
@@ -967,7 +967,7 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the stack or the 128 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline

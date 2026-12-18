@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_xor_avx512vl() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIH6gQEAAA=="
 jb 20f
 call {vg_chacha20_xor_avx512}
@@ -111,8 +112,9 @@ jne 231b
 .base64 "xfh3TInO"
 26:
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_xor_avx512 = sym crate::chacha20::vg_chacha20_xor_avx512::vg_chacha20_xor_avx512,
     )
 }

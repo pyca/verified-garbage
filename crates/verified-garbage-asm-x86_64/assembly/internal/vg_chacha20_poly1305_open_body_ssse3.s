@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_open_body_ssse3:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rax], rbx
 	mov QWORD PTR [rax+8], rbp
@@ -331,6 +332,7 @@ vg_chacha20_poly1305_open_body_ssse3:
 	mov r15, QWORD PTR [r15+32]
 	ret
 27:
+	.cfi_def_cfa_offset 8
 	mov rsi, r13
 	sub rsi, rdx
 	add rsi, r12
@@ -353,4 +355,5 @@ vg_chacha20_poly1305_open_body_ssse3:
 	mov r15, rdi
 	sub r15, 448
 	jmp 28b
+	.cfi_endproc
 	.p2align 6

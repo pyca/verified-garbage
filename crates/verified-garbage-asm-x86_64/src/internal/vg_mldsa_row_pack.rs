@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_row_pack() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYnJuAHgfwBmTA9u+GZFD3D/ALj/DwAAZkwPbvBmRQ9w9gC4/x8AAGZMD27gZkUPcOQAuAEAAARmTA9u2GZFD3DbALgBAAAgZkwPbtBmRQ9w0gC5IAAAAA=="
 20:
 .base64 "8w9vB/NED28uZkEP/sXzD29PEPNED29uEGZBD/7NZkEP+sdmD2/QZg9y4h9mQQ/b12YP/sJmQQ/6z2YPb9FmD3LiH2ZBD9vXZg/+ymZBD/7GZkEP/s5mD2/oZkEP3+xmD2/RZkEP39RmD2vqZkEP9epmD3LQDWYPctENZg9rwWZBD/XDSYnQZg9vyGYPc9EgZg9z8RRmD3PwIGYPc9AgZg/rwWZJD37CZg9twGZID37ASYnDScHjKE0B2k2JEEjB6BhmQYlACE2JyGYPb81mD3PRIGYPc/EaZg9z9SBmD3PVIGYP6+lmSQ9+6mYPbe1mSA9+6EmJw0nB4zRNAdpNiRBIwegMQYlACEjB6CBBiEAMSIPHIEiDxiBIg8IKSYPBDUiD6QE="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_high_pack_avx2:
+	.cfi_startproc
 	mov esi, esi
 	cmp esi, 261888
 	mov rsi, rdi
@@ -125,4 +126,5 @@ vg_mldsa_high_pack_avx2:
 21:
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

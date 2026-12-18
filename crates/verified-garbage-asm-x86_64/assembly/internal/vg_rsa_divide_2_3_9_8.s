@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_divide_2_3_9_8:
+	.cfi_startproc
 20:
 	xor ebp, ebp
 	mov rbx, r9
@@ -98,4 +99,5 @@ vg_rsa_divide_2_3_9_8:
 	cmp r13, r11
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

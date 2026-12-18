@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed25519_decode_powers:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi+7944]
 	mov r8, QWORD PTR [rdx]
 	mov r9, QWORD PTR [rdx+8]
@@ -4655,4 +4656,5 @@ vg_ed25519_decode_powers:
 	mov QWORD PTR [rax+7696], r10
 	mov QWORD PTR [rax+7704], r11
 	ret
+	.cfi_endproc
 	.p2align 6

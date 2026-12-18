@@ -5,6 +5,7 @@
 // gives.
 
 vg_ifma_mont_mul_4096:
+	.cfi_startproc
 	mov r10, rbx
 	mov ecx, 4
 	vpxorq ymm0, ymm0, ymm0
@@ -2257,4 +2258,5 @@ vg_ifma_mont_mul_4096:
 	mov QWORD PTR [r11+632], rax
 	shr rdx, 52
 	ret
+	.cfi_endproc
 	.p2align 6

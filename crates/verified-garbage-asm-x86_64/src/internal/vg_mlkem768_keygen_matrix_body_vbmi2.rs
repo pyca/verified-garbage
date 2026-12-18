@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_keygen_matrix_body_vbmi2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSIn9SYn0SYnVQb8BAAAAuAMAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+SAAAADHSSInpSIPBAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch_avx512}
 .base64 "SInfSIPHAL5IAAAAuiAAAABIidlIgcGAAwAAQbgBAAAASYnZSYHByAAAAA=="
@@ -159,8 +160,9 @@ jne 227b
 jne 228b
 .base64 "uAEAAABJiYVgGwAA"
 223:
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
-.p2align 6"#,
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,

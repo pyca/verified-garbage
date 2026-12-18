@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_mul8_ifma:
+	.cfi_startproc
 	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+304]
 	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+336]
 	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+368]
@@ -306,4 +307,5 @@ vg_p384_mul8_ifma:
 	vpaddq zmm2, zmm2, zmm16
 	vpaddq zmm2, zmm2, zmm24
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -131,8 +131,8 @@ theorem verify2_side (V : Sha2Impl) :
 theorem keyGenSha2_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
-      (keyGenSha2_128sApi.contract (X86_64.abi.withFns (sha2NamesKG (V.fns sha2_128s "128s"))) 184) 0 :=
-  verifiedScrubbedSlottedR (sig := keyGenSig sha2_128s) (stack := 48) (bytes := 128) (j := 14) V.T.level
+      (keyGenSha2_128sApi.contract (X86_64.abi.withFns (sha2NamesKG (V.fns sha2_128s "128s"))) 192) 0 :=
+  verifiedScrubbedSlottedRS (sig := keyGenSig sha2_128s) (stack := 48) (bytes := 128) (j := 14) V.T.level
     (KeyGenSha2.keyGen_verified V.T (f := V.fns sha2_128s "128s") rfl V.hso V.C.okS V.C.mxcsr (by have := V.T.stack_le; omega) (by decide))
     (slotCL_slotted (sha2KG_slots _ 14) _ 0) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")) (keyGen2_side V)
     (by show 4 ≤ 6; decide) rfl (by show 8 * (14 + 2) ≤ 128 ∧ 128 < 4096 ∧ 128 % 8 = 0; decide) (by decide)
@@ -159,6 +159,8 @@ theorem keyGenSha2_scrubbed (V : Sha2Impl) :
         exact h)
     (KeyGenSha2.keyGen_verified V.T (f := V.fns sha2_128s "128s") rfl V.hso V.C.okS V.C.mxcsr (stack := 184) (by have := V.T.stack_le; omega)
       (by decide)).2.2
+    (let ⟨s, h⟩ := (KeyGenSha2.keyGen_verified V.T (f := V.fns sha2_128s "128s") rfl V.hso V.C.okS V.C.mxcsr (stack := 192)
+      (by have := V.T.stack_le; omega) (by decide)).2.2; ⟨s, h⟩)
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
       match vs, hl with
@@ -170,12 +172,13 @@ theorem keyGenSha2_scrubbed (V : Sha2Impl) :
           leakBytes (keyGenInternal sha2_128s (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * sha2_128s.n)) sha2_128s.n 0)
             (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * sha2_128s.n)) sha2_128s.n 1) (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * sha2_128s.n)) sha2_128s.n 2)).2
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1])
+    (by decide)
 
 theorem keyGenSha2_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardAt_spSafe ((slotCL_slotted (sha2KG_slots _ 14) _ 0).all (fun _ => rfl)
-    (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s"))))
+  withSave_spSafe [.rbp] (scrubKs_spSafe (forwardAt_spSafe ((slotCL_slotted (sha2KG_slots _ 14) _ 0).all (fun _ => rfl)
+    (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")))))
 
 /-! ## Signing -/
 
@@ -244,14 +247,15 @@ theorem signFwd2_spSafe (V : Sha2Impl) : (signFwd2 V).all (fun i => !isa.writesS
 theorem signSha2_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Shared.signSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
-      (signSha2_128sApi.contract (X86_64.abi.withFns (sha2Names (V.fns sha2_128s "128s"))) 200) 32 :=
-  verifiedScrubbedSlotted (sig := signSig sha2_128s) (stack := 144) (bytes := 48) V.T.level
+      (signSha2_128sApi.contract (X86_64.abi.withFns (sha2Names (V.fns sha2_128s "128s"))) 232) 32 :=
+  verifiedScrubbedSlottedA (sig := signSig sha2_128s) (stack := 144) (bytes := 48) (b := 24) V.T.level
     (signFwd2_verified V) (slotSha2_slotted _ _ 2 [] _) (signFwd2_spSafe V)
     (frameCall_side (sign2_side' V) (List.all_eq_true.mpr fun i hi => by
       obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
       simp only [Impl.ForwardCall.X86_64.copyDown, List.mem_cons, List.not_mem_nil, or_false] at hj
       rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]) (by decide))
-    (by show 6 ≤ 8; decide) (by show 8 * (2 + 4) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide) (by decide)
+    (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * (2 + 4) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide)
+    (by show 8 * 2 + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 8 = 0; decide) (by decide)
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
@@ -290,9 +294,8 @@ theorem signSha2_scrubbed (V : Sha2Impl) :
               signInternal sha2_128s M' (Spec.Sha3.bytesAt m sk sha2_128s.skLen) (Spec.Sha3.bytesAt m rnd sha2_128s.n))
         rw [e]
         exact id)
-    (sign2At V "128s" (N := 200) (by decide) (by decide)).2.2
-    (fun f hf vs m₁ m₂ hl _ hb _ => by
-      obtain rfl := Option.some.inj hf
+    (sign2At V "128s" (N := 232) (by decide) (by decide)).2.2
+    (fun vs m₁ m₂ hl _ hb _ => by
       match vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
@@ -307,7 +310,7 @@ theorem signSha2_scrubbed (V : Sha2Impl) :
 theorem signSha2_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Shared.signSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((slotSha2_slotted _ _ 2 [] _).all (fun _ => rfl) (signFwd2_spSafe V)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((slotSha2_slotted _ _ 2 [] _).all (fun _ => rfl) (signFwd2_spSafe V))))
 
 /-! ## Deterministic signing -/
 
@@ -320,7 +323,7 @@ theorem detCode2_spSafe (V : Sha2Impl) : (detCode2 V).all (fun i => !isa.writesS
   simp only [detCode2, Impl.SlhDsa.X86_64.Fn.signDetBody, Impl.SlhDsa.X86_64.Fn.signDetArgs, Code.all, h]
   rfl
 
-theorem det2_sat : ∃ s, (signDeterministicContract sha2_128s X86_64.abi 200).pre s := by
+theorem det2_sat : ∃ s, (signDeterministicContract sha2_128s X86_64.abi 224).pre s := by
   refine ⟨SignDet.dgSat sha2_128s, ?_⟩
   have hsk : sha2_128s.skLen ≤ 128 := by decide
   have hsl : sha2_128s.sigLen < 2 ^ 20 := by decide
@@ -336,7 +339,7 @@ theorem det2_sat : ∃ s, (signDeterministicContract sha2_128s X86_64.abi 200).p
   have e7 : (BitVec.ofNat 64 (2 ^ 64 - 24)).toNat = 2 ^ 64 - 24 := rfl
   have e8 : (BitVec.ofNat 64 (2 ^ 64 - 32)).toNat = 2 ^ 64 - 32 := rfl
   have e0 : (0 : BitVec 64).toNat = 0 := rfl
-  have e9 : (BitVec.ofNat 64 (2 ^ 64 - 32) - BitVec.ofNat 64 200).toNat = 2 ^ 64 - 32 - 200 := rfl
+  have e9 : (BitVec.ofNat 64 (2 ^ 64 - 32) - BitVec.ofNat 64 224).toNat = 2 ^ 64 - 32 - 224 := rfl
   sig_and_intros
   all_goals try rw [ea]
   all_goals first
@@ -349,14 +352,15 @@ theorem signDeterministicSha2_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Shared.signDeterministicSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
       (signDeterministicSha2_128sApi.contract
-        (X86_64.abi.withFns (signBodySlottedSha2 "128s" :: sha2Names (V.fns sha2_128s "128s"))) 200) 32 :=
-  verifiedScrubbedSlotted (sig := signDeterministicSig sha2_128s) (stack := 144) (bytes := 48) V.T.level
+        (X86_64.abi.withFns (signBodySlottedSha2 "128s" :: sha2Names (V.fns sha2_128s "128s"))) 224) 32 :=
+  verifiedScrubbedSlottedA (sig := signDeterministicSig sha2_128s) (stack := 144) (bytes := 48) (b := 16) V.T.level
     (SignDet.signDet_verified (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) (sign2At V "128s" (by decide) (by decide))
       (SpSafe.of_all (SignTop.sign2_spSafe V "128s")) (SignDet.depth_of_side (sign2_side' V)))
     (slotSha2_slotted _ _ 1 [signBodySlottedSha2 "128s"] _) (detCode2_spSafe V)
     (frameCall_side (sign2_side' V) (by
       simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]) (by decide))
-    (by show 6 ≤ 7; decide) (by show 8 * (1 + 5) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide) (by decide)
+    (by show 6 ≤ 7; decide) (by show 0 < 1; decide) (by show 8 * (1 + 5) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide)
+    (by show 8 * 1 + 8 ≤ 16 ∧ 16 < 4096 ∧ 16 % 8 = 0; decide) (by decide)
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _], _ => exact h)
@@ -395,8 +399,7 @@ theorem signDeterministicSha2_scrubbed (V : Sha2Impl) :
         rw [e]
         exact id)
     det2_sat
-    (fun f hf vs m₁ m₂ hl _ hb _ => by
-      obtain rfl := Option.some.inj hf
+    (fun vs m₁ m₂ hl _ hb _ => by
       match vs, hl with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
@@ -411,19 +414,20 @@ theorem signDeterministicSha2_scrubbed (V : Sha2Impl) :
 theorem signDeterministicSha2_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Shared.signDeterministicSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s"
       V.T.sfx).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((slotSha2_slotted _ _ 1 [signBodySlottedSha2 "128s"] _).all (fun _ => rfl)
-    (detCode2_spSafe V)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((slotSha2_slotted _ _ 1 [signBodySlottedSha2 "128s"] _).all (fun _ => rfl)
+    (detCode2_spSafe V))))
 
 /-! ## Verification -/
 
 theorem verifySha2_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Shared.verifySha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
-      (verifySha2_128sApi.contract (X86_64.abi.withFns (sha2Names (V.fns sha2_128s "128s"))) 168) 32 :=
-  verifiedScrubbedSlotted (sig := verifySig sha2_128s) (stack := 112) (bytes := 48) V.T.level
+      (verifySha2_128sApi.contract (X86_64.abi.withFns (sha2Names (V.fns sha2_128s "128s"))) 200) 32 :=
+  verifiedScrubbedSlottedA (sig := verifySig sha2_128s) (stack := 112) (bytes := 48) (b := 24) V.T.level
     (verify2At V "128s" (st := 32) (by decide) (by decide)) (slotSha2_slotted _ _ 2 [] _)
     (VerifyTop.verify2_spSafe V "128s") (verify2_side V)
-    (by show 6 ≤ 8; decide) (by show 8 * (2 + 4) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide) (by decide)
+    (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * (2 + 4) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide)
+    (by show 8 * 2 + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 8 = 0; decide) (by decide)
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
@@ -443,9 +447,8 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
     (fun vs m m₁ m₂ r hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
-    (verify2At V "128s" (st := 88) (by decide) (by decide)).2.2
-    (fun f hf vs m₁ m₂ hl _ hb _ => by
-      obtain rfl := Option.some.inj hf
+    (verify2At V "128s" (st := 120) (by decide) (by decide)).2.2
+    (fun vs m₁ m₂ hl _ hb _ => by
       match vs, hl with
       | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
         simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
@@ -460,6 +463,6 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
 theorem verifySha2_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Shared.verifySha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((slotSha2_slotted _ _ 2 [] _).all (fun _ => rfl) (VerifyTop.verify2_spSafe V "128s")))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((slotSha2_slotted _ _ 2 [] _).all (fun _ => rfl) (VerifyTop.verify2_spSafe V "128s"))))
 
 end VG.Proof.SlhDsa.X86_64.Shared

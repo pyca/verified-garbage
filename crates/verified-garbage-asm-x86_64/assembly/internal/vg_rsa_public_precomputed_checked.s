@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_public_precomputed_checked:
+	.cfi_startproc
 	xor r11d, r11d
 	xor r10d, r10d
 20:
@@ -971,4 +972,5 @@ vg_rsa_public_precomputed_checked:
 	jne 273b
 22:
 	ret
+	.cfi_endproc
 	.p2align 6

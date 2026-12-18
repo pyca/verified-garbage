@@ -5,6 +5,7 @@
 // gives.
 
 vg_rc2_encrypt_block:
+	.cfi_startproc
 	mov QWORD PTR [rdx], r12
 	mov QWORD PTR [rdx+8], r13
 	mov QWORD PTR [rdx+16], r14
@@ -1973,4 +1974,5 @@ vg_rc2_encrypt_block:
 	mov r14, QWORD PTR [rdx+16]
 	mov r15, QWORD PTR [rdx+24]
 	ret
+	.cfi_endproc
 	.p2align 6

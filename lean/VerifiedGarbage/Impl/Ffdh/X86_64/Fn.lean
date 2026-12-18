@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
@@ -41,10 +43,15 @@ without multiplications included by `sh` (`R2Words`). -/
 def r2 (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block Domain.r2Head) (R2Words.choice mul sh)
 
-/-- `Spec.Ffdh.generationPrecomputeApi`'s function as emitted, over the
-Montgomery multiplication `mul`, its cleanup at the level `v`. -/
-def generationPrecompute (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+/-- `Spec.Ffdh.generationPrecomputeApi`'s function, over the Montgomery
+multiplication `mul`, with its cleanup at the level `v`. -/
+def generationPrecomputeBody (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
   scrubAll v 32 8 (Cached.Precompute.code mul (r2 mul .call))
+
+/-- `Spec.Ffdh.generationPrecomputeApi`'s function as emitted: its body in the
+frame that saves `rbp` and copies its stack argument (`withSaveArgs`). -/
+def generationPrecompute (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+  Impl.Save.X86_64.withSaveArgs 24 1 (generationPrecomputeBody v mul)
 
 /-- The Montgomery multiplication `name`, whose code is `body`, called
 through the slot `cachedKeySearch` stores above its nine stack arguments,
@@ -63,10 +70,12 @@ def cachedKeyShared (name : String) (body : Prog isa) : Prog isa :=
 /-- `Spec.Ffdh.cachedKeySearchApi`'s function as emitted, over the Montgomery
 multiplication `name`, whose code is `body`: it calls `cachedKeyShared` with
 its address. Its frame (88 bytes), its call (8) and `cachedKeyShared` (72)
-use 168 bytes of stack. -/
+use 168 bytes of stack, in a frame that saves `rbp` and copies the 9 stack
+arguments (`withSaveArgs`). -/
 def cachedKeySearchVia (v : VecLevel) (name : String) (body : Prog isa) : Prog isa :=
-  scrubAll v 32 168 (ForwardCall.X86_64.forwardS 88 9 [name] "vg_ffdh_generate_key_search_cached_shared"
-    (cachedKeyShared name body))
+  Impl.Save.X86_64.withSaveArgs 88 9
+    (scrubAll v 32 168 (ForwardCall.X86_64.forwardS 88 9 [name] "vg_ffdh_generate_key_search_cached_shared"
+      (cachedKeyShared name body)))
 
 /-- A call of the function `n`, whose code is `c`, through slot `i` above the
 four stack arguments of `searchShared`, from its frame of 32 bytes. -/
@@ -88,42 +97,44 @@ def searchShared (mulName : String) (mul : Prog isa) (prepareName : String) (pre
 Montgomery multiplication `mul` named `mulName`, the preparation with it named
 `prepareName` and the Miller–Rabin round `round` named `roundName`: it calls
 `searchShared` with their addresses. Its frame (56 bytes), its call (8) and
-`searchShared` (160) use 224 bytes of stack. -/
+`searchShared` (160) use 224 bytes of stack, in a frame that saves `rbp`
+and copies the 4 stack arguments (`withSaveArgs`). -/
 def sievedParameterSearch (v : VecLevel) (mulName : String) (mul : Prog isa) (prepareName roundName : String)
     (round : Prog isa) : Prog isa :=
-  scrubAll v 32 224 (ForwardCall.X86_64.forwardS 56 4 [mulName, prepareName, roundName]
-    "vg_ffdh_generate_parameters_shared" (searchShared mulName mul prepareName
-      (ParameterCandidate.prepareModulus (Bignum.X86_64.MontFn.call mulName mul)
-        (R2Words.choice (Bignum.X86_64.MontFn.call mulName mul))) roundName round))
+  Impl.Save.X86_64.withSaveArgs 40 4
+    (scrubAll v 32 224 (ForwardCall.X86_64.forwardS 56 4 [mulName, prepareName, roundName]
+      "vg_ffdh_generate_parameters_shared" (searchShared mulName mul prepareName
+        (ParameterCandidate.prepareModulus (Bignum.X86_64.MontFn.call mulName mul)
+          (R2Words.choice (Bignum.X86_64.MontFn.call mulName mul))) roundName round)))
 
 /-- `Spec.Ffdh.checkPublicApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def checkPublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.CheckPublic.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 8 (Domain.CheckPublic.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.exchangeApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def exchange (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.Exchange.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 56 5 <| scrubAll v 32 8 (Domain.Exchange.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.checkPrivateApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def checkPrivate (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.CheckPrivate.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll v 32 8 (Domain.CheckPrivate.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.derivePublicApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def derivePublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.DerivePublic.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll v 32 8 (Domain.DerivePublic.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.checkDomainApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def checkDomain (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (VettedValidation.code (Domain.CheckDomain.code mul ex (r2 mul .call)))
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 8 (VettedValidation.code (Domain.CheckDomain.code mul ex (r2 mul .call)))
 
 end VG.Impl.Ffdh.X86_64.Fn

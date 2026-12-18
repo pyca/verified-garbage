@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_add_or_set_avx2:
+	.cfi_startproc
 	test r15, r15
 	je 20f
 	call {vg_p521_add_avx2}
@@ -233,4 +234,5 @@ vg_p521_add_or_set_avx2:
 	vpaddq ymm8, ymm8, ymm9
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_private_crt_precomputed_ifma512:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+88]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -2723,4 +2724,5 @@ vg_rsa_private_crt_precomputed_ifma512:
 	mov r15, QWORD PTR [rdi+40]
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

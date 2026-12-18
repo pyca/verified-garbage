@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_add_windows_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "xEH5bvHEQn1Y9rgB4H8AxGH5bvjEQn1Y/7j/AP8AxGH5buDEQn1Y5EG5AgAAAA=="
 20:
 .base64 "xd3v5MXV7+3Fze/2xcXv/8RBPe/AxEE178nEQS3v0sRBJe/bSYnK"
@@ -29,7 +30,8 @@ jne 24b
 jne 21b
 .base64 "xMFdYcDEwV1p4MRBPe/Axf1vyMTBfWHAxMF1acjEwV1h0MTBXWngxON9RtkgxON9RsExxONtRswgxONtRtQxxeX+H8TBZfrexZVy4x/EQRXb78WV/tvEwWX638WVcuMfxEEV2+/Flf7bxf5/H8X1/k8gxMF1+s7FlXLhH8RBFdvvxZX+ycTBdfrPxZVy4R/EQRXb78WV/snF/n9PIMX9/kdAxMF9+sbFlXLgH8RBFdvvxZX+wMTBffrHxZVy4B/EQRXb78WV/sDF/n9HQMXt/ldgxMFt+tbFlXLiH8RBFdvvxZX+0sTBbfrXxZVy4h/EQRXb78WV/tLF/n9XYMTBVWHBxMFVaenEQTXvycX9b8jEwX1hwcTBdWnJxMFVYdHEwVVp6cTjfUbZIMTjfUbBMcTjbUbNIMTjbUbVMcXl/p+AAAAAxMFl+t7FlXLjH8RBFdvvxZX+28TBZfrfxZVy4x/EQRXb78WV/tvF/n+fgAAAAMX1/o+gAAAAxMF1+s7FlXLhH8RBFdvvxZX+ycTBdfrPxZVy4R/EQRXb78WV/snF/n+PoAAAAMX9/ofAAAAAxMF9+sbFlXLgH8RBFdvvxZX+wMTBffrHxZVy4B/EQRXb78WV/sDF/n+HwAAAAMXt/pfgAAAAxMFt+tbFlXLiH8RBFdvvxZX+0sTBbfrXxZVy4h/EQRXb78WV/tLF/n+X4AAAAMTBTWHCxMFNafLEQS3v0sX9b8jEwX1hwsTBdWnKxMFNYdLEwU1p8sTjfUbZIMTjfUbBMcTjbUbOIMTjbUbWMcXl/p8AAQAAxMFl+t7FlXLjH8RBFdvvxZX+28TBZfrfxZVy4x/EQRXb78WV/tvF/n+fAAEAAMX1/o8gAQAAxMF1+s7FlXLhH8RBFdvvxZX+ycTBdfrPxZVy4R/EQRXb78WV/snF/n+PIAEAAMX9/odAAQAAxMF9+sbFlXLgH8RBFdvvxZX+wMTBffrHxZVy4B/EQRXb78WV/sDF/n+HQAEAAMXt/pdgAQAAxMFt+tbFlXLiH8RBFdvvxZX+0sTBbfrXxZVy4h/EQRXb78WV/tLF/n+XYAEAAMTBRWHDxMFFafvEQSXv28X9b8jEwX1hw8TBdWnLxMFFYdPEwUVp+8TjfUbZIMTjfUbBMcTjbUbPIMTjbUbXMcXl/p+AAQAAxMFl+t7FlXLjH8RBFdvvxZX+28TBZfrfxZVy4x/EQRXb78WV/tvF/n+fgAEAAMX1/o+gAQAAxMF1+s7FlXLhH8RBFdvvxZX+ycTBdfrPxZVy4R/EQRXb78WV/snF/n+PoAEAAMX9/ofAAQAAxMF9+sbFlXLgH8RBFdvvxZX+wMTBffrHxZVy4B/EQRXb78WV/sDF/n+HwAEAAMXt/pfgAQAAxMFt+tbFlXLiH8RBFdvvxZX+0sTBbfrXxZVy4h/EQRXb78WV/tLF/n+X4AEAAEiJyEjB4AJIKcZIgcKAAAAASIHHAAIAAEmD6QE="
 jne 20b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

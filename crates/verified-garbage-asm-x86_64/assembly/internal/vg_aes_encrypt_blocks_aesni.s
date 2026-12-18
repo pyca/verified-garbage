@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_encrypt_blocks_aesni:
+	.cfi_startproc
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -222,4 +223,5 @@ vg_aes_encrypt_blocks_aesni:
 	jne 25b
 24:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -289,14 +290,14 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192 112)
-      (Spec.Ecdsa.P192.verifyHashApi.contract X86_64.abi 112) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi)
+      (Spec.Ecdsa.P192.verifyHashApi.contract X86_64.abi 120) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdsa.P192.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192
       stack := 112
       verified := verifyHash_verified hL hI
       spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut 112 _)
 
 theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192 112).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp)
 
 end VG.Proof.Ecdsa.Verify.X86_64.P192

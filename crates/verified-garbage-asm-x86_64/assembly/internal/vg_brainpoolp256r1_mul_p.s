@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp256r1_mul_p:
+	.cfi_startproc
 	mov rcx, QWORD PTR [rdi+r14*1]
 	mov rax, QWORD PTR [rdi+r15*1]
 	mul rcx
@@ -251,4 +252,5 @@ vg_brainpoolp256r1_mul_p:
 	cmovae r8, rdx
 	cmovae r9, rbp
 	ret
+	.cfi_endproc
 	.p2align 6

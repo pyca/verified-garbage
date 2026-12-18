@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_inverse() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIPqAUiB4v//AABIg8IBuQEAAAA="
 20:
 .base64 "SYnRSYnL"
@@ -19,7 +20,8 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_inverse() {
 jne 21b
 .base64 "SQ+v0UiJ0EiB4v//AABIwegQSCnCSBnASCUBAAEASAHCSAHJSIP5EA=="
 jne 20b
-.base64 "SIHi//8AAMM="
-.p2align 6"#,
+.base64 "SIHi//8AAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

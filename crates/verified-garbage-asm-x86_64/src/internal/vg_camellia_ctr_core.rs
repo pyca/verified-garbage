@@ -11,7 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ctr_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAASIsCSA/ISItaCEgPy0mJgbgMAABJiZnADAAATAHDSIPQAEgPyEgPy0iJWghIiQJIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIHs0AwAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3288"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3288"),
+        r#".base64 "SYnhSYPBCE2JyUmJmYgMAABJiamQDAAATYmhmAwAAE2JqaAMAABNibGoDAAATYm5sAwAAEiLAkgPyEiLWghID8tJiYG4DAAASYmZwAwAAEwBw0iD0ABID8hID8tIiVoISIkCSInKTYnASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hI="
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -38,8 +43,11 @@ jne 26b
 .base64 "SInaTSnQ"
 jne 23b
 22:
-.base64 "SYuZiAwAAEmLqZAMAABNi6GYDAAATYupoAwAAE2LsagMAABNi7mwDAAASIHE0AwAAMM="
-.p2align 6"#,
+.base64 "SYuZiAwAAEmLqZAMAABNi6GYDAAATYupoAwAAE2LsagMAABNi7mwDAAASIHE0AwAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_camellia_table_encrypt_24 = sym crate::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym crate::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
         vg_camellia_crypt_prepared = sym crate::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,

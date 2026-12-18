@@ -5,6 +5,7 @@
 // gives.
 
 vg_gf25519_r64_invert:
+	.cfi_startproc
 	movq xmm0, rbx
 	movq xmm1, rbp
 	movq xmm2, r12
@@ -949,4 +950,5 @@ vg_gf25519_r64_invert:
 	movq r14, xmm4
 	movq r15, xmm5
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_rounds3_one:
+	.cfi_startproc
 20:
 	vpaddd ymm0, ymm0, ymm1
 	vpxor ymm3, ymm3, ymm0
@@ -162,4 +163,5 @@ vg_chacha20_poly1305_rounds3_one:
 	sub rdi, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

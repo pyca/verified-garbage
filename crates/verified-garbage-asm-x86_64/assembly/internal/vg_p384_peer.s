@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_peer:
+	.cfi_startproc
 	movabs rax, -8589934591
 	mov QWORD PTR [rdi+1936], rax
 	movabs rax, 8589934592
@@ -57,4 +58,5 @@ vg_p384_peer:
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
 	ret
+	.cfi_endproc
 	.p2align 6

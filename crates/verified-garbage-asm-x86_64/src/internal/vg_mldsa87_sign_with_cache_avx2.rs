@@ -11,8 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_with_cache_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsmAAAAPYEJAA="
-lea rax, [rip + {vg_mldsa_ntt_avx2}]
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIHsmAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 160"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 160"),
+        r#"lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJAg="
@@ -49,8 +53,11 @@ lea rax, [rip + {vg_keccak_pad_scratch}]
 lea rax, [rip + {vg_keccak_squeeze_scratch}]
 .base64 "SImEJIgAAAA="
 call {vg_mldsa87_sign_with_cache_body}
-.base64 "SIHEmAAAAMM="
-.p2align 6"#,
+.base64 "SIHEmAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa87_sign_with_cache_body = sym crate::mldsa87::vg_mldsa87_sign_with_cache_body::vg_mldsa87_sign_with_cache_body,
         vg_mldsa_ntt_avx2 = sym crate::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym crate::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,

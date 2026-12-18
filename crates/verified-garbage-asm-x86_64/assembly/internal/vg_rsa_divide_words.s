@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_divide_words:
+	.cfi_startproc
 20:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
@@ -179,4 +180,5 @@ vg_rsa_divide_words:
 	mov QWORD PTR [rbp+16], rax
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

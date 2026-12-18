@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_p384_verify_tail_adx:
+	.cfi_startproc
 	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
@@ -482,4 +483,5 @@ vg_ecdsa_p384_verify_tail_adx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

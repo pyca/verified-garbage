@@ -5,6 +5,7 @@
 // gives.
 
 vg_divsteps14:
+	.cfi_startproc
 	mov rax, r13
 	add rax, r8
 	mov rdx, r13
@@ -216,4 +217,5 @@ vg_divsteps14:
 	add r8, r8
 	sub rbx, 2
 	ret
+	.cfi_endproc
 	.p2align 6

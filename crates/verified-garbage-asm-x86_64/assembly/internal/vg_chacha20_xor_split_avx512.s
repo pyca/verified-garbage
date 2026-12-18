@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_xor_split_avx512:
+	.cfi_startproc
 	mov rax, r8
 	shr rax, 10
 	shl rax, 10
@@ -1046,4 +1047,5 @@ vg_chacha20_xor_split_avx512:
 	call {vg_chacha20_xor_avx512}
 254:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_limbs_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYn6SYHCiAkAAEiJ+UiJ+kG4BAAAAA=="
 20:
 .base64 "SIuBqAYAAEjB4AZIwegGSImCAA0AAEiLga8GAABIweAESMHoBkiJgiANAABIi4G2BgAASMHgAkjB6AZIiYJADQAASIuBvQYAAEjB6AZIiYJgDQAASIuBxQYAAEjB4AZIwegGSImCgA0AAEiLgcwGAABIweAESMHoBkiJgqANAABIi4HTBgAASMHgAkjB6AZIiYLADQAASIuB2gYAAEjB6AZIiYLgDQAASIuB4gYAAEjB4AZIwegGSImCAA4AAEiDwUhIg8IISYPoAQ=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

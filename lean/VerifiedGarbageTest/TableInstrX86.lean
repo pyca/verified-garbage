@@ -169,7 +169,7 @@ mov eax, DWORD PTR [esp]
 
 -- The emitter writes the static from the instructions' words, byte for byte,
 -- and the code may name it without `Artifact.consts`.
-#guard (Rust.checkConsts (.of artifact.toArtifact)).isOk && (Rust.checkTables "" [("", Rust.tablesOf artifact)]).isOk
+#guard (Rust.checkConsts (T := artifact.target) (.of artifact.toArtifact)).isOk && (Rust.checkTables "" [("", Rust.tablesOf artifact)]).isOk
 #guard Rust.tables [artifact] == [(name, tbl 42)]
 #guard Rust.tableFile "x86" name (tbl 42) ==
   Rust.header ++ "//! The table of constants `VG_TEST_TBL` of the verified functions for `x86` (`Artifact.consts`).

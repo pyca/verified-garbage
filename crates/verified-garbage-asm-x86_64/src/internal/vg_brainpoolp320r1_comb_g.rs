@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp320r1_comb_g() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ZkwPbsa+AQAAAA=="
 20:
 .base64 "SIP+AQ=="
@@ -110,8 +111,9 @@ call {vg_brainpoolp320r1_mul_p}
 call {vg_brainpoolp320r1_mul_p}
 .base64 "TImvmAIAAEyJt6ACAABMiYeoAgAATImPsAIAAEyJl7gCAABJx8DAAgAAScfBoAQAAA=="
 call {vg_brainpoolp320r1_mul_p}
-.base64 "TImvwAIAAEyJt8gCAABMiYfQAgAATImP2AIAAEyJl+ACAABIi4fAAgAASAuHyAIAAEgLh9ACAABIC4fYAgAASAuH4AIAADHJSCnBSBnJSIuHuAAAAEiLl5gCAABIMcJIIcpIMdBIiYeYAgAASIuHwAAAAEiLl6ACAABIMcJIIcpIMdBIiYegAgAASIuHyAAAAEiLl6gCAABIMcJIIcpIMdBIiYeoAgAASIuH0AAAAEiLl7ACAABIMcJIIcpIMdBIiYewAgAASIuH2AAAAEiLl7gCAABIMcJIIcpIMdBIiYe4AgAASIPx/0i42dFMDk7tKwNIIchIC4eYAgAASImHmAIAAEi41xNshxNGbbBIIchIC4egAgAASImHoAIAAEi4EPILCVkwcAZIIchIC4eoAgAASImHqAIAAEi4mh/+LaGHwx5IIchIC4ewAgAASImHsAIAAEi4SLBDyd+4oSxIIchIC4e4AgAASImHuAIAAGZMD37Gww=="
-.p2align 6"#,
+.base64 "TImvwAIAAEyJt8gCAABMiYfQAgAATImP2AIAAEyJl+ACAABIi4fAAgAASAuHyAIAAEgLh9ACAABIC4fYAgAASAuH4AIAADHJSCnBSBnJSIuHuAAAAEiLl5gCAABIMcJIIcpIMdBIiYeYAgAASIuHwAAAAEiLl6ACAABIMcJIIcpIMdBIiYegAgAASIuHyAAAAEiLl6gCAABIMcJIIcpIMdBIiYeoAgAASIuH0AAAAEiLl7ACAABIMcJIIcpIMdBIiYewAgAASIuH2AAAAEiLl7gCAABIMcJIIcpIMdBIiYe4AgAASIPx/0i42dFMDk7tKwNIIchIC4eYAgAASImHmAIAAEi41xNshxNGbbBIIchIC4egAgAASImHoAIAAEi4EPILCVkwcAZIIchIC4eoAgAASImHqAIAAEi4mh/+LaGHwx5IIchIC4ewAgAASImHsAIAAEi4SLBDyd+4oSxIIchIC4e4AgAASImHuAIAAGZMD37Gww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp320r1_mul_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_p::vg_brainpoolp320r1_mul_p,
         VG_BRAINPOOLP320R1_COMB_TOP = sym crate::consts::VG_BRAINPOOLP320R1_COMB_TOP,
         VG_BRAINPOOLP320R1_COMB = sym crate::consts::VG_BRAINPOOLP320R1_COMB,

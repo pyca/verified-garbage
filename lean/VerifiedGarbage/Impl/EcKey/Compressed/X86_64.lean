@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 
@@ -55,10 +56,10 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_<curve>_compress_public_key` as emitted, with the configuration `c`: its code, then its cleanup. -/
-def compress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.compress c)
+def compress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.compress c)
 
 /-- `compress`, for a configuration whose functions call others (`Cfg.fns`). -/
-def compressF (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
+def compressF (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll .sse 32 16 (_root_.VG.Impl.EcKey.Compressed.X86_64.compress c)
 
 end VG.Impl.EcKey.Compressed.X86_64.Fn

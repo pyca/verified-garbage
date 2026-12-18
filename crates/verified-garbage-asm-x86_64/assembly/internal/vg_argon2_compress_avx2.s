@@ -5,6 +5,7 @@
 // gives.
 
 vg_argon2_compress_avx2:
+	.cfi_startproc
 	movabs rax, 144396693218329603
 	vmovq xmm14, rax
 	movabs rax, 723118075922942987
@@ -1491,4 +1492,5 @@ vg_argon2_compress_avx2:
 	vmovdqu YMMWORD PTR [rdx+992], ymm0
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_use_hint_pack_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "idKB+gD/AwBJicg="
 je 20f
 .base64 "uP90AQDEYfluwMRCfVjAuBZYFljEYfluyMRCfVjJuCwALADEYflu0MRCfVjSuAEAQADEYflu2MRCfVjbuAEAABDEYflu4MRCfVjkuOgC6ALEYflu8MRCfVj2uHQBdAHEYflu+MRCfVj/"
@@ -26,8 +27,9 @@ jmp 21f
 .base64 "xf5vBsX+b04gxf5vF8X+b18gxb3+wMW9/snF/XLQCMX1ctEIxf1rwcXta9PF/W/IxbXlwMX9cdAJxY3V2MWF/dvF5fnZxeVx4w/F5dvaxeX928X9+cLF/f3Dxa3bwMWl9cDF/W/gxf5vRkDF/m9OYMX+b1dAxf5vX2DFvf7Axb3+ycX9ctAIxfVy0QjF/WvBxe1r08X9b8jFteXAxf1x0AnFjdXYxYX928Xl+dnF5XHjD8Xl29rF5f3bxf35wsX9/cPFrdvAxaX1wMXda+DFnfXkxON9OeABxfly8BDF2evgxMF6fyBJg8AQSIHHgAAAAEiBxoAAAABIg+kB"
 jne 23b
 21:
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_W1_TBL = sym crate::consts::VG_MLDSA_W1_TBL,
     )
 }

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -144,14 +145,14 @@ theorem publicKeyAdx_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Adx
-      (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
+      (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.EcKey.P521.publicKeyApi)
     { code := publicKeyP521Adx
       stack := 16
       verified := pk_verified_adx hL hT hI
       spSafe := publicKeyAdx_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521.combConsts)
 
 theorem publicKeyAdx_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP521Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKeyAdx_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe publicKeyAdx_codeSp)
 
 end VG.Proof.EcKey.X86_64.P521

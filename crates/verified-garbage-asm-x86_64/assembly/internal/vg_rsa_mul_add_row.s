@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_mul_add_row:
+	.cfi_startproc
 	xor ebp, ebp
 	xor r14d, r14d
 20:
@@ -26,4 +27,5 @@ vg_rsa_mul_add_row:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8+8], rax
 	ret
+	.cfi_endproc
 	.p2align 6

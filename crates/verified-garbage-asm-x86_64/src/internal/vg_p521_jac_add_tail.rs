@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_jac_add_tail() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIuXkAcAAEgLl5gHAABIC5egBwAASAuXqAcAAEgLl7AHAABIC5e4BwAASAuXwAcAAEgLl8gHAABIC5fQBwAASIXS"
 je 20f
 .base64 "SYn0vrgGAAC6kAcAALmQBwAA"
@@ -38,8 +39,9 @@ jmp 23f
 call {vg_p521_jac_double_core}
 23:
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_jac_double_core = sym crate::ecdsa_p521::vg_p521_jac_double_core::vg_p521_jac_double_core,
     )

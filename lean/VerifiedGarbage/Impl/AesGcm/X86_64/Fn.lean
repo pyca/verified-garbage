@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 
 public import VerifiedGarbage.Impl.AesGcm.X86_64
@@ -30,24 +33,25 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
 
 /-- `Spec.Gcm.initApi`'s function as emitted, in `n` bytes of stack. -/
-def init (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def init (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackScratch (n - 8) .rcx (Impl.AesGcm.X86_64.init c))
 
 /-- `Spec.Gcm.streamInitApi`'s function as emitted, in `n` bytes of stack. -/
-def streamInit (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamInit (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackScratch (n - 8) .r8 (Impl.AesGcm.X86_64.streamInit c))
 
 /-- `Spec.Gcm.streamAadApi`'s function as emitted, in `n` bytes of stack. -/
-def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackScratch (n - 8) .r9 (Impl.AesGcm.X86_64.streamAad c))
 
 /-- `Spec.Gcm.streamFinishApi`'s function as emitted, in `n` bytes of stack. -/
-def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackArgScratch (n - 8) 0 (Impl.AesGcm.X86_64.streamFinish c))
 
-/-- `Spec.Gcm.streamVerifyApi`'s function as emitted, in `n` bytes of stack. -/
+/-- `Spec.Gcm.streamVerifyApi`'s function as emitted, in a frame of `n` bytes
+below one that saves `rbp`, `n + 16` bytes of stack in all. -/
 def streamVerify (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
-  scrubAll v 32 n (withStackArgScratch (n - 8) 1 (Impl.AesGcm.X86_64.streamVerify c))
+  scrubAll v 32 (n + 16) (Impl.Save.X86_64.withSaveArgScratch n 1 (Impl.AesGcm.X86_64.streamVerify c))
 
 /-! ## On a prepared key context
 
@@ -70,33 +74,34 @@ def openCodeP (short : Bool) (c : Callees) : Prog isa :=
 
 /-- `Spec.Gcm.openPreparedApi`'s function on the key context alone, as emitted. -/
 def openW (v : VecLevel) (short : Bool) (c : Callees) : Prog isa :=
-  scrubAll v 32 2632 (withStackArgScratch 2608 4 (openCode short c))
+  scrubAll v 32 2648 (Impl.Save.X86_64.withSaveArgScratch 2616 4 (openCode short c))
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function on the key context alone, as emitted. -/
 def streamEncryptW (v : VecLevel) (c : Callees) : Prog isa :=
-  scrubAll v 0 2608 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt c))
+  scrubAll v 0 2624 (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt c))
 
 /-- `Spec.Gcm.streamDecryptPreparedApi`'s function on the key context alone, as emitted. -/
 def streamDecryptW (v : VecLevel) (c : Callees) : Prog isa :=
-  scrubAll v 0 2608 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt c))
+  scrubAll v 0 2624 (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt c))
 
 /-- `Spec.Gcm.openPreparedApi`'s function, as `sealP`. -/
 def openP (v : VecLevel) (t : Nat) (short : Bool) (cp c : Callees) : Prog isa :=
-  scrubAll v 32 2632 (Impl.Gcm.X86_64.Flag.onFlag t (withStackArgScratch 2608 4 (openCodeP short cp))
-    (withStackArgScratch 2608 4 (openCode short c)))
+  scrubAll v 32 2648 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (openCodeP short cp))
+    (Impl.Save.X86_64.withSaveArgScratch 2616 4 (openCode short c)))
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function, as `sealP`. -/
 def streamEncryptP (v : VecLevel) (t : Nat) (cp c : Callees) : Prog isa :=
-  scrubAll v 0 2608 (Impl.Gcm.X86_64.Flag.onFlag t
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt cp))
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
+  scrubAll v 0 2624 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt cp))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
 
 /-- `streamEncryptP` with the whole blocks of the prepared key by `f`, the
 out-of-place `vg_aes_gcm_seal_blocks`, in place. -/
 def streamEncryptPS (v : VecLevel) (t : Nat) (cp c : Callees) (f : Fn) : Prog isa :=
-  scrubAll v 0 2608 (Impl.Gcm.X86_64.Flag.onFlag t
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo cp f))
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
+  scrubAll v 0 2624 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncryptTo cp f))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt c)))
 
 /-- `streamEncryptPS` at the level `w` where a seal leaf `f` is given,
 `streamEncryptP` at `v` where none is. -/
@@ -106,14 +111,14 @@ def streamEncryptPO (v w : VecLevel) (t : Nat) (cp c : Callees) : Option Fn → 
 
 /-- `Spec.Gcm.streamDecryptPreparedApi`'s function, as `sealP`. -/
 def streamDecryptP (v : VecLevel) (t : Nat) (cp c : Callees) : Prog isa :=
-  scrubAll v 0 2608 (Impl.Gcm.X86_64.Flag.onFlag t
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt cp))
-    (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt c)))
+  scrubAll v 0 2624 (Impl.Gcm.X86_64.Flag.onFlag t
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt cp))
+    (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt c)))
 
 /-- `Spec.Gcm.openToPreparedApi`'s function on the key context alone, calling
 `S` (`vg_aes_gcm_open_split`), as emitted. -/
 def openToW (v : VecLevel) (S : Fn) : Prog isa :=
-  scrubAll v 32 2776 (withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S))
+  scrubAll v 32 2792 (Impl.Save.X86_64.withSaveArgScratch 2632 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S))
 
 /-- `vg_aes_gcm_open_to`'s code on prepared powers: in one pass from `thr`
 bytes on by `fS` if `sel`, else by a copy and `fO`. -/
@@ -126,7 +131,7 @@ prepared powers (`openToCodeP`) or on the key context (`openToW`'s), as
 emitted. -/
 def openToP (v : VecLevel) (t : Nat) (sel : Bool) (w : Impl.ChaCha20Poly1305.X86_64.SealGather.Width)
     (fO fS S : Fn) : Prog isa :=
-  scrubAll v 32 2776 (Impl.Gcm.X86_64.Flag.onFlag t (openToCodeP sel w fO fS)
+  Impl.Save.X86_64.withSaveArgs 56 6 <| scrubAll v 32 2776 (Impl.Gcm.X86_64.Flag.onFlag t (openToCodeP sel w fO fS)
     (withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S)))
 
 end VG.Impl.AesGcm.X86_64.Fn

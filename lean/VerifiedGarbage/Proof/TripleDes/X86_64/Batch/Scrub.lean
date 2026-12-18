@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Spec.TripleDes.Cbc
 public import VerifiedGarbage.Spec.TripleDes.Cfb
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
@@ -1470,8 +1471,8 @@ open VG.X86_64.Scrub in
 and returns without secret residue. -/
 theorem cbcDecrypt_scrubbed (v : EcbImpl) :
     VerifiedScrubbed target (Impl.TripleDes.X86_64.Fn.cbcDecrypt v.level (v.name .decrypt) (v.code .decrypt))
-      (Spec.TripleDes.cbcDecryptChainedApi.contract X86_64.abi 3184) 0 :=
-  verifiedScrubbedAllFill (api := Spec.TripleDes.cbcDecryptChainedApi)
+      (Spec.TripleDes.cbcDecryptChainedApi.contract X86_64.abi 3192) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.TripleDes.cbcDecryptChainedApi)
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false (v.name .decrypt) (v.code .decrypt))
       stack := 3184
@@ -1482,15 +1483,15 @@ open VG.X86_64.Scrub in
 theorem cbcDecrypt_spSafe (v : EcbImpl) :
     (Impl.TripleDes.X86_64.Fn.cbcDecrypt v.level (v.name .decrypt) (v.code .decrypt)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (cbc_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (cbc_spSafe v))
 
 open VG.X86_64.Scrub in
 /-- `vg_triple_des_cfb64_decrypt` over `v`, as emitted
 (`Impl.TripleDes.X86_64.Fn.cfbDecrypt`). -/
 theorem cfbDecrypt_scrubbed (v : EcbImpl) :
     VerifiedScrubbed target (Impl.TripleDes.X86_64.Fn.cfbDecrypt v.level (v.name .encrypt) (v.code .encrypt))
-      (Spec.TripleDes.cfbDecryptApi.contract X86_64.abi 3184) 0 :=
-  verifiedScrubbedAllFill (api := Spec.TripleDes.cfbDecryptApi)
+      (Spec.TripleDes.cfbDecryptApi.contract X86_64.abi 3192) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.TripleDes.cfbDecryptApi)
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true (v.name .encrypt) (v.code .encrypt))
       stack := 3184
@@ -1501,6 +1502,6 @@ open VG.X86_64.Scrub in
 theorem cfbDecrypt_spSafe (v : EcbImpl) :
     (Impl.TripleDes.X86_64.Fn.cfbDecrypt v.level (v.name .encrypt) (v.code .encrypt)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (cfb_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (cfb_spSafe v))
 
 end VG.Proof.TripleDes.X86_64.Batch.Scrub

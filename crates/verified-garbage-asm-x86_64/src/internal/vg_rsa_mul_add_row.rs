@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_mul_add_row() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "Me1FMfY="
 20:
 .base64 "S4sE8Uj34UsDBPBIg9IASAHoSIPSAEuJBPBIidVJg8YBTTnm"
 jne 20b
-.base64 "S4sE4EgB6EuJBOBLi0TgCEiD0ABLiUTgCMM="
-.p2align 6"#,
+.base64 "S4sE4EgB6EuJBOBLi0TgCEiD0ABLiUTgCMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

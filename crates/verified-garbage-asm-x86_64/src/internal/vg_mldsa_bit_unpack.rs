@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_bit_unpack() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "iclMicaD+QI="
 je 20f
 .base64 "g/kE"
@@ -51,7 +52,8 @@ jmp 21f
 .base64 "D7cHg+AHQbsCAAAAQSnDGcAlAeB/AEEBw0SJHg+3B8HoA4PgB0G7AgAAAEEpwxnAJQHgfwBBAcNEiV4ED7cHwegGg+AHQbsCAAAAQSnDGcAlAeB/AEEBw0SJXggPt0cB0eiD4AdBuwIAAABBKcMZwCUB4H8AQQHDRIleDA+3RwHB6ASD4AdBuwIAAABBKcMZwCUB4H8AQQHDRIleEA+3RwHB6AeD4AdBuwIAAABBKcMZwCUB4H8AQQHDRIleFA+3RwHB6AqD4AdBuwIAAABBKcMZwCUB4H8AQQHDRIleGA+3RwHB6A2D4AdBuwIAAABBKcMZwCUB4H8AQQHDRIleHEiDxwNIg8YgSIPpAQ=="
 jne 212b
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

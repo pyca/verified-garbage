@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem1024_kpke_decrypt:
+	.cfi_startproc
 	mov QWORD PTR [rcx+14336], rbx
 	mov QWORD PTR [rcx+14344], rbp
 	mov QWORD PTR [rcx+14352], r12
@@ -2601,4 +2602,5 @@ vg_mlkem1024_kpke_decrypt:
 	mov rbp, QWORD PTR [rbx+14344]
 	mov rbx, QWORD PTR [rbx+14336]
 	ret
+	.cfi_endproc
 	.p2align 6

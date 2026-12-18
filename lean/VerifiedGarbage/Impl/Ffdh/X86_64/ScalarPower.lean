@@ -48,12 +48,12 @@ namespace VG.Impl.Ffdh.X86_64.Fn
 open VG.X86_64 VG.Impl.Scrub.X86_64
 
 /-- Scalar private-key import with its common power shared. -/
-def checkPrivateScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.privateCode
+def checkPrivateScalar : Prog isa := Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll .sse 32 16 ScalarPower.privateCode
 
 /-- Scalar public-key derivation with its common power shared. -/
-def derivePublicScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.deriveCode
+def derivePublicScalar : Prog isa := Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll .sse 32 16 ScalarPower.deriveCode
 
 /-- Scalar exchange with its common power shared. -/
-def exchangeScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.exchangeCode
+def exchangeScalar : Prog isa := Impl.Save.X86_64.withSaveArgs 56 5 <| scrubAll .sse 32 16 ScalarPower.exchangeCode
 
 end VG.Impl.Ffdh.X86_64.Fn

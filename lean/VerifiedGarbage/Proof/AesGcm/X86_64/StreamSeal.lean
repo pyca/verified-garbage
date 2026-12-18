@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamCryptCT
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Frame
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared16.Verified
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Verified
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -296,6 +297,14 @@ theorem streamEncryptToPrepared16_framed (v : GcmImpl) (B : BlkFn CtxMode.prepar
   streamEncryptPrepared16Code_framed
     (streamEncryptPrepared16Code_verified (streamEncryptTo_correct v B T) (streamEncryptTo_ct v B T))
     (streamEncryptTo_spSafe v B T) (streamEncryptTo_xdepth v B T)
+theorem streamEncryptToPrepared16_savedFramed (v : GcmImpl) (B : BlkFn CtxMode.prepared16)
+    (T : BlocksTo.SealFn CtxMode.prepared16) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamEncryptTo (v.withBlk B) T.fn))
+      (Proof.AesGcm.streamEncryptPrepared16RoundsContract X86_64.abi 2624) :=
+  streamEncryptPrepared16Code_savedFramed
+    (streamEncryptPrepared16Code_verified (streamEncryptTo_correct v B T) (streamEncryptTo_ct v B T))
+    (streamEncryptTo_spSafe v B T) (streamEncryptTo_xdepth v B T)
 
 /-- `streamEncryptTo` on a key context of 48 prepared powers, as
 `streamEncryptToPrepared16_framed`. -/
@@ -305,6 +314,15 @@ theorem streamEncryptToPrepared_framed (v : GcmImpl) (B : BlkFn CtxMode.prepared
       (Impl.StackScratch.X86_64.withStackArgScratch 2584 1 (streamEncryptTo (v.withBlk B) T.fn))
       (Proof.AesGcm.streamEncryptPreparedRoundsContract X86_64.abi 2608) :=
   streamEncryptPreparedCode_framed
+    (streamEncryptPreparedCode_verified (streamEncryptTo_correct v B T) (streamEncryptTo_ct v B T))
+    (streamEncryptTo_spSafe v B T) (streamEncryptTo_xdepth v B T)
+
+theorem streamEncryptToPrepared_savedFramed (v : GcmImpl) (B : BlkFn CtxMode.prepared)
+    (T : BlocksTo.SealFn CtxMode.prepared) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamEncryptTo (v.withBlk B) T.fn))
+      (Proof.AesGcm.streamEncryptPreparedRoundsContract X86_64.abi 2624) :=
+  streamEncryptPreparedCode_savedFramed
     (streamEncryptPreparedCode_verified (streamEncryptTo_correct v B T) (streamEncryptTo_ct v B T))
     (streamEncryptTo_spSafe v B T) (streamEncryptTo_xdepth v B T)
 

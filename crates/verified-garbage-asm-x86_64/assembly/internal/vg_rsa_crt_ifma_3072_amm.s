@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_crt_ifma_3072_amm:
+	.cfi_startproc
 	mov r10, rbx
 	mov ecx, 3
 	vpxorq ymm0, ymm0, ymm0
@@ -1681,4 +1682,5 @@ vg_rsa_crt_ifma_3072_amm:
 	add rsi, rax
 	mov rdx, r10
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_argon2_compress_avx512:
+	.cfi_startproc
 	vmovdqu32 zmm0, ZMMWORD PTR [rdi]
 	vmovdqu32 zmm1, ZMMWORD PTR [rsi]
 	vpxord zmm0, zmm0, zmm1
@@ -679,4 +680,5 @@ vg_argon2_compress_avx512:
 	vmovdqu32 ZMMWORD PTR [rdx+960], zmm3
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

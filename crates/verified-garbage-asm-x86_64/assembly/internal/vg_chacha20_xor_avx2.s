@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_xor_avx2:
+	.cfi_startproc
 	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
 	mov rax, 0
@@ -1296,4 +1297,5 @@ vg_chacha20_xor_avx2:
 	mov rsi, r9
 24:
 	ret
+	.cfi_endproc
 	.p2align 6

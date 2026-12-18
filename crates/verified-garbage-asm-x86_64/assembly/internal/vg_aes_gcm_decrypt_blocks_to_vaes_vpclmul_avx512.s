@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_decrypt_blocks_to_vaes_vpclmul_avx512:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi
@@ -39,4 +40,5 @@ vg_aes_gcm_decrypt_blocks_to_vaes_vpclmul_avx512:
 	call {vg_aes_ctr32_to_vaes}
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

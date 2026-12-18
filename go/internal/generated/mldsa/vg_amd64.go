@@ -56,7 +56,7 @@ func init() {
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -99,7 +99,7 @@ func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -142,7 +142,7 @@ func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scrat
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -185,7 +185,7 @@ func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scrat
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -227,7 +227,7 @@ func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -269,7 +269,7 @@ func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -311,7 +311,7 @@ func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -352,7 +352,7 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -393,7 +393,7 @@ func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -422,7 +422,7 @@ func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[1
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx and avx512f CPU features.
 //
@@ -452,7 +452,7 @@ func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (o
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx and avx512f CPU features.
 //
@@ -482,7 +482,7 @@ func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx and avx512f CPU features.
 //
@@ -512,7 +512,7 @@ func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noescape
@@ -541,7 +541,7 @@ func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (ok bool
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noescape
@@ -570,7 +570,7 @@ func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok boo
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noescape
@@ -601,7 +601,7 @@ func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok boo
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -635,7 +635,7 @@ func vgMLDSA44PrepareVerifyingKeyAVX2(pk *[1312]byte, prepared *[5408]byte, scra
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -667,7 +667,7 @@ func vgMLDSA44PrepareSigningKeyAVX2(sk *[2560]byte, prepared *[14848]byte, scrat
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -701,7 +701,7 @@ func vgMLDSA65PrepareVerifyingKeyAVX2(pk *[1952]byte, prepared *[8096]byte, scra
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -733,7 +733,7 @@ func vgMLDSA65PrepareSigningKeyAVX2(sk *[4032]byte, prepared *[21440]byte, scrat
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -767,7 +767,7 @@ func vgMLDSA87PrepareVerifyingKeyAVX2(pk *[2592]byte, prepared *[10784]byte, scr
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -799,7 +799,7 @@ func vgMLDSA87PrepareSigningKeyAVX2(sk *[4896]byte, prepared *[28448]byte, scrat
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -832,7 +832,7 @@ func vgMLDSA44PrepareVerifyingKey(pk *[1312]byte, prepared *[5408]byte, scratch 
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -863,7 +863,7 @@ func vgMLDSA44PrepareSigningKey(sk *[2560]byte, prepared *[14848]byte, scratch *
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -896,7 +896,7 @@ func vgMLDSA65PrepareVerifyingKey(pk *[1952]byte, prepared *[8096]byte, scratch 
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -927,7 +927,7 @@ func vgMLDSA65PrepareSigningKey(sk *[4032]byte, prepared *[21440]byte, scratch *
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -960,7 +960,7 @@ func vgMLDSA87PrepareVerifyingKey(pk *[2592]byte, prepared *[10784]byte, scratch
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -1006,7 +1006,7 @@ func vgMLDSA87PrepareSigningKey(sk *[4896]byte, prepared *[28448]byte, scratch *
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1054,7 +1054,7 @@ func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1102,7 +1102,7 @@ func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1143,7 +1143,7 @@ func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1184,7 +1184,7 @@ func vgMLDSA44SignPreparedAVX512(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, s
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1225,7 +1225,7 @@ func vgMLDSA65SignPreparedAVX512(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, s
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1273,7 +1273,7 @@ func vgMLDSA87SignPreparedAVX512(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, s
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -1320,7 +1320,7 @@ func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]b
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -1367,7 +1367,7 @@ func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]b
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -1406,7 +1406,7 @@ func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]b
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -1445,7 +1445,7 @@ func vgMLDSA44SignPreparedAVX2(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -1484,7 +1484,7 @@ func vgMLDSA65SignPreparedAVX2(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -1531,7 +1531,7 @@ func vgMLDSA87SignPreparedAVX2(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -1577,7 +1577,7 @@ func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte,
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -1623,7 +1623,7 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -1661,7 +1661,7 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -1699,7 +1699,7 @@ func vgMLDSA44SignPrepared(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -1737,7 +1737,7 @@ func vgMLDSA65SignPrepared(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noescape
@@ -1786,7 +1786,7 @@ func vgMLDSA87SignPrepared(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1837,7 +1837,7 @@ func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1888,7 +1888,7 @@ func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1929,7 +1929,7 @@ func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -1970,7 +1970,7 @@ func vgMLDSA44SignMessagePreparedAVX512(sk *[14848]byte, msg []byte, ctx []byte,
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2011,7 +2011,7 @@ func vgMLDSA65SignMessagePreparedAVX512(sk *[21440]byte, msg []byte, ctx []byte,
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2062,7 +2062,7 @@ func vgMLDSA87SignMessagePreparedAVX512(sk *[28448]byte, msg []byte, ctx []byte,
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2112,7 +2112,7 @@ func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2162,7 +2162,7 @@ func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2202,7 +2202,7 @@ func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2242,7 +2242,7 @@ func vgMLDSA44SignMessagePreparedAVX2(sk *[14848]byte, msg []byte, ctx []byte, r
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2282,7 +2282,7 @@ func vgMLDSA65SignMessagePreparedAVX2(sk *[21440]byte, msg []byte, ctx []byte, r
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2332,7 +2332,7 @@ func vgMLDSA87SignMessagePreparedAVX2(sk *[28448]byte, msg []byte, ctx []byte, r
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -2381,7 +2381,7 @@ func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -2430,7 +2430,7 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -2469,7 +2469,7 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -2508,7 +2508,7 @@ func vgMLDSA44SignMessagePrepared(sk *[14848]byte, msg []byte, ctx []byte, rnd *
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -2547,7 +2547,7 @@ func vgMLDSA65SignMessagePrepared(sk *[21440]byte, msg []byte, ctx []byte, rnd *
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -2582,7 +2582,7 @@ func vgMLDSA87SignMessagePrepared(sk *[28448]byte, msg []byte, ctx []byte, rnd *
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2619,7 +2619,7 @@ func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratc
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2656,7 +2656,7 @@ func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2691,7 +2691,7 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2726,7 +2726,7 @@ func vgMLDSA44VerifyPreparedAVX512(pk *[5408]byte, mu *[64]byte, sig *[2420]byte
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2761,7 +2761,7 @@ func vgMLDSA65VerifyPreparedAVX512(pk *[8096]byte, mu *[64]byte, sig *[3309]byte
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -2798,7 +2798,7 @@ func vgMLDSA87VerifyPreparedAVX512(pk *[10784]byte, mu *[64]byte, sig *[4627]byt
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2834,7 +2834,7 @@ func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch 
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2870,7 +2870,7 @@ func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch 
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2904,7 +2904,7 @@ func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch 
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2938,7 +2938,7 @@ func vgMLDSA44VerifyPreparedAVX2(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, 
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -2972,7 +2972,7 @@ func vgMLDSA65VerifyPreparedAVX2(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, 
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -3008,7 +3008,7 @@ func vgMLDSA87VerifyPreparedAVX2(pk *[10784]byte, mu *[64]byte, sig *[4627]byte,
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -3043,7 +3043,7 @@ func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[97
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -3078,7 +3078,7 @@ func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -3111,7 +3111,7 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -3144,7 +3144,7 @@ func vgMLDSA44VerifyPrepared(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scra
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -3177,7 +3177,7 @@ func vgMLDSA65VerifyPrepared(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scra
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -3219,7 +3219,7 @@ func vgMLDSA87VerifyPrepared(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scr
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -3263,7 +3263,7 @@ func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -3307,7 +3307,7 @@ func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -3345,7 +3345,7 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -3383,7 +3383,7 @@ func vgMLDSA44VerifyMessagePreparedAVX512(pk *[5408]byte, msg []byte, ctx []byte
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -3421,7 +3421,7 @@ func vgMLDSA65VerifyMessagePreparedAVX512(pk *[8096]byte, msg []byte, ctx []byte
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -3465,7 +3465,7 @@ func vgMLDSA87VerifyMessagePreparedAVX512(pk *[10784]byte, msg []byte, ctx []byt
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -3508,7 +3508,7 @@ func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, si
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -3551,7 +3551,7 @@ func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, si
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -3588,7 +3588,7 @@ func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, si
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -3625,7 +3625,7 @@ func vgMLDSA44VerifyMessagePreparedAVX2(pk *[5408]byte, msg []byte, ctx []byte, 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -3662,7 +3662,7 @@ func vgMLDSA65VerifyMessagePreparedAVX2(pk *[8096]byte, msg []byte, ctx []byte, 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -3705,7 +3705,7 @@ func vgMLDSA87VerifyMessagePreparedAVX2(pk *[10784]byte, msg []byte, ctx []byte,
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -3747,7 +3747,7 @@ func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -3789,7 +3789,7 @@ func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -3825,7 +3825,7 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -3861,7 +3861,7 @@ func vgMLDSA44VerifyMessagePrepared(pk *[5408]byte, msg []byte, ctx []byte, sig 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -3897,7 +3897,7 @@ func vgMLDSA65VerifyMessagePrepared(pk *[8096]byte, msg []byte, ctx []byte, sig 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noescape
@@ -3939,7 +3939,7 @@ func vgMLDSA87VerifyMessagePrepared(pk *[10784]byte, msg []byte, ctx []byte, sig
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -3983,7 +3983,7 @@ func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noinline
@@ -4023,7 +4023,7 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) {
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4065,7 +4065,7 @@ func MLDSA44PrepareVerifyingKeyAuto(pk *[1312]byte, prepared *[5408]byte, scratc
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4120,7 +4120,7 @@ func MLDSA44PrepareSigningKeyAuto(sk *[2560]byte, prepared *[14848]byte, scratch
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline
@@ -4171,7 +4171,7 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline
@@ -4233,7 +4233,7 @@ func MLDSA44SignPreparedAuto(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -4286,7 +4286,7 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -4334,7 +4334,7 @@ func MLDSA44SignMessagePreparedAuto(sk *[14848]byte, msg []byte, ctx []byte, rnd
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4380,7 +4380,7 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4436,7 +4436,7 @@ func MLDSA44VerifyPreparedAuto(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, sc
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -4486,7 +4486,7 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -4540,7 +4540,7 @@ func MLDSA44VerifyMessagePreparedAuto(pk *[5408]byte, msg []byte, ctx []byte, si
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4584,7 +4584,7 @@ func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noinline
@@ -4624,7 +4624,7 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) {
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4666,7 +4666,7 @@ func MLDSA65PrepareVerifyingKeyAuto(pk *[1952]byte, prepared *[8096]byte, scratc
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4721,7 +4721,7 @@ func MLDSA65PrepareSigningKeyAuto(sk *[4032]byte, prepared *[21440]byte, scratch
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline
@@ -4772,7 +4772,7 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline
@@ -4834,7 +4834,7 @@ func MLDSA65SignPreparedAuto(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -4887,7 +4887,7 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -4935,7 +4935,7 @@ func MLDSA65SignMessagePreparedAuto(sk *[21440]byte, msg []byte, ctx []byte, rnd
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -4981,7 +4981,7 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -5037,7 +5037,7 @@ func MLDSA65VerifyPreparedAuto(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, sc
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -5087,7 +5087,7 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -5141,7 +5141,7 @@ func MLDSA65VerifyMessagePreparedAuto(pk *[8096]byte, msg []byte, ctx []byte, si
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -5185,7 +5185,7 @@ func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
 //     never do).
 //   - None of pk, tr and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noinline
@@ -5225,7 +5225,7 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) {
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -5267,7 +5267,7 @@ func MLDSA87PrepareVerifyingKeyAuto(pk *[2592]byte, prepared *[10784]byte, scrat
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -5322,7 +5322,7 @@ func MLDSA87PrepareSigningKeyAuto(sk *[4896]byte, prepared *[28448]byte, scratch
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline
@@ -5373,7 +5373,7 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
-//     the stack or the 200 bytes of stack below it, or wrap around the end of
+//     the stack or the 208 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 //
 //go:noinline
@@ -5435,7 +5435,7 @@ func MLDSA87SignPreparedAuto(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -5488,7 +5488,7 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
-//     on the stack or the 304 bytes of stack below it, or wrap around the end
+//     on the stack or the 336 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -5536,7 +5536,7 @@ func MLDSA87SignMessagePreparedAuto(sk *[28448]byte, msg []byte, ctx []byte, rnd
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -5582,7 +5582,7 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
-//     stack or the 232 bytes of stack below it, or wrap around the end of the
+//     stack or the 240 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noinline
@@ -5638,7 +5638,7 @@ func MLDSA87VerifyPreparedAuto(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, s
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline
@@ -5688,7 +5688,7 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //   - scratch must not overlap pk, msg, ctx, sig, tr or the arguments on the
 //     stack (distinct Go objects never do).
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
-//     on the stack or the 368 bytes of stack below it, or wrap around the end
+//     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 //
 //go:noinline

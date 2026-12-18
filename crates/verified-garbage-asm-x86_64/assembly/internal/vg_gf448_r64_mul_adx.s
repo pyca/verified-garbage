@@ -5,6 +5,7 @@
 // gives.
 
 vg_gf448_r64_mul_adx:
+	.cfi_startproc
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -253,4 +254,5 @@ vg_gf448_r64_mul_adx:
 	adc r13, 0
 	adc r14, 0
 	ret
+	.cfi_endproc
 	.p2align 6

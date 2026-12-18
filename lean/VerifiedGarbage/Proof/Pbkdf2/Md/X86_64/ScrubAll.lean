@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
+import VerifiedGarbage.Proof.Pbkdf2.Scratch
 
 /-!
 # PBKDF2 over a variant, wiping its whole frame (x86-64)
@@ -63,13 +65,13 @@ theorem pbkdf2Out (I : Spec.Hmac.Instance) (stack : Nat) :
 
 /-- What PBKDF2's cleanup needs of `v`'s code (`Pbkdf2Impl.side`). -/
 noncomputable def MdHash.pbkdf2Side (v : MdHash) (lv : VecLevel) : Bool :=
-  scrubSideG (Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame v.H) 1 v.H.pbkdf2)
-    (24 + pbkdf2Frame v.H) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) lv true
-    (wipeKs (chunksA (24 + pbkdf2Frame v.H))) (chunksA (24 + pbkdf2Frame v.H))
-    (gsAll (wipeKs (chunksA (24 + pbkdf2Frame v.H)))) []
+  scrubSideG (Impl.Save.X86_64.withSaveArgScratch (pbkdf2Frame v.H + 8) 1 v.H.pbkdf2)
+    (24 + (pbkdf2Frame v.H + 8 + 8)) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) lv true
+    (wipeKs (chunksA (24 + (pbkdf2Frame v.H + 8 + 8)))) (chunksA (24 + (pbkdf2Frame v.H + 8 + 8)))
+    (gsAll (wipeKs (chunksA (24 + (pbkdf2Frame v.H + 8 + 8))))) []
 
 /-- PBKDF2's `pbkdf2` over the variant `v`: `pbkdf2` with its working space
-in a frame of its own (`MdHash.pbkdf2F`), with what its cleanup, which wipes
+in a frame of its own below one that saves `rbp` (`MdHash.pbkdf2F`), with what its cleanup, which wipes
 every granule of its stack (`Impl.Scrub.X86_64.scrubAll`), needs of its code:
 the level of its vector registers and the cleanup's other conditions
 (`side`), which the variant evaluates once (by `lit_decide`). -/
@@ -81,20 +83,20 @@ structure Pbkdf2Impl where
 /-- `p`'s function before its cleanup. -/
 def Pbkdf2Impl.plain (p : Pbkdf2Impl) : Unscrubbed p.v.I.pbkdf2Api target where
   suffix := p.v.suffix
-  code := Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame p.v.H) 1 p.v.H.pbkdf2
-  stack := 24 + pbkdf2Frame p.v.H
+  code := Impl.Save.X86_64.withSaveArgScratch (pbkdf2Frame p.v.H + 8) 1 p.v.H.pbkdf2
+  stack := 24 + (pbkdf2Frame p.v.H + 8 + 8)
   verified := p.v.pbkdf2F
-  spSafe := X86_64.withStackArgScratch_spSafe p.v.pbkdf2Sp
+  spSafe := X86_64.withSaveArgScratch_spSafe p.v.pbkdf2Sp
 
-/-- `p`'s code as emitted, its code and then its cleanup
-(`Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2`), meets its contract in constant time and
-returns without secret residue. -/
+/-- `p`'s code as emitted, its code in a frame that saves `rbp` and then its
+cleanup (`Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2`), meets its contract in constant
+time and returns without secret residue. -/
 theorem Pbkdf2Impl.scrubbed (p : Pbkdf2Impl) :
     VerifiedScrubbed target (Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2 p.level p.v.H)
-      p.plain.contract (Spec.Pbkdf2.pbkdf2Sig.retBits 64) :=
+      (p.v.I.pbkdf2Api.contract abi p.plain.stack) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) :=
   verifiedScrubbedAll p.plain p.level (pbkdf2Out p.v.I _) p.side
 
-/-- No instruction of `p`'s code as emitted writes `rsp`. -/
+/-- No instruction of `p`'s code as emitted writes `rsp` but in its frames. -/
 theorem Pbkdf2Impl.spSafeFn (p : Pbkdf2Impl) :
     (Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2 p.level p.v.H).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe p.plain.spSafe

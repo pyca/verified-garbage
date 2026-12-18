@@ -5,6 +5,7 @@
 // gives.
 
 vg_seed_encrypt_blocks:
+	.cfi_startproc
 	mov r9, rcx
 	mov QWORD PTR [r9+1000], rbx
 	mov QWORD PTR [r9+1008], rbp
@@ -107,4 +108,5 @@ vg_seed_encrypt_blocks:
 	mov r14, QWORD PTR [r9+1032]
 	mov r15, QWORD PTR [r9+1040]
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_keygen_key:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+88]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -2254,4 +2255,5 @@ vg_rsa_keygen_key:
 	mov r15, QWORD PTR [rdi+40]
 234:
 	ret
+	.cfi_endproc
 	.p2align 6

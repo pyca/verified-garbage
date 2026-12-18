@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_mont_mul:
+	.cfi_startproc
 	mov edx, edx
 	mov ecx, ecx
 	mov r8d, r8d
@@ -267,4 +268,5 @@ vg_rsa_mont_mul:
 	movq r14, xmm12
 	movq r15, xmm13
 	ret
+	.cfi_endproc
 	.p2align 6

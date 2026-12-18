@@ -10,8 +10,7 @@ public import VerifiedGarbage.Proof.Framework.Mem
 
 `rtaint` is the x86-64 taint analysis (`X86_64.taint`) extended to the stack
 a function uses: the `stack` bytes below the stack pointer on entry (the
-*window*). It follows the frames code allocates (`subRsp` and `addRsp`; frames
-of pushed registers are not handled) as writable regions at the head of `wr`,
+*window*). It follows the frames code allocates (`subRsp` and `addRsp`) as writable regions at the head of `wr`,
 whose public bytes it keeps as bit masks (`pb`), and the calls and
 returns of the code, whose return addresses it keeps apart from the frames
 (`ras`). It keeps the window index of each frame's base (`fw`), so that after
@@ -636,6 +635,40 @@ theorem testBit_secFree (sec p a b j : Nat) :
   rw [Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_xor, Nat.testBit_and, testBit_ones]
   cases decide (j - a < b) <;> cases p.testBit (j - a) <;> rfl
 
+/-- The base taint after the push of a frame that saves registers: a region
+of no bytes at the head of the writable regions. -/
+def saveT (t : Taint.T) : Taint.T :=
+  { t with
+    lens := 0 :: t.lens
+    bases := (kill t .rsp).map fun p => (p.1, p.2.1 + 1, p.2.2)
+    slots := []
+    lo := .empty }
+
+/-- The push of a frame that saves `rs`: its `8 * rs.length` bytes, below
+the stack pointer, are window bytes outside every writable region, which
+`sec` lists unless every register of `rs` is public. -/
+def saveF (τ : FT) (rs : List Reg) : Option FT :=
+  if τ.ok && decide (8 * rs.length ≤ τ.room) then
+    some ⟨true, saveT τ.t, τ.nfr + 1, τ.depth + 8 * rs.length, τ.room - 8 * rs.length,
+      if rs.all (pub τ.t) then τ.sec else bset τ.sec (τ.room - 8 * rs.length) (8 * rs.length),
+      τ.ras, τ.ub.filter (·.1 != .rsp), none, τ.mb.map fun e => (e.1 + 1, e.2.1, e.2.2.1 + 1, e.2.2.2),
+      τ.room :: τ.fw, τ.an, τ.sa, τ.sp.map fun e => (e.1, e.2.1 + 1, e.2.2), 0 :: τ.pb⟩
+  else none
+
+/-- The pop of a frame that saves `rs`: the frame's bytes keep what `sec`
+says of them. The frames under it must lie above its bytes. -/
+def restoreF (τ : FT) (rs : List Reg) : Option FT :=
+  if τ.ok && decide (1 ≤ τ.nfr) && τ.t.lens.head? == some 0 && τ.fw.head? == some (τ.room + 8 * rs.length) &&
+      decide (8 * rs.length ≤ τ.depth) && decide (τ.nfr ≤ τ.fw.length) &&
+      τ.fw.tail.all (fun a => decide (τ.room + 8 * rs.length ≤ a) && decide (a ≤ τ.room + τ.depth)) &&
+      τ.ras.all (fun j => decide (τ.room + 8 * rs.length ≤ j)) then
+    some ⟨true, restoreT τ.t rs, τ.nfr - 1, τ.depth - 8 * rs.length, τ.room + 8 * rs.length, τ.sec, τ.ras,
+      τ.ub.filter (fun p => p.1 != .rsp && !rs.contains p.1), none,
+      τ.mb.filterMap (fun e => if e.1 = 0 ∨ e.2.2.1 = 0 then none else some (e.1 - 1, e.2.1, e.2.2.1 - 1, e.2.2.2)),
+      τ.fw.tail, τ.an, τ.sa, τ.sp.filterMap (fun e => if e.2.1 = 0 then none else some (e.1, e.2.1 - 1, e.2.2)),
+      τ.pb.tail⟩
+  else none
+
 def pushF (τ : FT) : Instr → Option FT
   | .subRsp b =>
     if τ.ok && 0 < b && b < 4096 && b % 8 == 0 && b ≤ τ.room then
@@ -644,6 +677,7 @@ def pushF (τ : FT) : Instr → Option FT
         (τ.room - b) :: τ.fw, τ.an, τ.sa, τ.sp.map fun e => (e.1, e.2.1 + 1, e.2.2),
         frameBits τ.sec (τ.room - b) b :: τ.pb⟩
     else none
+  | .save rs => saveF τ rs
   | _ => none
 
 def popF (τ : FT) : Instr → Option FT
@@ -656,6 +690,7 @@ def popF (τ : FT) : Instr → Option FT
       some ⟨true, shiftOut τ.t, τ.nfr - 1, τ.depth - b, τ.room + b, sec', τ.ras,
         τ.ub.filter (·.1 != .rsp), none, mb', τ.fw.tail, τ.an, τ.sa, sp', τ.pb.tail⟩
     else none
+  | .restore rs => restoreF τ rs
   | _ => none
 
 /-! ## Evaluation by the kernel
@@ -712,7 +747,7 @@ def isPlain : Instr → Bool
   | .alu .cmp _ (.reg _) => false
   | .xop (.bin .pxor _ _) => false
   | .cmov .. | .mul _ | .mulx .. => false
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ | .callm _ => false
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .save _ | .restore _ | .callr _ | .callm _ => false
   | _ => true
 
 /-- `ubKill ub i`, for an `i` that writes the register `d` alone. -/
@@ -1054,7 +1089,7 @@ def stepFn1 (i : Instr) : RStep :=
     bif m.index.isNone then fastStore m 32 (fun _ => false) none else fastStoreI m 32
   | .stmxcsr m => bif m.index.isNone then fastStore m 4 (fun _ => false) none else fastStoreI m 4
   -- Not plain, and without a step of their own.
-  | .kStore .. | .kStore8 .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn
+  | .kStore .. | .kStore8 .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .save _ | .restore _
   | .callr _ | .callm _ =>
     bif isa.writesSp i then ⟨fun _ => none⟩ else slowFn i
   -- Plain or not by their operands.

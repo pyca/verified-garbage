@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_expand_key_scratch_aesni:
+	.cfi_startproc
 	pcmpeqd xmm5, xmm5
 	psrld xmm5, 31
 	movdqa xmm6, xmm5
@@ -436,4 +437,5 @@ vg_aes_expand_key_scratch_aesni:
 	movdqu XMMWORD PTR [rdx+192], xmm1
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

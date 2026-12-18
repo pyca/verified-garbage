@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
 public import VerifiedGarbage.Impl.Rsa.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -384,33 +385,42 @@ open VG.X86_64 VG.X86_64.Scrub VG.Impl.Rsa.X86_64
 theorem publicPrecompute_codeSp :
     (Precompute.code Fn.mmBase).all (fun i => !isa.writesSp i) = true := by sp_safe
 
+/-- What the frame that saves `rbp` needs of `vg_rsa_public_precompute`'s
+`Api`, from the witness `pcSatState`. -/
+theorem publicPrecompute_saveFacts : SaveFacts X86_64.abi Spec.Rsa.publicPrecomputeApi 8 :=
+  SaveFacts.of_sat rfl (by decide) (by decide) (by
+    show ∃ s, (Spec.Rsa.publicPrecomputeContract abi 16).pre s
+    sig_implies_sat [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, List.append_eq]
+      [Proof.Bignum.X86_64.pcSatState] using Proof.Bignum.X86_64.pcSatState)
+
 theorem publicPrecompute_scrubbed :
-    VerifiedScrubbed target Fn.publicPrecompute (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
+    VerifiedScrubbed target Fn.publicPrecompute (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 16) 32 :=
+  verifiedScrubbedAllS (api := Spec.Rsa.publicPrecomputeApi) (hf := by exact publicPrecompute_saveFacts)
     { code := Precompute.code Fn.mmBase, stack := 8
       verified := Proof.Rsa.X86_64.Instances.precompute_verified, spSafe := publicPrecompute_codeSp }
     .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8)
 
 theorem publicPrecompute_spSafe : Fn.publicPrecompute.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe publicPrecompute_codeSp
+  withSave_spSafe [.rbp] (scrubKs_spSafe publicPrecompute_codeSp)
 
 theorem publicPrecomputeAdx_codeSp :
     (Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx)).all (fun i => !isa.writesSp i) = true := by
   sp_safe
 
 theorem publicPrecomputeAdx_scrubbed :
-    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
+    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 16) 32 :=
+  verifiedScrubbedAllS (api := Spec.Rsa.publicPrecomputeApi) (hf := by exact publicPrecompute_saveFacts)
     { code := Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx), stack := 8
       verified := Proof.Rsa.X86_64.Instances.precomputeAdx_verified, spSafe := publicPrecomputeAdx_codeSp }
     .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8)
 
 theorem publicPrecomputeAdx_spSafe : Fn.publicPrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe publicPrecomputeAdx_codeSp
+  withSave_spSafe [.rbp] (scrubKs_spSafe publicPrecomputeAdx_codeSp)
 
 /-- A state meeting `privatePrecomputeContract`'s precondition with the
-stack its function as emitted uses: `ppSatState`. -/
-theorem privatePrecompute_sat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 56).pre s := by
+stack its function as emitted uses, in the frame that saves `rbp` and copies
+its stack arguments: `ppSatState`. -/
+theorem privatePrecompute_satA : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 104).pre s := by
   sig_implies_sat [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs,
     Proof.Bignum.X86_64.PrivPre.stackArgs_four, List.append_eq]
     [Proof.Bignum.X86_64.PrivPre.ppSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
@@ -433,10 +443,10 @@ theorem privatePrecomputeVia_scrubbed {name : String} {body : Prog isa}
     (hsp : (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body)).all (fun i => !isa.writesSp i) = true)
     (hside : calleeSide (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body)) Impl.Scrub.X86_64.VecLevel.sse.level 8 = true) :
     VerifiedScrubbed target (Fn.privatePrecomputeVia name body)
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns [name]) 56) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Rsa.privatePrecomputeSig) (stack := 8) (bytes := 40) .sse
-    h (privatePrecompute_slotted name body) hsp hside (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ privatePrecompute_sat ?_
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns [name]) 104) 32 := by
+  refine verifiedScrubbedSlottedA (sig := Spec.Rsa.privatePrecomputeSig) (stack := 8) (bytes := 40) (b := 40) .sse
+    h (privatePrecompute_slotted name body) hsp hside (by decide) (by decide)
+    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) (by decide) ?_ ?_ ?_ privatePrecompute_satA ?_
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 10) ?_)
@@ -479,8 +489,7 @@ theorem privatePrecomputeVia_scrubbed {name : String} {body : Prog isa}
         | none => r = 0 ∧ Spec.Rsa.wordsAt m₂ pre preLen.toNat = List.replicate preLen.toNat 0)
     rw [Proof.Ffdh.X86_64.Scrub.wordsAt_of bpre (Nat.le_refl _)]
     exact id
-  · intro f hf vs m₁ m₂ hl _ hb _
-    obtain rfl := Option.some.inj hf
+  · intro vs m₁ m₂ hl _ hb _
     revert vs
     refine @(forall_length (n := 10) ?_)
     intro pre preLen n nLen p pLen q qLen scratch scratchLen _ hb _
@@ -494,54 +503,191 @@ theorem privatePrecompute_codeSp : (PrivPre.code Fn.mmBase).all (fun i => !isa.w
 
 theorem privatePrecompute_scrubbed :
     VerifiedScrubbed target Fn.privatePrecompute
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul"]) 56) 32 :=
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul"]) 104) 32 :=
   privatePrecomputeVia_scrubbed Proof.Bignum.X86_64.PrivPre.pp_verified privatePrecompute_codeSp (by lit_decide)
 
 theorem privatePrecompute_spSafe : Fn.privatePrecompute.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecompute_codeSp))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecompute_codeSp)))
 
 theorem privatePrecomputeAdx_codeSp : (PrivPre.code Fn.mmAdx).all (fun i => !isa.writesSp i) = true := by sp_safe
 
 theorem privatePrecomputeAdx_scrubbed :
     VerifiedScrubbed target Fn.privatePrecomputeAdx
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul_adx"]) 56) 32 :=
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul_adx"]) 104) 32 :=
   privatePrecomputeVia_scrubbed Proof.Bignum.X86_64.PrivPre.ppAdx_verified privatePrecomputeAdx_codeSp (by lit_decide)
 
 theorem privatePrecomputeAdx_spSafe : Fn.privatePrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecomputeAdx_codeSp))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecomputeAdx_codeSp)))
 
 theorem crtValues_codeSp : KeyCalls.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
+/-! ### The frame that saves `rbp` and copies the stack arguments
+
+Each key function's contract for the stack of its frame, and its pre- and
+postcondition and leakage read the memory on entry only within its buffers
+(`SaveArgsFactsP`). -/
+
+theorem crtValues_satA : ∃ s, (Spec.Rsa.crtValuesContract abi 120).pre s := by
+  sig_implies_sat [Spec.Rsa.crtValuesContract, Spec.Rsa.crtValuesSig, abi, argRegs,
+    Proof.Rsa.X86_64.stackArgs_ten, List.append_eq]
+    [Proof.Rsa.X86_64.cvSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Rsa.X86_64.cvSatState
+
+theorem crtValues_saveFacts : SaveArgsFactsP Spec.Rsa.crtValuesApi 24 88 where
+  uniform := by
+    refine ⟨_, _, _, fun n => (rfl : Spec.Rsa.crtValuesContract abi n = _), ?_, ?_, ?_⟩
+    · show PreLocalA Spec.Rsa.crtValuesSig _
+      intro vs m₁ m₂ hl _ _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _], _ => exact h
+    · show PostLocalP Spec.Rsa.crtValuesSig _ _
+      intro vs m₁ m₂ m' r hl _ hb _ h
+      match vs, hl with
+      | [dp, dpLen, dq, dqLen, qinv, qinvLen, n, nLen, p, pLen, q, qLen, d, dLen, sc, scLen], _ =>
+        simp only [Spec.Rsa.crtValuesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0] at h ⊢
+        rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.2.2.1]
+        exact h
+    · refine Sig.LeakLocalL.toP ?_
+      show Sig.Local abi.ptrBits Spec.Rsa.crtValuesSig _
+      intro vs m₁ m₂ hl hb _
+      match vs, hl with
+      | [dp, dpLen, dq, dqLen, qinv, qinvLen, n, nLen, p, pLen, q, qLen, d, dLen, sc, scLen], _ =>
+        simp only [Spec.Rsa.crtValuesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ =
+          @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0]
+        rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1]
+  args := (by decide : 6 ≤ (Spec.Rsa.crtValuesSig.words 64).length ∧ 0 < nStack Spec.Rsa.crtValuesSig)
+  frame := (by decide : 8 * nStack Spec.Rsa.crtValuesSig + 8 ≤ 88 ∧ 88 < 4096 ∧ 88 % 16 = 8)
+  sat := crtValues_satA
+
 theorem crtValues_scrubbed :
-    VerifiedScrubbed target Fn.crtValues (Spec.Rsa.crtValuesApi.contract X86_64.abi 24) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi)
+    VerifiedScrubbed target Fn.crtValues (Spec.Rsa.crtValuesApi.contract X86_64.abi 120) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Rsa.crtValuesApi)
     { code := KeyCalls.CrtValues.codeCall, stack := 24
       verified := Proof.Rsa.X86_64.Instances.crtValues_verified, spSafe := crtValues_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.crtValuesOut 24)
+    .sse (fun _ => Proof.Rsa.X86_64.Scrub.crtValuesOut _) crtValues_saveFacts
 
-theorem crtValues_spSafe : Fn.crtValues.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe crtValues_codeSp
+theorem crtValues_spSafe : Fn.crtValues.all (fun i => !isa.writesSp i) = true :=
+  withSaveArgs_spSafe (scrubKs_spSafe crtValues_codeSp)
 
 theorem recoverPrimesDet_codeSp : KeyCalls.RecoverDet.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
+theorem recoverPrimesDet_satA : ∃ s, (Spec.Rsa.recoverPrimesDetContract abi 80).pre s := by
+  sig_implies_sat [Spec.Rsa.recoverPrimesDetContract, Spec.Rsa.recoverPrimesDetSig, abi, argRegs,
+    Proof.Rsa.X86_64.Rd.stackArgs_six, List.append_eq]
+    [Proof.Rsa.X86_64.Rd.rpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Rsa.X86_64.Rd.rpSatState
+
+theorem recoverPrimesDet_saveFacts : SaveArgsFactsP Spec.Rsa.recoverPrimesDetApi 16 56 where
+  uniform := by
+    refine ⟨_, _, _, fun n => (rfl : Spec.Rsa.recoverPrimesDetContract abi n = _), ?_, ?_, ?_⟩
+    · show PreLocalA Spec.Rsa.recoverPrimesDetSig _
+      intro vs m₁ m₂ hl _ _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _], _ => exact h
+    · show PostLocalP Spec.Rsa.recoverPrimesDetSig _ _
+      intro vs m₁ m₂ m' r hl _ hb _ h
+      match vs, hl with
+      | [p, pLen, q, qLen, n, nLen, e, eLen, d, dLen, sc, scLen], _ =>
+        simp only [Spec.Rsa.recoverPrimesDetSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0] at h ⊢
+        rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.1]
+        exact h
+    · refine Sig.LeakLocalL.toP ?_
+      show Sig.Local abi.ptrBits Spec.Rsa.recoverPrimesDetSig _
+      intro vs m₁ m₂ hl hb _
+      match vs, hl with
+      | [p, pLen, q, qLen, n, nLen, e, eLen, d, dLen, sc, scLen], _ =>
+        simp only [Spec.Rsa.recoverPrimesDetSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ =
+          @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0]
+        rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1]
+  args := (by decide : 6 ≤ (Spec.Rsa.recoverPrimesDetSig.words 64).length ∧ 0 < nStack Spec.Rsa.recoverPrimesDetSig)
+  frame := (by decide : 8 * nStack Spec.Rsa.recoverPrimesDetSig + 8 ≤ 56 ∧ 56 < 4096 ∧ 56 % 16 = 8)
+  sat := recoverPrimesDet_satA
+
 theorem recoverPrimesDet_scrubbed :
-    VerifiedScrubbed target Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetApi.contract X86_64.abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi)
+    VerifiedScrubbed target Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetApi.contract X86_64.abi 80) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Rsa.recoverPrimesDetApi)
     { code := KeyCalls.RecoverDet.codeCall, stack := 16
       verified := Proof.Rsa.X86_64.Instances.recoverDet_verified, spSafe := recoverPrimesDet_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.recoverPrimesDetOut 16)
+    .sse (fun _ => Proof.Rsa.X86_64.Scrub.recoverPrimesDetOut _) recoverPrimesDet_saveFacts
 
 theorem recoverPrimesDet_spSafe : Fn.recoverPrimesDet.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe recoverPrimesDet_codeSp
+  withSaveArgs_spSafe (scrubKs_spSafe recoverPrimesDet_codeSp)
 
 theorem checkKey_codeSp : KeyCalls.CheckKey.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
+theorem checkKey_satA : ∃ s, (Spec.Rsa.checkKeyContract abi 128).pre s := by
+  sig_implies_sat [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, abi, argRegs,
+    Proof.Bignum.X86_64.stackArgs_twelve, List.append_eq]
+    [Proof.Rsa.X86_64.Key.keySatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Rsa.X86_64.Key.keySatState
+
+theorem checkKey_saveFacts : SaveArgsFactsP Spec.Rsa.checkKeyApi 16 104 where
+  uniform := by
+    refine ⟨_, _, _, fun n => (rfl : Spec.Rsa.checkKeyContract abi n = _), ?_, ?_, ?_⟩
+    · show PreLocalA Spec.Rsa.checkKeySig _
+      intro vs m₁ m₂ hl _ _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _], _ => exact h
+    · show PostLocalP Spec.Rsa.checkKeySig _ _
+      intro vs m₁ m₂ m' r hl hp hb _ h
+      match vs, hl with
+      | [n, nLen, e, eLen, d, dLen, p, pLen, q, qLen, dp, dpLen, dq, dqLen, qinv, qinvLen, sc, scLen], _ =>
+        simp only [Spec.Rsa.checkKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂ at hp
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
+        simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0] at hp h ⊢
+        obtain ⟨-, -, -, -, -, -, -, -, -, hdp, hqi, hdq, -⟩ := hp
+        have e₁ : ∀ X, X = dpLen.toNat → Spec.Rsa.bytesAt m₂ dp X = Spec.Rsa.bytesAt m₁ dp X :=
+          fun X hX => hX ▸ Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.2.1
+        have e₂ : ∀ X, X = dqLen.toNat → Spec.Rsa.bytesAt m₂ dq X = Spec.Rsa.bytesAt m₁ dq X :=
+          fun X hX => hX ▸ Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.2.2.1
+        have e₃ : ∀ X, X = qinvLen.toNat → Spec.Rsa.bytesAt m₂ qinv X = Spec.Rsa.bytesAt m₁ qinv X :=
+          fun X hX => hX ▸ Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.2.2.2.1
+        rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.1,
+          e₁ _ hdp.symm, e₂ _ hdq.symm, e₃ _ hqi.symm]
+        exact h
+    · refine Sig.LeakLocalL.toP ?_
+      show Sig.Local abi.ptrBits Spec.Rsa.checkKeySig _
+      intro vs m₁ m₂ hl hb _
+      match vs, hl with
+      | [n, nLen, e, eLen, d, dLen, p, pLen, q, qLen, dp, dpLen, dq, dqLen, qinv, qinvLen, sc, scLen], _ =>
+        simp only [Spec.Rsa.checkKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ =
+          @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0]
+        rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.1]
+  args := (by decide : 6 ≤ (Spec.Rsa.checkKeySig.words 64).length ∧ 0 < nStack Spec.Rsa.checkKeySig)
+  frame := (by decide : 8 * nStack Spec.Rsa.checkKeySig + 8 ≤ 104 ∧ 104 < 4096 ∧ 104 % 16 = 8)
+  sat := checkKey_satA
+
 theorem checkKey_scrubbed :
-    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi)
+    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi 128) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Rsa.checkKeyApi)
     { code := KeyCalls.CheckKey.codeCall, stack := 16
       verified := Proof.Rsa.X86_64.Instances.checkKey_verified, spSafe := checkKey_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.checkKeyOut 16)
+    .sse (fun _ => Proof.Rsa.X86_64.Scrub.checkKeyOut _) checkKey_saveFacts
 
-theorem checkKey_spSafe : Fn.checkKey.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe checkKey_codeSp
+theorem checkKey_spSafe : Fn.checkKey.all (fun i => !isa.writesSp i) = true :=
+  withSaveArgs_spSafe (scrubKs_spSafe checkKey_codeSp)
 
 end VG.Proof.Rsa.X86_64.Scrubbed

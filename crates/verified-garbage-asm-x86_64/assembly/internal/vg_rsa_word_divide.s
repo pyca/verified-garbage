@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_word_divide:
+	.cfi_startproc
 	call {vg_rsa_normalize}
 	call {vg_rsa_zero_3}
 	mov r12, QWORD PTR [rdi+48]
@@ -46,4 +47,5 @@ vg_rsa_word_divide:
 	mov QWORD PTR [rbp+16], rax
 	call {vg_rsa_divide_words}
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_rej_ntt_parse:
+	.cfi_startproc
 	mov r9, rbp
 	mov rbp, rsi
 	mov rsi, rdi
@@ -90,4 +91,5 @@ vg_mldsa_rej_ntt_parse:
 	mov rbp, r9
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

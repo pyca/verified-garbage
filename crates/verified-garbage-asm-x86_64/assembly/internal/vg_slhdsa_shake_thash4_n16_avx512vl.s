@@ -5,6 +5,7 @@
 // gives.
 
 vg_slhdsa_shake_thash4_n16_avx512vl:
+	.cfi_startproc
 	vpxor ymm0, ymm0, ymm0
 	vmovdqu YMMWORD PTR [r8], ymm0
 	vmovdqu YMMWORD PTR [r8+32], ymm0
@@ -285,4 +286,5 @@ vg_slhdsa_shake_thash4_n16_avx512vl:
 	mov QWORD PTR [r11+56], rax
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

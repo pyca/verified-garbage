@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Impl.AesCtr.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Impl.AesOfb.X86_64.Fn
@@ -111,8 +112,8 @@ contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
 theorem ctr_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed target (Impl.AesCtr.X86_64.Fn.ctr v.level v.callee)
-      (Spec.Ctr.aesApi.contract X86_64.abi 8) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Ctr.aesApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCtr.X86_64.crypt ⟨"", .block [], v.callee.scrOff⟩)
+      (Spec.Ctr.aesApi.contract X86_64.abi 16) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Ctr.aesApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCtr.X86_64.crypt ⟨"", .block [], v.callee.scrOff⟩)
     { suffix := v.suffix
       code := Impl.AesCtr.X86_64.crypt v.callee
       stack := 8
@@ -123,15 +124,15 @@ theorem ctr_scrubbed (v : Ctr32Impl) :
 
 theorem ctr_spSafeFn (v : Ctr32Impl) :
     (Impl.AesCtr.X86_64.Fn.ctr v.level v.callee).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCtr.X86_64.crypt_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.AesCtr.X86_64.crypt_spSafe v))
 
 /-- `Spec.Ctr.aesFinalApi`'s function as emitted over `v` (`Impl.AesCtr.X86_64.Fn.ctrFinal`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
 theorem ctrFinal_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed target (Impl.AesCtr.X86_64.Fn.ctrFinal v.level v.callee v.suffix)
-      (Spec.Ctr.aesFinalApi.contract X86_64.abi 96) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Ctr.aesFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal ⟨"", .block [], v.callee.scrOff⟩ ""))
+      (Spec.Ctr.aesFinalApi.contract X86_64.abi 104) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Ctr.aesFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal ⟨"", .block [], v.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal v.callee v.suffix)
       stack := 96
@@ -142,15 +143,15 @@ theorem ctrFinal_scrubbed (v : Ctr32Impl) :
 
 theorem ctrFinal_spSafeFn (v : Ctr32Impl) :
     (Impl.AesCtr.X86_64.Fn.ctrFinal v.level v.callee v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCtr.X86_64.cryptFinal_framed_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.AesCtr.X86_64.cryptFinal_framed_spSafe v))
 
 /-- `Spec.Cfb.aesEncryptFinalApi`'s function as emitted over `v` (`Impl.AesCfb.X86_64.Fn.cfbEncryptFinal`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
 theorem cfbEncryptFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbEncryptFinal v.level v.enc v.suffix)
-      (Spec.Cfb.aesEncryptFinalApi.contract X86_64.abi 80) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Cfb.aesEncryptFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal ⟨"", .block []⟩ ""))
+      (Spec.Cfb.aesEncryptFinalApi.contract X86_64.abi 88) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Cfb.aesEncryptFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal ⟨"", .block []⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal v.enc v.suffix)
       stack := 80
@@ -160,15 +161,15 @@ theorem cfbEncryptFinal_scrubbed (v : BlocksImpl) :
 
 theorem cfbEncryptFinal_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb.X86_64.Fn.cfbEncryptFinal v.level v.enc v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCfb.X86_64.encryptFinal_framed_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.AesCfb.X86_64.encryptFinal_framed_spSafe v))
 
 /-- `Spec.Cfb.aesDecryptFinalApi`'s function as emitted over `v` (`Impl.AesCfb.X86_64.Fn.cfbDecryptFinal`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
 theorem cfbDecryptFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbDecryptFinal v.level v.enc v.suffix)
-      (Spec.Cfb.aesDecryptFinalApi.contract X86_64.abi 80) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Cfb.aesDecryptFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal ⟨"", .block []⟩ ""))
+      (Spec.Cfb.aesDecryptFinalApi.contract X86_64.abi 88) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Cfb.aesDecryptFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal ⟨"", .block []⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal v.enc v.suffix)
       stack := 80
@@ -178,15 +179,15 @@ theorem cfbDecryptFinal_scrubbed (v : BlocksImpl) :
 
 theorem cfbDecryptFinal_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb.X86_64.Fn.cfbDecryptFinal v.level v.enc v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCfb.X86_64.decryptFinal_framed_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.AesCfb.X86_64.decryptFinal_framed_spSafe v))
 
 /-- `Spec.Ofb.aesFinalApi`'s function as emitted over `v` (`Impl.AesOfb.X86_64.Fn.ofbFinal`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
 theorem ofbFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesOfb.X86_64.Fn.ofbFinal v.level v.enc v.suffix)
-      (Spec.Ofb.aesFinalApi.contract X86_64.abi 80) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Ofb.aesFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal ⟨"", .block []⟩ ""))
+      (Spec.Ofb.aesFinalApi.contract X86_64.abi 88) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Ofb.aesFinalApi) (ks := 0) (n := fun _ => 0) (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal ⟨"", .block []⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal v.enc v.suffix)
       stack := 80
@@ -196,6 +197,6 @@ theorem ofbFinal_scrubbed (v : BlocksImpl) :
 
 theorem ofbFinal_spSafeFn (v : BlocksImpl) :
     (Impl.AesOfb.X86_64.Fn.ofbFinal v.level v.enc v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesOfb.X86_64.cryptFinal_framed_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.AesOfb.X86_64.cryptFinal_framed_spSafe v))
 
 end VG.Proof.Aes.X86_64.FinalScrub

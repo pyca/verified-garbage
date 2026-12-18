@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64Args
 
 /-!
 # ML-DSA on x86-64: deterministic message signing
@@ -54,12 +55,13 @@ def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (flag : Nat) : Nat :=
 /-- `vg_mldsa*_sign_message_deterministic` (`flag = 0`) or
 `vg_mldsa*_sign_message_prepared_deterministic` (`flag = 1`) as emitted: a
 call by `wrap` of the message signing as the internal function `d`, as the
-hedged function calls it (`Fn.signMessage`), then the cleanup. Its frame
-(24 bytes), its call (8) and `d` (272) use 304 bytes of stack, as the hedged
-function's. -/
+hedged function calls it (`Fn.signMessage`), then the cleanup, in a frame that
+saves `rbp` and copies its stack argument (`Impl.Save.X86_64.withSaveArgs`).
+Its frame (24 bytes), its call (8) and `d` (272) use 304 bytes of stack, as
+the hedged function's, and the frame that saves `rbp` 32 more. -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 304 (wrap d (Message.signMessage n (Fn.signShared b P p) p flag))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 304 (wrap d (Message.signMessage n (Fn.signShared b P p) p flag))
     (lm := signLm p v flag)
 
 end VG.Impl.MlDsa.X86_64.Deterministic

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Ecdh.P256.X86_64
 public import VerifiedGarbage.Impl.P256.X86_64.Ifma.Ecdh
 
@@ -29,6 +30,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p256_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP256Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP256Ifma
+def exchangeP256Ifma : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP256Ifma
 
 end VG.Impl.Ecdh.X86_64.Fn

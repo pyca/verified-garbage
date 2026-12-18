@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha256_update_scratch_avx2:
+	.cfi_startproc
 	mov QWORD PTR [r8+560], rbx
 	mov QWORD PTR [r8+568], rbp
 	mov QWORD PTR [r8+576], r12
@@ -148,4 +149,5 @@ vg_sha256_update_scratch_avx2:
 	mov r14, QWORD PTR [r15+592]
 	mov r15, QWORD PTR [r15+600]
 	ret
+	.cfi_endproc
 	.p2align 6

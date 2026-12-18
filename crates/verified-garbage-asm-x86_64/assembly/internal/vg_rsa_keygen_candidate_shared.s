@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_keygen_candidate_shared:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+32]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -957,4 +958,5 @@ vg_rsa_keygen_candidate_shared:
 	mov r15, QWORD PTR [rdi+40]
 22:
 	ret
+	.cfi_endproc
 	.p2align 6

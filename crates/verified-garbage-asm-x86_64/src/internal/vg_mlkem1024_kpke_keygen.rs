@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_kpke_keygen() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYmYAEwAAEmJqAhMAABNiaAQTAAATYmoGEwAAE2JsCBMAABNibgoTAAATInDSYn/SIn1SYnUSYnNTInqSIPCAEmJ2UmBwQAQAABmD+/kuSAAAAA="
 20:
 .base64 "8w9vAmYPb8hmD2HEZg9pzPNBD38B80EPf0kQSYPBIEiDwhBIg+kB"
@@ -136,8 +137,9 @@ lea rax, [rip + {VG_MLKEM_YCONSTS}]
 218:
 .base64 "xf5vB8X+b08gxf1rwcTj/QDA2MX1ctAQxfVy8QzF/XLwEMX9ctAQxf3+wcTCfQDAxf5vV0DF/m9fYMXta9PE4/0A0tjF5XLSEMXlcvMMxe1y8hDF7XLSEMXt/tPEwm0A0MTiNTbAxOItNtLE430CwsDF/n8Gxfp/ViBIgceAAAAASIPGMEiD6QE="
 jne 218b
-.base64 "xfh3TIu7KEwAAEyLsyBMAABMi6sYTAAATIujEEwAAEiLqwhMAABIi5sATAAAww=="
-.p2align 6"#,
+.base64 "xfh3TIu7KEwAAEyLsyBMAABMi6sYTAAATIujEEwAAEiLqwhMAABIi5sATAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLKEM_NTT_ZETAS = sym crate::consts::VG_MLKEM_NTT_ZETAS,
         VG_MLKEM_YCONSTS = sym crate::consts::VG_MLKEM_YCONSTS,
     )

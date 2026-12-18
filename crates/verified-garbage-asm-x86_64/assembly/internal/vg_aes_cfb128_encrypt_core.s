@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_cfb128_encrypt_core:
+	.cfi_startproc
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rbp
 	mov QWORD PTR [r9+2080], r12
@@ -47,4 +48,5 @@ vg_aes_cfb128_encrypt_core:
 	mov r14, QWORD PTR [r15+2096]
 	mov r15, QWORD PTR [r15+2104]
 	ret
+	.cfi_endproc
 	.p2align 6

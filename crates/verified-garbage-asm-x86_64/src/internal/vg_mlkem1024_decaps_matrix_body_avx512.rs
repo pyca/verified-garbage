@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_body_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIuHYCwAAEiD+AE="
 jae 20f
 .base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSIn9SYn2SYnUQb8BAAAASInfSIHH4AQAAEiJ7kiDxgBMifJIg8IASInZSIHBAEIAAA=="
@@ -195,8 +196,9 @@ jne 235b
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAA"
 21:
 .base64 "ww=="
-20:
-.base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSIn9SYn2SYnUQb8BAAAASInfSIHH4AQAAEiJ7kiDxgBMifJIg8IASInZSIHBAEIAAA=="
+20:"#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSIn9SYn2SYnUQb8BAAAASInfSIHH4AQAAEiJ7kiDxgBMifJIg8IASInZSIHBAEIAAA=="
 call {vg_mlkem1024_kpke_decrypt_avx512}
 .base64 "McBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvkgAAAAx0kiJ2UiBweAEAABBuCAAAABJidlJgcHIAAAA"
 call {vg_keccak_absorb_scratch_avx512}
@@ -253,8 +255,9 @@ jne 236b
 .base64 "RA+2DkQPthdNMdFJIcFNMdFFiAhIg8YBSIPHAUmDwAFIg+kB"
 jne 237b
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAA"
-jmp 21b
-.p2align 6"#,
+jmp 21b"#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem1024_kpke_decrypt_avx512 = sym crate::mlkem1024::vg_mlkem1024_kpke_decrypt_avx512::vg_mlkem1024_kpke_decrypt_avx512,
         vg_mlkem16_sample8_start_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_start_avx512::vg_mlkem16_sample8_start_avx512,
         vg_mlkem16_sample8_squeeze_j_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_squeeze_j_avx512::vg_mlkem16_sample8_squeeze_j_avx512,

@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_comb_one:
+	.cfi_startproc
 	mov eax, 1
 	mov QWORD PTR [rdi+1072], rax
 	xor eax, eax
@@ -27,4 +28,5 @@ vg_p384_comb_one:
 	movq xmm15, r8
 	pshufd xmm15, xmm15, 0
 	ret
+	.cfi_endproc
 	.p2align 6

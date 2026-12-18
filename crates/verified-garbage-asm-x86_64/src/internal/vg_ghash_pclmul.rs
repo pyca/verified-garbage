@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ghash_pclmul() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "8w9vAA=="
 lea rax, [rip + {VG_GCM_CONSTS}]
@@ -32,8 +33,9 @@ je 23f
 .base64 "ZkUP78BmRQ/vyWZFD+/S8w9vOmYPOAD4Zg/v+mZED2/fZkQPOkTbAGZFD+/DZkQPb99mRA86RNsRZkUP79NmRA9v32ZEDzpE2wFmRQ/vy2ZED2/fZkQPOkTbEGZFD+/LZkUPb9lmQQ9z2whmRQ/v02ZBD3P5CGZFD+/BZkUPb9hmRA86RNkQZkUPcMBOZkUP78NmRQ9v2GZEDzpE2RBmRQ9wwE5mRQ/vw2ZBD2/SZkEP79BIg8IQSIPpAQ=="
 jne 24b
 23:
-.base64 "Zg84ANDzD38Www=="
-.p2align 6"#,
+.base64 "Zg84ANDzD38Www==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_GCM_CONSTS = sym crate::consts::VG_GCM_CONSTS,
     )
 }

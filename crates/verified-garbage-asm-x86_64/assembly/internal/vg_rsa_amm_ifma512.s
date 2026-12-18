@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_amm_ifma512:
+	.cfi_startproc
 	mov r10, rbx
 	mov ecx, 3
 	movabs rax, 4503599627370495
@@ -658,4 +659,5 @@ vg_rsa_amm_ifma512:
 	mov QWORD PTR [r11+4984], rcx
 	shr rsi, 52
 	ret
+	.cfi_endproc
 	.p2align 6

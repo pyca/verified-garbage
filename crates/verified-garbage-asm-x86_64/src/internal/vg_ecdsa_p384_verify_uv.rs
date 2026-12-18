@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_uv() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYn0vsAHAAC6QAYAALkgAgAA"
 call {vg_p384_mul_mod_n}
 .base64 "TInmSYn0vpAHAAC6EAYAALkgAgAA"
@@ -23,8 +24,9 @@ call {vg_p384_mul_mod_n}
 call {vg_p384_mul_mod_n}
 .base64 "TInmSYn0vtAGAAC6IAgAALkAAQAA"
 call {vg_p384_mul_mod_n}
-.base64 "TInmww=="
-.p2align 6"#,
+.base64 "TInmww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
     )
 }

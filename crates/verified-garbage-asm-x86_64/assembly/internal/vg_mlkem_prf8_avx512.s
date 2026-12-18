@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem_prf8_avx512:
+	.cfi_startproc
 	mov rax, 1
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
@@ -441,4 +442,5 @@ vg_mlkem_prf8_avx512:
 	jne 21b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

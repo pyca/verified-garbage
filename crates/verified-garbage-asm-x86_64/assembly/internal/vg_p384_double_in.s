@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_double_in:
+	.cfi_startproc
 	mov rcx, QWORD PTR [rdi+832]
 	xor r8d, r8d
 	xor r9d, r9d
@@ -3557,4 +3558,5 @@ vg_p384_double_in:
 	mov QWORD PTR [rdi+816], r12
 	mov QWORD PTR [rdi+824], r13
 	ret
+	.cfi_endproc
 	.p2align 6

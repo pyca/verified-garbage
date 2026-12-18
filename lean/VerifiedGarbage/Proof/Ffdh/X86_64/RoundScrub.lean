@@ -775,7 +775,7 @@ private theorem key_control (i : Nat) (hi : i < 3) : keySat.mem.readW (0x4000 + 
   have small : ∀ i < 3, ((0x4000 : Addr) + BitVec.ofNat 64 (8 * i)).toNat + 64 / 8 ≤ 0x100000 := by decide
   exact small i hi
 
-private theorem key_satN {n : Nat} (hn : n = 72 ∨ n = 168) : ∃ s, (cachedKeySearchContract abi n).pre s := by
+private theorem key_satN {n : Nat} (hn : n = 72 ∨ n = 264) : ∃ s, (cachedKeySearchContract abi n).pre s := by
   rcases hn with rfl | rfl
   all_goals
     refine ⟨keySat, ?_⟩
@@ -801,8 +801,8 @@ private theorem key_satN {n : Nat} (hn : n = 72 ∨ n = 168) : ∃ s, (cachedKey
 
 private theorem key_sat : ∃ s, (cachedKeySearchContract abi 72).pre s := key_satN (.inl rfl)
 
-/-- With 168 bytes of stack. -/
-theorem key_sat168 : ∃ s, (cachedKeySearchContract abi 168).pre s := key_satN (.inr rfl)
+/-- With 264 bytes of stack. -/
+theorem key_sat264 : ∃ s, (cachedKeySearchContract abi 264).pre s := key_satN (.inr rfl)
 
 theorem key_implies : keyContract.Implies (cachedKeySearchContract abi 72) where
   pre := key_implies_pre
@@ -939,7 +939,7 @@ theorem precompute_stub :
 /-- `Spec.Ffdh.generationPrecomputeApi`'s function as emitted over `v` meets
 its contract in constant time and returns without secret residue. -/
 theorem precompute_scrubbed (v : RoundImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm)
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.generationPrecomputeBody v.level v.mm)
       (Spec.Ffdh.generationPrecomputeApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8)
       32 :=
   verifiedScrubbedAllFillG (api := Spec.Ffdh.generationPrecomputeApi)
@@ -951,7 +951,7 @@ theorem precompute_scrubbed (v : RoundImpl) :
     (Nat.zero_le _) (Nat.le_refl _) (ha := precompute_stub)
 
 theorem precompute_spSafe (v : RoundImpl) :
-    (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm).all (fun i => !isa.writesSp i) = true :=
+    (Impl.Ffdh.X86_64.Fn.generationPrecomputeBody v.level v.mm).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (Cached.precomputeCode_sp v)
 
 /-- `parameterSearch`'s state: a word of it. -/
@@ -992,16 +992,17 @@ def KeyPosted (pLen : Nat) (dom : List Byte) (keys scalars : Nat) (tape x y : Li
 contract in constant time and returns without secret residue. -/
 theorem key_scrubbed (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.cachedKeySearchVia v.level v.mmName v.mmBody)
-      (Spec.Ffdh.cachedKeySearchApi.contract (X86_64.abi.withFns [v.mmName]) 168) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Ffdh.cachedKeySearchSig) (stack := 72) (bytes := 88) v.level
+      (Spec.Ffdh.cachedKeySearchApi.contract (X86_64.abi.withFns [v.mmName]) 264) 32 := by
+  refine verifiedScrubbedSlottedA (sig := Spec.Ffdh.cachedKeySearchSig) (stack := 72) (bytes := 88) (b := 88) v.level
     (Cached.SearchProof.key_verified v) (key_slotted v) (Cached.SearchProof.keyCode_sp v)
     (calleeSide_of_fillG (by
       have hm := v.mmSide
       unfold Cached.SearchProof.keyCode Cached.SearchProof.attemptCall Cached.attemptCode Cached.attemptWith
-      fill_gen) (Nat.zero_le _) key_stub) (by show 6 ≤ 15; decide)
-    (by simp only [List.length_cons, List.length_nil]; show 8 * (9 + 1) ≤ 88 ∧ _; decide) (by decide)
+      fill_gen) (Nat.zero_le _) key_stub) (by show 6 ≤ 15; decide) (by show 0 < 9; decide)
+    (by simp only [List.length_cons, List.length_nil]; show 8 * (9 + 1) ≤ 88 ∧ _; decide)
+    (by show 8 * 9 + 8 ≤ 88 ∧ _; decide) (by decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
-    (fun vs m m₁ m₂ r hl hp hb h => ?_) Cached.SearchProof.key_sat168 (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) Cached.SearchProof.key_sat264 (fun vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
       simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
@@ -1061,8 +1062,7 @@ theorem key_scrubbed (v : RoundImpl) :
       rw [ey'] at hy
       rw [Scrub.bytesAt_of hx, Scrub.bytesAt_of hy, Scrub.wordsAt_of hs, Scrub.wordsAt_of hu]
       exact h'
-  · obtain rfl := Option.some.inj hf
-    match vs, hl with
+  · match vs, hl with
     | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
       simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1081,7 +1081,7 @@ theorem key_scrubbed (v : RoundImpl) :
 
 theorem key_spSafe (v : RoundImpl) :
     (Impl.Ffdh.X86_64.Fn.cachedKeySearchVia v.level v.mmName v.mmBody).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((key_slotted v).all (fun _ => rfl) (Cached.SearchProof.keyCode_sp v)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((key_slotted v).all (fun _ => rfl) (Cached.SearchProof.keyCode_sp v))))
 
 /-- The stack the round and the multiplication (both called) need. -/
 def searchStack : String → Nat := fun s => if s = "r" then 128 else if s = "prep" then 16 else 8
@@ -1160,17 +1160,18 @@ def Posted (bits gen outLen attempts : Nat) (tape out : List Byte) (used state :
 meets its contract in constant time and returns without secret residue. -/
 theorem search_asked (v : RoundImpl) :
     VerifiedScrubbed target (searchFn v)
-      (Proof.Ffdh.sievedParameterSearchAskedContract (X86_64.abi.withFns (searchFns v)) 224) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Ffdh.parameterSearchSig) (stack := 160) (bytes := 56) v.level
+      (Proof.Ffdh.sievedParameterSearchAskedContract (X86_64.abi.withFns (searchFns v)) 272) 32 := by
+  refine verifiedScrubbedSlottedA (sig := Spec.Ffdh.parameterSearchSig) (stack := 160) (bytes := 56) (b := 40) v.level
     (Generation.search_verified v) (search_slotted v) (Generation.searchCode_sp v)
     (calleeSide_of_fillG (by
       have hm := v.mmSide
       have hr := calleeSide_call v.side
       unfold Generation.searchCode ParameterCandidate.candidateCode
-      fill_gen) (Nat.zero_le _) search_stub) (by show 6 ≤ 10; decide)
-    (by simp only [List.length_cons, List.length_nil]; show 8 * (4 + 3) ≤ 56 ∧ _; decide) (by decide)
+      fill_gen) (Nat.zero_le _) search_stub) (by show 6 ≤ 10; decide) (by show 0 < 4; decide)
+    (by simp only [List.length_cons, List.length_nil]; show 8 * (4 + 3) ≤ 56 ∧ _; decide)
+    (by show 8 * 4 + 8 ≤ 40 ∧ _; decide) (by decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
-    (fun vs m m₁ m₂ r hl hp hb h => ?_) Generation.search_sat (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) Generation.search_sat (fun vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
@@ -1206,8 +1207,7 @@ theorem search_asked (v : RoundImpl) :
         (Spec.Rsa.bytesAt m₂ out outLen.toNat) (Spec.Rsa.wordsAt m₂ used 1) (Spec.Rsa.wordsAt m₂ state 4) r
       rw [Scrub.bytesAt_of hb.1, Scrub.wordsAt_of hb.2.1, Scrub.wordsAt_of hb.2.2.2.2]
       exact h'
-  · obtain rfl := Option.some.inj hf
-    match vs, hl with
+  · match vs, hl with
     | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1217,15 +1217,125 @@ theorem search_asked (v : RoundImpl) :
 
 theorem search_scrubbed (v : RoundImpl) :
     VerifiedScrubbed target (searchFn v)
-      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 224) 32 :=
+      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 272) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp (search_asked v) id
 
 theorem search_public (v : RoundImpl) :
     Spec.Ffdh.sievedParameterSearchOut.Of (X86_64.abi.withFns (searchFns v)) (searchFn v)
-      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 224) :=
+      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 272) :=
   Proof.Ffdh.sievedParameterSearch_public (search_asked v)
 
 theorem search_spSafe (v : RoundImpl) : (searchFn v).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((search_slotted v).all (fun _ => rfl) (Generation.searchCode_sp v)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((search_slotted v).all (fun _ => rfl) (Generation.searchCode_sp v))))
+
+/-! ## `vg_ffdh_generate_key_precompute` in the frame that saves `rbp` -/
+
+private theorem toNat_swC (x : BitVec 64) : (x.setWidth abi.ptrBits).toNat = x.toNat := by
+  rw [BitVec.toNat_setWidth, ScrubAbi.plain.ptrBits]
+  exact Nat.mod_eq_of_lt x.isLt
+
+/-- The precomputation's contract reads the memory only within its buffers,
+and is met for the stack of the frame that copies its stack argument, for
+code that uses `stack` bytes of stack. -/
+theorem precompute_saveFactsS {stack : Nat}
+    (hsat : ∃ s, (Spec.Ffdh.generationPrecomputeContract
+      (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) (stack + 24 + 8)).pre s) :
+    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts stack 24 where
+  uniform := by
+    refine ⟨_, _, _, fun n => (rfl : Spec.Ffdh.generationPrecomputeContract (abiC _) n = _), ?_, ?_, ?_⟩
+    · show PreLocalA Spec.Ffdh.generationPrecomputeSig _
+      intro vs m₁ m₂ hl hb _ h
+      match vs, hl with
+      | [_, _, dom, domLen, _, _, _], _ =>
+        simp only [Spec.Ffdh.generationPrecomputeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        have e : ∀ X, X = domLen.toNat → Spec.Rsa.bytesAt m₂ dom X = Spec.Rsa.bytesAt m₁ dom X :=
+          fun X hX => hX ▸ Scrub.bytesAt_of hb.2.1
+        change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _] _ _ m₁ at h
+        change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        obtain ⟨h1, h2, h3, h4, h5⟩ := h
+        exact ⟨h1, h2, h3, h4,
+          (congrArg (fun l => Spec.Ffdh.domainValid _ l = true) (e _ (toNat_swC domLen))).mpr h5⟩
+    · show PostLocalP Spec.Ffdh.generationPrecomputeSig _ _
+      intro vs m₁ m₂ m' r hl _ hb _ h
+      match vs, hl with
+      | [_, _, dom, domLen, _, _, _], _ =>
+        simp only [Spec.Ffdh.generationPrecomputeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        have e : ∀ X, X = domLen.toNat → Spec.Rsa.bytesAt m₂ dom X = Spec.Rsa.bytesAt m₁ dom X :=
+          fun X hX => hX ▸ Scrub.bytesAt_of hb.2.1
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        obtain ⟨h1, h2⟩ := h
+        exact ⟨h1, (congrArg (fun l => Spec.Ffdh.generationPrecompute _ l = _) (e _ (toNat_swC domLen))).mpr h2⟩
+    · refine Sig.LeakLocalL.toP ?_
+      show Sig.Local abi.ptrBits Spec.Ffdh.generationPrecomputeSig _
+      intro vs m₁ m₂ hl hb _
+      match vs, hl with
+      | [_, _, dom, domLen, _, _, _], _ =>
+        simp only [Spec.Ffdh.generationPrecomputeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        have e : ∀ X, X = domLen.toNat → Spec.Rsa.bytesAt m₂ dom X = Spec.Rsa.bytesAt m₁ dom X :=
+          fun X hX => hX ▸ Scrub.bytesAt_of hb.2.1
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _] _ _ m₁ =
+          @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        exact congrArg (fun l => List.map (·.toNat) l) (e _ (toNat_swC domLen)).symm
+  args := by decide
+  frame := by decide
+  sat := hsat
+
+/-- `precompute_saveFactsS` for code that uses 8 bytes of stack. -/
+theorem precompute_saveFacts :
+    SaveArgsFactsC Spec.Ffdh.generationPrecomputeApi Impl.Ffdh.X86_64.VettedValidation.tableConsts 8 24 :=
+  precompute_saveFactsS Cached.precompute_sat40
+
+/-- `verifiedScrubbedAllFillG` of a function with tables of constants, in
+a frame that saves `rbp` and copies the stack arguments. -/
+theorem verifiedScrubbedAllFillGAC {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+    {ks k : Nat} {n : String → Nat} {stack rb b : Nat} {cs : List (String × List (BitVec 64))}
+    (hpost : ∀ k, PostOut (api.contract (abiC cs) k) (retBitsOf r)) (hf : FillG k n a r.code)
+    (hks : ks ≤ k) (hk : k ≤ v.level)
+    (hsf : SaveArgsFactsC api cs stack b)
+    (hA : r.contract = api.contract (abiC cs) r.stack := by exact rfl)
+    (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = [] := by rfl)
+    (ha : stubSideG a ks n stack [] = true := by lit_decide)
+    (hl : litSide stack rb = true := by decide) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) (scrubAll v rb stack r.code lm))
+      (api.contract (abiC cs) (stack + b + 8)) rb := by
+  have hpr : PostOut r.contract (retBitsOf r) := by rw [hA]; exact hpost _
+  have h := verifiedScrubbedAllFillG (lm := lm) r v hpr hf hks hk [] hn hb htb ha hl
+  have ha' := ha
+  simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'
+  obtain ⟨⟨hd, -⟩, ht⟩ := ha'
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  have hin : UpperLock.inames (scrubAll v rb stack r.code lm) = UpperLock.inames r.code := scrubKs_inames_eq ..
+  rw [hA, hn] at h
+  subst hn hb
+  exact VerifiedScrubbed.savedArgsC h (scrubKs_spSafe r.spSafe)
+    (scrubKs_depth_of (Nat.le_trans hf.depth_le hd) hl'.1.1.2)
+    (by rw [tablesCall, hin, hf.inames_eq]; exact ht) (hpost _) hsf
+
+/-- `precompute_scrubbed` in the frame that saves `rbp` and copies the stack
+argument. -/
+theorem precompute_scrubbedA (v : RoundImpl) :
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm)
+      (Spec.Ffdh.generationPrecomputeApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 40)
+      32 :=
+  verifiedScrubbedAllFillGAC (api := Spec.Ffdh.generationPrecomputeApi)
+    { code := Cached.precomputeCode v
+      verified := Cached.precomputeCode_verified v
+      spSafe := Cached.precomputeCode_sp v } _
+    (fun k => Proof.Ffdh.X86_64.Scrub.generationPrecomputeOut k Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    (by have hm := v.mmSide; unfold Cached.precomputeCode Cached.codeWith; fill_gen)
+    (Nat.zero_le _) (Nat.le_refl _) precompute_saveFacts (ha := precompute_stub)
+
+theorem precompute_spSafeA (v : RoundImpl) :
+    (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm).all
+      (fun i => !isa.writesSp i) = true :=
+  withSaveArgs_spSafe (precompute_spSafe v)
 
 end VG.Proof.Ffdh.X86_64.RoundScrub

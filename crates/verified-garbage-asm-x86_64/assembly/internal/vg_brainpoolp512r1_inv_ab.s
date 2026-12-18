@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp512r1_inv_ab:
+	.cfi_startproc
 	mov rax, r11
 	shr rax, 63
 	xor edx, edx
@@ -145,4 +146,5 @@ vg_brainpoolp512r1_inv_ab:
 	mov r8, r13
 	xor r13d, r13d
 	ret
+	.cfi_endproc
 	.p2align 6

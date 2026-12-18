@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.AesXts.X86_64.Unit.Run
 public import VerifiedGarbage.Proof.AesXts.X86_64.Variant
 import VerifiedGarbage.Proof.Aes.X86_64.ModesScrub
 import VerifiedGarbage.Proof.Aes.ScrubLocal
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 public import VerifiedGarbage.Proof.AesXts.X86_64.UnitTo.Crypt
 import VerifiedGarbage.Proof.AesXts.X86_64.CT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
@@ -1318,78 +1319,192 @@ theorem decryptUnitToOut (stack : Nat) :
       rw [bytesAt_of0 hb.2.2.2.2.1 (by rw [← hdl]; exact len_le1 dl)]
       exact h key hk
 
+/-! ## Locality
+
+The frame that saves `rbp` copies the stack arguments below it
+(`withSaveArgs`), so the contracts must read the memory on entry only within
+the buffers (`PreLocalA`, `PostLocalA`). -/
+
+/-- The key schedules are in their buffers' 240 bytes. -/
+theorem keySchedules_local {m₁ m₂ : Mem} {sch tsch : Addr} {nr : Nat} {key : List Byte}
+    (hs : ∀ a, Region.Contains ⟨sch, 240⟩ a 1 → m₁ a = m₂ a)
+    (ht : ∀ a, Region.Contains ⟨tsch, 240⟩ a 1 → m₁ a = m₂ a)
+    (h : Spec.Xts.KeySchedules m₂ sch tsch nr key) : Spec.Xts.KeySchedules m₁ sch tsch nr key := by
+  obtain ⟨hl, hr, h₁, h₂⟩ := h
+  have hn : 16 * (nr + 1) ≤ 240 := by
+    rw [hr]; simp only [Spec.Aes.rounds, List.length_take]; omega_using [hl]
+  exact ⟨hl, hr, by rw [← bytesAt_of0 hs hn]; exact h₁, by rw [← bytesAt_of0 ht hn]; exact h₂⟩
+
+theorem unitPre_local : PreLocalA Spec.Xts.aesUnitSig (Spec.Xts.aesUnitPre X86_64.abi.ptrBits) :=
+  fun vs _ _ hlen _ _ h => by
+    match vs, hlen with
+    | [_, _, _, _, _, _, _], _ => exact h
+
+theorem unitToPre_local : PreLocalA Spec.Xts.aesUnitToSig (Spec.Xts.aesUnitToPre X86_64.abi.ptrBits) :=
+  fun vs _ _ hlen _ _ h => by
+    match vs, hlen with
+    | [_, _, _, _, _, _, _, _, _], _ => exact h
+
+theorem encryptUnitPost_local : PostLocalA Spec.Xts.aesUnitSig (Spec.Xts.aesEncryptUnitPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [sch, tsch, rd, iv, dt, ln, sc], _ =>
+      simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq] at hb
+      show ∀ key, Spec.Xts.KeySchedules m₂ sch tsch _ key →
+        Spec.Xts.aesXtsEncrypt key (Spec.Aes.bytesAt m₂ iv 16) (Spec.Aes.bytesAt m₂ dt _) = some _
+      intro key hk
+      rw [bytesAt_of0 hb.2.2.1 (Nat.le_refl 16), bytesAt_of0 hb.2.2.2.1 (len_le1 ln)]
+      exact h key (keySchedules_local hb.1 hb.2.1 hk)
+
+theorem decryptUnitPost_local : PostLocalA Spec.Xts.aesUnitSig (Spec.Xts.aesDecryptUnitPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [sch, tsch, rd, iv, dt, ln, sc], _ =>
+      simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq] at hb
+      show ∀ key, Spec.Xts.KeySchedules m₂ sch tsch _ key →
+        Spec.Xts.aesXtsDecrypt key (Spec.Aes.bytesAt m₂ iv 16) (Spec.Aes.bytesAt m₂ dt _) = some _
+      intro key hk
+      rw [bytesAt_of0 hb.2.2.1 (Nat.le_refl 16), bytesAt_of0 hb.2.2.2.1 (len_le1 ln)]
+      exact h key (keySchedules_local hb.1 hb.2.1 hk)
+
+theorem encryptUnitToPost_local :
+    PostLocalA Spec.Xts.aesUnitToSig (Spec.Xts.aesEncryptUnitToPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [sch, tsch, rd, iv, sr, ln, dt, dl, sc], _ =>
+      simp only [Spec.Xts.aesUnitToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq] at hb
+      show ∀ key, Spec.Xts.KeySchedules m₂ sch tsch _ key →
+        Spec.Xts.aesXtsEncrypt key (Spec.Aes.bytesAt m₂ iv 16) (Spec.Aes.bytesAt m₂ sr _) = some _
+      intro key hk
+      rw [bytesAt_of0 hb.2.2.1 (Nat.le_refl 16), bytesAt_of0 hb.2.2.2.1 (len_le1 ln)]
+      exact h key (keySchedules_local hb.1 hb.2.1 hk)
+
+theorem decryptUnitToPost_local :
+    PostLocalA Spec.Xts.aesUnitToSig (Spec.Xts.aesDecryptUnitToPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [sch, tsch, rd, iv, sr, ln, dt, dl, sc], _ =>
+      simp only [Spec.Xts.aesUnitToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq] at hb
+      show ∀ key, Spec.Xts.KeySchedules m₂ sch tsch _ key →
+        Spec.Xts.aesXtsDecrypt key (Spec.Aes.bytesAt m₂ iv 16) (Spec.Aes.bytesAt m₂ sr _) = some _
+      intro key hk
+      rw [bytesAt_of0 hb.2.2.1 (Nat.le_refl 16), bytesAt_of0 hb.2.2.2.1 (len_le1 ln)]
+      exact h key (keySchedules_local hb.1 hb.2.1 hk)
+
+/-! ## The frames -/
+
+theorem encryptUnit_saveFacts : SaveArgsFacts Spec.Xts.aesEncryptUnitApi 16 24 where
+  uniform := ⟨_, _, none, fun _ => rfl, unitPre_local, encryptUnitPost_local, trivial⟩
+  args := by decide
+  frame := by decide
+  sat := by
+    sig_implies_sat [Spec.Xts.aesEncryptUnitApi, Api.contract, Spec.Xts.aesEncryptUnitContract,
+      Spec.Xts.aesUnitSig, Spec.Xts.aesUnitPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
+      List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] [Unit.unitSat] using Unit.unitSat
+
+theorem decryptUnit_saveFacts : SaveArgsFacts Spec.Xts.aesDecryptUnitApi 16 24 where
+  uniform := ⟨_, _, none, fun _ => rfl, unitPre_local, decryptUnitPost_local, trivial⟩
+  args := by decide
+  frame := by decide
+  sat := by
+    sig_implies_sat [Spec.Xts.aesDecryptUnitApi, Api.contract, Spec.Xts.aesDecryptUnitContract,
+      Spec.Xts.aesUnitSig, Spec.Xts.aesUnitPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
+      List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] [Unit.unitSat] using Unit.unitSat
+
+theorem encryptUnitTo_saveFacts : SaveArgsFacts Spec.Xts.aesEncryptUnitToApi 24 40 where
+  uniform := ⟨_, _, none, fun _ => rfl, unitToPre_local, encryptUnitToPost_local, trivial⟩
+  args := by decide
+  frame := by decide
+  sat := by
+    sig_implies_sat [Spec.Xts.aesEncryptUnitToApi, Api.contract, Spec.Xts.aesEncryptUnitToContract,
+      Spec.Xts.aesUnitToSig, Spec.Xts.aesUnitToPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
+      List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] [UnitTo.unitSat] using UnitTo.unitSat
+
+theorem decryptUnitTo_saveFacts : SaveArgsFacts Spec.Xts.aesDecryptUnitToApi 24 40 where
+  uniform := ⟨_, _, none, fun _ => rfl, unitToPre_local, decryptUnitToPost_local, trivial⟩
+  args := by decide
+  frame := by decide
+  sat := by
+    sig_implies_sat [Spec.Xts.aesDecryptUnitToApi, Api.contract, Spec.Xts.aesDecryptUnitToContract,
+      Spec.Xts.aesUnitToSig, Spec.Xts.aesUnitToPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
+      List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] [UnitTo.unitSat] using UnitTo.unitSat
+
 /-! ## The registrations -/
 
 open VG.X86_64.RScrub VG.Proof.AesXts.X86_64
 
 /-- `Spec.Xts.aesEncryptUnitApi`'s function as emitted over `v` (`Impl.AesXts.X86_64Unit.Fn.encrypt`) meets its contract
 in constant time and returns without secret residue: its code is its code
-over a stub, with `v`'s where it calls it (`Fill`). -/
+over a stub, with `v`'s where it calls it (`Fill`), in a frame that saves
+`rbp` and copies its stack argument (`verifiedScrubbedAllFillA`). -/
 theorem encryptUnit_scrubbed (v : XtsImpl) :
-    VerifiedScrubbed target (Impl.AesXts.X86_64Unit.Fn.encrypt v.level v.xts) (Spec.Xts.aesEncryptUnitApi.contract X86_64.abi 16) 0 := by
+    VerifiedScrubbed target (Impl.AesXts.X86_64Unit.Fn.encrypt v.level v.xts) (Spec.Xts.aesEncryptUnitApi.contract X86_64.abi 48) 0 := by
   have := v.encSide
   have := v.decSide
-  exact verifiedScrubbedAllFill (api := Spec.Xts.aesEncryptUnitApi) (ks := 0) (n := fun _ => 8)
+  exact verifiedScrubbedAllFillA (api := Spec.Xts.aesEncryptUnitApi) (ks := 0) (n := fun _ => 8)
     (a := Impl.AesXts.X86_64Unit.encrypt ⟨⟨"", .block []⟩, ⟨"", .block []⟩⟩)
     { suffix := v.suffix, code := Impl.AesXts.X86_64Unit.encrypt v.xts, stack := 16, verified := Unit.encrypt_verified v, spSafe := Unit.encrypt_spSafe v }
-    v.level (encryptUnitOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+    v.level encryptUnitOut (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) encryptUnit_saveFacts
 
-/-- `Spec.Xts.aesDecryptUnitApi`'s function as emitted over `v` (`Impl.AesXts.X86_64Unit.Fn.decrypt`) meets its contract
-in constant time and returns without secret residue: its code is its code
-over a stub, with `v`'s where it calls it (`Fill`). -/
+/-- `Spec.Xts.aesDecryptUnitApi`'s function as emitted over `v` (`Impl.AesXts.X86_64Unit.Fn.decrypt`), as
+`encryptUnit_scrubbed`. -/
 theorem decryptUnit_scrubbed (v : XtsImpl) :
-    VerifiedScrubbed target (Impl.AesXts.X86_64Unit.Fn.decrypt v.level v.xts) (Spec.Xts.aesDecryptUnitApi.contract X86_64.abi 16) 0 := by
+    VerifiedScrubbed target (Impl.AesXts.X86_64Unit.Fn.decrypt v.level v.xts) (Spec.Xts.aesDecryptUnitApi.contract X86_64.abi 48) 0 := by
   have := v.encSide
   have := v.decSide
-  exact verifiedScrubbedAllFill (api := Spec.Xts.aesDecryptUnitApi) (ks := 0) (n := fun _ => 8)
+  exact verifiedScrubbedAllFillA (api := Spec.Xts.aesDecryptUnitApi) (ks := 0) (n := fun _ => 8)
     (a := Impl.AesXts.X86_64Unit.decrypt ⟨⟨"", .block []⟩, ⟨"", .block []⟩⟩)
     { suffix := v.suffix, code := Impl.AesXts.X86_64Unit.decrypt v.xts, stack := 16, verified := Unit.decrypt_verified v, spSafe := Unit.decrypt_spSafe v }
-    v.level (decryptUnitOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+    v.level decryptUnitOut (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) decryptUnit_saveFacts
 
 /-- `Spec.Xts.aesEncryptUnitToApi`'s function as emitted over `v` (`Impl.AesXts.X86_64UnitTo.Fn.encrypt`), as the
 data-unit functions'. -/
 theorem encryptUnitTo_scrubbed (v : XtsImpl) :
     VerifiedScrubbed target (Impl.AesXts.X86_64UnitTo.Fn.encrypt v.level v.xts ⟨v.to.enc, v.to.dec⟩)
-      (Spec.Xts.aesEncryptUnitToApi.contract X86_64.abi 24) 0 := by
+      (Spec.Xts.aesEncryptUnitToApi.contract X86_64.abi 72) 0 := by
   have := v.encSide
   have := v.decSide
   have := v.toEncSide
   have := v.toDecSide
-  exact verifiedScrubbedAllFill (api := Spec.Xts.aesEncryptUnitToApi) (ks := 0) (n := fun s => if s = "to" then 16 else 8)
+  exact verifiedScrubbedAllFillA (api := Spec.Xts.aesEncryptUnitToApi) (ks := 0) (n := fun s => if s = "to" then 16 else 8)
     (a := Impl.AesXts.X86_64UnitTo.encrypt ⟨⟨"", .block []⟩, ⟨"", .block []⟩⟩ ⟨⟨"to", .block []⟩, ⟨"to", .block []⟩⟩)
     { suffix := v.suffix, code := Impl.AesXts.X86_64UnitTo.encrypt v.xts ⟨v.to.enc, v.to.dec⟩, stack := 24, verified := UnitTo.encrypt_verified (.of v),
       spSafe := UnitTo.encrypt_spSafe (.of v) }
-    v.level (encryptUnitToOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+    v.level encryptUnitToOut (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) encryptUnitTo_saveFacts
 
 /-- `Spec.Xts.aesDecryptUnitToApi`'s function as emitted over `v` (`Impl.AesXts.X86_64UnitTo.Fn.decrypt`), as the
 data-unit functions'. -/
 theorem decryptUnitTo_scrubbed (v : XtsImpl) :
     VerifiedScrubbed target (Impl.AesXts.X86_64UnitTo.Fn.decrypt v.level v.xts ⟨v.to.enc, v.to.dec⟩)
-      (Spec.Xts.aesDecryptUnitToApi.contract X86_64.abi 24) 0 := by
+      (Spec.Xts.aesDecryptUnitToApi.contract X86_64.abi 72) 0 := by
   have := v.encSide
   have := v.decSide
   have := v.toEncSide
   have := v.toDecSide
-  exact verifiedScrubbedAllFill (api := Spec.Xts.aesDecryptUnitToApi) (ks := 0) (n := fun s => if s = "to" then 16 else 8)
+  exact verifiedScrubbedAllFillA (api := Spec.Xts.aesDecryptUnitToApi) (ks := 0) (n := fun s => if s = "to" then 16 else 8)
     (a := Impl.AesXts.X86_64UnitTo.decrypt ⟨⟨"", .block []⟩, ⟨"", .block []⟩⟩ ⟨⟨"to", .block []⟩, ⟨"to", .block []⟩⟩)
     { suffix := v.suffix, code := Impl.AesXts.X86_64UnitTo.decrypt v.xts ⟨v.to.enc, v.to.dec⟩, stack := 24, verified := UnitTo.decrypt_verified (.of v),
       spSafe := UnitTo.decrypt_spSafe (.of v) }
-    v.level (decryptUnitToOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+    v.level decryptUnitToOut (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) decryptUnitTo_saveFacts
 
 theorem encryptUnit_spSafeFn (v : XtsImpl) :
     (Impl.AesXts.X86_64Unit.Fn.encrypt v.level v.xts).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Unit.encrypt_spSafe v)
+  withSaveArgs_spSafe (scrubKs_spSafe (Unit.encrypt_spSafe v))
 
 theorem decryptUnit_spSafeFn (v : XtsImpl) :
     (Impl.AesXts.X86_64Unit.Fn.decrypt v.level v.xts).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Unit.decrypt_spSafe v)
+  withSaveArgs_spSafe (scrubKs_spSafe (Unit.decrypt_spSafe v))
 
 theorem encryptUnitTo_spSafeFn (v : XtsImpl) :
     (Impl.AesXts.X86_64UnitTo.Fn.encrypt v.level v.xts ⟨v.to.enc, v.to.dec⟩).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (UnitTo.encrypt_spSafe (.of v))
+  withSaveArgs_spSafe (scrubKs_spSafe (UnitTo.encrypt_spSafe (.of v)))
 
 theorem decryptUnitTo_spSafeFn (v : XtsImpl) :
     (Impl.AesXts.X86_64UnitTo.Fn.decrypt v.level v.xts ⟨v.to.enc, v.to.dec⟩).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (UnitTo.decrypt_spSafe (.of v))
+  withSaveArgs_spSafe (scrubKs_spSafe (UnitTo.decrypt_spSafe (.of v)))
 
 end VG.Proof.AesXts.X86_64.Scrub

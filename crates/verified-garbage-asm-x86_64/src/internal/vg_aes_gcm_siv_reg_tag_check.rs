@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_reg_tag_check() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ZkgPftBmD3PaCGZID37SSYuP0AAAAEgzAUSLQQhMMcJJuP////////9/TCHCZkgPbsBmSA9uymYPbMFMif9Igcf4AAAASYu3yAAAAEmJ8knB4gRJAfrzRA9vB2ZBD+/A80QPb0cQZkEPONzA80QPb0cgZkEPONzA80QPb0cwZkEPONzA80QPb0dAZkEPONzA80QPb0dQZkEPONzA80QPb0dgZkEPONzA80QPb0dwZkEPONzA80QPb4eAAAAAZkEPONzA80QPb4eQAAAAZkEPONzASIP+Cg=="
 je 20f
 .base64 "80QPb4egAAAAZkEPONzA80QPb4ewAAAAZkEPONzASIP+DA=="
@@ -18,7 +19,8 @@ je 21f
 .base64 "80QPb4fAAAAAZkEPONzA80QPb4fQAAAAZkEPONzA"
 21:
 20:
-.base64 "80UPbwJmQQ843cDzQQ9/h4AAAADD"
-.p2align 6"#,
+.base64 "80UPbwJmQQ843cDzQQ9/h4AAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

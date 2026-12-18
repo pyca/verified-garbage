@@ -920,10 +920,10 @@ abbrev sSig : Sig := Spec.RsaPkcs1Sig.signPrecomputedSig
 theorem sign_scrubbed (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Sig.X86_64.Fn.signPrecomputed (signLevel v) (Sgn.privNameP v) (Sgn.privCodeP v))
-      (Spec.RsaPkcs1Sig.signPrecomputedApi.contract (X86_64.abi.withFns [Sgn.privNameP v]) 2584) 32 := by
-  refine verifiedScrubbedSlotted (sig := sSig) (stack := 2424) (bytes := 152) (signLevel v)
-    (Sgn.signPrecomputed_verified v) (sign_slotted v) (Sgn.codeP_spSafe v) (sign_side v) (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ Sgn.satisfiablePre160 ?_
+      (Spec.RsaPkcs1Sig.signPrecomputedApi.contract (X86_64.abi.withFns [Sgn.privNameP v]) 2744) 32 := by
+  refine verifiedScrubbedSlottedA (sig := sSig) (stack := 2424) (bytes := 152) (b := 152) (signLevel v)
+    (Sgn.signPrecomputed_verified v) (sign_slotted v) (Sgn.codeP_spSafe v) (sign_side v) (by decide) (by decide)
+    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) (by decide) ?_ ?_ ?_ Sgn.satisfiablePre320 ?_
   · intro vs m₁ m₂ hl hb _
     revert vs
     refine @(forall_length (n := 23) ?_)
@@ -966,15 +966,14 @@ theorem sign_scrubbed (v : CrtImpl) :
     revert h
     generalize Spec.RsaPkcs1Sig.signId _ _ _ _ _ _ _ _ _ = o
     cases o <;> simp only [Spec.Rsa.writtenOutcome, e] <;> exact id
-  · intro f hf vs m₁ m₂ hl hp hb _
-    obtain rfl := Option.some.inj hf
+  · intro vs m₁ m₂ hl hp hb _
     revert vs
     refine @(forall_length (n := 23) ?_)
     intro out outLen n nLen e eLen hash digest digestLen p pLen q qLen dp dpLen dq dqLen qinv qinvLen scratch scratchLen pre preLen hp hb _
     simp only [Spec.RsaPkcs1Sig.signPrecomputedSig, Spec.RsaPkcs1Sig.signSig, Sig.bufs, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
     obtain ⟨bo, bn, be, bd, bp, bq, bdp, bdq, bqi, -, br⟩ := hb
-    replace hp : signPre out outLen n nLen e eLen hash digest digestLen p pLen q qLen dp dpLen dq dqLen qinv qinvLen scratch scratchLen pre preLen m₂ := hp
+    replace hp : signPre out outLen n nLen e eLen hash digest digestLen p pLen q qLen dp dpLen dq dqLen qinv qinvLen scratch scratchLen pre preLen m₁ := hp
     show signLeak out outLen n nLen e eLen hash digest digestLen p pLen q qLen dp dpLen dq dqLen qinv qinvLen scratch scratchLen pre preLen m₁ = signLeak out outLen n nLen e eLen hash digest digestLen p pLen q qLen dp dpLen dq dqLen qinv qinvLen scratch scratchLen pre preLen m₂
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hpl, -⟩ := hp
     unfold signLeak Spec.Rsa.privatePrecomputedLeak
@@ -983,7 +982,7 @@ theorem sign_scrubbed (v : CrtImpl) :
 theorem sign_spSafe (v : CrtImpl) :
     (Impl.RsaPkcs1Sig.X86_64.Fn.signPrecomputed (signLevel v) (Sgn.privNameP v) (Sgn.privCodeP v)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((sign_slotted v).all (fun _ => rfl) (Sgn.codeP_spSafe v)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((sign_slotted v).all (fun _ => rfl) (Sgn.codeP_spSafe v))))
 
 end
 
@@ -1024,7 +1023,7 @@ theorem verify_side (v : PublicImpl) :
   calleeSide_of_fill (by have := v.side; unfold Impl.RsaPkcs1Sig.X86_64.Precomputed.code; fill_calls)
     (Nat.zero_le _) verify_stub
 
-theorem ver_sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2232).pre s := by
+theorem ver_sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2312).pre s := by
   sig_implies_sat [Spec.RsaPkcs1Sig.verifyPrecomputedContract, Spec.RsaPkcs1Sig.verifyPrecomputedSig,
     abi, argRegs, stackArgs_seven, List.append_eq]
     [Pc.satState, Ver.verSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using Pc.satState
@@ -1033,10 +1032,10 @@ theorem ver_sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2232).p
 meets its contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86_64.Fn.verifyPrecomputed v.level v.name v.code)
-      (Spec.RsaPkcs1Sig.verifyPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2232) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.RsaPkcs1Sig.verifyPrecomputedSig) (stack := 2152) (bytes := 72) v.level
-    (PcCT.code_verified v) (verify_slotted v) (PcCT.code_spSafe v) (verify_side v) (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ ver_sat ?_
+      (Spec.RsaPkcs1Sig.verifyPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2312) 32 := by
+  refine verifiedScrubbedSlottedA (sig := Spec.RsaPkcs1Sig.verifyPrecomputedSig) (stack := 2152) (bytes := 72) (b := 72) v.level
+    (PcCT.code_verified v) (verify_slotted v) (PcCT.code_spSafe v) (verify_side v) (by decide) (by decide)
+    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) (by decide) ?_ ?_ ?_ ver_sat ?_
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 13) ?_)
@@ -1059,8 +1058,7 @@ theorem verify_scrubbed (v : PublicImpl) :
     refine @(forall_length (n := 13) ?_)
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h
     exact h
-  · intro f hf vs m₁ m₂ hl _ hb _
-    obtain rfl := Option.some.inj hf
+  · intro vs m₁ m₂ hl _ hb _
     revert vs
     refine @(forall_length (n := 13) ?_)
     intro n nLen e eLen hash digest digestLen sig sigLen scratch scratchLen pre preLen _ hb _
@@ -1073,7 +1071,7 @@ theorem verify_scrubbed (v : PublicImpl) :
 
 theorem verify_spSafe (v : PublicImpl) :
     (Impl.RsaPkcs1Sig.X86_64.Fn.verifyPrecomputed v.level v.name v.code).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((verify_slotted v).all (fun _ => rfl) (PcCT.code_spSafe v)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((verify_slotted v).all (fun _ => rfl) (PcCT.code_spSafe v))))
 
 end
 
@@ -1110,7 +1108,7 @@ theorem recover_side (v : PublicImpl) :
   calleeSide_of_fill (by have := v.side; unfold Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed.code; fill_calls)
     (Nat.zero_le _) recover_stub
 
-theorem rec_sat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2232).pre s := by
+theorem rec_sat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2312).pre s := by
   sig_implies_sat [Spec.RsaPkcs1Sig.recoverPrecomputedContract, Spec.RsaPkcs1Sig.recoverPrecomputedSig,
     abi, argRegs, stackArgs_seven, List.append_eq]
     [RecPc.satState, Rec.recSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using RecPc.satState
@@ -1119,10 +1117,10 @@ theorem rec_sat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2232).
 meets its contract in constant time and returns without secret residue. -/
 theorem recover_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86_64.Fn.recoverPrecomputed v.level v.name v.code)
-      (Spec.RsaPkcs1Sig.recoverPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2232) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.RsaPkcs1Sig.recoverPrecomputedSig) (stack := 2152) (bytes := 72) v.level
-    (RecPcCT.code_verified v) (recover_slotted v) (RecPcCT.code_spSafe v) (recover_side v) (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ rec_sat ?_
+      (Spec.RsaPkcs1Sig.recoverPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2312) 32 := by
+  refine verifiedScrubbedSlottedA (sig := Spec.RsaPkcs1Sig.recoverPrecomputedSig) (stack := 2152) (bytes := 72) (b := 72) v.level
+    (RecPcCT.code_verified v) (recover_slotted v) (RecPcCT.code_spSafe v) (recover_side v) (by decide) (by decide)
+    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) (by decide) ?_ ?_ ?_ rec_sat ?_
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 13) ?_)
@@ -1150,8 +1148,7 @@ theorem recover_scrubbed (v : PublicImpl) :
     replace h : recPost out outLen n nLen e eLen hash sig sigLen scratch scratchLen pre preLen m m₁ r := h
     show recPost out outLen n nLen e eLen hash sig sigLen scratch scratchLen pre preLen m m₂ r
     exact fun hP H hH => Proof.Ffdh.X86_64.Scrub.written_of (bytes_in bo rfl) (h hP H hH)
-  · intro f hf vs m₁ m₂ hl _ hb _
-    obtain rfl := Option.some.inj hf
+  · intro vs m₁ m₂ hl _ hb _
     revert vs
     refine @(forall_length (n := 13) ?_)
     intro out outLen n nLen e eLen hash sig sigLen scratch scratchLen pre preLen _ hb _
@@ -1164,7 +1161,7 @@ theorem recover_scrubbed (v : PublicImpl) :
 
 theorem recover_spSafe (v : PublicImpl) :
     (Impl.RsaPkcs1Sig.X86_64.Fn.recoverPrecomputed v.level v.name v.code).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((recover_slotted v).all (fun _ => rfl) (RecPcCT.code_spSafe v)))
+  withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe ((recover_slotted v).all (fun _ => rfl) (RecPcCT.code_spSafe v))))
 
 end
 

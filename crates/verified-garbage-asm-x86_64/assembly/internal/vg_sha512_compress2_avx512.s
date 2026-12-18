@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha512_compress2_avx512:
+	.cfi_startproc
 	movabs rax, 283686952306183
 	vmovq xmm15, rax
 	movabs rax, 579005069656919567
@@ -845,4 +846,5 @@ vg_sha512_compress2_avx512:
 	vmovdqu XMMWORD PTR [rdx+48], xmm9
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

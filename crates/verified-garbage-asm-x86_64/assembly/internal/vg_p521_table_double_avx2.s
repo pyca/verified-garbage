@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_table_double_avx2:
+	.cfi_startproc
 	call {vg_p521_sqr4_avx2}
 	vpxor ymm15, ymm15, ymm15
 	vmovdqu ymm10, YMMWORD PTR [rdi+3328]
@@ -462,4 +463,5 @@ vg_p521_table_double_avx2:
 	vpblendd ymm9, ymm9, ymm12, 192
 	vmovdqu YMMWORD PTR [rdi+5312], ymm9
 	ret
+	.cfi_endproc
 	.p2align 6

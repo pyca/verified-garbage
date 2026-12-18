@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_kpke_encrypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYmZAEwAAEmJqQhMAABNiaEQTAAATYmpGEwAAE2JsSBMAABNibkoTAAATInLSYn/SIn1SYnUSYnNTYnGTInnSIPHAEiJ3kiBxgAgAAA="
 lea rax, [rip + {VG_MLKEM_YCONSTS}]
 .base64 "xX5vgKAEAAA="
@@ -188,8 +189,9 @@ lea rax, [rip + {VG_MLKEM_YCONSTS}]
 227:
 .base64 "xf5vB8X+b08gxf1rwcTj/QDA2MWt5cDEwn0Lw8Wd28DFlfXAxf1v4MX+b0dAxf5vT2DF/WvBxOP9AMDYxa3lwMTCfQvDxZ3bwMWV9cDF3WvAxb31wMTCfUfGxf1z0AzE4305wQHE4nkAx8TCcQDRxfnrwsTBen8AxfFz2QlmSA9+yEGJQBBIgceAAAAASYPAFEiD6QE="
 jne 227b
-.base64 "xfh3TIu7KEwAAEyLsyBMAABMi6sYTAAATIujEEwAAEiLqwhMAABIi5sATAAAww=="
-.p2align 6"#,
+.base64 "xfh3TIu7KEwAAEyLsyBMAABMi6sYTAAATIujEEwAAEiLqwhMAABIi5sATAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLKEM_YCONSTS = sym crate::consts::VG_MLKEM_YCONSTS,
         VG_MLKEM_NTT_ZETAS = sym crate::consts::VG_MLKEM_NTT_ZETAS,
     )

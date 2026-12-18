@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed448_r64_point_accept:
+	.cfi_startproc
 	mov r8, QWORD PTR [rdi+256]
 	mov r9, QWORD PTR [rdi+264]
 	mov r10, QWORD PTR [rdi+272]
@@ -48,4 +49,5 @@ vg_ed448_r64_point_accept:
 	mov QWORD PTR [rdi+232], r13
 	mov QWORD PTR [rdi+240], r14
 	ret
+	.cfi_endproc
 	.p2align 6

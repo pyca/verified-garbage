@@ -74,7 +74,8 @@ Two shapes are accepted explicitly, each for the reason given:
     (`Proof/Pbkdf2/Md/X86_64/Hashes/`), some of it defined under `Proof/`,
     so that no one definition of `Impl/` is the function as emitted: their
     record binds exactly the cleanup form `StreamFnS.scrubbed` states, of
-    the function's own fields (`STREAM_CODE`), and that theorem.
+    the function's own fields, in the frame that saves `rbp`
+    (`STREAM_CODE`), and that theorem.
   * The emitter's self-test (`SELFTEST`), which builds its one `Artifact`
     by hand: it tests the emitter on code defined under `Proof/`. The rules
     above for every file reviewed by hand still apply to it.
@@ -128,8 +129,9 @@ SCRUB_FORM = re.compile(r"\(?\s*Impl\.Scrub\.")
 # x86-64's streaming functions (`StreamFnS`), whose code the hash function's
 # proofs build from the variant: the cleanup form of the function's fields,
 # as `StreamFnS.scrubbed` states it.
-STREAM_CODE = re.compile(r"Impl\.Scrub\.X86_64\.scrubSel ([\w.']+)\.sel\.level \1\.f\.retBits "
-                         r"\1\.f\.stack \1\.sel\.runs\s+\1\.f\.code")
+STREAM_CODE = re.compile(r"Impl\.Save\.X86_64\.withSave \[\.rbp\] \("
+                         r"Impl\.Scrub\.X86_64\.scrubSel ([\w.']+)\.sel\.level \1\.f\.retBits "
+                         r"\1\.f\.stack \1\.sel\.runs\s+\1\.f\.code\)")
 # The emitter's self-test, which builds its one `Artifact` by hand: it tests
 # the emitter on code defined under `Proof/`.
 SELFTEST = "VerifiedGarbage/Artifacts/Selftest/"

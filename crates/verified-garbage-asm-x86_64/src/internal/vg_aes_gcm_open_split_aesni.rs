@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_split_aesni() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SItEJDhIiZiAAAAASImoiAAAAEyJoJAAAABMiaiYAAAATImwoAAAAEyJuKgAAABJicdNif5Jg8YQSYn9SYm3sAAAAE2Jh+gAAABNiY+4AAAASItEJAhJiYfIAAAASItEJBBJiYfQAAAASYnUSInNSItcJCBIi0QkKEmJh+AAAABIi0QkEEmJh8AAAAAxyUiD+wQ="
 jb 20f
 .base64 "SIP7EQ=="
@@ -60,10 +61,20 @@ call {vg_ghash}
 211:
 .base64 "SYuHwAAAAEjB6ARIhcA="
 je 213f
-.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuH4AAAAEmJwUmJwk2Ln8gAAABMifhIBcABAABQQVJBUw=="
-call {vg_aes_gcm_decrypt_blocks_to_aesni}
-.base64 "WFhY"
-213:
+.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuH4AAAAEmJwUmJwk2Ln8gAAABMifhIBcABAABQ""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#"call {vg_aes_gcm_decrypt_blocks_to_aesni}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"213:
 .base64 "SYuHwAAAAEiJwUiD4Q9IKchJiY/QAAAASQOH4AAAAEmJh8gAAABIi1wkIEmJn+AAAABNi6fIAAAASYuv0AAAADHbTIniSInpSMHpBEiJ6EiD5Q9IKehJAcRIhck="
 je 214f
 .base64 "TInvSIHH8AAAAEyJ9kiDxhBNifhJgcAAAgAA"
@@ -119,8 +130,9 @@ jmp 24f
 23:
 .base64 "McA="
 24:
-.base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAAww=="
-.p2align 6"#,
+.base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ghash = sym crate::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_gcm_decrypt_blocks_to_aesni = sym crate::aes::vg_aes_gcm_decrypt_blocks_to_aesni::vg_aes_gcm_decrypt_blocks_to_aesni,
         vg_aes_ctr32_aesni = sym crate::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,

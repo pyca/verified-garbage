@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_add_windows_avx512:
+	.cfi_startproc
 	lea rax, {VG_MLDSA_ADD_WINDOWS_AVX512}
 	vmovdqu32 zmm12, ZMMWORD PTR [rax]
 	vmovdqu32 zmm14, ZMMWORD PTR [rax+64]
@@ -263,4 +264,5 @@ vg_mldsa_add_windows_avx512:
 	vmovdqu32 ZMMWORD PTR [rdi+960], zmm7
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

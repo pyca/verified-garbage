@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi
@@ -419,8 +420,11 @@ vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul:
 	mov r9, QWORD PTR [r11+40]
 	mov rax, r11
 	push rax
+	.cfi_def_cfa_offset 16
 	call {vg_aes_gcm_decrypt_blocks_prepared16_vaes_vpclmul}
 	pop rax
+	.cfi_def_cfa_offset 8
 26:
 	ret
+	.cfi_endproc
 	.p2align 6

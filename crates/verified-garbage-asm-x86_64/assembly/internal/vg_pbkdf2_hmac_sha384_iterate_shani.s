@@ -5,6 +5,7 @@
 // gives.
 
 vg_pbkdf2_hmac_sha384_iterate_shani:
+	.cfi_startproc
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -260,4 +261,5 @@ vg_pbkdf2_hmac_sha384_iterate_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	ret
+	.cfi_endproc
 	.p2align 6

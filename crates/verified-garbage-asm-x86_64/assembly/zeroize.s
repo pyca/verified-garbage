@@ -5,6 +5,7 @@
 // gives.
 
 vg_zeroize:
+	.cfi_startproc
 	mov rax, 0
 	mov rdx, rsi
 	shr rdx, 5
@@ -66,9 +67,11 @@ vg_zeroize:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_zeroize_avx:
+	.cfi_startproc
 	vpxor xmm0, xmm0, xmm0
 	mov rax, 0
 	mov rdx, rsi
@@ -130,4 +133,5 @@ vg_zeroize_avx:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6

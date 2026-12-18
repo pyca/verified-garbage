@@ -5,8 +5,19 @@
 // gives.
 
 vg_camellia_ofb:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 3280
+	.cfi_def_cfa_offset 3296
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3296
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -77,6 +88,7 @@ vg_camellia_ofb:
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
 	add rsp, 3280
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -95,10 +107,14 @@ vg_camellia_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3280
+	.cfi_def_cfa_offset 3304
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3304
 	mov ecx, 3264
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -109,7 +125,9 @@ vg_camellia_ofb:
 	jne 24b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3280
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -118,12 +136,27 @@ vg_camellia_ofb:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_camellia_ofb_final:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 3280
+	.cfi_def_cfa_offset 3296
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3296
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -210,6 +243,7 @@ vg_camellia_ofb_final:
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
 	add rsp, 3280
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -228,10 +262,14 @@ vg_camellia_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3280
+	.cfi_def_cfa_offset 3304
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3304
 	mov ecx, 3264
 27:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -242,7 +280,9 @@ vg_camellia_ofb_final:
 	jne 27b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3280
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -251,5 +291,9 @@ vg_camellia_ofb_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

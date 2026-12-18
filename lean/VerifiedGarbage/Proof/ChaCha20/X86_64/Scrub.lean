@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Proof.ChaCha20.X86_64.Stream.ApplyCT
 public import VerifiedGarbage.Proof.ChaCha20.Stream
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -67,8 +68,8 @@ returns without secret residue: its code is its code over a stub, with
 `v`'s where it calls it (`Fill`). -/
 theorem apply_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20.X86_64.Fn.apply v.level v.callee)
-      (Spec.ChaCha20.applyApi.contract X86_64.abi 24) 32 :=
-  verifiedScrubbedAllFill (api := Spec.ChaCha20.applyApi) (ks := 0) (n := fun _ => 16)
+      (Spec.ChaCha20.applyApi.contract X86_64.abi 32) 32 :=
+  verifiedScrubbedAllFillS (api := Spec.ChaCha20.applyApi) (ks := 0) (n := fun _ => 16)
     (a := Impl.ChaCha20.X86_64.Stream.apply ⟨"", .block [], 0, 0, 0, false⟩)
     { suffix := v.suffix
       code := Impl.ChaCha20.X86_64.Stream.apply v.callee
@@ -79,6 +80,6 @@ theorem apply_scrubbed (v : XorImpl) :
 
 theorem apply_spSafeFn (v : XorImpl) :
     (Impl.ChaCha20.X86_64.Fn.apply v.level v.callee).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.ChaCha20.X86_64.Stream.apply_spSafe v)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.ChaCha20.X86_64.Stream.apply_spSafe v))
 
 end VG.Proof.ChaCha20.X86_64.Scrub

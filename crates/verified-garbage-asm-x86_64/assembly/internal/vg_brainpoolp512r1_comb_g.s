@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp512r1_comb_g:
+	.cfi_startproc
 	movq xmm8, rsi
 	mov esi, 1
 20:
@@ -2252,4 +2253,5 @@ vg_brainpoolp512r1_comb_g:
 	mov QWORD PTR [rdi+1080], rax
 	movq rsi, xmm8
 	ret
+	.cfi_endproc
 	.p2align 6

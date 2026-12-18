@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86_64.Sign
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86_64.Precomputed
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed
@@ -46,22 +47,28 @@ def recoverShared (pubName : String) (pub : Prog isa) : Prog isa :=
 /-- `Spec.RsaPkcs1Sig.signPrecomputedApi`'s function as emitted, which calls
 `signShared` with the address of the checked private operation `priv` named
 `privName`: the cleanup zeroes the 2584 bytes of stack its frame (152), its
-call (8) and `signShared` (2424) use. -/
+call (8) and `signShared` (2424) use, in a frame that saves `rbp` and copies
+the 17 stack arguments (`withSaveArgs`). -/
 def signPrecomputed (v : VecLevel) (privName : String) (priv : Prog isa) : Prog isa :=
-  scrubAll v 32 2584 (forwardS 152 17 [privName] "vg_rsa_pkcs1_sign_precomputed_shared" (signShared privName priv))
+  Impl.Save.X86_64.withSaveArgs 152 17
+    (scrubAll v 32 2584 (forwardS 152 17 [privName] "vg_rsa_pkcs1_sign_precomputed_shared" (signShared privName priv)))
 
 /-- `Spec.RsaPkcs1Sig.verifyPrecomputedApi`'s function as emitted, which calls
 `verifyShared` with the address of the public operation `pub` named `pubName`:
 the cleanup zeroes the 2232 bytes of stack its frame (72), its call (8) and
-`verifyShared` (2152) use. -/
+`verifyShared` (2152) use, in a frame that saves `rbp` and copies the 7 stack
+arguments (`withSaveArgs`). -/
 def verifyPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_verify_precomputed_shared" (verifyShared pubName pub))
+  Impl.Save.X86_64.withSaveArgs 72 7
+    (scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_verify_precomputed_shared" (verifyShared pubName pub)))
 
 /-- `Spec.RsaPkcs1Sig.recoverPrecomputedApi`'s function as emitted, which
 calls `recoverShared` with the address of the public operation `pub` named
 `pubName`: the cleanup zeroes the 2232 bytes of stack its frame (72), its call
-(8) and `recoverShared` (2152) use. -/
+(8) and `recoverShared` (2152) use, in a frame that saves `rbp` and copies the 7 stack
+arguments (`withSaveArgs`). -/
 def recoverPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_recover_precomputed_shared" (recoverShared pubName pub))
+  Impl.Save.X86_64.withSaveArgs 72 7
+    (scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_recover_precomputed_shared" (recoverShared pubName pub)))
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Fn

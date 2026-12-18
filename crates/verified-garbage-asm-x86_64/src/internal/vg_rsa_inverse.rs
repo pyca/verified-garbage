@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_inverse() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "TYnMScHsA0mD7AJNichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAASYsASIPgAUiD6AFJicdJg8QBMe1MictIAdtIAdtMActIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAA=="
 call {vg_rsa_addm_words}
 .base64 "TYnMScHsA0mD7AJMictIAdtIAdtMActIAdtMActIAdtIAftIgcMAAQAAuAEAAABIiQNNicxJwewDSYPsAk2JyE0BwE0ByE0BwE0BwE0BwE0ByEkB+EmBwAABAABJixhIidlIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBRTH/SSnPTYnITQHATQHATQHATQHASQH4SYHAAAEAAE2JeFC4AQAAAEmJQBhNie9Mie5MAe5MAe5Ig8YCSIn/SIHHAAEAAEwBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBzw=="
@@ -67,8 +68,9 @@ call {vg_rsa_select_words}
 call {vg_rsa_copy_words}
 .base64 "TYnMScHsA0mD7AJMic5IAfZIAfZMAc5IAfZMAc5IAfZMAc5IAf5IgcYAAQAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_addm_words = sym crate::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
         vg_rsa_divsteps = sym crate::rsa::vg_rsa_divsteps::vg_rsa_divsteps,
         vg_rsa_clear_23 = sym crate::rsa::vg_rsa_clear_23::vg_rsa_clear_23,

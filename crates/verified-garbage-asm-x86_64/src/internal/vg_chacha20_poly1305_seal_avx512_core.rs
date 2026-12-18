@@ -11,19 +11,32 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_avx512_core() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uAAAAABMichNicpJgerBAwAASYP6QEnHwgAAAABJD0LCSD2AAgAA"
 jb 20f
-.base64 "SIPsCPYEJABIi0QkEEiJBCQ="
+.base64 "SIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SItEJBBIiQQk"
 call {vg_chacha20_poly1305_seal_body_avx512}
-.base64 "SIPECA=="
-21:
+.base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"21:
 .base64 "ww=="
-20:
-.base64 "SIPsCPYEJABIi0QkEEiJBCQ="
+20:"#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "SIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SItEJBBIiQQk"
 call {vg_chacha20_poly1305_seal_body_avx2}
-.base64 "SIPECA=="
-jmp 21b
-.p2align 6"#,
+.base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r"jmp 21b",
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_poly1305_seal_body_avx512 = sym crate::chacha20::vg_chacha20_poly1305_seal_body_avx512::vg_chacha20_poly1305_seal_body_avx512,
         vg_chacha20_poly1305_seal_body_avx2 = sym crate::chacha20::vg_chacha20_poly1305_seal_body_avx2::vg_chacha20_poly1305_seal_body_avx2,
     )

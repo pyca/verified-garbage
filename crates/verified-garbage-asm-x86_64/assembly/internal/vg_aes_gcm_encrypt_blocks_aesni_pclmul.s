@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_encrypt_blocks_aesni_pclmul:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi
 	mov QWORD PTR [r11+8], rsi
@@ -37,4 +38,5 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul:
 	call {vg_ghash_pclmul}
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_ntt_avx512:
+	.cfi_startproc
 	lea r9, {VG_MLDSA_ZETAS_AVX512}
 	vmovdqu32 zmm15, ZMMWORD PTR [r9]
 	vmovdqu32 zmm9, ZMMWORD PTR [r9+64]
@@ -236,4 +237,5 @@ vg_mldsa_ntt_avx512:
 	jne 24b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

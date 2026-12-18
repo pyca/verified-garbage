@@ -5,6 +5,7 @@
 // gives.
 
 vg_hmac_md5_finalize_scratch:
+	.cfi_startproc
 	mov QWORD PTR [r8+48], rbx
 	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
@@ -79,4 +80,5 @@ vg_hmac_md5_finalize_scratch:
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
 	ret
+	.cfi_endproc
 	.p2align 6

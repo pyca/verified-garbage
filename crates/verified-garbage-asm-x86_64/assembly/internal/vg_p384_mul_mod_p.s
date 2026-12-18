@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_mul_mod_p:
+	.cfi_startproc
 	mov esi, esi
 	mov edx, edx
 	mov ecx, ecx
@@ -828,4 +829,5 @@ vg_p384_mul_mod_p:
 	movq r14, xmm4
 	movq r15, xmm5
 	ret
+	.cfi_endproc
 	.p2align 6

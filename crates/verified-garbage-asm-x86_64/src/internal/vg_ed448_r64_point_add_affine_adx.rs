@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed448_r64_point_add_affine_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ZkgPbsVmSQ9uzGZJD27VZkkPbt5mSQ9u52ZID27zZkgPbv5Iif5IgcbAAAAA"
 call {vg_gf448_r64_sqr_adx}
 .base64 "TImHgAMAAEyJj4gDAABMiZeQAwAATImfmAMAAEyJp6ADAABMia+oAwAATIm3sAMAAEiJ/kiDxkBIiftIgcNAAgAA"
@@ -31,8 +32,9 @@ call {vg_gf448_r64_mul_adx}
 call {vg_gf448_r64_mul_adx}
 .base64 "TImHQAEAAEyJj0gBAABMiZdQAQAATImfWAEAAEyJp2ABAABMia9oAQAATIm3cAEAAEiJ/kiBxoAEAABIiftIgcPABAAA"
 call {vg_gf448_r64_mul_adx}
-.base64 "TImHgAEAAEyJj4gBAABMiZeQAQAATImfmAEAAEyJp6ABAABMia+oAQAATIm3sAEAAGZID37zZkgPfv5mSA9+xWZJD37MZkkPftVmSQ9+3mZJD37nww=="
-.p2align 6"#,
+.base64 "TImHgAEAAEyJj4gBAABMiZeQAQAATImfmAEAAEyJp6ABAABMia+oAQAATIm3sAEAAGZID37zZkgPfv5mSA9+xWZJD37MZkkPftVmSQ9+3mZJD37nww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_gf448_r64_sqr_adx = sym crate::ed448::vg_gf448_r64_sqr_adx::vg_gf448_r64_sqr_adx,
         vg_gf448_r64_mul_adx = sym crate::ed448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,
     )

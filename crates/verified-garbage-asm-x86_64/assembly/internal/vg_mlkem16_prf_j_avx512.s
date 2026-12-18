@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_prf_j_avx512:
+	.cfi_startproc
 	mov QWORD PTR [rdx+4384], rbx
 	mov QWORD PTR [rdx+4392], rbp
 	mov QWORD PTR [rdx+4400], r12
@@ -383,4 +384,5 @@ vg_mlkem16_prf_j_avx512:
 	mov rbp, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_mul_base_avx2_noadx:
+	.cfi_startproc
 	mov QWORD PTR [rdi+2152], rbx
 	mov QWORD PTR [rdi+2160], rbp
 	mov QWORD PTR [rdi+2168], r12
@@ -2479,4 +2480,5 @@ vg_p521_mul_base_avx2_noadx:
 	mov r14, QWORD PTR [rdi+2184]
 	mov r15, QWORD PTR [rdi+2192]
 	ret
+	.cfi_endproc
 	.p2align 6

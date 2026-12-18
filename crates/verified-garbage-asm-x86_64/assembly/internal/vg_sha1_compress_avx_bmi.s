@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha1_compress_avx_bmi:
+	.cfi_startproc
 	mov QWORD PTR [rcx+64], rbx
 	mov QWORD PTR [rcx+72], rbp
 	mov QWORD PTR [rcx+80], r12
@@ -1042,4 +1043,5 @@ vg_sha1_compress_avx_bmi:
 	mov r15, QWORD PTR [rcx+104]
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

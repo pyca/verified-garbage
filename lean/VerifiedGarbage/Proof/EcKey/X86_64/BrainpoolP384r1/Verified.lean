@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -333,14 +334,14 @@ theorem publicKey_codeSp : (publicKeyBrainpoolP384r1).all (fun i => !VG.X86_64.i
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP384r1
-      (Spec.EcKey.BrainpoolP384r1.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts) 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi)
+      (Spec.EcKey.BrainpoolP384r1.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts) 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi)
     { code := publicKeyBrainpoolP384r1
       stack := 16
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.BrainpoolP384r1.inst 16 Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts)
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP384r1.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKey_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe publicKey_codeSp)
 
 end VG.Proof.EcKey.X86_64.BrainpoolP384r1

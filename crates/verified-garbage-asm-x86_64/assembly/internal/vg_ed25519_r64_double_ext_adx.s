@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed25519_r64_double_ext_adx:
+	.cfi_startproc
 	movq xmm0, rbp
 	movq xmm1, r12
 	movq xmm2, r13
@@ -727,4 +728,5 @@ vg_ed25519_r64_double_ext_adx:
 	movq r14, xmm3
 	movq r15, xmm4
 	ret
+	.cfi_endproc
 	.p2align 6

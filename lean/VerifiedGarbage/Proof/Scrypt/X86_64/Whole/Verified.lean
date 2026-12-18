@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.TaintBatch
 import VerifiedGarbage.Proof.Hmac.Generic.Implies
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha256
 meta import VerifiedGarbage.Proof.Scrypt.X86_64.Whole.Calls
@@ -697,6 +698,12 @@ def satState : State where
   rd := [⟨0x10000, 0⟩, ⟨0x20000, 0⟩, ⟨0x90008, 56⟩]
   wr := [⟨0x30000, 128⟩, ⟨0x40000, 256⟩, ⟨0x50000, 2176⟩, ⟨0x60000, 1⟩]
 
+/-- Satisfiable at the stack of the frame that saves `rbp` and copies the
+stack arguments, and so at the code's own (`scrypt_implies`). -/
+theorem scrypt_satA : ∃ s, (Spec.Scrypt.scryptContract X86_64.abi 168).pre s := by
+  sig_implies_sat [Spec.Scrypt.scryptContract, Spec.Scrypt.scryptSig, X86_64.abi, X86_64.argRegs,
+    _root_.List.range, _root_.List.range.loop, List.append_eq, satState] [satState] using satState
+
 theorem scrypt_implies :
     Proof.Scrypt.scryptX86_64.Implies (Spec.Scrypt.scryptContract X86_64.abi 88) := by
   exact
@@ -724,9 +731,7 @@ theorem scrypt_implies :
         sig_split h
         rename_i hrsp hmx hlk h1 h2 h3 h4 h5 h6 a0 a1 a2 a3 a4 a5
         exact ⟨h1, h2, h3, h4, h5, h6, a0, a1, a2, a3, a4, a5, h, hrsp, hlk, hmx⟩
-      sat := by
-        sig_implies_sat [Spec.Scrypt.scryptContract, Spec.Scrypt.scryptSig, X86_64.abi, X86_64.argRegs,
-          _root_.List.range, _root_.List.range.loop, List.append_eq, satState] [satState] using satState }
+      sat := X86_64.sat_anti (by decide) scrypt_satA }
 
 section
 variable {pbk : Prog isa} (hv : Verified X86_64.target pbk (Proof.Pbkdf2.Instance.pbkdf2ScratchContract Spec.Hmac.sha256I X86_64.abi 24))

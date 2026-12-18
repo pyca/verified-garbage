@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_add_windows_avx2:
+	.cfi_startproc
 	vmovq xmm14, r9
 	vpbroadcastd ymm14, xmm14
 	mov eax, 8380417
@@ -282,4 +283,5 @@ vg_mldsa_add_windows_avx2:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

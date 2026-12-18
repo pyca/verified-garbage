@@ -410,6 +410,15 @@ theorem EPre.spec_pre (d : Spec.Cast5.Direction) {s : State} (h : EPre s)
   · exact h.dTD
   · exact h.dTS
 
+/-- The witness `ecbSat` meets the ECB functions' precondition. -/
+theorem ecb_pre (d : Spec.Cast5.Direction) :
+    (Proof.Cast5.ecbRoundsContract (X86_64.abi.withConsts ecbConsts) d).pre ecbSat :=
+  EPre.spec_pre d ⟨rfl, rfl, ecbSatMem_held, by decide, Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    by decide, by decide, by decide, by decide⟩
+    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide)) (by decide)
+
 theorem ecb_implies (d : Spec.Cast5.Direction) :
     (ecbX d).Implies (Proof.Cast5.ecbRoundsContract (X86_64.abi.withConsts ecbConsts) d) where
   pre s h := by
@@ -430,11 +439,7 @@ theorem ecb_implies (d : Spec.Cast5.Direction) :
       Abi.withConsts] at h
     obtain ⟨-, hsy, h1, h2, h3, h4, h5⟩ := h
     exact ⟨h1, h2, h3, h4, h5, hsy⟩
-  sat := ⟨ecbSat, EPre.spec_pre d ⟨rfl, rfl, ecbSatMem_held, by decide, Region.disjoint_of_sep (by decide),
-    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
-    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
-    by decide, by decide, by decide, by decide⟩
-    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide)) (by decide)⟩
+  sat := ⟨ecbSat, ecb_pre d⟩
 
 theorem ecbEncrypt_verified :
     Verified X86_64.target ecbEncrypt (Proof.Cast5.ecbEncryptRoundsContract (X86_64.abi.withConsts ecbConsts)) :=

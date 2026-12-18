@@ -233,7 +233,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | push _ => cases hs
   | callr _ | callm _ => cases hs
   | pop _ _ => cases hs
-  | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn => cases hs
+  | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn | save _ | restore _ => cases hs
 
 theorem leK_nil (h : τ.bases = []) {m : T} (hl : leK m τ = true) : m.bases = [] := by
   rw [leK_eq] at hl
@@ -265,6 +265,26 @@ theorem retStep_nil (h : τ.bases = []) {τ' : T} (hs : retStep τ = some τ') :
   split at hs <;> [skip; cases hs]
   cases hs; simp only [kill, h, List.filter_nil]
 
+theorem pushStep_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : pushStep τ i = some τ') :
+    τ'.bases = [] := by
+  unfold pushStep at hs
+  split at hs
+  · unfold saveStep at hs
+    cases hp : pub τ .rsp <;> rw [hp] at hs <;> simp only [Bool.cond_true, Bool.cond_false, reduceCtorEq,
+      Option.some.injEq] at hs
+    subst hs; simp only [kill, h, List.filter_nil, List.map_nil]
+  · cases hs
+
+theorem popStep_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : popStep τ i = some τ') :
+    τ'.bases = [] := by
+  unfold popStep at hs
+  split at hs
+  · unfold restoreStep at hs
+    cases hp : pub τ .rsp <;> rw [hp] at hs <;> simp only [Bool.cond_true, Bool.cond_false, reduceCtorEq,
+      Option.some.injEq] at hs
+    subst hs; simp only [restoreT, kill, h, List.filter_nil, List.filterMap_nil]
+  · cases hs
+
 end
 
 end Taint
@@ -278,8 +298,8 @@ theorem taint_eraseInv : taint.MapInv Instr.erase (fun τ : Taint.T => τ.bases 
   meet_P h := Taint.meet_nil h
   call_P h hs := Taint.callStep_nil h hs
   ret_P h hs := Taint.retStep_nil h hs
-  push_P _ _ hs := by cases hs
-  pop_P _ _ hs := by cases hs
+  push_P _ h hs := Taint.pushStep_nil h hs
+  pop_P _ h hs := Taint.popStep_nil h hs
 
 /-- `taintS` does not read displacements and immediates, from a taint that
 knows no region bases. -/
@@ -290,8 +310,8 @@ theorem taintS_eraseInv : taintS.MapInv Instr.erase (fun τ : Taint.T => τ.base
   meet_P h := Taint.meet_nil h
   call_P h hs := Taint.callStep_nil h hs
   ret_P h hs := Taint.retStep_nil h hs
-  push_P _ _ hs := by cases hs
-  pop_P _ _ hs := by cases hs
+  push_P _ h hs := Taint.pushStep_nil h hs
+  pop_P _ h hs := Taint.popStep_nil h hs
 
 theorem Instr.symMov_erase (L : List String) (i : Instr) : i.erase.symMov L = (i.symMov L).erase := by
   cases i <;> try rfl
@@ -311,8 +331,8 @@ theorem taintSym_eraseInv (L : List String) :
   meet_P h := Taint.meet_nil h
   call_P h hs := Taint.callStep_nil h hs
   ret_P h hs := Taint.retStep_nil h hs
-  push_P _ _ hs := by cases hs
-  pop_P _ _ hs := by cases hs
+  push_P _ h hs := Taint.pushStep_nil h hs
+  pop_P _ h hs := Taint.popStep_nil h hs
 
 namespace KeepReg
 

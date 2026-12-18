@@ -5,8 +5,11 @@
 // gives.
 
 vg_sm4_ctr_core:
+	.cfi_startproc
 	sub rsp, 3208
+	.cfi_def_cfa_offset 3216
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3216
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -208,5 +211,7 @@ vg_sm4_ctr_core:
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
 	add rsp, 3208
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

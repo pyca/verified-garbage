@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Ed448.X86_64.VariantLit
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 
 /-!
 # Ed448 signing with a cached public key on x86-64: `Verified`
@@ -80,7 +81,9 @@ def satState : State where
   rd := [⟨0x2000, 57⟩, ⟨0x3000, 57⟩, ⟨0x4000, 0⟩, ⟨0x5000, 0⟩, ⟨0x80008, 16⟩]
   wr := [⟨0x1000, 114⟩, ⟨0x10000, 8192⟩]
 
-theorem sat : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 472).pre s := by
+/-- Satisfiable at the stack of the frame that saves `rbp` and copies the
+stack arguments, and so at the code's own (`sat`). -/
+theorem satA : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 504).pre s := by
   refine ⟨satState, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -92,6 +95,9 @@ theorem sat : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 472).pre s := by
     · rw [sat_seed, sat_key]
       rfl
     · decide
+
+theorem sat : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 472).pre s :=
+  X86_64.sat_anti (by decide) satA
 
 /-! ## `Verified` -/
 

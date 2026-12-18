@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_xts_encrypt_vaes_vpclmul_avx512:
+	.cfi_startproc
 	test r8, r8
 	je 20f
 	mov r11, rcx
@@ -420,4 +421,5 @@ vg_aes_xts_encrypt_vaes_vpclmul_avx512:
 	mov QWORD PTR [rdx+8], rcx
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

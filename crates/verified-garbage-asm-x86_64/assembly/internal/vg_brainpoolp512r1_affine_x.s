@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp512r1_affine_x:
+	.cfi_startproc
 	mov r12, 960
 	mov r13, 1920
 	mov r14, 2240
@@ -14,4 +15,5 @@ vg_brainpoolp512r1_affine_x:
 	mov r14, 2304
 	call {vg_brainpoolp512r1_mul_p}
 	ret
+	.cfi_endproc
 	.p2align 6

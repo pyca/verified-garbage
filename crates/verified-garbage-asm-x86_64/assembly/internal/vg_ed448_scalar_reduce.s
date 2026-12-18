@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed448_scalar_reduce:
+	.cfi_startproc
 	mov QWORD PTR [rdx], rbx
 	mov QWORD PTR [rdx+8], rbp
 	mov QWORD PTR [rdx+16], r12
@@ -149,4 +150,5 @@ vg_ed448_scalar_reduce:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

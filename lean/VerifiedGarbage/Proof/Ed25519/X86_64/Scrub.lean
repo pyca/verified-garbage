@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Impl.Ed25519.X86_64.ScalarBasePrecomputed
 public import VerifiedGarbage.Impl.Ed25519.X86_64.InvCall
 public import VerifiedGarbage.Impl.Ed25519.X86_64.KeyPair
@@ -7,6 +8,7 @@ public import VerifiedGarbage.Impl.Ed25519.X86_64.SignCached
 public import VerifiedGarbage.Proof.Ed25519.X86_64.KeyPair
 public import VerifiedGarbage.Proof.Ed25519.X86_64.SignCached.Expanded
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Ed25519.X86_64.Ifma.CombLit
 import VerifiedGarbage.Proof.Ed25519.X86_64.CombLit
@@ -131,14 +133,14 @@ theorem verify_scrubbed [Proof.Ed25519.X86_64.EdArith fld] (c : Proof.Sha512.X86
     (hs : VerifyStub lv fld win fs) :
     VerifiedScrubbed X86_64.target
       (Impl.Ed25519.X86_64.VerifyMessage.Fn.verify (c.level.join lv) fld win fs c.callee c.suffix)
-      (Spec.Ed25519.verifyApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 184) 32 := by
+      (Spec.Ed25519.verifyApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 192) 32 := by
   have hv := Proof.Ed25519.X86_64.VerifyMessage.verified (fs := fs) hq c
   have hsp := Proof.Ed25519.X86_64.VerifyMessage.spSafe (fs := fs) hq c
   have hd := calleeSide_mono (level_join_left c.level lv) (Nat.le_refl 0) c.side
   have hso := c.hso
   generalize c.callee = f at hv hsp hd hso ⊢
   obtain ⟨nm, cd, so⟩ := f
-  exact verifiedScrubbedAllFill (api := Spec.Ed25519.verifyApi)
+  exact verifiedScrubbedAllFillS (api := Spec.Ed25519.verifyApi)
     (a := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs (stubC so) "") (ks := lv.level) (n := fun _ => 0)
     { code := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs ⟨nm, cd, so⟩ c.suffix
       stack := 184
@@ -150,7 +152,7 @@ theorem verify_spSafe (c : Proof.Sha512.X86_64.Compress) (hq : Proof.Ed25519.X86
     (lv : Impl.Scrub.X86_64.VecLevel) :
     (Impl.Ed25519.X86_64.VerifyMessage.Fn.verify lv fld win fs c.callee c.suffix).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.Ed25519.X86_64.VerifyMessage.spSafe (fs := fs) hq c)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.Ed25519.X86_64.VerifyMessage.spSafe (fs := fs) hq c))
 
 end
 
@@ -223,26 +225,32 @@ theorem signExpanded_scrubbed [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512
     (lv : Impl.Scrub.X86_64.VecLevel) (hs : SignStub lv bs fs) :
     VerifiedScrubbed X86_64.target
       (Impl.Ed25519.X86_64.SignCached.Fn.signExpanded (c.level.join lv) bs fs c.callee c.suffix)
-      (Spec.Ed25519.signExpandedApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 272) 0 := by
+      (Spec.Ed25519.signExpandedApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 280) 0 := by
   have hv := Proof.Ed25519.X86_64.SignCached.verifiedE (bs := bs) (fs := fs) c
   have hsp := Proof.Ed25519.X86_64.SignCached.spSafeE (bs := bs) (fs := fs) c
   have hd := calleeSide_mono (level_join_left c.level lv) (Nat.le_refl 0) c.side
   have hso := c.hso
   generalize c.callee = f at hv hsp hd hso ⊢
   obtain ⟨nm, cd, so⟩ := f
-  exact verifiedScrubbedAllFill (api := Spec.Ed25519.signExpandedApi)
+  exact verifiedScrubbedAllFillS (api := Spec.Ed25519.signExpandedApi)
     (a := Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs (stubC so) "") (ks := lv.level) (n := fun _ => 0)
     { code := Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs ⟨nm, cd, so⟩ c.suffix
       stack := 272
       verified := hv
       spSafe := hsp } (c.level.join lv) (signExpandedOut Impl.Ed25519.X86_64.combConsts 272)
     (sign_fill hd) (level_join_right _ _) (Nat.le_refl _) (ha := hs so hso)
+    (hsf := by
+      dsimp only
+      exact SaveFacts.of_sat rfl (by decide) (by decide)
+        ⟨Proof.Ed25519.X86_64.SignCached.satStateTE, artAbi_pre_up (cs := Impl.Ed25519.X86_64.combConsts) (ts := []) (leak' := none)
+          (Proof.Ed25519.X86_64.SignCached.signE_spec_pre Proof.Ed25519.X86_64.SignCached.sat_localE (by decide))
+          (by lit_decide)⟩)
 
 theorem signExpanded_spSafe [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_64.Compress)
     (lv : Impl.Scrub.X86_64.VecLevel) :
     (Impl.Ed25519.X86_64.SignCached.Fn.signExpanded lv bs fs c.callee c.suffix).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.Ed25519.X86_64.SignCached.spSafeE (bs := bs) (fs := fs) c)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.Ed25519.X86_64.SignCached.spSafeE (bs := bs) (fs := fs) c))
 
 theorem dg_fill {k so : Nat} {nm : String} {cd : Prog isa} (hd : calleeSide cd k 0 = true) :
     Fill k (fun _ => 0) (Proof.Sha512.X86_64.OneShot.digest (Impl.MdStream.X86_64.out64 8) Spec.Sha512.H0_512 (stubC so))
@@ -271,7 +279,7 @@ theorem keyPair_scrubbed [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_
       (Impl.Ed25519.X86_64.KeyPair.Fn.keyPair (c.level.join lv)
         (Spec.Sha512.digest512Api.name ++ c.suffix ++ "_core") (Proof.Ed25519.X86_64.KeyPair.dgCode c)
         ("vg_ed25519_public_key_expanded" ++ fs) (Impl.Ed25519.X86_64.publicKeyExpanded bs fs))
-      (Spec.Ed25519.keyPairApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 1632) 0 := by
+      (Spec.Ed25519.keyPairApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 1640) 0 := by
   have hv := Proof.Ed25519.X86_64.KeyPair.verified c bs fs
     (dn := Spec.Sha512.digest512Api.name ++ c.suffix ++ "_core") (pn := "vg_ed25519_public_key_expanded" ++ fs)
   have hsp := Proof.Ed25519.X86_64.KeyPair.spSafe c bs fs
@@ -282,7 +290,7 @@ theorem keyPair_scrubbed [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_
   unfold Proof.Ed25519.X86_64.KeyPair.dgCode at hv hsp ⊢
   generalize c.callee = f at hv hsp hd hso ⊢
   obtain ⟨nm, cd, so⟩ := f
-  exact verifiedScrubbedAllFill (api := Spec.Ed25519.keyPairApi) (a := keyPairStub bs fs so) (ks := lv.level)
+  exact verifiedScrubbedAllFillS (api := Spec.Ed25519.keyPairApi) (a := keyPairStub bs fs so) (ks := lv.level)
     (n := fun _ => 0)
     { code := Impl.Ed25519.X86_64.KeyPair.keyPair dn
         (Proof.Sha512.X86_64.OneShot.digest (Impl.MdStream.X86_64.out64 8) Spec.Sha512.H0_512 ⟨nm, cd, so⟩)
@@ -298,7 +306,7 @@ theorem keyPair_spSafe [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_64
     (Impl.Ed25519.X86_64.KeyPair.Fn.keyPair lv (Spec.Sha512.digest512Api.name ++ c.suffix ++ "_core")
         (Proof.Ed25519.X86_64.KeyPair.dgCode c) ("vg_ed25519_public_key_expanded" ++ fs)
         (Impl.Ed25519.X86_64.publicKeyExpanded bs fs)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.Ed25519.X86_64.KeyPair.spSafe c bs fs)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (Proof.Ed25519.X86_64.KeyPair.spSafe c bs fs))
 
 end
 

@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha512_compress_shani:
+	.cfi_startproc
 	movabs rax, 283686952306183
 	vmovq xmm8, rax
 	movabs rax, 579005069656919567
@@ -225,4 +226,5 @@ vg_sha512_compress_shani:
 	vmovdqu YMMWORD PTR [rdi+32], ymm1
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

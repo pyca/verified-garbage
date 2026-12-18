@@ -40,10 +40,11 @@ def clobBits (i : Instr) : Nat :=
   match i with
   | .mul _ => Nat.lor (regBit .rax) (regBit .rdx)
   | .mulx hi lo _ => Nat.lor (regBit hi) (regBit lo)
-  | .push _ | .subRsp _ | .addRsp _ => regBit .rsp
+  | .push _ | .subRsp _ | .addRsp _ | .save _ => regBit .rsp
   | .pop d _ => Nat.lor (regBit .rsp) (regBit d)
   | .allocDyn _ t _ => Nat.lor (regBit .rsp) (regBit t)
   | .freeDyn => regBit .rsp
+  | .restore rs => rs.foldr (fun r b => Nat.lor (regBit r) b) (regBit .rsp)
   | i => optBit (Taint.dstOf i)
 
 /-- Bit 16: it writes a vector register. -/
@@ -119,9 +120,17 @@ theorem testBit_optBit (o : Option Reg) (q : Reg) : (optBit o).testBit q.ctorIdx
     rw [optBit, testBit_regBit_reg, Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq]
     exact ⟨fun h => by rw [h], fun h => (Option.some.inj h).symm⟩
 
+theorem testBit_foldr_regBit (rs : List Reg) (q : Reg) :
+    (rs.foldr (fun r b => Nat.lor (regBit r) b) (regBit .rsp)).testBit q.ctorIdx = (q == .rsp || rs.contains q) := by
+  induction rs with
+  | nil => simp only [List.foldr_nil, testBit_regBit_reg, List.contains_nil, Bool.or_false]
+  | cons x xs ih =>
+    simp only [List.foldr_cons, testBit_lor, ih, testBit_regBit_reg, List.contains_cons]
+    cases q == .rsp <;> cases q == x <;> simp
+
 theorem testBit_clobBits (i : Instr) (q : Reg) : (clobBits i).testBit q.ctorIdx = Taint.clobbers i q := by
   unfold clobBits Taint.clobbers
-  split <;> simp only [testBit_lor, testBit_regBit_reg, testBit_optBit]
+  split <;> simp only [testBit_lor, testBit_regBit_reg, testBit_optBit, testBit_foldr_regBit]
 
 theorem optBit_high (o : Option Reg) {n : Nat} (hn : 16 ≤ n) : (optBit o).testBit n = false := by
   cases o with
@@ -130,8 +139,12 @@ theorem optBit_high (o : Option Reg) {n : Nat} (hn : 16 ≤ n) : (optBit o).test
 
 theorem clobBits_high (i : Instr) {n : Nat} (hn : 16 ≤ n) : (clobBits i).testBit n = false := by
   have h (r : Reg) : (regBit r).testBit n = false := optBit_high (some r) hn
+  have hf (rs : List Reg) : (rs.foldr (fun r b => Nat.lor (regBit r) b) (regBit .rsp)).testBit n = false := by
+    induction rs with
+    | nil => exact h _
+    | cons x xs ih => simp only [List.foldr_cons, testBit_lor, h, ih, Bool.or_self]
   unfold clobBits
-  split <;> simp only [testBit_lor, h, optBit_high _ hn, Bool.or_self]
+  split <;> simp only [testBit_lor, h, hf, optBit_high _ hn, Bool.or_self]
 
 theorem testBit_levelMx (i : Instr) : ∀ n, n < 16 ∨ n = 16 → (levelMx i).testBit n = false := by
   have h (i : Instr) (n : Nat) (hn : n < 16 ∨ n = 16) : (levelBits i).testBit n = false := by

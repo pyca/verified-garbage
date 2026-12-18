@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_mont_mul() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "idKJyUWJwGZMD27DZkwPbs1mTQ9u1GZND27dZk0PbuZmTQ9u70iLXNdATItcz0BOi0zHQEyLV0BMi0dQTItnMEyLfzhIi3dYTTnL"
 je 20f
 .base64 "McBFMfY="
@@ -72,7 +73,8 @@ jne 214b
 .base64 "S4sE8EqLFPZIMdBIIehIMdBKiQTzSYPGAU055g=="
 jne 215b
 21:
-.base64 "ZkwPfsNmTA9+zWZND37UZk0Pft1mTQ9+5mZND37vww=="
-.p2align 6"#,
+.base64 "ZkwPfsNmTA9+zWZND37UZk0Pft1mTQ9+5mZND37vww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

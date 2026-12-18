@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_ctr32_to:
+	.cfi_startproc
 	test r8, r8
 	je 20f
 	movabs rax, 6148914691236517205
@@ -2061,4 +2062,5 @@ vg_aes_ctr32_to:
 	jne 23b
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

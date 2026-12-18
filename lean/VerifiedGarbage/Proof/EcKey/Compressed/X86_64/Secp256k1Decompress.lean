@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -101,14 +102,14 @@ theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
 contract in constant time and returns without secret residue. -/
 theorem scrubbed (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) :
     VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompress (Inverse.cfg false))
-      (Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi.contract abi 8) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi)
+      (Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi.contract abi 16) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi)
     { code := code false
       verified := verified hL hI false
       stack := 8
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.decompressOut _ _)
 
 theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompress (Inverse.cfg false)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe codeSp)
 
 end VG.Proof.EcKey.Compressed.X86_64.Secp256k1Decompress

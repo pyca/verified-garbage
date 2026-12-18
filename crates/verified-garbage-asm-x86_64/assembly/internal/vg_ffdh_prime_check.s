@@ -5,6 +5,7 @@
 // gives.
 
 vg_ffdh_prime_check:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi+64]
 	mov rax, QWORD PTR [rax]
 	and rax, 1
@@ -920,4 +921,5 @@ vg_ffdh_prime_check:
 	test rax, rax
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

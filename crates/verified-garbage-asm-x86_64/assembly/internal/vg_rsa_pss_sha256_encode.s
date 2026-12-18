@@ -5,8 +5,11 @@
 // gives.
 
 vg_rsa_pss_sha256_encode:
+	.cfi_startproc
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -352,5 +355,7 @@ vg_rsa_pss_sha256_encode:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

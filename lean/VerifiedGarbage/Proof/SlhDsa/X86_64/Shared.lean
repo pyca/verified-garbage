@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.SlhDsa.X86_64.Shared
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGen
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
@@ -106,8 +107,8 @@ theorem keyGen_side {p : Params} (T : Thash4Impl p.family p.n) (set : String) {a
 theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     (hside : calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf p T set)) T.level.level 48 = true) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen T.level p (fnsOf p T set) set)
-      ((keyGenApi p module name).contract (X86_64.abi.withFns [t4Name p.n T.sfx]) 176) 0 :=
-  verifiedScrubbedSlottedR (sig := keyGenSig p) (stack := 48) (bytes := 120) (j := 14) T.level
+      ((keyGenApi p module name).contract (X86_64.abi.withFns [t4Name p.n T.sfx]) 184) 0 :=
+  verifiedScrubbedSlottedRS (sig := keyGenSig p) (stack := 48) (bytes := 120) (j := 14) T.level
     (KeyGen.keyGen_verified hp T rfl (by have := T.stack_le; omega) (by decide))
     (slotC_slotted (m := 14) _ 0) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl)) hside
     (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide) (by decide)
@@ -133,6 +134,8 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
         exact h)
     (KeyGen.keyGen_verified hp T (f := fnsOf p T set) rfl (stack := 176) (by have := T.stack_le; omega) (by decide)).2.2
+    (let ⟨s, h⟩ := (KeyGen.keyGen_verified hp T (f := fnsOf p T set) rfl (stack := 184) (by have := T.stack_le; omega)
+      (by decide)).2.2; ⟨s, h⟩)
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
       match vs, hl with
@@ -144,10 +147,11 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p
           leakBytes (keyGenInternal p (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * p.n)) p.n 0)
             (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * p.n)) p.n 1) (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * p.n)) p.n 2)).2
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1])
+    (by decide)
 
 theorem keyGen_scrubbed {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen T.level p (fnsOf p T set) set)
-      ((keyGenApi p module name).contract (X86_64.abi.withFns [t4Name p.n T.sfx]) 176) 0 := by
+      ((keyGenApi p module name).contract (X86_64.abi.withFns [t4Name p.n T.sfx]) 184) 0 := by
   have := T.side
   refine keyGen_scrubbed_of hp T module name set ?_
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
@@ -160,22 +164,22 @@ theorem keyGen_scrubbed {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p.fa
 
 theorem keyGen_spSafe {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.keyGen T.level p (fnsOf p T set) set).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardAt_spSafe ((slotC_slotted (m := 14) _ 0).all (fun _ => rfl)
-    (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl))))
+  withSave_spSafe [.rbp] (scrubKs_spSafe (forwardAt_spSafe ((slotC_slotted (m := 14) _ 0).all (fun _ => rfl)
+    (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl)))))
 
 theorem keyGen128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen T.level shake_128s (fnsOf shake_128s T "128s") "128s")
-      (keyGenShake_128sApi.contract (X86_64.abi.withFns [t4Name 16 T.sfx]) 176) 0 :=
+      (keyGenShake_128sApi.contract (X86_64.abi.withFns [t4Name 16 T.sfx]) 184) 0 :=
   keyGen_scrubbed (.inl rfl) T _ _ "128s"
 
 theorem keyGen128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen T.level shake_128f (fnsOf shake_128f T "128f") "128f")
-      (keyGenShake_128fApi.contract (X86_64.abi.withFns [t4Name 16 T.sfx]) 176) 0 :=
+      (keyGenShake_128fApi.contract (X86_64.abi.withFns [t4Name 16 T.sfx]) 184) 0 :=
   keyGen_scrubbed (.inr (.inl rfl)) T _ _ "128f"
 
 theorem keyGen256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen T.level shake_256s (fnsOf shake_256s T "256s") "256s")
-      (keyGenShake_256sApi.contract (X86_64.abi.withFns [t4Name 32 T.sfx]) 176) 0 :=
+      (keyGenShake_256sApi.contract (X86_64.abi.withFns [t4Name 32 T.sfx]) 184) 0 :=
   keyGen_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s"
 
 end VG.Proof.SlhDsa.X86_64.Shared

@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_xts_encrypt_to:
+	.cfi_startproc
 	mov QWORD PTR [r9], rdi
 	mov QWORD PTR [r9+8], rsi
 	mov QWORD PTR [r9+16], r8
@@ -82,4 +83,5 @@ vg_aes_xts_encrypt_to:
 	mov r8, QWORD PTR [r9+16]
 	call {vg_aes_xts_encrypt}
 	ret
+	.cfi_endproc
 	.p2align 6

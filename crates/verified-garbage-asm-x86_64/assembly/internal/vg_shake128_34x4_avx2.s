@@ -5,6 +5,7 @@
 // gives.
 
 vg_shake128_34x4_avx2:
+	.cfi_startproc
 	mov r11, rdi
 	mov r8, rsi
 	mov rdi, rdx
@@ -873,4 +874,5 @@ vg_shake128_34x4_avx2:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

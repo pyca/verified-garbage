@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_ctr32_keyed:
+	.cfi_startproc
 	mov r11, rcx
 	test r8, r8
 	je 20f
@@ -1379,4 +1380,5 @@ vg_aes_ctr32_keyed:
 	jne 21b
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

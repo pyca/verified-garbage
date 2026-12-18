@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Spec.Ecdsa.Verify.Secp256k1
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -526,8 +527,8 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 112)
-      (Spec.Ecdsa.Secp256k1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Secp256k1.X86_64.secp256k1v.combConsts) 112) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.Secp256k1.verifyHashApi)
+      (Spec.Ecdsa.Secp256k1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Secp256k1.X86_64.secp256k1v.combConsts) 120) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdsa.Secp256k1.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1
       stack := 112
       verified := verifyHash_verified hL hT hI
@@ -535,7 +536,7 @@ theorem verifyHash_scrubbed :
 
 omit hL hT hI in
 theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 112).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp)
 
 end
 end VG.Proof.Ecdsa.Verify.X86_64.Secp256k1

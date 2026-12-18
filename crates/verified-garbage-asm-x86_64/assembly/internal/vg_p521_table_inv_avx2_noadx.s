@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_table_inv_avx2_noadx:
+	.cfi_startproc
 	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2152
@@ -46,4 +47,5 @@ vg_p521_table_inv_avx2_noadx:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1704
 	ret
+	.cfi_endproc
 	.p2align 6

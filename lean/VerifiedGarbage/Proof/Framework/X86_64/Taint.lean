@@ -435,7 +435,7 @@ def step (τ : T) : Instr → Option T
   | .adcx d src | .adox d src => adxStep τ d src
   | .cmov _ d src => cmovStep τ d src
   -- Frames are not analysed.
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ | .callm _ => none
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .save _ | .restore _ | .callr _ | .callm _ => none
 
 /-- `step` unfolded on a constructor (see `unfoldStep?`). -/
 dsimproc reduceStep (step _ _) := fun e => do
@@ -1478,7 +1478,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm => simp only [reduceStep, reduceCtorEq] at hs
+  | push | pop | subRsp | addRsp | allocDyn | freeDyn | save | restore | callr | callm => simp only [reduceStep, reduceCtorEq] at hs
   | mov d src =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
@@ -2790,7 +2790,7 @@ def stepK (τ : T) : Instr → Option T
   | .mulx hi lo src => bif srcOkK τ src then some (mulxStepK τ hi lo src) else none
   | .adcx d src | .adox d src => adxStepK τ d src
   | .cmov _ d src => cmovStepK τ d src
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ | .callm _ => none
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .save _ | .restore _ | .callr _ | .callm _ => none
 
 /-- `stepK` unfolded on a constructor (see `unfoldStep?`). -/
 dsimproc reduceStepK (stepK _ _) := fun e => do
@@ -3112,7 +3112,7 @@ def stepKDFn : Instr → Step
   | .mulx hi lo src => ⟨fun τ => bif srcOkK τ src then some (mulxStepK τ hi lo src) else none⟩
   | .adcx d src | .adox d src => ⟨fun τ => adxStepK τ d src⟩
   | .cmov _ d src => ⟨fun τ => cmovStepK τ d src⟩
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ | .callm _ => ⟨fun _ => none⟩
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .save _ | .restore _ | .callr _ | .callm _ => ⟨fun _ => none⟩
 
 /-- `stepKDFn` unfolded on a constructor (see `unfoldStep?`). -/
 dsimproc reduceStepKDFn (stepKDFn _) := fun e => do
@@ -3596,6 +3596,246 @@ theorem stepKeep_eq : stepKeep = stepKD := by
 
 end Taint
 
+/-! ## Frames that save registers
+
+The push of a frame that saves registers (`save rs`) stores them below the
+stack pointer, which must be public, and puts a region of no bytes at the
+head of the writable regions: the taint's regions move up by one, and its
+public slots are forgotten (the stores are not known to miss them). The pop
+(`restore rs`) loads the registers from the stack, so they are no longer
+known to be public, and drops the head region. -/
+
+theorem ofNat_eight_mul_succ (n : Nat) :
+    BitVec.ofNat 64 (8 * (n + 1)) = BitVec.ofNat 64 (8 * n) + 8 := by
+  rw [show 8 * (n + 1) = 8 * n + 8 by omega_using [], BitVec.ofNat_add]; rfl
+
+theorem pushRegs_eq (s : State) (rs : List Reg) :
+    (pushRegs s rs).rd = s.rd ∧ (pushRegs s rs).wr = s.wr ∧
+      (pushRegs s rs).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) ∧
+      ∀ r, r ≠ .rsp → (pushRegs s rs).gpr r = s.gpr r := by
+  induction rs generalizing s with
+  | nil => exact ⟨rfl, rfl, by simp [pushRegs], fun _ _ => rfl⟩
+  | cons x xs ih =>
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := ih { s.setReg .rsp (s.gpr .rsp - 8) with
+      mem := s.mem.writeW (s.gpr .rsp - 8) (s.gpr x) }
+    refine ⟨h₁, h₂, ?_, fun r hr => ?_⟩
+    · simp only [pushRegs, h₃, List.length_cons, ofNat_eight_mul_succ]
+      simp only [State.setReg, ite_true]
+      rw [BitVec.sub_sub, BitVec.add_comm]
+    · simp only [pushRegs, h₄ r hr]
+      simp [State.setReg, hr]
+
+theorem popRegs_eq (s : State) (rs : List Reg) :
+    (popRegs s rs).rd = s.rd ∧ (popRegs s rs).wr = s.wr ∧
+      (popRegs s rs).gpr .rsp = s.gpr .rsp + BitVec.ofNat 64 (8 * rs.length) ∧
+      (∀ r, r ≠ .rsp → r ∉ rs → (popRegs s rs).gpr r = s.gpr r) := by
+  induction rs generalizing s with
+  | nil => simp [popRegs]
+  | cons x xs ih =>
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := ih ((s.setReg x (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8))
+    refine ⟨h₁, h₂, ?_, fun r hr hm => ?_⟩
+    · simp only [popRegs, h₃, List.length_cons, ofNat_eight_mul_succ]
+      simp only [State.setReg, ite_true]
+      rw [BitVec.add_assoc, BitVec.add_comm (8 : BitVec 64)]
+    · have hx : r ≠ x := fun h => hm (h ▸ List.mem_cons_self ..)
+      simp only [popRegs, h₄ r hr fun h => hm (List.mem_cons_of_mem _ h)]
+      simp [State.setReg, hr, hx]
+
+/-- The pushes of the registers change only the registers and the memory. -/
+theorem pushRegs_shape (s : State) (rs : List Reg) :
+    pushRegs s rs = { s with gpr := (pushRegs s rs).gpr, mem := (pushRegs s rs).mem } := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih => simp only [pushRegs]; rw [ih]; rfl
+
+/-- So do their pops. -/
+theorem popRegs_shape (s : State) (rs : List Reg) :
+    popRegs s rs = { s with gpr := (popRegs s rs).gpr, mem := (popRegs s rs).mem } := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih => simp only [popRegs]; rw [ih]; rfl
+
+namespace Taint
+
+/-- `s` without the registers `rs`. -/
+def eraseAll (s : RegSet Reg) (rs : List Reg) : RegSet Reg := rs.foldl RegSet.erase s
+
+theorem mem_eraseAll {s : RegSet Reg} {rs : List Reg} {r : Reg} : r ∈ eraseAll s rs ↔ r ∈ s ∧ r ∉ rs := by
+  induction rs generalizing s with
+  | nil => simp [eraseAll]
+  | cons x xs ih =>
+    show r ∈ eraseAll (s.erase x) xs ↔ _
+    rw [ih, RegSet.mem_erase, List.mem_cons, not_or]
+    exact ⟨fun ⟨⟨h₁, h₂⟩, h₃⟩ => ⟨h₂, h₁, h₃⟩, fun ⟨h₂, h₁, h₃⟩ => ⟨⟨h₁, h₂⟩, h₃⟩⟩
+
+/-- The push of a frame that saves registers. -/
+def saveStep (τ : T) : Option T :=
+  bif pub τ .rsp then
+    some { τ with
+      lens := bif τ.lens.isEmpty then [] else 0 :: τ.lens
+      bases := (kill τ .rsp).map fun p => (p.1, p.2.1 + 1, p.2.2)
+      slots := []
+      lo := .empty }
+  else none
+
+/-- The taint after the pop of a frame that saves `rs`. -/
+def restoreT (τ : T) (rs : List Reg) : T :=
+  { τ with
+    regs := eraseAll τ.regs rs
+    lens := τ.lens.tail
+    bases := (kill τ .rsp).filterMap fun p =>
+      bif Nat.beq p.2.1 0 || rs.contains p.1 then none else some (p.1, p.2.1 - 1, p.2.2)
+    slots := []
+    lo := .empty }
+
+/-- The pop of a frame that saves `rs`. -/
+def restoreStep (τ : T) (rs : List Reg) : Option T :=
+  bif pub τ .rsp then some (restoreT τ rs) else none
+
+def pushStep (τ : T) : Instr → Option T
+  | .save _ => saveStep τ
+  | _ => none
+
+def popStep (τ : T) : Instr → Option T
+  | .restore rs => restoreStep τ rs
+  | _ => none
+
+theorem save_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ s₁ s₂)
+    (hs : pushStep τ i = some τ') (e₁ : isa.push i s₁ = some s₁') (e₂ : isa.push i s₂ = some s₂') :
+    isa.addrs i s₁ = isa.addrs i s₂ ∧ Agree τ' s₁' s₂' := by
+  obtain ⟨rs, rfl⟩ : ∃ rs, i = .save rs := by
+    cases i <;> first | exact ⟨_, rfl⟩ | (simp only [pushStep, reduceCtorEq] at hs)
+  simp only [pushStep, saveStep] at hs
+  cases hp : pub τ .rsp <;> simp only [hp, Bool.cond_false, Bool.cond_true, reduceCtorEq] at hs
+  cases hs
+  have hsp := ha.reg hp
+  simp only [isa, push] at e₁ e₂
+  split at e₁ <;> [skip; cases e₁]
+  split at e₂ <;> [skip; cases e₂]
+  cases e₁; cases e₂
+  obtain ⟨-, w₁, sp₁, g₁⟩ := pushRegs_eq s₁ rs
+  obtain ⟨-, w₂, sp₂, g₂⟩ := pushRegs_eq s₂ rs
+  have sh₁ := pushRegs_shape s₁ rs
+  have sh₂ := pushRegs_shape s₂ rs
+  -- What `τ` says of each state, for the state after the push.
+  have wf : ∀ {s : State}, Wf τ s → Wf
+      { τ with
+        lens := bif τ.lens.isEmpty then [] else 0 :: τ.lens
+        bases := (kill τ .rsp).map fun p => (p.1, p.2.1 + 1, p.2.2)
+        slots := []
+        lo := .empty }
+      { pushRegs s rs with wr := ⟨s.gpr .rsp, 0⟩ :: s.wr } := by
+    intro s hw
+    obtain ⟨-, w, -, g⟩ := pushRegs_eq s rs
+    refine ⟨fun hl => ?_, fun p hp => ?_⟩
+    · cases e : τ.lens.isEmpty
+      · simp only [e, Bool.cond_false] at hl ⊢
+        have hl' : τ.lens ≠ [] := fun h => by rw [h] at e; cases e
+        obtain ⟨h₁, h₂, h₃⟩ := hw.1 hl'
+        refine ⟨.cons (Nat.zero_le _) h₁, List.pairwise_cons.mpr ⟨fun r _ x hx => ?_, h₂⟩, ?_⟩
+        · simp only [Region.Contains] at hx; omega_using [hx]
+        · intro r hr
+          rcases List.mem_cons.mp hr with rfl | hr
+          · show 0 ≤ 2 ^ 64; omega_using []
+          · exact h₃ r hr
+      · simp only [e, Bool.cond_true] at hl; exact absurd rfl hl
+    · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+      simp only [kill, List.mem_filter, bne_iff_ne, ne_eq] at hq
+      show (pushRegs s rs).gpr q.1 = (((⟨s.gpr .rsp, 0⟩ : Region) :: s.wr).getD (q.2.1 + 1) ⟨0, 0⟩).base + _
+      rw [g q.1 hq.2, List.getD_cons_succ]
+      exact hw.2 q hq.1
+  refine ⟨by show List.map _ _ = List.map _ _; rw [hsp], ⟨⟨fun r hr => ?_, fun hf => ?_⟩, fun hl => ?_,
+    wf ha.wf₁, wf ha.wf₂, (fun _ h => by cases h), (fun _ h => by cases h), noLo, ?_, ?_⟩⟩
+  · by_cases h : r = .rsp
+    · subst h; show (pushRegs s₁ rs).gpr .rsp = (pushRegs s₂ rs).gpr .rsp; rw [sp₁, sp₂, hsp]
+    · show (pushRegs s₁ rs).gpr r = (pushRegs s₂ rs).gpr r; rw [g₁ r h, g₂ r h]; exact ha.rf.1 r hr
+  · show (pushRegs s₁ rs).cf = (pushRegs s₂ rs).cf ∧ (pushRegs s₁ rs).zf = (pushRegs s₂ rs).zf ∧
+      (pushRegs s₁ rs).sf = (pushRegs s₂ rs).sf ∧ (pushRegs s₁ rs).of = (pushRegs s₂ rs).of
+    rw [sh₁, sh₂]; exact ha.rf.2 hf
+  · show (⟨s₁.gpr .rsp, 0⟩ : Region) :: s₁.wr = ⟨s₂.gpr .rsp, 0⟩ :: s₂.wr
+    cases e : τ.lens.isEmpty
+    · rw [hsp, ha.wr fun h => by rw [h] at e; cases e]
+    · simp only [e, Bool.cond_true] at hl; exact absurd rfl hl
+  · intro r hr; show (pushRegs s₁ rs).xmm r = (pushRegs s₂ rs).xmm r; rw [sh₁, sh₂]; exact ha.xr r hr
+  · intro k hk; show (pushRegs s₁ rs).kreg k = (pushRegs s₂ rs).kreg k; rw [sh₁, sh₂]; exact ha.kr k hk
+
+theorem forall₂_tail {α β : Type} {R : α → β → Prop} :
+    ∀ {l₁ : List α} {l₂ : List β}, List.Forall₂ R l₁ l₂ → List.Forall₂ R l₁.tail l₂.tail
+  | _, _, .nil => .nil
+  | _, _, .cons _ h => h
+
+theorem getD_tail {α : Type} (l : List α) (n : Nat) (d : α) (h : n ≠ 0) : l.tail.getD (n - 1) d = l.getD n d := by
+  cases n with
+  | zero => exact absurd rfl h
+  | succ n => cases l <;> simp
+
+/-- The pop of a frame that saves `rs`, from states of the same stack pointer. -/
+theorem restoreT_agree {τ : T} {rs : List Reg} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Agree τ b₁ b₂)
+    (hsp : b₁.gpr .rsp = b₂.gpr .rsp) (e₁ : isa.pop (.restore rs) a₁ b₁ = some c₁)
+    (e₂ : isa.pop (.restore rs) a₂ b₂ = some c₂) : Agree (restoreT τ rs) c₁ c₂ := by
+  simp only [isa, pop] at e₁ e₂
+  split at e₁ <;> [skip; cases e₁]
+  split at e₂ <;> [skip; cases e₂]
+  cases e₁; cases e₂
+  have hrev : ∀ r, r ∉ rs → r ∉ rs.reverse := fun r h hm => h (List.mem_reverse.mp hm)
+  obtain ⟨-, -, sp₁, g₁⟩ := popRegs_eq b₁ rs.reverse
+  obtain ⟨-, -, sp₂, g₂⟩ := popRegs_eq b₂ rs.reverse
+  have sh₁ := popRegs_shape b₁ rs.reverse
+  have sh₂ := popRegs_shape b₂ rs.reverse
+  have wf : ∀ {s : State}, Wf τ s → Wf (restoreT τ rs)
+      { popRegs s rs.reverse with
+        wr := s.wr.tail, mem := lose s.mem (s.gpr .rsp) (8 * rs.length) s.unknowns,
+        unknowns := fun m => s.unknowns (m + 2 * rs.length) } := by
+    intro s hw
+    obtain ⟨-, -, -, g⟩ := popRegs_eq s rs.reverse
+    refine ⟨fun hl => ?_, fun p hp => ?_⟩
+    · have hl' : τ.lens ≠ [] := fun h => hl (by simp only [restoreT, h, List.tail_nil])
+      obtain ⟨h₁, h₂, h₃⟩ := hw.1 hl'
+      refine ⟨?_, h₂.sublist (List.tail_sublist _),
+        fun r hr => h₃ r (List.mem_of_mem_tail hr)⟩
+      exact forall₂_tail h₁
+    · obtain ⟨q, hq, e⟩ := List.mem_filterMap.mp hp
+      cases h0 : (Nat.beq q.2.1 0 || rs.contains q.1)
+      · simp only [h0, Bool.cond_false, Option.some.injEq] at e
+        subst e
+        obtain ⟨h0a, h0b⟩ := Bool.or_eq_false_iff.mp h0
+        have hi : q.2.1 ≠ 0 := fun e => by rw [e] at h0a; cases h0a
+        have hm' : q.1 ∉ rs := fun h => by rw [List.contains_iff_mem.mpr h] at h0b; cases h0b
+        simp only [kill, List.mem_filter, bne_iff_ne, ne_eq] at hq
+        show (popRegs s rs.reverse).gpr q.1 = (s.wr.tail.getD (q.2.1 - 1) ⟨0, 0⟩).base + _
+        rw [g q.1 hq.2 (hrev _ hm')]
+        rw [getD_tail _ _ _ hi]
+        exact hw.2 q hq.1
+      · simp only [h0, Bool.cond_true, reduceCtorEq] at e
+  refine ⟨⟨fun r hr => ?_, fun hf => ?_⟩, fun hl => ?_,
+    wf ha.wf₁, wf ha.wf₂, (fun _ h => by cases h), (fun _ h => by cases h), noLo, ?_, ?_⟩
+  · obtain ⟨hr, hn⟩ := mem_eraseAll.mp hr
+    by_cases h : r = .rsp
+    · subst h; show (popRegs b₁ rs.reverse).gpr .rsp = (popRegs b₂ rs.reverse).gpr .rsp; rw [sp₁, sp₂, hsp]
+    · show (popRegs b₁ rs.reverse).gpr r = (popRegs b₂ rs.reverse).gpr r
+      rw [g₁ r h (hrev r hn), g₂ r h (hrev r hn)]; exact ha.rf.1 r hr
+  · show (popRegs b₁ rs.reverse).cf = (popRegs b₂ rs.reverse).cf ∧
+      (popRegs b₁ rs.reverse).zf = (popRegs b₂ rs.reverse).zf ∧
+      (popRegs b₁ rs.reverse).sf = (popRegs b₂ rs.reverse).sf ∧ (popRegs b₁ rs.reverse).of = (popRegs b₂ rs.reverse).of
+    rw [sh₁, sh₂]; exact ha.rf.2 hf
+  · show b₁.wr.tail = b₂.wr.tail
+    rw [ha.wr fun h => hl (by simp only [restoreT, h, List.tail_nil])]
+  · intro r hr; show (popRegs b₁ rs.reverse).xmm r = (popRegs b₂ rs.reverse).xmm r; rw [sh₁, sh₂]; exact ha.xr r hr
+  · intro k hk; show (popRegs b₁ rs.reverse).kreg k = (popRegs b₂ rs.reverse).kreg k; rw [sh₁, sh₂]; exact ha.kr k hk
+
+theorem restore_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Agree τ b₁ b₂)
+    (hs : popStep τ j = some τ') (e₁ : isa.pop j a₁ b₁ = some c₁) (e₂ : isa.pop j a₂ b₂ = some c₂) :
+    isa.addrs j b₁ = isa.addrs j b₂ ∧ Agree τ' c₁ c₂ := by
+  obtain ⟨rs, rfl⟩ : ∃ rs, j = .restore rs := by
+    cases j <;> first | exact ⟨_, rfl⟩ | (simp only [popStep, reduceCtorEq] at hs)
+  simp only [popStep, restoreStep] at hs
+  cases hp : pub τ .rsp <;> simp only [hp, Bool.cond_false, Bool.cond_true, reduceCtorEq] at hs
+  cases hs
+  have hsp := ha.reg hp
+  exact ⟨by show List.map _ _ = List.map _ _; rw [hsp], restoreT_agree ha hsp e₁ e₂⟩
+
+end Taint
+
 /-- Taint tracking for x86-64. -/
 def taint : VG.Taint isa where
   T := Taint.T
@@ -3619,11 +3859,10 @@ def taint : VG.Taint isa where
   call_sound := Taint.call_sound
   ret := Taint.retStep
   ret_sound := Taint.ret_sound
-  -- Frames are not analysed.
-  push _ _ := none
-  push_sound _ h := by cases h
-  pop _ _ := none
-  pop_sound _ h := by cases h
+  push := Taint.pushStep
+  push_sound := Taint.save_sound
+  pop := Taint.popStep
+  pop_sound := Taint.restore_sound
 
 kernel_fn VG.Taint.check taint
 

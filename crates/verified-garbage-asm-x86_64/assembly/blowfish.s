@@ -5,8 +5,11 @@
 // gives.
 
 vg_blowfish_expand_key:
+	.cfi_startproc
 	sub rsp, 40
+	.cfi_def_cfa_offset 48
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 48
 	mov rcx, rsp
 	add rcx, 8
 	movabs r11, -7402344464777499482
@@ -1171,6 +1174,7 @@ vg_blowfish_expand_key:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	add rsp, 40
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1189,12 +1193,18 @@ vg_blowfish_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	sub rsp, 40
+	.cfi_def_cfa_offset 56
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 56
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 40
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1204,11 +1214,15 @@ vg_blowfish_expand_key:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_blowfish_ecb_encrypt:
+	.cfi_startproc
 	sub rsp, 264
+	.cfi_def_cfa_offset 272
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 272
 	mov rcx, rsp
 	add rcx, 8
 	mov r11, 4
@@ -1219,6 +1233,7 @@ vg_blowfish_ecb_encrypt:
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 264
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1237,10 +1252,14 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	.cfi_def_cfa_offset 280
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 280
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+216], xmm0
@@ -1258,7 +1277,9 @@ vg_blowfish_ecb_encrypt:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 264
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1268,11 +1289,15 @@ vg_blowfish_ecb_encrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_blowfish_ecb_decrypt:
+	.cfi_startproc
 	sub rsp, 264
+	.cfi_def_cfa_offset 272
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 272
 	mov rcx, rsp
 	add rcx, 8
 	mov r11, -4
@@ -1283,6 +1308,7 @@ vg_blowfish_ecb_decrypt:
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 264
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1301,10 +1327,14 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 264
+	.cfi_def_cfa_offset 280
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 280
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+216], xmm0
@@ -1322,7 +1352,9 @@ vg_blowfish_ecb_decrypt:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 264
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1332,4 +1364,5 @@ vg_blowfish_ecb_decrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
+import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 
 /-!
 # ML-DSA on x86-64, `sign_message`: verified
@@ -39,7 +40,8 @@ def signSat (p : Params) : State where
   rd := [⟨0x1000, p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80008, 16⟩]
   wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
 
-theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p X86_64.abi 272).pre s := by
+/-- With the stack of the frame that saves `rbp` and copies the stack arguments. -/
+theorem signMessage_satA {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p X86_64.abi 336).pre s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · sig_implies_sat [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range,
@@ -48,6 +50,9 @@ theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageCo
       List.range.loop] [signSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using signSat mlDsa65
   · sig_implies_sat [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range,
       List.range.loop] [signSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using signSat mlDsa87
+
+theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p X86_64.abi 272).pre s :=
+  (signMessage_satA hp).imp fun _ => Sig.contract_pre_stack (sig := signMessageSig p) (by show 6 ≤ 8; decide) (by decide)
 
 /-- `sign_message`, calling a signing function on `μ` that calls the functions
 `x :: xs` by their addresses. -/

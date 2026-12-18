@@ -5,6 +5,7 @@
 // gives.
 
 vg_rfc6979_restore:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi+4304]
 	mov QWORD PTR [rdi], rax
 	mov rax, QWORD PTR [rdi+4312]
@@ -102,4 +103,5 @@ vg_rfc6979_restore:
 	mov rax, QWORD PTR [rdi+4680]
 	mov QWORD PTR [rdi+376], rax
 	ret
+	.cfi_endproc
 	.p2align 6

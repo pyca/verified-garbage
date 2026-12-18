@@ -5,6 +5,7 @@
 // gives.
 
 vg_md5_init_core:
+	.cfi_startproc
 	mov eax, 1732584193
 	mov DWORD PTR [rdi], eax
 	mov eax, -271733879
@@ -14,4 +15,5 @@ vg_md5_init_core:
 	mov eax, 271733878
 	mov DWORD PTR [rdi+12], eax
 	ret
+	.cfi_endproc
 	.p2align 6

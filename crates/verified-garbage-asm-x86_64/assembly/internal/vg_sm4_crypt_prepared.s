@@ -5,6 +5,7 @@
 // gives.
 
 vg_sm4_crypt_prepared:
+	.cfi_startproc
 	mov r9, rdi
 	mov QWORD PTR [r9+3072], rbx
 	mov QWORD PTR [r9+3080], rbp
@@ -2623,4 +2624,5 @@ vg_sm4_crypt_prepared:
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
 	ret
+	.cfi_endproc
 	.p2align 6

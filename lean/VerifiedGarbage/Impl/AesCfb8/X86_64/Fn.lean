@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Aes.X86_64.Callee
 public import VerifiedGarbage.Impl.AesCfb8.X86_64
 
@@ -21,11 +22,11 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.Cfb8.aesEncryptApi`'s function as emitted, its cleanup at the level `v`. -/
-def cfb8Encrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
+def cfb8Encrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 8 (Impl.AesCfb8.X86_64.encrypt enc)
 
 /-- `Spec.Cfb8.aesDecryptApi`'s function as emitted, its cleanup at the level `v`. -/
-def cfb8Decrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
+def cfb8Decrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 8 (Impl.AesCfb8.X86_64.decrypt enc)
 
 end VG.Impl.AesCfb8.X86_64.Fn

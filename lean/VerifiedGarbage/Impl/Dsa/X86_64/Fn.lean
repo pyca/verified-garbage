@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.Dsa.X86_64.ParameterSearch
 public import VerifiedGarbage.Impl.Dsa.X86_64.RandomSign
 public import VerifiedGarbage.Impl.Dsa.X86_64.PrevalidatedSign
@@ -32,7 +34,7 @@ for each width (`c₁₂₈`, `c₂₅₆`, `c₃₈₄`) by its name, with the 
 `f₁₂₈`, `f₂₅₆` and `f₃₈₄` loads (`ParameterSearch.fnAddrs`). -/
 def parameterSearch (v : VecLevel) (f₁₂₈ f₂₅₆ f₃₈₄ : List Instr) (n₁₂₈ n₂₅₆ n₃₈₄ : String)
     (c₁₂₈ c₂₅₆ c₃₈₄ : Prog isa) : Prog isa :=
-  scrubAll v 32 632 (ParameterSearch.widths f₁₂₈ f₂₅₆ f₃₈₄ n₁₂₈ n₂₅₆ n₃₈₄ c₁₂₈ c₂₅₆ c₃₈₄)
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 632 (ParameterSearch.widths f₁₂₈ f₂₅₆ f₃₈₄ n₁₂₈ n₂₅₆ n₃₈₄ c₁₂₈ c₂₅₆ c₃₈₄)
 
 /-! ## One function for every implementation of the arithmetic
 
@@ -70,19 +72,21 @@ def slotted (bytes m : Nat) (name : String) (entry : Prog isa → (Nat → Nat �
 /-- `Spec.Dsa.validatePrivateKeyApi`'s function as emitted, calling the
 multiplication `nm` and the squaring `ns`. -/
 def validatePrivateKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) nm ns bm bs)
+  Impl.Save.X86_64.withSave [.rbp] <|
+    scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.validatePublicKeyApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def validatePublicKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) nm ns bm bs)
+  Impl.Save.X86_64.withSave [.rbp] <|
+    scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.verifyPrevalidatedApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def verifyPrevalidatedS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 72 (slotted 56 4 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) nm ns bm bs)
+  Impl.Save.X86_64.withSaveArgs 40 4 <| scrubAll v 32 72 (slotted 56 4 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.deriveKeyApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def deriveKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (slotted 40 3 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) nm ns bm bs)
+  Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll v 32 56 (slotted 40 3 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) nm ns bm bs)
 
 /-- The signer for a validated private key over the multiplication `nm` and
 the squaring `ns`, as an internal function that `randomSignPrevalidatedS` calls. -/
@@ -100,13 +104,14 @@ def deriveCheckedS (nm ns : String) (bm bs : Prog isa) : Prog isa :=
 /-- `Spec.Dsa.randomSignPrevalidatedApi`'s function as emitted, calling its
 signer (`signerS`) as `name`, its cleanup at the level `v`. -/
 def randomSignPrevalidatedS (v : VecLevel) (name nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 328 (RandomSign.code name (signerS nm ns bm bs)) (lm := loopMinCold)
+  Impl.Save.X86_64.withSaveArgs 72 7 <|
+    scrubAll v 32 328 (RandomSign.code name (signerS nm ns bm bs)) (lm := loopMinCold)
 
 /-- `Spec.Dsa.generateKeyApi`'s function as emitted, calling its checks of
 the parameters (`checkS`) as `check` and its derivation (`deriveCheckedS`) as
 `derive`. -/
 def generateKeyS (v : VecLevel) (check derive nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 328 (GenerateKey.code check derive (checkS nm ns bm bs) (deriveCheckedS nm ns bm bs))
+  Impl.Save.X86_64.withSaveArgs 56 5 <| scrubAll v 32 328 (GenerateKey.code check derive (checkS nm ns bm bs) (deriveCheckedS nm ns bm bs))
     (lm := loopMinCold)
 
 end VG.Impl.Dsa.X86_64.Fn

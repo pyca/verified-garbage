@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_high_pack() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ifaB/gD/AwBIif5JidA="
 je 20f
 .base64 "uP90AQBmTA9uwGZFD3DAALgWWBZYZkwPbshmRQ9wyQC4LAAsAGZMD27QZkUPcNIAuAEAQABmTA9u2GZFD3DbALgBAAAQZkwPbuBmRQ9w5AC5CAAAAA=="
@@ -24,7 +25,8 @@ jmp 21f
 .base64 "8w9vBvMPb04gZkEP/sBmQQ/+yGYPctAIZg9y0QhmD2vBZkEP5cFmD3HQCWZBD9vCZkEP9cNmD2/g8w9vRkDzD29OYGZBD/7AZkEP/shmD3LQCGYPctEIZg9rwWZBD+XBZg9x0AlmQQ/bwmZBD/XDZg9r4GZBD/XkZg9v7PMPb0YQ8w9vTjBmQQ/+wGZBD/7IZg9y0AhmD3LRCGYPa8FmQQ/lwWYPcdAJZkEP28JmQQ/1w2YPb+DzD29GUPMPb05wZkEP/sBmQQ/+yGYPctAIZg9y0QhmD2vBZkEP5cFmD3HQCWZBD9vCZkEP9cNmD2vgZkEP9eRmD3L0EGYP6+XzQQ9/IEmDwBBIgcaAAAAASIPpAQ=="
 jne 23b
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

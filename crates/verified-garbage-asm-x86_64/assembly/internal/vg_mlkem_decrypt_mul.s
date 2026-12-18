@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem_decrypt_mul:
+	.cfi_startproc
 	mov QWORD PTR [rcx+3072], rbp
 	mov QWORD PTR [rcx+3080], r12
 	mov QWORD PTR [rcx+3088], r13
@@ -1076,4 +1077,5 @@ vg_mlkem_decrypt_mul:
 	mov r15, QWORD PTR [rbx+3104]
 	mov rbx, QWORD PTR [rbx+3112]
 	ret
+	.cfi_endproc
 	.p2align 6

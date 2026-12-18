@@ -5,6 +5,7 @@
 // gives.
 
 vg_p224_win_add:
+	.cfi_startproc
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -4433,4 +4434,5 @@ vg_p224_win_add:
 	mov QWORD PTR [rdi+688], r10
 	mov QWORD PTR [rdi+696], r11
 	ret
+	.cfi_endproc
 	.p2align 6

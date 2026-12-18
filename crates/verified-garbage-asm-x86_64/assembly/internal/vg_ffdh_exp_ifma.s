@@ -5,6 +5,7 @@
 // gives.
 
 vg_ffdh_exp_ifma:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi+48]
 	xor rax, 32
 	mov rdx, QWORD PTR [rdi+128]
@@ -1560,4 +1561,5 @@ vg_ffdh_exp_ifma:
 	mov QWORD PTR [rdi+240], rcx
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

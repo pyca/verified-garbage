@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_bounded_streams4_avx512:
+	.cfi_startproc
 	mov r10, rdx
 	add r10, 8192
 	mov r11, rdx
@@ -378,4 +379,5 @@ vg_mldsa_bounded_streams4_avx512:
 	vzeroupper
 	mov eax, 1
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_win_entry:
+	.cfi_startproc
 	mov rax, rbx
 	mov ecx, 4
 	mul rcx
@@ -590,4 +591,5 @@ vg_p521_win_entry:
 	xor rax, rdx
 	mov QWORD PTR [rdi+1640], rax
 	ret
+	.cfi_endproc
 	.p2align 6

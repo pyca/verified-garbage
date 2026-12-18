@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_expand_mask_poly() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImZ6AcAAEiJqfAHAABMiaH4BwAASInLSInVQYn0SIn5ScfAQgAAADHASIkDSIlDCEiJQxBIiUMYSIlDIEiJQyhIiUMwSIlDOEiJQ0BIiUNISIlDUEiJQ1hIiUNgSIlDaEiJQ3BIiUN4SImDgAAAAEiJg4gAAABIiYOQAAAASImDmAAAAEiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIiYPAAAAASInfvogAAAAx0kmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfvogAAABIicK5HwAAAEmJ2EmBwMgAAAA="
@@ -30,8 +31,9 @@ jmp 21f
 .base64 "iwYl//8DALoAAAIAKcIZwCUB4H8AAcKJF4tGAsHoAiX//wMAugAAAgApwhnAJQHgfwABwolXBItGBMHoBCX//wMAugAAAgApwhnAJQHgfwABwolXCItGBsHoBiX//wMAugAAAgApwhnAJQHgfwABwolXDEiDxglIg8cQSIPpAQ=="
 jne 23b
 21:
-.base64 "SIur8AcAAEyLo/gHAABIi5voBwAAww=="
-.p2align 6"#,
+.base64 "SIur8AcAAEyLo/gHAABIi5voBwAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

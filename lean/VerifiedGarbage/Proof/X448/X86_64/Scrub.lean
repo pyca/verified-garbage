@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Impl.Ed448.X86_64.FieldVariant
 import VerifiedGarbage.Proof.X448.X86_64.Exchange
 public import VerifiedGarbage.TCB.Registration
@@ -87,14 +88,14 @@ theorem exchange_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.X448.X86_64.Fn.x448 v)
-      (Spec.X448.exchangeApi.contract X86_64.abi 32) 32 := by
+      (Spec.X448.exchangeApi.contract X86_64.abi 40) 32 := by
   cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.exchangeApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.X448.exchangeApi)
       { code := _
         stack := 32
         verified := Exchange.exchange_variant .scalar
         spSafe := exchange_codeSp .scalar } .sse (exchangeOut _)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.exchangeApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.X448.exchangeApi)
       { code := _
         stack := 32
         verified := Exchange.exchange_variant .adx
@@ -102,7 +103,7 @@ theorem exchange_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
 
 theorem exchange_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.X448.X86_64.Fn.x448 v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (exchange_codeSp v)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (exchange_codeSp v))
 
 theorem base_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
     (codeBase v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -112,14 +113,14 @@ theorem base_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem base_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.X448.X86_64.Fn.x448Base v)
-      (Spec.X448.x448BaseApi.contract X86_64.abi 16) 0 := by
+      (Spec.X448.x448BaseApi.contract X86_64.abi 24) 0 := by
   cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.X448.x448BaseApi)
       { code := _
         stack := 16
         verified := codeBase_verified .scalar
         spSafe := base_codeSp .scalar } .sse (baseOut)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.X448.x448BaseApi)
       { code := _
         stack := 16
         verified := codeBase_verified .adx
@@ -127,6 +128,6 @@ theorem base_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
 
 theorem base_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.X448.X86_64.Fn.x448Base v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (base_codeSp v)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (base_codeSp v))
 
 end VG.Proof.X448.X86_64

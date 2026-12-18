@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.KeyInit
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Generate
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Key
@@ -54,10 +55,12 @@ def keySearchShared (mulName : String) (mul : Prog isa) (roundName : String) (ro
 multiplication `mulName` (code `mul`) and the Miller–Rabin round `roundName`
 (code `round`), its cleanup at the level `v`: it calls `keySearchShared` with
 their addresses. Its frame (40 bytes), its call (8) and `keySearchShared`
-(552) use 600 bytes of stack. -/
+(552) use 600 bytes of stack, in a frame that saves `rbp` and copies the 2
+stack arguments (`withSaveArgs`). -/
 def keySearchVia (v : VecLevel) (mulName : String) (mul : Prog isa) (roundName : String) (round : Prog isa) :
     Prog isa :=
-  scrubAll v 32 600 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
-    (keySearchShared mulName mul roundName round))
+  Impl.Save.X86_64.withSaveArgs 24 2
+    (scrubAll v 32 600 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
+      (keySearchShared mulName mul roundName round)))
 
 end VG.Impl.RsaKeyGen.X86_64.Fn

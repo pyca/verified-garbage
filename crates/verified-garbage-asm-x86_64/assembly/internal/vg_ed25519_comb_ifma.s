@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed25519_comb_ifma:
+	.cfi_startproc
 	movabs r8, 3330543494210916119
 	movabs r9, 1902264825305813167
 	movabs r10, -3748029775530025619
@@ -2841,4 +2842,5 @@ vg_ed25519_comb_ifma:
 	vmovdqu YMMWORD PTR [rdi+160], ymm8
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

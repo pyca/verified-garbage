@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Ifma
 
@@ -45,18 +47,18 @@ open VG.X86_64 VG.Impl.Scrub.X86_64
 variable (mul : Nat → Nat → Nat → Prog isa)
 
 /-- `Spec.Ffdh.checkPublicApi`'s function as emitted, calling the IFMA exponentiation. -/
-def checkPublicIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.publicCode mul)
+def checkPublicIfma : Prog isa := Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll .evex 32 16 (IfmaShared.publicCode mul)
 
 /-- `Spec.Ffdh.exchangeApi`'s function, as `checkPublicIfma`. -/
-def exchangeIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.exchangeCode mul)
+def exchangeIfma : Prog isa := Impl.Save.X86_64.withSaveArgs 56 5 <| scrubAll .evex 32 16 (IfmaShared.exchangeCode mul)
 
 /-- `Spec.Ffdh.checkPrivateApi`'s function, as `checkPublicIfma`. -/
-def checkPrivateIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.privateCode mul)
+def checkPrivateIfma : Prog isa := Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll .evex 32 16 (IfmaShared.privateCode mul)
 
 /-- `Spec.Ffdh.derivePublicApi`'s function, as `checkPublicIfma`. -/
-def derivePublicIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.deriveCode mul)
+def derivePublicIfma : Prog isa := Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll .evex 32 16 (IfmaShared.deriveCode mul)
 
 /-- `Spec.Ffdh.checkDomainApi`'s function, as `checkPublicIfma`. -/
-def checkDomainIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.domainCode mul)
+def checkDomainIfma : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .evex 32 16 (IfmaShared.domainCode mul)
 
 end VG.Impl.Ffdh.X86_64.Fn

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_fors_128f_s128() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImfYAoAAEiJr2gKAABMiadwCgAATImveAoAAEyJt4AKAABMib+ICgAASIn7SYn2SYnUSIn9SIHFYHYAAEmJ/0mBxyB3AAC+AAAAAEG4AAAAAA=="
 20:
 .base64 "SInySMHqAw+2RBUASMHgEA+2TBUBSMHhCEgJyA+2TBUCSAnISInxSIPhB0iD8QdIg8ELSNPoSIPgP0qJhMNgegAASIPGBkmDwAFJg/gh"
@@ -29,8 +30,9 @@ call {vg_slhdsa_shake_levels_n16_s136}
 jne 22b
 .base64 "SIuTkAoAAEjB4gRIAdpIi4NgcgAASImCEA8AAEiLg2hyAABIiYIYDwAASIuDmAoAAEiDwHBIiYOYCgAASIuDsAoAAEiDwEBIiYOwCgAASIuDkAoAAEiDwAFIiYOQCgAASIP4IQ=="
 jne 21b
-.base64 "uAAAAASJgwAPAABEieAPyImDBA8AALgAAAAAiYMIDwAAuAAAAACJgwwPAABIid9IgcfgDgAAvqAIAAC6QAIAAEiJ+UiDwTBJidj/lCSAAAAASIuDEA8AAEmJB0iLgxgPAABJiUcITIu7iAoAAEyLs4AKAABMi6t4CgAATIujcAoAAEiLq2gKAABIi5tgCgAAww=="
-.p2align 6"#,
+.base64 "uAAAAASJgwAPAABEieAPyImDBA8AALgAAAAAiYMIDwAAuAAAAACJgwwPAABIid9IgcfgDgAAvqAIAAC6QAIAAEiJ+UiDwTBJidj/lCSAAAAASIuDEA8AAEmJB0iLgxgPAABJiUcITIu7iAoAAEyLs4AKAABMi6t4CgAATIujcAoAAEiLq2gKAABIi5tgCgAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_slhdsa_shake_levels_n16_s136 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_levels_n16_s136::vg_slhdsa_shake_levels_n16_s136,
     )
 }

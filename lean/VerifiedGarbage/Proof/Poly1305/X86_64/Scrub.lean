@@ -14,6 +14,8 @@ public import VerifiedGarbage.Proof.Poly1305.X86_64.Init
 public import VerifiedGarbage.Proof.Poly1305.X86_64.Frame
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Registration
+public import VerifiedGarbage.Proof.Framework.X86_64.Save
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Poly1305.Scratch
 import VerifiedGarbage.Proof.Poly1305.BlocksScratch
 import VerifiedGarbage.Proof.Framework.Offset
@@ -136,8 +138,8 @@ theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Im
 
 /-- `Spec.Poly1305.finalizeApi`'s function as emitted (`Impl.Poly1305.X86_64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
-theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalize (Spec.Poly1305.finalizeApi.contract X86_64.abi 136) 0 :=
+theorem finalizeScrubbed_scrubbed :
+    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalizeScrubbed (Spec.Poly1305.finalizeApi.contract X86_64.abi 136) 0 :=
   verifiedScrubbedSel (api := Spec.Poly1305.finalizeApi)
     { code := finalizeCode
       stack := 136
@@ -145,8 +147,23 @@ theorem finalize_scrubbed :
       spSafe := finalize_codeSp }
     .sse [] (finalizeOut _) (RScrub.pubOk_nil _) (by taint_decide)
 
-theorem finalize_spSafe : Impl.Poly1305.X86_64.Fn.finalize.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem finalizeScrubbed_spSafe :
+    Impl.Poly1305.X86_64.Fn.finalizeScrubbed.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe finalize_codeSp
+
+/-- `Spec.Poly1305.finalizeApi`'s function as emitted (`Impl.Poly1305.X86_64.Fn.finalize`): its
+code and cleanup in a frame that saves the callee-saved registers. -/
+theorem finalize_scrubbed :
+    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalize
+      (Spec.Poly1305.finalizeApi.contract X86_64.abi (136 + 8 * 6)) 0 :=
+  VerifiedScrubbed.withSaveRegs (pre := Curry.const (fun _ => True) _)
+    (post := Spec.Poly1305.finalizePost X86_64.abi.ptrBits) (wa := false) (stack := 136)
+    (rs := Impl.Save.X86_64.saved) saveRegs_saved finalizeScrubbed_scrubbed (by decide) (by decide)
+    finalizeScrubbed_spSafe (by lit_decide) (by lit_decide)
+    (finalizeOut _) finalizeSaveSat_pre
+
+theorem finalize_spSafe : Impl.Poly1305.X86_64.Fn.finalize.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  withSave_spSafe _ finalizeScrubbed_spSafe
 
 /-- `Spec.Poly1305.updateApi`'s function as emitted over the implementation
 `v` of `vg_poly1305_blocks` (`Impl.Poly1305.X86_64.Fn.update`) meets its
@@ -155,15 +172,21 @@ analysis of `v.upd` (`rtaintMx`, which takes its calls of `vg_mcdt_enter`
 as an operation). Where `v` loads MXCSR (in `vg_mcdt_enter`, on the path of
 many blocks only), two runs along the same path leave the same MXCSR, so
 the cleanup writes none. -/
+theorem update_saveFacts : VG.X86_64.SaveFacts VG.X86_64.abi Spec.Poly1305.updateApi 160 := by
+  save_facts
+
 theorem update_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code)
-      (Spec.Poly1305.updateApi.contract X86_64.abi 160) 0 :=
+      (Spec.Poly1305.updateApi.contract X86_64.abi (160 + 8)) 0 :=
   have ⟨_, hS, hc⟩ := v.upd.ok
-  verifiedScrubbedKs (updatePlain v) v.upd.level _ (updateOut _)
-    (RScrub.resOk_regOpsA (updatePlain v) rfl (RScrub.pubOk_nil _) hS hc (show (Impl.Scrub.X86_64.chunksA 160).sum = 160 by decide)) v.upd.side rfl rfl
+  Unscrubbed.saved (updatePlain v)
+    (verifiedScrubbedKs (updatePlain v) v.upd.level _ (updateOut _)
+      (RScrub.resOk_regOpsA (updatePlain v) rfl (RScrub.pubOk_nil _) hS hc (show (Impl.Scrub.X86_64.chunksA 160).sum = 160 by decide)) v.upd.side rfl rfl)
+    (scrubKs_spSafe (updatePlain v).spSafe) (scrubKs_depth v.upd.side) (scrubKs_inames_eq ..)
+    (tablesCall_of_side v.upd.side) (updateOut _) update_saveFacts
 
 theorem updateFn_spSafe (v : BlocksImpl) :
     (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (update_spSafe v))
+  withSave_spSafe [.rbp] (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (update_spSafe v)))
 end VG.Proof.Poly1305.X86_64

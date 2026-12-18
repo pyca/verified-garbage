@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.X86_64.Stitch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-! # ChaCha20-Poly1305 entry points sharing the stitched fallbacks -/
@@ -17,6 +18,12 @@ deriving instance DecidableEq for Poly1305.X86_64.Blocks
 /-- Allocate the ordinary working space, which the cleanup of the functions that use it wipes. -/
 def framed (c : Prog isa) : Prog isa :=
   StackScratch.X86_64.withStackArgScratch 1728 1 c
+
+/-- `framed` for an entry point, below a frame that saves `rbp`: one frame of
+8 bytes more holds the copy of the stack argument and the working space
+(`Impl.Save.X86_64.withSaveArgScratch`), at the alignment `framed` has. -/
+def framedS (c : Prog isa) : Prog isa :=
+  Save.X86_64.withSaveArgScratch 1736 1 c
 
 /-- `seal`'s framed body, without an entry-point fallback choice. -/
 def body (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
@@ -82,12 +89,13 @@ def openCall (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog is
   .seq (.block openArgs) (callOpen x b)
 
 /-- Opening chooses as sealing does, and shares the AVX-512VL fallback
-between AVX-512 and IFMA. -/
+between AVX-512 and IFMA. Each choice saves `rbp` in the frame of its working
+space (`framedS`), after the choice. -/
 def openCode (x : ChaCha20.X86_64.Callee) : Poly1305.X86_64.Blocks → Prog isa
   | .avx512 => .seq (.block (smallTest (openLim x.small.vl)))
-    (Code.iteCold .b (framed (openCall x.small .avx2)) (framed (openCall x .avx512)))
+    (Code.iteCold .b (framedS (openCall x.small .avx2)) (framedS (openCall x .avx512)))
   | .ifma => .seq (.block ifmaTest)
-    (Code.iteCold .b (framed (openCall ChaCha20.X86_64.Callee.avx512vl.small .avx2)) (framed (openCall x .ifma)))
-  | b => framed (openCall x b)
+    (Code.iteCold .b (framedS (openCall ChaCha20.X86_64.Callee.avx512vl.small .avx2)) (framedS (openCall x .ifma)))
+  | b => framedS (openCall x b)
 
 end VG.Impl.ChaCha20Poly1305.X86_64.Shared

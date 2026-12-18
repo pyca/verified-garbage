@@ -74,7 +74,7 @@ theorem exec_rsp {i : Instr} {s s' : State} (hw : isa.writesSp i = false) (h : e
     simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hw
     simp only [Taint.clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h => hw.1 h.symm, fun h => hw.2 h.symm⟩
-  case push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm =>
+  case push | pop | subRsp | addRsp | allocDyn | freeDyn | save | restore | callr | callm =>
     simp only [reduceExec, reduceCtorEq] at h
   all_goals first | exact hw | decide
 
@@ -100,6 +100,12 @@ theorem push_frameD {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) 
     obtain ⟨-, -, h₃, -⟩ := pushRegs_eq s rs
     refine ⟨_, 0, Nat.le_refl _, Nat.zero_le _, hc.2.2, h₃, ?_, (pushRegs_mem s rs hc.2.1 hc.2.2).1⟩
     rw [h₃, BitVec.add_zero, Nat.sub_zero]; rfl
+  case save rs =>
+    split at h <;> cases h
+    rename_i hc
+    obtain ⟨-, -, h₃, -⟩ := pushRegs_eq s rs
+    refine ⟨_, _, Nat.le_refl _, Nat.le_refl _, hc.2.2.2, h₃, ?_, (pushRegs_mem s rs hc.2.2.1 hc.2.2.2).1⟩
+    simp only [h₃, Instr.frameBytes, BitVec.sub_add_cancel, Nat.sub_self]
   case subRsp bytes =>
     split at h <;> cases h
     rename_i hc
@@ -114,23 +120,28 @@ theorem push_frameD {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) 
     · exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
         (Offset.contains_below _ (Nat.le_refl _) (by omega_using []) (by omega_using [hc.2.2.2.1, (s.gpr Reg.rsp).isLt]))
 
-/-- A frame's push of a fixed size takes `i.frameBytes` bytes below `rsp`, which become the
-head of the writable regions, and stores only within them. -/
+/-- A frame's push of a fixed size takes `i.frameBytes` bytes below `rsp`, puts its
+region (`frameWr`, within them) at the head of the writable regions, and stores only
+within them. -/
 theorem push_frame {i : Instr} (hi : i.dynFrame = false) {s s₁ : State} (h : isa.push i s = some s₁) :
     s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 i.frameBytes ∧
-      s₁.wr = ⟨s₁.gpr .rsp, i.frameBytes⟩ :: s.wr ∧ i.frameBytes ≤ (s.gpr .rsp).toNat ∧
+      s₁.wr = i.frameWr (s.gpr .rsp) :: s.wr ∧ i.frameBytes ≤ (s.gpr .rsp).toNat ∧
       Frame [below (s.gpr .rsp) i.frameBytes] s.mem s₁.mem := by
+  obtain ⟨-, w, -, e, -, l⟩ := push_eqS hi h
+  refine ⟨e, w, l, ?_⟩
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   case allocDyn => cases hi
   case push rs =>
     split at h <;> cases h
     rename_i hc
-    obtain ⟨-, -, h₃, -⟩ := pushRegs_eq s rs
-    exact ⟨h₃, by simp only [Instr.frameBytes]; rw [h₃], hc.2.2, (pushRegs_mem s rs hc.2.1 hc.2.2).1⟩
-  case subRsp bytes =>
+    exact (pushRegs_mem s rs hc.2.1 hc.2.2).1
+  case save rs =>
     split at h <;> cases h
     rename_i hc
-    refine ⟨?_, ?_, hc.2.2.2, Frame.refl _ _⟩ <;> simp [State.setReg, State.setFlags, Instr.frameBytes]
+    exact (pushRegs_mem s rs hc.2.2.1 hc.2.2.2).1
+  case subRsp bytes =>
+    split at h <;> cases h
+    exact Frame.refl _ _
 
 /-- A frame's pop changes memory only in the frame it releases, from `rsp`
 to the end of the region at the head of the push's writable regions
@@ -163,6 +174,19 @@ theorem pop_frame {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
       rw [hc.1, BitVec.add_comm _ (8 : Addr), BitVec.add_sub_cancel, show ((8 : Addr)).toNat = 8 from rfl,
         Nat.add_comm, ← hc.2.1]
       exact lose_frame _ _ _ _
+  case restore rs =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨_, hc.2.2.2.2.2, ?_⟩
+    rw [BitVec.add_comm (s₁.gpr .rsp), BitVec.add_sub_cancel, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (by omega_using [hc.2.2.1]), Nat.add_zero, ← hc.2.2.2.1]
+    exact lose_frame _ _ _ _
+
+/-- A frame's region is within its bytes. -/
+theorem frameWr_sub (i : Instr) (sp : Addr) : Region.Sub (i.frameWr sp) (below sp i.frameBytes) := by
+  cases i <;> first
+    | exact fun _ h => h
+    | (intro a h; simp only [Instr.frameWr, Region.Contains] at h; omega)
 
 /-- The stack below `sp - a`, within the stack below `sp`. -/
 theorem below_below (sp : Addr) (a n : Nat) : Region.Sub (below (sp - BitVec.ofNat 64 a) n) (below sp (n + a)) := by
@@ -203,7 +227,7 @@ theorem Exec.stackFrame {c : Prog isa} (hc : SpSafe c) {s s' : State} {t : List 
     have f₂ := ih₂ hc hd
     rw [(Exec.rdwr h₁).2, Exec.rsp (c := body) hc h₁] at f₂
     exact Frame.trans (ih₁ hc hd) f₂
-  | @frame i j b s₀ s₁ s₂ s₃ _ hp _ hq ih =>
+  | @frame i j b s₀ s₁ s₂ s₃ _ hp hx hq ih =>
     simp only [Code.x86_64Depth] at hd ⊢
     have hb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])
     obtain ⟨n, k, hn, hk, hns, e₁, w₁, f₀⟩ := push_frameD hp

@@ -5,6 +5,7 @@
 // gives.
 
 vg_cast5_mode_prepare:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi]
 	mov QWORD PTR [r9+40], rax
 	mov rax, QWORD PTR [rdi+8]
@@ -38,4 +39,5 @@ vg_cast5_mode_prepare:
 	mov rax, QWORD PTR [rdi+120]
 	mov QWORD PTR [r9+160], rax
 	ret
+	.cfi_endproc
 	.p2align 6

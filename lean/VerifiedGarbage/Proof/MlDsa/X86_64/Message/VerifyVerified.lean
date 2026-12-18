@@ -535,8 +535,9 @@ def verifySat (p : Params) : State where
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩, ⟨0x80008, 16⟩]
   wr := [⟨0x10000, mScrLen p⟩]
 
-theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (verifyMessageCachedContract p X86_64.abi 368).pre s := by
+/-- With the stack of the frame that saves `rbp` and copies the stack arguments. -/
+theorem verifyMessage_satA {p : Params} (hp : p ∈ params) :
+    ∃ s, (verifyMessageCachedContract p X86_64.abi 400).pre s := by
   refine ⟨verifySat p, ?_⟩
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   have a0 : stackArg (verifySat p) 0 = 0x10000 := by
@@ -553,6 +554,10 @@ theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
     | rfl
     | decide
     | exact Region.disjoint_of_sep (by decide)
+
+theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
+    ∃ s, (verifyMessageCachedContract p X86_64.abi 368).pre s :=
+  (verifyMessage_satA hp).imp fun _ => Sig.contract_pre_stack (sig := verifyMessageCachedSig p) (by show 6 ≤ 8; decide) (by decide)
 
 theorem verifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
     Verified X86_64.target (verifyMessageCached n c p 0) (verifyMessageCachedContract p X86_64.abi 240) :=

@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_p521_sign_r:
+	.cfi_startproc
 	xor r9d, r9d
 	mov r8, QWORD PTR [rdi+2584]
 	add r8, QWORD PTR [rdi+280]
@@ -213,4 +214,5 @@ vg_ecdsa_p521_sign_r:
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_table_inv_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYn0vqgGAAC6aAgAALmABwAA"
 call {vg_p521_mul_mod_p_adx}
-.base64 "TInmSIHHqAYAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASAHtTRHATRHJTRHSTRHbTRHkTRHtTRH2TRH/TIn4SMHoCUgBxUmB5/8BAABIg8cASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge+oBgAAww=="
-.p2align 6"#,
+.base64 "TInmSIHHqAYAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASAHtTRHATRHJTRHSTRHbTRHkTRHtTRH2TRH/TIn4SMHoCUgBxUmB5/8BAABIg8cASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge+oBgAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p521_mul_mod_p_adx = sym crate::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
     )
 }

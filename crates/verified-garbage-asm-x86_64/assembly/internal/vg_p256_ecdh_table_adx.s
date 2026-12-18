@@ -5,6 +5,7 @@
 // gives.
 
 vg_p256_ecdh_table_adx:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi+1280]
 	mov QWORD PTR [rdi+5312], rax
 	mov rax, QWORD PTR [rdi+1288]
@@ -2637,4 +2638,5 @@ vg_p256_ecdh_table_adx:
 	cmp rbx, 16
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

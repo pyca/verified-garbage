@@ -888,10 +888,9 @@ def fbFrameSat : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 8⟩]
   syms _ := 0x100000
 
-theorem fbFrame_sat (post : Spec.Cast5.ofbSig.Post X86_64.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.ofbSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.ofbPre X86_64.abi.ptrBits) post
-      true (8 + 240)).pre s := by
-  refine ⟨fbFrameSat, ?_⟩
+theorem fbFrame_pre (post : Spec.Cast5.ofbSig.Post X86_64.abi.ptrBits) :
+    (Spec.Cast5.ofbSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.ofbPre X86_64.abi.ptrBits) post
+      true (8 + 240)).pre fbFrameSat := by
   generalize e : fbFrameSat = s
   sig_pre [Spec.Cast5.ofbSig, Spec.Cast5.ofbPre, X86_64.abi, X86_64.argRegs, ecbConsts_eq, Abi.withConsts,
     Abi.constRegions, Abi.constsHeld, stackBelow, s1234_length]
@@ -903,6 +902,10 @@ theorem fbFrame_sat (post : Spec.Cast5.ofbSig.Post X86_64.abi.ptrBits) :
     rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   · repeat' apply And.intro
     all_goals first | rfl | decide | exact Or.inr rfl | exact Region.disjoint_of_sep (by decide)
+
+theorem fbFrame_sat (post : Spec.Cast5.ofbSig.Post X86_64.abi.ptrBits) :
+    ∃ s, (Spec.Cast5.ofbSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.ofbPre X86_64.abi.ptrBits) post
+      true (8 + 240)).pre s := ⟨_, fbFrame_pre post⟩
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :

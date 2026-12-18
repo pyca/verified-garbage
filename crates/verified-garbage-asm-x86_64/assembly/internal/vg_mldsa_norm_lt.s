@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_norm_lt:
+	.cfi_startproc
 	mov esi, esi
 	mov r9, -1
 	mov ecx, 256
@@ -21,4 +22,5 @@ vg_mldsa_norm_lt:
 	mov rax, r9
 	shr rax, 63
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_double_avx2:
+	.cfi_startproc
 	call {vg_p521_sqr4_avx2}
 	vpsrldq xmm9, xmm0, 8
 	vmovdqu xmm10, XMMWORD PTR [rdi+3632]
@@ -318,4 +319,5 @@ vg_p521_double_avx2:
 	vpermq ymm8, ymm8, 117
 	vpaddq ymm8, ymm8, ymm11
 	ret
+	.cfi_endproc
 	.p2align 6

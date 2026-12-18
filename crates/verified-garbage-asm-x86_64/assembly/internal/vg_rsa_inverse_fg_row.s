@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_inverse_fg_row:
+	.cfi_startproc
 	mov r8, rdi
 	add r8, r9
 	add r8, r9
@@ -123,4 +124,5 @@ vg_rsa_inverse_fg_row:
 	shr r15, 3
 	sub r15, 1
 	ret
+	.cfi_endproc
 	.p2align 6

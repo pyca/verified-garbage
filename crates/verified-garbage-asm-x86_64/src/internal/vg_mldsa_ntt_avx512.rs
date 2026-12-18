@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_ntt_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea r9, [rip + {VG_MLDSA_ZETAS_AVX512}]
 .base64 "YlF+SG85YlF+SG9JAUiJ+kG4AAMAAGKRfkhvPAFiEX5Ib0QBAWIRfkhvVAECYhF+SG9cAQNiEX5Ib2QBBGIRfkhvbAEFuQQAAAA="
 20:
@@ -32,8 +33,9 @@ jne 22b
 24:
 .base64 "YvF+SG8CYvF+SG9aAWLx/UhvyGLyTUh+y2LyVUh+w2Lx3Uhz0SBiEX5IbywBYhF+SG9kAQFi0vVIKNRi0vVIKM1i0u1IKNdi8fVI1MpiEX5Ib2wBAmIRfkhvZAEDYtLdSCjUYtLdSCjlYtLtSCjXYvHdSNTiYvI1SH7MYvF9SPrZYvF9SP7BYvHdSHPQF2LR/Uhv0mLSXUh+02LxfUj6wmLRfUj612LyfUg7wmLx3Uhz0xdi0f1Ib9Ji0l1IftNi8WVI+tpi0WVI+tdi8mVIO9pi8f1Ib8hi8j1Ifsti8kVIfsNi8X5IfwJi8X5If0oBSIHCgAAAAEmBwAABAABIg+kB"
 jne 24b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_ZETAS_AVX512 = sym crate::consts::VG_MLDSA_ZETAS_AVX512,
     )
 }

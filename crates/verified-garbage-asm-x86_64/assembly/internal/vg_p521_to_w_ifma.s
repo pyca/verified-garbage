@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_to_w_ifma:
+	.cfi_startproc
 	call {vg_p521_words_ifma}
 	add rdi, 1072
 	mov rbp, QWORD PTR [rdi]
@@ -163,4 +164,5 @@ vg_p521_to_w_ifma:
 	call {vg_p521_mul_mod_p_adx}
 	mov rsi, r12
 	ret
+	.cfi_endproc
 	.p2align 6

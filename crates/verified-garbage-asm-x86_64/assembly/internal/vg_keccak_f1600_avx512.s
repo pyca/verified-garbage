@@ -5,6 +5,7 @@
 // gives.
 
 vg_keccak_f1600_avx512:
+	.cfi_startproc
 	mov rax, 31
 	lea r8, {VG_KECCAK_ZMM_TBL}
 	mov rcx, -768
@@ -306,4 +307,5 @@ vg_keccak_f1600_avx512:
 	vmovdqu64 ZMMWORD PTR [rdi+160] {k1}, zmm0
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

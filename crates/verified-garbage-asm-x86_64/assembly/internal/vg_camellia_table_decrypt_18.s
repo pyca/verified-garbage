@@ -5,6 +5,7 @@
 // gives.
 
 vg_camellia_table_decrypt_18:
+	.cfi_startproc
 	mov rsi, r9
 	add rsi, 768
 	add rdi, 192
@@ -1133,4 +1134,5 @@ vg_camellia_table_decrypt_18:
 	mov rdi, r9
 	add rdi, 2304
 	ret
+	.cfi_endproc
 	.p2align 6

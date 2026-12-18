@@ -5,6 +5,7 @@
 // gives.
 
 vg_p256_comb_maddp_adx:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi+704]
 	xor ebp, ebp
 	mulx r9, r8, QWORD PTR [rdi+576]
@@ -1832,4 +1833,5 @@ vg_p256_comb_maddp_adx:
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4064]
 	vpor ymm1, ymm1, ymm11
 	ret
+	.cfi_endproc
 	.p2align 6

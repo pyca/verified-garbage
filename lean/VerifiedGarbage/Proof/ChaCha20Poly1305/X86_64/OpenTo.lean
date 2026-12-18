@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
 import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.CT
 import VerifiedGarbage.Proof.Framework.X86_64.InlineCalls
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -27,6 +28,7 @@ meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.CT
 meta import VerifiedGarbage.Proof.Framework.X86_64.InlineCalls
 meta import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+meta import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
 meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -43,7 +45,7 @@ space gives (`TPre`), the state after the loads satisfies what the call needs
 (`cpre_of`: `CallOpen.CPre`), and what the call does (`CallOpen.callOpen_ok`,
 `CallOpen.callOpen_rel`, from the body's contract, proven once) is
 `open_to`'s postcondition (`toPost`). Then `work` in a frame of its own
-(`Verified.stackArgScratchPre`: the postcondition reads the
+below one that saves `rbp` (`Verified.saveArgScratchPre`: the postcondition reads the
 destination's `len` bytes, which the precondition makes `dst_len`), and the
 AVX-512 instances' choice of the AVX2 code by the length, as `open`'s
 (`Shared.chooseK`).
@@ -430,7 +432,7 @@ def toFrameSat : State :=
 theorem stackArgs_three (s : State) : List.map (stackArg s) (List.range 3) =
     [stackArg s 0, stackArg s 1, stackArg s 2] := rfl
 
-theorem toFrameSat_pre : ∃ s, (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1800).pre s := by
+theorem toFrameSat_pre : ∃ s, (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1816).pre s := by
   refine ⟨toFrameSat, ?_⟩
   sig_pre [Spec.ChaCha20Poly1305.openToContract, Spec.ChaCha20Poly1305.openToSig,
     Spec.ChaCha20Poly1305.openToPre, X86_64.abi, X86_64.argRegs, stackArgs_three, List.append_eq]
@@ -443,21 +445,21 @@ theorem toFrameSat_pre : ∃ s, (Spec.ChaCha20Poly1305.openToContract X86_64.abi
 
 /-- `vg_chacha20_poly1305_open_to` of the instance calling the
 implementation `v` of `vg_chacha20_xor`, without a choice by the length,
-with its working space in a frame of its own. -/
+with its working space in a frame of its own below one that saves `rbp`. -/
 theorem scratched_verified (v : XorImpl) :
     Verified X86_64.target (scratched (body v.callee v.poly))
-      (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1800) :=
-  X86_64.Verified.stackArgScratchPre (sig := Spec.ChaCha20Poly1305.openToSig) (nm := "work") (e := .u64)
+      (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1816) :=
+  X86_64.Verified.saveArgScratchPre (sig := Spec.ChaCha20Poly1305.openToSig) (nm := "work") (e := .u64)
     (n := 212) (pre := Spec.ChaCha20Poly1305.openToPre X86_64.abi.ptrBits)
     (post := Spec.ChaCha20Poly1305.openToPost X86_64.abi.ptrBits) (wa := true) (stack := 56)
     (leak := some (Spec.ChaCha20Poly1305.openToLeak X86_64.abi.ptrBits))
-    (bytes := 1744) (body_verified v) (by decide) (by decide) (by decide)
+    (bytes := 1752) (body_verified v) (by decide) (by decide) (by decide)
     (body_spSafe v) (body_xdepth v) (openToPre_local _) (openToPost_local _) (openToPost_out _)
     toFrameSat_pre (hleak := openToLeak_local _)
 
 theorem scratched_spSafe (v : XorImpl) :
     (scratched (body v.callee v.poly)).all (fun i => !isa.writesSp i) = true :=
-  withStackArgScratch_spSafe (body_spSafe v)
+  withSaveArgScratch_spSafe (body_spSafe v)
 
 /-! ## The instances
 
@@ -465,7 +467,7 @@ As `open`'s (`Shared.open_verified`): the AVX-512 instances choose by the
 length, before allocating `work`, the AVX2 code with `vg_chacha20_xor_avx2`'s or
 `vg_chacha20_xor_avx512vl`'s rounds. -/
 
-theorem pub_len {s t : State} (h : (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1800).pub s t) :
+theorem pub_len {s t : State} (h : (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1816).pub s t) :
     s.gpr .r9 = t.gpr .r9 := by
   rw [Spec.ChaCha20Poly1305.openToContract, pubL_args (by decide)] at h
   have hh := h.2.1 5 (by decide)
@@ -474,28 +476,28 @@ theorem pub_len {s t : State} (h : (Spec.ChaCha20Poly1305.openToContract X86_64.
 
 /-- A public length choice between two framed implementations. -/
 theorem choose {b : List Instr} {p : Addr → Bool} {a c : Prog isa}
-    (ha : Verified X86_64.target a (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1800))
-    (hc : Verified X86_64.target c (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1800))
+    (ha : Verified X86_64.target a (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1816))
+    (hc : Verified X86_64.target c (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1816))
     (hb : ∀ s, WP isa (.block b) s fun u => isa.eval .b u = some (p (s.gpr .r9)) ∧ Stitch.FlagsOnly s u)
     (ht : ∀ i ∈ b, ∀ s, isa.addrs i s = []) :
     Verified X86_64.target (.seq (.block b) (Code.iteCold .b a c))
-      (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1800) :=
+      (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1816) :=
   Shared.chooseK
     (fun _ _ hf hs => Shared.flags_pre_sig (sig := Spec.ChaCha20Poly1305.openToSig)
       (pre := Spec.ChaCha20Poly1305.openToPre 64) (post := Spec.ChaCha20Poly1305.openToPost 64) (wa := true)
-      (stack := 1800) (leak := some (Spec.ChaCha20Poly1305.openToLeak 64)) (by decide) hf hs)
+      (stack := 1816) (leak := some (Spec.ChaCha20Poly1305.openToLeak 64)) (by decide) hf hs)
     (fun _ _ _ hf hP => Shared.flags_post_sig (sig := Spec.ChaCha20Poly1305.openToSig)
       (pre := Spec.ChaCha20Poly1305.openToPre 64) (post := Spec.ChaCha20Poly1305.openToPost 64) (wa := true)
-      (stack := 1800) (leak := some (Spec.ChaCha20Poly1305.openToLeak 64)) (by decide) hf hP)
+      (stack := 1816) (leak := some (Spec.ChaCha20Poly1305.openToLeak 64)) (by decide) hf hP)
     (fun _ _ _ _ hf hg hp => Shared.flags_pub_sig (sig := Spec.ChaCha20Poly1305.openToSig)
       (pre := Spec.ChaCha20Poly1305.openToPre 64) (post := Spec.ChaCha20Poly1305.openToPost 64) (wa := true)
-      (stack := 1800) (leak := some (Spec.ChaCha20Poly1305.openToLeak 64)) (by decide) hf hg hp)
+      (stack := 1816) (leak := some (Spec.ChaCha20Poly1305.openToLeak 64)) (by decide) hf hg hp)
     (fun _ _ hp => pub_len hp) toFrameSat_pre ha hc hb ht
 
 /-- `vg_chacha20_poly1305_open_to` of the instance calling the
 implementation `v` of `vg_chacha20_xor`. -/
 theorem openTo_verified (v : XorImpl) :
-    Verified X86_64.target (openToCode v.callee v.poly) (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1800) := by
+    Verified X86_64.target (openToCode v.callee v.poly) (Spec.ChaCha20Poly1305.openToContract X86_64.abi 1816) := by
   cases hb : v.poly with
   | avx512 =>
     have hs := scratched_verified v.small

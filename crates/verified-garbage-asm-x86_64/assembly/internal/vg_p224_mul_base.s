@@ -5,6 +5,7 @@
 // gives.
 
 vg_p224_mul_base:
+	.cfi_startproc
 	mov QWORD PTR [rdi+992], rbx
 	mov QWORD PTR [rdi+1000], rbp
 	mov QWORD PTR [rdi+1008], r12
@@ -1955,4 +1956,5 @@ vg_p224_mul_base:
 	mov r14, QWORD PTR [rdi+1376]
 	mov r15, QWORD PTR [rdi+1384]
 	ret
+	.cfi_endproc
 	.p2align 6

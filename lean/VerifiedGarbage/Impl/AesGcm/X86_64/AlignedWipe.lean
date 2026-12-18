@@ -14,7 +14,7 @@ def Frame.count : Frame → Nat
   | .contiguous => 81
 
 /-- The outer eight bytes and the inner frame keep the existing scrub permissions. -/
-def Frame.inner (f : Frame) := 32 * f.count + 40
+def Frame.inner (f : Frame) := 32 * f.count + 56
 def Frame.bytes (f : Frame) := f.inner + 8
 
 open VG.Impl.Scrub.X86_64

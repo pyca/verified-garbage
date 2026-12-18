@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_setup:
+	.cfi_startproc
 	vbroadcasti128 ymm12, XMMWORD PTR [rdi]
 	vpshufd ymm0, ymm12, 0
 	vpshufd ymm1, ymm12, 85
@@ -31,4 +32,5 @@ vg_chacha20_poly1305_setup:
 	vmovdqu YMMWORD PTR [rcx+96], ymm15
 	vmovdqu ymm15, YMMWORD PTR [rcx+128]
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_decrypt_blocks_aesni:
+	.cfi_startproc
 	movdqu xmm8, XMMWORD PTR [rdi+16]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+16], xmm8
@@ -267,4 +268,5 @@ vg_aes_decrypt_blocks_aesni:
 	jne 27b
 26:
 	ret
+	.cfi_endproc
 	.p2align 6

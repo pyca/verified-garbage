@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_bignum_doubles_r2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImP0AAAAA=="
 20:
 .base64 "SItfYEyLV0BMi0dQTItnMEiLd1gx7UUx9g=="
@@ -27,7 +28,8 @@ jne 22b
 jne 23b
 .base64 "SIuP0AAAAEiD6QFIiY/QAAAA"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_norm_lt_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ifaB/gHgfwA="
 jb 20f
 .base64 "vgHgfwA="
@@ -19,7 +20,8 @@ jb 20f
 21:
 .base64 "xf5vB8TBffrIxbX60MX168rFLdvRSIPHIEiD6QE="
 jne 21b
-.base64 "xMEtcuIfxMF918LF+HdIg8ABSMHoIMM="
-.p2align 6"#,
+.base64 "xMEtcuIfxMF918LF+HdIg8ABSMHoIMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_low_bits:
+	.cfi_startproc
 	mov esi, esi
 	cmp esi, 261888
 	mov r10, rdx
@@ -59,4 +60,5 @@ vg_mldsa_low_bits:
 	jne 23b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -75,10 +75,10 @@ theorem x86_64_push {i : X86_64.Instr} {s s' : X86_64.State} (h : X86_64.push i 
   cases i <;> simp only [X86_64.push, reduceCtorEq] at h
   all_goals
     split at h <;> cases h
-  · exact ⟨_, Nat.le_refl _, regs _ _⟩
-  · exact ⟨_, Nat.le_refl _, rfl⟩
-  · rename_i hc
-    exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩
+  all_goals first
+    | exact ⟨_, Nat.le_refl _, regs _ _⟩
+    | exact ⟨_, Nat.le_refl _, rfl⟩
+    | (rename_i hc; exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩)
 
 theorem x86_push {i : X86.Instr} {s s' : X86.State} (h : X86.push i s = some s') :
     ∃ n ≤ X86.emitter.frameBytes i, s'.gpr .esp = s.gpr .esp - BitVec.ofNat 32 n := by

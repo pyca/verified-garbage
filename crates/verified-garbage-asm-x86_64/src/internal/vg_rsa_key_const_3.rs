@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_key_const_3() {
     core::arch::naked_asm!(
-        r#".base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAAuAMAAABIiQPD"
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAAuAMAAABIiQPD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

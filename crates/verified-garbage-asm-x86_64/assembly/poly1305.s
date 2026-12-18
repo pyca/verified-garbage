@@ -5,6 +5,7 @@
 // gives.
 
 vg_poly1305_init:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsi]
 	mov rcx, QWORD PTR [rsi+8]
 	mov rdx, QWORD PTR [rsi+16]
@@ -43,11 +44,33 @@ vg_poly1305_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_finalize:
+	.cfi_startproc
+	push rbx
+	.cfi_def_cfa_offset 16
+	.cfi_offset 3, -16
+	push rbp
+	.cfi_def_cfa_offset 24
+	.cfi_offset 6, -24
+	push r12
+	.cfi_def_cfa_offset 32
+	.cfi_offset 12, -32
+	push r13
+	.cfi_def_cfa_offset 40
+	.cfi_offset 13, -40
+	push r14
+	.cfi_def_cfa_offset 48
+	.cfi_offset 14, -48
+	push r15
+	.cfi_def_cfa_offset 56
+	.cfi_offset 15, -56
 	sub rsp, 136
+	.cfi_def_cfa_offset 192
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 192
 	mov rcx, rsp
 	add rcx, 8
 	mov rcx, rdx
@@ -150,6 +173,7 @@ vg_poly1305_finalize:
 	mov r14, QWORD PTR [rdi+104]
 	mov r15, QWORD PTR [rdi+112]
 	add rsp, 136
+	.cfi_def_cfa_offset 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -167,11 +191,17 @@ vg_poly1305_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 64
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 64
 	add rsp, -128
+	.cfi_def_cfa_offset 192
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 192
 	sub rsp, -128
+	.cfi_def_cfa_offset 64
 	add rsp, 8
+	.cfi_def_cfa_offset 56
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -181,12 +211,42 @@ vg_poly1305_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop r15
+	.cfi_def_cfa_offset 48
+	.cfi_same_value 15
+	pop r14
+	.cfi_def_cfa_offset 40
+	.cfi_same_value 14
+	pop r13
+	.cfi_def_cfa_offset 32
+	.cfi_same_value 13
+	pop r12
+	.cfi_def_cfa_offset 24
+	.cfi_same_value 12
+	pop rbp
+	.cfi_def_cfa_offset 16
+	.cfi_same_value 6
+	pop rbx
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 3
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 136
+	.cfi_def_cfa_offset 152
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 152
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -339,6 +399,7 @@ vg_poly1305_update_ifma:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 136
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -356,11 +417,17 @@ vg_poly1305_update_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	sub rsp, 152
+	.cfi_def_cfa_offset 176
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 176
 	add rsp, 152
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -370,12 +437,27 @@ vg_poly1305_update_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 136
+	.cfi_def_cfa_offset 152
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 152
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -528,6 +610,7 @@ vg_poly1305_update_avx512:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 136
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -545,11 +628,17 @@ vg_poly1305_update_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	sub rsp, 152
+	.cfi_def_cfa_offset 176
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 176
 	add rsp, 152
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -559,12 +648,27 @@ vg_poly1305_update_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 136
+	.cfi_def_cfa_offset 152
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 152
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -717,6 +821,7 @@ vg_poly1305_update_avx2:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 136
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -734,11 +839,17 @@ vg_poly1305_update_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	sub rsp, 152
+	.cfi_def_cfa_offset 176
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 176
 	add rsp, 152
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -748,12 +859,27 @@ vg_poly1305_update_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 136
+	.cfi_def_cfa_offset 152
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 152
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -906,6 +1032,7 @@ vg_poly1305_update:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 136
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -923,11 +1050,17 @@ vg_poly1305_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	sub rsp, 152
+	.cfi_def_cfa_offset 176
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 176
 	add rsp, 152
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -937,5 +1070,9 @@ vg_poly1305_update:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

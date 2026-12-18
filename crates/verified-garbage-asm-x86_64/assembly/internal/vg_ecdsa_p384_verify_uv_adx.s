@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_p384_verify_uv_adx:
+	.cfi_startproc
 	mov r12, rsi
 	mov esi, 1984
 	mov edx, 1600
@@ -42,4 +43,5 @@ vg_ecdsa_p384_verify_uv_adx:
 	call {vg_p384_mul_mod_n_adx}
 	mov rsi, r12
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_ffdh_r2_shared:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+48]
 	mov r10, QWORD PTR [rdi+64]
 	mov rax, QWORD PTR [r10+r12*8-8]
@@ -291,4 +292,5 @@ vg_ffdh_r2_shared:
 	jne 216b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

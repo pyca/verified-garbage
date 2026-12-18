@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_siv_reg_tag_check:
+	.cfi_startproc
 	movq rax, xmm2
 	psrldq xmm2, 8
 	movq rdx, xmm2
@@ -61,4 +62,5 @@ vg_aes_gcm_siv_reg_tag_check:
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+128], xmm0
 	ret
+	.cfi_endproc
 	.p2align 6

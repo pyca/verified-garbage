@@ -76,9 +76,13 @@ def taintMx : VG.Taint isa where
     cases e₁; cases e₂
     exact ⟨a, b, h.2⟩
   push := taintS.push
-  push_sound _ h := by cases h
+  push_sound h hs e₁ e₂ := by
+    obtain ⟨a, b⟩ := taintS.push_sound h.1 hs e₁ e₂
+    exact ⟨a, b, by rw [push_mxcsr e₁, push_mxcsr e₂, h.2]⟩
   pop := taintS.pop
-  pop_sound _ h := by cases h
+  pop_sound h hs e₁ e₂ := by
+    obtain ⟨a, b⟩ := taintS.pop_sound h.1 hs e₁ e₂
+    exact ⟨a, b, by rw [pop_mxcsr e₁, pop_mxcsr e₂, h.2]⟩
 
 kernel_fn VG.Taint.check taintMx
 
@@ -98,8 +102,8 @@ instance : LeFrame taintMx where
   meet := LeFrame.meet (A := taintS)
   call := LeFrame.call (A := taintS)
   ret := LeFrame.ret (A := taintS)
-  push _ _ hs := by cases hs
-  pop _ _ hs := by cases hs
+  push := LeFrame.push (A := taintS)
+  pop := LeFrame.pop (A := taintS)
   join := LeFrame.join (A := taintS)
   bot := LeFrame.bot (A := taintS)
   join_lub := LeFrame.join_lub (A := taintS)
@@ -118,8 +122,8 @@ instance : LeFrame taintMx where
   step_keeps i hk hΦF hΦ hs := LeFrame.step_keeps (A := taintS) i hk hΦF hΦ (Taint.stepMx_eq hs).2
   call_keeps := LeFrame.call_keeps (A := taintS)
   ret_keeps := LeFrame.ret_keeps (A := taintS)
-  push_keeps _ _ _ _ hs := by cases hs
-  pop_keeps _ _ _ _ hs := by cases hs
+  push_keeps := LeFrame.push_keeps (A := taintS)
+  pop_keeps := LeFrame.pop_keeps (A := taintS)
 
 kernel_fn VG.Taint.checkSum taintMx, VG.Taint.checkSumLe taintMx, VG.Taint.keepsSum taintMx
 

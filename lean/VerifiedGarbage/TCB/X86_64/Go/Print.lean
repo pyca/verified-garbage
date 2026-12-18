@@ -15,8 +15,8 @@ mnemonic on the same operands, in Go's syntax (`Ins.go`), so that the code
 reads as Go's own assembly does, and the two printers print the operands of
 one table. Among them is what the assembler and linker must see:
 
-* the frames: `push` and `pop` as `PUSHQ` and `POPQ`, and `subRsp` and
-  `addRsp` as `ADJSP` (`subRsp`'s probe after it: "Probes" in
+* the frames: `push` and `save` as `PUSHQ`, `pop` and `restore` as `POPQ`,
+  and `subRsp` and `addRsp` as `ADJSP` (`subRsp`'s probe after it: "Probes" in
   `TCB/X86_64/Print.lean`), which the assembler records in the function's
   stack-pointer table (`pcsp`), so that Go's tracebacks unwind through the
   function and the linker's `NOSPLIT` check adds up the stack of every chain

@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_select_2_3:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -29,4 +30,5 @@ vg_rsa_select_2_3:
 	cmp r14, r12
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

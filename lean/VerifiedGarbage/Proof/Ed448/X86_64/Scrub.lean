@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 public import VerifiedGarbage.Impl.Ed448.X86_64.PublicKey
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.HashCT
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.CT
@@ -147,14 +149,14 @@ theorem publicKey_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Fn.publicKey v)
-      (Spec.Ed448.publicKeyApi.contract X86_64.abi 112) 0 := by
+      (Spec.Ed448.publicKeyApi.contract X86_64.abi 120) 0 := by
   cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ed448.publicKeyApi)
       { code := _
         stack := 112
         verified := Proof.Ed448.X86_64.PublicKey.publicKey_verified (v := .scalar) Proof.Ed448.baseLadder_ok
         spSafe := publicKey_codeSp .scalar } .sse (publicKeyOut _)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ed448.publicKeyApi)
       { code := _
         stack := 112
         verified := Proof.Ed448.X86_64.PublicKey.publicKey_verified (v := .adx) Proof.Ed448.baseLadder_ok
@@ -162,56 +164,79 @@ theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
 
 theorem publicKey_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.Fn.publicKey v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (publicKey_codeSp v)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (publicKey_codeSp v))
 
 theorem signCached_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.SignCached.signCachedFor v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   cases v <;> sp_safe
 
-/-- `vg_ed448_sign_cached` as emitted (`Impl.Ed448.X86_64.SignCached.Fn.signCached`), its cleanup included, meets its contract
-in constant time and returns without secret residue. -/
+/-- What the frame that saves `rbp` and copies the stack arguments needs of
+`vg_ed448_sign_cached`'s contract. -/
+theorem signCached_saveFacts : SaveArgsFacts Spec.Ed448.signCachedApi 472 24 where
+  uniform := ⟨_, _, none, fun _ => rfl, PreLocalA.of (VG.Proof.Ed448.WholeLocal.signCachedPre_local 64),
+    PostLocalA.of (VG.Proof.Ed448.WholeLocal.signCachedPost_local 64), trivial⟩
+  args := (by decide : 6 ≤ (Spec.Ed448.signCachedSig.words 64).length ∧ 0 < nStack Spec.Ed448.signCachedSig)
+  frame := (by decide : 8 * nStack Spec.Ed448.signCachedSig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
+  sat := Proof.Ed448.X86_64.SignCached.satA
+
+/-- `vg_ed448_sign_cached` as emitted (`Impl.Ed448.X86_64.SignCached.Fn.signCached`), its cleanup
+included, in a frame that saves `rbp`, meets its contract in constant time and returns without
+secret residue. -/
 theorem signCached_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.SignCached.Fn.signCached v)
-      (Spec.Ed448.signCachedApi.contract X86_64.abi 472) 0 := by
+      (Spec.Ed448.signCachedApi.contract X86_64.abi 504) 0 := by
   cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllA (api := Spec.Ed448.signCachedApi)
       { code := _
         stack := 472
         verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .scalar Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .scalar Proof.Ed448.baseLadder_ok)
-        spSafe := signCached_codeSp .scalar } .sse (signCachedOut _)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
+        spSafe := signCached_codeSp .scalar } .sse (fun _ => signCachedOut _) signCached_saveFacts
+  · exact X86_64.Scrub.verifiedScrubbedAllA (api := Spec.Ed448.signCachedApi)
       { code := _
         stack := 472
         verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .adx Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .adx Proof.Ed448.baseLadder_ok)
-        spSafe := signCached_codeSp .adx } .sse (signCachedOut _)
+        spSafe := signCached_codeSp .adx } .sse (fun _ => signCachedOut _) signCached_saveFacts
 
 theorem signCached_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.SignCached.Fn.signCached v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCached_codeSp v)
+  withSaveArgs_spSafe (X86_64.Scrub.scrubKs_spSafe (signCached_codeSp v))
 
 theorem verify_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.Verify.verifyFor v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   cases v <;> sp_safe
 
-/-- `vg_ed448_verify` as emitted (`Impl.Ed448.X86_64.Verify.Fn.verify`), its cleanup included, meets its contract
-in constant time and returns without secret residue. -/
+/-- What the frame that saves `rbp` and copies the stack argument needs of
+`vg_ed448_verify`'s contract. -/
+theorem verify_saveFacts : SaveArgsFacts Spec.Ed448.verifyApi 280 24 where
+  uniform := ⟨_, _, some (VG.Proof.Ed448.WholeLocal.verifyLeak 64), fun _ => rfl,
+    PreLocalA.const fun vs _ m₂ _ => (congrFun (Curry.apply_const (fun _ => True) _ vs) m₂).mpr trivial,
+    PostLocalA.of fun vs m₁ m₂ m' r hl hb h =>
+      VG.Proof.Ed448.WholeLocal.verifyPost_local 64 vs m₁ m₂ m' r hl ((congrFun (Curry.apply_const (fun _ => True) _ vs) m₂).mpr trivial) hb h,
+    Sig.LeakLocal.toL fun vs m₁ m₂ hl hb =>
+      VG.Proof.Ed448.WholeLocal.verifyLeak_local 64 _ rfl vs m₁ m₂ hl ((congrFun (Curry.apply_const (fun _ => True) _ vs) m₂).mpr trivial) hb⟩
+  args := (by decide : 6 ≤ (Spec.Ed448.verifySig.words 64).length ∧ 0 < nStack Spec.Ed448.verifySig)
+  frame := (by decide : 8 * nStack Spec.Ed448.verifySig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
+  sat := Proof.Ed448.X86_64.Verify.verify_satA
+
+/-- `vg_ed448_verify` as emitted (`Impl.Ed448.X86_64.Verify.Fn.verify`), its cleanup included, in a
+frame that saves `rbp`, meets its contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Verify.Fn.verify v)
-      (Spec.Ed448.verifyApi.contract X86_64.abi 280) 32 := by
+      (Spec.Ed448.verifyApi.contract X86_64.abi 312) 32 := by
   cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllA (api := Spec.Ed448.verifyApi)
       { code := _
         stack := 280
         verified := Proof.Ed448.X86_64.Verify.verify_verified (Proof.Ed448.X86_64.verifyEquationFor_ok .scalar Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok) (Proof.Ed448.X86_64.verifyEquationFor_ct .scalar Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok)
-        spSafe := verify_codeSp .scalar } .sse (verifyOut _)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
+        spSafe := verify_codeSp .scalar } .sse (fun _ => verifyOut _) verify_saveFacts
+  · exact X86_64.Scrub.verifiedScrubbedAllA (api := Spec.Ed448.verifyApi)
       { code := _
         stack := 280
         verified := Proof.Ed448.X86_64.Verify.verify_verified (Proof.Ed448.X86_64.verifyEquationFor_ok .adx Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok) (Proof.Ed448.X86_64.verifyEquationFor_ct .adx Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok)
-        spSafe := verify_codeSp .adx } .sse (verifyOut _)
+        spSafe := verify_codeSp .adx } .sse (fun _ => verifyOut _) verify_saveFacts
 
 theorem verify_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.Verify.Fn.verify v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (verify_codeSp v)
+  withSaveArgs_spSafe (X86_64.Scrub.scrubKs_spSafe (verify_codeSp v))
 
 end VG.Proof.Ed448.X86_64.Scrub

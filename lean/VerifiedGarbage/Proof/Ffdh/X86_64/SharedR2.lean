@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Ffdh.X86_64.ScalarPower
 import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.PrecomputeVerified
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPublic.Verified
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.Ffdh.X86_64.SaveArgsFacts
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Impl.Ffdh.X86_64.SharedR2
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -70,12 +72,13 @@ theorem precompute_code_verified : Verified target Impl.Ffdh.X86_64.SharedR2.pre
   exact hw
 
 theorem precompute_verified :
-    VerifiedScrubbed target (scrubAll .sse 32 16 Impl.Ffdh.X86_64.SharedR2.precompute)
-      (Spec.Ffdh.generationPrecomputeApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi)
+    VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.precomputeSharedR2
+      (Spec.Ffdh.generationPrecomputeApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 48) 32 :=
+  verifiedScrubbedAllAC (api := Spec.Ffdh.generationPrecomputeApi)
     { code := Impl.Ffdh.X86_64.SharedR2.precompute
       verified := precompute_code_verified }
-    .sse (Proof.Ffdh.X86_64.Scrub.generationPrecomputeOut 16 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    .sse (fun k => Proof.Ffdh.X86_64.Scrub.generationPrecomputeOut k Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    (RoundScrub.precompute_saveFactsS Cached.precompute_sat48)
 
 theorem public_code_verified : Verified target
     (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul))
@@ -97,11 +100,11 @@ theorem public_code_verified : Verified target
   exact hp
 
 theorem publicBase_verified :
-    VerifiedScrubbed target (scrubAll .sse 32 16 (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)))
-      (Spec.Ffdh.checkPublicApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll .sse 32 16 (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)))
+      (Spec.Ffdh.checkPublicApi.contract abi 48) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Ffdh.checkPublicApi)
     { code := Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)
       verified := public_code_verified }
-    .sse (Proof.Ffdh.X86_64.Scrub.checkPublicOut 16)
+    .sse (fun n => Proof.Ffdh.X86_64.Scrub.checkPublicOut n) (SaveArgsFacts.public_saveFacts (by decide))
 
 end VG.Proof.Ffdh.X86_64.SharedR2

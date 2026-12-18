@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -245,14 +246,14 @@ theorem publicKey_codeSp : (publicKeyP192).all (fun i => !VG.X86_64.isa.writesSp
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP192
-      (Spec.EcKey.P192.publicKeyApi.contract X86_64.abi 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P192.publicKeyApi)
+      (Spec.EcKey.P192.publicKeyApi.contract X86_64.abi 32) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.EcKey.P192.publicKeyApi)
     { code := publicKeyP192
       stack := 24
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut _ _)
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP192.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKey_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe publicKey_codeSp)
 
 end VG.Proof.EcKey.X86_64.P192

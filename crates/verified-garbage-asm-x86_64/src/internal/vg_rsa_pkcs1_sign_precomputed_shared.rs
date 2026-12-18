@@ -11,7 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_shared() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAQAAPYEJABIiXwkcEiJdCR4SImUJIAAAABIiYwkiAAAAEyJhCSQAAAATImMJJgAAABJieBJgcCgAAAASIuUJLAEAACJ0kiLtCS4BAAATIuMJMAEAACD+gA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIHsqAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1200"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1200"),
+        r#".base64 "SIl8JHBIiXQkeEiJlCSAAAAASImMJIgAAABMiYQkkAAAAEyJjCSYAAAASYngSYHAoAAAAEiLlCSwBAAAidJIi7QkuAQAAEyLjCTABAAAg/oA"
 je 20f
 .base64 "g/oB"
 je 22f
@@ -189,7 +194,10 @@ jmp 255f
 .base64 "iAdIg8cBSYPqAQ=="
 jne 257b
 255:
-.base64 "SIHEqAQAAMM="
-.p2align 6"#,
+.base64 "SIHEqAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

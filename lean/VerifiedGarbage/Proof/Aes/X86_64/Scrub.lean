@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Impl.Aes.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
 import VerifiedGarbage.Proof.Framework.Lit
@@ -82,15 +83,15 @@ abbrev expandKeyCode : Prog isa :=
   Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.Aes.X86_64.expandKey
 
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Aes.X86_64.Fn.expandKey (Spec.Aes.expandKeyApi.contract X86_64.abi 520) 0 :=
-  verifiedScrubbedSel (api := Spec.Aes.expandKeyApi)
+    VerifiedScrubbed target Impl.Aes.X86_64.Fn.expandKey (Spec.Aes.expandKeyApi.contract X86_64.abi 528) 0 :=
+  verifiedScrubbedSelS (api := Spec.Aes.expandKeyApi)
     { code := expandKeyCode
       stack := 520
       verified := Proof.Aes.X86_64.scalar_expandKey_framed }
     .sse [(0, 1)] (expandKeyOut _) (RScrub.pubOk_nil _) (by taint_decide)
 
-theorem expandKey_spSafe : Impl.Aes.X86_64.Fn.expandKey.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem expandKey_spSafe : Impl.Aes.X86_64.Fn.expandKey.all (fun i => !VG.X86_64.isa.writesSp i) = true := X86_64.withSave_spSafe _ (by
+  sp_safe)
 
 theorem expandKeyAesni_scrubbed :
     VerifiedScrubbed target Impl.Aes.X86_64.Fn.expandKeyAesni (Spec.Aes.expandKeyApi.contract X86_64.abi 0) 0 :=

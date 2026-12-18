@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p256_peer() {
     core::arch::naked_asm!(
-        r#".base64 "uAMAAABIiYcgBQAASLj/////+////0iJhygFAABIx8D+////SImHMAUAAEi4/f///wQAAABIiYc4BQAASLjfvcQpYt+c2EiJh0AFAABIuJAwhHjNBfCsSImHSAUAAEi41i4h96sgouVIiYdQBQAASLg0SIcEHQYw3EiJh1gFAABMicpIg8IhSItCGEgPyEiJh8AEAABIi0IQSA/ISImHyAQAAEiLQghID8hIiYfQBAAASIsCSA/ISImH2AQAAEEPthFIg/IESIP6AUgZ0kiLh8AFAABIIdBIiYfABQAAww=="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "uAMAAABIiYcgBQAASLj/////+////0iJhygFAABIx8D+////SImHMAUAAEi4/f///wQAAABIiYc4BQAASLjfvcQpYt+c2EiJh0AFAABIuJAwhHjNBfCsSImHSAUAAEi41i4h96sgouVIiYdQBQAASLg0SIcEHQYw3EiJh1gFAABMicpIg8IhSItCGEgPyEiJh8AEAABIi0IQSA/ISImHyAQAAEiLQghID8hIiYfQBAAASIsCSA/ISImH2AQAAEEPthFIg/IESIP6AUgZ0kiLh8AFAABIIdBIiYfABQAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

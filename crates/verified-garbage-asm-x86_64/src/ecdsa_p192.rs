@@ -17,11 +17,24 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
-/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p192_verify(public: *const [u8; 49], digest: *const u8, digest_len: usize, sig: *const [u8; 48], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsWPYEJABJieFJg8EISIP6GA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsWA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "SYnhSYPBCEiD+hg="
 jb 20f
 .base64 "TYnLuhgAAAA="
 22:
@@ -71,8 +84,26 @@ call {vg_p192_add3}
 call {vg_inv4}
 .base64 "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"
 call {vg_p192_mul_n}
-.base64 "TImnAAUAAEyJrwgFAABMiYcQBQAATImPGAUAAEyLhwAFAABMi48IBQAATIuXEAUAAEyLnxgFAABMK4cgBQAATBuPKAUAAEwblzAFAABMG584BQAASBnASItXYEghwkiJl4AAAABIi1doSCHCSImXiAAAAEiLV3BIIcJIiZeQAAAASItXeEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHQAUAAEyJj0gFAABMiZdQBQAATImfWAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuXQAUAAEgLl0gFAABIC5dQBQAASAuXWAUAAEiD+gFIGdJIi4fABQAASCHQSImHwAUAAEiLh8AFAABIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhIg8RYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsaPYEJADzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEaEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
-.p2align 6"#,
+.base64 "TImnAAUAAEyJrwgFAABMiYcQBQAATImPGAUAAEyLhwAFAABMi48IBQAATIuXEAUAAEyLnxgFAABMK4cgBQAATBuPKAUAAEwblzAFAABMG584BQAASBnASItXYEghwkiJl4AAAABIi1doSCHCSImXiAAAAEiLV3BIIcJIiZeQAAAASItXeEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHQAUAAEyJj0gFAABMiZdQBQAATImfWAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuXQAUAAEgLl0gFAABIC5dQBQAASAuXWAUAAEiD+gFIGdJIi4fABQAASCHQSImHwAUAAEiLh8AFAABIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhIg8RY""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiD7Gg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 128"),
+        r#".base64 "8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxGg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p192_setup = sym super::ec_p192::vg_p192_setup::vg_p192_setup,
         vg_p192_peer = sym super::ec_p192_compressed::vg_p192_peer::vg_p192_peer,
         vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
@@ -100,17 +131,47 @@ call {vg_p192_mul_n}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 704 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p192_sign(out: *mut [u8; 48], d: *const [u8; 24], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsMPYEJAA="
-lea rax, [rip + {vg_ecdsa_p192_sign_k}]
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsMA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#"lea rax, [rip + {vg_ecdsa_p192_sign_k}]
 .base64 "SIkEJLgIAAAASIlEJAhIuDEo0rSxyWsUSIlEJBBIx8A2+N6ZSIlEJBhIx8D/////SIlEJCC4AAAAAEiJRCQo"
 call {vg_ecdsa_rfc6979_sign_q24}
-.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LACAAD2BCQA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
-.p2align 6"#,
+.base64 "SIPEMA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "TIkcJEiB7LACAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 712"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 712"),
+        r#".base64 "8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAgAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ecdsa_rfc6979_sign_q24 = sym super::ecdsa_p192::vg_ecdsa_rfc6979_sign_q24::vg_ecdsa_rfc6979_sign_q24,
         vg_ecdsa_p192_sign_k = sym super::ecdsa_p192::vg_ecdsa_p192_sign_k::vg_ecdsa_p192_sign_k,
     )
