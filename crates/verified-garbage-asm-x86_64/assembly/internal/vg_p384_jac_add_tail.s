@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_jac_add_tail:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi+1312]
 	or rdx, QWORD PTR [rdi+1320]
 	or rdx, QWORD PTR [rdi+1328]
@@ -3542,4 +3543,5 @@ vg_p384_jac_add_tail:
 23:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

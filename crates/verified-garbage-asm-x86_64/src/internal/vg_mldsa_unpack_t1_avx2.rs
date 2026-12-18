@@ -11,13 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_unpack_t1_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea rax, [rip + {VG_MLDSA_UNPACK_TBL}]
 .base64 "xf5vkIAAAADF/m+YoAAAALj/AwAAxOH5buDE4n1Y5LkgAAAA"
 20:
 .base64 "SIsHxOH5bsBIi0cCxOH5bsjE4304wQHE4n0AwsTifUXDxf3bxMX9cvANxf5/BkiDxwpIg8YgSIPpAQ=="
 jne 20b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_UNPACK_TBL = sym crate::consts::VG_MLDSA_UNPACK_TBL,
     )
 }

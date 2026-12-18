@@ -5,8 +5,11 @@
 // gives.
 
 vg_mldsa44_sign_with_cache_avx512:
+	.cfi_startproc
 	sub rsp, 152
+	.cfi_def_cfa_offset 160
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 160
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
@@ -45,5 +48,7 @@ vg_mldsa44_sign_with_cache_avx512:
 	mov QWORD PTR [rsp+136], rax
 	call {vg_mldsa44_sign_with_cache_body}
 	add rsp, 152
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

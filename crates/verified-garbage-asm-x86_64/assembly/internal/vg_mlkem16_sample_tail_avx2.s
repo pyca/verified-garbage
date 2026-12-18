@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_sample_tail_avx2:
+	.cfi_startproc
 	lea r11, {VG_MLKEM_SAMPLE_TBL}
 	mov rsi, rbx
 	add rsi, 2368
@@ -523,4 +524,5 @@ vg_mlkem16_sample_tail_avx2:
 	mov rbp, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
+	.cfi_endproc
 	.p2align 6

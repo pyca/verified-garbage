@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_crt_ifma_4096_amm:
+	.cfi_startproc
 	mov r10, rbx
 	mov ecx, 4
 	vpxorq ymm0, ymm0, ymm0
@@ -1460,4 +1461,5 @@ vg_rsa_crt_ifma_4096_amm:
 	mov QWORD PTR [r11+13240], rcx
 	shr rsi, 52
 	ret
+	.cfi_endproc
 	.p2align 6

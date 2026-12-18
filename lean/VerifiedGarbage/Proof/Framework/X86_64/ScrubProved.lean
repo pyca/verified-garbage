@@ -377,6 +377,84 @@ theorem verifiedScrubbedAll {lm : Nat} {api : Api} (r : Unscrubbed api target) (
     rw [wipeKs_eq]; exact RScrub.resOk_allC _ _ (fun b hb => (hcv b hb).2.2) hcs
   exact verifiedScrubbedKs r v _ hpost hres hs rfl hb
 
+theorem zeroRuns_depth (lm : Nat) (w : Bool) (ks : List Nat) (off base : Nat) :
+    ∀ f k, (zeroRuns lm w ks off base f k).x86_64Depth = 0
+  | 0, _ => rfl
+  | f + 1, k => by
+    simp only [zeroRuns]
+    split
+    · rfl
+    · split <;> simp [Code.x86_64Depth, zeroLoop, zeroRuns_depth lm w ks off base f]
+
+theorem chunk_depth (lm : Nat) (lp w : Bool) (ks : List Nat) (off b : Nat) : (chunk lm lp w ks off b).x86_64Depth = 0 := by
+  unfold chunk
+  split <;> simp [Code.x86_64Depth, zeroRuns_depth]
+
+theorem wipe_depth (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ cs, (wipe lm lp w ks cs).x86_64Depth ≤ cs.sum
+  | [] => by simp [wipe, Code.x86_64Depth]
+  | b :: bs => by
+    have := wipe_depth lm lp w ks bs
+    simp only [wipe, Code.x86_64Depth, chunk_depth, X86_64.Instr.frameBytes, List.sum_cons]
+    omega_using [this]
+
+theorem kSeq_depth (c : Prog isa) : ∀ kc, (kSeq c kc).x86_64Depth = c.x86_64Depth
+  | [] => rfl
+  | _ :: _ => by simp [kSeq, Code.x86_64Depth]
+
+/-- The cleanup uses no more stack than the code it follows, given what
+`scrubSideG` checks of it (`hs`): it wipes in frames that sum to the stack. -/
+theorem scrubKs_depth {lm : Nat} {v : VecLevel} {rb n : Nat} {ks : List Nat} {c : Prog isa} {rb' : Nat} {v' : VecLevel}
+    {vec : Bool} {ks' : List Nat} {gs : List Reg} {ts : List (String × List FnTable)}
+    (hs : scrubSideG c n rb' v' vec ks' (chunksA n) gs ts = true) :
+    (scrubKs v rb n ks c (lm := lm)).x86_64Depth ≤ n := by
+  have hcs := (scrubSideG_cs hs).1
+  have hd : c.x86_64Depth ≤ n := by
+    simp only [scrubSideG, Bool.and_eq_true, Nat.ble_eq, depthK_eq] at hs
+    exact hs.1.1.1.1.1.1.1.1
+  have hw := fun lp w => wipe_depth lm lp w ks (chunksA n)
+  unfold scrubKs
+  rw [kSeq_depth]
+  simp only [scrubWith, scrubTail, mxFix, Code.x86_64Depth]
+  have := hw ((gsAll ks).contains .rcx) v.wide
+  omega_using [hd, this, hcs]
+
+theorem zeroRuns_inames (lm : Nat) (w : Bool) (ks : List Nat) (off base : Nat) :
+    ∀ f k, UpperLock.inames (zeroRuns lm w ks off base f k) = []
+  | 0, _ => rfl
+  | f + 1, k => by
+    simp only [zeroRuns]
+    split
+    · rfl
+    · split <;> simp [UpperLock.inames, zeroLoop, zeroRuns_inames lm w ks off base f]
+
+theorem wipe_inames (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ cs, UpperLock.inames (wipe lm lp w ks cs) = []
+  | [] => rfl
+  | b :: bs => by
+    have := wipe_inames lm lp w ks bs
+    have hc : UpperLock.inames (chunk lm lp w ks bs.sum b) = [] := by
+      unfold chunk; split <;> simp [UpperLock.inames, zeroRuns_inames]
+    simp only [wipe, UpperLock.inames, hc, this, List.append_nil]
+
+theorem kSeq_inames (c : Prog isa) : ∀ kc, UpperLock.inames (kSeq c kc) = UpperLock.inames c
+  | [] => rfl
+  | _ :: _ => by simp [kSeq, UpperLock.inames]
+
+/-- The cleanup calls nothing indirectly: if the code it follows calls no
+function indirectly but those of the tables `[]`, which `scrubSideG` checks
+(`hs`), nor does the code as emitted. -/
+theorem scrubKs_inames {lm : Nat} {v : VecLevel} {rb n : Nat} {ks : List Nat} {c : Prog isa} {n' rb' : Nat}
+    {v' : VecLevel} {vec : Bool} {ks' cs : List Nat} {gs : List Reg}
+    (hs : scrubSideG c n' rb' v' vec ks' cs gs [] = true) :
+    UpperLock.inames (scrubKs v rb n ks c (lm := lm)) = [] := by
+  have hc : UpperLock.inames c = [] := by
+    simp only [scrubSideG, Bool.and_eq_true] at hs
+    have ht := (of_sidesB (ts := []) hs.2).2.2
+    simp only [tablesCall, List.all_eq_true, decide_eq_true_eq] at ht
+    exact List.eq_nil_iff_forall_not_mem.mpr fun f hf => by simpa [tableFns] using ht f hf
+  unfold scrubKs
+  rw [kSeq_inames]
+  simp [scrubWith, scrubTail, mxFix, UpperLock.inames, hc, wipe_inames]
+
 /-- No instruction of `scrubKs v rb n ks c` writes the stack pointer if none
 of `c`'s does: the clearing's own instructions do not (its frames are
 `subRsp` and `addRsp`), so the registration's `spSafe` follows from its code's,

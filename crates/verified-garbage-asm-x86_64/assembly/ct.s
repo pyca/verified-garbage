@@ -5,6 +5,7 @@
 // gives.
 
 vg_ct_eq:
+	.cfi_startproc
 	mov rax, 0
 	mov r8, rsi
 	cmp r8, rcx
@@ -52,4 +53,5 @@ vg_ct_eq:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6

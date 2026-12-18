@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_init:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsi]
 	mov rcx, QWORD PTR [rsi+8]
 	mov r8, QWORD PTR [rsi+16]
@@ -58,9 +59,11 @@ vg_chacha20_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_chacha20_set_nonce:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsi]
 	mov rcx, QWORD PTR [rsi+8]
 	mov edx, DWORD PTR [rsi]
@@ -105,9 +108,19 @@ vg_chacha20_set_nonce:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_chacha20_apply_avx512vl:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -257,13 +270,19 @@ vg_chacha20_apply_avx512vl:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -272,10 +291,23 @@ vg_chacha20_apply_avx512vl:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_chacha20_apply_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -425,13 +457,19 @@ vg_chacha20_apply_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -440,10 +478,23 @@ vg_chacha20_apply_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_chacha20_apply_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -593,13 +644,19 @@ vg_chacha20_apply_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -608,10 +665,23 @@ vg_chacha20_apply_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_chacha20_apply_ssse3:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -761,13 +831,19 @@ vg_chacha20_apply_ssse3:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -776,10 +852,23 @@ vg_chacha20_apply_ssse3:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_chacha20_apply:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -929,13 +1018,19 @@ vg_chacha20_apply:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -944,5 +1039,9 @@ vg_chacha20_apply:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p192_add3() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ScfGAAIAAEnHx8ACAAA="
 call {vg_p256_mul_p}
 .base64 "TImnIAMAAEyJrygDAABMiYcwAwAATImPOAMAAEnHxiACAABJx8fgAgAA"
@@ -39,8 +40,9 @@ call {vg_p256_mul_p}
 call {vg_p256_mul_p}
 .base64 "TImnoAIAAEyJr6gCAABMiYewAgAATImPuAIAAEnHxoADAABJx8cgAwAA"
 call {vg_p256_mul_p}
-.base64 "TImnQAMAAEyJr0gDAABMiYdQAwAATImPWAMAAEyLh6ACAABMi4+oAgAATIuXsAIAAEyLn7gCAABFMeRMA4dAAwAATBOPSAMAAEwTl1ADAABME59YAwAASYPUAEyJwEgrR0BMiclIG09ITInSSBtXUEyJ3Ugbb1hJg9wATA9DwEwPQ8lMD0PSTA9D3UyJh6ACAABMiY+oAgAATImXsAIAAEyJn7gCAADD"
-.p2align 6"#,
+.base64 "TImnQAMAAEyJr0gDAABMiYdQAwAATImPWAMAAEyLh6ACAABMi4+oAgAATIuXsAIAAEyLn7gCAABFMeRMA4dAAwAATBOPSAMAAEwTl1ADAABME59YAwAASYPUAEyJwEgrR0BMiclIG09ITInSSBtXUEyJ3Ugbb1hJg9wATA9DwEwPQ8lMD0PSTA9D3UyJh6ACAABMiY+oAgAATImXsAIAAEyJn7gCAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p256_mul_p = sym crate::ec_p192::vg_p256_mul_p::vg_p256_mul_p,
     )
 }

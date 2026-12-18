@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_expand_mask_poly4_avx2:
+	.cfi_startproc
 	mov QWORD PTR [rcx+5088], rbx
 	mov QWORD PTR [rcx+5096], rbp
 	mov QWORD PTR [rcx+5104], r12
@@ -49,4 +50,5 @@ vg_mldsa_expand_mask_poly4_avx2:
 	mov rbp, QWORD PTR [rbx+5096]
 	mov rbx, QWORD PTR [rbx+5088]
 	ret
+	.cfi_endproc
 	.p2align 6

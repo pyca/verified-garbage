@@ -5,6 +5,7 @@
 // gives.
 
 vg_secp256k1_jac_add_affine:
+	.cfi_startproc
 	movq xmm8, rbp
 	movq xmm9, r12
 	movq xmm10, r13
@@ -1192,4 +1193,5 @@ vg_secp256k1_jac_add_affine:
 	movq r14, xmm11
 	movq r15, xmm12
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_body_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYmYSAMAAEmJqFADAABNiaBYAwAATYmoYAMAAE2JsGgDAABNibhwAwAATInDSIn1SYnUSYnNSYn+Qb8BAAAASInfSIHHiAMAAEyJ9kiBxgAGAAC5BAAAAA=="
 20:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
@@ -175,8 +176,9 @@ call {vg_mlkem1024_kpke_encrypt}
 229:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 229b
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
-.p2align 6"#,
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem16_sample_hash_avx2 = sym crate::mlkem1024::vg_mlkem16_sample_hash_avx2::vg_mlkem16_sample_hash_avx2,
         vg_mlkem16_sample_ntt4_avx2 = sym crate::mlkem1024::vg_mlkem16_sample_ntt4_avx2::vg_mlkem16_sample_ntt4_avx2,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,

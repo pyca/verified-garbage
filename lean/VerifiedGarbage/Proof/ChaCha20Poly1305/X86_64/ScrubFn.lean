@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.MxCall
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -144,6 +145,138 @@ def gatherPlain (v : XorImpl) : Unscrubbed Spec.ChaCha20Poly1305.sealGatherApi X
 
 end
 
+/-! ## The frames that save `rbp`
+
+`seal` and `seal_gather` save `rbp` and copy their stack arguments in a
+frame of their own (`Impl.Save.X86_64.withSaveArgs`), which needs their
+conditions to read the memory on entry only within their buffers and lists
+of slices, and a state that meets their precondition at the larger stack.
+`open` and `open_to` save `rbp` in the frame of their working space, in each
+code they choose (`Shared.framed_verified`, `OpenTo.scratched_verified`). -/
+
+section
+open VG.Spec.ChaCha20Poly1305 (gathered gatheredLen sealGatherSig sealGatherPre sealGatherPost)
+
+/-- The first `N'` of `N` descriptors, where two memories agree on the
+descriptors and the slices: they list the same slices, on which the
+memories agree. -/
+theorem listed_congr_le {pb : Nat} {m₁ m₂ : Mem} {p : Addr} {N' N : Nat} (hle : N' ≤ N)
+    (h : ∀ r ∈ Sig.descRegion pb p N :: Sig.listed pb m₁ .u8 p N, ∀ a, r.Contains a 1 → m₁ a = m₂ a) :
+    Sig.listed pb m₂ .u8 p N' = Sig.listed pb m₁ .u8 p N' ∧
+      ∀ r ∈ Sig.listed pb m₁ .u8 p N', ∀ a, r.Contains a 1 → m₁ a = m₂ a := by
+  refine ⟨(Sig.listed_congr pb .u8 p N' fun a ha => h _ List.mem_cons_self a ?_).symm, fun r hr a ha => ?_⟩
+  · simp only [Sig.descRegion, Region.Contains] at ha ⊢
+    exact Nat.lt_of_lt_of_le ha (Nat.mul_le_mul_right _ hle)
+  · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hr
+    exact h _ (List.mem_cons_of_mem _ (List.mem_map.mpr
+      ⟨i, List.mem_range.mpr (Nat.lt_of_lt_of_le (List.mem_range.mp hi) hle), rfl⟩)) a ha
+
+theorem gathered_congr_le {pb : Nat} {m₁ m₂ : Mem} {p : Addr} {N' N : Nat} (hle : N' ≤ N)
+    (h : ∀ r ∈ Sig.descRegion pb p N :: Sig.listed pb m₁ .u8 p N, ∀ a, r.Contains a 1 → m₁ a = m₂ a) :
+    gathered pb m₂ p N' = gathered pb m₁ p N' := by
+  obtain ⟨hl, hr⟩ := listed_congr_le hle h
+  simp only [gathered]
+  rw [hl, List.flatMap_def, List.flatMap_def]
+  exact congrArg List.flatten (List.map_congr_left fun r hm => bytesAt_congr (agree_of (hr r hm)))
+
+theorem gatheredLen_congr_le {pb : Nat} {m₁ m₂ : Mem} {p : Addr} {N' N : Nat} (hle : N' ≤ N)
+    (h : ∀ r ∈ Sig.descRegion pb p N :: Sig.listed pb m₁ .u8 p N, ∀ a, r.Contains a 1 → m₁ a = m₂ a) :
+    gatheredLen pb m₂ p N' = gatheredLen pb m₁ p N' := by
+  simp only [gatheredLen]
+  rw [(listed_congr_le hle h).1]
+
+theorem setWidth_toNat_le {pb : Nat} (x : BitVec 64) : (x.setWidth pb).toNat ≤ x.toNat := by
+  rw [BitVec.toNat_setWidth]; exact Nat.mod_le _ _
+
+theorem sealGatherPre_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (sealGatherSig.words pb).length →
+    (∀ b ∈ Sig.bufs sealGatherSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    (∀ r ∈ Sig.lists pb m₁ sealGatherSig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (sealGatherSig.words pb) (sealGatherPre pb) vs m₁ →
+      Curry.apply (sealGatherSig.words pb) (sealGatherPre pb) vs m₂ := by
+  intro vs m₁ m₂ hlen _ hl h
+  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 8) hlen
+  replace hlen := Nat.succ.inj hlen
+  iterate 3
+    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+  obtain ⟨src, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨cnt, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  iterate 3
+    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+  obtain rfl := List.eq_nil_of_length_eq_zero hlen
+  simp only [sealGatherSig, Sig.lists, List.append_nil] at hl
+  change Curry.apply [ArgWord.addr, ArgWord.addr, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (sealGatherPre pb) _ m₁ at h
+  change Curry.apply [ArgWord.addr, ArgWord.addr, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (sealGatherPre pb) _ m₂
+  dsimp only [Curry.apply, sealGatherPre, ArgWord.ofRaw] at h ⊢
+  rw [gatheredLen_congr_le (setWidth_toNat_le cnt) hl]
+  exact h
+
+theorem sealGatherPost_local (pb : Nat) : ∀ vs m₁ m₂ m' r, vs.length = (sealGatherSig.words pb).length →
+    (∀ b ∈ Sig.bufs sealGatherSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    (∀ r ∈ Sig.lists pb m₁ sealGatherSig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (sealGatherSig.words pb) (sealGatherPost pb) vs m₁ m' r →
+      Curry.apply (sealGatherSig.words pb) (sealGatherPost pb) vs m₂ m' r := by
+  intro vs m₁ m₂ m' r hlen hb hl h
+  obtain ⟨key, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 8) hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨src, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨cnt, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  iterate 3
+    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+  obtain rfl := List.eq_nil_of_length_eq_zero hlen
+  simp only [sealGatherSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  simp only [sealGatherSig, Sig.lists, List.append_nil] at hl
+  change Curry.apply [ArgWord.addr, ArgWord.addr, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (sealGatherPost pb) _ m₁ m' r at h
+  change Curry.apply [ArgWord.addr, ArgWord.addr, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (sealGatherPost pb) _ m₂ m' r
+  dsimp only [Curry.apply, sealGatherPost, ArgWord.ofRaw] at h ⊢
+  intro hg hp
+  rw [gatheredLen_congr_le (setWidth_toNat_le cnt) hl] at hg
+  rw [bytesAt_congr (agree_of hb.1), bytesAt_congr (agree_of hb.2.1),
+    bytesAt_congr_len (agree_of hb.2.2.1), gathered_congr_le (setWidth_toNat_le cnt) hl]
+  exact h hg hp
+
+end
+
+theorem sealSatA : ∃ s, (Spec.ChaCha20Poly1305.sealContract X86_64.abi 1800).pre s := by
+  implies_sat [Spec.ChaCha20Poly1305.sealContract, Spec.ChaCha20Poly1305.sealSig,
+    Spec.ChaCha20Poly1305.sealPost, X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
+
+theorem gatherSatA : ∃ s, (Spec.ChaCha20Poly1305.sealGatherContract X86_64.abi 1928).pre s := by
+  sig_implies_sat [Spec.ChaCha20Poly1305.sealGatherContract, Spec.ChaCha20Poly1305.sealGatherSig,
+    Spec.ChaCha20Poly1305.sealGatherPre, X86_64.abi, X86_64.argRegs, Gather.stackArgs_three, List.append_eq]
+    [Gather.gatherSat, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.ChaCha20Poly1305.pMax] using Gather.gatherSat
+
+theorem seal_saveFacts (v : XorImpl) : SaveArgsFacts Spec.ChaCha20Poly1305.sealApi (sealPlain v).stack 24 where
+  uniform := ⟨_, _, none, fun _ => rfl, PreLocalA.of (pre_local 64 _), PostLocalA.of (sealPost_local 64), trivial⟩
+  args := (by decide : 6 ≤ (Spec.ChaCha20Poly1305.sealSig.words 64).length ∧ 0 < nStack Spec.ChaCha20Poly1305.sealSig)
+  frame := (by decide : 8 * nStack Spec.ChaCha20Poly1305.sealSig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
+  sat := sealSatA
+
+theorem gather_saveFacts (v : XorImpl) :
+    SaveArgsFacts Spec.ChaCha20Poly1305.sealGatherApi (gatherPlain v).stack 40 where
+  uniform := ⟨_, _, none, fun _ => rfl, sealGatherPre_local 64, sealGatherPost_local 64, trivial⟩
+  args := (by decide : 6 ≤ (Spec.ChaCha20Poly1305.sealGatherSig.words 64).length ∧
+    0 < nStack Spec.ChaCha20Poly1305.sealGatherSig)
+  frame := (by decide : 8 * nStack Spec.ChaCha20Poly1305.sealGatherSig + 8 ≤ 40 ∧ 40 < 4096 ∧ 40 % 16 = 8)
+  sat := gatherSatA
+
 theorem side_cp (v : XorImpl) : calleeSide v.callee.code (cpLevel v).level 16 = true :=
   calleeSide_mono (level_join_left _ _) (Nat.le_refl _) v.side
 
@@ -162,10 +295,10 @@ declaration, so that the kernel walks the code they share once. -/
 theorem stubsScalar :
     stubSideM (Shared.sealCode ⟨"", .block [], 0, 0, 4, false⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1768 [] = true ∧
     stubSideM (Shared.sealCode ⟨"", .block [], 0, 0, 4, true⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1768 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 0, 0, 4, false⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 0, 0, 4, true⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 0, 0, 4, false⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1800 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 0, 0, 4, true⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 0, 0, 4, false⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 0, 0, 4, true⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 0, 0, 4, false⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1816 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 0, 0, 4, true⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1816 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 0, 0, 4, false⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1880 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 0, 0, 4, true⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1880 [] = true := by
   lit_decide
@@ -187,10 +320,10 @@ declaration, so that the kernel walks the code they share once. -/
 theorem stubsAvx2 :
     stubSideM (Shared.sealCode ⟨"", .block [], 448, 0, 5, false⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1768 [] = true ∧
     stubSideM (Shared.sealCode ⟨"", .block [], 448, 0, 5, true⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1768 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 448, 0, 5, false⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 448, 0, 5, true⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 448, 0, 5, false⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1800 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 448, 0, 5, true⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 448, 0, 5, false⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 448, 0, 5, true⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 448, 0, 5, false⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1816 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 448, 0, 5, true⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1816 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 448, 0, 5, false⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1880 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 448, 0, 5, true⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1880 [] = true := by
   lit_decide
@@ -212,10 +345,10 @@ declaration, so that the kernel walks the code they share once. -/
 theorem stubsAvx512 :
     stubSideM (Shared.sealCode ⟨"", .block [], 960, 1024, 6, false⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1768 [] = true ∧
     stubSideM (Shared.sealCode ⟨"", .block [], 960, 1024, 6, true⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1768 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, false⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, true⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, false⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1800 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, true⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, false⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, true⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, false⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1816 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, true⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1816 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 960, 1024, 6, false⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1880 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 960, 1024, 6, true⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1880 [] = true := by
   lit_decide
@@ -237,10 +370,10 @@ declaration, so that the kernel walks the code they share once. -/
 theorem stubsIfma :
     stubSideM (Shared.sealCode ⟨"", .block [], 960, 1024, 6, false⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1768 [] = true ∧
     stubSideM (Shared.sealCode ⟨"", .block [], 960, 1024, 6, true⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1768 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, false⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, true⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1784 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, false⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1800 [] = true ∧
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, true⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, false⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, true⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1800 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, false⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1816 [] = true ∧
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, true⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1816 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 960, 1024, 6, false⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1880 [] = true ∧
     stubSideM (Fn.gatherCode "" "" ⟨"", .block [], 960, 1024, 6, true⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1880 [] = true := by
   lit_decide
@@ -274,15 +407,15 @@ theorem seal_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64.B
 and returns without secret residue. -/
 theorem seal_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Fn.seal (cpLevel v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.sealApi.contract X86_64.abi 1768) 0 :=
-  verifiedScrubbedAllFillM (sealPlain v) (cpLevel v) (sealOut _)
+      (Spec.ChaCha20Poly1305.sealApi.contract X86_64.abi 1800) 0 :=
+  verifiedScrubbedAllFillMA (sealPlain v) (cpLevel v) (fun _ => sealOut _)
     (seal_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
-    (poly_le v) (Nat.le_refl _)
+    (poly_le v) (Nat.le_refl _) (seal_saveFacts v)
     (ha := seal_stub _ _ _ v.callee.vl v.poly v.fold_poly)
 
 theorem seal_spSafeFn (v : XorImpl) :
     (Fn.seal (cpLevel v) v.callee v.poly).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Shared.seal_sp v)
+  withSaveArgs_spSafe (scrubKs_spSafe (Shared.seal_sp v))
 
 /-! ## `open` -/
 
@@ -293,7 +426,7 @@ theorem open_fillScalar {k : Nat} (name : String) (code : Prog isa) (vl : Bool)
   cases vl <;> fill_calls
 
 theorem open_stubScalar (vl : Bool) :
-    stubSideM (Shared.openCode ⟨"", .block [], 0, 0, 4, vl⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1784 [] = true := by
+    stubSideM (Shared.openCode ⟨"", .block [], 0, 0, 4, vl⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1800 [] = true := by
   cases vl
   · exact stubsScalar.2.2.1
   · exact stubsScalar.2.2.2.1
@@ -305,7 +438,7 @@ theorem open_fillAvx2 {k : Nat} (name : String) (code : Prog isa) (vl : Bool)
   cases vl <;> fill_calls
 
 theorem open_stubAvx2 (vl : Bool) :
-    stubSideM (Shared.openCode ⟨"", .block [], 448, 0, 5, vl⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1784 [] = true := by
+    stubSideM (Shared.openCode ⟨"", .block [], 448, 0, 5, vl⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1800 [] = true := by
   cases vl
   · exact stubsAvx2.2.2.1
   · exact stubsAvx2.2.2.2.1
@@ -317,7 +450,7 @@ theorem open_fillAvx512 {k : Nat} (name : String) (code : Prog isa) (vl : Bool)
   cases vl <;> fill_calls
 
 theorem open_stubAvx512 (vl : Bool) :
-    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, vl⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1784 [] = true := by
+    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, vl⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1800 [] = true := by
   cases vl
   · exact stubsAvx512.2.2.1
   · exact stubsAvx512.2.2.2.1
@@ -329,7 +462,7 @@ theorem open_fillIfma {k : Nat} (name : String) (code : Prog isa) (vl : Bool)
   cases vl <;> fill_calls
 
 theorem open_stubIfma (vl : Bool) :
-    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, vl⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1784 [] = true := by
+    stubSideM (Shared.openCode ⟨"", .block [], 960, 1024, 6, vl⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1800 [] = true := by
   cases vl
   · exact stubsIfma.2.2.1
   · exact stubsIfma.2.2.2.1
@@ -345,7 +478,7 @@ theorem open_fill {k : Nat} (name : String) (code : Prog isa) (fold pass wide : 
 
 theorem open_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64.Blocks)
     (hp : Combo fold pass wide b) :
-    stubSideM (Shared.openCode ⟨"", .block [], fold, pass, wide, vl⟩ b) (polyLevel b).level (fun _ => 16) 1784 [] = true := by
+    stubSideM (Shared.openCode ⟨"", .block [], fold, pass, wide, vl⟩ b) (polyLevel b).level (fun _ => 16) 1800 [] = true := by
   rcases hp with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl | rfl⟩
   · exact open_stubScalar vl
   · exact open_stubAvx2 vl
@@ -357,7 +490,7 @@ theorem open_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64.B
 and returns without secret residue. -/
 theorem open_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Fn.open (cpLevel v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.openZeroApi.contract X86_64.abi 1784) 32 :=
+      (Spec.ChaCha20Poly1305.openZeroApi.contract X86_64.abi 1800) 32 :=
   verifiedScrubbedAllFillM (openPlain v) (cpLevel v) (openOut _)
     (open_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
     (poly_le v) (Nat.le_refl _)
@@ -376,7 +509,7 @@ theorem openTo_fillScalar {k : Nat} (name : String) (code : Prog isa) (vl : Bool
   cases vl <;> fill_calls
 
 theorem openTo_stubScalar (vl : Bool) :
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 0, 0, 4, vl⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1800 [] = true := by
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 0, 0, 4, vl⟩ .scalar) (polyLevel .scalar).level (fun _ => 16) 1816 [] = true := by
   cases vl
   · exact stubsScalar.2.2.2.2.1
   · exact stubsScalar.2.2.2.2.2.1
@@ -388,7 +521,7 @@ theorem openTo_fillAvx2 {k : Nat} (name : String) (code : Prog isa) (vl : Bool)
   cases vl <;> fill_calls
 
 theorem openTo_stubAvx2 (vl : Bool) :
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 448, 0, 5, vl⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1800 [] = true := by
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 448, 0, 5, vl⟩ .avx2) (polyLevel .avx2).level (fun _ => 16) 1816 [] = true := by
   cases vl
   · exact stubsAvx2.2.2.2.2.1
   · exact stubsAvx2.2.2.2.2.2.1
@@ -400,7 +533,7 @@ theorem openTo_fillAvx512 {k : Nat} (name : String) (code : Prog isa) (vl : Bool
   cases vl <;> fill_calls
 
 theorem openTo_stubAvx512 (vl : Bool) :
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, vl⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1800 [] = true := by
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, vl⟩ .avx512) (polyLevel .avx512).level (fun _ => 16) 1816 [] = true := by
   cases vl
   · exact stubsAvx512.2.2.2.2.1
   · exact stubsAvx512.2.2.2.2.2.1
@@ -412,7 +545,7 @@ theorem openTo_fillIfma {k : Nat} (name : String) (code : Prog isa) (vl : Bool)
   cases vl <;> fill_calls
 
 theorem openTo_stubIfma (vl : Bool) :
-    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, vl⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1800 [] = true := by
+    stubSideM (OpenTo.openToCode ⟨"", .block [], 960, 1024, 6, vl⟩ .ifma) (polyLevel .ifma).level (fun _ => 16) 1816 [] = true := by
   cases vl
   · exact stubsIfma.2.2.2.2.1
   · exact stubsIfma.2.2.2.2.2.1
@@ -428,7 +561,7 @@ theorem openTo_fill {k : Nat} (name : String) (code : Prog isa) (fold pass wide 
 
 theorem openTo_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64.Blocks)
     (hp : Combo fold pass wide b) :
-    stubSideM (OpenTo.openToCode ⟨"", .block [], fold, pass, wide, vl⟩ b) (polyLevel b).level (fun _ => 16) 1800 [] = true := by
+    stubSideM (OpenTo.openToCode ⟨"", .block [], fold, pass, wide, vl⟩ b) (polyLevel b).level (fun _ => 16) 1816 [] = true := by
   rcases hp with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl | rfl⟩
   · exact openTo_stubScalar vl
   · exact openTo_stubAvx2 vl
@@ -440,7 +573,7 @@ theorem openTo_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64
 and returns without secret residue. -/
 theorem openTo_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Fn.openTo (cpLevel v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.openToApi.contract X86_64.abi 1800) 32 :=
+      (Spec.ChaCha20Poly1305.openToApi.contract X86_64.abi 1816) 32 :=
   verifiedScrubbedAllFillM (openToPlain v) (cpLevel v) (openToOut _)
     (openTo_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
     (poly_le v) (Nat.le_refl _)
@@ -551,7 +684,7 @@ theorem gather_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64
 constant time and returns without secret residue. -/
 theorem gather_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.sealGatherApi.contract X86_64.abi 1880) 0 := by
+      (Spec.ChaCha20Poly1305.sealGatherApi.contract X86_64.abi 1928) 0 := by
   have hf : Fill (cpLevel v).level (fun _ => 16)
       (Fn.gatherCode "" "" ⟨"", .block [], v.callee.fold, v.callee.pass, v.callee.wide, v.callee.vl⟩ v.poly)
       (gatherPlain v).code := by
@@ -560,19 +693,19 @@ theorem gather_scrubbed (v : XorImpl) :
     exact gather_fill v.callee.name v.callee.code (sealName v) (splitName v) _ _ _ v.callee.vl v.poly
       (side_cp v) v.fold_poly
   have e : Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly =
-      scrubAll (cpLevel v) 0 1880 (gatherPlain v).code := by
+      Impl.Save.X86_64.withSaveArgs 40 3 (scrubAll (cpLevel v) 0 1880 (gatherPlain v).code) := by
     unfold Fn.sealGather
     rw [← gatherCode_eq]
     rfl
   rw [e]
-  exact verifiedScrubbedAllFillM (gatherPlain v) (cpLevel v) (gatherOut _) hf
-    (poly_le v) (Nat.le_refl _) (ha := gather_stub _ _ _ v.callee.vl v.poly v.fold_poly)
+  exact verifiedScrubbedAllFillMA (gatherPlain v) (cpLevel v) (fun _ => gatherOut _) hf
+    (poly_le v) (Nat.le_refl _) (gather_saveFacts v) (ha := gather_stub _ _ _ v.callee.vl v.poly v.fold_poly)
 
 theorem gather_spSafeFn (v : XorImpl) :
     (Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly).all
       (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Fn.sealGather
   rw [← gatherCode_eq]
-  exact scrubKs_spSafe (Gather.gather_spSafe v)
+  exact withSaveArgs_spSafe (scrubKs_spSafe (Gather.gather_spSafe v))
 
 end VG.Proof.ChaCha20Poly1305.X86_64.ScrubFn

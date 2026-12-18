@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa44_keygen_shared:
+	.cfi_startproc
 	mov QWORD PTR [rcx+840], rbx
 	mov QWORD PTR [rcx+848], rbp
 	mov QWORD PTR [rcx+856], r12
@@ -743,4 +744,5 @@ vg_mldsa44_keygen_shared:
 	mov rbp, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	ret
+	.cfi_endproc
 	.p2align 6

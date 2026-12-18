@@ -15,12 +15,13 @@ mnemonic on the same operands, in Go's syntax (`Ins.go`), so that the code
 reads as Go's own assembly does, and the two printers print the operands of
 one table. Among them is what the assembler and linker must see:
 
-* the frames: `push` and `pop` as `PUSHQ` and `POPQ`, and `subRsp` and
-  `addRsp` as `ADJSP`, without the probe the System V printer writes after
-  `subRsp` ("Probes" in `TCB/X86_64/Print.lean`), which a goroutine's stack
-  has no use for ("The stack" in `TCB/Go.lean`) and which changes nothing the
-  model has (the flags `subRsp` leaves are undefined); the assembler records
-  each in the function's stack-pointer table (`pcsp`), so that Go's tracebacks unwind through the
+* the frames: `push` and `save` as `PUSHQ`, `pop` and `restore` as `POPQ`,
+  and `subRsp` and `addRsp` as `ADJSP`, without the probe the System V
+  printer writes after `subRsp` ("Probes" in `TCB/X86_64/Print.lean`), which a
+  goroutine's stack has no use for ("The stack" in `TCB/Go.lean`) and which
+  changes nothing the model has (the flags `subRsp` leaves are undefined);
+  the assembler records each in the function's stack-pointer table (`pcsp`),
+  so that Go's tracebacks unwind through the
   function and the linker's `NOSPLIT` check adds up the stack of every chain
   of calls from a stub (`TCB/X86_64/Go/Target.lean`);
 * the branches (`JEQ`, `JNE`, `JCS`, `JCC`, `JMP`) to Go labels, local to
@@ -259,6 +260,8 @@ def emitter : Emitter isa := { X86_64.emitter with
   printer := printer
   frameAccesses
     | .push _ => [0]
+    -- A frame that saves registers is the same pushes (`PUSHQ`).
+    | .save _ => [0]
     | _ => [] }
 
 end VG.X86_64Go

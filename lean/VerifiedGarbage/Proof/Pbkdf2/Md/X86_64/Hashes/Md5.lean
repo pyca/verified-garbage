@@ -196,7 +196,7 @@ theorem satP : ∃ s, (Proof.Pbkdf2.pbkdf2ScratchContract Spec.Hmac.md5I.S 96 X8
     Spec.Pbkdf2.pbkdf2Pre, Spec.Pbkdf2.pbkdf2Post, Spec.Hmac.md5S, Spec.Hmac.md5, X86_64.abi,
     X86_64.argRegs] using pbkSat 96
 
-theorem satPF : ∃ s, (Spec.Hmac.md5I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * 96))).pre s := by
+theorem satPF : ∃ s, (Spec.Hmac.md5I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * 96) + 32)).pre s := by
   inst_sat [Spec.Hmac.Instance.pbkdf2Contract, Spec.Hmac.md5I,
     Spec.Pbkdf2.pbkdf2Contract, Spec.Pbkdf2.pbkdf2Sig, Spec.Pbkdf2.pbkdf2Pre, Spec.Pbkdf2.pbkdf2Post,
     Spec.Hmac.md5S, Spec.Hmac.md5, X86_64.abi, X86_64.argRegs, pbkFrameSat, pbkSat] using pbkFrameSat
@@ -235,6 +235,6 @@ theorem fin_side : VG.X86_64.Scrub.scrubSideG
   lit_decide
 
 /-- HMAC's `finalize` over `variant`, with what its cleanup needs. -/
-def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.sse, [(112, 2)], fin_ok, fin_side⟩⟩
+def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.sse, [(112, 2)], fin_ok, fin_side⟩, by save_facts⟩
 
 end VG.Proof.Pbkdf2.Md.X86_64.Md5

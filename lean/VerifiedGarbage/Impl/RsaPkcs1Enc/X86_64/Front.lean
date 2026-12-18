@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaOaep.X86_64
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Decrypt
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
@@ -135,9 +136,11 @@ def fns (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) : List String :=
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted, which
 calls `shared` with the addresses of the functions it calls, then
 its cleanup at the level `v`: the 1960 bytes of stack its frame (200), its
-call (8) and `shared` (1752) use zeroed. -/
+call (8) and `shared` (1752) use zeroed, in a frame that saves `rbp` and
+copies the 19 stack arguments (`withSaveArgs`). -/
 def decryptPrecomputed (v : VecLevel) (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) (priv : Prog isa) : Prog isa :=
-  scrubAll v 32 1960 (Impl.ForwardCall.X86_64.forwardS 200 19 (fns H privN) "vg_rsa_pkcs1_decrypt_precomputed_shared"
-    (shared H privN priv))
+  Impl.Save.X86_64.withSaveArgs 168 19
+    (scrubAll v 32 1960 (Impl.ForwardCall.X86_64.forwardS 200 19 (fns H privN) "vg_rsa_pkcs1_decrypt_precomputed_shared"
+      (shared H privN priv)))
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Fn

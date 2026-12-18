@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_derive_key_checked_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "TItcJBBJiRtJiWsITYljEE2JaxhNiXMgTYl7KDHASYmDKAEAAEmJgzABAABJiYM4AQAASYmDWAEAAEmJu0ABAABJiZMAAQAATYmDSAEAAEiLRCQISYmDUAEAAEmLgwABAABJA4NIAQAASYmDCAEAAEkDg1ABAABJiYMQAQAASQODSAEAAEmJgxgBAABJA4NIAQAASYmDIAEAAEyJ302JiyABAABMidhIBWA9AABJiYMYAQAA"
 call {vg_dsa_domain_shape}
 je 20f
@@ -208,8 +209,9 @@ jmp 21f
 jne 244b
 .base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyg="
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_dsa_domain_shape = sym crate::dsa::vg_dsa_domain_shape::vg_dsa_domain_shape,
         vg_dsa_workspaces = sym crate::dsa::vg_dsa_workspaces::vg_dsa_workspaces,
         vg_dsa_load_1_16_17 = sym crate::dsa::vg_dsa_load_1_16_17::vg_dsa_load_1_16_17,

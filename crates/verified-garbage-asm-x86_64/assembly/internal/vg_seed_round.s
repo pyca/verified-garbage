@@ -5,6 +5,7 @@
 // gives.
 
 vg_seed_round:
+	.cfi_startproc
 	mov eax, DWORD PTR [r9+872]
 	xor eax, r11d
 	mov DWORD PTR [r9+552], eax
@@ -2344,4 +2345,5 @@ vg_seed_round:
 	mov QWORD PTR [r9+864], rcx
 	mov QWORD PTR [r9+992], rax
 	ret
+	.cfi_endproc
 	.p2align 6

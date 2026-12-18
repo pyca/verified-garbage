@@ -8,12 +8,14 @@ import VerifiedGarbage.Proof.AesGcm.X86_64.VerifiedP
 import VerifiedGarbage.Proof.AesGcm.ScratchPrepared
 public import VerifiedGarbage.Proof.AesGcm.ScratchPrepared16
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.Call
 public import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Context
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared16.BlocksVerified
 import VerifiedGarbage.Proof.AesGcm.X86_64.OpenCT
 import VerifiedGarbage.Proof.AesGcm.X86_64.StreamCryptCT
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 import VerifiedGarbage.Proof.AesGcm.X86_64.SealCT
 public import VerifiedGarbage.Spec.Gcm.Contract
 
@@ -165,6 +167,16 @@ theorem openFrameSatPrepared16_pre : ∃ s, (Proof.AesGcm.openPrepared16RoundsCo
     | decide
     | exact Region.disjoint_of_sep (by decide)
     | exact preparedPowers16Repr_of_zero fun _ _ => rfl
+theorem openFrameSatPrepared16_pre2648 : ∃ s, (Proof.AesGcm.openPrepared16RoundsContract X86_64.abi 2648).pre s := by
+  refine ⟨openFrameSatP, ?_⟩
+  sig_pre [Proof.AesGcm.openPrepared16RoundsContract, Proof.Gcm.openPrecomputedSig, Proof.Gcm.openPrecomputedSig, Proof.Gcm.openPrepared16Pre,
+    Proof.AesGcm.openRoundsPost, Spec.Gcm.openLeak, X86_64.abi, X86_64.argRegs, openFrameSatP, openFrameSat, openSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact preparedPowers16Repr_of_zero fun _ _ => rfl
 
 theorem openPrepared16Code_framed {c : Prog isa}
     (hv : Verified X86_64.target c (Proof.AesGcm.openPrepared16ScratchContract X86_64.abi 24))
@@ -178,8 +190,31 @@ theorem openPrepared16Code_framed {c : Prog isa}
     (by decide) (by decide) (by decide) hsp hxd
     (Proof.AesGcm.openPrepared16Pre_local _) (Proof.AesGcm.openPrecomputedPost_local _) openFrameSatPrepared16_pre
     (hleak := Proof.AesGcm.openPrecomputedLeak_local _)
+theorem openPrepared16Code_savedFramed {c : Prog isa}
+    (hv : Verified X86_64.target c (Proof.AesGcm.openPrepared16ScratchContract X86_64.abi 24))
+    (hsp : c.all (fun i => !X86_64.isa.writesSp i) = true) (hxd : c.x86_64Depth ≤ 24) :
+    Verified X86_64.target (Impl.Save.X86_64.withSaveArgScratch 2616 4 c)
+      (Proof.AesGcm.openPrepared16RoundsContract X86_64.abi 2648) :=
+  X86_64.Verified.saveArgScratch (hpostOut := Proof.AesGcm.openPrecomputedPostOut_local _) (sig := Proof.Gcm.openPrecomputedSig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Proof.Gcm.openPrepared16Pre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (leak := some (Spec.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2616) hv
+    (by decide) (by decide) (by decide) hsp hxd
+    (Proof.AesGcm.openPrepared16Pre_local _) (Proof.AesGcm.openPrecomputedPost_local _) openFrameSatPrepared16_pre2648
+    (hleak := Proof.AesGcm.openPrecomputedLeak_local _)
 
 theorem streamEncryptFrameSatPrepared16_pre : ∃ s, (Proof.AesGcm.streamEncryptPrepared16RoundsContract X86_64.abi 2608).pre s := by
+  refine ⟨crFrameSatP, ?_⟩
+  sig_pre [Proof.AesGcm.streamEncryptPrepared16RoundsContract, Proof.Gcm.streamCryptPrecomputedSig, Proof.Gcm.streamCryptPrecomputedSig,
+    Proof.Gcm.streamCryptPrepared16Pre, Proof.AesGcm.streamEncryptRoundsPost, X86_64.abi, X86_64.argRegs, crFrameSatP, crFrameSat,
+    crSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact preparedPowers16Repr_of_zero fun _ _ => rfl
+theorem streamEncryptFrameSatPrepared16_pre2624 : ∃ s, (Proof.AesGcm.streamEncryptPrepared16RoundsContract X86_64.abi 2624).pre s := by
   refine ⟨crFrameSatP, ?_⟩
   sig_pre [Proof.AesGcm.streamEncryptPrepared16RoundsContract, Proof.Gcm.streamCryptPrecomputedSig, Proof.Gcm.streamCryptPrecomputedSig,
     Proof.Gcm.streamCryptPrepared16Pre, Proof.AesGcm.streamEncryptRoundsPost, X86_64.abi, X86_64.argRegs, crFrameSatP, crFrameSat,
@@ -203,6 +238,18 @@ theorem streamEncryptPrepared16Code_framed {c : Prog isa}
     (bytes := 2584) hv (by decide) (by decide) (by decide)
     hsp hxd (Proof.AesGcm.streamCryptPrepared16Pre_local _)
     (Proof.AesGcm.streamEncryptPrecomputedPost_local _) streamEncryptFrameSatPrepared16_pre
+theorem streamEncryptPrepared16Code_savedFramed {c : Prog isa}
+    (hv : Verified X86_64.target c (Proof.AesGcm.streamEncryptPrepared16ScratchContract X86_64.abi 24))
+    (hsp : c.all (fun i => !X86_64.isa.writesSp i) = true) (hxd : c.x86_64Depth ≤ 24) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 c)
+      (Proof.AesGcm.streamEncryptPrepared16RoundsContract X86_64.abi 2624) :=
+  X86_64.Verified.saveArgScratch (hpostOut := Proof.AesGcm.streamEncryptPrecomputedPostOut_local _) (sig := Proof.Gcm.streamCryptPrecomputedSig) (nm := "scratch") (e := .u64)
+    (n := 320) (pre := Proof.Gcm.streamCryptPrepared16Pre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamEncryptRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (bytes := 2592) hv (by decide) (by decide) (by decide)
+    hsp hxd (Proof.AesGcm.streamCryptPrepared16Pre_local _)
+    (Proof.AesGcm.streamEncryptPrecomputedPost_local _) streamEncryptFrameSatPrepared16_pre2624
 
 theorem streamEncryptPrepared16_framed (v : GcmImpl) (B : BlkFn CtxMode.prepared16) :
     Verified X86_64.target
@@ -210,8 +257,25 @@ theorem streamEncryptPrepared16_framed (v : GcmImpl) (B : BlkFn CtxMode.prepared
       (Proof.AesGcm.streamEncryptPrepared16RoundsContract X86_64.abi 2608) :=
   streamEncryptPrepared16Code_framed (streamEncryptPrepared16_verified v B) (streamEncryptM_spSafe v B)
     (streamEncryptM_xdepth v B)
+theorem streamEncryptPrepared16_savedFramed (v : GcmImpl) (B : BlkFn CtxMode.prepared16) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamEncrypt (v.withBlk B)))
+      (Proof.AesGcm.streamEncryptPrepared16RoundsContract X86_64.abi 2624) :=
+  streamEncryptPrepared16Code_savedFramed (streamEncryptPrepared16_verified v B) (streamEncryptM_spSafe v B)
+    (streamEncryptM_xdepth v B)
 
 theorem streamDecryptFrameSatPrepared16_pre : ∃ s, (Proof.AesGcm.streamDecryptPrepared16RoundsContract X86_64.abi 2608).pre s := by
+  refine ⟨crFrameSatP, ?_⟩
+  sig_pre [Proof.AesGcm.streamDecryptPrepared16RoundsContract, Proof.Gcm.streamCryptPrecomputedSig, Proof.Gcm.streamCryptPrecomputedSig,
+    Proof.Gcm.streamCryptPrepared16Pre, Proof.AesGcm.streamDecryptRoundsPost, X86_64.abi, X86_64.argRegs, crFrameSatP, crFrameSat,
+    crSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact preparedPowers16Repr_of_zero fun _ _ => rfl
+theorem streamDecryptFrameSatPrepared16_pre2624 : ∃ s, (Proof.AesGcm.streamDecryptPrepared16RoundsContract X86_64.abi 2624).pre s := by
   refine ⟨crFrameSatP, ?_⟩
   sig_pre [Proof.AesGcm.streamDecryptPrepared16RoundsContract, Proof.Gcm.streamCryptPrecomputedSig, Proof.Gcm.streamCryptPrecomputedSig,
     Proof.Gcm.streamCryptPrepared16Pre, Proof.AesGcm.streamDecryptRoundsPost, X86_64.abi, X86_64.argRegs, crFrameSatP, crFrameSat,
@@ -233,5 +297,16 @@ theorem streamDecryptPrepared16_framed (v : GcmImpl) (B : BlkFn CtxMode.prepared
     (bytes := 2584) (streamDecryptPrepared16_verified v B) (by decide) (by decide) (by decide)
     (streamDecryptM_spSafe v B) (streamDecryptM_xdepth v B) (Proof.AesGcm.streamCryptPrepared16Pre_local _)
     (Proof.AesGcm.streamDecryptPrecomputedPost_local _) streamDecryptFrameSatPrepared16_pre
+
+theorem streamDecryptPrepared16_savedFramed (v : GcmImpl) (B : BlkFn CtxMode.prepared16) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamDecrypt (v.withBlk B)))
+      (Proof.AesGcm.streamDecryptPrepared16RoundsContract X86_64.abi 2624) :=
+  X86_64.Verified.saveArgScratch (hpostOut := Proof.AesGcm.streamDecryptPrecomputedPostOut_local _) (sig := Proof.Gcm.streamCryptPrecomputedSig) (nm := "scratch") (e := .u64)
+    (n := 320) (pre := Proof.Gcm.streamCryptPrepared16Pre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamDecryptRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (bytes := 2592) (streamDecryptPrepared16_verified v B) (by decide) (by decide) (by decide)
+    (streamDecryptM_spSafe v B) (streamDecryptM_xdepth v B) (Proof.AesGcm.streamCryptPrepared16Pre_local _)
+    (Proof.AesGcm.streamDecryptPrecomputedPost_local _) streamDecryptFrameSatPrepared16_pre2624
 
 end VG.Proof.AesGcm.X86_64

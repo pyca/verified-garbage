@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi
 	mov QWORD PTR [r11+8], rsi
@@ -1458,4 +1459,5 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	call {vg_ghash_vpclmul}
 219:
 	ret
+	.cfi_endproc
 	.p2align 6

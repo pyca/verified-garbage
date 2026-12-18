@@ -220,8 +220,7 @@ theorem push (h : DataInv ds sp D off s) {i : Instr} (hi : i.dynFrame = false) (
   · intro p hp' r hr
     rw [w] at hr
     rcases List.mem_cons.mp hr with rfl | hr
-    · rw [e]
-      exact h.belowSp (n := i.frameBytes) (by omega) hD p hp'
+    · exact (h.belowSp (n := i.frameBytes) (by omega) hD p hp').sub_right (frameWr_sub _ _)
     · exact h.wr p hp' r hr
 
 end DataInv

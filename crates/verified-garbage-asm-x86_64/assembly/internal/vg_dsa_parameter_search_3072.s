@@ -5,8 +5,11 @@
 // gives.
 
 vg_dsa_parameter_search_3072:
+	.cfi_startproc
 	sub rsp, 48
+	.cfi_def_cfa_offset 56
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 56
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -14,9 +17,13 @@ vg_dsa_parameter_search_3072:
 	mov QWORD PTR [rsp+32], r14
 	mov QWORD PTR [rsp+40], r15
 	sub rsp, 32
+	.cfi_def_cfa_offset 88
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 88
 	sub rsp, 296
+	.cfi_def_cfa_offset 384
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 384
 	mov QWORD PTR [rsp+232], rax
 	mov QWORD PTR [rsp+240], r10
 	mov QWORD PTR [rsp+248], r11
@@ -1446,7 +1453,9 @@ vg_dsa_parameter_search_3072:
 	mov eax, 3
 2103:
 	add rsp, 296
+	.cfi_def_cfa_offset 88
 	add rsp, 32
+	.cfi_def_cfa_offset 56
 	mov rbx, QWORD PTR [rsp]
 	mov rbp, QWORD PTR [rsp+8]
 	mov r12, QWORD PTR [rsp+16]
@@ -1454,5 +1463,7 @@ vg_dsa_parameter_search_3072:
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
 	add rsp, 48
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

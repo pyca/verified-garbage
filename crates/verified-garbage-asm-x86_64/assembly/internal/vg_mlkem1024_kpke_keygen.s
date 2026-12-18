@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem1024_kpke_keygen:
+	.cfi_startproc
 	mov QWORD PTR [r8+19456], rbx
 	mov QWORD PTR [r8+19464], rbp
 	mov QWORD PTR [r8+19472], r12
@@ -1682,4 +1683,5 @@ vg_mlkem1024_kpke_keygen:
 	mov rbp, QWORD PTR [rbx+19464]
 	mov rbx, QWORD PTR [rbx+19456]
 	ret
+	.cfi_endproc
 	.p2align 6

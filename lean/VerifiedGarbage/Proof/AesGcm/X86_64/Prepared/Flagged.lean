@@ -23,6 +23,7 @@ public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.CT
 import VerifiedGarbage.Proof.AesSiv.X86_64.Verified
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.CopyCT
 public import VerifiedGarbage.Proof.Gcm.SealGather
@@ -235,10 +236,10 @@ theorem sealGather_onFlagF {t : Nat} (ht : t = 16 ∨ t = 48) {c₁ c₂ : Prog 
     Verified target (Impl.Gcm.X86_64.Flag.onFlag t c₁ c₂) (AesGcm.Flag.sealGatherRoundsContract abi stack) :=
   Verified.of_onFlagCtx (.inr ht) (by decide) h₁
     (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
-      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) (frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) bound (by decide) sealGather_satbase))
+      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) (VG.X86_64.sat_anti (sig := Spec.Gcm.sealGatherPreparedSig) bound sealGather_satbase))
     (fun _ _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.1, hf, h.2.2⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ h _ => ⟨h.1, h.2.1⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
-    (frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) bound (by decide) sealGather_satF)
+    (VG.X86_64.sat_anti (sig := Spec.Gcm.sealGatherPreparedSig) bound sealGather_satF)
 
 end VG.Proof.AesGcm.X86_64.Flag

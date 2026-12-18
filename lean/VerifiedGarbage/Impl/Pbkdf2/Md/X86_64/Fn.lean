@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.Pbkdf2.Md.X86_64
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 
 /-!
 # HMAC and PBKDF2 over a Merkle–Damgård hash function on x86-64: the functions as emitted
@@ -32,15 +34,15 @@ bytes, as emitted: for a key of at most a block, HMAC's `init` with
 `init` for any key with `H.W + H.S` words, which the cleanup wipes. -/
 def hmacInit (lv : VecLevel) (B : Nat) (H : Hash) : Prog isa :=
   Impl.Pbkdf2.Md.X86_64.initEntry B
-    (Impl.Scrub.X86_64.scrubAll lv 0 (16 + (8 + 8 * (H.stream.W + 6)))
+    (Impl.Save.X86_64.withSave [.rbp] <| Impl.Scrub.X86_64.scrubAll lv 0 (16 + (8 + 8 * (H.stream.W + 6)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (H.stream.W + 6)) .r8 H.hmacInit))
-    (Impl.Scrub.X86_64.scrubAll lv 0 (24 + (8 + 8 * (H.W + H.S)))
+    (Impl.Save.X86_64.withSave [.rbp] <| Impl.Scrub.X86_64.scrubAll lv 0 (24 + (8 + 8 * (H.W + H.S)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (H.W + H.S)) .r8 H.hmacInitAny))
 
 /-- `vg_hmac_<hash>_finalize` over `H`, as emitted: HMAC's `finalize` with
 `H.W` words of working space. -/
 def hmacFinalize (lv : VecLevel) (runs : List (Nat × Nat)) (H : Hash) : Prog isa :=
-  Impl.Scrub.X86_64.scrubSel lv 0 (16 + (8 + 8 * H.W)) runs
+  Impl.Save.X86_64.withSave [.rbp] <| Impl.Scrub.X86_64.scrubSel lv 0 (16 + (8 + 8 * H.W)) runs
     (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * H.W) .r8 H.hmacFin)
 
 /-- The fewest granules a loop of `pbkdf2`'s cleanup zeroes: `loopMinCold`,
@@ -52,10 +54,13 @@ def pbkdf2Lm (H : Hash) : Nat :=
   if H.compN = "vg_md5_compress" ∨ H.compN = "vg_sha1_compress" then loopMin else loopMinCold
 
 /-- `vg_pbkdf2_hmac_<hash>` over `H`, as emitted: PBKDF2 with `H.W + H.S`
-words of working space. -/
+words of working space, in one frame below one that saves `rbp`, which
+holds the copy of its stack argument and the working space
+(`Impl.Save.X86_64.withSaveArgScratch`), then the cleanup, after the pop of
+`rbp`, over all of its stack. -/
 def pbkdf2 (lv : VecLevel) (H : Hash) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S)))
-    (Impl.StackScratch.X86_64.withStackArgScratch (24 + 8 * (H.W + H.S)) 1 H.pbkdf2)
+  Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S) + 8 + 8))
+    (Impl.Save.X86_64.withSaveArgScratch (24 + 8 * (H.W + H.S) + 8) 1 H.pbkdf2)
     (lm := pbkdf2Lm H)
 
 end VG.Impl.Pbkdf2.Md.X86_64.Fn

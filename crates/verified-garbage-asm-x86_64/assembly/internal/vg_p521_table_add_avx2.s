@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_table_add_avx2:
+	.cfi_startproc
 	call {vg_p521_mul4_avx2}
 	vpxor ymm15, ymm15, ymm15
 	vpermq ymm10, ymm0, 85
@@ -316,4 +317,5 @@ vg_p521_table_add_avx2:
 	vmovdqu YMMWORD PTR [rdi+4160], ymm10
 	vmovdqu YMMWORD PTR [rdi+5312], ymm9
 	ret
+	.cfi_endproc
 	.p2align 6

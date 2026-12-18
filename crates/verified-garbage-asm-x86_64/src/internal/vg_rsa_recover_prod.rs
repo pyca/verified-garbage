@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_recover_prod() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"call {vg_rsa_zero_10}
 call {vg_rsa_zero_11}
 .base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHSTQHKTQHSSQH6SYHCAAEAAE2Jz00B/00B/00B/00Bz0kB/0mBxwABAABMi5+gAAAASYPDB0nB6wNFMe0="
@@ -21,8 +22,9 @@ call {vg_rsa_zero_11}
 jne 21b
 .base64 "S4sE4EgB6EuJBOBLi0TgCEiD0ABLiUTgCEmDxQFNOd0="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_zero_10 = sym crate::rsa::vg_rsa_zero_10::vg_rsa_zero_10,
         vg_rsa_zero_11 = sym crate::rsa::vg_rsa_zero_11::vg_rsa_zero_11,
     )

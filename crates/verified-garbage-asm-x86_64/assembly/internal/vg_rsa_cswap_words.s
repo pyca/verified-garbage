@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_cswap_words:
+	.cfi_startproc
 	xor r14d, r14d
 20:
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -21,4 +22,5 @@ vg_rsa_cswap_words:
 	cmp r14, r12
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

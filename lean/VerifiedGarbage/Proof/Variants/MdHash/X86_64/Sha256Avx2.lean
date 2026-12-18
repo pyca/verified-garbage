@@ -142,21 +142,24 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (updFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 33)] (by taint_decide_lit)
 
-def update : Proof.Pbkdf2.Md.X86_64.StreamFnS (updFn compress).api := ⟨(updFn compress), (updOut compress), ⟨.avx, [(8, 33)], update_ok, stream_sides.1⟩, rfl⟩
+def update : Proof.Pbkdf2.Md.X86_64.StreamFnS (updFn compress).api := ⟨(updFn compress), (updOut compress), ⟨.avx, [(8, 33)], update_ok, stream_sides.1⟩, rfl,
+  by save_facts⟩
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (finFn compress).api.sig (finFn compress).stack []) (finFn compress).code h).any
       (VG.X86_64.RScrub.resOkB · (finFn compress).stack (Impl.Scrub.X86_64.runKs [(8, 33)])
         (Impl.Scrub.X86_64.chunksA (finFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 33)] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS (finFn compress).api := ⟨(finFn compress), (finOut compress), ⟨.avx, [(8, 33)], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS (finFn compress).api := ⟨(finFn compress), (finOut compress), ⟨.avx, [(8, 33)], finalize_ok, stream_sides.2.1⟩, rfl,
+  by save_facts⟩
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (digFn compress).api.sig (digFn compress).stack []) (digFn compress).code h).any
       (VG.X86_64.RScrub.resOkB · (digFn compress).stack (Impl.Scrub.X86_64.runKs [(104, 33)])
         (Impl.Scrub.X86_64.chunksA (digFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(104, 33)] (by taint_decide_lit)
 
-def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS (digFn compress).api := ⟨(digFn compress), (digOut compress), ⟨.avx, [(104, 33)], digest_ok, stream_sides.2.2.1⟩, rfl⟩
+def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS (digFn compress).api := ⟨(digFn compress), (digOut compress), ⟨.avx, [(104, 33)], digest_ok, stream_sides.2.2.1⟩, rfl,
+  by save_facts⟩
 
 /-! SHA-224's `finalize` and `digest`, with the same compression function. -/
 
@@ -166,14 +169,16 @@ theorem finalize224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (Sha224.finFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 33)] (by taint_decide_lit)
 
-def finalize224 : Proof.Pbkdf2.Md.X86_64.StreamFnS (Sha224.finFn compress).api := ⟨(Sha224.finFn compress), (Sha224.finOut compress), ⟨.avx, [(8, 33)], finalize224_ok, stream_sides.2.2.2.1⟩, rfl⟩
+def finalize224 : Proof.Pbkdf2.Md.X86_64.StreamFnS (Sha224.finFn compress).api := ⟨(Sha224.finFn compress), (Sha224.finOut compress), ⟨.avx, [(8, 33)], finalize224_ok, stream_sides.2.2.2.1⟩, rfl,
+  by save_facts⟩
 theorem digest224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (Sha224.digFn compress).api.sig (Sha224.digFn compress).stack []) (Sha224.digFn compress).code h).any
       (VG.X86_64.RScrub.resOkB · (Sha224.digFn compress).stack (Impl.Scrub.X86_64.runKs [(104, 33)])
         (Impl.Scrub.X86_64.chunksA (Sha224.digFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(104, 33)] (by taint_decide_lit)
 
-def digest224 : Proof.Pbkdf2.Md.X86_64.StreamFnS (Sha224.digFn compress).api := ⟨(Sha224.digFn compress), (Sha224.digOut compress), ⟨.avx, [(104, 33)], digest224_ok, stream_sides.2.2.2.2⟩, rfl⟩
+def digest224 : Proof.Pbkdf2.Md.X86_64.StreamFnS (Sha224.digFn compress).api := ⟨(Sha224.digFn compress), (Sha224.digOut compress), ⟨.avx, [(104, 33)], digest224_ok, stream_sides.2.2.2.2⟩, rfl,
+  by save_facts⟩
 
 end Scrub
 
@@ -217,7 +222,7 @@ theorem fin_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(16, 33), (672, 3)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant`, with what its cleanup needs. -/
-def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.avx, [(16, 33), (672, 3)], fin_ok, fin_sides.1⟩⟩
+def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.avx, [(16, 33), (672, 3)], fin_ok, fin_sides.1⟩, by save_facts⟩
 
 theorem fin224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init variant224.I.finalizeApi.sig (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant224.H) [])
@@ -227,6 +232,6 @@ theorem fin224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(16, 33), (672, 3)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant224`, with what its cleanup needs. -/
-def fin224 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant224, by decide, ⟨.avx, [(16, 33), (672, 3)], fin224_ok, fin_sides.2⟩⟩
+def fin224 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant224, by decide, ⟨.avx, [(16, 33), (672, 3)], fin224_ok, fin_sides.2⟩, by save_facts⟩
 
 end VG.Proof.Variants.MdHash.X86_64.Sha256Avx2

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86_64
 public import VerifiedGarbage.Spec.Weierstrass
@@ -186,11 +187,11 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_<curve>_decompress_public_key` as emitted, with the configuration `c`: its code, then its cleanup. -/
-def decompress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompress c)
+def decompress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompress c)
 
 
 /-- `vg_ec_<curve>_decompress_public_key` as emitted for a curve with
 `p ≡ 3 (mod 4)` (`decompressC`): its code, then its cleanup. -/
-def decompressC (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressC c)
+def decompressC (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressC c)
 
 end VG.Impl.EcKey.Compressed.X86_64.Fn

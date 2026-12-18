@@ -2680,6 +2680,7 @@ L21:
 	RET
 
 TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -2757,9 +2758,11 @@ TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -2837,9 +2840,11 @@ TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -2917,9 +2922,11 @@ TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -2980,9 +2987,11 @@ TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -3043,9 +3052,11 @@ TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -3106,9 +3117,11 @@ TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -3172,9 +3185,11 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -3238,9 +3253,11 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $88
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -3304,9 +3321,11 @@ TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3411,9 +3430,11 @@ TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3518,9 +3539,11 @@ TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3625,9 +3648,11 @@ TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3731,9 +3756,11 @@ TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3837,9 +3864,11 @@ TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3943,9 +3972,11 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4046,9 +4077,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4265,9 +4298,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4388,9 +4423,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4672,9 +4709,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4815,9 +4854,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5177,9 +5218,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5280,9 +5323,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5499,9 +5544,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5622,9 +5669,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5906,9 +5955,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -6049,9 +6100,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -6411,9 +6464,11 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6469,9 +6524,11 @@ TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6527,9 +6584,11 @@ TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6585,9 +6644,11 @@ TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6643,9 +6704,11 @@ TEXT vg_mldsa44_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6701,9 +6764,11 @@ TEXT vg_mldsa65_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6759,9 +6824,11 @@ TEXT vg_mldsa87_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6800,9 +6867,11 @@ TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6841,9 +6910,11 @@ TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6882,9 +6953,11 @@ TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6923,9 +6996,11 @@ TEXT vg_mldsa44_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6964,9 +7039,11 @@ TEXT vg_mldsa65_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -7005,9 +7082,11 @@ TEXT vg_mldsa87_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7052,9 +7131,11 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7099,9 +7180,11 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7146,9 +7229,11 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7193,9 +7278,11 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7240,9 +7327,11 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	MOVL $1, R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7287,9 +7376,17 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7354,9 +7451,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7421,9 +7531,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7488,9 +7611,22 @@ TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7555,9 +7691,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7622,9 +7771,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7689,9 +7851,22 @@ TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7739,9 +7914,22 @@ TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7789,9 +7977,22 @@ TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7839,9 +8040,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7889,9 +8103,22 @@ TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7939,9 +8166,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -7989,9 +8229,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -8040,9 +8293,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -8091,9 +8357,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -8142,9 +8421,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -8193,9 +8485,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -8244,9 +8549,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
@@ -8303,9 +8621,16 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8387,9 +8712,11 @@ TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8471,9 +8798,11 @@ TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8555,9 +8884,11 @@ TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8639,9 +8970,11 @@ TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8723,9 +9056,11 @@ TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8807,9 +9142,11 @@ TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8874,9 +9211,11 @@ TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8941,9 +9280,11 @@ TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9008,9 +9349,11 @@ TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9075,9 +9418,11 @@ TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9142,9 +9487,11 @@ TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9209,9 +9556,11 @@ TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9283,9 +9632,11 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9357,9 +9708,11 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9431,9 +9784,11 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9505,9 +9860,11 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9579,9 +9936,11 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9653,9 +10012,17 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -9746,9 +10113,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -9839,9 +10219,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -9932,9 +10325,22 @@ TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10025,9 +10431,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10118,9 +10537,22 @@ L20:
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10211,9 +10643,22 @@ TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R9, R9
 	XORL R10, R10
 	KXORW K1, K1, K1
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10287,9 +10732,22 @@ TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10363,9 +10821,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10439,9 +10910,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10515,9 +10999,22 @@ TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10591,9 +11088,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10667,9 +11177,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10742,9 +11265,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10817,9 +11353,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10892,9 +11441,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10967,9 +11529,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -11042,9 +11617,22 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+	PUSHQ BP
+	ADJSP $24
+	MOVQ 40(SP), AX
+	MOVQ AX, 8(SP)
+	MOVQ 48(SP), AX
+	MOVQ AX, 16(SP)
+	XORL AX, AX
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -11117,6 +11705,12 @@ L20:
 	XORL R8, R8
 	XORL R9, R9
 	XORL R10, R10
+	MOVL $0, R11
+	MOVQ R11, 8(SP)
+	MOVQ R11, 16(SP)
+	ADJSP $-24
+	XORL R11, R11
+	POPQ BP
 	RET
 
 TEXT vg_mldsa44_keygen_shared<>(SB), NOSPLIT|NOFRAME, $0-0

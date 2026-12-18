@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_sqr4_ifma:
+	.cfi_startproc
 	vmovdqu64 ymm31, YMMWORD PTR [r10]
 	vpaddq ymm31, ymm0, ymm31
 	vmovdqu64 ymm30, YMMWORD PTR [r10+32]
@@ -274,4 +275,5 @@ vg_p521_sqr4_ifma:
 	vmovdqa64 ymm3, ymm28
 	vmovdqa64 ymm9, ymm27
 	ret
+	.cfi_endproc
 	.p2align 6

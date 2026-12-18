@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_thash4_n16_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "xf3vwMTBfn8AxMF+f0AgxMF+f0BAxMF+f0BgxMF+f4CAAAAAxMF+f4CgAAAAxMF+f4DAAAAAxMF+f4DgAAAAxMF+f4AAAQAAxMF+f4AgAQAAxMF+f4BAAQAAxMF+f4BgAQAAxMF+f4CAAQAAxMF+f4CgAQAAxMF+f4DAAQAAxMF+f4DgAQAAxMF+f4AAAgAAxMF+f4AgAgAAxMF+f4BAAgAAxMF+f4BgAgAAxMF+f4CAAgAAxMF+f4CgAgAAxMF+f4DAAgAAxMF+f4DgAgAAxMF+f4AAAwAASYn5SQHxTYnKSQHyTYnTSQHzvgAAAAC5AAAAAA=="
 20:
 .base64 "SIXS"
@@ -29,7 +30,8 @@ jne 24b
 23:
 .base64 "SIP6/w=="
 jne 20b
-.base64 "SYsASIlHMEmLQCBIiUc4SYtACEmJQTBJi0AoSYlBOEmLQBBJiUIwSYtAMEmJQjhJi0AYSYlDMEmLQDhJiUM4xfh3ww=="
-.p2align 6"#,
+.base64 "SYsASIlHMEmLQCBIiUc4SYtACEmJQTBJi0AoSYlBOEmLQBBJiUIwSYtAMEmJQjhJi0AYSYlDMEmLQDhJiUM4xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_slhdsa_shake_256s_verify_shared:
+	.cfi_startproc
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
 	mov eax, 0
@@ -17,14 +18,23 @@ vg_slhdsa_shake_256s_verify_shared:
 	jmp 23f
 22:
 	push rdi
+	.cfi_def_cfa_offset 16
 	push rsi
+	.cfi_def_cfa_offset 24
 	push rdx
+	.cfi_def_cfa_offset 32
 	push rcx
+	.cfi_def_cfa_offset 40
 	push r8
+	.cfi_def_cfa_offset 48
 	push r10
+	.cfi_def_cfa_offset 56
 	push r9
+	.cfi_def_cfa_offset 64
 	push r11
+	.cfi_def_cfa_offset 72
 	push rax
+	.cfi_def_cfa_offset 80
 	mov BYTE PTR [rsp+1], r8b
 	mov rdi, QWORD PTR [rsp+8]
 	mov rsi, QWORD PTR [rsp+64]
@@ -391,15 +401,25 @@ vg_slhdsa_shake_256s_verify_shared:
 	mov rbx, QWORD PTR [rbx+34080]
 	mov rax, r10
 	pop r11
+	.cfi_def_cfa_offset 72
 	pop r11
+	.cfi_def_cfa_offset 64
 	pop r11
+	.cfi_def_cfa_offset 56
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 23:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

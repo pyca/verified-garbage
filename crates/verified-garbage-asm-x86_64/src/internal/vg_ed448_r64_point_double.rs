@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed448_r64_point_double() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ZkgPbsVmSQ9uzGZJD27VZkkPbt5mSQ9u52ZID27zZkgPbv5Mi0dATItPSEyLV1BMi19YTItnYEyLb2hMi3dwTAOHgAAAAEwTj4gAAABME5eQAAAATBOfmAAAAEwTp6AAAABME6+oAAAATBO3sAAAAEG/AAAAAEmD1wBMifhIwcggTQH4SYPRAEmD0gBJEcNJg9QASYPVAEmD1gBBvwAAAABJg9cATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATImHQAMAAEyJj0gDAABMiZdQAwAATImfWAMAAEyJp2ADAABMia9oAwAATIm3cAMAAEiJ/kiBxkADAAA="
 call {vg_gf448_r64_sqr}
 .base64 "TImHQAMAAEyJj0gDAABMiZdQAwAATImfWAMAAEyJp2ADAABMia9oAwAATIm3cAMAAEiJ/kiDxkA="
@@ -25,8 +26,9 @@ call {vg_gf448_r64_mul}
 call {vg_gf448_r64_mul}
 .base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAEiJ/kiBxgAEAABIiflIgcGABAAA"
 call {vg_gf448_r64_mul}
-.base64 "TImHwAAAAEyJj8gAAABMiZfQAAAATImf2AAAAEyJp+AAAABMia/oAAAATIm38AAAAGZID37zZkgPfv5mSA9+xWZJD37MZkkPftVmSQ9+3mZJD37nww=="
-.p2align 6"#,
+.base64 "TImHwAAAAEyJj8gAAABMiZfQAAAATImf2AAAAEyJp+AAAABMia/oAAAATIm38AAAAGZID37zZkgPfv5mSA9+xWZJD37MZkkPftVmSQ9+3mZJD37nww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_gf448_r64_sqr = sym crate::ed448::vg_gf448_r64_sqr::vg_gf448_r64_sqr,
         vg_gf448_r64_mul = sym crate::ed448::vg_gf448_r64_mul::vg_gf448_r64_mul,
     )

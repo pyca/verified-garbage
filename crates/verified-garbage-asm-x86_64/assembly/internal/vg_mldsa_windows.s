@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_windows:
+	.cfi_startproc
 	mov r8d, -1
 	mov ecx, 256
 20:
@@ -22,4 +23,5 @@ vg_mldsa_windows:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

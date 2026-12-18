@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_recover_narrow:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+144]
 	add r12, 7
 	shr r12, 3
@@ -40,4 +41,5 @@ vg_rsa_recover_narrow:
 	add rax, rax
 	mov QWORD PTR [rdi+224], rax
 	ret
+	.cfi_endproc
 	.p2align 6

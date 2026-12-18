@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.AesGcm.X86_64.Short
 import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedSpans
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Verified
 import VerifiedGarbage.Proof.AesGcm.X86_64.Short.SealFin
 public import VerifiedGarbage.Impl.AesGcm.X86_64.FastOpen
@@ -1412,6 +1413,17 @@ theorem openSel_framed (hF : Short.ShortFacts) :
       (Short.openM_spSafe v v.blkB) (Short.openM_xdepth v v.blkB)
   · exact open_framed v
 
+/-- `openSel_framed` in a frame that saves `rbp` (`openCode_savedFramed`). -/
+theorem openSel_savedFramed (hF : Short.ShortFacts) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.openCode v.callees))
+      (Proof.AesGcm.openRoundsContract X86_64.abi 2648) := by
+  unfold GcmImpl.openCode; split
+  · exact openCode_savedFramed (openCode_verified (fun s hs => Short.openM_correct v v.blkB hF s ⟨hs, trivial⟩)
+      (ct_of_rel fun _ _ hp hp' hq => Short.openM_rel hF v v.blkB ⟨hp, trivial⟩ ⟨hp', trivial⟩ hq))
+      (Short.openM_spSafe v v.blkB) (Short.openM_xdepth v v.blkB)
+  · exact open_savedFramed v
+
 end VG.Proof.AesGcm.X86_64
 
 end
@@ -1661,6 +1673,19 @@ theorem openSelPrepared_framed (hF : Short.ShortFacts) :
         (FastOpen.openSel_rel hF v B Short.finKs_ksOk Short.finKs_rel (Short.longRel_openLong v B)))) (Short.openMP_spSafe v B)
       (Short.openMP_xdepth v B)
   · exact openPreparedCode_framed (openPreparedCode_verified (Short.openFinP_correct v B hF)
+      (FastOpen.openFinW_ct (FastOpen.openSel_rel hF v B Short.finKsA_ksOk Short.finKsA_rel
+        (Short.longRel_openLong v B)))) (Short.openFinP_spSafe v B) (Short.openFinP_xdepth v B)
+
+theorem openSelPrepared_savedFramed (hF : Short.ShortFacts) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2616 4 (v.openCodeP (v.withBlk B)))
+      (Proof.AesGcm.openPreparedRoundsContract X86_64.abi 2648) := by
+  unfold GcmImpl.openCodeP; split
+  · exact openPreparedCode_savedFramed (openPreparedCode_verified (Short.openMP_correct v B hF)
+      (Short.openMW_ct hF v B Short.powOk_powersP Short.powersP_ct
+        (FastOpen.openSel_rel hF v B Short.finKs_ksOk Short.finKs_rel (Short.longRel_openLong v B)))) (Short.openMP_spSafe v B)
+      (Short.openMP_xdepth v B)
+  · exact openPreparedCode_savedFramed (openPreparedCode_verified (Short.openFinP_correct v B hF)
       (FastOpen.openFinW_ct (FastOpen.openSel_rel hF v B Short.finKsA_ksOk Short.finKsA_rel
         (Short.longRel_openLong v B)))) (Short.openFinP_spSafe v B) (Short.openFinP_xdepth v B)
 

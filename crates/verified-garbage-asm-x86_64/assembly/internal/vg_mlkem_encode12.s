@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem_encode12:
+	.cfi_startproc
 	mov ecx, 128
 20:
 	mov eax, DWORD PTR [rdi]
@@ -21,4 +22,5 @@ vg_mlkem_encode12:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

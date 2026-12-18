@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_secp256k1_mul() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImf4AUAAEiJr+gFAABMiafwBQAATImv+AUAAEyJtwAGAABMib8IBgAASIuHAAIAAEiJh+ADAABIi4cIAgAASImH6AMAAEiLhxACAABIiYfwAwAASIuHGAIAAEiJh/gDAABIi4cgAgAASImHQAUAAEiLhygCAABIiYdIBQAASIuHMAIAAEiJh1AFAABIi4c4AgAASImHWAUAAEi4iIiIiIiIiIhIiYcgCQAASImHKAkAAEiJhzAJAABIiYc4CQAAuAgAAABIiYdACQAATIuHIAkAAEwDhyAEAABMiYcgCQAATIuHKAkAAEwThygEAABMiYcoCQAATIuHMAkAAEwThzAEAABMiYcwCQAATIuHOAkAAEwThzgEAABMiYc4CQAATIuHQAkAAEmD0ABMiYdACQAAMds="
 20:
 .base64 "D7aEHyAJAABIicJIg+IBiJTfYAkAAEiJwkjR6kiD4gGIlN9hCQAASInCSMHqAkiD4gGIlN9iCQAASInCSMHqA0iD4gGIlN9jCQAASInCSMHqBEiD4gGIlN9kCQAASInCSMHqBUiD4gGIlN9lCQAASInCSMHqBkiD4gGIlN9mCQAASInCSMHqB0iD4gGIlN9nCQAASIPDAUiD+yg="
@@ -32,8 +33,9 @@ jae 23b
 call {vg_secp256k1_add0}
 .base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAASIXb"
 jne 22b
-.base64 "SIuf4AUAAEiLr+gFAABMi6fwBQAATIuv+AUAAEyLtwAGAABMi78IBgAAww=="
-.p2align 6"#,
+.base64 "SIuf4AUAAEiLr+gFAABMi6fwBQAATIuv+AUAAEyLtwAGAABMi78IBgAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_secp256k1_add0 = sym crate::ec_secp256k1::vg_secp256k1_add0::vg_secp256k1_add0,
         vg_secp256k1_dbl0 = sym crate::ec_secp256k1::vg_secp256k1_dbl0::vg_secp256k1_dbl0,
     )

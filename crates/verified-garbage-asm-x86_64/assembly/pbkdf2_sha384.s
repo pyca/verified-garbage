@@ -5,9 +5,20 @@
 // gives.
 
 vg_pbkdf2_hmac_sha384_shani:
-	sub rsp, 1800
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 1808
+	.cfi_def_cfa_offset 1824
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+1808]
+	.cfi_def_cfa_offset 1824
+	mov rax, QWORD PTR [rsp+1824]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -153,7 +164,11 @@ vg_pbkdf2_hmac_sha384_shani:
 	mov r13, QWORD PTR [r15+264]
 	mov r14, QWORD PTR [r15+272]
 	mov r15, QWORD PTR [r15+280]
-	add rsp, 1800
+	add rsp, 1808
+	.cfi_def_cfa_offset 16
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -172,22 +187,28 @@ vg_pbkdf2_hmac_sha384_shani:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
-	sub rsp, 1816
+	sub rsp, 1832
+	.cfi_def_cfa_offset 1848
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 1848
 	mov ecx, 1792
 210:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-104], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
 	add ecx, -128
 	jne 210b
-	movdqu XMMWORD PTR [rsp+8], xmm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 1816
+	add rsp, 1832
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -197,12 +218,24 @@ vg_pbkdf2_hmac_sha384_shani:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_pbkdf2_hmac_sha384_avx2:
-	sub rsp, 3128
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 3136
+	.cfi_def_cfa_offset 3152
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+3136]
+	.cfi_def_cfa_offset 3152
+	mov rax, QWORD PTR [rsp+3152]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -348,7 +381,11 @@ vg_pbkdf2_hmac_sha384_avx2:
 	mov r13, QWORD PTR [r15+1592]
 	mov r14, QWORD PTR [r15+1600]
 	mov r15, QWORD PTR [r15+1608]
-	add rsp, 3128
+	add rsp, 3136
+	.cfi_def_cfa_offset 16
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -367,23 +404,30 @@ vg_pbkdf2_hmac_sha384_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3144
+	sub rsp, 3160
+	.cfi_def_cfa_offset 3176
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 3176
 	mov ecx, 3072
 210:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
 	add ecx, -128
 	jne 210b
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	vmovdqu YMMWORD PTR [rsp+56], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 3144
+	add rsp, 3160
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -393,12 +437,24 @@ vg_pbkdf2_hmac_sha384_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_pbkdf2_hmac_sha384:
-	sub rsp, 1992
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 2000
+	.cfi_def_cfa_offset 2016
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2000]
+	.cfi_def_cfa_offset 2016
+	mov rax, QWORD PTR [rsp+2016]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -544,7 +600,11 @@ vg_pbkdf2_hmac_sha384:
 	mov r13, QWORD PTR [r15+456]
 	mov r14, QWORD PTR [r15+464]
 	mov r15, QWORD PTR [r15+472]
-	add rsp, 1992
+	add rsp, 2000
+	.cfi_def_cfa_offset 16
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -563,22 +623,29 @@ vg_pbkdf2_hmac_sha384:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2008
+	sub rsp, 2024
+	.cfi_def_cfa_offset 2040
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 2040
 	mov ecx, 1984
 210:
+	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
 	sub ecx, 64
 	jne 210b
+	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 2008
+	add rsp, 2024
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -588,4 +655,5 @@ vg_pbkdf2_hmac_sha384:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

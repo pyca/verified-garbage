@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 public import VerifiedGarbage.Impl.CmacAes.Stream.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 
@@ -177,15 +178,27 @@ theorem finish_spSafeFn (v : Ctr32Impl) :
 
 /-- `Spec.Cmac.aesInitApi`'s function as emitted over `v`
 (`Impl.CmacAes.Stream.X86_64.Fn.init`), as `finish_scrubbed`. -/
+theorem init_saveFacts2328 : SaveFacts X86_64.abi Spec.Cmac.aesInitApi 2328 := by save_facts
+
+theorem init_saveFacts1816 : SaveFacts X86_64.abi Spec.Cmac.aesInitApi 1816 := by save_facts
+
+theorem init_saveFacts184 : SaveFacts X86_64.abi Spec.Cmac.aesInitApi 184 := by save_facts
+
+theorem absorb_saveFacts2328 : SaveFacts X86_64.abi Spec.Cmac.aesAbsorbApi 2328 := by save_facts
+
+theorem absorb_saveFacts1816 : SaveFacts X86_64.abi Spec.Cmac.aesAbsorbApi 1816 := by save_facts
+
+theorem absorb_saveFacts72 : SaveFacts X86_64.abi Spec.Cmac.aesAbsorbApi 72 := by save_facts
+
 theorem init_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed target (Impl.CmacAes.Stream.X86_64.Fn.init v.level v.space v.expand v.callee v.suffix)
-      (Spec.Cmac.aesInitApi.contract X86_64.abi (Impl.CmacAes.Stream.X86_64.Fn.stack 184 v.space)) 0 := by
+      (Spec.Cmac.aesInitApi.contract X86_64.abi (Impl.CmacAes.Stream.X86_64.Fn.stack 184 v.space + 8)) 0 := by
   have := v.side
   have := v.expandSide
   unfold Ctr32Impl.space
   rcases hf : v.free with _ | f
   · rcases hs : v.small with _ | g
-    exact verifiedScrubbedAllFill (api := Spec.Cmac.aesInitApi) (ks := 0) (n := fun _ => 0)
+    exact verifiedScrubbedAllFillS (api := Spec.Cmac.aesInitApi) (hsf := by exact init_saveFacts2328) (ks := 0) (n := fun _ => 0)
         (a := Impl.StackScratch.X86_64.withStackScratch 2312 .rcx (Impl.CmacAes.Stream.X86_64.init ⟨"", .block []⟩ ⟨"", .block [], v.callee.scrOff⟩ ""))
         { suffix := v.suffix
           code := Impl.StackScratch.X86_64.withStackScratch 2312 .rcx (Impl.CmacAes.Stream.X86_64.init v.expand v.callee v.suffix)
@@ -194,7 +207,7 @@ theorem init_scrubbed (v : Ctr32Impl) :
           spSafe := VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.init_spSafe v) }
         v.level (initOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
         (ha := by rcases v.scrOk with h | h <;> rw [h] <;> lit_decide)
-    · exact verifiedScrubbedAllFill (api := Spec.Cmac.aesInitApi) (ks := 0) (n := fun _ => 0)
+    · exact verifiedScrubbedAllFillS (api := Spec.Cmac.aesInitApi) (hsf := by exact init_saveFacts1816) (ks := 0) (n := fun _ => 0)
           (a := Impl.StackScratch.X86_64.withStackScratch 1800 .rcx (Impl.CmacAes.Stream.X86_64.initS ⟨"", .block []⟩ ⟨"", .block [], v.callee.scrOff⟩ ""))
           { suffix := v.suffix
             code := Impl.StackScratch.X86_64.withStackScratch 1800 .rcx (Impl.CmacAes.Stream.X86_64.initS v.expand v.callee v.suffix)
@@ -203,7 +216,7 @@ theorem init_scrubbed (v : Ctr32Impl) :
             spSafe := VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.initS_spSafe v) }
           v.level (initOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
           (ha := by rcases v.scrOk with h | h <;> rw [h] <;> lit_decide)
-  · exact verifiedScrubbedAllFill (api := Spec.Cmac.aesInitApi) (ks := 0) (n := fun _ => 0)
+  · exact verifiedScrubbedAllFillS (api := Spec.Cmac.aesInitApi) (hsf := by exact init_saveFacts184) (ks := 0) (n := fun _ => 0)
         (a := Impl.StackScratch.X86_64.withStackScratch 168 .rcx (Impl.CmacAes.Stream.X86_64.initF .aesni ⟨"", .block [], v.callee.scrOff⟩ ""))
         { suffix := v.suffix
           code := Impl.StackScratch.X86_64.withStackScratch 168 .rcx (Impl.CmacAes.Stream.X86_64.initF ekF v.callee v.suffix)
@@ -218,20 +231,20 @@ theorem init_spSafeFn (v : Ctr32Impl) :
       (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.CmacAes.Stream.X86_64.Fn.init
   split
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.initF_spSafe v))
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.initS_spSafe v))
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.init_spSafe v))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.initF_spSafe v)))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.initS_spSafe v)))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.init_spSafe v)))
 
 /-- `Spec.Cmac.aesAbsorbApi`'s function as emitted over `v`
 (`Impl.CmacAes.Stream.X86_64.Fn.absorb`), as `finish_scrubbed`. -/
 theorem absorb_scrubbed (v : UpdateImpl) :
     VerifiedScrubbed target (Impl.CmacAes.Stream.X86_64.Fn.absorb v.level v.space v.callee)
-      (Spec.Cmac.aesAbsorbApi.contract X86_64.abi (Impl.CmacAes.Stream.X86_64.Fn.stack 72 v.space)) 0 := by
+      (Spec.Cmac.aesAbsorbApi.contract X86_64.abi (Impl.CmacAes.Stream.X86_64.Fn.stack 72 v.space + 8)) 0 := by
   have := v.side
   unfold UpdateImpl.space
   rcases hf : v.free with _ | f
   · rcases hs : v.small with _ | g
-    exact verifiedScrubbedAllFill (api := Spec.Cmac.aesAbsorbApi) (ks := 0) (n := fun _ => 8)
+    exact verifiedScrubbedAllFillS (api := Spec.Cmac.aesAbsorbApi) (hsf := by exact absorb_saveFacts2328) (ks := 0) (n := fun _ => 8)
         (a := Impl.StackScratch.X86_64.withStackScratch 2312 .r9 (Impl.CmacAes.Stream.X86_64.absorb ⟨"", .block []⟩))
         { suffix := v.suffix
           code := Impl.StackScratch.X86_64.withStackScratch 2312 .r9 (Impl.CmacAes.Stream.X86_64.absorb v.callee)
@@ -240,7 +253,7 @@ theorem absorb_scrubbed (v : UpdateImpl) :
           spSafe := VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorb_spSafe v) }
         v.level (absorbOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
         (ha := by lit_decide)
-    · exact verifiedScrubbedAllFill (api := Spec.Cmac.aesAbsorbApi) (ks := 0) (n := fun _ => 8)
+    · exact verifiedScrubbedAllFillS (api := Spec.Cmac.aesAbsorbApi) (hsf := by exact absorb_saveFacts1816) (ks := 0) (n := fun _ => 8)
           (a := Impl.StackScratch.X86_64.withStackScratch 1800 .r9 (Impl.CmacAes.Stream.X86_64.absorbS ⟨"", .block []⟩))
           { suffix := v.suffix
             code := Impl.StackScratch.X86_64.withStackScratch 1800 .r9 (Impl.CmacAes.Stream.X86_64.absorbS v.callee)
@@ -249,7 +262,7 @@ theorem absorb_scrubbed (v : UpdateImpl) :
             spSafe := VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorbS_spSafe v) }
           v.level (absorbOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
           (ha := by lit_decide)
-  · exact verifiedScrubbedAllFill (api := Spec.Cmac.aesAbsorbApi) (ks := 0) (n := fun _ => 8)
+  · exact verifiedScrubbedAllFillS (api := Spec.Cmac.aesAbsorbApi) (hsf := by exact absorb_saveFacts72) (ks := 0) (n := fun _ => 8)
         (a := Impl.StackScratch.X86_64.withStackScratch 56 .r9 (Impl.CmacAes.Stream.X86_64.absorbF ⟨"", .block []⟩))
         { suffix := v.suffix
           code := Impl.StackScratch.X86_64.withStackScratch 56 .r9 (Impl.CmacAes.Stream.X86_64.absorbF v.callee)
@@ -264,8 +277,8 @@ theorem absorb_spSafeFn (v : UpdateImpl) :
       (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.CmacAes.Stream.X86_64.Fn.absorb
   split
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorbF_spSafe v))
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorbS_spSafe v))
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorb_spSafe v))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorbF_spSafe v)))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorbS_spSafe v)))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.CmacAes.Stream.X86_64.absorb_spSafe v)))
 
 end VG.Proof.CmacAes.Stream.X86_64.Scrub

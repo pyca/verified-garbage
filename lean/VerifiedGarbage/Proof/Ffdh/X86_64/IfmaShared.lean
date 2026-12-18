@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.Ffdh.X86_64.SaveArgsFacts
 public import VerifiedGarbage.Impl.Ffdh.X86_64.IfmaShared
 public import VerifiedGarbage.Proof.Ffdh.X86_64.DomainScrub
 public import VerifiedGarbage.Proof.Variants.MillerRabin.X86_64
@@ -191,32 +194,38 @@ theorem domain_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.domainCod
   exact hp
 
 public theorem exchange_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.exchangeIfma arith.mm)
-    (Spec.Ffdh.exchangeApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
+    (Spec.Ffdh.exchangeApi.contract abi 80) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Ffdh.exchangeApi)
     { code := Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm
-      verified := exchange_verified } .evex (Proof.Ffdh.X86_64.Scrub.exchangeOut 16)
+      verified := exchange_verified } .evex (fun n => Proof.Ffdh.X86_64.Scrub.exchangeOut n)
+    (SaveArgsFacts.exchange_saveFacts (by decide))
 
 public theorem private_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPrivateIfma arith.mm)
-    (Spec.Ffdh.checkPrivateApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
+    (Spec.Ffdh.checkPrivateApi.contract abi 64) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Ffdh.checkPrivateApi)
     { code := Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm
-      verified := private_verified } .evex (Proof.Ffdh.X86_64.Scrub.checkPrivateOut 16)
+      verified := private_verified } .evex (fun n => Proof.Ffdh.X86_64.Scrub.checkPrivateOut n)
+    (SaveArgsFacts.private_saveFacts (by decide))
 
 public theorem derive_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.derivePublicIfma arith.mm)
-    (Spec.Ffdh.derivePublicApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
+    (Spec.Ffdh.derivePublicApi.contract abi 64) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Ffdh.derivePublicApi)
     { code := Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm
-      verified := derive_verified } .evex (Proof.Ffdh.X86_64.Scrub.derivePublicOut 16)
+      verified := derive_verified } .evex (fun n => Proof.Ffdh.X86_64.Scrub.derivePublicOut n)
+    (SaveArgsFacts.derive_saveFacts (by decide))
 
 public theorem public_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPublicIfma arith.mm)
-    (Spec.Ffdh.checkPublicApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
+    (Spec.Ffdh.checkPublicApi.contract abi 48) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Ffdh.checkPublicApi)
     { code := Impl.Ffdh.X86_64.IfmaShared.publicCode arith.mm
-      verified := public_verified } .evex (Proof.Ffdh.X86_64.Scrub.checkPublicOut 16)
+      verified := public_verified } .evex (fun n => Proof.Ffdh.X86_64.Scrub.checkPublicOut n)
+    (SaveArgsFacts.public_saveFacts (by decide))
 
 public theorem domain_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomainIfma arith.mm)
-    (Spec.Ffdh.checkDomainApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi)
+    (Spec.Ffdh.checkDomainApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 24) 32 :=
+  verifiedScrubbedAllS (api := Spec.Ffdh.checkDomainApi)
+    (hf := by exact (SaveFacts.of_sat rfl (by rw [artAbi_ptrBits]; decide) (by dsimp only; decide)
+      VettedValidation.sat24))
     { code := Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm
       verified := domain_verified } .evex
     (Proof.Ffdh.X86_64.Scrub.checkDomainOut 16 Impl.Ffdh.X86_64.VettedValidation.tableConsts)

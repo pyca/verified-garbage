@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Poly1305.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64
 
 /-! # Poly1305 on x86-64: the functions as emitted
 
@@ -26,16 +27,23 @@ def init : Prog isa :=
   scrubSel .sse 0 0 []
     (Impl.Poly1305.X86_64.init)
 
-/-- `Spec.Poly1305.finalizeApi`'s function as emitted. -/
-def finalize : Prog isa :=
+/-- `Spec.Poly1305.finalizeApi`'s function, with its cleanup, before the
+frame that saves the caller's registers. -/
+def finalizeScrubbed : Prog isa :=
   scrubSel .sse 0 136 []
     (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Impl.Poly1305.X86_64.finalize)
+
+/-- `Spec.Poly1305.finalizeApi`'s function as emitted: `finalizeScrubbed` in
+a frame that saves the callee-saved registers, so that a debugger or
+profiler can recover them at every instruction. -/
+def finalize : Prog isa :=
+  Impl.Save.X86_64.withSave Impl.Save.X86_64.saved finalizeScrubbed
 
 /-- `Spec.Poly1305.updateApi`'s function as emitted, over the implementation
 of `vg_poly1305_blocks` with symbol `name` and code `code`, whose cleanup is
 at the level `v` and wipes the runs `rs`. -/
 def update (v : VecLevel) (rs : List (Nat × Nat)) (name : String) (code : Prog isa) : Prog isa :=
-  scrubSel v 0 160 rs
+  Impl.Save.X86_64.withSave [.rbp] <| scrubSel v 0 160 rs
     (Impl.StackScratch.X86_64.withStackScratch 136 .r8 (Impl.Poly1305.X86_64.update name code))
 
 end VG.Impl.Poly1305.X86_64.Fn

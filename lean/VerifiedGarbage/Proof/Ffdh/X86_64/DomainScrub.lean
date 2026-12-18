@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Domain
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
@@ -9,6 +10,8 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.ExpImpl
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.Ffdh.X86_64.SaveArgsFacts
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 public import VerifiedGarbage.Spec.Ffdh.Contract
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTExp
@@ -257,6 +260,34 @@ theorem ex_side (v : RoundImpl) (e : ExpImpl) {sp sl : Nat} (hs : ExpSlots sp sl
 /-- The stack the multiplication and the exponentiation need. -/
 def stubStack : String → Nat := fun _ => 8
 
+/-- `verifiedScrubbedAllFillG` in a frame that saves `rbp` and copies the
+stack arguments. -/
+private theorem verifiedScrubbedAllFillGAP {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+    {ks k : Nat} {n : String → Nat} {stack rb b m : Nat}
+    (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r)) (hf : FillG k n a r.code)
+    (hks : ks ≤ k) (hk : k ≤ v.level) (hsf : SaveArgsFactsP api r.stack b)
+    (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (hcs : r.consts = [] := by rfl) (htb : r.tables = [] := by rfl)
+    (ha : stubSideG a ks n stack [] = true := by lit_decide)
+    (hl : litSide stack rb = true := by decide)
+    (hm : nStack api.sig = m := by rfl)
+    {kc : Contract isa}
+    (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code lm)) kc rb := by
+  subst hkc hm
+  have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
+  have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
+  have h := verifiedScrubbedAllFillG (lm := lm) r v hpr hf hks hk [] hn hb htb ha hl
+  subst hn hb
+  have ha' := ha
+  simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'
+  obtain ⟨⟨hd, -⟩, ht⟩ := ha'
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq, htb]; exact ht
+  exact Unscrubbed.savedArgsP r h (scrubKs_spSafe r.spSafe)
+    (scrubKs_depth_of (Nat.le_trans hf.depth_le hd) hl'.1.1.2) (scrubKs_inames_eq ..) hic hpost hcs htb hsf
+
 theorem public_stub : stubSideG (Impl.Ffdh.X86_64.Domain.CheckPublic.code stubMM stubEx stubR2) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
 theorem public_fill (v : RoundImpl) (e : ExpImpl) :
@@ -271,16 +302,16 @@ theorem public_fill (v : RoundImpl) (e : ExpImpl) :
 constant time and returns without secret residue. -/
 theorem public_scrubbed (v : RoundImpl) (e : ExpImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPublic (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.checkPublicApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.checkPublicApi)
+      (Spec.Ffdh.checkPublicApi.contract X86_64.abi 40) 32 :=
+  verifiedScrubbedAllFillGAP (api := Spec.Ffdh.checkPublicApi)
     { code := CheckPublic.publicCode v e
       verified := CheckPublic.publicCode_verified v e
-      spSafe := CheckPublic.publicCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.checkPublicOut _)
-    (public_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := public_stub)
+      spSafe := CheckPublic.publicCode_sp v e } _ (fun n => Proof.Ffdh.X86_64.Scrub.checkPublicOut n)
+    (public_fill v e) (Nat.zero_le _) (Nat.le_refl _) (SaveArgsFacts.public_saveFacts (by show 8 ≤ 16; decide)) (ha := public_stub)
 
 theorem public_spSafe (v : RoundImpl) (e : ExpImpl) :
     (Impl.Ffdh.X86_64.Fn.checkPublic (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (CheckPublic.publicCode_sp v e)
+  withSaveArgs_spSafe <| scrubKs_spSafe (CheckPublic.publicCode_sp v e)
 
 theorem exchange_stub : stubSideG (Impl.Ffdh.X86_64.Domain.Exchange.code stubMM stubEx stubR2) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
@@ -296,16 +327,16 @@ theorem exchange_fill (v : RoundImpl) (e : ExpImpl) :
 constant time and returns without secret residue. -/
 theorem exchange_scrubbed (v : RoundImpl) (e : ExpImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.exchange (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.exchangeApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.exchangeApi)
+      (Spec.Ffdh.exchangeApi.contract X86_64.abi 72) 32 :=
+  verifiedScrubbedAllFillGAP (api := Spec.Ffdh.exchangeApi)
     { code := Exchange.exchangeCode v e
       verified := Exchange.exchangeCode_verified v e
-      spSafe := Exchange.exchangeCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.exchangeOut _)
-    (exchange_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := exchange_stub)
+      spSafe := Exchange.exchangeCode_sp v e } _ (fun n => Proof.Ffdh.X86_64.Scrub.exchangeOut n)
+    (exchange_fill v e) (Nat.zero_le _) (Nat.le_refl _) (SaveArgsFacts.exchange_saveFacts (by show 8 ≤ 16; decide)) (ha := exchange_stub)
 
 theorem exchange_spSafe (v : RoundImpl) (e : ExpImpl) :
     (Impl.Ffdh.X86_64.Fn.exchange (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Exchange.exchangeCode_sp v e)
+  withSaveArgs_spSafe <| scrubKs_spSafe (Exchange.exchangeCode_sp v e)
 
 theorem private_stub : stubSideG (Impl.Ffdh.X86_64.Domain.CheckPrivate.code stubMM stubEx stubR2) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
@@ -321,16 +352,16 @@ theorem private_fill (v : RoundImpl) (e : ExpImpl) :
 constant time and returns without secret residue. -/
 theorem private_scrubbed (v : RoundImpl) (e : ExpImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPrivate (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.checkPrivateApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.checkPrivateApi)
+      (Spec.Ffdh.checkPrivateApi.contract X86_64.abi 56) 32 :=
+  verifiedScrubbedAllFillGAP (api := Spec.Ffdh.checkPrivateApi)
     { code := CheckPrivate.privateCode v e
       verified := CheckPrivate.privateCode_verified v e
-      spSafe := CheckPrivate.privateCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.checkPrivateOut _)
-    (private_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := private_stub)
+      spSafe := CheckPrivate.privateCode_sp v e } _ (fun n => Proof.Ffdh.X86_64.Scrub.checkPrivateOut n)
+    (private_fill v e) (Nat.zero_le _) (Nat.le_refl _) (SaveArgsFacts.private_saveFacts (by show 8 ≤ 16; decide)) (ha := private_stub)
 
 theorem private_spSafe (v : RoundImpl) (e : ExpImpl) :
     (Impl.Ffdh.X86_64.Fn.checkPrivate (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (CheckPrivate.privateCode_sp v e)
+  withSaveArgs_spSafe <| scrubKs_spSafe (CheckPrivate.privateCode_sp v e)
 
 theorem derive_stub : stubSideG (Impl.Ffdh.X86_64.Domain.DerivePublic.code stubMM stubEx stubR2) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
@@ -346,16 +377,16 @@ theorem derive_fill (v : RoundImpl) (e : ExpImpl) :
 constant time and returns without secret residue. -/
 theorem derive_scrubbed (v : RoundImpl) (e : ExpImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.derivePublic (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.derivePublicApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.derivePublicApi)
+      (Spec.Ffdh.derivePublicApi.contract X86_64.abi 56) 32 :=
+  verifiedScrubbedAllFillGAP (api := Spec.Ffdh.derivePublicApi)
     { code := DerivePublic.deriveCode v e
       verified := DerivePublic.deriveCode_verified v e
-      spSafe := DerivePublic.deriveCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.derivePublicOut _)
-    (derive_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := derive_stub)
+      spSafe := DerivePublic.deriveCode_sp v e } _ (fun n => Proof.Ffdh.X86_64.Scrub.derivePublicOut n)
+    (derive_fill v e) (Nat.zero_le _) (Nat.le_refl _) (SaveArgsFacts.derive_saveFacts (by show 8 ≤ 16; decide)) (ha := derive_stub)
 
 theorem derive_spSafe (v : RoundImpl) (e : ExpImpl) :
     (Impl.Ffdh.X86_64.Fn.derivePublic (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (DerivePublic.deriveCode_sp v e)
+  withSaveArgs_spSafe <| scrubKs_spSafe (DerivePublic.deriveCode_sp v e)
 
 theorem domain_stub : stubSideG (Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ffdh.X86_64.Domain.CheckDomain.code stubMM stubEx stubR2)) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
@@ -371,8 +402,10 @@ theorem domain_fill (v : RoundImpl) (e : ExpImpl) :
 constant time and returns without secret residue. -/
 theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.checkDomainApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.checkDomainApi)
+      (Spec.Ffdh.checkDomainApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) 32 :=
+  verifiedScrubbedAllFillGS (api := Spec.Ffdh.checkDomainApi)
+    (hsf := by exact (SaveFacts.of_sat rfl (by rw [artAbi_ptrBits]; decide) (by dsimp only; decide)
+      VettedValidation.sat16))
     { code := VettedValidation.emittedCode v e
       verified := VettedValidation.verified v e
       spSafe := VettedValidation.sp_safe v e } _ (Proof.Ffdh.X86_64.Scrub.checkDomainOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
@@ -380,6 +413,6 @@ theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
 
 theorem domain_spSafe (v : RoundImpl) (e : ExpImpl) :
     (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (VettedValidation.sp_safe v e)
+  withSave_spSafe [.rbp] (scrubKs_spSafe (VettedValidation.sp_safe v e))
 
 end VG.Proof.Ffdh.X86_64.DomainScrub

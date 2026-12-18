@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_hcomb_point_avx2:
+	.cfi_startproc
 	mov eax, 87
 	sub rax, rbx
 	mov rbx, rax
@@ -555,4 +556,5 @@ vg_p521_hcomb_point_avx2:
 	sub rax, rbx
 	mov rbx, rax
 	ret
+	.cfi_endproc
 	.p2align 6

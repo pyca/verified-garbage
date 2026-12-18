@@ -5,6 +5,7 @@
 // gives.
 
 vg_slhdsa_shake_rc_table:
+	.cfi_startproc
 	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
@@ -126,4 +127,5 @@ vg_slhdsa_shake_rc_table:
 	mov QWORD PTR [rbx+2352], rax
 	mov QWORD PTR [rbx+2360], rax
 	ret
+	.cfi_endproc
 	.p2align 6

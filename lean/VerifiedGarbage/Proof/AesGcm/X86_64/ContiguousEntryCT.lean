@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.AesGcm.SealBuffers
 import VerifiedGarbage.Proof.AesGcm.Scratch
 import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Verified
 public import VerifiedGarbage.Spec.Gcm.Contiguous
@@ -347,7 +348,7 @@ private theorem stackFour (s : State) : List.map (stackArg s) (List.range 4) =
   [stackArg s 0,stackArg s 1,stackArg s 2,stackArg s 3] := rfl
 
 theorem publicSat {P : Condition} (ok : P 0x1000 10 witnessMem) :
-    ((sealContiguousSig 129).contract abi (pre P) (sealContiguousPost 64) true 2640).pre (witness false) := by
+    ((sealContiguousSig 129).contract abi (pre P) (sealContiguousPost 64) true 2656).pre (witness false) := by
   sig_pre [Sig.bufs.eq_7,Sig.lists.eq_7,Sig.descs.eq_7,Sig.alignedBufs.eq_7,
       pre,sealContiguousSig,abi,argRegs,stackFour,List.cons_append,List.nil_append,
     witness,Gather.gatherSat,stackArg,stackArgAddr,Mem.readW,Mem.read,witnessMem]
@@ -370,9 +371,9 @@ theorem preLocal {P : Condition} (loc : PreLocal P) (vs : List Addr) (m m' : Mem
 theorem framedVerified {P : Condition} {M : CtxMode} {body : Prog isa} (p : RecordProof M body) (locality : PreLocal P)
     (input : ∀ {k r m}, P k r m → plainP k r m ∧ M.ok m k) (inh : P 0x1000 10 witnessMem) :
     Verified target (Impl.AesGcm.X86_64.Contiguous.framed body)
-      ((sealContiguousSig 129).contract abi (pre P) (sealContiguousPost 64) true 2640) := by
-  apply X86_64.Verified.stackArgScratchL (sig:=sealContiguousSig 129) (nm:="scratch") (e:=.u64) (n:=320)
-    (pre:=pre P) (post:=sealContiguousPost 64) (wa:=true) (stack:=32) (bytes:=2608)
+      ((sealContiguousSig 129).contract abi (pre P) (sealContiguousPost 64) true 2656) := by
+  apply X86_64.Verified.saveArgScratchL (sig:=sealContiguousSig 129) (nm:="scratch") (e:=.u64) (n:=320)
+    (pre:=pre P) (post:=sealContiguousPost 64) (wa:=true) (stack:=32) (bytes:=2616)
     (hpostOut:=fun vs m a b r hl _ hb _ => SealBuffers.postOutputs vs m a b r hl hb)
     _ (by decide) (by decide) (by decide) p.safe.sp (Nat.le_trans p.safe.depth (by decide))
     (fun vs a b hl hb _ => preLocal (P:=P) locality vs a b hl hb)
@@ -388,9 +389,9 @@ theorem preparedLocal : PreLocal preparedP :=
 theorem powersLocal (t : Nat) : PreLocal (powerP t) :=
   fun h p => ⟨p.1,Proof.AesGcm.Flag.flaggedPowers_congr (agree_of h) p.2⟩
 
-abbrev apiContract := sealContiguousPreparedApi.contract abi 2640
+abbrev apiContract := sealContiguousPreparedApi.contract abi 2656
 abbrev recordContract (P : Condition) :=
-  (sealContiguousSig 129).contract abi (pre P) (sealContiguousPost 64) true 2640
+  (sealContiguousSig 129).contract abi (pre P) (sealContiguousPost 64) true 2656
 
 theorem prepInhabited : preparedP 0x1000 10 witnessMem := ⟨Or.inl rfl,witnessPowers.2⟩
 theorem powerInhabited {t : Nat} (ht : t≤48) : powerP t 0x1000 10 witnessMem :=
