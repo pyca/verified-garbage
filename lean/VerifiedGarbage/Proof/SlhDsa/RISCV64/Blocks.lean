@@ -1153,6 +1153,28 @@ theorem zeroBytesL_ok {s : State} {t z a : Reg} (hzt : z ≠ t) (hat : a ≠ t) 
       by rw [g₃, e₂], hF, hdone⟩
 /-! ## Strings copied in and out of `scratch` in loops -/
 
+/-- `copyN src dst o n`: the `n` bytes at `A` (in `src`) copied to the `n`
+bytes at `D = dst + o`, each at any address and apart, through `a5`–`a7`;
+only those and `src` change. -/
+theorem copyN_ok {s : State} {src dst : Reg} (hs : src ∉ [Reg.a5, .a6, .a7]) {o n : Nat} (ho : o < 2048)
+    (hn0 : 0 < n) (hn : n < 2048) {A D : Addr} (hA : s.gpr src = A) (hD : s.gpr dst + BitVec.ofNat 64 o = D)
+    (hin : InRegions (s.rd ++ s.wr) A n) (hout : InRegions s.wr D n) (hdis : Region.Disjoint ⟨D, n⟩ ⟨A, n⟩)
+    {Q' : State → Prop}
+    (k : ∀ s', Keep [.a5, src, .a6, .a7] s s' → Frame [⟨D, n⟩] s.mem s'.mem →
+      bytesAt s'.mem D n = bytesAt s.mem A n → Q' s') :
+    WP isa (copyN src dst o n) s Q' := by
+  have h5 : src ≠ .a5 := fun e => hs (by simp [e])
+  have h6 : src ≠ .a6 := fun e => hs (by simp [e])
+  have h7 : src ≠ .a7 := fun e => hs (by simp [e])
+  unfold copyN
+  refine WP.seq (wp_addi ho fun s₁ u₁ => wp_addi hn fun s₂ u₂ => WP.block_nil ?_)
+  refine copyLoop_ok h5.symm (by decide) h6 (by simp [h7.symm]) hn0 hn
+    (by rw [u₂.other _ h7, u₁.other _ h6, hA]) (by rw [u₂.other _ (by decide), u₁.gpr, hD])
+    (by rw [u₂.gpr, u₁.gpr, hD]) (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin)
+    (by rw [u₂.wr, u₁.wr]; exact hout) hdis fun s' k' _ _ f' v' => k s'
+      (((upd_only u₁).keep.trans ((upd_only u₂).keep.trans k')).mono (by simp))
+      (by rw [u₂.mem, u₁.mem] at f'; exact f') (by rw [v', u₂.mem, u₁.mem])
+
 /-- After `copyIn` of `K` strings of `n` bytes from `X` to `scratch + o + 32c`. -/
 structure InPost (s : State) (S X : Addr) (o n K : Nat) (t : State) : Prop where
   keep : Keep [.a5, .a0, .a6, .a7] s t

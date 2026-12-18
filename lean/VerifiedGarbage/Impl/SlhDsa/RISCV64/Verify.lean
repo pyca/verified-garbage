@@ -80,19 +80,27 @@ def treeT (k' : Nat) : List Instr :=
 /-- The signature of lane `k`'s tree in `t4`: `sig + t·(a + 1)·n`. -/
 def treeSig : List Instr := movV .t5 ((p.a + 1) * p.n) ++ [.mul .t4 .t2 .t5, .add .t4 .t4 .s4]
 
-/-- The leaves: each lane's index `t·2^a + index` (to its register), its
+/-- Lane `k`'s leaf: its index `t·2^a + index` (to its register), its
 address (type `FORS_TREE`, `kp`, height 0, tree index its leaf), its
-message the private key value, one `F`. -/
-def forsLeaves : Prog isa :=
-  .seq (.block ((List.range 4).flatMap fun k' => treeT p k' ++
+message the private key value (`copyN`). -/
+def leafLane (k' : Nat) : Prog isa :=
+  .seq (.block (treeT p k' ++
       [.shift .sll .d .t3 .t2 3, .add .t3 .t3 .s2, .load .d .t3 .t3 Layout.oFidx, .shift .sll .d .t5 .t2 p.a,
         .add (idxReg k') .t3 .t5] ++ treeSig p ++
       setField .s2 (Layout.laneA k' + (layout p).adrsOff + 16) 3 ++
       setFieldR .s2 (Layout.laneA k' + (layout p).adrsOff + 20) .s3 ++
       setField .s2 (Layout.laneA k' + (layout p).adrsOff + 24) 0 ++
-      setFieldR .s2 (Layout.laneA k' + (layout p).adrsOff + 28) (idxReg k') ++
-      copyWordsU .s2 (Layout.laneA k' + (layout p).msgOff) .t4 0 (p.n / 8)))
-    (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32))
+      setFieldR .s2 (Layout.laneA k' + (layout p).adrsOff + 28) (idxReg k')))
+    (copyN .t4 .s2 (Layout.laneA k' + (layout p).msgOff) p.n)
+
+/-- The leaves of lanes `0` to `j - 1`. -/
+def leafLanes : Nat → Prog isa
+  | 0 => .block []
+  | j + 1 => .seq (leafLanes j) (leafLane p j)
+
+/-- The leaves: each lane's leaf, then one `F`. -/
+def forsLeaves : Prog isa :=
+  .seq (leafLanes p 4) (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32))
 
 /-- Lane `k`'s message at height `z` (`s6`): its node, and the
 authentication path's node `z` (at `t4 + n + z·n`), in the order the bit of
@@ -102,9 +110,9 @@ def forsUpLane (k' : Nat) : Prog isa :=
   .seq (.block (treeT p k' ++ treeSig p ++ [mov .t5 .s6] ++ mulN p.n .t5 .t6 ++
       [.add .t4 .t4 .t5, .addi .t4 .t4 p.n, .li .t0 1, .logic .and .t0 (idxReg k') .t0]))
     (.seq (.ite (.zero .t0)
-        (.block (copyWordsU .s2 (Layout.laneA k' + (layout p).msgOff + p.n) .t4 0 (p.n / 8)))
-        (.block (copyWords .s2 (Layout.laneA k' + (layout p).msgOff + p.n) .s2 (Layout.laneA k' + (layout p).msgOff) (p.n / 8) ++
-          copyWordsU .s2 (Layout.laneA k' + (layout p).msgOff) .t4 0 (p.n / 8))))
+        (copyN .t4 .s2 (Layout.laneA k' + (layout p).msgOff + p.n) p.n)
+        (.seq (.block (copyWords .s2 (Layout.laneA k' + (layout p).msgOff + p.n) .s2 (Layout.laneA k' + (layout p).msgOff) (p.n / 8)))
+          (copyN .t4 .s2 (Layout.laneA k' + (layout p).msgOff) p.n)))
       (.block ([.shift .srl .d (idxReg k') (idxReg k') 1, .addi .t2 .s6 1] ++
         setFieldR .s2 (Layout.laneA k' + (layout p).adrsOff + 24) .t2 ++
         setFieldR .s2 (Layout.laneA k' + (layout p).adrsOff + 28) (idxReg k'))))
@@ -148,13 +156,13 @@ def xpro : List Instr := saveRegs 1 .a0 xsaved ++ [mov .s2 .a0, mov .s3 .a1, mov
 (type `WOTS_HASH`, key pair `idx`, chain `c`), its message chain `c`'s
 signature value (from `t4 = sig + c·n`); `t0 = 0` if the chain takes no
 step (its digit is 15). -/
-def chainStart : List Instr :=
-  [.add .t3 .s2 .s5, .load .b .s6 .t3 Layout.oDigits] ++
+def chainStart : Prog isa :=
+  .seq (.block ([.add .t3 .s2 .s5, .load .b .s6 .t3 Layout.oDigits] ++
     setField .s2 (Layout.laneA 0 + (layout p).adrsOff + 16) 0 ++
     setFieldR .s2 (Layout.laneA 0 + (layout p).adrsOff + 20) .s3 ++
     setFieldR .s2 (Layout.laneA 0 + (layout p).adrsOff + 24) .s5 ++
-    [mov .t4 .s5] ++ mulN p.n .t4 .t5 ++ [.add .t4 .t4 .s4] ++
-    copyWordsU .s2 (Layout.laneA 0 + (layout p).msgOff) .t4 0 (p.n / 8) ++ [.addi .t0 .s6 (-15)]
+    [mov .t4 .s5] ++ mulN p.n .t4 .t5 ++ [.add .t4 .t4 .s4]))
+    (.seq (copyN .t4 .s2 (Layout.laneA 0 + (layout p).msgOff) p.n) (.block [.addi .t0 .s6 (-15)]))
 
 /-- Step `j` (`s6`) of the chain: the hash address `j`, one `F`; then
 `j + 1`, with `t0 = 0` after step 14. -/
@@ -166,7 +174,7 @@ def stepBody : Prog isa :=
 /-- Chain `c`: from step `digit` to 14, then its end to lane 0 of `B` at
 `c·n`; then `c + 1`, with `t0 = 0` after the last. -/
 def chainBody : Prog isa :=
-  .seq (.block (chainStart p))
+  .seq (chainStart p)
     (.seq (.ite (.zero .t0) (.block []) (.loop (stepBody p f) (.nonzero .t0)))
       (.block ([mov .t4 .s5] ++ mulN p.n .t4 .t5 ++ [.add .t4 .t4 .s2] ++
         lea .a4 .t4 (Layout.laneB 0 + (layout p).msgOff) ++
@@ -190,9 +198,9 @@ def pathBody : Prog isa :=
   .seq (.block ([mov .t4 .s8] ++ mulN p.n .t4 .t5 ++
       [.add .t4 .t4 .s4] ++ movV .t5 (p.len * p.n) ++ [.add .t4 .t4 .t5, .li .t0 1, .logic .and .t0 .s9 .t0]))
     (.seq (.ite (.zero .t0)
-        (.block (copyWordsU .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) .t4 0 (p.n / 8)))
-        (.block (copyWords .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) .s2 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++
-          copyWordsU .s2 (Layout.laneA 0 + (layout p).msgOff) .t4 0 (p.n / 8))))
+        (copyN .t4 .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) p.n)
+        (.seq (.block (copyWords .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) .s2 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8)))
+          (copyN .t4 .s2 (Layout.laneA 0 + (layout p).msgOff) p.n)))
       (.seq (.block (setField .s2 (Layout.laneA 0 + (layout p).adrsOff + 16) 2 ++
           setField .s2 (Layout.laneA 0 + (layout p).adrsOff + 20) 0 ++
           [.addi .t2 .s8 1] ++ setFieldR .s2 (Layout.laneA 0 + (layout p).adrsOff + 24) .t2 ++

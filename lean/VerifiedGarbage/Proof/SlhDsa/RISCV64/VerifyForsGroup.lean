@@ -103,12 +103,7 @@ theorem upLane_ok (hF : FP p) (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ z : Na
   have hA : bytesAt t₈.mem (sig + BitVec.ofNat 64 (sigOff p T + p.n + z * p.n)) p.n = authOf p σ.mem sig t₀ k' z := by
     rw [hK₈.sigB hF.sz hso, authOf, ← eT]
   have hX : bytesAt t₈.mem (at' S (Layout.laneA k' + p.n + 32)) p.n = X := by rw [hm₈, hl.msg]
-  have hsrc : InRegions (t₈.rd ++ t₈.wr) (t₈.gpr .t4 + BitVec.ofNat 64 0) (8 * (p.n / 8)) := by
-    rw [h4₈, BitVec.add_zero, e8]; exact hK₈.inSig hso (by omega)
-  have hsd : ∀ {o : Nat}, o + p.n ≤ 65536 → Region.Disjoint ⟨S + BitVec.ofNat 64 o, 8 * (p.n / 8)⟩
-      ⟨t₈.gpr .t4 + BitVec.ofNat 64 0, 8 * (p.n / 8)⟩ := fun ho => by
-    rw [h4₈, BitVec.add_zero, e8]; exact hK₈.dsig hso ho
-  let MP : State → Prop := fun u => Keep [.t6, .a5, .a6, .a7] t₈ u ∧
+  let MP : State → Prop := fun u => Keep [.t6, .a5, .a6, .a7, .t4] t₈ u ∧
     Frame [⟨at' S (Layout.laneA k' + p.n + 32), 2 * p.n⟩] t₈.mem u.mem ∧
     bytesAt u.mem (at' S (Layout.laneA k' + p.n + 32)) (2 * p.n) =
       if L / 2 ^ z % 2 = 0 then X ++ authOf p σ.mem sig t₀ k' z else authOf p σ.mem sig t₀ k' z ++ X
@@ -118,38 +113,35 @@ theorem upLane_ok (hF : FP p) (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ z : Na
     exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega) (by omega)⟩
   refine WP.block_nil (WP.seq (WP.mono (Q := MP) (WP.ite _ (Steps.eval_zero_ofNat _ _ (by omega) hb₀) (fun hb₁ => ?_)
     (fun hb₀' => ?_)) fun u hu => ?_))
-  · rw [← List.append_nil (copyWordsU _ _ _ _ _)]
-    refine copyWordsU_ok (t := .s2) (sr := .t4) (d₂ := Layout.laneA k' + (p.n + 32) + p.n) (d₁ := 0) (w := p.n / 8)
-      (by decide) (by decide) (by omega) (by omega) (by rw [hb2]; exact hK.al (by omega) (by omega))
-      ⟨hsrc, by rw [hb2]; exact in_scr hw₈ (by omega), by rw [hb2]; exact hsd (by omega), by omega⟩
-      fun u k₁ f₁ c₁ => WP.block_nil ⟨k₁.mono (by decide), ?_, ?_⟩
-    · rw [hb2, e8, show Layout.laneA k' + (p.n + 32) + p.n = Layout.laneA k' + p.n + 32 + p.n by omega] at f₁
+  · refine copyN_ok (src := .t4) (dst := .s2) (o := Layout.laneA k' + (p.n + 32) + p.n) (by decide) (by omega)
+      (by omega) (by omega) h4₈ (by rw [hb2]) (hK₈.inSig hso (by omega)) (in_scr hw₈ (by omega))
+      (hK₈.dsig hso (by omega)) fun u k₁ f₁ c₁ => ⟨k₁.mono (by decide), ?_, ?_⟩
+    · rw [show Layout.laneA k' + (p.n + 32) + p.n = Layout.laneA k' + p.n + 32 + p.n by omega] at f₁
       exact f₁.sub (sub2 p.n (by omega))
-    · rw [hb2, e8, show Layout.laneA k' + (p.n + 32) + p.n = Layout.laneA k' + p.n + 32 + p.n by omega] at f₁ c₁
-      rw [h4₈, BitVec.add_zero] at c₁
+    · rw [show Layout.laneA k' + (p.n + 32) + p.n = Layout.laneA k' + p.n + 32 + p.n by omega] at f₁ c₁
       simp only [of_decide_eq_true hb₁, ↓reduceIte]
       rw [show 2 * p.n = p.n + p.n by omega, Wots4.bytesAt_split, c₁, hA,
         Wots4.keepScr f₁ (by omega) (by omega) (by omega), hX]
-  · refine copyWords_ok (t := .s2) (sr := .s2) (d₂ := Layout.laneA k' + (p.n + 32) + p.n)
+  · refine WP.seq ?_
+    rw [← List.append_nil (copyWords .s2 _ .s2 _ _)]
+    refine copyWords_ok (t := .s2) (sr := .s2) (d₂ := Layout.laneA k' + (p.n + 32) + p.n)
       (d₁ := Layout.laneA k' + (p.n + 32)) (w := p.n / 8) (by decide) (by decide) (by omega) (by omega)
       (by rw [hb2]; exact hK.al (by omega) (by omega)) (by rw [hb2]; exact hK.al (by omega) (by omega))
       ⟨by rw [hb2]; exact in_scr' hw₈ (by omega), by rw [hb2]; exact in_scr hw₈ (by omega),
-        by rw [hb2, e8]; exact disj_scr S (by omega) (by omega) (by omega), by omega⟩ fun u₁ k₁ f₁ c₁ => ?_
+        by rw [hb2, e8]; exact disj_scr S (by omega) (by omega) (by omega), by omega⟩ fun u₁ k₁ f₁ c₁ =>
+      WP.block_nil ?_
     rw [hb2, e8, show Layout.laneA k' + (p.n + 32) + p.n = Layout.laneA k' + p.n + 32 + p.n by omega] at f₁ c₁
     rw [show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at c₁
     have hb₁ : u₁.gpr .s2 = S := by rw [k₁.get .s2 (by decide), hb2]
     have h4₁ : u₁.gpr .t4 = t₈.gpr .t4 := k₁.get .t4 (by decide)
-    rw [← List.append_nil (copyWordsU _ _ _ _ _)]
-    refine copyWordsU_ok (t := .s2) (sr := .t4) (d₂ := Layout.laneA k' + (p.n + 32)) (d₁ := 0) (w := p.n / 8)
-      (by decide) (by decide) (by omega) (by omega) (by rw [hb₁]; exact hK.al (by omega) (by omega))
-      ⟨by rw [h4₁, k₁.rd, k₁.wr]; exact hsrc, by rw [hb₁]; exact in_scr (by rw [k₁.wr]; exact hw₈) (by omega),
-        by rw [hb₁, h4₁]; exact hsd (by omega), by omega⟩
-      fun u k₂ f₂ c₂ => WP.block_nil ⟨(k₁.trans k₂).mono (by decide), ?_, ?_⟩
-    · rw [hb₁, e8, show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at f₂
+    refine copyN_ok (src := .t4) (dst := .s2) (o := Layout.laneA k' + (p.n + 32)) (by decide) (by omega)
+      (by omega) (by omega) (by rw [h4₁, h4₈]) (by rw [hb₁])
+      (by rw [k₁.rd, k₁.wr]; exact hK₈.inSig hso (by omega)) (in_scr (by rw [k₁.wr]; exact hw₈) (by omega))
+      (hK₈.dsig hso (by omega)) fun u k₂ f₂ c₂ => ⟨(k₁.trans k₂).mono (by decide), ?_, ?_⟩
+    · rw [show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at f₂
       exact (f₁.sub (sub2 p.n (by omega))).trans (f₂.sub (by
         have := sub2 0 (by omega); rwa [Nat.add_zero] at this))
-    · rw [hb₁, e8, show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at f₂ c₂
-      rw [h4₁, h4₈, BitVec.add_zero] at c₂
+    · rw [show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at f₂ c₂
       have hdec : ¬ (L / 2 ^ z % 2 = 0) := fun h => by simp [h] at hb₀'
       simp only [hdec, ↓reduceIte]
       have hA₁ : bytesAt u₁.mem (sig + BitVec.ofNat 64 (sigOff p T + p.n + z * p.n)) p.n =

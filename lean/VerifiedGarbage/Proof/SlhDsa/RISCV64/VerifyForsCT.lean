@@ -51,9 +51,10 @@ section
 variable {P : State → State → Prop}
 
 theorem ct_leaves (hF : FP p) (hr : Ag P [.s2, .s4, .s5]) :
-    RelCT isa P (.block ((List.range 4).flatMap (leafL p))) fun _ _ => True := by
+    RelCT isa P (Verify.leafLanes p 4) fun _ _ => True := by
   rcases hF.fa with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    (unfold leafL Verify.treeT Verify.treeSig layout; simp only [Layout.adrsOff, Layout.msgOff, hn, ha, hk]) <;>
+    (simp only [Verify.leafLanes, Verify.leafLane, Verify.treeT, Verify.treeSig, layout, Layout.adrsOff,
+      Layout.msgOff, hn, ha, hk]) <;>
     exact taintR _ hr (by taint_decide)
 
 theorem ct_entry (hF : FP p) (hr : Ag P [.a0]) :
