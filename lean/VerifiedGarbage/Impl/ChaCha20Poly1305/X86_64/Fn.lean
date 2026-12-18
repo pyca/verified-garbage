@@ -14,8 +14,11 @@ Each function over the implementation `x` of `vg_chacha20_xor` and `b` of
 `vg_poly1305_blocks`, then its cleanup (`Impl.Scrub.X86_64.scrubAll v rb n`):
 every vector register at the level `v` and every caller-saved register but
 the `rb` bits of the result cleared, and the `n` bytes of stack its frames
-use zeroed, its working space among them; all in a frame that saves `rbp`
-and copies the stack arguments below it (`Impl.Save.X86_64.withSaveArgs`).
+use zeroed, its working space among them. `seal` and `seal_gather` run in a
+frame that saves `rbp` and copies the stack arguments below it
+(`Impl.Save.X86_64.withSaveArgs`); `open` and `open_to` save `rbp` in the
+frame of their working space (`Shared.framedS`, `OpenTo.scratched`), with
+their cleanup after its pop.
 -/
 
 @[expose] public section
@@ -33,11 +36,11 @@ def «seal» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Bl
 
 /-- `Spec.ChaCha20Poly1305.openZeroApi`'s function as emitted. -/
 def «open» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  withSaveArgs 24 1 (scrubAll v 32 1784 (Shared.openCode x b))
+  scrubAll v 32 1800 (Shared.openCode x b)
 
 /-- `Spec.ChaCha20Poly1305.openToApi`'s function as emitted. -/
 def openTo (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  withSaveArgs 40 3 (scrubAll v 32 1800 (OpenTo.openToCode x b))
+  scrubAll v 32 1816 (OpenTo.openToCode x b)
 
 /-- `vg_chacha20_poly1305_seal_split`'s code, with its working space in a
 frame of its own. -/
