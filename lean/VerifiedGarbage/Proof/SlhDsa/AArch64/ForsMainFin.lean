@@ -58,8 +58,8 @@ theorem ixv_lt (m : Mem) (S : Addr) (a i : Nat) : ixv m S a i < 2 ^ a := Nat.mod
 theorem front_ok (hA : As p) (hz : Sz p) {σ : State} {S SG : Addr} {pk a16 : List Byte}
     (hS : σ.gpr .x0 = S) (hG : σ.gpr .x1 = SG) (hR : Regions σ S [] ⟨SG, p.forsSigLen⟩)
     (hE : Env p σ.mem S pk a16) (hkp : (σ.gpr .x2).toNat < 2 ^ 32) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Fors.pro ++ Impl.SlhDsa.AArch64.Fors.indices p.a p.k ++
-        ([.movz .x .x23 0 0, .movz .x .x27 0 0] : List Instr))) σ fun t₀ =>
+    WP isa (.seq (.block Impl.SlhDsa.AArch64.Fors.pro) (.seq (Impl.SlhDsa.AArch64.Fors.indices p.a p.k)
+        (.block ([.movz .x .x23 0 0, .movz .x .x27 0 0] : List Instr)))) σ fun t₀ =>
       Front p σ S SG t₀ ∧ TL p S SG pk a16 (bytesAt σ.mem (at' S Layout.oSkSeed) p.n) (ixv σ.mem S p.a) t₀ 0 t₀ := by
   obtain ⟨-, ha6, ha14, hk1, hk35, hka, -⟩ := hA.facts
   have hn32 := hz.n32
@@ -69,30 +69,32 @@ theorem front_ok (hA : As p) (hz : Sz p) {σ : State} {S SG : Addr} {pk a16 : Li
   have eS : Layout.oSave 2 0 = 1280 := rfl
   have eF : Layout.oFidx = 2048 := rfl
   have eD : Layout.oDigest = 1792 := rfl
-  simp only [Impl.SlhDsa.AArch64.Fors.pro, Impl.SlhDsa.AArch64.saveRegs, Impl.SlhDsa.AArch64.Thash4.mov,
-    List.append_assoc, List.cons_append, List.nil_append]
+  refine WP.seq ?_
+  simp only [Impl.SlhDsa.AArch64.Fors.pro, Impl.SlhDsa.AArch64.saveRegs, Impl.SlhDsa.AArch64.Thash4.mov]
   refine saveRegsAt_ok (o := Layout.oSave 2 0) (b := .x0) (rs := Impl.SlhDsa.AArch64.Fors.saved)
     ⟨by decide, by decide⟩ (by rw [hS]; exact in_scr hwS (by decide)) fun t₁ k₁ sv₁ f₁ => ?_
   rw [hS] at sv₁ f₁
-  refine wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => ?_
+  refine wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => WP.block_nil ?_
   have k₄ : Keep [.x19, .x24, .x20] t₁ t₄ := (((upK u₂).trans (upK u₃)).trans (upK u₄)).mono (by simp)
   have hm₄ : t₄.mem = t₁.mem := by rw [u₄.mem, u₃.mem, u₂.mem]
   have h19 : t₄.gpr .x19 = S := by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, k₁.get .x0, hS]
   have h24 : t₄.gpr .x24 = SG := by rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), k₁.get .x1, hG]
   have h20 : t₄.gpr .x20 = σ.gpr .x2 := by rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), k₁.get .x2]
   have hw₄ : t₄.wr = σ.wr := by rw [k₄.wr, k₁.wr]
-  refine indices_ok ha14 (by omega) (by omega) h19 (by rw [hw₄]; exact hwS) fun v hv => ?_
+  refine indices_ok ha14 hA.k8 (by omega) (by omega) h19 (by rw [hw₄]; exact hwS) fun v hv => ?_
   refine wp_movz fun w₁ u₅ => wp_movz fun w₂ u₆ => WP.block_nil ?_
   have k₆ : Keep [.x23, .x27] v w₂ := ((upK u₅).trans (upK u₆)).mono (by simp)
   have hm₆ : w₂.mem = v.mem := by rw [u₆.mem, u₅.mem]
-  have g : ∀ r, r ∉ [Reg.x19, .x24, .x20, .x9, .x10, .x23, .x27] → w₂.gpr r = σ.gpr r := fun r hr => by
-    rw [k₆.gpr r (notin_of hr), hv.gpr r (fun h => hr (by subst h; decide)) (fun h => hr (by subst h; decide)),
+  have g : ∀ r, r ∉ [Reg.x19, .x24, .x20, .x9, .x10, .x11, .x12, .x13, .x23, .x27] → w₂.gpr r = σ.gpr r :=
+      fun r hr => by
+    rw [k₆.gpr r (notin_of hr), hv.gpr r (fun h => hr (by subst h; decide)) (fun h => hr (by subst h; decide))
+      (fun h => hr (by subst h; decide)) (fun h => hr (by subst h; decide)) (fun h => hr (by subst h; decide)),
       k₄.gpr r (notin_of hr), k₁.gpr r (by simp)]
   have h23 : w₂.gpr .x23 = BitVec.ofNat 64 0 := by rw [u₆.other _ (by decide), u₅.gpr]; rfl
   have h27 : w₂.gpr .x27 = BitVec.ofNat 64 0 := by rw [u₆.gpr]; rfl
-  have g19 : w₂.gpr .x19 = S := by rw [k₆.get .x19, hv.gpr _ (by decide) (by decide), h19]
-  have g24 : w₂.gpr .x24 = SG := by rw [k₆.get .x24, hv.gpr _ (by decide) (by decide), h24]
-  have g20 : w₂.gpr .x20 = σ.gpr .x2 := by rw [k₆.get .x20, hv.gpr _ (by decide) (by decide), h20]
+  have g19 : w₂.gpr .x19 = S := by rw [k₆.get .x19, hv.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), h19]
+  have g24 : w₂.gpr .x24 = SG := by rw [k₆.get .x24, hv.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), h24]
+  have g20 : w₂.gpr .x20 = σ.gpr .x2 := by rw [k₆.get .x20, hv.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), h20]
   have hw : w₂.wr = σ.wr := by rw [k₆.wr, hv.wr, hw₄]
   have wsp : w₂.sp = σ.sp := by rw [k₆.sp, hv.sp, k₄.sp, k₁.sp]
   have hlow : ∀ {o l : Nat}, (o + l ≤ 1280 ∨ 1352 ≤ o) → (o + l ≤ 2048 ∨ 2048 + 8 * p.k ≤ o) → o + l ≤ 65536 →

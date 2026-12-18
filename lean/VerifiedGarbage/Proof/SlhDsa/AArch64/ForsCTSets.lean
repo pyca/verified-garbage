@@ -28,4 +28,7 @@ theorem As.facts {p : Params} (h : As p) :
   obtain ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ := h <;>
     (rw [h₁, h₂, h₃]; decide)
 
+theorem As.k8 {p : Params} (h : As p) : 8 ≤ p.k := by
+  obtain ⟨-, -, h₃⟩ | ⟨-, -, h₃⟩ | ⟨-, -, h₃⟩ | ⟨-, -, h₃⟩ | ⟨-, -, h₃⟩ | ⟨-, -, h₃⟩ := h <;> (rw [h₃]; decide)
+
 end VG.Proof.SlhDsa.AArch64.Fors

@@ -130,7 +130,7 @@ def forsGroup : Prog isa :=
 
 /-- `forsPk` for `p`. -/
 def forsPk : Prog isa :=
-  .seq (.block (fpro ++ Fors.indices p.a p.k ++ [.movz .x .x22 0 0]))
+  .seq (.seq (.block fpro) (.seq (Fors.indices p.a p.k) (.block [.movz .x .x22 0 0])))
     (.seq (.loop (forsGroup p f) (.nonzero .x .x9))
       (.seq (Fors.pkFors (layout p) p.k f.t4name f.t4) (.block (restoreRegs 2 fsaved))))
 
