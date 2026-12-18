@@ -90,7 +90,7 @@ theorem p224T_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.X86_64.p224.combConsts vs (p224 hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))) 32 :=
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs) + 8)) 32 :=
   Shared.Scrub.wrapT_scrubbed (R := (p224 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p224) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
     (fun k hk => Shared.sat_twoW (T := Spec.Ecdsa.Rfc6979.Curves.p224) h.1 Proof.Ecdsa.X86_64.P224.satMem h.2.1 h.2.2 (by decide) (by rw [Proof.Ecdsa.X86_64.P224.p224W_length]; decide) (by rw [Proof.Ecdsa.X86_64.P224.p224TW_length]; decide) Proof.Ecdsa.X86_64.P224.satMem_held Proof.Ecdsa.X86_64.P224.satMem_heldT (by decide) rfl _ k hk) hu (p224_stub hL hI)
 
