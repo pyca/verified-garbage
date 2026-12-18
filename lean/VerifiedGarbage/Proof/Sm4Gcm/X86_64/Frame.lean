@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
-public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+public import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -1952,17 +1952,19 @@ def sealFrameSat : State :=
   { sealSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x2100, 0⟩, ⟨0x8008, 16⟩],
                  wr := [⟨0, 0⟩, ⟨0x3000, 16⟩] }
 
-theorem sealFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.sealContract X86_64.abi 5824).pre s := by
+theorem sealFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.sealContract X86_64.abi 5840).pre s := by
   implies_sat [Spec.Sm4.Gcm.sealContract, Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost,
     X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
 
+/-- `vg_sm4_gcm_seal`'s code with its working space and the copies of its
+stack arguments in one frame below one that saves `rbp`. -/
 theorem seal_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 2592 2 («seal» v.callees))
-      (Spec.Sm4.Gcm.sealContract X86_64.abi 5824) :=
-  X86_64.Verified.stackArgScratch (hpostOut := Proof.Sm4Gcm.sealPostOut_local _) (sig := Spec.Sm4.Gcm.sealSig) (nm := "work") (e := .u64)
+      (Impl.Save.X86_64.withSaveArgScratch 2600 2 («seal» v.callees))
+      (Spec.Sm4.Gcm.sealContract X86_64.abi 5840) :=
+  X86_64.Verified.saveArgScratch (hpostOut := Proof.Sm4Gcm.sealPostOut_local _) (sig := Spec.Sm4.Gcm.sealSig) (nm := "work") (e := .u64)
     (n := 320) (post := Spec.Sm4.Gcm.sealPost X86_64.abi.ptrBits) (wa := true)
-    (stack := stkN) (bytes := 2592) (seal_verified v) (by decide) (by decide) (by decide)
+    (stack := stkN) (bytes := 2600) (seal_verified v) (by decide) (by decide) (by decide)
     (seal_spSafe v) (seal_xdepth v) (Proof.Sm4Gcm.pre_local _ _) (Proof.Sm4Gcm.sealPost_local _)
     sealFrameSat_pre
 
@@ -1972,17 +1974,19 @@ def openFrameSat : State :=
   { openSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x2100, 0⟩, ⟨0, 0⟩, ⟨0x8008, 24⟩],
                  wr := [⟨0, 0⟩] }
 
-theorem openFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.openContract X86_64.abi 5832).pre s := by
+theorem openFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.openContract X86_64.abi 5848).pre s := by
   implies_sat [Spec.Sm4.Gcm.openContract, Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost,
     Spec.Sm4.Gcm.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, openSat] using openFrameSat
 
+/-- `vg_sm4_gcm_open`'s code with its working space and the copies of its
+stack arguments in one frame below one that saves `rbp`. -/
 theorem open_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 2600 3 («open» v.callees))
-      (Spec.Sm4.Gcm.openContract X86_64.abi 5832) :=
-  X86_64.Verified.stackArgScratch (hpostOut := Proof.Sm4Gcm.openPostOut_local _) (sig := Spec.Sm4.Gcm.openSig) (nm := "work") (e := .u64)
+      (Impl.Save.X86_64.withSaveArgScratch 2608 3 («open» v.callees))
+      (Spec.Sm4.Gcm.openContract X86_64.abi 5848) :=
+  X86_64.Verified.saveArgScratch (hpostOut := Proof.Sm4Gcm.openPostOut_local _) (sig := Spec.Sm4.Gcm.openSig) (nm := "work") (e := .u64)
     (n := 320) (post := Spec.Sm4.Gcm.openPost X86_64.abi.ptrBits) (wa := true)
-    (stack := stkN) (leak := some (Spec.Sm4.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2600)
+    (stack := stkN) (leak := some (Spec.Sm4.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2608)
     (open_verified v) (by decide) (by decide) (by decide) (open_spSafe v) (open_xdepth v)
     (Proof.Sm4Gcm.pre_local _ _) (Proof.Sm4Gcm.openPost_local _) openFrameSat_pre
     (hleak := Proof.Sm4Gcm.openLeak_local _)
@@ -2001,28 +2005,6 @@ section Scrub
 open VG.X86_64.Scrub
 
 /-! ## The frames that save `rbp` and copy the stack arguments -/
-
-theorem sealSatA : ∃ s, (Spec.Sm4.Gcm.sealContract X86_64.abi 5856).pre s := by
-  implies_sat [Spec.Sm4.Gcm.sealContract, Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost,
-    X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
-
-theorem openSatA : ∃ s, (Spec.Sm4.Gcm.openContract X86_64.abi 5880).pre s := by
-  implies_sat [Spec.Sm4.Gcm.openContract, Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost,
-    Spec.Sm4.Gcm.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, openSat] using openFrameSat
-
-theorem seal_saveFacts : SaveArgsFacts Spec.Sm4.Gcm.sealApi 5824 24 where
-  uniform := ⟨_, _, none, fun _ => rfl, PreLocalA.of (Proof.Sm4Gcm.pre_local 64 _),
-    PostLocalA.of (Proof.Sm4Gcm.sealPost_local 64), trivial⟩
-  args := (by decide : 6 ≤ (Spec.Sm4.Gcm.sealSig.words 64).length ∧ 0 < nStack Spec.Sm4.Gcm.sealSig)
-  frame := (by decide : 8 * nStack Spec.Sm4.Gcm.sealSig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
-  sat := sealSatA
-
-theorem open_saveFacts : SaveArgsFacts Spec.Sm4.Gcm.openApi 5832 40 where
-  uniform := ⟨_, _, some (Spec.Sm4.Gcm.openLeak 64), fun _ => rfl, PreLocalA.of (Proof.Sm4Gcm.pre_local 64 _),
-    PostLocalA.of (Proof.Sm4Gcm.openPost_local 64), Sig.LeakLocal.toL (Proof.Sm4Gcm.openLeak_local 64)⟩
-  args := (by decide : 6 ≤ (Spec.Sm4.Gcm.openSig.words 64).length ∧ 0 < nStack Spec.Sm4.Gcm.openSig)
-  frame := (by decide : 8 * nStack Spec.Sm4.Gcm.openSig + 8 ≤ 40 ∧ 40 < 4096 ∧ 40 % 16 = 8)
-  sat := openSatA
 
 
 theorem bytesAt_of0 {m₁ m₂ : Mem} {p : Addr} {L n : Nat}
@@ -2154,20 +2136,20 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem seal_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.«seal» (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.sealApi.contract X86_64.abi 5856) 0 :=
-  verifiedScrubbedAllFillA (api := Spec.Sm4.Gcm.sealApi) (ks := 0) (n := fun _ => 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 2592 2 («seal» stubCallees))
+      (Spec.Sm4.Gcm.sealApi.contract X86_64.abi 5840) 0 :=
+  verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.sealApi) (ks := 0) (n := fun _ => 0)
+    (a := Impl.Save.X86_64.withSaveArgScratch 2600 2 («seal» stubCallees))
     { suffix := v.gh.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 2592 2 («seal» v.callees)
-      stack := 5824
+      code := Impl.Save.X86_64.withSaveArgScratch 2600 2 («seal» v.callees)
+      stack := 5840
       verified := seal_framed v
-      spSafe := X86_64.withStackArgScratch_spSafe (seal_spSafe v) }
-    (sm4Level v) (fun _ => sealOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
-    (Nat.zero_le _) (Nat.le_refl _) seal_saveFacts
+      spSafe := X86_64.withSaveArgScratch_spSafe (seal_spSafe v) }
+    (sm4Level v) (sealOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
+    (Nat.zero_le _) (Nat.le_refl _)
 
 theorem seal_spSafeFn :
     (Impl.Sm4Gcm.X86_64.Fn.«seal» (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  withSaveArgs_spSafe (scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (seal_spSafe v)))
+  scrubKs_spSafe (X86_64.withSaveArgScratch_spSafe (seal_spSafe v))
 
 /-- `Spec.Sm4.Gcm.openApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.«open»`) meets its contract in constant time and
@@ -2175,20 +2157,20 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem open_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.«open» (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.openApi.contract X86_64.abi 5880) 32 :=
-  verifiedScrubbedAllFillA (api := Spec.Sm4.Gcm.openApi) (ks := 0) (n := fun _ => 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 2600 3 («open» stubCallees))
+      (Spec.Sm4.Gcm.openApi.contract X86_64.abi 5848) 32 :=
+  verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.openApi) (ks := 0) (n := fun _ => 0)
+    (a := Impl.Save.X86_64.withSaveArgScratch 2608 3 («open» stubCallees))
     { suffix := v.gh.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 2600 3 («open» v.callees)
-      stack := 5832
+      code := Impl.Save.X86_64.withSaveArgScratch 2608 3 («open» v.callees)
+      stack := 5848
       verified := open_framed v
-      spSafe := X86_64.withStackArgScratch_spSafe (open_spSafe v) }
-    (sm4Level v) (fun _ => openOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
-    (Nat.zero_le _) (Nat.le_refl _) open_saveFacts
+      spSafe := X86_64.withSaveArgScratch_spSafe (open_spSafe v) }
+    (sm4Level v) (openOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
+    (Nat.zero_le _) (Nat.le_refl _)
 
 theorem open_spSafeFn :
     (Impl.Sm4Gcm.X86_64.Fn.«open» (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  withSaveArgs_spSafe (scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (open_spSafe v)))
+  scrubKs_spSafe (X86_64.withSaveArgScratch_spSafe (open_spSafe v))
 
 /-- `Spec.Sm4.Gcm.streamEncryptApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.streamEncrypt`) meets its contract in constant time and
