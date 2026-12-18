@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.Pbkdf2.Stream.X86.Common
 public import VerifiedGarbage.Proof.Pbkdf2.Stream.X86.Hash
 public import VerifiedGarbage.Impl.Pbkdf2.Md.X86
 public import VerifiedGarbage.Proof.Framework.X86.RelCT
+public import VerifiedGarbage.Proof.Framework.X86.CallTbl
+public import VerifiedGarbage.Impl.CallTbl.X86
 public import VerifiedGarbage.Proof.Pbkdf2.MdStep
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Hmac.Generic.Common
@@ -14,6 +16,8 @@ meta import VerifiedGarbage.Proof.Pbkdf2.Stream.X86.Common
 meta import VerifiedGarbage.Proof.Pbkdf2.Stream.X86.Hash
 meta import VerifiedGarbage.Impl.Pbkdf2.Md.X86
 meta import VerifiedGarbage.Proof.Framework.X86.RelCT
+meta import VerifiedGarbage.Proof.Framework.X86.CallTbl
+meta import VerifiedGarbage.Impl.CallTbl.X86
 meta import VerifiedGarbage.Proof.Pbkdf2.MdStep
 meta import VerifiedGarbage.Proof.Framework.WriteBytes
 meta import VerifiedGarbage.Proof.Hmac.Generic.Common
@@ -39,6 +43,7 @@ are made of.
 namespace VG.Proof.Pbkdf2.Md.X86
 
 open VG.X86
+open VG.Impl.CallTbl.X86 (callT)
 open VG.Impl.Pbkdf2.Md.X86 (Hash cpW copyW wordOf storeW tail)
 open VG.Impl.Pbkdf2.Stream.X86 (at_)
 open VG.Proof.MdStream (Md)
@@ -172,9 +177,10 @@ def cmpK {B N L : Nat} (H : Md B N L) (so : Nat) : Contract isa where
 
 /-- A verified compression function, as the code calls it: correct and
 constant time, never writing `esp`, and calling nothing that uses the
-stack. -/
-structure CompOk {B N L : Nat} (H : Md B N L) (so : Nat) (code : Prog isa) : Prop where
-  verified : Verified X86.target code (cmpK H so)
+stack; with the address of the table `t` in `edx` when `tbl = some t`. -/
+structure CompOk {B N L : Nat} (H : Md B N L) (so : Nat) (code : Prog isa) (tbl : Option String := none) :
+    Prop where
+  verified : Verified X86.target code (withTbl (cmpK H so) tbl)
   nosp : NoSp code
   stack : stackUse code = 0
 
@@ -287,15 +293,32 @@ theorem callPre {L : Nat} (H : Md B N L) (hB : 0 < B) :
     obtain ⟨q', hq', hc'⟩ := covers_cons cS h.csc a n hi
     exact ⟨q', List.mem_cons_of_mem _ hq', hc'⟩
 
-theorem entry_frame : Frame [stk s] s.mem (pushed cmp4 s).callEntry.mem :=
-  (callEntry_frame h.fit cmp4_nesp).sub fun q hq => by
+theorem entry_frame {u : State} (hu : EntryOf cmp4 s u) : Frame [stk s] s.mem u.mem :=
+  hu.frame.sub fun q hq => by
     simp only [List.mem_singleton] at hq; subst hq
     exact ⟨_, List.mem_singleton_self _, below_sub (by simp only [List.length_cons, List.length_nil]; omega_using []) h.sp48⟩
+
+/-- The callee's precondition, at any state its entry may be. -/
+theorem preU (hcx : s.gpr .ecx = 1) {L : Nat} (H : Md B N L) (hB : 0 < B) {u : State} (hu : EntryOf cmp4 s u) :
+    (cmpK H so).pre (u.withRegions (CmpArgs.rd N B st (s.gpr .esp)) (CmpArgs.wr N so st sc)) := by
+  have p := (h.callPre hcx H hB).pre
+  simp only [cmpK, arg_withRegions, argAddr_withRegions, State.withRegions_gpr] at p ⊢
+  rw [hu.arg 0 (by decide), hu.arg 1 (by decide), hu.arg 2 (by decide), hu.arg 3 (by decide), hu.argAddr,
+    hu.esp]
+  exact p
+
+theorem u0 {u : State} (hu : EntryOf cmp4 s u) : arg u 0 = st := (hu.arg 0 (by decide)).trans h.a0
+theorem u1 {u : State} (hu : EntryOf cmp4 s u) : arg u 1 = st + BitVec.ofNat 32 N :=
+  (hu.arg 1 (by decide)).trans h.a1
+theorem u3 {u : State} (hu : EntryOf cmp4 s u) : arg u 3 = sc := (hu.arg 3 (by decide)).trans h.a3
+include hcx in
+theorem u2 {u : State} (hu : EntryOf cmp4 s u) : arg u 2 = 1 := (hu.arg 2 (by decide)).trans (h.a2 hcx)
 
 end CmpArgs
 
 section
-variable {B N L : Nat} {H : Md B N L} {so : Nat} {name : String} {code : Prog isa} (hc : CompOk H so code)
+variable {B N L : Nat} {H : Md B N L} {so : Nat} {name : String} {code : Prog isa} {tbl : Option String}
+  (hc : CompOk H so code tbl)
 include hc
 
 /-- A call of the compression function on the block after the hash value at
@@ -308,21 +331,23 @@ theorem cmp_frame (hB : 0 < B) {s : State} {st sc : BitVec 32} (h : CmpArgs N B 
       H.stateAt s'.mem (st.setWidth 64) =
         H.compress (H.stateAt s.mem (st.setWidth 64)) (H.blockAt s.mem (st.setWidth 64 + BitVec.ofNat 64 N)) →
       Q s') :
-    WP isa (.frame (.push cmp4) (.call name code) (.pop .eax cmp4.length)) s Q := by
+    WP isa (.frame (.push cmp4) (callT tbl name code) (.pop .eax cmp4.length)) s Q := by
   have e := h.sp48
-  refine WP.callWith hc.verified.1 hc.nosp (by simp) cmp4_nesp
-    (by rw [hc.stack]; simp only [List.length_cons, List.length_nil]; omega_using [e]) (h.callPre hcx H hB)
-    fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
+  have cp := h.callPre hcx H hB
+  refine WP.callWithT (k := cmpK H so) hc.verified.tblRun hc.nosp (by simp) cmp4_nesp
+    (by rw [hc.stack]; simp only [List.length_cons, List.length_nil]; omega_using [e])
+    (fun u hu => h.preU hcx H hB hu) cp.cov cp.covw
+    fun s' rd' wr' cs' f' ⟨u, s₂, hu, m₂, post⟩ => ?_
   rw [hc.stack] at f'
   refine hQ s' (after_of e (by simp only [List.length_cons, List.length_nil]; omega_using []) rd' wr' cs' f') ?_
-  simp only [cmpK, arg_withRegions, State.withRegions_mem, h.a0, h.a1, h.a2 hcx] at post
-  have fE := h.entry_frame
+  simp only [cmpK, arg_withRegions, State.withRegions_mem, h.u0 hu, h.u1 hu, h.u2 hcx hu] at post
+  have fE := h.entry_frame hu
   have dS : ∀ q ∈ [stk s], (⟨st.setWidth 64, N + B⟩ : Region).Disjoint q := by
     simp only [List.mem_singleton]; rintro q rfl; exact h.b_st.symm
-  have e₁ : H.stateAt (pushed cmp4 s).callEntry.mem (st.setWidth 64) = H.stateAt s.mem (st.setWidth 64) :=
+  have e₁ : H.stateAt u.mem (st.setWidth 64) = H.stateAt s.mem (st.setWidth 64) :=
     H.stateAt_congr fun i hi => fE.bytes (R := ⟨st.setWidth 64, N + B⟩) dS (by
       show N + B ≤ 2 ^ 64; have h_nst := h.nst; omega_using [h_nst]) (by show i < N + B; omega_using [hi])
-  have e₂ : H.blockAt (pushed cmp4 s).callEntry.mem (st.setWidth 64 + BitVec.ofNat 64 N) =
+  have e₂ : H.blockAt u.mem (st.setWidth 64 + BitVec.ofNat 64 N) =
       H.blockAt s.mem (st.setWidth 64 + BitVec.ofNat 64 N) := by
     simp only [Md.blockAt]
     refine H.parse_congr fun k hk => ?_
@@ -344,7 +369,7 @@ theorem cmp_ok (hB : 0 < B) {s : State} {st sc : BitVec 32} (h : CmpArgs N B so 
       H.stateAt s'.mem (st.setWidth 64) =
         H.compress (H.stateAt s.mem (st.setWidth 64)) (H.blockAt s.mem (st.setWidth 64 + BitVec.ofNat 64 N)) →
       Q s') :
-    WP isa (Impl.MdStream.X86.compressAt name code .ebx .ebp) s Q := by
+    WP isa (Impl.MdStream.X86.compressAt name code .ebx .ebp tbl) s Q := by
   refine WP.seq (wp_movi fun s₁ u₁ => WP.block_nil ?_)
   have h₁ : CmpArgs N B so s₁ st sc :=
     { ebx := by rw [u₁.other _ (by decide), h.ebx], eax := by rw [u₁.other _ (by decide), h.eax],
@@ -361,12 +386,37 @@ omit hc in
 theorem mov1_check : ∃ hc, (VG.Taint.check taint (τr []) (.block [.mov .ecx (.imm 1)]) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
+/-- Two runs of the call of the compression function in the frame of its
+arguments, from the same hash value and scratch space, with `ecx = 1`, at
+the same `esp`. -/
+theorem cmpFrame_rel (hB : 0 < B) {P : State → State → Prop} {sp st sc : BitVec 32}
+    (h : ∀ s s', P s s' → (CmpArgs N B so s st sc ∧ s.gpr .ecx = 1) ∧ (CmpArgs N B so s' st sc ∧ s'.gpr .ecx = 1) ∧
+      s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
+    RelCT isa P (.frame (.push cmp4) (callT tbl name code) (.pop .eax cmp4.length)) fun _ _ => True := by
+  refine RelCT.callWithT (rs := cmp4) hc.verified.tblRun hc.verified.tblCT (CmpArgs.rd N B st sp)
+    (CmpArgs.wr N so st sc) cmp4_nesp fun s s' hp => ?_
+  obtain ⟨⟨a, x⟩, ⟨a', x'⟩, e, e'⟩ := h s s' hp
+  have c := a.callPre x H hB
+  have c' := a'.callPre x' H hB
+  rw [e] at c; rw [e'] at c'
+  refine ⟨a.fit, e.trans e'.symm, c.cov, c.covw, c'.cov, c'.covw, fun u u' hu hu' => ?_⟩
+  have p := a.preU x H hB hu
+  have p' := a'.preU x' H hB hu'
+  rw [e] at p; rw [e'] at p'
+  refine ⟨p, p', ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [State.withRegions_gpr, hu.esp, hu'.esp, callEntry_esp', e, e']
+  · simp only [arg_withRegions, a.u0 hu, a'.u0 hu']
+  · simp only [arg_withRegions, a.u1 hu, a'.u1 hu']
+  · simp only [arg_withRegions, a.u2 x hu, a'.u2 x' hu']
+  · simp only [arg_withRegions, a.u3 hu, a'.u3 hu']
+
+
 /-- Two runs of the compression of the block, from the same hash value and
 scratch space, and the same `esp`, leak the same: the call by the compression
 function's contract. -/
 theorem cmp_rel (hB : 0 < B) {P : State → State → Prop} {sp st sc : BitVec 32}
     (h : ∀ s s', P s s' → CmpArgs N B so s st sc ∧ CmpArgs N B so s' st sc ∧ s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (Impl.MdStream.X86.compressAt name code .ebx .ebp) fun _ _ => True := by
+    RelCT isa P (Impl.MdStream.X86.compressAt name code .ebx .ebp tbl) fun _ _ => True := by
   have wp1 : ∀ s, CmpArgs N B so s st sc ∧ s.gpr .esp = sp → WP isa (.block [.mov .ecx (.imm 1)]) s
       fun t => (CmpArgs N B so t st sc ∧ t.gpr .ecx = 1) ∧ t.gpr .esp = sp := fun s ⟨a, e⟩ =>
     wp_movi fun s₁ u₁ => WP.block_nil
@@ -381,38 +431,7 @@ theorem cmp_rel (hB : 0 < B) {P : State → State → Prop} {sp st sc : BitVec 3
     mov1_check (wp1) (wp1)
   refine (r1.mono (fun s s' hp => by
       obtain ⟨a, a', e, e'⟩ := h s s' hp; exact ⟨⟨a, e⟩, ⟨a', e'⟩⟩) fun _ _ h => h).seq ?_
-  refine RelCT.callWith (rs := cmp4) hc.verified.1 hc.verified.2.1 (CmpArgs.rd N B st sp)
-    (CmpArgs.wr N so st sc) fun s s' ⟨⟨⟨a, x⟩, e⟩, ⟨⟨a', x'⟩, e'⟩⟩ => ?_
-  have c := a.callPre x H hB
-  have c' := a'.callPre x' H hB
-  rw [e] at c; rw [e'] at c'
-  refine ⟨c, c', e.trans e'.symm, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [State.withRegions_gpr, callEntry_esp', e, e']
-  · simp only [arg_withRegions, a.a0, a'.a0]
-  · simp only [arg_withRegions, a.a1, a'.a1]
-  · simp only [arg_withRegions, a.a2 x, a'.a2 x']
-  · simp only [arg_withRegions, a.a3, a'.a3]
-
-/-- Two runs of the call of the compression function in the frame of its
-arguments, from the same hash value and scratch space, with `ecx = 1`, at
-the same `esp`. -/
-theorem cmpFrame_rel (hB : 0 < B) {P : State → State → Prop} {sp st sc : BitVec 32}
-    (h : ∀ s s', P s s' → (CmpArgs N B so s st sc ∧ s.gpr .ecx = 1) ∧ (CmpArgs N B so s' st sc ∧ s'.gpr .ecx = 1) ∧
-      s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push cmp4) (.call name code) (.pop .eax cmp4.length)) fun _ _ => True := by
-  refine RelCT.callWith (rs := cmp4) hc.verified.1 hc.verified.2.1 (CmpArgs.rd N B st sp)
-    (CmpArgs.wr N so st sc) fun s s' hp => ?_
-  obtain ⟨⟨a, x⟩, ⟨a', x'⟩, e, e'⟩ := h s s' hp
-  have c := a.callPre x H hB
-  have c' := a'.callPre x' H hB
-  rw [e] at c; rw [e'] at c'
-  refine ⟨c, c', e.trans e'.symm, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [State.withRegions_gpr, callEntry_esp', e, e']
-  · simp only [arg_withRegions, a.a0, a'.a0]
-  · simp only [arg_withRegions, a.a1, a'.a1]
-  · simp only [arg_withRegions, a.a2 x, a'.a2 x']
-  · simp only [arg_withRegions, a.a3, a'.a3]
-
+  exact cmpFrame_rel hc hB fun s s' ⟨⟨⟨a, x⟩, e⟩, ⟨⟨a', x'⟩, e'⟩⟩ => ⟨⟨a, x⟩, ⟨a', x'⟩, e, e'⟩
 end
 
 /-! ## The digest -/
@@ -606,7 +625,7 @@ structure MdOk (H : Hash) where
   reloc : md.Reloc
   tail : md.tailPad H.D = H.tailB
   out : OutOk md H.out
-  comp : CompOk md H.so H.compC
+  comp : CompOk md H.so H.compC H.tbl
   sizes : Sizes H
 
 end VG.Proof.Pbkdf2.Md.X86

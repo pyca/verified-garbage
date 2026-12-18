@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MdStream.Spec
 import VerifiedGarbage.Proof.Framework.X86.CallWith
+public import VerifiedGarbage.Proof.Framework.X86.CallTbl
 public import VerifiedGarbage.Impl.MdStream.X86
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.Proof.Framework.X86.Call
@@ -24,6 +25,7 @@ changes, and arithmetic on 32-bit values.
 namespace VG.Proof.MdStream.X86
 
 open VG VG.X86 VG.Impl.MdStream.X86
+open VG.Impl.CallTbl.X86 (callT)
 open VG.Spec.Sha256 (bytesAt)
 open VG.Proof.Sha256.Stream (writeBytes)
 
@@ -540,7 +542,7 @@ theorem Shape.toD {P : Params} {H : Md P.B P.N P.L} (hs : Shape H) : ShapeD H P.
 correct, does not touch `esp` but to call, and calls nothing that uses the
 stack. -/
 structure CalleeOk {P : Params} (H : Md P.B P.N P.L) (code : Prog isa) : Prop where
-  verified : ∀ s, (compressK H).pre s →
+  verified : ∀ s, (withTbl (compressK H) P.tbl).pre s →
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ (compressK H).post s s'
   nosp : NoSp code
   stack : stackUse code = 0
@@ -581,33 +583,36 @@ theorem compressFrame_ok {name : String} {code : Prog isa} (hf : CalleeOk H code
       Frame [⟨st.setWidth 64, P.N⟩, ⟨scr.setWidth 64, P.so⟩, below E 20] s.mem s'.mem →
       H.stateAt s'.mem (st.setWidth 64) =
         H.compressBlocks (H.stateAt s.mem (st.setWidth 64)) s.mem (blk.setWidth 64) k → Q s') :
-    WP isa (.frame (.push [cr, .ecx, .eax, sr]) (.call name code) (.pop .eax 4)) s Q := by
+    WP isa (.frame (.push [cr, .ecx, .eax, sr]) (callT P.tbl name code) (.pop .eax 4)) s Q := by
   have fit : 4 * [cr, Reg.ecx, .eax, sr].length + 4 ≤ (s.gpr .esp).toNat := by
     rw [hesp]; simp only [List.length_cons, List.length_nil]; omega_arith
   have hrs : Reg.esp ∉ [cr, Reg.ecx, .eax, sr] := by simp [Ne.symm hsr, Ne.symm hcr]
-  let sE := (pushed [cr, Reg.ecx, .eax, sr] s).callEntry
-  try rewrite [show (pushed [cr, Reg.ecx, .eax, sr] s).callEntry = sE from rfl] at *
-  have hsE : sE = (pushed [cr, Reg.ecx, .eax, sr] s).callEntry := rfl
-  have a0 : arg sE 0 = st := by rw [hsE, callEntry_arg fit hrs (by simp)]; simp [hS]
-  have a1 : arg sE 1 = blk := by rw [hsE, callEntry_arg fit hrs (by simp)]; simp [heax]
-  have a2 : (arg sE 2).toNat = k := by rw [hsE, callEntry_arg fit hrs (by simp)]; simp [hk]
-  have a3 : arg sE 3 = scr := by rw [hsE, callEntry_arg fit hrs (by simp)]; simp [hC]
-  have eA : argAddr sE 0 = (E - BitVec.ofNat 32 16).setWidth 64 := by
-    rw [hsE, callEntry_argAddr0, hesp]; rfl
-  have eSp : sE.gpr .esp = E - BitVec.ofNat 32 20 := by
-    rw [hsE, callEntry_esp', hesp]; rfl
+  -- What the callee's entry holds, whichever state agrees with it.
+  have ent : ∀ sE, EntryOf [cr, .ecx, .eax, sr] s sE →
+      arg sE 0 = st ∧ arg sE 1 = blk ∧ (arg sE 2).toNat = k ∧ arg sE 3 = scr ∧
+      argAddr sE 0 = (E - BitVec.ofNat 32 16).setWidth 64 ∧ sE.gpr .esp = E - BitVec.ofNat 32 20 ∧
+      Frame [below E 20] s.mem sE.mem := by
+    intro sE hE'
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hE'.arg 0 (by simp), callEntry_arg fit hrs (by simp)]; simp [hS]
+    · rw [hE'.arg 1 (by simp), callEntry_arg fit hrs (by simp)]; simp [heax]
+    · rw [hE'.arg 2 (by simp), callEntry_arg fit hrs (by simp)]; simp [hk]
+    · rw [hE'.arg 3 (by simp), callEntry_arg fit hrs (by simp)]; simp [hC]
+    · rw [hE'.argAddr, callEntry_argAddr0, hesp]; rfl
+    · rw [hE'.esp, callEntry_esp', hesp]; rfl
+    · have := hE'.frame; rw [hesp] at this; exact this
   have b16 : Region.Sub (below E 16) (below E 20) := below_sub (by omega_arith) hE
   have r4 : Region.Sub ⟨(E - BitVec.ofNat 32 20).setWidth 64, 4⟩ (below E 20) := by
     have := below_inner (sp := E) (a := 4) (b := 20) (k := 16) (by omega_arith) hE
     rw [show E - BitVec.ofNat 32 20 = E - BitVec.ofNat 32 16 - BitVec.ofNat 32 4 by
       rw [← VG.Offset.sub_add_eq]; rfl]
     exact this
-  refine WP.callWith (k := compressK H) hf.verified hf.nosp (by simp) hrs
+  refine WP.callWithT (k := compressK H) hf.verified hf.nosp (by simp) hrs
     (by rw [hf.stack, hesp]; simp only [List.length_cons, List.length_nil]; omega_arith)
-    (rd := [⟨blk.setWidth 64, P.B * k⟩, ⟨argAddr sE 0, 16⟩])
+    (rd := [⟨blk.setWidth 64, P.B * k⟩, ⟨(E - BitVec.ofNat 32 16).setWidth 64, 16⟩])
     (wr := [⟨st.setWidth 64, P.N⟩, ⟨scr.setWidth 64, P.so⟩])
-    ⟨?_, ?_, ?_⟩ fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
-  · rw [← hsE]
+    (fun sE hE' => ?_) ?_ ?_ fun s' rd' wr' cs' f' ⟨sE, s₂, hE', m₂, post⟩ => ?_
+  · obtain ⟨a0, a1, a2, a3, eA, eSp, -⟩ := ent sE hE'
     simp only [compressK, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr,
       arg_withRegions, argAddr_withRegions, a0, a1, a2, a3, eA, eSp]
     refine ⟨trivial, trivial, d₁, d₂, d₃, dS.sub_left b16, dC.sub_left b16,
@@ -620,7 +625,6 @@ theorem compressFrame_ok {name : String} {code : Prog isa} (hf : CalleeOk H code
     · obtain ⟨r', hr', hc'⟩ := hc a n ⟨_, List.mem_singleton_self _, by simpa using hcn⟩
       exact InRegions_append_cons.mpr (.inr ⟨r', hr', hc'⟩)
     · refine InRegions_append_cons.mpr (.inl ?_)
-      rw [eA] at hcn
       simp only [Region.Contains] at hcn ⊢
       simpa using hcn
     · obtain ⟨r', hr', hc'⟩ := hw a n ⟨_, by simp, hcn⟩
@@ -632,10 +636,7 @@ theorem compressFrame_ok {name : String} {code : Prog isa} (hf : CalleeOk H code
     obtain ⟨r', hr', hc'⟩ := hw a n ⟨r, hr, hcn⟩
     exact ⟨r', List.mem_cons_of_mem _ hr', hc'⟩
   · rw [hf.stack, hesp] at f'
-    have hsE' : Frame [below E 20] s.mem sE.mem := by
-      have := callEntry_frame fit hrs
-      rw [hesp] at this; exact this
-    rw [← hsE] at post
+    obtain ⟨a0, a1, a2, -, -, -, hsE'⟩ := ent sE hE'
     simp only [compressK, arg_withRegions, State.withRegions_mem, a0, a1, a2] at post
     refine hQ s' rd' wr' cs' f' ?_
     -- The pop loses the arguments' frame, below `esp`, apart from the state.
@@ -677,7 +678,7 @@ theorem compressAt_ok {name : String} {code : Prog isa} (hf : CalleeOk H code) {
       Frame [⟨st.setWidth 64, P.N⟩, ⟨scr.setWidth 64, P.so⟩, below E 20] s.mem s'.mem →
       H.stateAt s'.mem (st.setWidth 64) =
         H.compress (H.stateAt s.mem (st.setWidth 64)) (H.blockAt s.mem (blk.setWidth 64)) → Q s') :
-    WP isa (compressAt name code sr cr) s Q := by
+    WP isa (compressAt name code sr cr P.tbl) s Q := by
   rw [← Nat.mul_one P.B] at f₁ d₂ d₃ dB hc
   unfold compressAt compressWith
   refine WP.seq (WP.cons (s' := s.setReg .ecx 1) rfl (WP.block_nil ?_))

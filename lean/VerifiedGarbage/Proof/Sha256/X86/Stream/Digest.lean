@@ -39,11 +39,14 @@ theorem shape224 : ShapeD (P := params224) md 28 where
 
 /-- `finalize224`, with any verified compression function, if it is constant
 time. -/
-theorem finalize224_of {name : String} {code : Prog isa} (hcomp : CalleeOk (P := params) md code)
-    (ct : ConstantTime isa (finKD (P := params224) md 160 28).pre (finKD (P := params224) md 160 28).pub
-      (finalize224 name code)) :
-    Verified X86.target (finalize224 name code) (finKD (P := params224) md 160 28) :=
-  MdStream.X86.Finalize.verified_roD (name := name) dims224 shape224 (hcomp.withOut _) ct
+theorem finalize224_of {name : String} {code : Prog isa} {tbl : Option String}
+    (hcomp : CalleeOk (P := { params with tbl := tbl }) md code)
+    (ct : ConstantTime isa (finKD (P := { params224 with tbl := tbl }) md 160 28).pre
+      (finKD (P := { params224 with tbl := tbl }) md 160 28).pub (finalize224 name code tbl)) :
+    Verified X86.target (finalize224 name code tbl) (finKD (P := params224) md 160 28) :=
+  MdStream.X86.Finalize.verified_roD (P := { params224 with tbl := tbl }) (name := name)
+    ⟨dims224.B, dims224.N, dims224.L, dims224.so, dims224.S⟩ ⟨shape224.le, shape224.len, shape224.out⟩
+    (hcomp.withOut _) ct
 
 end VG.Proof.Sha256.X86.Stream
 

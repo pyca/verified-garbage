@@ -108,7 +108,7 @@ backend's `sha1M`, written out, so that the kernel reduces each side to it
 field by field rather than comparing the backends' functions. -/
 def sha1Shape : Hash :=
   ⟨⟨64, 84, 20, 20, 20, "", .block [], "", .block [], "", .block []⟩, 20, 8, true, 112, "", .block [],
-    Impl.Sha1.X86.Stream.params.out⟩
+    Impl.Sha1.X86.Stream.params.out, none⟩
 
 end VG.Proof.Pbkdf2.Md.X86
 

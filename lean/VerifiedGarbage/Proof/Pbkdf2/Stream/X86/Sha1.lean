@@ -53,7 +53,7 @@ function `cmpN`/`cmpC` and the streaming functions calling it: a 20-byte hash
 value, a big-endian 8-byte length field, and 112 bytes of scratch space for
 the compression function. -/
 def mdHash (suffix cmpN : String) (cmpC updC finC : Prog isa) : Impl.Pbkdf2.Md.X86.Hash :=
-  ⟨hmacHash suffix updC finC, 20, 8, true, 112, cmpN, cmpC, Impl.Sha1.X86.Stream.params.out⟩
+  ⟨hmacHash suffix updC finC, 20, 8, true, 112, cmpN, cmpC, Impl.Sha1.X86.Stream.params.out, none⟩
 
 /-- The functions the whole of PBKDF2 calls for SHA-1 with a backend. -/
 def fns (suffix cmpN : String) (cmpC updC finC : Prog isa) : Impl.Pbkdf2.Whole.X86.Fns where

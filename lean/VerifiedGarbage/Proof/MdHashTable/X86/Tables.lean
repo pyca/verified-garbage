@@ -146,7 +146,7 @@ open VG.Proof.Sha256.X86.Variants (Backend)
 /-- SHA-256's shape: its sizes and digest code. -/
 def sha256Shape : Impl.Pbkdf2.Md.X86.Hash :=
   ⟨⟨64, 0, 32, 0, 0, "", .block [], "", .block [], "", .block []⟩, 32, 8, true, 0, "", .block [],
-    Impl.Sha256.X86.Stream.params.out⟩
+    Impl.Sha256.X86.Stream.params.out, none⟩
 
 theorem sha256Certs : Certs sha256Shape := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -188,7 +188,7 @@ open VG.Proof.Sha256.X86.Variants (Backend)
 /-- SHA-224's shape: its sizes and digest code. -/
 def sha224Shape : Impl.Pbkdf2.Md.X86.Hash :=
   ⟨⟨64, 0, 28, 0, 0, "", .block [], "", .block [], "", .block []⟩, 32, 8, true, 0, "", .block [],
-    Impl.Sha256.X86.Stream.params.out⟩
+    Impl.Sha256.X86.Stream.params.out, none⟩
 
 theorem sha224Certs : Certs sha224Shape := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -230,7 +230,7 @@ open VG.Proof.Sha1.X86.Variants (Backend)
 /-- SHA-1's shape: its sizes and digest code. -/
 def sha1Shape : Impl.Pbkdf2.Md.X86.Hash :=
   ⟨⟨64, 0, 20, 0, 0, "", .block [], "", .block [], "", .block []⟩, 20, 8, true, 0, "", .block [],
-    Impl.Sha1.X86.Stream.params.out⟩
+    Impl.Sha1.X86.Stream.params.out, none⟩
 
 theorem sha1Certs : Certs sha1Shape := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,

@@ -82,8 +82,9 @@ with a digest of 7 words. -/
 def params224 : MdStream.X86.Params := { params with out := MdStream.X86.out32 7 true }
 
 /-- SHA-224's `finalize`, writing its digest, with the compression function
-`name`/`code`. -/
-def finalize224 (name : String) (code : Prog isa) : Prog isa := MdStream.X86.finalize params224 name code
+`name`/`code` (which takes the address of the table `tbl` in `edx`, if any). -/
+def finalize224 (name : String) (code : Prog isa) (tbl : Option String := none) : Prog isa :=
+  MdStream.X86.finalize { params224 with tbl := tbl } name code
 
 /-! ## `finalize`
 

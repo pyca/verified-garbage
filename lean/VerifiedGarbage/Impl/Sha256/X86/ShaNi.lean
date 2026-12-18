@@ -7,11 +7,11 @@ public import VerifiedGarbage.Impl.Sha256.X86
 
 Eight XMM registers hold ABEF, CDGH, four message quads, the round operand,
 and one temporary. The round constants and the endian mask are loaded from the
-table `kTable` (`movdquTbl`), through its address in `edx`, which `symPush`
-takes before the loop over the blocks, in a frame of the four bytes below the
-return address: the compression function's only use of the stack. The saved
-hash vectors live in the existing 112-byte scratch region; the callee-saved
-GPRs are preserved.
+table `kTable` (`movdquTbl`), through its address in `edx`, which the caller
+sets (`Impl.MdStream.X86.callT`: a `symPush` in the frame of the call's
+arguments, whose four bytes the call then fills with the return address), so
+that the function uses no stack. The saved hash vectors live in the existing
+112-byte scratch region; the callee-saved GPRs are preserved.
 SHA-NI and SSSE3 are required.
 -/
 
@@ -95,12 +95,8 @@ def store : List Instr :=
    .xop (.pshufd .xmm1 .xmm1 0xb1),
    .movdquStore (at_ .ebx 0) .xmm7, .movdquStore (at_ .ebx 16) .xmm1]
 
-/-- The table's address into `edx`, in a frame of the four bytes below the
-return address. -/
-def tableAddr : Prog isa := .frame (.symPush .edx kName) (.block []) (.pop .ecx 1)
-
 def compress : Prog isa :=
   .seq (.block prologue)
     (.seq (.block load)
-      (.seq (.ite .e (.block []) (.seq tableAddr (.loop body .ne))) (.block (store ++ epilogue))))
+      (.seq (.ite .e (.block []) (.loop body .ne)) (.block (store ++ epilogue))))
 end VG.Impl.Sha256.X86.ShaNi

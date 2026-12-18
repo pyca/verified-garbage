@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.X86.Isa
+public import VerifiedGarbage.Impl.CallTbl.X86
 
 /-!
 # Streaming Merkle–Damgård hash functions: x86 (32-bit) implementation
@@ -37,6 +38,7 @@ pointers, `count` and `len`.
 namespace VG.Impl.MdStream.X86
 
 open VG.X86
+open VG.Impl.CallTbl.X86 (callT)
 
 def at_ (b : Reg) (d : Nat) : MemOp := { base := b, disp := d }
 
@@ -59,6 +61,9 @@ structure Params where
   /-- Writes the digest, from the hash value at `ebx`, to `eax`; writes only
   `ecx` (and the flags). -/
   out : List Instr
+  /-- The table of constants whose address the compression function takes in
+  `edx`, if it takes one (`Impl.CallTbl.X86.callT`). -/
+  tbl : Option String := none
 
 variable (P : Params)
 
@@ -73,15 +78,19 @@ def restore (b : Reg) : List Instr := (saved P).map fun (r, d) => .mov r (.mem (
 
 /-- Compress the `ecx` blocks at `eax` into the hash value at `st`, with the
 scratch space at `scr`, after `n` (which sets `ecx`): a call of
-`compress(st, eax, ecx, scr)`, its arguments pushed last to first. -/
-def compressWith (n : List Instr) (name : String) (code : Prog isa) (st scr : Reg) : Prog isa :=
-  .seq (.block n) (.frame (.push [scr, .ecx, .eax, st]) (.call name code) (.pop .eax 4))
+`compress(st, eax, ecx, scr)`, its arguments pushed last to first, with the
+address of its table `tbl` in `edx` if it takes one. -/
+def compressWith (n : List Instr) (name : String) (code : Prog isa) (st scr : Reg)
+    (tbl : Option String := none) : Prog isa :=
+  .seq (.block n) (.frame (.push [scr, .ecx, .eax, st]) (callT tbl name code) (.pop .eax 4))
 
 /-- Compress one block. -/
-def compressAt : String → Prog isa → Reg → Reg → Prog isa := compressWith [.mov .ecx (.imm 1)]
+def compressAt (name : String) (code : Prog isa) (st scr : Reg) (tbl : Option String := none) : Prog isa :=
+  compressWith [.mov .ecx (.imm 1)] name code st scr tbl
 
 /-- Compress `ecx` blocks. -/
-def compressN : String → Prog isa → Reg → Reg → Prog isa := compressWith []
+def compressN (name : String) (code : Prog isa) (st scr : Reg) (tbl : Option String := none) : Prog isa :=
+  compressWith [] name code st scr tbl
 
 /-! ## `update`
 
@@ -116,7 +125,7 @@ def updateBody (name : String) (code : Prog isa) : Prog isa :=
     (fill P))
   (.seq (.block [.alu .test .ecx (.reg .ecx)])
     (.ite .ne (.seq (.block [.mov .edx (.mem (at_ .esp 24))])
-        (.seq (compressN name code .ebx .edx) (.block [.mov .ecx (.imm 1), .alu .test .ecx (.reg .ecx)])))
+        (.seq (compressN name code .ebx .edx P.tbl) (.block [.mov .ecx (.imm 1), .alu .test .ecx (.reg .ecx)])))
       (.block []))))
 
 def update (name : String) (code : Prog isa) : Prog isa :=
@@ -143,7 +152,7 @@ def finalizeBody (name : String) (code : Prog isa) : Prog isa :=
   (.seq (.block [.alu .test .esi (.reg .esi)])
   (.seq (.ite .e (.block P.len) (.block []))
   (.seq (.block [.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 P.N))])
-  (.seq (compressAt name code .ebx .ebp)
+  (.seq (compressAt name code .ebx .ebp P.tbl)
     (.block [.mov .edi (.imm 0), .alu .sub .esi (.imm 1)]))))))))
 
 def finalize (name : String) (code : Prog isa) : Prog isa :=

@@ -130,7 +130,7 @@ open VG.Impl.Pbkdf2.Md.X86 (Hash)
 between the calls depends on nothing else. -/
 def shapeOf (H : Hash) : Hash :=
   ⟨⟨H.st.B, H.st.S, H.st.D, H.st.F, H.st.W, "", .block [], "", .block [], "", .block []⟩, H.N, H.L, H.be, H.so,
-    "", .block [], H.out⟩
+    "", .block [], H.out, none⟩
 
 end VG.Proof.Pbkdf2.Md.X86
 

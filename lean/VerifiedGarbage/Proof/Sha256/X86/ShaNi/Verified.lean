@@ -21,9 +21,11 @@ import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Compress
 public import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Memory
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
-public import VerifiedGarbage.Proof.Framework.X86.Slot
+public import VerifiedGarbage.Proof.Framework.X86.CallTbl
+import VerifiedGarbage.Proof.Framework.X86.Inline
 import VerifiedGarbage.Proof.Framework.X86.Syms
-meta import VerifiedGarbage.Proof.Framework.X86.Slot
+meta import VerifiedGarbage.Proof.Framework.X86.CallTbl
+meta import VerifiedGarbage.Proof.Framework.X86.Inline
 meta import VerifiedGarbage.Proof.Framework.X86.Syms
 meta import VerifiedGarbage.Proof.Sha256.X86.Compress
 meta import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Compress
@@ -90,18 +92,10 @@ theorem saveHash_frame (s : State) (hfit : (s.gpr .esi).toNat + 112 ≤ 2 ^ 32) 
   (work_write128 _ hfit _ _ (d := 32) (by decide)).trans
     (work_write128 _ hfit _ _ (d := 48) (by decide))
 
-/-- The four bytes below the return address, where the table's address is
-taken (`tableAddr`). -/
-abbrev slotR (s₀ : State) : Region := below (esp₀ s₀) 4
+/-- The regions the function writes: the state and the scratch. -/
+abbrev fr (s₀ : State) : List Region := [stR s₀, scrR s₀]
 
-/-- The regions the function writes: the state, the scratch, and the slot. -/
-abbrev fr (s₀ : State) : List Region := [stR s₀, scrR s₀, slotR s₀]
-
-theorem fr_of {s₀ : State} {m m' : Mem} (h : Frame [stR s₀, scrR s₀] m m') : Frame (fr s₀) m m' :=
-  h.sub fun r hr => by
-    refine ⟨r, ?_, fun _ h => h⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    rcases hr with rfl | rfl <;> simp
+theorem fr_of {s₀ : State} {m m' : Mem} (h : Frame [stR s₀, scrR s₀] m m') : Frame (fr s₀) m m' := h
 
 structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
   x1 : s.xmm .xmm1 = abef (compressBlocks (H₀ s₀) s₀.mem ((bp s₀).setWidth 64) i)
@@ -141,7 +135,7 @@ theorem in_read_of_write {rd wr : List Region} {p : Addr} {n : Nat}
   obtain ⟨r, hr, hc⟩ := h
   exact ⟨r, List.mem_append.mpr (.inr hr), hc⟩
 
-theorem body_step {s₀ : State} (hp : Pre s₀) (hbs : (blR s₀).Disjoint (slotR s₀))
+theorem body_step {s₀ : State} (hp : Pre s₀)
     {i : Nat} (hi : i < nb s₀) {s : State} (hL : LInv s₀ i s) :
     WP isa body s fun s' =>
       Common s₀ (i + 1) s' ∧ s'.gpr .edi = blkAddr s₀ (i + 1) ∧
@@ -173,7 +167,7 @@ theorem body_step {s₀ : State} (hp : Pre s₀) (hbs : (blR s₀).Disjoint (slo
       have ea : addr (blkAddr s₀ i) (4 * t) =
           (blkAddr s₀ i).setWidth 64 + BitVec.ofNat 64 (4 * t) :=
         addr_eq (by have := Pre.blk_fit hp hi; omega_using [ht, this])
-      rw [← ea, hf.readW (hp.blk_contains hi ht) (by simpa using ⟨hp.blk_st, hp.blk_scr, hbs⟩) (by decide)]
+      rw [← ea, hf.readW (hp.blk_contains hi ht) (by simpa using ⟨hp.blk_st, hp.blk_scr⟩) (by decide)]
       exact blk_word hp hi ht)
     (by rw [hx₁]; exact hL.x1) (by rw [hx₁]; exact hL.x2) 16 (Nat.le_refl _))
     fun s₂ hR => ?_)
@@ -209,12 +203,12 @@ theorem body_step {s₀ : State} (hp : Pre s₀) (hbs : (blR s₀).Disjoint (slo
   · rw [fzf, ebp]
   · rw [fg _ (by decide) (by decide), hg₂ _ (by decide)]
 
-theorem body_ok {s₀ : State} (hp : Pre s₀) (hbs : (blR s₀).Disjoint (slotR s₀))
+theorem body_ok {s₀ : State} (hp : Pre s₀)
     {i : Nat} (hi : i < nb s₀) {s : State} (hL : LInv s₀ i s) :
     WP isa body s fun s' =>
       (eval .ne s' = some false ∧ Common s₀ (nb s₀) s') ∨
       (eval .ne s' = some true ∧ i + 1 < nb s₀ ∧ LInv s₀ (i + 1) s') := by
-  refine WP.mono_syms (body_step hp hbs hi hL) fun s' ⟨hc, hdi, hbp, hz, hdx⟩ hy => ?_
+  refine WP.mono_syms (body_step hp hi hL) fun s' ⟨hc, hdi, hbp, hz, hdx⟩ hy => ?_
   have hev : eval .ne s' = some (!(BitVec.ofNat 32 (nb s₀ - (i + 1)) == 0)) := by
     simp only [eval, hz, Option.map_some]
   by_cases hlast : i + 1 = nb s₀
@@ -228,7 +222,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) (hbs : (blR s₀).Disjoint (slotR
       exact hne h'
     exact .inr ⟨by rw [hev]; simpa using h0, by omega_using [hi, hlast], { hc with edi := hdi, ebp := hbp, edx := by rw [hdx, hy]; exact hL.edx }⟩
 
-theorem loop_ok {s₀ : State} (hp : Pre s₀) (hbs : (blR s₀).Disjoint (slotR s₀))
+theorem loop_ok {s₀ : State} (hp : Pre s₀)
     (hpos : 0 < nb s₀) {s : State}
     (hL : LInv s₀ 0 s) :
     WP isa (.loop body .ne) s (Common s₀ (nb s₀)) := by
@@ -237,7 +231,7 @@ theorem loop_ok {s₀ : State} (hp : Pre s₀) (hbs : (blR s₀).Disjoint (slotR
       (eval .ne s' = some false ∧ Common s₀ (nb s₀) s') ∨
       (eval .ne s' = some true ∧ ∃ m' < m, Inv m' s')) := by
     rintro m s ⟨i, rfl, hi, hL⟩
-    refine WP.mono (body_ok hp hbs hi hL) fun s' h => ?_
+    refine WP.mono (body_ok hp hi hL) fun s' h => ?_
     rcases h with ⟨he, hc⟩ | ⟨he, hi', hL'⟩
     · exact .inl ⟨he, hc⟩
     · exact .inr ⟨he, nb s₀ - (i + 1), by omega_using [hi], i + 1, rfl, hi', hL'⟩
@@ -338,40 +332,19 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hesi : s.gpr .esi
     (by rw [hesi]; exact hsv.sub (by decide)) fun s' u =>
       WP.block_nil ⟨u.abi (by decide) (by decide) hesp, u.mem⟩
 
-/-- The scratch words that hold the saved registers survive a write of the
-slot, which does not overlap the scratch. -/
-theorem saved_slot {s₀ : State} (hp : Pre s₀) (hd : (slotR s₀).Disjoint (scrR s₀)) {m m' : Mem}
-    (h : Saved s₀ m) (hf : Frame [slotR s₀] m m') : Saved s₀ m' := by
-  obtain key : ∀ d : Nat, 96 ≤ d → d + 4 ≤ 112 →
-      m'.readW (addr (scr s₀) d) 32 = m.readW (addr (scr s₀) d) 32 := by
-    intro d hd₁ hd₂
-    refine hf.readW (Region.contains_self _ _) ?_ (by decide)
-    simp only [List.mem_singleton, forall_eq]
-    refine Region.Disjoint.sub_left hd.symm ?_
-    rw [hp.scr_eq (by omega_using [hd₂])]
-    exact Offset.sub_base _ (by omega_using [hd₂])
-  exact h.of_readW fun p hp' => key _ (by revert p hp'; decide)
-    (VG.Proof.Sha256.X86.compressSaved_fits.1 p hp')
-
-/-- The return address lies above the slot. -/
-theorem ret_slot {s₀ : State} (hsp : 4 ≤ (esp₀ s₀).toNat) : (retR s₀).Disjoint (slotR s₀) := by
-  refine Region.Disjoint.symm ?_
-  rw [show slotR s₀ = ⟨(esp₀ s₀).setWidth 64 - BitVec.ofNat 64 4, 4⟩ from by
-    simp only [slotR, below, Taint.sub_setWidth hsp]]
-  simpa only [BitVec.add_zero] using
-    Offset.disjoint_below_above ((esp₀ s₀).setWidth 64) (m := 4) (a := 0) (l := 4) (by decide)
-
-theorem correct {s₀ : State} (hp : Pre s₀) (hsl : SlotFree 4 s₀) :
+theorem correct {s₀ : State} (hp : Pre s₀) (hedx : s₀.gpr .edx = s₀.syms kName) :
     WP isa Impl.Sha256.X86.ShaNi.compress s₀ fun s' =>
       abiPreserved s₀ s' ∧ Proof.Sha256.compressX86.post s₀ s' := by
-  have hsl' : ∀ r ∈ s₀.rd ++ s₀.wr, (slotR s₀).Disjoint r := hsl.2
-  have hbs : (blR s₀).Disjoint (slotR s₀) := (hsl' _ (by simp [hp.rd])).symm
-  have hss : (slotR s₀).Disjoint (scrR s₀) := hsl' _ (by simp [hp.wr])
-  have hst : (slotR s₀).Disjoint (stR s₀) := hsl' _ (by simp [hp.wr])
-  refine WP.seq (WP.mono (save_ok hp)
-    fun s₁ ⟨hesi, hedi, hebp, hesp, hrd, hwr, hm, hz⟩ => ?_)
-  refine WP.seq (WP.mono (load_ok hp (common_zero hp hesi hesp hrd hwr hm))
-    fun s₂ ⟨hc₀, hg, hzf⟩ => ?_)
+  obtain hpro : WP isa (.block prologue) s₀ fun s₁ =>
+      (s₁.gpr .esi = scr s₀ ∧ s₁.gpr .edi = bp s₀ ∧ s₁.gpr .ebp = arg s₀ 2 ∧
+        s₁.gpr .esp = esp₀ s₀ ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr ∧ s₁.mem = VG.Proof.Sha256.X86.saveMem s₀ ∧
+        s₁.zf = some (arg s₀ 2 &&& arg s₀ 2 == 0)) ∧ s₁.gpr .edx = s₀.gpr .edx := by
+    obtain ⟨t, s₁, he, hq⟩ := save_ok hp
+    exact ⟨t, s₁, he, hq, Exec.gpr (by decide) he⟩
+  refine WP.seq (WP.mono_syms hpro
+    fun s₁ ⟨⟨hesi, hedi, hebp, hesp, hrd, hwr, hm, hz⟩, hdx₁⟩ hy₁ => ?_)
+  refine WP.seq (WP.mono_syms (load_ok hp (common_zero hp hesi hesp hrd hwr hm))
+    fun s₂ ⟨hc₀, hg, hzf⟩ hy₂ => ?_)
   refine WP.seq (WP.mono (Q := Common s₀ (nb s₀)) ?_ fun s₃ hc => ?_)
   · refine WP.ite (arg s₀ 2 &&& arg s₀ 2 == 0)
       (by simp only [eval, hzf, hz]) (fun h => ?_) (fun h => ?_)
@@ -381,22 +354,10 @@ theorem correct {s₀ : State} (hp : Pre s₀) (hsl : SlotFree 4 s₀) :
     · have hpos : 0 < nb s₀ := by
         simp only [BitVec.and_self, beq_eq_false_iff_ne, ne_eq] at h
         exact Nat.pos_of_ne_zero fun h' => h (BitVec.eq_of_toNat_eq (by simpa using h'))
-      refine WP.seq (WP.mono_syms (symFrameTo_ok .edx (by decide) (by decide) kName s₂
-        (by rw [hc₀.esp]; exact hsl.1)) fun s₃ a hy => ?_)
-      have g : ∀ r, r ≠ .edx → r ≠ .ecx → s₃.gpr r = s₂.gpr r := a.gpr
-      have hf₃ : Frame [slotR s₀] s₂.mem s₃.mem := by have := a.frame; rwa [hc₀.esp] at this
-      refine loop_ok hp hbs hpos
-        { x1 := by rw [a.xmm]; exact hc₀.x1, x2 := by rw [a.xmm]; exact hc₀.x2,
-          esi := (g _ (by decide) (by decide)).trans hc₀.esi,
-          esp := (g _ (by decide) (by decide)).trans hc₀.esp,
-          ebx := (g _ (by decide) (by decide)).trans hc₀.ebx,
-          rd := a.rd.trans hc₀.rd, wr := a.wr.trans hc₀.wr,
-          frame := hc₀.frame.trans (hf₃.sub fun r hr => ⟨r, by simp at hr ⊢; simp [hr], fun _ h => h⟩),
-          saved := saved_slot hp hss hc₀.saved hf₃,
-          edi := ?_, ebp := ?_, edx := by rw [a.addr, hy] }
-      · rw [g _ (by decide) (by decide), hg _ (by decide) (by decide), hedi]
-        simp [VG.Proof.Sha256.X86.blkAddr]
-      · rw [g _ (by decide) (by decide), hg _ (by decide) (by decide), hebp]; simp [nb]
+      refine loop_ok hp hpos { hc₀ with edi := ?_, ebp := ?_, edx := ?_ }
+      · rw [hg _ (by decide) (by decide), hedi]; simp [VG.Proof.Sha256.X86.blkAddr]
+      · rw [hg _ (by decide) (by decide), hebp]; simp [nb]
+      · rw [hg _ (by decide) (by decide), hdx₁, hedx, hy₂, hy₁]
   · rw [WP.block_append_iff]
     have out0 : InRegions s₃.wr ((st s₀).setWidth 64) 16 :=
       ⟨stR s₀, by simp [hc.wr, hp.wr], by simpa only [BitVec.add_zero] using
@@ -418,7 +379,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) (hsl : SlotFree 4 s₀) :
       fun s₅ ⟨hr, hm₅⟩ => ⟨⟨hr, ?_⟩, ?_⟩
     · rw [hm₅]
       exact hframe.readW (Region.contains_self _ _)
-        (by simpa using ⟨hp.ret_st, hp.ret_scr, ret_slot hsl.1⟩) (by decide)
+        (by simpa using ⟨hp.ret_st, hp.ret_scr⟩) (by decide)
     · show stateAt s₅.mem _ = _
       rw [hm₅]; rw [hc.ebx] at hstate; exact hstate
 
@@ -433,55 +394,20 @@ end
 namespace VG.Proof.Sha256.X86.ShaNi
 open VG VG.X86
 
-/-- The contract of the compression: `compressX86`, whose caller also leaves
-the four bytes below the return address clear (`tableAddr`). -/
-abbrev contract : Contract X86.isa := withSlot Proof.Sha256.compressX86 4
-
-/-- The taint analysis starts as the scalar compression's (`τ₀`), with the
-four bytes below `esp` for the frame of `tableAddr`. -/
-def τ : VG.X86.Taint.T := { VG.Proof.Sha256.X86.τ₀ with room := 4 }
-
-theorem wf {s : State} (hp : Pre s) (hsl : SlotFree 4 s) : VG.X86.Taint.Wf τ s := by
-  obtain hst := hp.st_fits; have hsc := hp.scr_fits; have hs := hp.esp_fits
-  refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨by simp [hp.wr, τ, VG.Proof.Sha256.X86.τ₀],
-    by simpa [hp.wr] using hp.st_scr, ?_⟩,
-    fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨hs, ?_⟩, ?_⟩ fun _ => ⟨hsl.1, fun r hr => ?_⟩
-  · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> simp only [BitVec.toNat_setWidth] <;> omega_arith
-  · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl)
-    · exact VG.X86.Taint.frame_disjoint (n := 16) (by bdd_omega) hp.ret_st hp.arg_st
-    · exact VG.X86.Taint.frame_disjoint (n := 16) (by bdd_omega) hp.ret_scr hp.arg_scr
-  · intro p hp'
-    simp only [τ, VG.Proof.Sha256.X86.τ₀, List.mem_cons, List.not_mem_nil, or_false] at hp'
-    rcases hp' with rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
-      simp [VG.X86.Taint.region, hp.wr, addr, arg, argAddr]
-  · change (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ : Region).Disjoint r
-    rw [← VG.X86.Taint.sub_setWidth hsl.1]
-    exact hsl.2 r (List.mem_append.mpr (.inr hr))
-
-theorem agree {s₁ s₂ : State} (h₁ : contract.pre s₁) (h₂ : contract.pre s₂)
-    (hpub : contract.pub s₁ s₂) : VG.X86.Taint.Agree τ s₁ s₂ :=
-  have a := VG.Proof.Sha256.X86.agree₀ h₁.1 h₂.1 hpub
-  ⟨a.rf, a.wr, wf (pre_of _ h₁.1) h₁.2, wf (pre_of _ h₂.1) h₂.2, a.ok, a.slots, a.sp, a.argMem⟩
-
-theorem sat_slot : SlotFree 4 VG.Proof.Sha256.X86.satState := by
-  refine ⟨by decide, fun r hr => ?_⟩
-  simp only [VG.Proof.Sha256.X86.satState, List.cons_append, List.nil_append, List.mem_cons,
-    List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
-  all_goals first
-    | exact Offset.disjoint_of_le (by decide) (by decide)
-    | exact Region.Disjoint.symm (Offset.disjoint_of_le (by decide) (by decide))
+/-- The contract of the compression: `compressX86`, with the address of
+its table in `edx` on entry, which its caller sets (`Impl.CallTbl.X86.callT`). -/
+abbrev contract : Contract X86.isa := withTbl Proof.Sha256.compressX86 (some Impl.Sha256.X86.ShaNi.kName)
 
 theorem compress_verified : Verified X86.target Impl.Sha256.X86.ShaNi.compress contract :=
   ⟨fun s hs => correct (VG.Proof.Sha256.X86.pre_of s hs.1) hs.2,
-    VG.Taint.constantTime (A := sseTaint) τ (fun _ _ h₁ h₂ hpub => agree h₁ h₂ hpub)
-      (by taint_decide),
-    ⟨VG.Proof.Sha256.X86.satState, VG.Proof.Sha256.X86.sat_pre, sat_slot⟩⟩
+    VG.Taint.constantTime (A := sseTaint) VG.Proof.Sha256.X86.τ₀
+      (fun _ _ h₁ h₂ hpub => VG.Proof.Sha256.X86.agree₀ h₁.1 h₂.1 hpub) (by taint_decide),
+    ⟨{ VG.Proof.Sha256.X86.satState with
+        gpr := fun r => if r = .edx then VG.Proof.Sha256.X86.satState.syms Impl.Sha256.X86.ShaNi.kName
+          else VG.Proof.Sha256.X86.satState.gpr r },
+      VG.Proof.Sha256.X86.sat_pre, by simp⟩⟩
 
 theorem compress_nosp : NoSp Impl.Sha256.X86.ShaNi.compress := NoSp.of_all (by lit_decide)
-theorem compress_stack : stackUse Impl.Sha256.X86.ShaNi.compress = 4 := by lit_decide
+theorem compress_stack : stackUse Impl.Sha256.X86.ShaNi.compress = 0 := by lit_decide
 
 end VG.Proof.Sha256.X86.ShaNi

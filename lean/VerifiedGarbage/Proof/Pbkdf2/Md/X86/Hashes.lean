@@ -40,14 +40,14 @@ open VG.Proof.Sha256.Stream (writeBytes writeBytes_nil writeBytes_append writeBy
 
 /-- MD5: a 16-byte hash value, a little-endian length field and digest. -/
 def md5M : Hash :=
-  ⟨md5H, 16, 8, false, 64, "vg_md5_compress", Impl.Md5.X86.compress, Impl.Md5.X86.Stream.params.out⟩
+  ⟨md5H, 16, 8, false, 64, "vg_md5_compress", Impl.Md5.X86.compress, Impl.Md5.X86.Stream.params.out, none⟩
 
 /-- The member of the SHA-512 family with a `D`-byte digest and initial hash
 value `iv`: a 64-byte hash value, a big-endian 16-byte length field, and the
 digest of the whole hash value (`D` bytes of which are output). -/
 def sha512M (D : Nat) (initN : String) (iv : Spec.Sha512.HashValue) : Hash :=
   ⟨sha512H D initN iv, 64, 16, true, 224, "vg_sha512_compress", Impl.Sha512.X86.compress,
-    Impl.Sha512.X86.Stream.params.out⟩
+    Impl.Sha512.X86.Stream.params.out, none⟩
 
 def sha384M : Hash := sha512M 48 "vg_sha384_init_core" Spec.Sha512.H0_384
 def sha512M' : Hash := sha512M 64 "vg_sha512_init_core" Spec.Sha512.H0_512

@@ -329,7 +329,7 @@ theorem compress_buf (hd : Dims P S) {name : String} {code : Prog isa} (hf : Cal
     (heax : s.gpr .eax = st s₀ + BitVec.ofNat 32 P.N) {Q : State → Prop}
     (hQ : ∀ s', Common P S s₀ s' → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
       H.stateAt s'.mem (stA s₀) = H.compress (H.stateAt s.mem (stA s₀)) (H.blockAt s.mem (buf P s₀)) → Q s') :
-    WP isa (compressAt name code .ebx .ebp) s Q := by
+    WP isa (compressAt name code .ebx .ebp P.tbl) s Q := by
   obtain hst := hp.st_fit; have hsc := hp.scr_fit; have hd_N := hd.N; have hd_so := hd.so; have hd_pos := hd.pos; have hd_le := hd.le
   obtain eN : Region.Sub ⟨stA s₀, P.N⟩ (stR P s₀) := Region.sub_prefix (by omega_arith)
   obtain eso : Region.Sub ⟨scA s₀, P.so⟩ (scR S s₀) := Region.sub_prefix (by omega_using [hd.so])
@@ -1588,7 +1588,7 @@ theorem Pending.blk_sub (hd : Dims P S) {s₀ : State} (hp : Pre P S s₀) {c k 
 /-- The call of the compression function, once `edx` holds `scratch`. -/
 theorem Pending.compress_ok (hd : Dims P S) {name : String} {code : Prog isa} (hf : CalleeOk H code)
     {s₀ : State} (hp : Pre P S s₀) {c k : Nat} {s s₁ : State} (h : Pending S H s₀ c k s)
-    (u : Upd s s₁ .edx (scr s₀)) : WP isa (compressN name code .ebx .edx) s₁ (Inv S H s₀ c) := by
+    (u : Upd s s₁ .edx (scr s₀)) : WP isa (compressN name code .ebx .edx P.tbl) s₁ (Inv S H s₀ c) := by
   obtain hst := hp.st_fit; have hsc := hp.scr_fit; have hd_so := hd.so; have hd_N := hd.N
   obtain ⟨hbf, hb⟩ := h.blk hd hp
   obtain hbs := h.blk_sub hd hp
@@ -1676,7 +1676,7 @@ theorem tail_ok (hd : Dims P S) {name : String} {code : Prog isa} (hf : CalleeOk
     (h : (∃ c' k, c < c' ∧ Pending S H s₀ c' k s) ∨ Done S H s₀ s) :
     WP isa (.seq (.block [.alu .test .ecx (.reg .ecx)])
       (.ite .ne (.seq (.block [.mov .edx (.mem (at_ .esp 24))])
-          (.seq (compressN name code .ebx .edx) (.block [.mov .ecx (.imm 1), .alu .test .ecx (.reg .ecx)])))
+          (.seq (compressN name code .ebx .edx P.tbl) (.block [.mov .ecx (.imm 1), .alu .test .ecx (.reg .ecx)])))
         (.block []))) s (Step S H s₀ c) := by
   rcases h with ⟨c', k, hc, hP⟩ | ⟨hI, hecx⟩
   · refine WP.seq (wp_test fun s₂ f₂ z₂ => WP.block_nil ?_)

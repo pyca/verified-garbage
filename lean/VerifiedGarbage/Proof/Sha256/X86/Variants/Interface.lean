@@ -7,12 +7,14 @@ public import VerifiedGarbage.Proof.Framework.X86.ScrubSide
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+public import VerifiedGarbage.Proof.Framework.X86.CallTbl
 public import VerifiedGarbage.Impl.Scrub.X86
 public import VerifiedGarbage.Impl.Sha256.X86.Fn
 public import VerifiedGarbage.Impl.Hmac.X86
 import VerifiedGarbage.Proof.Sha256.PostOut
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
+meta import VerifiedGarbage.Proof.Framework.X86.CallTbl
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 meta import VerifiedGarbage.Impl.Scrub.X86
@@ -97,20 +99,22 @@ def hmacHash (suffix : String) (updC finC : Prog isa) : Impl.Pbkdf2.Stream.X86.H
 function `cmpN`/`cmpC` and the streaming functions calling it: a 32-byte hash
 value, a big-endian 8-byte length field, and 112 bytes of scratch space for
 the compression function. -/
-def mdHash (suffix cmpN : String) (cmpC updC finC : Prog isa) : Impl.Pbkdf2.Md.X86.Hash :=
-  ⟨hmacHash suffix updC finC, 32, 8, true, 112, cmpN, cmpC, Impl.Sha256.X86.Stream.params.out⟩
+def mdHash (suffix cmpN : String) (cmpC updC finC : Prog isa) (tbl : Option String := none) :
+    Impl.Pbkdf2.Md.X86.Hash :=
+  ⟨hmacHash suffix updC finC, 32, 8, true, 112, cmpN, cmpC, Impl.Sha256.X86.Stream.params.out, tbl⟩
 
 /-- The functions the whole of PBKDF2 calls for SHA-256 with a backend. -/
-def fns (suffix cmpN : String) (cmpC updC finC : Prog isa) : Impl.Pbkdf2.Whole.X86.Fns where
+def fns (suffix cmpN : String) (cmpC updC finC : Prog isa) (tbl : Option String := none) :
+    Impl.Pbkdf2.Whole.X86.Fns where
   H := hmacHash suffix updC finC
   W := Spec.Hmac.sha256I.scratch
   hiN := "vg_hmac_sha256_init_scratch" ++ suffix
   hiAnyN := "vg_hmac_sha256_init_any_scratch" ++ suffix
-  hiC := (mdHash suffix cmpN cmpC updC finC).hmacInit
+  hiC := (mdHash suffix cmpN cmpC updC finC tbl).hmacInit
   hfN := "vg_hmac_sha256_finalize_scratch" ++ suffix
-  hfC := (mdHash suffix cmpN cmpC updC finC).hmacFin
+  hfC := (mdHash suffix cmpN cmpC updC finC tbl).hmacFin
   itN := "vg_pbkdf2_hmac_sha256_iterate" ++ suffix
-  itC := (mdHash suffix cmpN cmpC updC finC).iterate
+  itC := (mdHash suffix cmpN cmpC updC finC tbl).iterate
 
 /-- SHA-224's streaming functions: SHA-224's `init`, and a backend's SHA-256
 `update` and `finalize` (`updC`, `finC`), named with its suffix: SHA-256's
@@ -125,20 +129,22 @@ def hmacHash224 (suffix : String) (updC finC : Prog isa) : Impl.Pbkdf2.Stream.X8
 compression function `cmpN`/`cmpC` and the streaming functions calling it:
 SHA-256's 32-byte hash value, big-endian 8-byte length field and 112 bytes of
 scratch space for the compression function. -/
-def mdHash224 (suffix cmpN : String) (cmpC updC finC : Prog isa) : Impl.Pbkdf2.Md.X86.Hash :=
-  ⟨hmacHash224 suffix updC finC, 32, 8, true, 112, cmpN, cmpC, Impl.Sha256.X86.Stream.params.out⟩
+def mdHash224 (suffix cmpN : String) (cmpC updC finC : Prog isa) (tbl : Option String := none) :
+    Impl.Pbkdf2.Md.X86.Hash :=
+  ⟨hmacHash224 suffix updC finC, 32, 8, true, 112, cmpN, cmpC, Impl.Sha256.X86.Stream.params.out, tbl⟩
 
 /-- The functions the whole of PBKDF2 calls for SHA-224 with a backend. -/
-def fns224 (suffix cmpN : String) (cmpC updC finC : Prog isa) : Impl.Pbkdf2.Whole.X86.Fns where
+def fns224 (suffix cmpN : String) (cmpC updC finC : Prog isa) (tbl : Option String := none) :
+    Impl.Pbkdf2.Whole.X86.Fns where
   H := hmacHash224 suffix updC finC
   W := Spec.Hmac.sha224I.scratch
   hiN := "vg_hmac_sha224_init_scratch" ++ suffix
   hiAnyN := "vg_hmac_sha224_init_any_scratch" ++ suffix
-  hiC := (mdHash224 suffix cmpN cmpC updC finC).hmacInit
+  hiC := (mdHash224 suffix cmpN cmpC updC finC tbl).hmacInit
   hfN := "vg_hmac_sha224_finalize_scratch" ++ suffix
-  hfC := (mdHash224 suffix cmpN cmpC updC finC).hmacFin
+  hfC := (mdHash224 suffix cmpN cmpC updC finC tbl).hmacFin
   itN := "vg_pbkdf2_hmac_sha224_iterate" ++ suffix
-  itC := (mdHash224 suffix cmpN cmpC updC finC).iterate
+  itC := (mdHash224 suffix cmpN cmpC updC finC tbl).iterate
 
 end VG.Proof.Sha256.X86.Variants
 
@@ -260,13 +266,13 @@ open VG.Proof.Sha256.X86.Variants (mdHash)
 
 /-- SHA-256 with the compression function `cmpN`/`cmpC` and the streaming
 functions `v` calling it. -/
-abbrev sha256M (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) : Hash :=
-  mdHash v.suffix cmpN cmpC v.upd v.fin
+abbrev sha256M (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) : Hash :=
+  mdHash v.suffix cmpN cmpC v.upd v.fin tbl
 
 /-- `MdOk` for SHA-256, for any backend: its streaming functions `v` and its
 verified compression function `cmpC`. -/
-def sha256Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    MdOk (sha256M v cmpN cmpC) where
+def sha256Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    MdOk (sha256M v cmpN cmpC tbl) where
   hH := sha256OK v
   md := Proof.Sha256.md
   iv := Spec.Sha256.H0
@@ -286,10 +292,10 @@ def sha256Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} (hc : CompOk P
   comp := hc
   sizes := sha256_sizes
 where
-  sha256_tail : Proof.Sha256.md.tailPad 32 = (sha256M v cmpN cmpC).tailB := by
+  sha256_tail : Proof.Sha256.md.tailPad 32 = (sha256M v cmpN cmpC tbl).tailB := by
     show Proof.Sha256.md.tailPad 32 = Impl.Pbkdf2.Md.X86.tail 64 32 8 true
     decide
-  sha256_sizes : Sizes (sha256M v cmpN cmpC) :=
+  sha256_sizes : Sizes (sha256M v cmpN cmpC tbl) :=
     ⟨show 64 = 64 ∨ 64 = 128 by decide, show 0 < 32 ∧ 32 ≤ 64 ∧ 32 % 4 = 0 by decide,
       show 0 < 32 ∧ 32 ≤ 32 ∧ 32 % 4 = 0 by decide, show 32 + 8 + 4 ≤ 64 by decide,
       show 96 = 32 + 64 from rfl, show 112 ≤ 8 * 20 by decide, show 20 ≤ 64 by decide,
@@ -300,7 +306,7 @@ every backend's `sha256M`, written out, so that the kernel reduces each side
 to it field by field rather than comparing the backends' functions. -/
 def sha256Shape : Hash :=
   ⟨⟨64, 96, 32, 32, 20, "", .block [], "", .block [], "", .block []⟩, 32, 8, true, 112, "", .block [],
-    Impl.Sha256.X86.Stream.params.out⟩
+    Impl.Sha256.X86.Stream.params.out, none⟩
 
 end VG.Proof.Pbkdf2.Md.X86
 
@@ -336,17 +342,17 @@ theorem sha256Shape_finChecks : HmacFin.Checks sha256Shape := by
     out := ⟨?_, ?_⟩ }
   taint_decide_all
 
-theorem sha256_iterChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) :
-    Iterate.Checks (sha256M v cmpN cmpC) :=
-  iterChecks_of_shape (H := sha256M v cmpN cmpC) sha256Shape_iterChecks
+theorem sha256_iterChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    Iterate.Checks (sha256M v cmpN cmpC tbl) :=
+  iterChecks_of_shape (H := sha256M v cmpN cmpC tbl) sha256Shape_iterChecks
 
-theorem sha256_initChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) :
-    HmacInit.Checks (sha256M v cmpN cmpC) :=
-  initChecks_of_shape (H := sha256M v cmpN cmpC) sha256Shape_initChecks
+theorem sha256_initChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    HmacInit.Checks (sha256M v cmpN cmpC tbl) :=
+  initChecks_of_shape (H := sha256M v cmpN cmpC tbl) sha256Shape_initChecks
 
-theorem sha256_finChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) :
-    HmacFin.Checks (sha256M v cmpN cmpC) :=
-  finChecks_of_shape (H := sha256M v cmpN cmpC) sha256Shape_finChecks
+theorem sha256_finChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    HmacFin.Checks (sha256M v cmpN cmpC tbl) :=
+  finChecks_of_shape (H := sha256M v cmpN cmpC tbl) sha256Shape_finChecks
 
 theorem sha256_iterImp : (iterW Spec.Hmac.sha256S 104).Implies (Proof.Pbkdf2.Instance.iterateContract Spec.Hmac.sha256I X86.abi 48) := by
   obtain ⟨a0, a1, a2, a3, a4, e, esp⟩ := iterSat_args 96 32 104
@@ -371,16 +377,16 @@ theorem sha256_finImp : (finW Spec.Hmac.sha256S 104).Implies (Proof.Hmac.Instanc
 
 /-- PBKDF2's iteration for SHA-256 with any backend. -/
 theorem sha256_iterate (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha256M v cmpN cmpC).iterate (Proof.Pbkdf2.Instance.iterateContract Spec.Hmac.sha256I X86.abi 48) :=
-  (Iterate.verifiedW (sha256Ok v cmpN hc) (sha256_iterChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha256M v cmpN cmpC tbl).iterate (Proof.Pbkdf2.Instance.iterateContract Spec.Hmac.sha256I X86.abi 48) :=
+  (Iterate.verifiedW (sha256Ok v cmpN hc) (sha256_iterChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 + 32 + 64 ≤ 8 * 104 by decide) sha256_iterImp.sat_left).of_implies sha256_iterImp
 
 /-- HMAC's `finalize` for SHA-256 with any backend. -/
 theorem sha256_finalize (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha256M v cmpN cmpC).hmacFin (Proof.Hmac.Instance.finalizeScratchContract Spec.Hmac.sha256I X86.abi 48) :=
-  (HmacFin.verifiedW (sha256Ok v cmpN hc) (sha256_finChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha256M v cmpN cmpC tbl).hmacFin (Proof.Hmac.Instance.finalizeScratchContract Spec.Hmac.sha256I X86.abi 48) :=
+  (HmacFin.verifiedW (sha256Ok v cmpN hc) (sha256_finChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 + 32 ≤ 8 * 104 by decide) sha256_finImp.sat_left).of_implies sha256_finImp
 
 theorem sha256_initImpFit : (initW Spec.Hmac.sha256S 24).Implies (Proof.Hmac.initScratchContract Spec.Hmac.sha256S 24 X86.abi 48) := by
@@ -395,9 +401,9 @@ working space, the 176 it uses (the compression function's and the saved
 registers) and 16 that keep its frame a multiple of 64 bytes from the
 instance's: what the short key's frame of `vg_hmac_sha256_init` holds. -/
 theorem sha256_initFit (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha256M v cmpN cmpC).hmacInit (Proof.Hmac.initScratchContract Spec.Hmac.sha256S 24 X86.abi 48) :=
-  (HmacInit.verifiedW (sha256Ok v cmpN hc) (sha256_initChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha256M v cmpN cmpC tbl).hmacInit (Proof.Hmac.initScratchContract Spec.Hmac.sha256S 24 X86.abi 48) :=
+  (HmacInit.verifiedW (sha256Ok v cmpN hc) (sha256_initChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 ≤ 8 * 24 by decide) sha256_initImpFit.sat_left).of_implies sha256_initImpFit
 
 theorem sha256_finImpFit : (finW Spec.Hmac.sha256S 32).Implies (Proof.Hmac.finalizeScratchContract Spec.Hmac.sha256S 32 X86.abi 48) := by
@@ -412,9 +418,9 @@ working space, the 208 it uses (the streaming `finalize`'s, the saved
 registers and the inner digest) and 48 that keep its frame a multiple of 64
 bytes from the instance's: what `vg_hmac_sha256_finalize`'s frame holds. -/
 theorem sha256_finalizeFit (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha256M v cmpN cmpC).hmacFin (Proof.Hmac.finalizeScratchContract Spec.Hmac.sha256S 32 X86.abi 48) :=
-  (HmacFin.verifiedW (sha256Ok v cmpN hc) (sha256_finChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha256M v cmpN cmpC tbl).hmacFin (Proof.Hmac.finalizeScratchContract Spec.Hmac.sha256S 32 X86.abi 48) :=
+  (HmacFin.verifiedW (sha256Ok v cmpN hc) (sha256_finChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 + 32 ≤ 8 * 32 by decide) sha256_finImpFit.sat_left).of_implies sha256_finImpFit
 
 end VG.Proof.Pbkdf2.Md.X86.Instances
@@ -427,9 +433,9 @@ open VG.Proof.Pbkdf2.Stream.X86 (Sha256Stream)
 
 /-- HMAC's `init` for SHA-256 with any backend. -/
 theorem sha256_init (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha256M v cmpN cmpC).hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha256I X86.abi 48) :=
-  (HmacInit.verifiedW (sha256Ok v cmpN hc) (sha256_initChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha256M v cmpN cmpC tbl).hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha256I X86.abi 48) :=
+  (HmacInit.verifiedW (sha256Ok v cmpN hc) (sha256_initChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 ≤ 8 * 104 by decide) sha256_initImp.sat_left).of_implies sha256_initImp
 
 end VG.Proof.Pbkdf2.Md.X86.Instances
@@ -556,13 +562,13 @@ open VG.Proof.Sha256.X86.Variants (mdHash224)
 
 /-- SHA-224 with the compression function `cmpN`/`cmpC` and the streaming
 functions `v` calling it. -/
-abbrev sha224M (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) : Hash :=
-  mdHash224 v.suffix cmpN cmpC v.upd v.fin
+abbrev sha224M (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) : Hash :=
+  mdHash224 v.suffix cmpN cmpC v.upd v.fin tbl
 
 /-- `MdOk` for SHA-224, for any backend: its streaming functions `v` and its
 verified compression function `cmpC`. -/
-def sha224Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    MdOk (sha224M v cmpN cmpC) where
+def sha224Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    MdOk (sha224M v cmpN cmpC tbl) where
   hH := sha224OK v
   md := Proof.Sha256.md
   iv := Spec.Sha256.H0_224
@@ -578,10 +584,10 @@ def sha224Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} (hc : CompOk P
   comp := hc
   sizes := sha224_sizes
 where
-  sha224_tail : Proof.Sha256.md.tailPad 28 = (sha224M v cmpN cmpC).tailB := by
+  sha224_tail : Proof.Sha256.md.tailPad 28 = (sha224M v cmpN cmpC tbl).tailB := by
     show Proof.Sha256.md.tailPad 28 = Impl.Pbkdf2.Md.X86.tail 64 28 8 true
     decide
-  sha224_sizes : Sizes (sha224M v cmpN cmpC) :=
+  sha224_sizes : Sizes (sha224M v cmpN cmpC tbl) :=
     ⟨show 64 = 64 ∨ 64 = 128 by decide, show 0 < 32 ∧ 32 ≤ 64 ∧ 32 % 4 = 0 by decide,
       show 0 < 28 ∧ 28 ≤ 32 ∧ 28 % 4 = 0 by decide, show 28 + 8 + 4 ≤ 64 by decide,
       show 96 = 32 + 64 from rfl, show 112 ≤ 8 * 20 by decide, show 20 ≤ 64 by decide,
@@ -592,7 +598,7 @@ every backend's `sha224M`, written out, so that the kernel reduces each side
 to it field by field rather than comparing the backends' functions. -/
 def sha224Shape : Hash :=
   ⟨⟨64, 96, 28, 32, 20, "", .block [], "", .block [], "", .block []⟩, 32, 8, true, 112, "", .block [],
-    Impl.Sha256.X86.Stream.params.out⟩
+    Impl.Sha256.X86.Stream.params.out, none⟩
 
 end VG.Proof.Pbkdf2.Md.X86
 
@@ -627,17 +633,17 @@ theorem sha224Shape_finChecks : HmacFin.Checks sha224Shape := by
     out := ⟨?_, ?_⟩ }
   taint_decide_all
 
-theorem sha224_iterChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) :
-    Iterate.Checks (sha224M v cmpN cmpC) :=
-  iterChecks_of_shape (H := sha224M v cmpN cmpC) sha224Shape_iterChecks
+theorem sha224_iterChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    Iterate.Checks (sha224M v cmpN cmpC tbl) :=
+  iterChecks_of_shape (H := sha224M v cmpN cmpC tbl) sha224Shape_iterChecks
 
-theorem sha224_initChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) :
-    HmacInit.Checks (sha224M v cmpN cmpC) :=
-  initChecks_of_shape (H := sha224M v cmpN cmpC) sha224Shape_initChecks
+theorem sha224_initChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    HmacInit.Checks (sha224M v cmpN cmpC tbl) :=
+  initChecks_of_shape (H := sha224M v cmpN cmpC tbl) sha224Shape_initChecks
 
-theorem sha224_finChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) :
-    HmacFin.Checks (sha224M v cmpN cmpC) :=
-  finChecks_of_shape (H := sha224M v cmpN cmpC) sha224Shape_finChecks
+theorem sha224_finChecks (v : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    HmacFin.Checks (sha224M v cmpN cmpC tbl) :=
+  finChecks_of_shape (H := sha224M v cmpN cmpC tbl) sha224Shape_finChecks
 
 theorem sha224_iterImp : (iterW Spec.Hmac.sha224S 104).Implies (Proof.Pbkdf2.Instance.iterateContract Spec.Hmac.sha224I X86.abi 48) := by
   obtain ⟨a0, a1, a2, a3, a4, e, esp⟩ := iterSat_args 96 28 104
@@ -662,16 +668,16 @@ theorem sha224_finImp : (finW Spec.Hmac.sha224S 104).Implies (Proof.Hmac.Instanc
 
 /-- PBKDF2's iteration for SHA-224 with any backend. -/
 theorem sha224_iterate (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha224M v cmpN cmpC).iterate (Proof.Pbkdf2.Instance.iterateContract Spec.Hmac.sha224I X86.abi 48) :=
-  (Iterate.verifiedW (sha224Ok v cmpN hc) (sha224_iterChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha224M v cmpN cmpC tbl).iterate (Proof.Pbkdf2.Instance.iterateContract Spec.Hmac.sha224I X86.abi 48) :=
+  (Iterate.verifiedW (sha224Ok v cmpN hc) (sha224_iterChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 + 32 + 64 ≤ 8 * 104 by decide) sha224_iterImp.sat_left).of_implies sha224_iterImp
 
 /-- HMAC's `finalize` for SHA-224 with any backend. -/
 theorem sha224_finalize (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha224M v cmpN cmpC).hmacFin (Proof.Hmac.Instance.finalizeScratchContract Spec.Hmac.sha224I X86.abi 48) :=
-  (HmacFin.verifiedW (sha224Ok v cmpN hc) (sha224_finChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha224M v cmpN cmpC tbl).hmacFin (Proof.Hmac.Instance.finalizeScratchContract Spec.Hmac.sha224I X86.abi 48) :=
+  (HmacFin.verifiedW (sha224Ok v cmpN hc) (sha224_finChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 + 32 ≤ 8 * 104 by decide) sha224_finImp.sat_left).of_implies sha224_finImp
 
 theorem sha224_initImpFit : (initW Spec.Hmac.sha224S 24).Implies (Proof.Hmac.initScratchContract Spec.Hmac.sha224S 24 X86.abi 48) := by
@@ -686,9 +692,9 @@ working space, the 176 it uses (the compression function's and the saved
 registers) and 16 that keep its frame a multiple of 64 bytes from the
 instance's: what the short key's frame of `vg_hmac_sha224_init` holds. -/
 theorem sha224_initFit (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha224M v cmpN cmpC).hmacInit (Proof.Hmac.initScratchContract Spec.Hmac.sha224S 24 X86.abi 48) :=
-  (HmacInit.verifiedW (sha224Ok v cmpN hc) (sha224_initChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha224M v cmpN cmpC tbl).hmacInit (Proof.Hmac.initScratchContract Spec.Hmac.sha224S 24 X86.abi 48) :=
+  (HmacInit.verifiedW (sha224Ok v cmpN hc) (sha224_initChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 ≤ 8 * 24 by decide) sha224_initImpFit.sat_left).of_implies sha224_initImpFit
 
 theorem sha224_finImpFit : (finW Spec.Hmac.sha224S 32).Implies (Proof.Hmac.finalizeScratchContract Spec.Hmac.sha224S 32 X86.abi 48) := by
@@ -703,16 +709,16 @@ working space, the 208 it uses (the streaming `finalize`'s, the saved
 registers and the inner digest) and 48 that keep its frame a multiple of 64
 bytes from the instance's: what `vg_hmac_sha224_finalize`'s frame holds. -/
 theorem sha224_finalizeFit (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha224M v cmpN cmpC).hmacFin (Proof.Hmac.finalizeScratchContract Spec.Hmac.sha224S 32 X86.abi 48) :=
-  (HmacFin.verifiedW (sha224Ok v cmpN hc) (sha224_finChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha224M v cmpN cmpC tbl).hmacFin (Proof.Hmac.finalizeScratchContract Spec.Hmac.sha224S 32 X86.abi 48) :=
+  (HmacFin.verifiedW (sha224Ok v cmpN hc) (sha224_finChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 + 32 ≤ 8 * 32 by decide) sha224_finImpFit.sat_left).of_implies sha224_finImpFit
 
 /-- HMAC's `init` for SHA-224 with any backend. -/
 theorem sha224_init (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa}
-    (hc : CompOk Proof.Sha256.md 112 cmpC) :
-    Verified X86.target (sha224M v cmpN cmpC).hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha224I X86.abi 48) :=
-  (HmacInit.verifiedW (sha224Ok v cmpN hc) (sha224_initChecks v cmpN cmpC)
+    {tbl : Option String} (hc : CompOk Proof.Sha256.md 112 cmpC tbl) :
+    Verified X86.target (sha224M v cmpN cmpC tbl).hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha224I X86.abi 48) :=
+  (HmacInit.verifiedW (sha224Ok v cmpN hc) (sha224_initChecks v cmpN cmpC tbl)
     (show 8 * 20 + 16 ≤ 8 * 104 by decide) sha224_initImp.sat_left).of_implies sha224_initImp
 
 end VG.Proof.Pbkdf2.Md.X86.Instances
@@ -850,22 +856,38 @@ theorem finalize224_scrub (cmpN : String) (cmpC : Prog isa) (hc : calleeOk cmpC 
   have h := X86.Scrub.calleeSide_of_eq (n := 0) hs hc
   exact X86.Scrub.scrubFSide_of_fill (n := 0) (by fill_calls) finalize224_side
 
+/-- `finalize224_scrub`, for a compression function that takes the address of
+the table `t` in `edx`, from the cleanup's check of the code with a stub
+(`hside`, which the variant evaluates). -/
+theorem finalize224_scrubT (cmpN : String) (cmpC : Prog isa) (t : String) (hc : calleeOk cmpC = true)
+    (hs : stackUse cmpC = 0)
+    (hside : X86.Scrub.scrubFSide (Impl.StackScratch.X86.withStackScratch 184 4
+      (Impl.Sha256.X86.Stream.finalize224 "" (.block []) (some t))) [] (20 + 184) = true) :
+    X86.Scrub.scrubFSide (Impl.StackScratch.X86.withStackScratch 184 4
+      (Impl.Sha256.X86.Stream.finalize224 cmpN cmpC (some t))) [] (20 + 184) = true := by
+  have h := X86.Scrub.calleeSide_of_eq (n := 0) hs hc
+  exact X86.Scrub.scrubFSide_of_fill (n := 0) (by fill_calls) hside
+
 /-- The functions the whole of PBKDF2 calls, with the compression function
 `cmpN`/`cmpC` and the streaming functions `s`. -/
-abbrev pbkdf2Fns (s : Sha256Stream) (cmpN : String) (cmpC : Prog isa) : Impl.Pbkdf2.Whole.X86.Fns :=
-  fns s.suffix cmpN cmpC s.upd s.fin
+abbrev pbkdf2Fns (s : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    Impl.Pbkdf2.Whole.X86.Fns :=
+  fns s.suffix cmpN cmpC s.upd s.fin tbl
 
 /-- The functions the whole of PBKDF2-HMAC-SHA-224 calls, with the
 compression function `cmpN`/`cmpC` and the streaming functions `s`. -/
-abbrev pbkdf2Fns224 (s : Sha256Stream) (cmpN : String) (cmpC : Prog isa) : Impl.Pbkdf2.Whole.X86.Fns :=
-  fns224 s.suffix cmpN cmpC s.upd s.fin
+abbrev pbkdf2Fns224 (s : Sha256Stream) (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) :
+    Impl.Pbkdf2.Whole.X86.Fns :=
+  fns224 s.suffix cmpN cmpC s.upd s.fin tbl
 
 structure Backend where
   /-- The compression function, verified: it keeps `esp`, and calls nothing
   that uses the stack. -/
   cmpN : String
   cmpC : Prog isa
-  cmp : Verified X86.target cmpC Proof.Sha256.compressX86
+  /-- The table whose address it takes in `edx`, if any (`Impl.CallTbl.X86.callT`). -/
+  tbl : Option String
+  cmp : Verified X86.target cmpC (withTbl Proof.Sha256.compressX86 tbl)
   cmpSp : NoSp cmpC
   cmpStack : stackUse cmpC = 0
   /-- SHA-256's streaming `update` and `finalize` made with it, verified, and
@@ -883,7 +905,7 @@ structure Backend where
   finalize : StreamFn Spec.Sha256.finalizeApi (Impl.StackScratch.X86.withStackScratch 184 4 stream.fin)
     (20 + 184)
   finalize224 : StreamFn Spec.Sha256.finalize224Api
-    (Impl.StackScratch.X86.withStackScratch 184 4 (Impl.Sha256.X86.Stream.finalize224 cmpN cmpC)) (20 + 184)
+    (Impl.StackScratch.X86.withStackScratch 184 4 (Impl.Sha256.X86.Stream.finalize224 cmpN cmpC tbl)) (20 + 184)
   /-- The compression function and the streaming functions it makes, the
   code the functions built on it call, have no MMX instruction and make no
   indirect call (`calleeOk`): what the cleanup of every function that calls
@@ -895,29 +917,29 @@ structure Backend where
   finScrub : calleeOk stream.fin = true
   /-- No instruction of the functions built on it writes `esp` (the
   artifacts' `spSafe`). -/
-  initSp : (sha256M stream cmpN cmpC).hmacInit.all (fun i => !isa.writesSp i) = true
-  finSp : (sha256M stream cmpN cmpC).hmacFin.all (fun i => !isa.writesSp i) = true
-  iterSp : (sha256M stream cmpN cmpC).iterate.all (fun i => !isa.writesSp i) = true
-  pbkdf2Sp : (pbkdf2Fns stream cmpN cmpC).pbkdf2.all (fun i => !isa.writesSp i) = true
+  initSp : (sha256M stream cmpN cmpC tbl).hmacInit.all (fun i => !isa.writesSp i) = true
+  finSp : (sha256M stream cmpN cmpC tbl).hmacFin.all (fun i => !isa.writesSp i) = true
+  iterSp : (sha256M stream cmpN cmpC tbl).iterate.all (fun i => !isa.writesSp i) = true
+  pbkdf2Sp : (pbkdf2Fns stream cmpN cmpC tbl).pbkdf2.all (fun i => !isa.writesSp i) = true
   /-- What the whole of PBKDF2 needs of the functions it calls: they keep
   `esp`, and use at most 48 bytes of stack. -/
-  initNoSp : NoSp (sha256M stream cmpN cmpC).hmacInit
-  initStack : stackUse (sha256M stream cmpN cmpC).hmacInit ≤ 48
-  finalizeNoSp : NoSp (sha256M stream cmpN cmpC).hmacFin
-  finalizeStack : stackUse (sha256M stream cmpN cmpC).hmacFin ≤ 48
-  iterNoSp : NoSp (sha256M stream cmpN cmpC).iterate
-  iterStack : stackUse (sha256M stream cmpN cmpC).iterate ≤ 48
+  initNoSp : NoSp (sha256M stream cmpN cmpC tbl).hmacInit
+  initStack : stackUse (sha256M stream cmpN cmpC tbl).hmacInit ≤ 48
+  finalizeNoSp : NoSp (sha256M stream cmpN cmpC tbl).hmacFin
+  finalizeStack : stackUse (sha256M stream cmpN cmpC tbl).hmacFin ≤ 48
+  iterNoSp : NoSp (sha256M stream cmpN cmpC tbl).iterate
+  iterStack : stackUse (sha256M stream cmpN cmpC tbl).iterate ≤ 48
   /-- The same of the functions at SHA-224. -/
-  init224Sp : (sha224M stream cmpN cmpC).hmacInit.all (fun i => !isa.writesSp i) = true
-  fin224Sp : (sha224M stream cmpN cmpC).hmacFin.all (fun i => !isa.writesSp i) = true
-  iter224Sp : (sha224M stream cmpN cmpC).iterate.all (fun i => !isa.writesSp i) = true
-  pbkdf2_224Sp : (pbkdf2Fns224 stream cmpN cmpC).pbkdf2.all (fun i => !isa.writesSp i) = true
-  init224NoSp : NoSp (sha224M stream cmpN cmpC).hmacInit
-  init224Stack : stackUse (sha224M stream cmpN cmpC).hmacInit ≤ 48
-  finalize224NoSp : NoSp (sha224M stream cmpN cmpC).hmacFin
-  finalize224Stack : stackUse (sha224M stream cmpN cmpC).hmacFin ≤ 48
-  iter224NoSp : NoSp (sha224M stream cmpN cmpC).iterate
-  iter224Stack : stackUse (sha224M stream cmpN cmpC).iterate ≤ 48
+  init224Sp : (sha224M stream cmpN cmpC tbl).hmacInit.all (fun i => !isa.writesSp i) = true
+  fin224Sp : (sha224M stream cmpN cmpC tbl).hmacFin.all (fun i => !isa.writesSp i) = true
+  iter224Sp : (sha224M stream cmpN cmpC tbl).iterate.all (fun i => !isa.writesSp i) = true
+  pbkdf2_224Sp : (pbkdf2Fns224 stream cmpN cmpC tbl).pbkdf2.all (fun i => !isa.writesSp i) = true
+  init224NoSp : NoSp (sha224M stream cmpN cmpC tbl).hmacInit
+  init224Stack : stackUse (sha224M stream cmpN cmpC tbl).hmacInit ≤ 48
+  finalize224NoSp : NoSp (sha224M stream cmpN cmpC tbl).hmacFin
+  finalize224Stack : stackUse (sha224M stream cmpN cmpC tbl).hmacFin ≤ 48
+  iter224NoSp : NoSp (sha224M stream cmpN cmpC tbl).iterate
+  iter224Stack : stackUse (sha224M stream cmpN cmpC tbl).iterate ≤ 48
   /-- What the cleanup of the one-shot digest over it needs of its code
   (`X86.Scrub.SelScrub`): the residue analysis of the digest with this
   implementation, evaluated where the implementation is defined, once. -/
@@ -933,10 +955,10 @@ structure Backend where
   implementation, both of its paths, evaluated where the implementation is
   defined, once. -/
   hmacInitSel : VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
-    (Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC) (pbkdf2Fns stream cmpN cmpC))
+    (Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC tbl) (pbkdf2Fns stream cmpN cmpC tbl))
   /-- The same of HMAC-SHA-224's. -/
   hmacInit224Sel : VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
-    (Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC) (pbkdf2Fns224 stream cmpN cmpC))
+    (Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC tbl) (pbkdf2Fns224 stream cmpN cmpC tbl))
 
 namespace Backend
 
@@ -947,14 +969,14 @@ abbrev suffix : String := v.stream.suffix
 
 /-- SHA-256 as a Merkle–Damgård hash function, as HMAC's `finalize` and
 PBKDF2's iteration call it. -/
-abbrev M : Impl.Pbkdf2.Md.X86.Hash := sha256M v.stream v.cmpN v.cmpC
+abbrev M : Impl.Pbkdf2.Md.X86.Hash := sha256M v.stream v.cmpN v.cmpC v.tbl
 
 /-- The functions the whole of PBKDF2 calls. -/
-abbrev F : Impl.Pbkdf2.Whole.X86.Fns := pbkdf2Fns v.stream v.cmpN v.cmpC
+abbrev F : Impl.Pbkdf2.Whole.X86.Fns := pbkdf2Fns v.stream v.cmpN v.cmpC v.tbl
 
 /-- The compression function, as HMAC's `finalize` and PBKDF2's iteration
 call it. -/
-theorem comp : Proof.Pbkdf2.Md.X86.CompOk Proof.Sha256.md 112 v.cmpC := ⟨v.cmp, v.cmpSp, v.cmpStack⟩
+theorem comp : Proof.Pbkdf2.Md.X86.CompOk Proof.Sha256.md 112 v.cmpC v.tbl := ⟨v.cmp, v.cmpSp, v.cmpStack⟩
 
 theorem hmacInit : Verified X86.target v.M.hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha256I X86.abi 48) :=
   Proof.Pbkdf2.Md.X86.Instances.sha256_init v.stream v.cmpN v.comp
@@ -973,10 +995,10 @@ theorem iterate : Verified X86.target v.M.iterate (Proof.Pbkdf2.Instance.iterate
 
 /-- SHA-224 as a Merkle–Damgård hash function, with the backend's SHA-256
 compression function and streaming functions. -/
-abbrev M224 : Impl.Pbkdf2.Md.X86.Hash := sha224M v.stream v.cmpN v.cmpC
+abbrev M224 : Impl.Pbkdf2.Md.X86.Hash := sha224M v.stream v.cmpN v.cmpC v.tbl
 
 /-- The functions the whole of PBKDF2-HMAC-SHA-224 calls. -/
-abbrev F224 : Impl.Pbkdf2.Whole.X86.Fns := pbkdf2Fns224 v.stream v.cmpN v.cmpC
+abbrev F224 : Impl.Pbkdf2.Whole.X86.Fns := pbkdf2Fns224 v.stream v.cmpN v.cmpC v.tbl
 
 theorem hmacInit224 : Verified X86.target v.M224.hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha224I X86.abi 48) :=
   Proof.Pbkdf2.Md.X86.Instances.sha224_init v.stream v.cmpN v.comp
@@ -1015,12 +1037,12 @@ theorem finalize_spSafe : (Impl.Sha256.X86.Fn.finalize v.stream.fin).all (fun i 
 
 /-- `vg_sha224_finalize` as emitted with `v`'s compression function, likewise. -/
 theorem finalize224_scrubbed :
-    VerifiedScrubbed X86.target (Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC)
+    VerifiedScrubbed X86.target (Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC v.tbl)
       (Spec.Sha256.finalize224Api.contract X86.abi (20 + 184)) (Spec.Sha256.finalize224Api.sig.retBits 32) :=
   v.finalize224.scrubbed
 
 theorem finalize224_spSafe :
-    (Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC).all (fun i => !isa.writesSp i) = true :=
+    (Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC v.tbl).all (fun i => !isa.writesSp i) = true :=
   X86.Scrub.scrubAll_spSafe v.finalize224.spSafe
 
 end Backend

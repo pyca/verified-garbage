@@ -110,6 +110,8 @@ structure Hash where
   /-- Writes the digest of the `N`-byte hash value at `ebx` to `eax`; writes
   only `ecx` and `edx` (and the flags). -/
   out : List Instr
+  /-- The table whose address the compression function takes in `edx`, if any. -/
+  tbl : Option String := none
 
 namespace Hash
 
@@ -137,7 +139,7 @@ def digest : List Instr := H.atBlk ++ H.out ++ storeW .ebx (H.N + H.D) H.tailB (
 
 /-- One compression of the block (at `eax`) into the hash value, with the
 scratch space at `ebp`. -/
-def cmp : Prog isa := Impl.MdStream.X86.compressAt H.compN H.compC .ebx .ebp
+def cmp : Prog isa := Impl.MdStream.X86.compressAt H.compN H.compC .ebx .ebp H.tbl
 
 /-! ## `iterate`
 

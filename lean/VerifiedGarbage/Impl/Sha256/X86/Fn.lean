@@ -54,8 +54,8 @@ def finalize (c : Prog isa) : Prog isa :=
 
 /-- `vg_sha224_finalize` over a backend's compression function `cmpN`/`cmpC`, as
 emitted. -/
-def finalize224 (cmpN : String) (cmpC : Prog isa) : Prog isa :=
+def finalize224 (cmpN : String) (cmpC : Prog isa) (tbl : Option String := none) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 (20 + 184)
-    (Impl.StackScratch.X86.withStackScratch 184 4 (Stream.finalize224 cmpN cmpC))
+    (Impl.StackScratch.X86.withStackScratch 184 4 (Stream.finalize224 cmpN cmpC tbl))
 
 end VG.Impl.Sha256.X86.Fn
