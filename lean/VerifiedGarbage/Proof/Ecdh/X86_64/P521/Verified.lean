@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -183,8 +184,8 @@ theorem exchange_codeSp : exchangeP521.all (fun i => !VG.X86_64.isa.writesSp i) 
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521 (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521 (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521
       stack := 16
       verified := ecdh_verified hL hI hO
@@ -193,6 +194,6 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstra
 
 theorem exchange_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP521.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchange_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe exchange_codeSp)
 
 end VG.Proof.Ecdh.X86_64.P521
