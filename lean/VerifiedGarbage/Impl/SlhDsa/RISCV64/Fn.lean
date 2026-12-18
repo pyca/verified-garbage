@@ -28,7 +28,8 @@ in a frame of 16 bytes and calls `vg_slhdsa_*_sign` with `sig` and
 `scratch` moved to `a6` and `a7` and `addrnd = a5 = sk + 2n`, the private
 key's `PK.seed`; its cleanup zeroes that frame and signing's stack too.
 `vg_slhdsa_*_public_key(sk = a0, pk = a1)` (`publicKeyBody`) copies the
-private key's last `2n` bytes to `pk` a byte at a time, with no stack.
+private key's last `2n` bytes to `pk` a byte at a time in a loop, with no
+stack.
 -/
 
 @[expose] public section
@@ -89,9 +90,10 @@ def signDeterministicSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String
   scrubAll 32 624 (signDetBody p s!"vg_slhdsa_sha2_{set}_sign" (signSha2 p f))
 
 /-- The private key's last `2n` bytes, the public key, copied to `pk` a byte
-at a time. -/
+at a time in a loop (`copyLoop`, through `t0`, with `a0` and `a1` advanced
+and the end in `a7`). -/
 def publicKeyBody (p : Spec.SlhDsa.Params) : Prog isa :=
-  .block (Impl.Words.RISCV64.copyBytes .t0 .a0 .a1 (2 * p.n) 0 (2 * p.n))
+  .seq (.block [.addi .a0 .a0 (2 * p.n), .addi .a7 .a1 (2 * p.n)]) (copyLoop .a0 .a1 .a7 .t0)
 
 /-- `vg_slhdsa_*_public_key`, as emitted. -/
 def publicKey (p : Spec.SlhDsa.Params) : Prog isa := scrubAll 0 0 (publicKeyBody p)
