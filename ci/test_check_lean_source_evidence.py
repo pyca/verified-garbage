@@ -14,10 +14,11 @@ class Index(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = pathlib.Path(tmp.name)
         self.path = self.root / "A.ilean"
-        self.data = {"version": 5, "module": "A", "directImports": [["B", False, False, False]],
-                     "references": {json.dumps({"c": {"m": "B", "n": "B.f"}}): {"usages": [[2, 0, 2, 1]]},
-                                    json.dumps({"c": {"m": "C", "n": "C.f"}}): {"usages": []},
-                                    json.dumps({"c": {"m": "A", "n": "A.f"}}): {"usages": [[3, 0, 3, 1]]}},
+        self.data = {"version": 6, "module": "A", "directImports": [["B", False, False, False]],
+                     "references": [[0, "B", "B.f"], {"usages": [[2, 0, 2, 1]]},
+                                    [0, "C", "C.f"], {"usages": []},
+                                    [0, "A", "A.f"], {"usages": [[3, 0, 3, 1]]},
+                                    [1, "D", "_uniq.1"], {"usages": [[4, 0, 4, 1]]}],
                      "decls": {"VG.A.f": [0, 0, 0, 1], "_private.A.0.Hidden.f": [0, 0, 0, 1]}}
         self.path.write_text(json.dumps(self.data))
 
@@ -39,6 +40,18 @@ class Index(unittest.TestCase):
         self.path.write_text(json.dumps(self.data))
         with self.assertRaisesRegex(source.StaleIndex, "unsupported"):
             self.read()
+
+    def test_an_unrecognized_reference_is_rejected(self):
+        self.data["references"][0] = json.dumps({"c": {"m": "B", "n": "B.f"}})
+        with self.assertRaisesRegex(source.StaleIndex, "unrecognized"):
+            source.references(self.data)
+
+    def test_references_of_another_shape_are_rejected(self):
+        for references in ({}, self.data["references"][:-1]):
+            self.data["references"] = references
+            self.path.write_text(json.dumps(self.data))
+            with self.assertRaisesRegex(source.StaleIndex, "incomplete"):
+                self.read()
 
     def test_missing_index_is_not_treated_as_no_references(self):
         self.path.unlink()
