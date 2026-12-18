@@ -561,10 +561,16 @@ theorem validatePublic_sat40 : ∃ s, (Spec.Dsa.validatePublicKeyContract abi 40
     stackArgs_zero, List.range, List.range.loop]
     [validatingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using validatingSatState
 
-theorem validatePublic_sat48 (fs : List String) : ∃ s, (Spec.Dsa.validatePublicKeyContract (abi.withFns fs) 48).pre s := by
+theorem validatePublic_sat48A : ∃ s, (Spec.Dsa.validatePublicKeyContract abi 48).pre s := by
   sig_implies_sat [Spec.Dsa.validatePublicKeyContract, Spec.Dsa.validatePublicKeySig, abi, argRegs,
     stackArgs_zero, List.range, List.range.loop]
     [validatingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using validatingSatState
+
+/-- `validatePublic_sat48A` with the functions `pubFns x y` of public address, which
+the precondition does not read. -/
+theorem validatePublic_sat48 (x y : String) :
+    ∃ s, (Spec.Dsa.validatePublicKeyContract (abi.withFns (pubFns x y)) 48).pre s :=
+  validatePublic_sat48A
 
 /-- `Spec.Dsa.validatePublicKeyApi`'s function as emitted over `A` meets its contract in
 constant time and returns without secret residue. -/
@@ -601,17 +607,23 @@ theorem validatePublic_scrubbed (A : SlotBackend) :
   obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) e.ins
   exact verifiedScrubbedAllFnsS A.backend.level (Verified.dedupFns hw) (Proof.Dsa.X86_64.Scrub.validatePublicKeyOut 40)
     (forwardS_spSafe e.sp) e.wdepth hlv (mxSame_of_noLoad hmx) (fun n hn => mem_pubFns (e.inames n hn))
-    (validatePublic_sat48 (pubFns A.nm A.ns)) (by decide)
+    (validatePublic_sat48 A.nm A.ns) (by decide)
 
 theorem validatePrivate_sat40 : ∃ s, (Spec.Dsa.validatePrivateKeyContract abi 40).pre s := by
   sig_implies_sat [Spec.Dsa.validatePrivateKeyContract, Spec.Dsa.validatePrivateKeySig, abi, argRegs,
     stackArgs_zero, List.range, List.range.loop]
     [privateSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using privateSatState
 
-theorem validatePrivate_sat48 (fs : List String) : ∃ s, (Spec.Dsa.validatePrivateKeyContract (abi.withFns fs) 48).pre s := by
+theorem validatePrivate_sat48A : ∃ s, (Spec.Dsa.validatePrivateKeyContract abi 48).pre s := by
   sig_implies_sat [Spec.Dsa.validatePrivateKeyContract, Spec.Dsa.validatePrivateKeySig, abi, argRegs,
     stackArgs_zero, List.range, List.range.loop]
     [privateSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using privateSatState
+
+/-- `validatePrivate_sat48A` with the functions `pubFns x y` of public address, which
+the precondition does not read. -/
+theorem validatePrivate_sat48 (x y : String) :
+    ∃ s, (Spec.Dsa.validatePrivateKeyContract (abi.withFns (pubFns x y)) 48).pre s :=
+  validatePrivate_sat48A
 
 /-- `Spec.Dsa.validatePrivateKeyApi`'s function as emitted over `A` meets its contract in
 constant time and returns without secret residue. -/
@@ -648,7 +660,7 @@ theorem validatePrivate_scrubbed (A : SlotBackend) :
   obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) e.ins
   exact verifiedScrubbedAllFnsS A.backend.level (Verified.dedupFns hw) (Proof.Dsa.X86_64.Scrub.validatePrivateKeyOut 40)
     (forwardS_spSafe e.sp) e.wdepth hlv (mxSame_of_noLoad hmx) (fun n hn => mem_pubFns (e.inames n hn))
-    (validatePrivate_sat48 (pubFns A.nm A.ns)) (by decide)
+    (validatePrivate_sat48 A.nm A.ns) (by decide)
 
 theorem deriveKey_sat104 : ∃ s, (Spec.Dsa.deriveKeyContract abi 104).pre s := by
   sig_implies_sat [Spec.Dsa.deriveKeyContract, Spec.Dsa.deriveKeySig, abi, argRegs, stackArgs_three, List.range,
