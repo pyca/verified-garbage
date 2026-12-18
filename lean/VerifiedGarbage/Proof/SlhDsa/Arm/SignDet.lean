@@ -1,6 +1,6 @@
 module
 
--- separate module: deterministic signing, which only its registration file uses
+-- separate module: deterministic signing, which only its registration files and SHA2's signing (SignSha2) use
 
 public import VerifiedGarbage.Proof.SlhDsa.Arm.SignShake
 import VerifiedGarbage.Proof.SlhDsa.Arm.SignPro
@@ -19,15 +19,16 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
-# SLH-DSA (SHAKE) on ARMv7: deterministic signing
+# SLH-DSA on ARMv7: deterministic signing
 
-`vg_slhdsa_shake_*_sign_deterministic(sk = r0, msg = r1, msg_len = r2,
+`vg_slhdsa_*_sign_deterministic(sk = r0, msg = r1, msg_len = r2,
 ctx = r3, ctx_len = [sp], sig = [sp, #4], scratch = [sp, #8])`
 (`Impl.SlhDsa.Arm.Fn.signDetBody`) allocates a frame of 24 bytes, saves `lr`
 at its offset 16, lays out at its bottom the stack arguments of signing
 (`ctx_len`, `addrnd = sk + 2n`, the private key's `PK.seed`, `sig`,
 `scratch`; `blk_ok`), and calls signing, any code `body` that meets
-`signContract` with 16 bytes of stack (`signDet_verified`). The callee runs
+`signContract` with 16 bytes of stack (`signDet_verified`, for the SHAKE and
+SHA2 parameter sets alike, `Set4`). The callee runs
 with the permissions of its contract (`rdC`, `wrC`): the private key, the
 message, the context, `PK.seed` and its stack arguments read only, the
 signature and the scratch writable. Its leak is its caller's, as `PK.seed`
@@ -49,6 +50,7 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.SlhDsa.Arm (at' scratchLen)
 open VG.Proof.SlhDsa.Arm.Top (NOk)
 open VG.Proof.SlhDsa.Arm.Sign (SG skA msgA msgL ctxA ctxL rndA sigB scrB SIG SCR ARGS STK skB ret32 Shake3)
+open VG.Proof.SlhDsa.Arm.TopTaint (Set4)
 open VG.Proof.MlKem.Arm (below)
 open VG.Impl.SlhDsa.Arm.Fn (signDetArgs signDetBody)
 
@@ -129,7 +131,7 @@ def dgSat (p : Params) : State where
   rd := [⟨0x1000, p.skLen⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x80000, 12⟩]
   wr := [⟨0x100000, p.sigLen⟩, ⟨0x200000, scratchWords * 8⟩]
 
-theorem dg_implies {p : Params} (hS : Shake3 p) :
+theorem dg_implies {p : Params} (hS : Set4 p) :
     (dgK p).Implies (Spec.SlhDsa.signDeterministicContract p Arm.abi 40) := by
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ?_⟩
   · sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, Arm.abi, argRegs,
@@ -145,7 +147,7 @@ theorem dg_implies {p : Params} (hS : Shake3 p) :
       reduceClassify, Loc.val, List.range, List.range.loop] at h
     obtain ⟨hsp, hl, h0, h1, h2, h3, a0, a1, a2⟩ := h
     exact ⟨hsp, hl, h0, h1, h2, h3, a0, a1, a2⟩
-  · rcases hS with rfl | rfl | rfl
+  · rcases hS with rfl | rfl | rfl | rfl
     · sig_implies_sat [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, Arm.abi, argRegs,
         reduceClassify, Loc.val, List.range, List.range.loop] [dgSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
         using dgSat shake_128s
@@ -155,6 +157,9 @@ theorem dg_implies {p : Params} (hS : Shake3 p) :
     · sig_implies_sat [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, Arm.abi, argRegs,
         reduceClassify, Loc.val, List.range, List.range.loop] [dgSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
         using dgSat shake_256s
+    · sig_implies_sat [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, Arm.abi, argRegs,
+        reduceClassify, Loc.val, List.range, List.range.loop] [dgSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+        using dgSat sha2_128s
 
 /-! ## The stack, from `Q = sp - 40` -/
 
@@ -573,12 +578,12 @@ theorem call_ok (hn : NOk p.n)
   refine FrameStack.WP.callF hv (sg_pre (sg_of hn h hν)) hc hcw (by rw [hw.sp, sp24 h40]; omega)
     fun t trd twr tsp tfr tpres tpost => ⟨trd, twr, tsp, tfr, tpres, post_of hn h hν tpost⟩
 
-theorem signDet_wp (hS : Shake3 p)
+theorem signDet_wp (hS : Set4 p)
     (hv : ∀ s, (signContract p Arm.abi 16).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
       (signContract p Arm.abi 16).post s s')
     (hd : FrameStack.armStack body ≤ 16) (h : DG p σ) :
     WP isa (signDetBody p name body) σ fun s' => abiPreserved σ s' ∧ dgOut p σ s'.mem (ret32 s') := by
-  have hn : NOk p.n := (Sign.set4_ip hS.set4).vp.n
+  have hn : NOk p.n := (Sign.set4_ip hS).vp.n
   have h40 := h.sp
   have hf := h.spf
   have hq := q_toNat h40
@@ -690,7 +695,7 @@ theorem rdC_eq {p : Params} {σ₁ σ₂ : State} (hp : DPub p σ₁ σ₂) : rd
 section
 variable {p : Params} {name : String} {body : Prog isa}
 
-theorem signDet_ct (hS : Shake3 p)
+theorem signDet_ct (hS : Set4 p)
     (hv : ∀ s, (signContract p Arm.abi 16).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
       (signContract p Arm.abi 16).post s s')
     (hct : ConstantTime isa (signContract p Arm.abi 16).pre (signContract p Arm.abi 16).pub body)
@@ -700,7 +705,7 @@ theorem signDet_ct (hS : Shake3 p)
   have hK₁ : DG p σ₁ := h₁
   have hK₂ : DG p σ₂ := h₂
   have hE : DPub p σ₁ σ₂ := hpub
-  have hn : NOk p.n := (Sign.set4_ip hS.set4).vp.n
+  have hn : NOk p.n := (Sign.set4_ip hS).vp.n
   have hrw := rdC_eq hE
   have hc : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (signDetBody p name body) fun _ _ => True := by
     unfold signDetBody
@@ -730,7 +735,7 @@ theorem signDet_ct (hS : Shake3 p)
 /-- Deterministic signing, a call of signing `body` (any code that meets
 `signContract` with 16 bytes of stack), meets `signDeterministicContract`
 with 40 bytes of stack in constant time. -/
-theorem signDet_verified (hS : Shake3 p) (hv : Verified Arm.target body (signContract p Arm.abi 16))
+theorem signDet_verified (hS : Set4 p) (hv : Verified Arm.target body (signContract p Arm.abi 16))
     (hd : FrameStack.armStack body ≤ 16) :
     Verified Arm.target (signDetBody p name body) (signDeterministicContract p Arm.abi 40) :=
   Verified.of_correct (k := dgK p) (fun s h => by
@@ -788,7 +793,7 @@ theorem signDet_scrubbed {p : Params} (hS : Shake3 p) (module name set : String)
       ((signDeterministicApi p module name).contract Arm.abi 40) 32 :=
   verifiedScrubbedAll (api := signDeterministicApi p module name)
     { code := signDetBody p s!"vg_slhdsa_shake_{set}_sign" (Impl.SlhDsa.Arm.Fn.sign p f)
-      verified := signDet_verified hS (Sign.sign_scrubbed hS "" "" hx hxn hf hfn ht).verified
+      verified := signDet_verified hS.set4 (Sign.sign_scrubbed hS "" "" hx hxn hf hfn ht).verified
         (signFn_codeOk p f ht).1 }
     (signDetOut p) (scrubSideF_of (signDetBody_codeOk p _ (signFn_codeOk p f ht)) frameOk_40 _)
 

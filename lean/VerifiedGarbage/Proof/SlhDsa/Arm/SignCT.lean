@@ -197,16 +197,18 @@ end
 /-! ## The body -/
 
 /-- Two runs of the body of `sign` with the hashes `hR` and `hD`, given the
-hashes' own two runs. -/
-theorem bodyWith_ct {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.Arm.Shake.Fns}
+hashes' own two runs and what each hash does from an entry state with the
+first run's `ctx_len` (which SHA2's hashes need, to bound the length of `M′`). -/
+theorem bodyWith_ct_of {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true)
     (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode p f).noFrames = true)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂) {hR hD : Prog isa}
-    (hRok : ∀ σ t, SG p σ → Ctx p σ t → HRegs σ t →
+    (hRok : ∀ σ t, SG p σ → ctxL σ = ctxL σ₁ → Ctx p σ t → HRegs σ t →
       WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ)
-    (hDok : ∀ σ t, SG p σ → Ctx p σ t → HRegs σ t → bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
+    (hDok : ∀ σ t, SG p σ → ctxL σ = ctxL σ₁ → Ctx p σ t → HRegs σ t →
+      bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
         bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
     (hRct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
@@ -230,9 +232,10 @@ theorem bodyWith_ct {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.Arm.
     · rw [hx'.gpr _ (by decide), hy'.gpr _ (by decide)]; exact hE.r2
     · rw [hx'.gpr _ (by decide), hy'.gpr _ (by decide)]; exact hE.r3
   -- the hashes
-  refine relSeq hRct (fun a ⟨ca, ra⟩ => hRok σ₁ a hK₁ ca ra) (fun b ⟨cb, rb⟩ => hRok σ₂ b hK₂ cb rb) ?_
-  refine relSeq hDct (fun a ⟨ca, ra, Ra⟩ => hDok σ₁ a hK₁ ca ra Ra)
-    (fun b ⟨cb, rb, Rb⟩ => hDok σ₂ b hK₂ cb rb Rb) ?_
+  have hl₂ : ctxL σ₂ = ctxL σ₁ := by simp only [ctxL, hE.a0]
+  refine relSeq hRct (fun a ⟨ca, ra⟩ => hRok σ₁ a hK₁ rfl ca ra) (fun b ⟨cb, rb⟩ => hRok σ₂ b hK₂ hl₂ cb rb) ?_
+  refine relSeq hDct (fun a ⟨ca, ra, Ra⟩ => hDok σ₁ a hK₁ rfl ca ra Ra)
+    (fun b ⟨cb, rb, Rb⟩ => hDok σ₂ b hK₂ hl₂ cb rb Rb) ?_
   -- the indices and the lanes
   refine relSeq (taintR [.r4, .r10] (fun x y ⟨⟨cx, rx, _⟩, ⟨cy, ry, _⟩⟩ r hr => ?_) (TopTaint.ck_fblock hS))
     (fun a ⟨ca, ra, Ra, Da⟩ => fblock_ok hp hK₁ ca ra Ra Da)
@@ -264,6 +267,26 @@ theorem bodyWith_ct {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.Arm.
     (fun b hb => loop_ok hP (enc_d vp) hx hxn hK₂ (hI σ₂) hb) ?_
   exact taintR [.r4] (fun x y ⟨hx', hy'⟩ r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [hx'.ctx.r4, hy'.ctx.r4]; exact hE.a3) TopTaint.ck_epi
+
+/-- Two runs of the body of `sign` with the hashes `hR` and `hD`, given the
+hashes' own two runs. -/
+theorem bodyWith_ct {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.Arm.Shake.Fns}
+    (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode p f) (xmssContract p))
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true)
+    (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode p f) (forsContract p))
+    (hfn : (Impl.SlhDsa.Arm.Shake.forsCode p f).noFrames = true)
+    {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂) {hR hD : Prog isa}
+    (hRok : ∀ σ t, SG p σ → Ctx p σ t → HRegs σ t →
+      WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ)
+    (hDok : ∀ σ t, SG p σ → Ctx p σ t → HRegs σ t → bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+    (hRct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
+    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a ∧ bytesAt a.mem (State.addr (sigB σ₁)) p.n = Rv p σ₁) ∧
+      (Ctx p σ₂ b ∧ HRegs σ₂ b ∧ bytesAt b.mem (State.addr (sigB σ₂)) p.n = Rv p σ₂)) hD fun _ _ => True) :
+    RelCT isa (fun a b => Only12 σ₁ a ∧ Only12 σ₂ b) (Impl.SlhDsa.Arm.Shake.signBodyWith p f hR hD)
+      fun _ _ => True :=
+  bodyWith_ct_of hS hp hx hxn hf hfn hK₁ hK₂ hE (fun σ t hK _ => hRok σ t hK) (fun σ t hK _ => hDok σ t hK) hRct hDct
 
 /-! ## The function -/
 
@@ -385,5 +408,31 @@ theorem signBodyWith_verified {p : Params} (hS : Set4 p) {f : Impl.SlhDsa.Arm.Sh
     (fun σ _ hK _ hs => bodyWith_ok (set4_ip hS) hx hxn hf hfn hK hs (hRok σ · hK) (hDok σ · hK))
     fun σ₁ σ₂ hK₁ hK₂ hE _ => bodyWith_ct hS (set4_ip hS) hx hxn hf hfn hK₁ hK₂ hE hRok hDok
       (hRct σ₁ σ₂ hK₁ hK₂ hE) (hDct σ₁ σ₂ hK₁ hK₂ hE)
+
+/-- `signBodyWith_verified`, for hashes that need `ctx_len < 256`, which
+`sign` tests before its body (SHA2's, which bound the length of `M′`). -/
+theorem signBodyWith_verified_of {p : Params} (hS : Set4 p) {f : Impl.SlhDsa.Arm.Shake.Fns}
+    (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode p f) (xmssContract p))
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true)
+    (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode p f) (forsContract p))
+    (hfn : (Impl.SlhDsa.Arm.Shake.forsCode p f).noFrames = true) {hR hD : Prog isa}
+    (hRok : ∀ σ t, SG p σ → ctxL σ < 256 → Ctx p σ t → HRegs σ t →
+      WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ)
+    (hDok : ∀ σ t, SG p σ → ctxL σ < 256 → Ctx p σ t → HRegs σ t →
+      bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+    (hRct : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ → ctxL σ₁ < 256 →
+      RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
+    (hDct : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ → ctxL σ₁ < 256 →
+      RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a ∧ bytesAt a.mem (State.addr (sigB σ₁)) p.n = Rv p σ₁) ∧
+        (Ctx p σ₂ b ∧ HRegs σ₂ b ∧ bytesAt b.mem (State.addr (sigB σ₂)) p.n = Rv p σ₂)) hD fun _ _ => True) :
+    Verified Arm.target (Impl.SlhDsa.Arm.Shake.signWith (Impl.SlhDsa.Arm.Shake.signBodyWith p f hR hD))
+      (Spec.SlhDsa.signContract p Arm.abi 16) :=
+  signWith_verified hS
+    (fun σ _ hK h4 hs => bodyWith_ok (set4_ip hS) hx hxn hf hfn hK hs (hRok σ · hK h4) (hDok σ · hK h4))
+    fun σ₁ σ₂ hK₁ hK₂ hE h4 => bodyWith_ct_of hS (set4_ip hS) hx hxn hf hfn hK₁ hK₂ hE
+      (fun σ t hK e => hRok σ t hK (e ▸ h4)) (fun σ t hK e => hDok σ t hK (e ▸ h4))
+      (hRct σ₁ σ₂ hK₁ hK₂ hE h4) (hDct σ₁ σ₂ hK₁ hK₂ hE h4)
 
 end VG.Proof.SlhDsa.Arm.Sign

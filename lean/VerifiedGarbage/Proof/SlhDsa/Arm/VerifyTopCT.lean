@@ -330,11 +330,12 @@ theorem loop_ct {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (BitVec.
 /-! ## The body -/
 
 /-- Two runs of the body with the digest's hash `hD`, from entry states with
-the same public data, leak the same, given the hash's two runs. -/
-theorem bodyWith_ct {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) = true)
+the same public data, leak the same, given the hash's two runs and what it
+does from an entry state with the first run's `ctx_len` (which SHA2's needs). -/
+theorem bodyWith_ct_of {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) = true)
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) {hD : Prog isa}
-    (hDok : ∀ σ t, VG p σ → sigL σ = p.sigLen → Ctx p σ t → HRegs σ t →
+    (hDok : ∀ σ t, VG p σ → sigL σ = p.sigLen → ctxL σ = ctxL σ₁ → Ctx p σ t → HRegs σ t →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
     (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True) :
     RelCT isa (fun a b => Only12 σ₁ a ∧ Only12 σ₂ b)
@@ -351,7 +352,9 @@ theorem bodyWith_ct {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (Bit
       (fun a ha => pro_ok hp.nv hK₁ ha) (fun b hb => pro_ok hp.nv hK₂ hb)) (fun _ _ h => h) fun _ _ _ => trivial)
     (fun a ha => pro_ok hp.nv hK₁ ha) (fun b hb => pro_ok hp.nv hK₂ hb) ?_
   -- the digest
-  refine relSeq hDct (fun a ⟨ca, ra⟩ => hDok σ₁ a hK₁ hsl₁ ca ra) (fun b ⟨cb, rb⟩ => hDok σ₂ b hK₂ hsl₂ cb rb) ?_
+  have hl₂ : ctxL σ₂ = ctxL σ₁ := by simp only [ctxL, hS.pub.a0]
+  refine relSeq hDct (fun a ⟨ca, ra⟩ => hDok σ₁ a hK₁ hsl₁ rfl ca ra)
+    (fun b ⟨cb, rb⟩ => hDok σ₂ b hK₂ hsl₂ hl₂ cb rb) ?_
   -- the indices and the lanes
   refine relSeq (taintR _ (fun x y ⟨⟨cx, rx, _⟩, ⟨cy, ry, _⟩⟩ r hr => ?_) (TopTaint.ck_fblock hS4))
     (fun a ⟨ca, ra, da⟩ => fblock_ok hp hK₁ ca ra da) (fun b ⟨cb, rb, db⟩ => fblock_ok hp hK₂ cb rb db) ?_
@@ -371,5 +374,17 @@ theorem bodyWith_ct {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (Bit
     (fun b hb => loop_ok hp hd g hF.xmss hF.xmssN hK₂ hsl₂ hb) ?_
   exact taintR _ (fun x y ⟨hx, hy⟩ r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [hx.ctx.r4, hy.ctx.r4]; exact hS.pub.a3) (ck_vtail hS4)
+
+/-- Two runs of the body of `verify` with the digest's hash `hD`, given the
+hash's own two runs. -/
+theorem bodyWith_ct {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) = true)
+    {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
+    {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) {hD : Prog isa}
+    (hDok : ∀ σ t, VG p σ → sigL σ = p.sigLen → Ctx p σ t → HRegs σ t →
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True) :
+    RelCT isa (fun a b => Only12 σ₁ a ∧ Only12 σ₂ b)
+      (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g hD) fun _ _ => True :=
+  bodyWith_ct_of hS4 hp hd g hF hK₁ hK₂ hS (fun σ t hK hsl _ => hDok σ t hK hsl) hDct
 
 end VG.Proof.SlhDsa.Arm.VerifyTop
