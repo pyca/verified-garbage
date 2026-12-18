@@ -227,6 +227,10 @@ pub(crate) mod vg_slhdsa_shake_forspk_128f;
 pub(crate) mod vg_slhdsa_shake_levels_n16;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_thash2_n16.rs"]
+pub(crate) mod vg_slhdsa_shake_thash2_n16;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_thash4_n16.rs"]
 pub(crate) mod vg_slhdsa_shake_thash4_n16;
 

@@ -227,6 +227,10 @@ pub(crate) mod vg_slhdsa_shake_forspk_256s;
 pub(crate) mod vg_slhdsa_shake_levels_n32;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_thash2_n32.rs"]
+pub(crate) mod vg_slhdsa_shake_thash2_n32;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_thash4_n32.rs"]
 pub(crate) mod vg_slhdsa_shake_thash4_n32;
 

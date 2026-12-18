@@ -595,7 +595,7 @@ vg_slhdsa_shake_xmsspk_n32:
 	li %r5, 2208
 	addi %r6, %r3, 64
 	addi %r7, %r19, 0
-	bl {vg_slhdsa_shake_thash4_n32}
+	bl {vg_slhdsa_shake_thash2_n32}
 	ld %r7, 3792(%r19)
 	std %r7, 3280(%r19)
 	ld %r7, 3800(%r19)
@@ -658,7 +658,7 @@ vg_slhdsa_shake_xmsspk_n32:
 	li %r5, 128
 	addi %r6, %r3, 64
 	addi %r7, %r19, 0
-	bl {vg_slhdsa_shake_thash4_n32}
+	bl {vg_slhdsa_shake_thash2_n32}
 	addi %r25, %r25, 1
 	subf %r9, %r27, %r25
 	cmpldi %cr0, %r9, 0

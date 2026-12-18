@@ -32,9 +32,9 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   verified : Verified PPC64LE.target code (thash4Contract (Thash4Fam.of φ) n)
   noFrames : code.noFrames = true
   /-- `thash1`: lane 0 alone, for the hashes whose other lanes no one reads;
-  for SHAKE, `thash4` itself. -/
+  for SHAKE, `thash2`, the first pair of `thash4`'s states alone. -/
   t1 : Prog isa
-  t1_eq : φ = .shake → t1 = code
+  t1_eq : φ = .shake → t1 = Impl.SlhDsa.PPC64LE.Thash4.thash2 n
   t1_verified : Verified PPC64LE.target t1 (thash1Contract (Thash4Fam.of φ) n)
   t1_noFrames : t1.noFrames = true
 

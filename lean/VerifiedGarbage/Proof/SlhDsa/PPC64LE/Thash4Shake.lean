@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Impl
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Correct
+import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash2Correct
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4CT
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Lit
 import VerifiedGarbage.Proof.Framework.Lit
@@ -16,7 +17,8 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 `Thash4.thash4 n` meets `thash4Contract shakeFam n` for `n` 16, 24 and 32
 (`thash4_verified`): its correctness (`Thash4.correct`), its constant time
 (`Thash4.ct`) and a state its precondition holds in. It makes no frame
-(`thash4_noFrames`), so it is `Thash4Impl.shake`.
+(`thash4_noFrames`), so it is `Thash4Impl.shake`, with `Thash4.thash2 n`,
+lanes 0 and 1 alone, its `thash1` (`thash2_verified`).
 -/
 
 @[expose] public section
@@ -53,15 +55,26 @@ theorem thash4_noFrames (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
     (Impl.SlhDsa.PPC64LE.Thash4.thash4 n).noFrames = true := by
   rcases hn with rfl | rfl | rfl <;> lit_decide
 
+/-- `thash2`, lanes 0 and 1 alone, meets `thash1Contract`. -/
+theorem thash2_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
+    Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Thash4.thash2 n) (thash1Contract shakeFam n) :=
+  ⟨fun _ hs => Thash2.correct hs (by rcases hn with rfl | rfl | rfl <;> decide)
+      (by rcases hn with rfl | rfl | rfl <;> decide),
+    Thash4.ct2 n hn, ⟨_, thash4Sat_pre n hn⟩⟩
+
+theorem thash2_noFrames (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
+    (Impl.SlhDsa.PPC64LE.Thash4.thash2 n).noFrames = true := by
+  rcases hn with rfl | rfl | rfl <;> lit_decide
+
 /-- SHAKE's `thash4` for outputs of `n` bytes. -/
 def Thash4Impl.shake (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Impl .shake n where
   code := Impl.SlhDsa.PPC64LE.Thash4.thash4 n
   code_eq _ := rfl
   verified := thash4_verified n hn
   noFrames := thash4_noFrames n hn
-  t1 := Impl.SlhDsa.PPC64LE.Thash4.thash4 n
+  t1 := Impl.SlhDsa.PPC64LE.Thash4.thash2 n
   t1_eq _ := rfl
-  t1_verified := verified_thash1 (thash4_verified n hn)
-  t1_noFrames := thash4_noFrames n hn
+  t1_verified := thash2_verified n hn
+  t1_noFrames := thash2_noFrames n hn
 
 end VG.Proof.SlhDsa.PPC64LE
