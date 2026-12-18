@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.X86_64.Print
 public import VerifiedGarbage.TCB.X86_64.Go.Target
+public import VerifiedGarbage.TCB.Go
 
 /-!
 # Go (Plan 9) assembly printer for the x86-64 model
@@ -87,8 +88,10 @@ def callGo : Instr → Option (List String)
   | _ => none
 
 /-- The lines of an instruction: a frame's and a call through a register's as
-Go instructions (`frameGo`, `callGo`), and otherwise each instruction of its
-encoding as its bytes (`bytesLine`);
+Go instructions (`frameGo`, `callGo`), each with the other encodings of its
+line the model's encoder gives (`Instr.encodeAlts`, `Go.altsNote`: "The
+bytes of each line" in `TCB/Go.lean`), and otherwise each instruction of its
+encoding as its bytes (`bytesLine`), which the assembler only copies;
 each a `Line.code` with the bytes of the model's encoding (`Instr.encode`).
 An instruction with no encoding is its text, which the emitter refuses
 (`unencodable`), but `leaSym`, which `symLines` prints. -/
@@ -97,7 +100,9 @@ def Instr.goCode (i : Instr) : List Line :=
   | none => i.asm.map .text
   | some bs =>
     match frameGo i <|> callGo i with
-    | some gs => if gs.length == bs.length then (gs.zip bs).map fun (g, b) => .code g b
+    | some gs => if gs.length == bs.length then
+        (gs.zip bs).zipIdx.map fun ((g, b), k) =>
+          .code (g ++ Go.altsNote (i.encodeAlts.filterMap (·[k]?))) b
       else i.asm.map .text
     | none => if i.asm.length == bs.length then (i.asm.zip bs).map fun (t, b) => .code (bytesLine t b) b
       else i.asm.map .text

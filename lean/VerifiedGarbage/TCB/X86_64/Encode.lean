@@ -801,4 +801,98 @@ def Instr.encode : Instr → Option (List (List Nat))
 /-- `ret` ("RET", `C3`). -/
 def retBytes : List Nat := [0xC3]
 
+/-! ## Other encodings
+
+`encode` gives one encoding of each instruction, LLVM's (see the module
+docs). Another assembler may choose another encoding of the same
+instruction, as Go's does of the text the Go printer gives it
+(`TCB/X86_64/Go/Print.lean`). `Instr.encodeAlts` lists the other encodings
+of an instruction that the bytes Go's assembler writes are checked against
+(`ci/check_go_bytes.py`, "The bytes of each line" in `TCB/Go.lean`): each is
+an encoding the SDM gives the instruction, or, for `mov r64, imm`, of an
+instruction that computes the same. An encoding listed here that is not
+the instruction's would let the check pass code the model does not run, so
+each says where the SDM has it:
+
+* a commutative VEX instruction (`VBinOp.opc`, `vpaddq` of `EOp.bin`)
+  between registers: both orders of its sources (`vexBinAlts`), which
+  compute the same, so either may be the one `encode` did not choose;
+* `vmovdqa` and `vmovdqa64` between registers: the load form (`6F /r`,
+  destination in ModR/M's `reg` field) and the store form (`7F /r`,
+  destination in `r/m`): "MOVDQA,VMOVDQA32/64", "VEX.128/256.66.0F.WIG
+  6F /r", "VEX.128/256.66.0F.WIG 7F /r", "EVEX.128/256/512.66.0F.W1 6F /r",
+  "EVEX.128/256/512.66.0F.W1 7F /r";
+* `vmovq xmm, m64` (`vmovqLoad`): besides `VEX.128.F3.0F.WIG 7E /r`
+  ("MOVQ", "Move quadword from xmm2/mem64 to xmm1"), `VEX.128.66.0F.W1 6E
+  /r` ("MOVD/MOVQ", "Move quadword from r64/m64 to xmm1"), which both
+  zero the destination's upper bits (`VLMAX-1:64`);
+* `vpbroadcastq` of memory to `ymm0`–`ymm15` (`evBroadcastLoad`): besides
+  `EVEX.256.66.0F38.W1 59 /r`, `VEX.256.66.0F38.W0 59 /r` ("VPBROADCAST",
+  "Broadcast a quadword element in mem to four locations in ymm1"), with
+  no mask, as the EVEX form here has none;
+* `mov r64, imm` with an immediate in `0 … 2³² - 1` (`mov` of `.imm`, which
+  sign-extends a 32-bit one, and `movImm64`): `B8+rd id`, `mov r32, imm32`
+  ("MOV", "Move imm32 to r32"), whose result the SDM zero-extends to 64
+  bits ("32-bit operands generate a 32-bit result, zero-extended to a
+  64-bit result in the destination general-purpose register", Vol. 1,
+  §3.4.1.1), which is the value `mov r64, imm` writes.
+
+The bytes of each other encoding of an instruction are of the same number of
+lines as `encode`'s, each the encoding of the same line. -/
+
+/-- Both orders of the sources of a VEX instruction of `pp`, `map` and
+opcode `o` between registers 0–15 that is commutative (`comm`): the
+encodings of `op dst, src1, src2` and `op dst, src2, src1`. -/
+def vexBinAlts (pp map o : Nat) (comm : Bool) (l d a b : Nat) : List (List Nat) :=
+  if comm then [vex pp map false l a o d (.reg b), vex pp map false l b o d (.reg a)].filterMap id
+  else []
+
+/-- The load and store forms of `vmovdqa dst, src` between registers. -/
+def vmovdqaAlts (l d s : Nat) : List (List Nat) :=
+  [vex 1 1 false l 0 0x6F d (.reg s), vex 1 1 false l 0 0x7F s (.reg d)].filterMap id
+
+/-- The load and store forms of `vmovdqa64 dst, src` between registers, of
+vector length `ll`. -/
+def vmovdqa64Alts (ll d s : Nat) : List (List Nat) :=
+  [evex 1 1 true ll 0 0x6F d (.reg s), evex 1 1 true ll 0 0x7F s (.reg d)].filterMap id
+
+/-- The encodings of an AVX instruction (see "Other encodings"). -/
+def VOp.encodeAlts : VOp → List (List Nat)
+  | .vbin op l d a b =>
+    let (pp, map, o, comm) := op.opc; vexBinAlts pp map o comm (len l) (xreg d) (xreg a) (xreg b)
+  | .vmovdqa l d s => vmovdqaAlts (len l) (xreg d) (xreg s)
+  | _ => []
+
+/-- The encodings of an instruction of `Evex.lean`'s (see "Other encodings"). -/
+def ZOp.encodeAlts : ZOp → List (List Nat)
+  | .vmovdqa64 d s => vmovdqa64Alts 2 (xreg d) (xreg s)
+  | _ => []
+
+/-- The encodings of an instruction of `Evex.lean` (see "Other encodings"). -/
+def EOp.encodeAlts : EOp → List (List Nat)
+  | .bin .vpaddq d a b =>
+    if d.isLo && a.isLo && b.isLo then vexBinAlts 1 1 0xD4 true 1 (vreg d) (vreg a) (vreg b) else []
+  | .vmovdqa64 d s => vmovdqa64Alts 1 (vreg d) (vreg s)
+  | _ => []
+
+/-- The encodings of an AVX-512 instruction (see "Other encodings"). -/
+def E5Op.encodeAlts : E5Op → List (List Nat)
+  | .vmovdqa64 d s => vmovdqa64Alts 2 (vreg d) (vreg s)
+  | _ => []
+
+/-- The encodings of an instruction other than `encode`'s that an assembler
+may write for it (see "Other encodings"), each as `encode`'s: the bytes of
+each of its lines. -/
+def Instr.encodeAlts : Instr → List (List (List Nat))
+  | .mov d (.imm v) => if v.toInt < 0 then [] else [[plusReg false [] 0xB8 (reg d) (le 4 v.toNat)]]
+  | .movImm64 d v => if v.toNat < 2 ^ 32 then [[plusReg false [] 0xB8 (reg d) (le 4 v.toNat)]] else []
+  | .vmovqLoad d m => (vex 1 1 true 0 0 0x6E (xreg d) (.mem m)).toList.map ([·])
+  | .evBroadcastLoad d m =>
+    if d.isLo then (vex 1 2 false 1 0 0x59 (vreg d) (.mem m)).toList.map ([·]) else []
+  | .vop op => op.encodeAlts.map ([·])
+  | .zop op => op.encodeAlts.map ([·])
+  | .eop op => op.encodeAlts.map ([·])
+  | .e5op op => op.encodeAlts.map ([·])
+  | _ => []
+
 end VG.X86_64
