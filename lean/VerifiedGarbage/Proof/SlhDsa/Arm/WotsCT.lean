@@ -1,5 +1,6 @@
 module
 
+-- separate module: the WOTS+ chains' constant time and `Verified`, apart from XMSS's leaves (`XmssLeaves`), which build in parallel with the chains' proofs.
 public import VerifiedGarbage.Proof.SlhDsa.Arm.WotsMain
 public import VerifiedGarbage.Proof.SlhDsa.Arm.WotsTaint
 public import VerifiedGarbage.Proof.Framework.Arm.RelCT

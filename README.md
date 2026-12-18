@@ -2659,7 +2659,7 @@ provider built on it.
 
 <td>✅ SHA extensions</td>
 
-<td>❌</td>
+<td>✅</td>
 
 <td>❌</td>
 
@@ -2759,7 +2759,7 @@ provider built on it.
 
 <td>✅ SHA extensions</td>
 
-<td>❌</td>
+<td>✅</td>
 
 <td>❌</td>
 
@@ -2779,7 +2779,7 @@ provider built on it.
 
 <td>✅ SHA extensions</td>
 
-<td>❌</td>
+<td>✅</td>
 
 <td>❌</td>
 
@@ -2859,7 +2859,7 @@ provider built on it.
 
 <td>✅ SHA extensions</td>
 
-<td>❌</td>
+<td>✅</td>
 
 <td>❌</td>
 
