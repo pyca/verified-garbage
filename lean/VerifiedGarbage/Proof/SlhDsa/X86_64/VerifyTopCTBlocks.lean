@@ -166,7 +166,7 @@ theorem ct_cmp (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_pro (h : ∀ x y, P x y → X86_64.Taint.Agree proT x y) :
-    RelCT isa P (.block (proCode p)) fun _ _ => True := by
+    RelCT isa P (proCode p) fun _ _ => True := by
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact RelCT.taint (A := taint) proT h (by taint_decide)
 
 end

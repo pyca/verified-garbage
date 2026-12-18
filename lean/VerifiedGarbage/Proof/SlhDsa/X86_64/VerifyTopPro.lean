@@ -143,8 +143,15 @@ abbrev proCodeT (p : Params) (tbl : List Instr) : List Instr :=
     (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
     seedLanes p
 
-/-- The first block of SHAKE's `verifyBody`. -/
-abbrev proCode (p : Params) : List Instr := proCodeT p rcTable
+/-- The first block of SHAKE's `verifyBody`, before the table's call. -/
+abbrev proCode0 (p : Params) : List Instr :=
+  [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
+    kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++
+    (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
+    seedLanes p
+
+/-- SHAKE's prologue: the block, then the table's call. -/
+abbrev proCode (p : Params) : Prog isa := .seq (.block (proCode0 p)) Impl.SlhDsa.X86_64.Shake.rcCall
 
 /-- The prologue with the table code `tbl`, which leaves the table `Tb`
 in the memory: `Ctx0`. -/
@@ -344,11 +351,33 @@ theorem pro_okT {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) {tbl : List I
         simp only [List.mem_singleton] at hr'; subst hr'
         exact disj_scr L.S (by rw [eP]; omega) (by omega) (by rw [eP]; omega))]
 
+/-- SHAKE's prologue before the table: `Ctx0`. -/
+theorem pro0_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → BitVec 64}
+    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) : WP isa (.block (proCode0 p)) u (Ctx0 L g m₀) := by
+  have h := pro_okT hL hn (p := p) (tbl := []) (Tb := fun _ => True)
+    (fun _ _ _ => WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, trivial, Frame.refl _ _⟩) (fun _ _ _ _ => trivial) hu
+  unfold proCodeT at h
+  rw [List.append_nil] at h
+  exact WP.mono h fun _ ⟨h0, _⟩ => h0
+
+/-- The table's call after SHAKE's prologue: `Ctx`. -/
+theorem proCall_ok {L : VL} (hL : L.Ok) (hfam : L.fam = .shake) {g : Reg → BitVec 64} {m₀ : Mem} {t : State}
+    (h0 : Ctx0 L g m₀ t) : WP isa Impl.SlhDsa.X86_64.Shake.rcCall t (Ctx L g m₀) := by
+  have hst := hL.st16
+  have dS8 : (below L.SP 8).Disjoint ⟨L.S, 2 ^ 16⟩ := by
+    rw [below_SP (by omega)]
+    exact hL.cs_scr.sub_left (Offset.sub_base _ (by omega))
+  refine WP.mono (KeyGen.rcCall_ok h0.rbx (by rw [h0.wr]; simp) (by rw [h0.rsp]; exact dS8))
+    fun u' ⟨g', r', w', rc', f'⟩ => Ctx.of0 (Ctx0.of_frame hL h0 r' w' (g' _ (by decide)) (g' _ (by decide))
+      (fun r hr _ _ => g' r (by intro e; subst e; revert hr; decide)) f' fun r hr => ?_) ?_
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact .inr fun _ h => h
+    · rw [h0.rsp]; exact .inl (free_below hL (by omega))
+  · rw [hfam]; exact rc'
+
 theorem pro_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = .shake) {g : Reg → BitVec 64}
-    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) : WP isa (.block (proCode p)) u (Ctx L g m₀) := by
-  refine WP.mono (pro_okT hL hn (Tb := fun m => RcTable m L.S)
-    (fun s hb hw => WP.mono (KeyGen.rc_ok hb hw) fun t ⟨g', r', w', rc', f'⟩ => ⟨g', r', w', rc', f'⟩)
-    (fun m m' h hk r hr k hk' => (hk r hr k hk').trans (h r hr k hk')) hu) fun t ⟨h0, hrc⟩ => Ctx.of0 h0 ?_
-  rw [hfam]; exact hrc
+    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) : WP isa (proCode p) u (Ctx L g m₀) :=
+  WP.seq (WP.mono (pro0_ok hL hn hu) fun _ h0 => proCall_ok hL hfam h0)
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

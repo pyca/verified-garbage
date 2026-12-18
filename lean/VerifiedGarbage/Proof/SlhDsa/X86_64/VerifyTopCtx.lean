@@ -324,6 +324,17 @@ theorem bytesAt_eq (hc : Ctx L g m₀ t) {a : Addr} {n : Nat} (hs : L.SCR.Disjoi
 
 end Ctx
 
+/-- The stack below `SP`. -/
+theorem below_SP {L : VL} {k : Nat} (hk : k ≤ L.st + 8) :
+    below L.SP k = ⟨L.B + BitVec.ofNat 64 (L.st + 8 - k), k⟩ := by
+  show (⟨L.SP - BitVec.ofNat 64 k, k⟩ : Region) = _
+  congr 1
+  rw [VL.SP, Offset.sub_ofNat_eq _ (a := k) (b := L.st + 8) hk, BitVec.add_sub_cancel]
+
+theorem free_below {L : VL} (_hL : L.Ok) {k : Nat} (hk : k ≤ L.st + 8) : Free L (below L.SP k) := by
+  rw [below_SP hk]
+  exact .inr (Offset.sub_base _ (by omega))
+
 /-- `Ctx0` of a state whose memory differs only in free parts, or in the
 table's bytes. -/
 theorem Ctx0.of_frame {L : VL} {g : Reg → BitVec 64} {m₀ : Mem} {t t' : State} (hL : L.Ok) (hc : Ctx0 L g m₀ t)

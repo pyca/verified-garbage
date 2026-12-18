@@ -67,8 +67,8 @@ theorem Shake6.d {p : Params} (h : Shake6 p) : p.d - 1 < 2 ^ 31 := by
 section
 variable {P : State → State → Prop}
 
-theorem ct_pro {p : Params} (hp : Shake6 p) (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rdi, .rcx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (proCode p)) fun _ _ => True := by
+theorem ct_pro {p : Params} (hp : Shake6 p) (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rdi, .rcx, .rsp], x.gpr r = y.gpr r) :
+    RelCT isa P (proCode p) fun _ _ => True := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ hr (by taint_decide)
 
 theorem ct_tail {p : Params} (hp : Shake6 p) (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r13], x.gpr r = y.gpr r) :
@@ -110,9 +110,10 @@ theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f 
   obtain ⟨S, hS₁⟩ : ∃ S, s₁.gpr .rcx = S := ⟨_, rfl⟩
   have hS₂ : s₂.gpr .rcx = S := by rw [← p4, hS₁]
   have ent : ∀ {σ : State}, KG p stack σ → σ.gpr .rcx = S →
-      WP isa (.block (proCode p)) σ (KPro p σ S (σ.gpr .rdi)) := fun {σ} hK hS =>
+      WP isa (proCode p) σ (KPro p σ S (σ.gpr .rdi)) := fun {σ} hK hS =>
     pro_ok hp.shake hn32 hn8 hd hS rfl (by rw [hK.wr, hS]; simp [scratchLen]) (by rw [hK.rd]; simp) hK.f_seed
       (by rw [← hS]; exact hK.d_seed_scr)
+      (by rw [← hS]; exact hK.stk_scr.sub_left (below_sub (by omega) (by omega)))
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
       Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
@@ -122,9 +123,10 @@ theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f 
     refine Levels.relSeq (ct_pro hp fun x y ⟨hx, hy⟩ r hr => ?_) (fun x hx => by rw [hx]; exact ent hK₁ hS₁)
       (fun y hy => by rw [hy]; exact ent hK₂ hS₂) ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · rw [hx, hy, p1]
       · rw [hx, hy, p4]
+      · rw [hx, hy, p5]
     refine Levels.relSeq (RelCT.call (XmssTree.xmss_correct hz T f.t4name f.wotsName f.levelsName (stack := stack - 8)
         (by omega) (by omega) (by rcases hh with h | h | h | h <;> omega) (by rcases hh with h | h | h | h <;> omega))
       (XmssTree.xmss_ct hz T f.t4name f.wotsName f.levelsName (stack := stack - 8) (by omega) (by omega) hh)
