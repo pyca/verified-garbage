@@ -379,12 +379,12 @@ theorem setField_ok {b : Reg} (hb : b ≠ .eax) {d v : Nat} {a : Addr} (hv : v <
     (k : ∀ s', FieldPost s s' a v → WP isa (.block is) s' Q) :
     WP isa (.block (Impl.SlhDsa.X86.setField b d v ++ is)) s Q := by
   simp only [Impl.SlhDsa.X86.setField, List.cons_append, List.nil_append]
-  refine wp_movi fun s₁ u₁ => wp_bswap fun s₂ u₂ => ?_
-  refine wp_stm (B := s.gpr b) (by rw [u₂.other _ hb, u₁.other _ hb]) (by rw [u₂.wr, u₁.wr, ha]; exact hin)
-    fun s₃ u₃ => k s₃ ⟨fun r h => by rw [u₃.gpr, u₂.other _ h, u₁.other _ h], by rw [u₃.rd, u₂.rd, u₁.rd],
-      by rw [u₃.wr, u₂.wr, u₁.wr], ?_, ?_⟩
-  · rw [u₃.mem, ha, u₂.gpr, u₁.gpr, u₂.mem, u₁.mem, bytesAt_bswap, toNat_ofNat_lt hv]
-  · rw [u₃.mem, ha, u₂.mem, u₁.mem]; exact frame_writeW (w := 32) _ _ _
+  refine wp_movi fun s₁ u₁ => ?_
+  refine wp_stm (B := s.gpr b) (by rw [u₁.other _ hb]) (by rw [u₁.wr, ha]; exact hin)
+    fun s₃ u₃ => k s₃ ⟨fun r h => by rw [u₃.gpr, u₁.other _ h], by rw [u₃.rd, u₁.rd],
+      by rw [u₃.wr, u₁.wr], ?_, ?_⟩
+  · rw [u₃.mem, ha, u₁.gpr, u₁.mem, bytesAt_bswap, toNat_ofNat_lt hv]
+  · rw [u₃.mem, ha, u₁.mem]; exact frame_writeW (w := 32) _ _ _
 
 /-- `setFieldR b d r`: the field at `[b + d]` set to the register `r`. -/
 theorem setFieldR_ok {b r : Reg} (hb : b ≠ .eax) {d : Nat} {a : Addr}

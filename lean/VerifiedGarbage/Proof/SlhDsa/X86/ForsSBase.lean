@@ -150,10 +150,10 @@ theorem setField_wp {b : Reg} (hb : b ≠ .eax) {B : BitVec 32} {d v : Nat} (hbu
     (k : ∀ u', (∀ r, r ≠ .eax → u'.gpr r = u.gpr r) → u'.mem = u.mem.writeW (addr B d) (bswap (BitVec.ofNat 32 v)) →
       u'.rd = u.rd → u'.wr = u.wr → WP isa (.block is) u' Q) :
     WP isa (.block (setField b d v ++ is)) u Q :=
-  wp_movi fun u₁ e₁ => wp_bswap fun u₂ e₂ =>
-    wp_stm (b := b) (by rw [e₂.other _ hb, e₁.other _ hb, hbu]) (by rw [e₂.wr, e₁.wr]; exact hout)
-      fun u₃ e₃ => k u₃ (fun r hr => by rw [e₃.gpr, e₂.other _ hr, e₁.other _ hr])
-        (by rw [e₃.mem, e₂.gpr, e₁.gpr, e₂.mem, e₁.mem]) (by rw [e₃.rd, e₂.rd, e₁.rd]) (by rw [e₃.wr, e₂.wr, e₁.wr])
+  wp_movi fun u₁ e₁ =>
+    wp_stm (b := b) (by rw [e₁.other _ hb, hbu]) (by rw [e₁.wr]; exact hout)
+      fun u₃ e₃ => k u₃ (fun r hr => by rw [e₃.gpr, e₁.other _ hr])
+        (by rw [e₃.mem, e₁.gpr, e₁.mem]) (by rw [e₃.rd, e₁.rd]) (by rw [e₃.wr, e₁.wr])
 
 /-- `mov eax, r; bswap eax; mov [b + d], eax`. -/
 theorem setFieldR_wp {b r : Reg} (hb : b ≠ .eax) {B : BitVec 32} {d : Nat} (hbu : u.gpr b = B)

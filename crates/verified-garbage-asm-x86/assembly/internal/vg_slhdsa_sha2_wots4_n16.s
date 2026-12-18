@@ -17,14 +17,11 @@ vg_slhdsa_sha2_wots4_n16:
 	mov eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx+3844], eax
-	mov eax, 1
-	bswap eax
+	mov eax, 16777216
 	mov DWORD PTR [ebx+3840], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3848], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3852], eax
 	mov ecx, DWORD PTR [esp+20]
 	add ecx, 1
@@ -34,14 +31,11 @@ vg_slhdsa_sha2_wots4_n16:
 	mov eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx+6052], eax
-	mov eax, 1
-	bswap eax
+	mov eax, 16777216
 	mov DWORD PTR [ebx+6048], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+6056], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+6060], eax
 	mov ecx, DWORD PTR [esp+20]
 	add ecx, 2
@@ -51,14 +45,11 @@ vg_slhdsa_sha2_wots4_n16:
 	mov eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx+8260], eax
-	mov eax, 1
-	bswap eax
+	mov eax, 16777216
 	mov DWORD PTR [ebx+8256], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+8264], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+8268], eax
 	mov ecx, DWORD PTR [esp+20]
 	add ecx, 3
@@ -68,58 +59,47 @@ vg_slhdsa_sha2_wots4_n16:
 	mov eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx+10468], eax
-	mov eax, 1
-	bswap eax
+	mov eax, 16777216
 	mov DWORD PTR [ebx+10464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+10472], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+10476], eax
 	mov esi, 0
 20:
-	mov eax, 5
-	bswap eax
+	mov eax, 83886080
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, esi
 	bswap eax
 	mov DWORD PTR [ebx+3336], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3340], eax
 	movdqu xmm1, XMMWORD PTR [ebx+3168]
 	movdqu XMMWORD PTR [ebx+3344], xmm1
-	mov eax, 5
-	bswap eax
+	mov eax, 83886080
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, esi
 	bswap eax
 	mov DWORD PTR [ebx+3464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3468], eax
 	movdqu xmm1, XMMWORD PTR [ebx+3168]
 	movdqu XMMWORD PTR [ebx+3472], xmm1
-	mov eax, 5
-	bswap eax
+	mov eax, 83886080
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, esi
 	bswap eax
 	mov DWORD PTR [ebx+3592], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3596], eax
 	movdqu xmm1, XMMWORD PTR [ebx+3168]
 	movdqu XMMWORD PTR [ebx+3600], xmm1
-	mov eax, 5
-	bswap eax
+	mov eax, 83886080
 	mov DWORD PTR [ebx+3712], eax
 	mov eax, esi
 	bswap eax
 	mov DWORD PTR [ebx+3720], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3724], eax
 	movdqu xmm1, XMMWORD PTR [ebx+3168]
 	movdqu XMMWORD PTR [ebx+3728], xmm1
@@ -139,16 +119,12 @@ vg_slhdsa_sha2_wots4_n16:
 	pop eax
 	pop eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3712], eax
 	mov edi, 0
 21:

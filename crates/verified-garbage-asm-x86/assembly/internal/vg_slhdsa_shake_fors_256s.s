@@ -169,14 +169,12 @@ vg_slhdsa_shake_fors_256s:
 	imul ecx, ecx, 16384
 	add ecx, edi
 	add ecx, ebp
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [ebx+3344], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3348], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3352], eax
 	mov edx, ecx
 	add edx, 0
@@ -187,14 +185,12 @@ vg_slhdsa_shake_fors_256s:
 	movdqu XMMWORD PTR [ebx+3360], xmm1
 	movdqu xmm1, XMMWORD PTR [ebx+3184]
 	movdqu XMMWORD PTR [ebx+3376], xmm1
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [ebx+3472], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3476], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3480], eax
 	mov edx, ecx
 	add edx, 1
@@ -205,14 +201,12 @@ vg_slhdsa_shake_fors_256s:
 	movdqu XMMWORD PTR [ebx+3488], xmm1
 	movdqu xmm1, XMMWORD PTR [ebx+3184]
 	movdqu XMMWORD PTR [ebx+3504], xmm1
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [ebx+3600], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3604], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3608], eax
 	mov edx, ecx
 	add edx, 2
@@ -223,14 +217,12 @@ vg_slhdsa_shake_fors_256s:
 	movdqu XMMWORD PTR [ebx+3616], xmm1
 	movdqu xmm1, XMMWORD PTR [ebx+3184]
 	movdqu XMMWORD PTR [ebx+3632], xmm1
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [ebx+3728], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3732], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3736], eax
 	mov edx, ecx
 	add edx, 3
@@ -419,17 +411,13 @@ vg_slhdsa_shake_fors_256s:
 	and eax, ecx
 	xor eax, DWORD PTR [edx+28]
 	mov DWORD PTR [edx+28], eax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3344], eax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3472], eax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3600], eax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3728], eax
 	mov eax, ebx
 	add eax, 31648
@@ -681,17 +669,14 @@ vg_slhdsa_shake_fors_256s:
 	add esi, 1
 	cmp esi, 22
 	jne 20b
-	mov eax, 4
-	bswap eax
+	mov eax, 67108864
 	mov DWORD PTR [ebx+3856], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3860], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3864], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3868], eax
 	mov eax, ebx
 	add eax, 31648

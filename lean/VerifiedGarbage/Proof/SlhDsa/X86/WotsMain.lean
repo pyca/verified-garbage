@@ -142,14 +142,14 @@ theorem setField_ok {b : Reg} (hb : b ≠ .eax) {B : BitVec 32} (hB : s.gpr b = 
     (k : ∀ s', FieldPost s s' (addr B d) v → WP isa (.block is) s' Q) :
     WP isa (.block (setField b d v ++ is)) s Q := by
   simp only [setField, at_, List.cons_append, List.nil_append]
-  refine wp_movi fun s₁ u₁ => wp_bswap fun s₂ u₂ => ?_
-  refine wp_stm (B := B) (by rw [u₂.other _ hb, u₁.other _ hb, hB]) (by rw [u₂.wr, u₁.wr]; exact hin)
+  refine wp_movi fun s₁ u₁ => ?_
+  refine wp_stm (B := B) (by rw [u₁.other _ hb, hB]) (by rw [u₁.wr]; exact hin)
     fun s₃ u₃ => k s₃ ?_
-  have hx : s₂.gpr .eax = bswap (BitVec.ofNat 32 v) := by rw [u₂.gpr, u₁.gpr]
-  refine ⟨fun r h => by rw [u₃.gpr, u₂.other _ h, u₁.other _ h], by rw [u₃.rd, u₂.rd, u₁.rd],
-    by rw [u₃.wr, u₂.wr, u₁.wr], ?_, ?_⟩
-  · rw [u₃.mem, hx, u₂.mem, u₁.mem, bytesAt_writeW32, bswap_bytes v hv]
-  · rw [u₃.mem, u₂.mem, u₁.mem]; exact frame_writeW32 _ _ _
+  have hx : s₁.gpr .eax = bswap (BitVec.ofNat 32 v) := by rw [u₁.gpr]
+  refine ⟨fun r h => by rw [u₃.gpr, u₁.other _ h], by rw [u₃.rd, u₁.rd],
+    by rw [u₃.wr, u₁.wr], ?_, ?_⟩
+  · rw [u₃.mem, hx, u₁.mem, bytesAt_writeW32, bswap_bytes v hv]
+  · rw [u₃.mem, u₁.mem]; exact frame_writeW32 _ _ _
 
 /-- `setFieldR b d r`: the field at `b + d` set to the register `r`. -/
 theorem setFieldR_ok {b r : Reg} (hb : b ≠ .eax) {B : BitVec 32} (hB : s.gpr b = B) {d : Nat}

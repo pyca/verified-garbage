@@ -102,14 +102,12 @@ vg_slhdsa_shake_forspk_128s:
 	imul eax, eax, 4096
 	add edx, eax
 	mov DWORD PTR [ebx+2672], edx
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3332], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3336], eax
 	mov eax, edx
 	bswap eax
@@ -135,14 +133,12 @@ vg_slhdsa_shake_forspk_128s:
 	imul eax, eax, 4096
 	add edx, eax
 	mov DWORD PTR [ebx+2680], edx
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3460], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3464], eax
 	mov eax, edx
 	bswap eax
@@ -168,14 +164,12 @@ vg_slhdsa_shake_forspk_128s:
 	imul eax, eax, 4096
 	add edx, eax
 	mov DWORD PTR [ebx+2688], edx
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3588], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3592], eax
 	mov eax, edx
 	bswap eax
@@ -201,14 +195,12 @@ vg_slhdsa_shake_forspk_128s:
 	imul eax, eax, 4096
 	add edx, eax
 	mov DWORD PTR [ebx+2696], edx
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [ebx+3712], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3716], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3720], eax
 	mov eax, edx
 	bswap eax
@@ -474,17 +466,14 @@ vg_slhdsa_shake_forspk_128s:
 	mov DWORD PTR [ebx+2656], eax
 	cmp eax, 14
 	jb 20b
-	mov eax, 4
-	bswap eax
+	mov eax, 67108864
 	mov DWORD PTR [ebx+3840], eax
 	mov eax, DWORD PTR [esp+24]
 	bswap eax
 	mov DWORD PTR [ebx+3844], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3848], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3852], eax
 	mov eax, ebx
 	add eax, 31648

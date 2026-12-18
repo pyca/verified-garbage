@@ -63,7 +63,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3332], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -75,7 +74,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+3840], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3844], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -87,7 +85,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3460], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -99,7 +96,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+6048], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+6052], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -111,7 +107,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3588], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -123,7 +118,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+8256], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+8260], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -135,7 +129,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+3712], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3716], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -147,7 +140,6 @@ vg_slhdsa_shake_256s_keygen:
 	bswap eax
 	mov DWORD PTR [ebx+10464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+10468], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -659,7 +651,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3332], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -671,7 +662,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3840], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3844], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -683,7 +673,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3460], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -695,7 +684,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+6048], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+6052], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -707,7 +695,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3588], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -719,7 +706,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+8256], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+8260], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -731,7 +717,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3712], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3716], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -743,7 +728,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+10464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+10468], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -767,7 +751,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3332], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -779,7 +762,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3840], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3844], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -791,7 +773,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3460], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -803,7 +784,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+6048], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+6052], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -815,7 +795,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3588], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -827,7 +806,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+8256], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+8260], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -839,7 +817,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+3712], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3716], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -851,7 +828,6 @@ vg_slhdsa_shake_256s_sign:
 	bswap eax
 	mov DWORD PTR [ebx+10464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+10468], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1236,7 +1212,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3332], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1248,7 +1223,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3840], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3844], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1260,7 +1234,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3460], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1272,7 +1245,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+6048], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+6052], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1284,7 +1256,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3588], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1296,7 +1267,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+8256], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+8260], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1308,7 +1278,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3712], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3716], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1320,7 +1289,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+10464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+10468], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1344,7 +1312,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3332], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1356,7 +1323,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3840], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3844], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1368,7 +1334,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3456], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3460], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1380,7 +1345,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+6048], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+6052], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1392,7 +1356,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3584], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3588], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1404,7 +1367,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+8256], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+8260], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1416,7 +1378,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+3712], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+3716], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax
@@ -1428,7 +1389,6 @@ vg_slhdsa_shake_256s_verify:
 	bswap eax
 	mov DWORD PTR [ebx+10464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [ebx+10468], eax
 	mov eax, DWORD PTR [ebx+2792]
 	bswap eax

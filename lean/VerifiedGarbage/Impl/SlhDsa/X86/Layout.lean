@@ -117,9 +117,10 @@ local infixr:65 " +++ " => HAppend.hAppend
 def argAt (i : Nat) : MemOp := at_ .esp (20 + 4 * i)
 
 /-- `mov dword [b + d], bswap(v)`: the 32-bit field at `b + d` set to `v`,
-big-endian, through `eax`. -/
+big-endian, through `eax`, whose bytes the code builds (`bswap` of the
+constant, an immediate). -/
 def setField (b : Reg) (d v : Nat) : List Instr :=
-  [.mov .eax (.imm (BitVec.ofNat 32 v)), .bswap .eax, .store (at_ b d) .eax]
+  [.mov .eax (.imm (bswap (BitVec.ofNat 32 v))), .store (at_ b d) .eax]
 
 /-- The 32-bit field at `b + d` set to the register `r`, big-endian, through
 `eax`. -/
