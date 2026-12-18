@@ -1773,7 +1773,7 @@ theorem saveFx {rs : List Reg} {s s' : State} (h : isa.push (.save rs) s = some 
   split at h <;> [rename_i hc; cases h]
   cases h
   obtain ⟨-, -, sp, g⟩ := pushRegs_eq s rs
-  have sh := pushRegs_shape' s rs
+  have sh := pushRegs_shape s rs
   refine ⟨sp, g, ?_, ?_, ?_, ?_, rfl, hc.2.2.2, hc.2.2.1, rfl, pushRegs_out rs s hc.2.2.2⟩ <;> rw [sh] <;>
     exact ⟨rfl, rfl, rfl, rfl⟩
 
@@ -1796,7 +1796,7 @@ theorem restoreFx {rs : List Reg} {a s s' : State} (h : isa.pop (.restore rs) a 
   cases h
   obtain ⟨-, -, htop, hsp, hwr, hhd⟩ := hc
   obtain ⟨-, -, sp, g⟩ := popRegs_eq s rs.reverse
-  have sh := popRegs_shape' s rs.reverse
+  have sh := popRegs_shape s rs.reverse
   refine ⟨?_, by rw [sp, List.length_reverse], fun r h1 h2 => g r h1 fun h => h2 (List.mem_reverse.mp h), ?_, ?_, ?_,
     rfl, rfl, by rw [hsp]; exact Nat.le_of_lt htop⟩
   · show s.wr = _ :: s.wr.tail

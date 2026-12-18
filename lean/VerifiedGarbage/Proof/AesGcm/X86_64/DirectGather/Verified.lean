@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 import VerifiedGarbage.Proof.Gcm.SealGather
 meta import VerifiedGarbage.Impl.AesGcm.X86_64
 meta import VerifiedGarbage.Impl.AesGcm.X86_64.DirectGather
@@ -617,7 +618,7 @@ theorem plain_framed {p : Prog isa} (body : Functional CtxMode.base p) (ct : Tim
     (wa := true) (stack := 56) (bytes := 2616) (hpostOut := fun vs m a b r hl _ hb _ =>
       (Proof.AesGcm.sealGatherPostOut_local _) vs m a b r hl hb) _ (by decide) (by decide) (by decide)
     guard.sp guard.depth (Proof.AesGcm.sealGatherPre_local _) (Proof.AesGcm.sealGatherPost_local _)
-    (frameSat_of_le (sig := Spec.Gcm.sealGatherSig) (by decide) (by decide) (by decide) gatherFrameSat_pre)
+    (VG.X86_64.sat_anti (sig := Spec.Gcm.sealGatherSig) (by decide) gatherFrameSat_pre)
   apply work_verified (words := 32) (P := plainCondition) _ plain_work_sat body ct guard.mx
   intro s h
   apply layout_of_work (words := 32) (nwords := rfl) _ h
@@ -634,7 +635,7 @@ theorem ready_framed {t : Nat} (ht : t ≤ 48) {p : Prog isa}
     (hpostOut := fun vs m a b r hl _ hb _ => (Proof.AesGcm.Flag.sealGatherFlaggedPostOut_local _) vs m a b r hl hb)
     _ (by decide) (by decide) (by decide) guard.sp guard.depth (Proof.AesGcm.Flag.sealGatherFlaggedPre_local _ _)
     (Proof.AesGcm.Flag.sealGatherFlaggedPost_local _)
-    (frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) (by decide) (by decide) (gatherFrameSatFlagged_pre ht))
+    (VG.X86_64.sat_anti (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) (gatherFrameSatFlagged_pre ht))
   apply work_verified (words := 129) (P := readyCondition t) _ (ready_work_sat ht) body ct guard.mx
   intro s h
   exact layout_of_work rfl (fun v => ⟨v.1, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2.1⟩) h

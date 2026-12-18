@@ -47,20 +47,6 @@ theorem SaveRegs.rsp {rs : List Reg} (h : SaveRegs rs) : .rsp ∉ rs := h.not_me
 
 theorem SaveRegs.rax {rs : List Reg} (h : SaveRegs rs) : .rax ∉ rs := h.not_mem (by decide)
 
-/-- The pushes of the registers change only the registers and the memory. -/
-theorem pushRegs_shape (s : State) (rs : List Reg) :
-    pushRegs s rs = { s with gpr := (pushRegs s rs).gpr, mem := (pushRegs s rs).mem } := by
-  induction rs generalizing s with
-  | nil => rfl
-  | cons r rs ih => simp only [pushRegs]; rw [ih]; rfl
-
-/-- So do their pops. -/
-theorem popRegs_shape (s : State) (rs : List Reg) :
-    popRegs s rs = { s with gpr := (popRegs s rs).gpr, mem := (popRegs s rs).mem } := by
-  induction rs generalizing s with
-  | nil => rfl
-  | cons r rs ih => simp only [popRegs]; rw [ih]; rfl
-
 /-- The state after the push of a frame that saves `rs`. -/
 def saveOut (rs : List Reg) (s : State) : State :=
   { pushRegs s rs with wr := ⟨s.gpr .rsp, 0⟩ :: s.wr }

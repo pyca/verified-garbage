@@ -3641,6 +3641,19 @@ theorem popRegs_eq (s : State) (rs : List Reg) :
       simp only [popRegs, h₄ r hr fun h => hm (List.mem_cons_of_mem _ h)]
       simp [State.setReg, hr, hx]
 
+/-- The pushes of the registers change only the registers and the memory. -/
+theorem pushRegs_shape (s : State) (rs : List Reg) :
+    pushRegs s rs = { s with gpr := (pushRegs s rs).gpr, mem := (pushRegs s rs).mem } := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih => simp only [pushRegs]; rw [ih]; rfl
+
+/-- So do their pops. -/
+theorem popRegs_shape (s : State) (rs : List Reg) :
+    popRegs s rs = { s with gpr := (popRegs s rs).gpr, mem := (popRegs s rs).mem } := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih => simp only [popRegs]; rw [ih]; rfl
 
 namespace Taint
 
@@ -3687,18 +3700,6 @@ def popStep (τ : T) : Instr → Option T
   | .restore rs => restoreStep τ rs
   | _ => none
 
-theorem pushRegs_shape' (s : State) (rs : List Reg) :
-    pushRegs s rs = { s with gpr := (pushRegs s rs).gpr, mem := (pushRegs s rs).mem } := by
-  induction rs generalizing s with
-  | nil => rfl
-  | cons r rs ih => simp only [pushRegs]; rw [ih]; rfl
-
-theorem popRegs_shape' (s : State) (rs : List Reg) :
-    popRegs s rs = { s with gpr := (popRegs s rs).gpr, mem := (popRegs s rs).mem } := by
-  induction rs generalizing s with
-  | nil => rfl
-  | cons r rs ih => simp only [popRegs]; rw [ih]; rfl
-
 theorem save_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ s₁ s₂)
     (hs : pushStep τ i = some τ') (e₁ : isa.push i s₁ = some s₁') (e₂ : isa.push i s₂ = some s₂') :
     isa.addrs i s₁ = isa.addrs i s₂ ∧ Agree τ' s₁' s₂' := by
@@ -3714,8 +3715,8 @@ theorem save_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
   cases e₁; cases e₂
   obtain ⟨-, w₁, sp₁, g₁⟩ := pushRegs_eq s₁ rs
   obtain ⟨-, w₂, sp₂, g₂⟩ := pushRegs_eq s₂ rs
-  have sh₁ := pushRegs_shape' s₁ rs
-  have sh₂ := pushRegs_shape' s₂ rs
+  have sh₁ := pushRegs_shape s₁ rs
+  have sh₂ := pushRegs_shape s₂ rs
   -- What `τ` says of each state, for the state after the push.
   have wf : ∀ {s : State}, Wf τ s → Wf
       { τ with
@@ -3779,8 +3780,8 @@ theorem restoreT_agree {τ : T} {rs : List Reg} {a₁ a₂ b₁ b₂ c₁ c₂ :
   have hrev : ∀ r, r ∉ rs → r ∉ rs.reverse := fun r h hm => h (List.mem_reverse.mp hm)
   obtain ⟨-, -, sp₁, g₁⟩ := popRegs_eq b₁ rs.reverse
   obtain ⟨-, -, sp₂, g₂⟩ := popRegs_eq b₂ rs.reverse
-  have sh₁ := popRegs_shape' b₁ rs.reverse
-  have sh₂ := popRegs_shape' b₂ rs.reverse
+  have sh₁ := popRegs_shape b₁ rs.reverse
+  have sh₂ := popRegs_shape b₂ rs.reverse
   have wf : ∀ {s : State}, Wf τ s → Wf (restoreT τ rs)
       { popRegs s rs.reverse with
         wr := s.wr.tail, mem := lose s.mem (s.gpr .rsp) (8 * rs.length) s.unknowns,

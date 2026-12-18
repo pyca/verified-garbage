@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 
 public import VerifiedGarbage.Proof.Gcm.PreparedPowers
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Frame
@@ -413,7 +414,7 @@ theorem sealGather_of_base {c : Prog isa} {stack : Nat}
     (h : Verified target c (Proof.AesGcm.sealGatherRoundsContract abi stack)) (bound : stack ≤ 5128 := by decide) :
     Verified target c (AesGcm.Flag.sealGatherRoundsContract abi stack) :=
   Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1⟩) (frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) bound (by decide) sealGather_satF)) (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
+    (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1⟩) (VG.X86_64.sat_anti (sig := Spec.Gcm.sealGatherPreparedSig) bound sealGather_satF)) (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
 
 /-! ## `openTo` -/
 
