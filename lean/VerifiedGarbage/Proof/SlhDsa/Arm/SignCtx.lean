@@ -245,6 +245,9 @@ theorem HRegs.of {σ t t' : State} (h : HRegs σ t) (hg : ∀ r ∈ [Reg.r5, .r6
   ⟨(hg .r5 (by decide)).trans h.r5, (hg .r6 (by decide)).trans h.r6, (hg .r7 (by decide)).trans h.r7,
     (hg .r8 (by decide)).trans h.r8, (hg .r9 (by decide)).trans h.r9, (hg .r10 (by decide)).trans h.r10⟩
 
+theorem n_sig (p : Params) : p.n ≤ p.sigLen := by
+  simp only [Params.sigLen]; exact Nat.le_mul_of_pos_left _ (by omega_using [])
+
 /-- `R` and the digest of the entry state `σ`. -/
 abbrev Rv (p : Params) (σ : State) : List Byte := prfMsg p (chunk (skB p σ) p.n 1) (rndB p σ) (mPrime σ)
 abbrev Dv (p : Params) (σ : State) : List Byte :=
