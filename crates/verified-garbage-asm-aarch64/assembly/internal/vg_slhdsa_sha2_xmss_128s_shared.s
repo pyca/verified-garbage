@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_slhdsa_sha2_xmss_128s.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_sha2_xmss_128s_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_sha2_xmss_128s:
+vg_slhdsa_sha2_xmss_128s_shared:
 	str x19, [x0, #1152]
 	str x20, [x0, #1160]
 	str x21, [x0, #1168]
@@ -143,7 +143,7 @@ vg_slhdsa_sha2_xmss_128s:
 	add x1, x22, #0
 	add x2, x20, #0
 	add x3, x21, #0
-	bl {vg_slhdsa_sha2_wots4_n16}
+	bl {vg_slhdsa_sha2_wots4_n16_shared}
 	add x22, x22, #4
 	sub x9, x22, #512
 	cbnz x9, 20b
@@ -173,7 +173,7 @@ vg_slhdsa_sha2_xmss_128s:
 	movz x3, #0, lsl #0
 	add x4, x10, #0
 	add x5, x20, #0
-	bl {vg_slhdsa_sha2_levels_n16}
+	bl {vg_slhdsa_sha2_levels_n16_shared}
 	ldr q16, [x19, #12480]
 	str q16, [x19, #1984]
 	ldr x20, [x19, #1160]

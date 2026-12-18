@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.SlhDsa.AArch64.VerifySha2
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubSign
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubVerify
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.SignDet
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.Shared
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.SlhDsa.AArch64.ForsCTFin
 import VerifiedGarbage.Proof.SlhDsa.AArch64.XmssCT
@@ -16,8 +17,11 @@ import VerifiedGarbage.Proof.Framework.Omega
 
 Key generation, signing and verification as emitted
 (`Impl.SlhDsa.AArch64.Fn`), over a variant `V` (`Sha2Impl`: SHA2's
-`thash4` and the compression function of the hashes of the message), with
-the cleanups of the SHAKE functions. What the cleanups need of the code
+`thash4` and the compression function of the hashes of the message): as the
+SHAKE functions, entries that put the addresses of the variant's functions
+in their frames and call code every variant shares (`Shared.lean`'s
+`keyGen_gen`, `sign_gen`, `verify_gen` and `det_gen`, from the code with
+direct calls). What the cleanups need of the code
 (frames at most 48 bytes deep, no write of PSTATE.DIT) is evaluated by the
 kernel of the code with `thash4`'s calls holes and the hashes of the message
 empty, whatever the names (`stubS_ok`, `stubV_ok`), and the hashes give it
@@ -46,8 +50,15 @@ abbrev Sha2Impl.fns (V : Sha2Impl) (set : String) : Impl.SlhDsa.AArch64.Sha2.Fns
     Sign.hsOf V.C⟩
 
 /-- `verify`'s functions besides `Fns`'s. -/
-abbrev Sha2Impl.vfns (V : Sha2Impl) (set : String) : Impl.SlhDsa.AArch64.Verify.VFns :=
-  Impl.SlhDsa.AArch64.Sha2.vfnsOf set V.T.sfx
+abbrev Sha2Impl.vfns (_V : Sha2Impl) (set : String) : Impl.SlhDsa.AArch64.Verify.VFns :=
+  Impl.SlhDsa.AArch64.Sha2.vfnsOf set
+
+/-- The functions key generation calls through the entry frame: `thash4`
+and the compression function of `thash4`'s table. -/
+abbrev Sha2Impl.kgTargets (V : Sha2Impl) : List String := [(V.fns "128s").t4name, V.C.name]
+
+/-- The functions signing calls through the entry frame. -/
+abbrev Sha2Impl.targets (V : Sha2Impl) : List String := Impl.SlhDsa.AArch64.Fn.targetsSha2 (V.fns "128s") V.C.name
 
 namespace Sha2Scrub
 
@@ -83,16 +94,18 @@ theorem fors_depth (V : Sha2Impl) (set : String) :
   Fors.fors_depth _ _ _ _ _ V.T.depth (Levels.levels_depth _ _ V.T.depth)
 
 theorem keyGen_scrubbed (V : Sha2Impl) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen sha2_128s (V.fns "128s").toFns)
-      (keyGenSha2_128sApi.contract AArch64.abi 32) 0 := by
+    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGenSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
+      (keyGenSha2_128sApi.contract (AArch64.abi.withFns V.kgTargets) 80) 0 := by
   have hv := KeyGen.keyGen_verified (.inr rfl) (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.T.depth)
     (Sha2Mid.prep_ok V.C rfl rfl) (Sha2Hash.prep_ct V.C)
   have hs := KeyGen.keyGen_sideF (.inr rfl) (V.fns "128s").toFns ⟨V.T.side, V.T.depth⟩ (prep_side V.C)
-  exact verifiedScrubbedClearAll hv (KeyGen.keyGenOk _) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
-
-theorem keyGen_spSafe (V : Sha2Impl) :
-    (Impl.SlhDsa.AArch64.Fn.keyGen sha2_128s (V.fns "128s").toFns).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
+  unfold Impl.SlhDsa.AArch64.Fn.keyGenSha2Shared
+  refine Shared.keyGen_gen ?_ hv hs.1 (by omega) ⟨KeyGen.kgSat sha2_128s, ?_⟩ _ _
+  · change Impl.Sha3.AArch64.frameDS 2 0 = 32; decide
+  · change (keyGenContract sha2_128s AArch64.abi 80).pre _
+    sig_pre [keyGenContract, keyGenSig, AArch64.abi, VG.AArch64.argRegs, KeyGen.kgSat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
 
 /-! ## The hashes of the message -/
 
@@ -202,17 +215,22 @@ theorem sign_side (V : Sha2Impl) (set : String) :
     rw [h0]
     exact Nat.le_trans (Sign.depth_fillCalls _ _ _ V.T.depth) (Nat.le_of_ble_eq_true h.2)
 
-theorem sign_scrubbed (V : Sha2Impl) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns "128s"))
-      (signSha2_128sApi.contract AArch64.abi 48) 32 := by
-  have hv := Sign.sign2_verified V.C rfl rfl (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.T.depth)
+theorem sign_direct (V : Sha2Impl) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns "128s")) (signContract sha2_128s AArch64.abi 48) :=
+  Sign.sign2_verified V.C rfl rfl (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.T.depth)
     (forsV V "128s") (fors_depth V "128s")
-  have hs := sign_side V "128s"
-  exact verifiedScrubbedClearAll hv (Sign.signOk _) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
 
-theorem sign_spSafe (V : Sha2Impl) :
-    (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns "128s")).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
+theorem sign_scrubbed (V : Sha2Impl) :
+    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.signSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
+      (signSha2_128sApi.contract (AArch64.abi.withFns V.targets) 112) 32 := by
+  have hs := sign_side V "128s"
+  unfold Impl.SlhDsa.AArch64.Fn.signSha2Shared
+  refine Shared.sign_gen ?_ (sign_direct V) hs.1 (by omega) ⟨Sign.sgSat sha2_128s, ?_⟩ _ _
+  · change Impl.Sha3.AArch64.frameDS 4 0 = 48; decide
+  · change (signContract sha2_128s AArch64.abi 112).pre _
+    sig_pre [signContract, signSig, AArch64.abi, VG.AArch64.argRegs, Sign.sgSat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
 
 /-! ## Verification -/
 
@@ -274,50 +292,41 @@ theorem verify_side (V : Sha2Impl) (set : String) :
       ⟨Nat.le_trans (hashD_depth dI dU dF _) (by decide), Nat.le_trans hp.2 (by decide)⟩⟩)
 
 theorem verify_scrubbed (V : Sha2Impl) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verifySha2 sha2_128s (V.fns "128s") (V.vfns "128s"))
-      (verifySha2_128sApi.contract AArch64.abi 48) 32 := by
+    VerifiedScrubbed AArch64.target
+      (Impl.SlhDsa.AArch64.Fn.verifySha2Shared sha2_128s (V.fns "128s") (V.vfns "128s") V.C.name "128s")
+      (verifySha2_128sApi.contract (AArch64.abi.withFns ((V.fns "128s").t1name :: V.targets)) 112) 32 := by
   have hv : Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns "128s") (V.vfns "128s"))
       (Spec.SlhDsa.verifyContract sha2_128s AArch64.abi 48) :=
     Verified.of_correct (VerifyTop.verify2_correct V.C rfl V.T rfl rfl _ rfl)
       (VerifyTop.verify2_ct V.C rfl V.T rfl rfl _ rfl)
       (VerifyTop.vg_implies sz)
   have hs := verify_side V "128s"
-  exact verifiedScrubbedClearAll hv (VerifyTop.verifyOk _) ⟨by decide, by decide, by decide⟩ (by omega) hs.1
-    (by decide)
-
-theorem verify_spSafe (V : Sha2Impl) :
-    (Impl.SlhDsa.AArch64.Fn.verifySha2 sha2_128s (V.fns "128s") (V.vfns "128s")).all (fun i => !isa.writesSp i) =
-      true :=
-  Code.all_of_forall (fun _ => rfl) _
+  unfold Impl.SlhDsa.AArch64.Fn.verifySha2Shared
+  refine Shared.verify_gen ?_ hv hs.1 (by omega) ⟨VerifyTop.verifySat sha2_128s, ?_⟩ _
+  · change Impl.Sha3.AArch64.frameDS 5 0 = 64; decide
+  · change (verifyContract sha2_128s AArch64.abi 112).pre _
+    sig_pre [verifyContract, verifySig, AArch64.abi, VG.AArch64.argRegs, VerifyTop.verifySat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
 
 /-! ## Deterministic signing -/
 
-/-- Signing as emitted has frames at most 48 bytes deep, and writes no PSTATE.DIT. -/
-theorem sign_emitted (V : Sha2Impl) (set : String) :
-    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns set)) = true ∧
-      (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns set)).aarch64Depth ≤ 3 := by
-  obtain ⟨hs, hd⟩ := sign_side V set
-  simp only [Impl.SlhDsa.AArch64.Fn.signSha2, Impl.Scrub.AArch64.scrubAll, Impl.Scrub.AArch64.withRet,
-    show ¬ (48 < 16) from by decide, ite_false, sideAll, Code.aarch64Depth, hs, Bool.true_and, Nat.max_le]
-  exact ⟨rfl, ⟨⟨⟨hd, Nat.zero_le _⟩, Nat.zero_le _⟩, Nat.le_of_eq rfl⟩⟩
-
 theorem signDet_scrubbed (V : Sha2Impl) :
-    VerifiedScrubbed AArch64.target
-      (Impl.SlhDsa.AArch64.Fn.signDeterministicSha2 sha2_128s (V.fns "128s") "128s" V.T.sfx)
-      (signDeterministicSha2_128sApi.contract AArch64.abi 64) 32 := by
-  obtain ⟨hs, hd⟩ := sign_emitted V "128s"
-  exact verifiedScrubbedClearAll (SignDet.signDet_verified (.inr rfl) (sign_scrubbed V).verified hd)
-    (SignDet.signDetOk _) ⟨by decide, by decide, by decide⟩
-    (by
-      simp only [Impl.SlhDsa.AArch64.Fn.signDetBody, Code.aarch64Depth, AArch64.Instr.frameUnits]
-      have := (Nat.max_le (a := 0)).mpr ⟨Nat.zero_le 3, hd⟩
-      omega)
-    (by simp only [Impl.SlhDsa.AArch64.Fn.signDetBody, sideAll, hs, Bool.and_true]; rfl) (.inr (.inl rfl))
-
-theorem signDet_spSafe (V : Sha2Impl) :
-    (Impl.SlhDsa.AArch64.Fn.signDeterministicSha2 sha2_128s (V.fns "128s") "128s" V.T.sfx).all
-      (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
+    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.detSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
+      (signDeterministicSha2_128sApi.contract (AArch64.abi.withFns V.targets) 112) 32 := by
+  obtain ⟨hside, hdep⟩ := sign_side V "128s"
+  have hv := SignDet.signDet_verified (name := "vg_slhdsa_sha2_128s_sign_body") (.inr rfl) (sign_direct V) hdep
+  have hs : sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Fn.signDetBody sha2_128s
+      "vg_slhdsa_sha2_128s_sign_body" (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns "128s"))) = true := by
+    simp only [Impl.SlhDsa.AArch64.Fn.signDetBody, sideAll, hside, Bool.and_true]; rfl
+  unfold Impl.SlhDsa.AArch64.Fn.detSha2Shared
+  refine Shared.det_gen ?_ hv hs
+    (Nat.mul_le_mul_left 16 (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.zero_le _, hdep⟩) 1)) ⟨SignDet.dgSat sha2_128s, ?_⟩ _
+  · change Impl.Sha3.AArch64.frameDS 4 0 = 48; decide
+  · change (signDeterministicContract sha2_128s AArch64.abi 112).pre _
+    sig_pre [signDeterministicContract, signDeterministicSig, AArch64.abi, VG.AArch64.argRegs, SignDet.dgSat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
 
 end Sha2Scrub
 
