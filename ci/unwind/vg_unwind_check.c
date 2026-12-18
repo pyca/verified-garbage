@@ -27,7 +27,7 @@
  *
  * x86-64 Linux only.
  *
- * Usage: vg_unwind_check [-R] [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]
+ * Usage: vg_unwind_check [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]
  *
  * SYMFILE lists one function a line, "<hex address> <hex size> <name>", the
  * address as the symbol table gives it (`nm -S`), then any of the words
@@ -41,9 +41,8 @@
  * instructions are checked on its first pass): the rest of the call runs
  * unchecked.
  * A walk that libunwind ends inside the functions, as it does at a frame
- * whose rules say `rbp` is not known, is counted, not failed; `-R` does not
- * check `rbp`, for code whose rules about it were removed, so that the walk
- * goes on and the rest is checked.
+ * whose rules say `rbp` is not known, is counted, not failed, unless the
+ * call is of a "strict" function.
  * Exits 0 if the program exited 0, at least one instruction was checked and no
  * check failed.
  */
@@ -82,7 +81,6 @@ static struct fn *fns;
 static size_t nfns;
 static long max_calls = 2, max_steps = 100000, max_stale = 20000;
 static long failures, points, calls, truncated;
-static int skip_rbp;
 static unw_addr_space_t as;
 
 static void die(const char *what);
@@ -329,7 +327,7 @@ static void check(void *ui, const struct entry *e, uint64_t rip) {
       if (sp != e->sp + 8)
         fail(e, rip, "the caller's stack pointer is 0x%" PRIx64 ", not 0x%" PRIx64,
              (uint64_t)sp, e->sp + 8);
-      for (int i = skip_rbp; i < 6 && !e->f->internal; i++) {
+      for (int i = 0; i < 6 && !e->f->internal; i++) {
         unw_word_t v;
         if (unw_get_reg(&c, saved_regs[i], &v) == 0 && v != e->saved[i])
           fail(e, rip, "the caller's %s is 0x%" PRIx64 ", not 0x%" PRIx64, saved_names[i],
@@ -348,7 +346,7 @@ static void check(void *ui, const struct entry *e, uint64_t rip) {
        * known (x86_64/Gstep.c: "end of call-chain is marked with a NULL RBP
        * or undefined return address"), which the rules of a function that
        * writes `rbp` say: a walk from here stops, but finds no wrong
-       * caller. Run with -R on code without that rule to check the rest. */
+       * caller. */
       truncated++;
       e->f->stops++;
       if (e->f->strict)
@@ -538,15 +536,14 @@ static void read_syms(const char *path) {
 
 int main(int argc, char **argv) {
   int opt;
-  while ((opt = getopt(argc, argv, "+c:s:n:R")) != -1) {
-    if (opt == 'R') skip_rbp = 1;
-    else if (opt == 'c') max_calls = atol(optarg);
+  while ((opt = getopt(argc, argv, "+c:s:n:")) != -1) {
+    if (opt == 'c') max_calls = atol(optarg);
     else if (opt == 's') max_steps = atol(optarg);
     else if (opt == 'n') max_stale = atol(optarg);
     else return 2;
   }
   if (argc - optind < 3 || strcmp(argv[optind + 1], "--") != 0) {
-    fprintf(stderr, "usage: %s [-R] [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]\n", argv[0]);
+    fprintf(stderr, "usage: %s [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]\n", argv[0]);
     return 2;
   }
   read_syms(argv[optind]);

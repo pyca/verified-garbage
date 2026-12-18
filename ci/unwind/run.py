@@ -10,7 +10,6 @@ file). x86-64 Linux only, where the emitter writes unwind information
 
     python3 ci/unwind/run.py --self-test      # the checker rejects wrong CFI
     python3 ci/unwind/run.py [--features F] [-c CALLS] [-s STEPS] [-- TEST-FILTER...]
-    python3 ci/unwind/run.py --without-rbp-rule ...
 
 `--self-test` builds `selftest.c`, whose functions' unwind information is
 right or wrong on purpose, and checks that the checker accepts the right and
@@ -22,10 +21,8 @@ fails, a test fails, or no verified function was checked.
 libunwind ends a walk at a frame whose rules say `rbp` is not known (as those
 of every function called from outside that writes it and does not save it in
 a frame do; an internal function's rules say nothing of the registers it
-writes), which the checker counts but does not fail. `--without-rbp-rule` checks the rest at those points: it removes that
-rule (`.cfi_undefined 6`) from the generated code while it builds the tests,
-and the checker does not check `rbp` (`-R`), whose rule that leaves wrong, so
-that the walk goes on to the caller.
+writes), which the checker counts but does not fail, but in a call of a
+function whose rules recover `rbp` ("strict", `status.txt`).
 """
 
 import argparse
@@ -46,6 +43,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 # names them: `verified_garbage_asm_x86_64::<module>::vg_<name>`, but the
 # dispatchers (`dispatch`, `_auto`), which are Rust.
 VERIFIED = re.compile(r"^verified_garbage_asm_x86_64::(?!arch::|dispatch::)[\w:]*::(vg_\w+)$")
+
+CRATE_SRC = os.path.join(ROOT, "crates", "verified-garbage-asm-x86_64", "src")
 
 
 def build_checker(out):
@@ -155,28 +154,7 @@ def self_test(checker, out):
     return ok
 
 
-RBP_RULE = 'vg_cfi!(".cfi_undefined 6"),\n'
-CRATE_SRC = os.path.join(ROOT, "crates", "verified-garbage-asm-x86_64", "src")
-
-
-def strip_rbp_rule():
-    """Removes the rule that `rbp` is not known from the generated code, and
-    returns what to restore."""
-    saved = {}
-    for d, _, files in os.walk(CRATE_SRC):
-        for f in files:
-            path = os.path.join(d, f)
-            with open(path) as h:
-                text = h.read()
-            if RBP_RULE in text:
-                saved[path] = text
-                with open(path, "w") as h:
-                    h.write("".join(line for line in text.splitlines(True)
-                                    if line.strip() + "\n" != RBP_RULE))
-    return saved
-
-
-def test_binaries(features, target):
+def test_binaries(features):
     cmd = ["cargo", "test", "--locked", "--no-run", "--message-format=json"]
     if features:
         cmd += ["--features", features]
@@ -186,7 +164,7 @@ def test_binaries(features, target):
     # information fails, so linked).
     env = dict(os.environ)
     env["RUSTFLAGS"] = (env.get("RUSTFLAGS", "") + " -Clink-arg=-fuse-ld=bfd").strip()
-    env["CARGO_TARGET_DIR"] = os.path.join(ROOT, "target", target)
+    env["CARGO_TARGET_DIR"] = os.path.join(ROOT, "target", "unwind")
     r = subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True, env=env)
     bins = []
     for line in r.stdout.splitlines():
@@ -201,7 +179,6 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--self-test", action="store_true")
     p.add_argument("--features", help="the crate's features to build the tests with")
-    p.add_argument("--without-rbp-rule", action="store_true")
     p.add_argument("-c", "--calls", default="2", help="calls of each function to check")
     p.add_argument("-s", "--steps", default="1000000", help="instructions of a call to step through")
     p.add_argument("filter", nargs="*", help="arguments for the test binaries")
@@ -213,18 +190,7 @@ def main():
         failed = False
         checked = 0
         limits = ["-c", a.calls, "-s", a.steps]
-        if a.without_rbp_rule:
-            limits.append("-R")
-            saved = strip_rbp_rule()
-            try:
-                binaries = test_binaries(a.features, "unwind-norbp")
-            finally:
-                for path, text in saved.items():
-                    with open(path, "w") as h:
-                        h.write(text)
-        else:
-            binaries = test_binaries(a.features, "unwind")
-        for binary in binaries:
+        for binary in test_binaries(a.features):
             syms = mark_strict(symbols(binary, lambda n: VERIFIED.match(n) is not None))
             if not syms:
                 print(f"{os.path.basename(binary)}: no verified functions")
