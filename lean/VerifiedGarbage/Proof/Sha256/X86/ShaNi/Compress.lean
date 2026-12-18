@@ -4,13 +4,14 @@ public import VerifiedGarbage.Proof.Framework.X86.Exec
 import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
 public import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Memory
 public import VerifiedGarbage.Impl.Sha256.X86.ShaNi
-import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Const
 import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Sha256.X86.Compress
+import VerifiedGarbage.Proof.Framework.X86.Syms
+import VerifiedGarbage.Proof.Framework.Offset
 
 @[expose] public section
 
@@ -21,28 +22,30 @@ open VG.Spec.Sha256 (HashValue Word Block K W stateAt blockAt compressBlocks com
 theorem ea_at (s : State) (b : Reg) (d : Nat) :
     s.ea (at_ b d) = addr (s.gpr b) d := rfl
 
-theorem const_ok (c : BitVec 128) (s : State) :
-    WP isa (.block (const c)) s fun s' =>
-      s'.xmm .xmm0 = c ∧
-      (∀ r, r ≠ .xmm0 → r ≠ .xmm7 → s'.xmm r = s.xmm r) ∧
-      (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) ∧
-      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.zf = s.zf := by
-  have ldq : ∀ a b, XBinOp.eval .punpckldq a b =
-      ofDwords (dword a 0) (dword b 0) (dword a 1) (dword b 1) := fun _ _ => rfl
-  apply WP.of_runBlock
-  simp only [Nat.reduceAdd, and_self, const, runBlock_cons, runStep_some, runBlock_nil,
-    exec, readSrc, XOp.exec, isa, movd_value, ldq,
-    dword_ofDwords_0, dword_ofDwords_1, punpcklqdq_eq,
-    shift_last_value,
-    RegUpd.gpr_setReg_self,
-    RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.xmm_setReg,
-    RegUpd.xmm_setXmm_self, RegUpd.xmm_setXmm_of_ne, RegUpd.gpr_setXmm,
-    RegUpd.mem_setXmm, RegUpd.rd_setXmm, RegUpd.wr_setXmm, RegUpd.zf_setXmm, RegUpd.zf_setReg,
-    reduceCtorEq, not_false_eq_true, Option.map_some, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, fun r h0 h7 => ?_, fun r hr => ?_, trivial⟩
-  · exact (or_last_value _ _ _ _).trans (ofDwords_dword c)
-  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_setXmm_of_ne, h0, h7, not_false_eq_true]
-  · simp only [RegUpd.gpr_setXmm, RegUpd.gpr_setReg_of_ne, hr, not_false_eq_true]
+theorem kTable_getD {k : Nat} (hk : k < 34) : kTable.getD k 0 = kWord k := by
+  simp [kTable, List.getD_eq_getElem?_getD, hk]
+
+/-- Words `2n` and `2n + 1` of the table are `K₄ₙ … K₄ₙ₊₃`. -/
+theorem kTable_quad {n : Nat} (hn : n < 16) :
+    kTable.getD (2 * n + 1) 0 ++ kTable.getD (2 * n) 0 = kQuad (4 * n) := by
+  rw [kTable_getD (by omega_arith), kTable_getD (by omega_arith)]
+  simp only [kWord, show 2 * n + 1 < 32 by omega_arith, show 2 * n < 32 by omega_arith, ite_true]
+  rw [show 2 * (2 * n + 1) + 1 = 4 * n + 3 by omega_arith, show 2 * (2 * n + 1) = 4 * n + 2 by omega_arith,
+    show 2 * (2 * n) + 1 = 4 * n + 1 by omega_arith, show 2 * (2 * n) = 4 * n by omega_arith]
+  rw [kQuad, ofDwords, BitVec.append_assoc']
+  exact BitVec.cast_eq _ _
+
+/-- Words 32 and 33 of the table are the byte-swap mask. -/
+theorem kTable_mask : kTable.getD 33 0 ++ kTable.getD 32 0 = bswapMask := by
+  rw [kTable_getD (by decide), kTable_getD (by decide)]; decide
+
+/-- The sixteen bytes at `edx + d`, from the table whose address `edx` holds. -/
+theorem tbl_exec (x : XReg) (d : Nat) (s : State) (hedx : s.gpr .edx = s.syms kName)
+    (h8 : d % 8 = 0) (hl : d / 8 + 2 ≤ 34) :
+    exec (tbl x d) s = some (s.setXmm x (kTable.getD (d / 8 + 1) 0 ++ kTable.getD (d / 8) 0)) := by
+  have hlen : kTable.length = 34 := by simp [kTable]
+  have hb : s.gpr (at_ .edx d).base = s.syms kName := hedx
+  simp only [tbl, exec, hb, show (at_ .edx d).disp = d from rfl, h8, hlen, hl, and_self, ite_true]
 
 theorem msg_add4 (n : Nat) : msg (n + 4) = msg n := by
   simp only [msg, Nat.add_mod_right]
@@ -107,24 +110,29 @@ theorem schedule_hi (n : Nat) (hn : 4 ≤ n) (s : State) (a b c d : BitVec 128)
 
 theorem schedule_lo (n : Nat) (hn : n < 4) (s : State)
     (hin : InRegions (s.rd ++ s.wr) (addr (s.gpr .edi) (16 * n)) 16)
-    (hmask : InRegions (s.rd ++ s.wr) (addr (s.gpr .esi) 16) 16) :
+    (hedx : s.gpr .edx = s.syms kName) :
     WP isa (.block (schedule n)) s fun s' =>
       s'.xmm (msg n) = XBinOp.eval .pshufb
-        (s.mem.readW (addr (s.gpr .edi) (16 * n)) 128)
-        (s.mem.readW (addr (s.gpr .esi) 16) 128) ∧
+        (s.mem.readW (addr (s.gpr .edi) (16 * n)) 128) bswapMask ∧
       (∀ r, r ≠ msg n → r ≠ .xmm0 → s'.xmm r = s.xmm r) ∧
       s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hd := msg_nodup n
-  apply WP.of_runBlock
   simp only [schedule, hn, ite_true]
   generalize msg n = x₀ at *
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
     List.nodup_nil, and_true] at hd
-  simp only [↓reduceIte, and_self, runBlock_cons, runStep_some, runBlock_nil, exec, XOp.exec,
-    isa, RegUpd.xmm_setXmm_self, RegUpd.xmm_setXmm_of_ne, RegUpd.gpr_setXmm, RegUpd.mem_setXmm,
-    RegUpd.rd_setXmm, RegUpd.wr_setXmm, not_false_eq_true, State.load128, ea_at, hin,
-    hmask, hd, Option.map_some, Option.some.injEq, exists_eq_left']
-  exact ⟨trivial, fun r h0 hx => by simp only [RegUpd.xmm_setXmm_of_ne, h0, hx, not_false_eq_true], trivial⟩
+  have e1 : exec (.movdquLoad x₀ (at_ .edi (16 * n))) s =
+      some (s.setXmm x₀ (s.mem.readW (addr (s.gpr .edi) (16 * n)) 128)) := by
+    simp only [exec, State.load128, ea_at, hin, ite_true, Option.map_some]
+  have e2 := tbl_exec .xmm0 256 _
+    (by rw [RegUpd.gpr_setXmm, exec_syms e1]; exact hedx) (by decide) (by decide)
+  rw [show 256 / 8 = 32 from rfl, kTable_mask] at e2
+  refine WP.block_cons_iff.mpr ⟨_, e1, WP.block_cons_iff.mpr ⟨_, e2,
+    WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil (M := isa) ?_⟩⟩⟩
+  simp only [XOp.exec, RegUpd.xmm_setXmm_self, RegUpd.xmm_setXmm_of_ne, hd.1.2.2.2.1,
+    not_false_eq_true, RegUpd.gpr_setXmm, RegUpd.mem_setXmm,
+    RegUpd.rd_setXmm, RegUpd.wr_setXmm, and_self, and_true]
+  exact ⟨trivial, fun r hx h0 => by simp only [RegUpd.xmm_setXmm_of_ne, h0, hx, not_false_eq_true]⟩
 
 theorem msg_ne (n k : Nat) (h₁ : k < n) (h₂ : n ≤ k + 3) : msg k ≠ msg n := by
   have hd := msg_nodup k
@@ -163,10 +171,9 @@ theorem msg_other (n : Nat) (r : XReg)
   exact key _ (Nat.mod_lt _ (by decide)) r (by
     rcases h with rfl | rfl | rfl | rfl <;> simp only [List.mem_cons, true_or, or_true])
 
-theorem rounds4_ok (n : Nat) (s : State) (v : HashValue) (q : BitVec 128)
+theorem rounds4_ok (n : Nat) (hn : n < 16) (s : State) (v : HashValue) (q : BitVec 128)
     (h1 : s.xmm .xmm1 = abef v) (h2 : s.xmm .xmm2 = cdgh v)
-    (hq : s.xmm (msg n) = q)
-:
+    (hq : s.xmm (msg n) = q) (hedx : s.gpr .edx = s.syms kName) :
     WP isa (.block (rounds4 n)) s fun s' =>
       s'.xmm .xmm1 = sha256Rnds2 (abef v) (sha256Rnds2 (cdgh v) (abef v)
         (XBinOp.eval .paddd (kQuad (4 * n)) q))
@@ -176,22 +183,20 @@ theorem rounds4_ok (n : Nat) (s : State) (v : HashValue) (q : BitVec 128)
       (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  rw [rounds4, WP.block_append_iff]
-  refine WP.mono (const_ok (kQuad (4 * n)) s)
-    fun s₁ ⟨h0, hx, hg, hm, hrd, hwr, _⟩ => ?_
-  have hq₁ : s₁.xmm (msg n) = q := (hx _ (msg_other n _ (.inl rfl)) (msg_other n _ (.inr (.inr (.inr rfl))))).trans hq
-  refine WP.mono (roundOps_ok n s₁ v q (kQuad (4 * n)) h0
-    ((hx _ (by decide) (by decide)).trans h1) ((hx _ (by decide) (by decide)).trans h2) hq₁)
+  refine WP.block_cons_iff.mpr ⟨_, tbl_exec .xmm0 (16 * n) s hedx (by omega_arith) (by omega_arith), ?_⟩
+  rw [show 16 * n / 8 = 2 * n by omega_arith, kTable_quad hn]
+  have o0 := msg_other n .xmm0 (.inl rfl)
+  refine WP.mono (roundOps_ok n _ v q (kQuad (4 * n)) (RegUpd.xmm_setXmm_self _ _ _)
+    ((RegUpd.xmm_setXmm_of_ne _ _ (by decide)).trans h1) ((RegUpd.xmm_setXmm_of_ne _ _ (by decide)).trans h2)
+    ((RegUpd.xmm_setXmm_of_ne _ _ o0).trans hq))
     fun s₂ ⟨e1, e2, hx₂, hg₂, hm₂, hrd₂, hwr₂⟩ => ?_
-  exact ⟨e1, e2, fun r h0 h1 h2 h7 => (hx₂ r h0 h1 h2).trans (hx r h0 h7),
-    fun r hr => (congrFun hg₂ r).trans (hg r hr), hm₂.trans hm,
-    hrd₂.trans hrd, hwr₂.trans hwr⟩
+  exact ⟨e1, e2, fun r h0 h1 h2 _ => (hx₂ r h0 h1 h2).trans (RegUpd.xmm_setXmm_of_ne _ _ h0),
+    fun r _ => (congrFun hg₂ r).trans (congrFun (RegUpd.gpr_setXmm _ _ _) r), hm₂, hrd₂, hwr₂⟩
 
-theorem rounds4_step (H : HashValue) (M : Block) (n : Nat) (s : State)
+theorem rounds4_step (H : HashValue) (M : Block) (n : Nat) (hn : n < 16) (s : State)
     (h1 : s.xmm .xmm1 = abef (Spec.Sha256.rounds H M (4 * n)))
     (h2 : s.xmm .xmm2 = cdgh (Spec.Sha256.rounds H M (4 * n)))
-    (hq : s.xmm (msg n) = quad M n)
-:
+    (hq : s.xmm (msg n) = quad M n) (hedx : s.gpr .edx = s.syms kName) :
     WP isa (.block (rounds4 n)) s fun s' =>
       s'.xmm .xmm1 = abef (Spec.Sha256.rounds H M (4 * (n + 1))) ∧
       s'.xmm .xmm2 = cdgh (Spec.Sha256.rounds H M (4 * (n + 1))) ∧
@@ -199,7 +204,7 @@ theorem rounds4_step (H : HashValue) (M : Block) (n : Nat) (s : State)
       (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine WP.mono (rounds4_ok n s _ _ h1 h2 hq)
+  refine WP.mono (rounds4_ok n hn s _ _ h1 h2 hq hedx)
     fun s' ⟨e1, e2, hx, hg, hm, hrd, hwr⟩ => ?_
   obtain ⟨k0, k1, k2, k3⟩ := kq_quad n M
   rw [rnds2_eq _ _ k0 k1] at e1 e2
@@ -215,6 +220,7 @@ structure RInv (H : HashValue) (M : Block) (sB : State) (n : Nat) (s : State) : 
   mem : s.mem = sB.mem
   rd : s.rd = sB.rd
   wr : s.wr = sB.wr
+  syms : s.syms = sB.syms
 
 theorem load_quad (M : Block) (m : Mem) (bp : Addr) {n : Nat} (hn : n < 4)
     (hblk : ∀ t : Nat, t < 16 →
@@ -230,13 +236,11 @@ theorem load_quad (M : Block) (m : Mem) (bp : Addr) {n : Nat} (hn : n < 4)
   rw [e 0 (by omega_arith), e 1 (by omega_arith), e 2 (by omega_arith), e 3 (by omega_arith)]
   rfl
 
-theorem rounds_ok (H : HashValue) (M : Block) (bp scr : BitVec 32) (sB : State)
-    (hrdi : sB.gpr .edi = bp) (hrsi : sB.gpr .esi = scr)
-    (hbpFit : bp.toNat + 64 ≤ 2 ^ 32) (hscFit : scr.toNat + 32 ≤ 2 ^ 32)
+theorem rounds_ok (H : HashValue) (M : Block) (bp : BitVec 32) (sB : State)
+    (hrdi : sB.gpr .edi = bp) (hbpFit : bp.toNat + 64 ≤ 2 ^ 32)
     (hin : ∀ n < 4, InRegions (sB.rd ++ sB.wr)
       (bp.setWidth 64 + BitVec.ofNat 64 (16 * n)) 16)
-    (hinMask : InRegions (sB.rd ++ sB.wr) (scr.setWidth 64 + BitVec.ofNat 64 16) 16)
-    (hmask : sB.mem.readW (scr.setWidth 64 + BitVec.ofNat 64 16) 128 = bswapMask)
+    (hedx : sB.gpr .edx = sB.syms kName)
     (hblk : ∀ t < 16, bswap (sB.mem.readW
       (bp.setWidth 64 + BitVec.ofNat 64 (4 * t)) 32) = W M t)
     (h1 : sB.xmm .xmm1 = abef H) (h2 : sB.xmm .xmm2 = cdgh H) :
@@ -245,12 +249,13 @@ theorem rounds_ok (H : HashValue) (M : Block) (bp scr : BitVec 32) (sB : State)
   induction n with
   | zero =>
     exact WP.block_nil (M := isa) ⟨h1, h2, fun _ h => absurd h (by omega_arith),
-      fun _ _ => rfl, rfl, rfl, rfl⟩
+      fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
   | succ n ih =>
     refine WP.seq (WP.mono (ih (by omega_arith)) fun s hs => ?_)
     rw [WP.block_append_iff]
     have hdi : s.gpr .edi = bp := (hs.gpr .edi (by decide)).trans hrdi
-    have hsi : s.gpr .esi = scr := (hs.gpr .esi (by decide)).trans hrsi
+    have hdx : s.gpr .edx = s.syms kName := by
+      rw [hs.gpr .edx (by decide), hs.syms]; exact hedx
     have hsched : WP isa (.block (schedule n)) s fun s₁ =>
         s₁.xmm (msg n) = quad M n ∧
         (∀ r, r ≠ msg n → r ≠ .xmm0 → r ≠ .xmm7 → s₁.xmm r = s.xmm r) ∧
@@ -258,12 +263,9 @@ theorem rounds_ok (H : HashValue) (M : Block) (bp scr : BitVec 32) (sB : State)
       by_cases hlo : n < 4
       · have eaB : addr (s.gpr .edi) (16 * n) = bp.setWidth 64 + BitVec.ofNat 64 (16 * n) := by
           rw [hdi]; exact addr_eq (by omega_arith)
-        have eaS : addr (s.gpr .esi) 16 = scr.setWidth 64 + BitVec.ofNat 64 16 := by
-          rw [hsi]; exact addr_eq (by omega_arith)
-        refine WP.mono (schedule_lo n hlo s (by rw [eaB, hs.rd, hs.wr]; exact hin n hlo)
-          (by rw [eaS, hs.rd, hs.wr]; exact hinMask))
+        refine WP.mono (schedule_lo n hlo s (by rw [eaB, hs.rd, hs.wr]; exact hin n hlo) hdx)
           fun s₁ ⟨e, hx, hg, hm, hrd, hwr⟩ => ⟨?_, fun r hr h0 _ => hx r hr h0, hg, hm, hrd, hwr⟩
-        rw [e, eaB, eaS, hs.mem, hmask]
+        rw [e, eaB, hs.mem]
         exact load_quad M sB.mem (bp.setWidth 64) hlo hblk
       · obtain ⟨i, rfl⟩ : ∃ i, n = i + 4 := ⟨n - 4, by omega_arith⟩
         refine WP.mono (schedule_hi (i + 4) (by omega_arith) s (quad M i) (quad M (i + 1))
@@ -274,15 +276,16 @@ theorem rounds_ok (H : HashValue) (M : Block) (bp scr : BitVec 32) (sB : State)
         · rw [show i + 4 + 2 = i + 2 + 4 by omega_arith, msg_add4]; exact hs.msgs (i + 2) (by omega_arith) (by omega_arith)
         · rw [show i + 4 + 3 = i + 3 + 4 by omega_arith, msg_add4]; exact hs.msgs (i + 3) (by omega_arith) (by omega_arith)
         · rw [e]; exact schedule_eq M i
-    refine WP.mono hsched fun s₁ ⟨hq, hx₁, hg₁, hm₁, hrd₁, hwr₁⟩ => ?_
+    refine WP.mono_syms hsched fun s₁ ⟨hq, hx₁, hg₁, hm₁, hrd₁, hwr₁⟩ hy₁ => ?_
     have o1 := msg_other n .xmm1 (.inr (.inl rfl))
     have o2 := msg_other n .xmm2 (.inr (.inr (.inl rfl)))
-    refine WP.mono (rounds4_step H M n s₁
+    refine WP.mono_syms (rounds4_step H M n (by omega_arith) s₁
       (by rw [hx₁ _ (Ne.symm o1) (by decide) (by decide)]; exact hs.x1)
-      (by rw [hx₁ _ (Ne.symm o2) (by decide) (by decide)]; exact hs.x2) hq)
-      fun s₂ ⟨e1, e2, hx₂, hg₂, hm₂, hrd₂, hwr₂⟩ => ?_
+      (by rw [hx₁ _ (Ne.symm o2) (by decide) (by decide)]; exact hs.x2) hq
+      (by rw [congrFun hg₁ .edx, hy₁]; exact hdx))
+      fun s₂ ⟨e1, e2, hx₂, hg₂, hm₂, hrd₂, hwr₂⟩ hy₂ => ?_
     refine ⟨e1, e2, fun k hk hk' => ?_, fun r hr => ?_, ?_,
-      hrd₂.trans (hrd₁.trans hs.rd), hwr₂.trans (hwr₁.trans hs.wr)⟩
+      hrd₂.trans (hrd₁.trans hs.rd), hwr₂.trans (hwr₁.trans hs.wr), hy₂.trans (hy₁.trans hs.syms)⟩
     · rw [hx₂ _ (msg_other k _ (.inl rfl)) (msg_other k _ (.inr (.inl rfl)))
         (msg_other k _ (.inr (.inr (.inl rfl)))) (msg_other k _ (.inr (.inr (.inr rfl))))]
       by_cases hkn : k = n
