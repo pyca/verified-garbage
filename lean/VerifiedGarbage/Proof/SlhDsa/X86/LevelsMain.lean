@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 -- separate module: the internal function's proof, which its callers use through `Instances`.
 
@@ -56,7 +57,7 @@ theorem P0_core {s₀ : State} : Core p stack s₀ (P0 s₀) :=
 theorem init_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H : Nat} :
     Piece (PreH p stack H) (Pub p stack) (fun s₀ s => s = P0 s₀) (HI p stack 0)
       (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)]) := by
-  refine Piece.taint [.esp] (fun s₀ t ⟨hp, _⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
+  refine pieceSse [.esp] (fun s₀ t ⟨hp, _⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
     simp only [List.mem_singleton] at hr; subst hr; subst a; subst a'
     rw [Proof.MlKem.X86.P0_esp, Proof.MlKem.X86.P0_esp]; exact congrArg (· - 16) hpub.2.1) init_ct
   subst ht

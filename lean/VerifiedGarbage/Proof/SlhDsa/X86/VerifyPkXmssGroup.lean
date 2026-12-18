@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `xmssPk`: a group of chains
@@ -76,18 +78,23 @@ theorem endOut_eq (p : Params) (k' : Nat) : Impl.SlhDsa.X86.Verify.endOut p k' =
 def τend : VG.X86.Taint.T := { regs := .ofList [.ebx, .ecx, .edx], flags := true }
 
 theorem eoHead_taint (p : Params) :
-    VG.X86.taint.checkBlock (τr [.ebx, .ecx]) (([.mov .edx (.reg .ecx), .alu .add .edx (.reg .ebx),
+    VG.X86.sseTaint.checkBlock (τr [.ebx, .ecx]) (([.mov .edx (.reg .ecx), .alu .add .edx (.reg .ebx),
       .movzx8 .edx (Impl.MlKem.X86.at_ .edx Layout.oDigits)] : List Instr) ++ (([.mov .edx (.reg .ecx)] : List Instr) ++ (mulN p.n .edx ++
       ([.alu .add .edx (.reg .ebx)] : List Instr)))) = some τend := by
   kernel_rfl
 
 theorem copy_ebx_edxX (d₁ d₂ : Nat) :
-    VG.X86.taint.checkBlock τend
+    VG.X86.sseTaint.checkBlock τend
       [.mov .eax (.mem (Impl.MlKem.X86.at_ .ebx d₁)), .store (Impl.MlKem.X86.at_ .edx d₂) .eax] = some τend := by
   kernel_rfl
 
+theorem copy_ebx_edxX_x (d₁ d₂ : Nat) :
+    VG.X86.sseTaint.checkBlock τend
+      [.movdquLoad .xmm1 (Impl.MlKem.X86.at_ .ebx d₁), .movdquStore (Impl.MlKem.X86.at_ .edx d₂) .xmm1] = some τend := by
+  kernel_rfl
+
 theorem eoBody_taint (p : Params) (k' : Nat) :
-    (VG.X86.taint.check (τr [.ebx, .ecx]) (.block (eoBody p k')) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx, .ecx]) (.block (eoBody p k')) (.block [] 1)).isSome = true := by
   rw [check_block]
   have e : eoBody p k' = ([.mov .edx (.reg .ecx), .alu .add .edx (.reg .ebx),
       .movzx8 .edx (Impl.MlKem.X86.at_ .edx Layout.oDigits)] ++ ([.mov .edx (.reg .ecx)] ++ (mulN p.n .edx ++
@@ -95,8 +102,8 @@ theorem eoBody_taint (p : Params) (k' : Nat) :
       (copyWords .edx (Layout.laneB 0 + (p.n + 32)) .ebx (Layout.laneA k' + (p.n + 32)) (p.n / 4) ++ []) := by
     simp only [eoBody, List.append_assoc, List.append_nil]
   rw [e]
-  exact congrArg Option.isSome ((checkBlock_app (A := VG.X86.taint) (eoHead_taint p) _).trans
-    (checkBlock_copy copy_ebx_edxX _ _ _ []))
+  exact congrArg Option.isSome ((checkBlock_app (A := VG.X86.sseTaint) (eoHead_taint p) _).trans
+    (checkBlock_copy copy_ebx_edxX copy_ebx_edxX_x _ _ _ []))
 
 /-- The end's block: lane `k'`'s message to lane 0 of `B` at `c·n`. -/
 theorem eoBody_ok {p : Params} {stk4 : Nat} (hx : XP p) {s₀ s : State} (h : Base p stk4 p.xmssSigLen s₀)
@@ -127,8 +134,8 @@ theorem eoBody_ok {p : Params} {stk4 : Nat} (hx : XP p) {s₀ s : State} (h : Ba
     (S := at' (scrA s₀) (Layout.laneA k' + (p.n + 32)))
     (fun j hj => by rw [addr_scr h e₃ (by lo), at', at', ofNat_add']; congr 2; omega)
     (fun j hj => by rw [addr_ebx h b₃ (by lo), at', at', ofNat_add'])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h b₃ (by lo))
-    (fun j hj => by rw [at', ofNat_add']; exact inS' h b₃ (by lo))
+    (by exact inS h b₃ (by lo))
+    (by exact inS' h b₃ (by lo))
     (Offset.disjoint _ (by lo) (by lo) (by lo)) (by omega)) fun s' cp => ?_
   rw [hn4] at cp
   refine ⟨b₃.write cp.rd cp.wr (cp.gpr _ (by decide)) (cp.gpr _ (by decide)) cp.frame fun r hr => by
@@ -152,13 +159,13 @@ theorem endOut_piece {p : Params} {stk4 : Nat} (hx : XP p) (g k' : Nat) (hk' : k
   rw [endOut_eq]
   refine Piece.blockApp (Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ EOS p s₀ s.mem g k' ∧
     s.gpr .ecx = BitVec.ofNat 32 (grpC p s₀ g k')) ?_ ?_)
-  · refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, he⟩ => ?_) (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
+  · refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, he⟩ => ?_) (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (ldv_taint (4 + k'))
     have h := h₀.base
     refine wp_ldm rfl (by rw [addr_ebx h hb (by lo)]; exact inS' h hb (by lo)) fun s₁ u₁ => WP.block_nil
       ⟨hb.regs u₁.rd u₁.wr u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide)), by rw [u₁.mem]; exact he, ?_⟩
     rw [u₁.gpr, addr_ebx h hb (by lo)]; exact he.2.1 k' hk'
-  refine Piece.taint [.ebx, .ecx] (fun s₀ s h₀ ⟨hb, he, hc⟩ => ?_)
+  refine pieceSse [.ebx, .ecx] (fun s₀ s h₀ ⟨hb, he, hc⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _, he⟩ ⟨hb', _, he'⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -190,12 +197,12 @@ theorem groupEnd_eq (p : Params) (C : List Instr) :
     List.append_assoc]
 
 theorem st15_taint :
-    (VG.X86.taint.check (τr [.ebx]) (.block [.mov .eax (.imm 15), .store (Impl.SlhDsa.X86.Verify.xv 2) .eax])
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block [.mov .eax (.imm 15), .store (Impl.SlhDsa.X86.Verify.xv 2) .eax])
       (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem chainsEnd_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 0)), .alu .add .eax (.imm 4),
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 0)), .alu .add .eax (.imm 4),
       .store (Impl.SlhDsa.X86.Verify.xv 0) .eax, .alu .cmp .eax (.imm (BitVec.ofNat 32 p.len))])
       (.block [] 1)).isSome = true := by
   kernel_rfl
@@ -214,7 +221,7 @@ theorem chainGroup_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.
   refine Piece.seq (groupChain_piece hx g 1 (by decide) hg) (Piece.seq (groupChain_piece hx g 2 (by decide) hg)
     (Piece.seq (groupChain_piece hx g 3 (by decide) hg) ?_))
   refine Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ CB p s₀ s.mem g 0)
-    (Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, hg', hv⟩ => ?_)
+    (pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, hg', hv⟩ => ?_)
       (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
         rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') st15_taint) ?_
   · have h := h₀.base
@@ -242,7 +249,7 @@ theorem chainGroup_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.
       fun k' hk' => absurd hk' (Nat.not_lt_zero _)⟩
   refine Piece.blockApp (Piece.seq (endOut_piece hx g 1 (by decide)) (Piece.blockApp (Piece.seq
     (endOut_piece hx g 2 (by decide)) (Piece.blockApp (Piece.seq (endOut_piece hx g 3 (by decide)) ?_)))))
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, ⟨hd, ht, hv0, he⟩, hv, hlm, ho⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, ⟨hd, ht, hv0, he⟩, hv, hlm, ho⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (chainsEnd_taint p)
   refine (counter_ok h₀.base hb (o := Layout.oVar 1 0) (c := 4 * g) (d := 4) (N := p.len) (by lo) (by lo) hv0

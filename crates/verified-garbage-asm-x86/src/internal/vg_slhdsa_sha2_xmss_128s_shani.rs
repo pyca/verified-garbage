@@ -19,7 +19,7 @@ call {vg_slhdsa_sha2_wots4_n16_shani}
 jne 20b
 .base64 "i3QkFIHGMAIAALgAAAAAiQaJRgSJRgiJRgyJRhCJRhSJRhiJRhyJRiCJRiSJRiiJRiyJRjCJRjSJRjiJRjyJRkCJRkSJRkiJRkyJRlCJRlSJRliJRlyJRmCJRmSJRmiJRmyJRnCJRnSJRniJRnyJhoAAAACJhoQAAACJhogAAACJhowAAACLRCQYiYNgCwAAuAAAAACJg4gLAAC4AAAAAImDkAsAALgCAAAAiYOYCwAAuAAAAACJg6ALAACJ2AVgMQAAuQACAAC6AAAAAFZSUVA="
 call {vg_slhdsa_sha2_levels_n16_shani}
-.base64 "WFhYWIuDYDEAAImDIHcAAIuDZDEAAImDJHcAAIuDaDEAAImDKHcAAIuDbDEAAImDLHcAAIt0JAiLfCQEiywkW1tbW8M="
+.base64 "WFhYWPMPb4tgMQAA8w9/iyB3AACLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,
         vg_slhdsa_sha2_wots4_n16_shani = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_shani::vg_slhdsa_sha2_wots4_n16_shani,
         vg_slhdsa_sha2_levels_n16_shani = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_levels_n16_shani::vg_slhdsa_sha2_levels_n16_shani,

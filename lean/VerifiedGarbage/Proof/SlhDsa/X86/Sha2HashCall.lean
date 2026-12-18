@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Sha2
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the environment and the streaming calls, generic over the frame, for the hashes of both
 -- `sign` and `verify` (`Sha2HashR`, `Sha2HashD`) and their top levels
@@ -307,7 +309,7 @@ theorem upd_piece {K : State → State → Prop} {O : State → Addr}
     (h1 : E.Mv cnt .edi (fun s₀ => BitVec.ofNat 32 (c s₀))) (h2 : E.Mv src .edx D)
     (h3 : E.Mv len .ecx (fun s₀ => BitVec.ofNat 32 (l s₀)))
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (updBlk cnt src len)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (updBlk cnt src len)) ht).isSome = true)
     (hpub : ∀ s₀ s₀', E.Pre s₀ → E.Pre s₀' → E.Pub s₀ s₀' → c s₀ = c s₀' ∧ D s₀ = D s₀' ∧ l s₀ = l s₀')
     (hb : ∀ s₀, E.Pre s₀ → c s₀ < 2 ^ 32 ∧ l s₀ < 2 ^ 32 ∧ (D s₀).toNat + l s₀ ≤ 2 ^ 32 ∧
       Region.Disjoint ⟨(D s₀).setWidth 64, l s₀⟩ (E.stR s₀) ∧ Region.Disjoint ⟨(D s₀).setWidth 64, l s₀⟩ (E.wkR s₀) ∧
@@ -327,7 +329,7 @@ theorem upd_piece {K : State → State → Prop} {O : State → Addr}
     intro s₀ s h₀ ⟨⟨hc, _, _⟩, esi, edi, eax, edx, ecx, ebp⟩
     obtain ⟨_, hl, hnd, hst, hwk, hkb⟩ := hb s₀ h₀
     exact E.updArgs hH hS hWb h₀ hc esi edi eax edx ecx ebp hl hnd (hcov s₀ s h₀ hc) hst hwk hkb
-  refine Piece.seq (B := M) (Piece.taint [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
+  refine Piece.seq (B := M) (pieceSse [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
     (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') tt) ⟨?_, ?_⟩
   · -- the block
     have e : updBlk cnt src len = List.flatMap (·.1) [(Impl.SlhDsa.X86.scr .esi oHs, Reg.esi,
@@ -398,7 +400,7 @@ theorem init_piece {K : State → State → Prop} {O : State → Addr}
     · rw [E.stA_eq h₀, hS]; exact E.covScr h₀ hc (by omega_arith)
     · rw [E.stA_eq h₀, hS, hk]; exact E.kbScr h₀ (by omega_arith)
     · rw [E.sat_toNat h₀ (by decide), hS]; have := E.nS h₀; omega_arith
-  refine Piece.seq (B := M) (Piece.taint [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk⟩ => ?_)
+  refine Piece.seq (B := M) (pieceSse [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk⟩ => ?_)
     (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') (hc := .block [] 1024) rfl) ⟨?_, ?_⟩
   · rw [← List.append_nil (Impl.SlhDsa.X86.scr .esi oHs)]
     exact (E.mv_scr (by decide) (by decide) oHs).2.2 s₀ s h₀ hc [] _ fun t' u => WP.block_nil
@@ -434,7 +436,7 @@ theorem fin_piece {K : State → State → Prop} {O : State → Addr}
     {cnt dst : List Instr} (c : State → Nat) (Op : State → BitVec 32)
     (h1 : E.Mv cnt .eax (fun s₀ => BitVec.ofNat 32 (c s₀))) (h2 : E.Mv dst .edx Op)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (finBlk cnt dst)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (finBlk cnt dst)) ht).isSome = true)
     (hpub : ∀ s₀ s₀', E.Pre s₀ → E.Pre s₀' → E.Pub s₀ s₀' → c s₀ = c s₀' ∧ Op s₀ = Op s₀')
     (hO : ∀ s₀, E.Pre s₀ → (Op s₀).setWidth 64 = O s₀)
     (hb : ∀ s₀, E.Pre s₀ → c s₀ < 2 ^ 32 ∧ (Op s₀).toNat + 32 ≤ 2 ^ 32 ∧
@@ -472,7 +474,7 @@ theorem fin_piece {K : State → State → Prop} {O : State → Addr}
         (Offset.sub _ (Nat.le_refl _) (by omega_arith))
     · rw [E.sat_toNat h₀ (by decide), hS]; omega_arith
     · rw [E.sat_toNat h₀ (by decide)]; omega_arith
-  refine Piece.seq (B := M) (Piece.taint [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
+  refine Piece.seq (B := M) (pieceSse [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
     (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') tt) ⟨?_, ?_⟩
   · -- the block
     have e : finBlk cnt dst = List.flatMap (·.1) [(Impl.SlhDsa.X86.scr .esi oHs, Reg.esi,
@@ -538,12 +540,12 @@ open VG.Impl.SlhDsa.X86.Shake (Arg)
 
 /-- The taint checks of the arguments' blocks: the analysis does not look
 at immediates, so each holds for any. -/
-theorem tt_hdr (c : Nat) : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.imm (BitVec.ofNat 32 c))]
+theorem tt_hdr (c : Nat) : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.imm (BitVec.ofNat 32 c))]
     (Arg.set .edx (.scr Impl.SlhDsa.X86.Shake.oHdr)) [.mov .ecx (.imm 2)])) (.block [] 1024)).isSome = true := rfl
-theorem tt_ctx (c : Nat) : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.imm (BitVec.ofNat 32 c))]
+theorem tt_ctx (c : Nat) : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.imm (BitVec.ofNat 32 c))]
     [.mov .edx (.mem (Impl.SlhDsa.X86.argAt 3))] [.mov .ecx (.mem (Impl.SlhDsa.X86.argAt 4))])) (.block [] 1024)).isSome =
     true := rfl
-theorem tt_msg (c : Nat) : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.mem (Impl.SlhDsa.X86.argAt 4)),
+theorem tt_msg (c : Nat) : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.mem (Impl.SlhDsa.X86.argAt 4)),
     .alu .add .edi (.imm (BitVec.ofNat 32 c))] [.mov .edx (.mem (Impl.SlhDsa.X86.argAt 1))]
     [.mov .ecx (.mem (Impl.SlhDsa.X86.argAt 2))])) (.block [] 1024)).isSome = true := rfl
 
@@ -556,7 +558,7 @@ in `edx`, of `l` bytes, which are `V s₀` in every state of `C`, apart from
 the hashes' state, working space and stack. -/
 structure PieceOk (a : Arg) (l : Nat) (D : State → BitVec 32) (V : State → List Byte) : Prop where
   mv : E.Mv (a.set .edx) .edx D
-  tt : ∀ c, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.imm (BitVec.ofNat 32 c))] (a.set .edx)
+  tt : ∀ c, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (updBlk [.mov .edi (.imm (BitVec.ofNat 32 c))] (a.set .edx)
     [.mov .ecx (.imm (BitVec.ofNat 32 l))])) (.block [] 1024)).isSome = true
   len : l < 2 ^ 31
   pubD : ∀ s₀ s₀', E.Pre s₀ → E.Pre s₀' → E.Pub s₀ s₀' → D s₀ = D s₀'
@@ -586,7 +588,7 @@ working space and stack; `tt` the taint check of `finalize`'s block with
 the count `cnt`. -/
 structure OutOk (cnt : Nat → List Instr) (dst : Arg) (Op : State → BitVec 32) (O : State → Addr) : Prop where
   mv : E.Mv (dst.set .edx) .edx Op
-  tt : ∀ c, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (finBlk (cnt c) (dst.set .edx))) (.block [] 1024)).isSome = true
+  tt : ∀ c, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (finBlk (cnt c) (dst.set .edx))) (.block [] 1024)).isSome = true
   pubO : ∀ s₀ s₀', E.Pre s₀ → E.Pre s₀' → E.Pub s₀ s₀' → Op s₀ = Op s₀'
   hO : ∀ s₀, E.Pre s₀ → (Op s₀).setWidth 64 = O s₀
   fit : ∀ s₀, E.Pre s₀ → (Op s₀).toNat + 32 ≤ 2 ^ 32

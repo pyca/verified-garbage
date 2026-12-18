@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.SlhDsa.X86.VerifyPkBase
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit), `forsPk`: the values, and each lane's tree
@@ -217,7 +218,7 @@ theorem treeOf_piece (k' : Nat) (hk' : k' < 4) (t₀ : Nat) (ht₀ : t₀ < p.k)
   have p₁ : Piece (FPre p stk4) (FPub p stk4) (fun s₀ s => Body p stk4 s₀ s ∧ M s₀ s.mem) B₁
       (.block [.mov .ecx (.mem (Impl.SlhDsa.X86.Fors.var 0)), .alu .add .ecx (.imm (BitVec.ofNat 32 k')),
         .alu .cmp .ecx (.imm (BitVec.ofNat 32 p.k))]) := by
-    refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, hm⟩ => ?_) (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
+    refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, hm⟩ => ?_) (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact ag_ebx hpb hb hb') (hc := .block [] 1) (by kernel_rfl)
     have h := h₀.base
     refine wp_ldm rfl (by rw [addr_ebx h hb (by rw [oVar_eq]; omega)]; exact inS' h hb (by rw [oVar_eq]; omega))
@@ -234,7 +235,7 @@ theorem treeOf_piece (k' : Nat) (hk' : k' < 4) (t₀ : Nat) (ht₀ : t₀ < p.k)
       (.ite .ae (.block [.mov .ecx (.imm (BitVec.ofNat 32 (p.k - 1)))]) (.block [])) := by
     refine Piece.ite (fun _ => !decide (t₀ + k' < p.k)) (fun s₀ s _ ⟨_, _, _, hc⟩ => by
       show s.cf.map (!·) = _; rw [hc]; rfl) (fun _ _ _ _ _ => rfl) ?_ ?_
-    · refine Piece.taint [] (fun s₀ s _ ⟨⟨hb, hm, _, _⟩, hc⟩ => wp_movi fun s₁ u₁ => WP.block_nil
+    · refine pieceSse [] (fun s₀ s _ ⟨⟨hb, hm, _, _⟩, hc⟩ => wp_movi fun s₁ u₁ => WP.block_nil
         ⟨hb.regs u₁.rd u₁.wr u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide)), by rw [u₁.mem]; exact hm,
           by rw [u₁.gpr]; simp only [Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not] at hc
              simp only [tk]; congr 1; omega⟩)
@@ -247,7 +248,7 @@ theorem treeOf_piece (k' : Nat) (hk' : k' < 4) (t₀ : Nat) (ht₀ : t₀ < p.k)
         s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (tk p t₀ k' * ((p.a + 1) * p.n)))
       (.block ([.mov .esi (.reg .ecx)] ++ (Impl.SlhDsa.X86.mulN ((p.a + 1) * p.n) .esi ++
         [.alu .add .esi (.mem Impl.SlhDsa.X86.Fors.aSig)]))) := by
-    refine Piece.taint [.ecx, .esp] (fun s₀ s h₀ ⟨hb, hm, he⟩ => ?_)
+    refine pieceSse [.ecx, .esp] (fun s₀ s h₀ ⟨hb, hm, he⟩ => ?_)
       (fun s₀ s₀' s s' _ _ hpb ⟨hb, _, he⟩ ⟨hb', _, he'⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl

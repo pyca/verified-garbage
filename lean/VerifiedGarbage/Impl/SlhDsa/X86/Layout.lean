@@ -131,9 +131,13 @@ through `eax`. -/
 def setFieldM (b : Reg) (d : Nat) (s : Reg) (e : Nat) : List Instr :=
   [.mov .eax (.mem (at_ s e)), .bswap .eax, .store (at_ b d) .eax]
 
-/-- Copy `w` 4-byte words from `[s + d₁]` to `[t + d₂]`, through `eax`. -/
+/-- Copy `w` 4-byte words from `[s + d₁]` to `[t + d₂]`: 16 bytes at a time
+through `xmm1` (SSE2 `movdqu`), then the last `w % 4` words through `eax`. -/
 def copyWords (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) : List Instr :=
-  (List.range w).flatMap fun i => [.mov .eax (.mem (at_ s (d₁ + 4 * i))), .store (at_ t (d₂ + 4 * i)) .eax]
+  (List.range (w / 4)).flatMap (fun i =>
+    [.movdquLoad .xmm1 (at_ s (d₁ + 16 * i)), .movdquStore (at_ t (d₂ + 16 * i)) .xmm1]) +++
+  (List.range (w % 4)).flatMap fun i =>
+    [.mov .eax (.mem (at_ s (d₁ + 16 * (w / 4) + 4 * i))), .store (at_ t (d₂ + 16 * (w / 4) + 4 * i)) .eax]
 
 /-- `r ← r·n`. -/
 def mulN (n : Nat) (r : Reg) : List Instr := [.imul3 r r (BitVec.ofNat 32 n)]

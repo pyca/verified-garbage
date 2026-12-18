@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Bswap
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `forsPk`: the indices
@@ -143,26 +145,26 @@ theorem indices_ok {p : Params} {stk4 : Nat} (hp : FP p) {s₀ : State} (h : Bas
     · exact (a₁.trans (agree_frame1 fr (by lo))).mono fun x ⟨hx, h'⟩ => ⟨⟨hx, by omega⟩, hx, by omega⟩
 
 theorem index_fix (a t : Nat) :
-    VG.X86.taint.checkBlock (τr [.ebx]) (Impl.SlhDsa.X86.Fors.index a t) = some (τr [.ebx]) := by
+    VG.X86.sseTaint.checkBlock (τr [.ebx]) (Impl.SlhDsa.X86.Fors.index a t) = some (τr [.ebx]) := by
   kernel_rfl
 
 theorem fproTail_taint :
-    (VG.X86.taint.checkBlock (τr [.ebx]) (([.mov .esi (.imm 0)] : List Instr) ++ ([.mov .eax (.imm 0),
+    (VG.X86.sseTaint.checkBlock (τr [.ebx]) (([.mov .esi (.imm 0)] : List Instr) ++ ([.mov .eax (.imm 0),
       .store (Impl.SlhDsa.X86.Fors.var 0) .eax] : List Instr))).isSome = true := by
   kernel_rfl
 
 theorem fpro_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k ++
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k ++
       ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Fors.var 0) .eax] : List Instr))) (.block [] 1)).isSome = true := by
   rw [check_block, Impl.SlhDsa.X86.Fors.indices, List.append_assoc]
-  exact (congrArg Option.isSome (checkBlock_flatMap (A := VG.X86.taint) (index_fix p.a) _ _)).trans fproTail_taint
+  exact (congrArg Option.isSome (checkBlock_flatMap (A := VG.X86.sseTaint) (index_fix p.a) _ _)).trans fproTail_taint
 
 /-- `forsPk`'s prologue: the indices, and group 0. -/
 theorem fpro_piece {p : Params} {stk4 : Nat} (hp : FP p) :
     Piece (FPre p stk4) (FPub p stk4) (fun s₀ s => s = P0 s₀) (fun s₀ s => Body p stk4 s₀ s ∧ GOk p s₀ s.mem 0)
       (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k ++
         ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Fors.var 0) .eax] : List Instr))) := by
-  refine Piece.taint [.ebx] (fun s₀ s h₀ e => ?_) (fun s₀ s₀' s s' _ _ hpb e e' r hr => by
+  refine pieceSse [.ebx] (fun s₀ s h₀ e => ?_) (fun s₀ s₀' s s' _ _ hpb e e' r hr => by
     rw [List.mem_singleton] at hr; subst hr; subst e e'
     rw [pushed_gpr _ _ (by decide), pushed_gpr _ _ (by decide)]; exact hpb.1) (fpro_taint p)
   have h := h₀.base

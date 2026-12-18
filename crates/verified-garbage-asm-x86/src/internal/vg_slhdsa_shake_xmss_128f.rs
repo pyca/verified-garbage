@@ -19,7 +19,7 @@ call {vg_slhdsa_shake_wots4_n16}
 jne 20b
 .base64 "i3QkFIHGMAIAALgAAAAAiQaJRgSJRgiJRgyJRhCJRhSJRhiJRhyJRiCJRiSJRiiJRiyLRCQYiYNgCwAAuAAAAACJg4gLAAC4AAAAAImDkAsAALgCAAAAiYOYCwAAuAAAAACJg6ALAACJ2AVgMQAAuQgAAAC6AAAAAFZSUVA="
 call {vg_slhdsa_shake_levels_n16}
-.base64 "WFhYWIuDYDEAAImDIHcAAIuDZDEAAImDJHcAAIuDaDEAAImDKHcAAIuDbDEAAImDLHcAAIt0JAiLfCQEiywkW1tbW8M="
+.base64 "WFhYWPMPb4tgMQAA8w9/iyB3AACLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,
         vg_slhdsa_shake_wots4_n16 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_wots4_n16::vg_slhdsa_shake_wots4_n16,
         vg_slhdsa_shake_levels_n16 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_levels_n16::vg_slhdsa_shake_levels_n16,

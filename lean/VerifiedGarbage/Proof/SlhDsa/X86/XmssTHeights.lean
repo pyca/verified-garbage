@@ -12,6 +12,10 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.XmssTLeaves
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `xmssTree`: the heights' block
@@ -99,11 +103,11 @@ theorem hb1_wp {p : Params} {stack : Nat} {s₀ s : State} (he : Ent p stack s�
   · rw [u₃.other _ (by decide), u₂.gpr, u₁.gpr, h.ctx.arg he (by decide)]
 
 theorem hb1_taint (p : Params) :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (hb1 p)) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (hb1 p)) (.block [] 1024)).isSome = true := by
   rfl
 
 theorem hb2_taint {p : Params} (hps : PS p) :
-    (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block (hb2 p)) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block (hb2 p)) (.block [] 1024)).isSome = true := by
   rcases hps.cases with ⟨h1, -, h3⟩ | ⟨h1, -, h3⟩ | ⟨h1, -, h3⟩ <;> simp only [hb2, h1, h3] <;> taint_decide
 
 /-! ## The authentication path zeroed -/
@@ -589,12 +593,12 @@ theorem heights_piece (hps : PS p) :
       (Impl.SlhDsa.X86.Xmss.heights (Impl.SlhDsa.X86.Shake.layout p) p.hp t4name ln t4) := by
   rw [hb_eq]
   refine Piece.seq (Piece.block_append (Piece.seq (B := A3 p stack) ?_ ?_)) (lcall_piece hv hsp hsu hL)
-  · exact Piece.taint [.esp, .ebx] (fun _ _ he h => hb1_wp he h) (fun _ _ _ _ _ _ hp h h' r hr => by
+  · exact pieceSse [.esp, .ebx] (fun _ _ he h => hb1_wp he h) (fun _ _ _ _ _ _ hp h h' r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [h.ctx.sp, h'.ctx.sp, hp.2.1]
       · rw [h.ctx.bx, h'.ctx.bx, hp.1]) (hb1_taint p)
-  · exact Piece.taint [.esp, .ebx, .esi] (fun _ _ he h => hb2_wp he h) (fun _ _ _ _ _ _ hp h h' r hr => by
+  · exact pieceSse [.esp, .ebx, .esi] (fun _ _ he h => hb2_wp he h) (fun _ _ _ _ _ _ hp h h' r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · rw [h.1.ctx.sp, h'.1.ctx.sp, hp.2.1]

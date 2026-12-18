@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.SlhDsa.X86.TabWitness
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the internal function's proof, which its callers use through `Instances`.
 
@@ -46,10 +48,10 @@ theorem pieceTaint {Pre : State → Prop} {Pub : State → State → Prop} {A B 
     {c : Prog isa} (τ : VG.X86.Taint.T)
     (hw : ∀ s₀ s, Pre s₀ → A s₀ s → WP isa c s (B s₀))
     (hA : ∀ s₀ s₀' s s', Pre s₀ → Pre s₀' → Pub s₀ s₀' → A s₀ s → A s₀' s' → VG.X86.Taint.Agree τ s s')
-    {hc : Taint.Hint VG.X86.Taint.T} (h : (VG.X86.taint.check τ c hc).isSome = true) :
+    {hc : Taint.Hint VG.X86.Taint.T} (h : (VG.X86.sseTaint.check τ c hc).isSome = true) :
     Piece Pre Pub A B c where
   wp := hw
-  ct _ _ h₀ h₀' hp := RelCT.taint (A := VG.X86.taint) τ (fun _ _ ⟨a, a'⟩ => hA _ _ _ _ h₀ h₀' hp a a') h
+  ct _ _ h₀ h₀' hp := RelCT.taint (A := VG.X86.sseTaint) τ (fun _ _ ⟨a, a'⟩ => hA _ _ _ _ h₀ h₀' hp a a') h
 
 variable {p : Params} {stk4 : Nat} {σ : State} {S sig : Addr} {kp idx : Nat} {pkSeed a16 skSeed : List Byte}
 
@@ -242,7 +244,7 @@ theorem stepPiece {i j : Nat} (hi : i < p.len) (hj : j < 15) :
       (hc := hc) hck
   · exact (callPiece hz hv hsp hsu (A := SA p stk4 i j j) (fun _ _ _ ⟨_, _, hb, _⟩ => hb) (geoA hz)).mono
       (fun _ _ _ h => h) fun s₀ s' h₀ ⟨s, hs, tp⟩ => stepCall (entryOf h₀) hz hi hs tp
-  · exact Piece.taint [] (fun s₀ s _ h => stepEnd_ok hj h) (fun _ _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim)
+  · exact pieceSse [] (fun s₀ s _ h => stepEnd_ok hj h) (fun _ _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim)
       stepEnd_taint
 
 /-- A chain of the four lanes. -/

@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86.Common
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit): `forsSign`, the parameter sets and code fragments
@@ -355,40 +356,17 @@ apart from them. -/
 theorem copy_wp {t sr : Reg} (ht : t ≠ .eax) (hs : sr ≠ .eax) {T X : BitVec 32} {d₂ d₁ w : Nat}
     (htu : u.gpr t = T) (hsu : u.gpr sr = X)
     (tfit : T.toNat + d₂ + 4 * w ≤ 2 ^ 32) (sfit : X.toNat + d₁ + 4 * w ≤ 2 ^ 32)
-    (hin : ∀ i < w, InRegions (u.rd ++ u.wr) (addr X (d₁ + 4 * i)) 4)
-    (hout : ∀ i < w, InRegions u.wr (addr T (d₂ + 4 * i)) 4)
+    (hin : InRegions (u.rd ++ u.wr) (addr X d₁) (4 * w))
+    (hout : InRegions u.wr (addr T d₂) (4 * w))
     (hd : Region.Disjoint ⟨addr T d₂, 4 * w⟩ ⟨addr X d₁, 4 * w⟩)
     (k : ∀ u', (∀ r, r ≠ .eax → u'.gpr r = u.gpr r) → u'.rd = u.rd → u'.wr = u.wr →
       Frame [⟨addr T d₂, 4 * w⟩] u.mem u'.mem →
       bytesAt u'.mem (addr T d₂) (4 * w) = bytesAt u.mem (addr X d₁) (4 * w) → WP isa (.block is) u' Q) :
-    WP isa (.block (copyWords t d₂ sr d₁ w ++ is)) u Q := by
-  let P : Nat → State → Prop := fun i u' => (∀ r, r ≠ .eax → u'.gpr r = u.gpr r) ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-    Frame [⟨addr T d₂, 4 * w⟩] u.mem u'.mem ∧
-    bytesAt u'.mem (addr T d₂) (4 * i) = bytesAt u.mem (addr X d₁) (4 * i)
-  refine flatMap_wp P w (fun i hi u₁ is₁ Q₁ ⟨g₁, r₁, w₁, f₁, b₁⟩ k₁ => ?_) u is Q
-    ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _, by simp [bytesAt]⟩ fun u' ⟨g, r, w', f, b⟩ => k u' g r w' f b
-  have eS : addr X (d₁ + 4 * i) = addr X d₁ + BitVec.ofNat 64 (4 * i) := addr_add (by omega_using [sfit, hi])
-  have eT : addr T (d₂ + 4 * i) = addr T d₂ + BitVec.ofNat 64 (4 * i) := addr_add (by omega_using [tfit, hi])
-  have hw : 4 * w < 2 ^ 64 := by omega_using [tfit]
-  -- the source is kept so far
-  have kS : ∀ j < 4 * w, u₁.mem (addr X d₁ + BitVec.ofNat 64 j) = u.mem (addr X d₁ + BitVec.ofNat 64 j) :=
-    fun j hj => f₁.bytes (R := ⟨addr X d₁, 4 * w⟩) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hd.symm) (show 4 * w ≤ 2 ^ 64 by omega_using [hw]) hj
-  refine wp_ldm (b := sr) (by rw [g₁ _ hs, hsu]) (by rw [r₁, w₁]; exact hin i hi) fun u₂ e₂ =>
-    wp_stm (b := t) (by rw [e₂.other _ ht, g₁ _ ht, htu]) (by rw [e₂.wr, w₁]; exact hout i hi) fun u₃ e₃ => k₁ u₃ ?_
-  refine ⟨fun r hr => by rw [e₃.gpr, e₂.other _ hr, g₁ _ hr], by rw [e₃.rd, e₂.rd, r₁], by rw [e₃.wr, e₂.wr, w₁],
-    ?_, ?_⟩
-  · rw [e₃.mem, e₂.mem]
-    exact f₁.writeW (List.mem_singleton_self _) _ (by
-      rw [eT]; exact Offset.contains_base _ (by omega_using [hi]) (by omega_using [hw, hi]))
-  · rw [e₃.mem, e₂.gpr, e₂.mem, show 4 * (i + 1) = 4 * i + 4 by omega_using [], Proof.MlKem.bytesAt_add,
-      Proof.MlKem.bytesAt_add]
-    congr 1
-    · rw [← b₁]
-      refine Proof.MlKem.bytesAt_congr fun j hj => ?_
-      rw [eT]; exact wW_ne _ _ _ (.inl hj) (by omega_using [hw, hi]) (by omega_using [hw, hj, hi])
-    · refine bytesAt_ext fun j hj => ?_
-      rw [eT, eS, wW_read _ _ _ _ hj, Offset.add_add, kS _ (by omega_using [hi, hj])]
+    WP isa (.block (copyWords t d₂ sr d₁ w ++ is)) u Q :=
+  WP.block_append ((Copy.copyWords_wp ht hs (D := addr T d₂) (S := addr X d₁)
+    (fun j hj => by rw [htu]; exact addr_add (by omega_using [tfit, hj]))
+    (fun j hj => by rw [hsu]; exact addr_add (by omega_using [sfit, hj])) hout hin hd (by omega_using [tfit])).mono
+    fun u' c => k u' c.gpr c.rd c.wr c.frame (bytesAt_ext c.bytes))
 
 end Copy
 

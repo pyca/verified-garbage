@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `xmssPk`: the digits
@@ -330,19 +332,19 @@ def DigOk (p : Params) (s₀ : State) (m : Mem) : Prop :=
   ∀ i < p.len, m (at' (scrA s₀) (Layout.oDigits + i)) = BitVec.ofNat 8 (Dg p s₀ i)
 
 theorem digitByte_fix (q : Nat) :
-    VG.X86.taint.checkBlock (τr [.ebx]) (Impl.SlhDsa.X86.Xmss.digitByte q) = some (τr [.ebx]) := by
+    VG.X86.sseTaint.checkBlock (τr [.ebx]) (Impl.SlhDsa.X86.Xmss.digitByte q) = some (τr [.ebx]) := by
   kernel_rfl
 
 theorem xproTail_taint (p : Params) :
-    (VG.X86.taint.checkBlock (τr [.ebx]) (csumTail p ++ ([.mov .eax (.imm 0),
+    (VG.X86.sseTaint.checkBlock (τr [.ebx]) (csumTail p ++ ([.mov .eax (.imm 0),
       .store (Impl.SlhDsa.X86.Verify.xv 0) .eax] : List Instr))).isSome = true := by
   kernel_rfl
 
 theorem xpro_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block ((List.range p.n).flatMap Impl.SlhDsa.X86.Xmss.digitByte ++
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block ((List.range p.n).flatMap Impl.SlhDsa.X86.Xmss.digitByte ++
       (csumTail p ++ ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Verify.xv 0) .eax] : List Instr)))) (.block [] 1)).isSome = true := by
   rw [check_block]
-  exact (congrArg Option.isSome (checkBlock_flatMap (A := VG.X86.taint) digitByte_fix _ _)).trans (xproTail_taint p)
+  exact (congrArg Option.isSome (checkBlock_flatMap (A := VG.X86.sseTaint) digitByte_fix _ _)).trans (xproTail_taint p)
 
 theorem xpro_eq (p : Params) : Impl.SlhDsa.X86.Xmss.digits (Impl.SlhDsa.X86.Shake.layout p) ++
     ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Verify.xv 0) .eax] : List Instr) =
@@ -360,10 +362,10 @@ theorem xpro_piece {p : Params} {stk4 : Nat} (hx : XP p) :
   rw [xpro_eq]
   refine Piece.blockApp (Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ s.gpr .edx = BitVec.ofNat 32 0 ∧
       s.mem = (P0 s₀).mem)
-    (Piece.taint [] (fun s₀ s h₀ e => wp_movi fun s₁ u₁ => WP.block_nil ⟨?_, u₁.gpr, by rw [u₁.mem, e]⟩)
+    (pieceSse [] (fun s₀ s h₀ e => wp_movi fun s₁ u₁ => WP.block_nil ⟨?_, u₁.gpr, by rw [u₁.mem, e]⟩)
       (fun _ _ _ _ _ _ _ _ _ _ hr => nomatch hr) (hc := .block [] 1) (by kernel_rfl)) ?_)
   · subst e; exact Base.P0_body.regs u₁.rd u₁.wr u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide))
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, he, hm⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, he, hm⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb')
     (xpro_taint p)

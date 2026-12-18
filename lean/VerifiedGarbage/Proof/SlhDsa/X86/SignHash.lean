@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.KPke
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the two hashes of the message (`R` and the digest), the longest proof of signing, built apart from the tree's
 
@@ -97,7 +98,7 @@ theorem absorb1_piece {A : State → State → Prop} (hn : p.n ≤ 32) (src len 
     (dp : State → BitVec 32) (nl q : State → Nat) (V : State → List Byte)
     (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → HA (p := p) (stack := stack) K P s₀ s)
     (hok : argsOk (absArgs src len pos) = true)
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs (absArgs src len pos)))
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs (absArgs src len pos)))
       (.block [] 1024)).isSome = true)
     (hv : ∀ s₀ s, Ent p stack s₀ → A s₀ s → argVal s src = dp s₀ ∧
       argVal s len = BitVec.ofNat 32 (nl s₀) ∧ argVal s pos = BitVec.ofNat 32 (q s₀))
@@ -125,10 +126,10 @@ squeeze, after the message `P s₀` of `p.n * k` bytes. -/
 theorem tail_piece (hn : p.n ≤ 32) (k : Nat) (hk : p.n * k + 2 < 136) (P : State → List Byte)
     (hPl : ∀ s₀, Ent p stack s₀ → (P s₀).length = p.n * k) (dst : Arg) (hlen : l < 2 ^ 32)
     (op : State → BitVec 32) (hO : ∀ s₀, (op s₀).setWidth 64 = O s₀)
-    (ttH : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (ttH : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.scr oHdr) (.imm 2) (.imm (p.n * k))))) (.block [] 1024)).isSome = true)
     (hokD : argsOk (sqzArgs dst l) = true)
-    (ttD : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs (sqzArgs dst l)))
+    (ttD : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs (sqzArgs dst l)))
       (.block [] 1024)).isSome = true)
     (hvD : ∀ s₀ s, Ent p stack s₀ → Ctx p stack s₀ s → argVal s dst = op s₀)
     (hdnD : ∀ s₀ s₀', Ent p stack s₀ → Ent p stack s₀' → SPub p s₀ s₀' → op s₀ = op s₀')
@@ -282,13 +283,13 @@ theorem key_data {s₀ : State} (he : Ent p stack s₀) (hn : p.n ≤ 32) {c : N
 
 /-- `R` to the signature's first `n` bytes. -/
 theorem hashR_piece (hP : PF p) (hf : p.family = .shake)
-    (tt₁ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₁ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.scr Layout.oSkPrf) (.imm p.n) (.imm (p.n * 0))))) (.block [] 1024)).isSome = true)
-    (tt₂ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₂ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.mem aRnd) (.imm p.n) (.imm (p.n * 1))))) (.block [] 1024)).isSome = true)
-    (tt₃ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₃ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.scr oHdr) (.imm 2) (.imm (p.n * 2))))) (.block [] 1024)).isSome = true)
-    (tt₄ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₄ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (sqzArgs (.mem aSig) p.n))) (.block [] 1024)).isSome = true) :
     Piece (Ent p stack) (SPub p) (Ctx p stack)
       (fun s₀ s => Ctx p stack s₀ s ∧ bytesAt s.mem (SIGA s₀) p.n = Rv p s₀)
@@ -342,15 +343,15 @@ theorem hashR_piece (hP : PF p) (hf : p.family = .shake)
 
 /-- The digest to `oDigest`, keeping `R`. -/
 theorem hashD_piece (hP : PF p) (hf : p.family = .shake)
-    (tt₁ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₁ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.mem aSig) (.imm p.n) (.imm (p.n * 0))))) (.block [] 1024)).isSome = true)
-    (tt₂ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₂ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.scr Layout.oPkSeed) (.imm p.n) (.imm (p.n * 1))))) (.block [] 1024)).isSome = true)
-    (tt₃ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₃ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.scr Layout.oPkRoot) (.imm p.n) (.imm (p.n * 2))))) (.block [] 1024)).isSome = true)
-    (tt₄ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₄ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (absArgs (.scr oHdr) (.imm 2) (.imm (p.n * 3))))) (.block [] 1024)).isSome = true)
-    (tt₅ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
+    (tt₅ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Shake.setArgs
       (sqzArgs (.scr Layout.oDigest) p.m))) (.block [] 1024)).isSome = true) :
     Piece (Ent p stack) (SPub p) (fun s₀ s => Ctx p stack s₀ s ∧ bytesAt s.mem (SIGA s₀) p.n = Rv p s₀)
       (fun s₀ s => Ctx p stack s₀ s ∧ bytesAt s.mem (SIGA s₀) p.n = Rv p s₀ ∧

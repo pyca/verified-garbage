@@ -228,14 +228,8 @@ vg_slhdsa_sha2_xmss_128s:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, DWORD PTR [ebx+12640]
-	mov DWORD PTR [ebx+30496], eax
-	mov eax, DWORD PTR [ebx+12644]
-	mov DWORD PTR [ebx+30500], eax
-	mov eax, DWORD PTR [ebx+12648]
-	mov DWORD PTR [ebx+30504], eax
-	mov eax, DWORD PTR [ebx+12652]
-	mov DWORD PTR [ebx+30508], eax
+	movdqu xmm1, XMMWORD PTR [ebx+12640]
+	movdqu XMMWORD PTR [ebx+30496], xmm1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
 	mov ebp, DWORD PTR [esp]

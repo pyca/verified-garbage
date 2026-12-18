@@ -369,14 +369,13 @@ theorem bL5_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
     refine copy_wp (t := .edx) (sr := .ebx) (by decide) (by decide) (by rw [gv _ (by decide), hdx])
       (by rw [gv _ (by decide), g₃ _ (by decide), h.ebx]) (by rw [hT, oN_eq]; omega_using [fit, hjn, hkn, e4])
       (by omega_using [fit, hA, hk', hn32, e4])
-      (fun i hi => by
+      (by
         rw [rv, wv, r₃, w₃]
-        exact inR_app (in_scr hscr fit (by omega_using [hA, hk', hn32, e4, hi]) (by decide)))
-      (fun i hi => by
-        rw [wv, w₃, show Layout.oN + p.n * k' + 4 * i = Layout.oN + p.n * k' + 4 * i from rfl,
-          eT _ (by omega_using [hi, e4])]
-        exact ⟨_, hscr, Offset.contains_base _ (by simp only [scratchLen]; rw [oN_eq]; omega_using [hjn, hkn, hi, e4])
-          (by rw [oN_eq]; omega_using [hjn, hkn, hi, e4])⟩)
+        exact inR_app (in_scr hscr fit (by omega_using [hA, hk', hn32, e4]) (by rw [e4]; rcases hp.n with h | h <;> omega_using [h])))
+      (by
+        rw [wv, w₃, eT0]
+        exact ⟨_, hscr, Offset.contains_base _ (by simp only [scratchLen]; rw [oN_eq]; omega_using [hjn, hkn, e4])
+          (by rw [oN_eq]; omega_using [hjn, hkn, e4])⟩)
       (by
         rw [eT0, eS0, e4]
         exact Offset.disjoint _ (.inr (by rw [oN_eq]; omega_using [hA, hk', hn32])) (by rw [oN_eq]; omega_using [hjn, hkn])

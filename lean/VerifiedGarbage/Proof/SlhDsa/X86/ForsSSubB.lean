@@ -208,13 +208,13 @@ theorem bH3_wp {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) {s : St
   rw [← List.append_nil (Impl.SlhDsa.X86.copyWords _ _ _ _ _)]
   refine copy_wp (t := .edx) (sr := .ebx) (d₂ := Layout.oRoots) (d₁ := Layout.oN) (w := p.n / 4) (by decide) (by decide) d₄ (by rw [g₄ _ (by decide), h.ebx])
     (by rw [hT, oRoots_eq]; omega_using [fit, hun, e4]) (by rw [oN_eq]; omega_using [fit, e4, hn32])
-    (fun i hi => by
+    (by
       rw [r₄, w₄]
-      exact inR_app (in_scr hscr fit (by rw [oN_eq]; omega_using [hi, e4, hn32]) (by decide)))
-    (fun i hi => by
-      rw [w₄, eT _ (by omega_using [hi, e4])]
-      exact ⟨_, hscr, Offset.contains_base _ (by simp only [scratchLen]; rw [oRoots_eq]; omega_using [hun, hi, e4])
-        (by rw [oRoots_eq]; omega_using [hun, hi, e4])⟩)
+      exact inR_app (in_scr hscr fit (by rw [oN_eq]; omega_using [e4, hn32]) (by rw [e4]; rcases hp.n with h | h <;> omega_using [h])))
+    (by
+      rw [w₄, eT0]
+      exact ⟨_, hscr, Offset.contains_base _ (by simp only [scratchLen]; rw [oRoots_eq]; omega_using [hun, e4])
+        (by rw [oRoots_eq]; omega_using [hun, e4])⟩)
     (by
       rw [eT0, eS0, e4]
       exact Offset.disjoint _ (.inr (by rw [oN_eq, oRoots_eq]; omega_using [hn32]))

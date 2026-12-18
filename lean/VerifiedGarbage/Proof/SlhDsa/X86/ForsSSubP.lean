@@ -5,6 +5,7 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.X86.ForsSSubB
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): `forsSign`, the subtrees' loop
@@ -57,7 +58,7 @@ theorem subtree_piece {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) 
     (Piece.seq (B := fun s₀ s => SB p stack s₀ tt u s) (Piece.seq (B := fun s₀ s => SQ p stack s₀ tt u s) ?_
       (Piece.seq (B := fun s₀ s => SA p stack s₀ tt u s) ?_ ?_)) ?_))
   · -- `ebp ← 0`
-    refine Piece.taint [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => wp_movi fun v e₁ => WP.block_nil ?_)
+    refine pieceSse [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => wp_movi fun v e₁ => WP.block_nil ?_)
       (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) t_bS0
     · have m : v.mem = s.mem := e₁.mem
       exact ⟨⟨⟨by rw [e₁.other _ (by decide), h.esp], by rw [e₁.other _ (by decide), h.ebx], by rw [e₁.rd, h.rd],
@@ -74,7 +75,7 @@ theorem subtree_piece {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) 
   · -- the parameters and arguments of `levels`
     refine Piece.blockApp (Piece.seq (B := fun s₀ s => SP p stack s₀ tt u s) ?_ (Piece.blockApp
       (Piece.seq (B := fun s₀ s => SP p stack s₀ tt u s ∧ s.gpr .edx = Gb s₀ + BitVec.ofNat 32 (tt * D p)) ?_ ?_)))
-    · refine Piece.taint [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => bH1_wp hp hst' h₀ htt hu h)
+    · refine pieceSse [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => bH1_wp hp hst' h₀ htt hu h)
         (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) (t_bH1 hps)
       obtain ⟨c₁, c₂⟩ := rb_pub hpub h.toRB h'.toRB
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -83,7 +84,7 @@ theorem subtree_piece {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) 
       · exact c₂
       · rw [h.esi, h'.esi]
       · rw [h.edi, h'.edi]
-    · refine Piece.taint [.esp, .ebx, .esi] (fun s₀ s h₀ h => (treeSig_wp hp hst' h₀ h.toRB h.esi h.kl.gf).mono
+    · refine pieceSse [.esp, .ebx, .esi] (fun s₀ s h₀ h => (treeSig_wp hp hst' h₀ h.toRB h.esi h.kl.gf).mono
         fun s' ⟨g, m, r, w, d⟩ => ⟨?_, d⟩) (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) t_treeSig
       · exact ⟨⟨by rw [g _ (by decide), h.esp], by rw [g _ (by decide), h.ebx], by rw [r, h.rd], by rw [w, h.wr]⟩,
           by rw [g _ (by decide), h.esi], by rw [g _ (by decide), h.edi], by rw [m]; exact h.kl, by rw [m]; exact h.sk,
@@ -95,7 +96,7 @@ theorem subtree_piece {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) 
         · exact c₁
         · exact c₂
         · rw [h.esi, h'.esi]
-    · refine Piece.taint [.esp, .ebx, .esi, .edi, .edx] (fun s₀ s h₀ ⟨h, hd⟩ => bH2_wp h hd)
+    · refine pieceSse [.esp, .ebx, .esi, .edi, .edx] (fun s₀ s h₀ ⟨h, hd⟩ => bH2_wp h hd)
         (fun s₀ s₀' s s' _ _ hpub ⟨h, hd⟩ ⟨h', hd'⟩ r hr => ?_) (t_bH2 hps)
       obtain ⟨c₁, c₂⟩ := rb_pub hpub h.toRB h'.toRB
       obtain ⟨-, -, e₃⟩ := pub_eq hpub
@@ -118,7 +119,7 @@ theorem subtree_piece {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) 
       fun s₀ s _ h => ⟨h.lvc, by rw [Nat.pow_zero, Nat.div_one]; have := hix s₀; omega_using [this, ha]⟩).mono
       (fun _ _ _ h => h) fun s₀ s' h₀ ⟨s, h, L⟩ => SA_of hp hst' h₀ htt hu h L
   · -- the root to the subtree roots
-    refine Piece.taint [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => bH3_wp hp h₀ htt hu h hst')
+    refine pieceSse [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => bH3_wp hp h₀ htt hu h hst')
       (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) (t_bH3 hps)
     obtain ⟨c₁, c₂⟩ := rb_pub hpub h.toRB h'.toRB
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -128,7 +129,7 @@ theorem subtree_piece {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) 
     · rw [h.esi, h'.esi]
     · rw [h.edi, h'.edi]
   · -- the next subtree
-    refine Piece.taint [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => bSE_wp hp hu h)
+    refine pieceSse [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => bSE_wp hp hu h)
       (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) (t_bSE hps)
     obtain ⟨c₁, c₂⟩ := rb_pub hpub h.toRB h'.toRB
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

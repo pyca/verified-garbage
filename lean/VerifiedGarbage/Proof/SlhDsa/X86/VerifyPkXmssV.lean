@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the internal function's proof, which its callers use through `Instances`.
 
@@ -51,13 +53,13 @@ theorem wotsPk_eq (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) :
         (p.n + 32 + p.len * p.n)) (.block (wpCopy p))) := rfl
 
 theorem wpFields_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx, .esp]) (.block (wpFields p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx, .esp]) (.block (wpFields p)) (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem wpCopy_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block (wpCopy p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block (wpCopy p)) (.block [] 1)).isSome = true := by
   rw [check_block, wpCopy, ← List.append_nil (copyWords _ _ _ _ _)]
-  exact congrArg Option.isSome (checkBlock_copy copy_ebx_ebx1 _ _ _ [])
+  exact congrArg Option.isSome (checkBlock_copy copy_ebx_ebx1 copy_ebx_ebx1_x _ _ _ [])
 
 /-- The fields of lane 0 of `B`: `WOTS_PK`, the key pair, two zero words. -/
 theorem wpFields_ok {p : Params} {stk4 SL : Nat} (hx : XP p) {s₀ s : State} (h : Base p stk4 SL s₀)
@@ -160,7 +162,7 @@ theorem wotsPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.
   refine Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ ((∀ c < p.len, EndAt p s₀ s.mem c) ∧
       bytesAt s.mem (at' (scrA s₀) (Layout.laneB 0 + p.n + 16)) 16 =
         toByte 1 4 ++ toByte (idxN s₀) 4 ++ toByte 0 4 ++ toByte 0 4))
-    (Piece.taint [.ebx, .esp] (fun s₀ s h₀ ⟨hb, _, he⟩ => ?_)
+    (pieceSse [.ebx, .esp] (fun s₀ s h₀ ⟨hb, _, he⟩ => ?_)
       (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -173,7 +175,7 @@ theorem wotsPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.
     (fun _ _ h₀ h₀' hpb => xpub_regs h₀ h₀' hpb) (fun s₀ m => (∀ c < p.len, EndAt p s₀ m c) ∧
       bytesAt m (at' (scrA s₀) (Layout.laneB 0 + p.n + 16)) 16 =
         toByte 1 4 ++ toByte (idxN s₀) 4 ++ toByte 0 4 ++ toByte 0 4)) ?_
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, m, ⟨hro, hf⟩, he, _, ho⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, m, ⟨hro, hf⟩, he, _, ho⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (wpCopy_taint p)
   have h := h₀.base
@@ -182,8 +184,8 @@ theorem wotsPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.
     (D := at' (scrA s₀) (Layout.laneA 0 + (p.n + 32))) (S := at' (scrA s₀) (Layout.laneB 0 + (p.n + 32)))
     (fun j hj => by rw [addr_ebx h hb (by lo), at', at', ofNat_add'])
     (fun j hj => by rw [addr_ebx h hb (by lo), at', at', ofNat_add'])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h hb (by lo))
-    (fun j hj => by rw [at', ofNat_add']; exact inS' h hb (by lo))
+    (by exact inS h hb (by lo))
+    (by exact inS' h hb (by lo))
     (Offset.disjoint _ (by lo) (by lo) (by lo)) (by omega)) fun s' c => ?_
   rw [hn4] at c
   refine ⟨hb.write c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.frame fun r hr => by
@@ -230,26 +232,26 @@ theorem pathBody_eq (f : Impl.SlhDsa.X86.Shake.Fns) : Impl.SlhDsa.X86.Verify.pat
 end PathCode
 
 theorem pA_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx, .esp]) (.block (pA p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx, .esp]) (.block (pA p)) (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem pB_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block (pB p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block (pB p)) (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem pC1_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx, .esi]) (.block (pC1 p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx, .esi]) (.block (pC1 p)) (.block [] 1)).isSome = true := by
   rw [check_block, pC1, ← List.append_nil (copyWords _ _ _ _ _)]
-  exact congrArg Option.isSome (checkBlock_copy copy_esi_ebx2 _ _ _ [])
+  exact congrArg Option.isSome (checkBlock_copy copy_esi_ebx2 copy_esi_ebx2_x _ _ _ [])
 
 theorem pC2_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx, .esi]) (.block (pC2 p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx, .esi]) (.block (pC2 p)) (.block [] 1)).isSome = true := by
   rw [check_block, pC2, ← List.append_nil (copyWords .ebx (Layout.laneA 0 + (p.n + 32)) _ _ _)]
-  exact congrArg Option.isSome ((checkBlock_copy copy_ebx_ebx2 _ _ _ _).trans
-    (checkBlock_copy copy_esi_ebx2 _ _ _ []))
+  exact congrArg Option.isSome ((checkBlock_copy copy_ebx_ebx2 copy_ebx_ebx2_x _ _ _ _).trans
+    (checkBlock_copy copy_esi_ebx2 copy_esi_ebx2_x _ _ _ []))
 
 theorem pathEnd_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 3)), .alu .add .eax (.imm 1),
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 3)), .alu .add .eax (.imm 1),
       .store (Impl.SlhDsa.X86.Verify.xv 3) .eax, .alu .cmp .eax (.imm (BitVec.ofNat 32 p.hp))])
       (.block [] 1)).isSome = true := by
   kernel_rfl
@@ -330,8 +332,8 @@ theorem pC1_ok {z : Nat} (hz : z < p.hp) (hesi : s.gpr .esi = arg s₀ 0 + BitVe
     (S := (arg s₀ 0).setWidth 64 + BitVec.ofNat 64 (p.n * (p.len + z)))
     (fun j hj => by rw [addr_ebx h hb (by omega), at', at', ofNat_add'])
     (fun j hj => by rw [addr_sig h hesi (by omega), ofNat_add', Nat.zero_add])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h hb (by omega))
-    (fun j hj => by rw [ofNat_add']; exact inSig h hb (by omega))
+    (by exact inS h hb (by omega))
+    (by exact inSig h hb (by omega))
     ((h.R.rd_scr _ (List.mem_singleton_self _)).symm.sub_left (Offset.sub_base _ (by simp only [scratchLen]; omega))
       |>.sub_right (Offset.sub_base _ (by omega)))
     (by omega)) fun s' c => ?_
@@ -361,8 +363,8 @@ theorem pC2_ok {z : Nat} (hz : z < p.hp) (hesi : s.gpr .esi = arg s₀ 0 + BitVe
     (S := at' (scrA s₀) (Layout.laneA 0 + (p.n + 32)))
     (fun j hj => by rw [addr_ebx h hb (by omega), at', at', ofNat_add'])
     (fun j hj => by rw [addr_ebx h hb (by omega), at', at', ofNat_add'])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h hb (by omega))
-    (fun j hj => by rw [at', ofNat_add']; exact inS' h hb (by omega))
+    (by exact inS h hb (by omega))
+    (by exact inS' h hb (by omega))
     (Offset.disjoint _ (by omega) (by omega) (by omega)) (by omega)) fun s₁ c₁ => ?_)
   rw [hn4] at c₁
   have hb₁ : Body p stk4 s₀ s₁ := hb.write c₁.rd c₁.wr (c₁.gpr _ (by decide)) (c₁.gpr _ (by decide)) c₁.frame
@@ -375,8 +377,8 @@ theorem pC2_ok {z : Nat} (hz : z < p.hp) (hesi : s.gpr .esi = arg s₀ 0 + BitVe
     (S := (arg s₀ 0).setWidth 64 + BitVec.ofNat 64 (p.n * (p.len + z)))
     (fun j hj => by rw [addr_ebx h hb₁ (by omega), at', at', ofNat_add'])
     (fun j hj => by rw [addr_sig h hesi₁ (by omega), ofNat_add', Nat.zero_add])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h hb₁ (by omega))
-    (fun j hj => by rw [ofNat_add']; exact inSig h hb₁ (by omega))
+    (by exact inS h hb₁ (by omega))
+    (by exact inSig h hb₁ (by omega))
     ((h.R.rd_scr _ (List.mem_singleton_self _)).symm.sub_left (Offset.sub_base _ (by simp only [scratchLen]; omega))
       |>.sub_right (Offset.sub_base _ (by omega)))
     (by omega)) fun s' c => ?_
@@ -516,7 +518,7 @@ theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X8
   refine Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ PS p s₀ s.mem z ∧
       s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (p.n * (p.len + z)) ∧
       s.zf = some (decide (idxN s₀ / 2 ^ z % 2 = 0)))
-    (Piece.taint [.ebx, .esp] (fun s₀ s h₀ ⟨hb, hs⟩ =>
+    (pieceSse [.ebx, .esp] (fun s₀ s h₀ ⟨hb, hs⟩ =>
       (pA_ok hx h₀.base hb hz hs.1 hs.2.1).mono fun s' ⟨hb', hm, he, hzf⟩ => ⟨hb', by rw [hm]; exact hs, he, hzf⟩)
       (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -537,13 +539,13 @@ theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X8
     bytesAt s.mem (at' (scrA s₀) (Layout.laneA 0 + p.n + 32)) (2 * p.n) = pairX p s₀ z
   refine Piece.seq (B := PP) (Piece.ite (fun s₀ => decide (idxN s₀ / 2 ^ z % 2 = 0))
       (fun s₀ s _ ⟨_, _, _, hzf⟩ => hzf) (fun _ _ _ _ hpb => by rw [idxN, idxN, hpb.2.2.2.1]) ?_ ?_) ?_
-  · refine Piece.taint [.ebx, .esi] (fun s₀ s h₀ ⟨⟨hb, hs, he, _⟩, hbit⟩ => ?_)
+  · refine pieceSse [.ebx, .esi] (fun s₀ s h₀ ⟨⟨hb, hs, he, _⟩, hbit⟩ => ?_)
       (hRe fun _ _ ⟨⟨hb, _, hs, _⟩, _⟩ => ⟨hb, hs⟩) (pC1_taint p)
     refine (pC1_ok hx h₀.base hb hz he).mono fun s' ⟨hb', hmsg, ha⟩ => ⟨hb', ?_, ?_, ?_⟩
     · rw [V1, ha.word fun i hi => ⟨by lo, by lo⟩]; exact hs.1
     · rw [V1, ha.word fun i hi => ⟨by lo, by lo⟩]; exact hs.2.1
     · rw [hmsg, hs.2.2, pairX, ite_eq_left (of_decide_eq_true hbit)]
-  · refine Piece.taint [.ebx, .esi] (fun s₀ s h₀ ⟨⟨hb, hs, he, _⟩, hbit⟩ => ?_)
+  · refine pieceSse [.ebx, .esi] (fun s₀ s h₀ ⟨⟨hb, hs, he, _⟩, hbit⟩ => ?_)
       (hRe fun _ _ ⟨⟨hb, _, hs, _⟩, _⟩ => ⟨hb, hs⟩) (pC2_taint p)
     refine (pC2_ok hx h₀.base hb hz he).mono fun s' ⟨hb', hmsg, ha⟩ => ⟨hb', ?_, ?_, ?_⟩
     · rw [V1, ha.word fun i hi => ⟨by lo, by lo⟩]; exact hs.1
@@ -555,7 +557,7 @@ theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X8
       toByte 2 4 ++ toByte 0 4 ++ toByte (z + 1) 4 ++ toByte (idxN s₀ / 2 ^ (z + 1)) 4 ∧
     bytesAt m (at' (scrA s₀) (Layout.laneA 0 + p.n + 32)) (2 * p.n) = pairX p s₀ z
   refine Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ PR s₀ s.mem)
-    (Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, h3, h8, hm⟩ =>
+    (pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, h3, h8, hm⟩ =>
       (pB_ok hx h₀.base hb hz h3 h8).mono fun s' ⟨hb', h8', hf, ha⟩ =>
         ⟨hb', by rw [V1, ha.word fun i hi => ⟨by lo, by lo, by lo⟩]; exact h3, h8', hf,
           by rw [ha.bytes fun i hi => ⟨by lo, by lo, by lo⟩]; exact hm⟩)
@@ -576,7 +578,7 @@ theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X8
       hx.fam.tw.H _ _ _ (pkS_length _ _) (by simp [a16S_length, toByte])] at e
     rw [LaneM, laneA_oA, e]
     simp only [nodeX, pairX, path, adrsOf, List.append_assoc]
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, h3, h8, hm⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, h3, h8, hm⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (pathEnd_taint p)
   refine (counter_ok h₀.base hb (o := Layout.oVar 1 3) (d := 1) (N := p.hp) (by lo) (by lo) h3 (by omega)
@@ -587,7 +589,7 @@ theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X8
 /-! ## `xmssPk` -/
 
 theorem init_taint :
-    (VG.X86.taint.check (τr [.ebx, .esp]) (.block [.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Verify.xv 3) .eax,
+    (VG.X86.sseTaint.check (τr [.ebx, .esp]) (.block [.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Verify.xv 3) .eax,
       .mov .eax (.mem Impl.SlhDsa.X86.Verify.xIdx), .store (Impl.SlhDsa.X86.Verify.xv 8) .eax])
       (.block [] 1)).isSome = true := by
   kernel_rfl
@@ -598,7 +600,7 @@ theorem init_piece {p : Params} {stk4 : Nat} (hx : XP p) :
       (.block [.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Verify.xv 3) .eax,
         .mov .eax (.mem Impl.SlhDsa.X86.Verify.xIdx), .store (Impl.SlhDsa.X86.Verify.xv 8) .eax]) := by
   have hn := hx.n32
-  refine Piece.taint [.ebx, .esp] (fun s₀ s h₀ ⟨hb, hm⟩ => ?_)
+  refine pieceSse [.ebx, .esp] (fun s₀ s h₀ ⟨hb, hm⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -633,17 +635,17 @@ theorem init_piece {p : Params} {stk4 : Nat} (hx : XP p) :
     simpa only [nodeX, path] using this
 
 theorem fin_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block (copyWords .ebx Layout.oMsg .ebx (Layout.laneA 0 + (p.n + 32)) (p.n / 4)))
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block (copyWords .ebx Layout.oMsg .ebx (Layout.laneA 0 + (p.n + 32)) (p.n / 4)))
       (.block [] 1)).isSome = true := by
   rw [check_block, ← List.append_nil (copyWords _ _ _ _ _)]
-  exact congrArg Option.isSome (checkBlock_copy copy_ebx_ebx1 _ _ _ [])
+  exact congrArg Option.isSome (checkBlock_copy copy_ebx_ebx1 copy_ebx_ebx1_x _ _ _ [])
 
 theorem fin_piece {p : Params} {stk4 : Nat} (hx : XP p) :
     Piece (XPre p stk4) (XPub p stk4) (fun s₀ s => Body p stk4 s₀ s ∧ PS p s₀ s.mem p.hp)
       (fun s₀ s => Body p stk4 s₀ s ∧ bytesAt s.mem (at' (scrA s₀) Layout.oMsg) p.n = nodeX p s₀ p.hp)
       (.block (copyWords .ebx Layout.oMsg .ebx (Layout.laneA 0 + (p.n + 32)) (p.n / 4))) := by
   have hn := hx.n32; have hn4 : 4 * (p.n / 4) = p.n := by have := hx.n; omega
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, _, _, hm⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, _, _, hm⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (fin_taint p)
   have h := h₀.base
@@ -651,8 +653,8 @@ theorem fin_piece {p : Params} {stk4 : Nat} (hx : XP p) :
     (D := at' (scrA s₀) Layout.oMsg) (S := at' (scrA s₀) (Layout.laneA 0 + (p.n + 32)))
     (fun j hj => by rw [addr_ebx h hb (by lo), at', at', ofNat_add'])
     (fun j hj => by rw [addr_ebx h hb (by lo), at', at', ofNat_add'])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h hb (by lo))
-    (fun j hj => by rw [at', ofNat_add']; exact inS' h hb (by lo))
+    (by exact inS h hb (by lo))
+    (by exact inS' h hb (by lo))
     (Offset.disjoint _ (by lo) (by lo) (by lo)) (by omega)) fun s' c => ?_
   rw [hn4] at c
   refine ⟨hb.write c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.frame fun r hr => by

@@ -19,7 +19,7 @@ scratch)` calls `vg_slhdsa_shake_*_sign` with `addrnd` the private key's
 holds `sign`'s arguments. It wipes the 164 bytes below the stack pointer:
 its frame, the call's return address and `sign`'s 128.
 `vg_slhdsa_shake_*_public_key(sk, pk)` copies the last `2n` bytes of the
-private key, a doubleword at a time through `eax` (`publicKeyBody`), and
+private key (`copyWords`, 16 bytes at a time through `xmm1`; `publicKeyBody`), and
 uses no stack.
 -/
 

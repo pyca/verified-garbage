@@ -10,6 +10,10 @@ import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.VerifyTopBase
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Verify
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the prologue's pieces, whose taint checks the kernel evaluates for each parameter set; apart so that editing a later piece does not re-check them
 
@@ -235,8 +239,7 @@ theorem copy_scr {p : Params} {s₀ s : State} (he : Ent p s₀) (hc : Ctx p s�
       fun s' => CopyPost s s' (at' (SA s₀) o₂) (at' (SA s₀) o₁) (4 * w) :=
   copyWords_ok (by decide) (by decide) (fun j hj => by rw [hb]; exact scr_off he (by omega))
     (fun j hj => by rw [hb]; exact scr_off he (by omega))
-    (fun j hj => by rw [← scr_off he (by omega), addr_scr he (by omega)]; exact in_scr he hc (by omega))
-    (fun j hj => by rw [← scr_off he (by omega), addr_scr he (by omega)]; exact in_scr' he hc (by omega))
+    (in_scr he hc (by omega)) (in_scr' he hc (by omega))
     (Offset.disjoint _ hd (by omega) (by omega)) (by omega)
 
 
@@ -293,16 +296,14 @@ theorem pkCopy_wp {s : State} (h : P1 p s₀ s) {c : Nat} (hc2 : c < 2) :
   simp only [Params.pkLen] at hfit
   have hnc : p.n * c ≤ p.n := by have : p.n * c ≤ p.n * 1 := Nat.mul_le_mul_left _ (by omega); omega
   have eP : Layout.oPkSeed = 3232 := rfl
-  refine copyWords_ok (by decide) (by decide) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_)
+  refine copyWords_ok (by decide) (by decide) (fun j hj => ?_) (fun j hj => ?_) ?_ ?_
     ?_ (by omega)
   · rw [h.bx]; exact scr_off he (by rw [eP]; omega)
   · rw [h.si]
     have e := Proof.MlKem.X86.ea_off (x := arg s₀ 0) (d := p.n * c + 4 * j) (by omega)
     rw [addr, e, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-  · rw [← scr_off he (by rw [eP]; omega), addr_scr he (by rw [eP]; omega)]
-    exact in_scr he h.ctx (by rw [eP]; omega)
+  · exact in_scr he h.ctx (by rw [eP]; omega)
   · refine ⟨aR s₀ 0 p.pkLen, List.mem_append_left _ (by rw [h.ctx.rd, he.pre.rd]; simp), ?_⟩
-    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
     exact Offset.contains_base _ (by simp only [Params.pkLen]; omega) (by omega)
   · obtain h1 : Region.Sub ⟨(arg s₀ 0).setWidth 64 + BitVec.ofNat 64 (p.n * c), 4 * (p.n / 4)⟩ (aR s₀ 0 p.pkLen) :=
       Offset.sub_base _ (by simp only [Params.pkLen]; omega)
@@ -546,7 +547,7 @@ end Pro2
 def BPre (p : Params) (s₀ : State) : Prop := Ent p s₀ ∧ (arg s₀ 4).toNat < 256 ∧ (arg s₀ 6).toNat = p.sigLen
 
 theorem pro1_taint :
-    (VG.X86.taint.check (τr [.esp]) (.block [.mov .ebx (.mem Impl.SlhDsa.X86.Verify.vScr),
+    (VG.X86.sseTaint.check (τr [.esp]) (.block [.mov .ebx (.mem Impl.SlhDsa.X86.Verify.vScr),
       .mov .esi (.mem Impl.SlhDsa.X86.Verify.vPk)]) (.block [] 1024)).isSome = true := by
   taint_decide
 
@@ -558,7 +559,7 @@ abbrev proRest (p : Params) : List Instr :=
           .store (Impl.SlhDsa.X86.at_ .ebx Impl.SlhDsa.X86.Shake.oHdr) .eax])
 
 theorem pro2_taint {p : Params} (hP : PSV p) :
-    (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block (proRest p)) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block (proRest p)) (.block [] 1024)).isSome = true := by
   rcases hP with (rfl | rfl | rfl) | rfl <;> taint_decide
 
 theorem pro_eq (p : Params) : Impl.SlhDsa.X86.Verify.verifyPro p =
@@ -569,10 +570,10 @@ theorem proP_piece {p : Params} (hP : PSV p) :
     Piece (BPre p) (VPub p) (fun s₀ s => Ctx p s₀ s) (KCP p) (.block (Impl.SlhDsa.X86.Verify.verifyPro p)) := by
   rw [pro_eq]
   refine Proof.SlhDsa.X86.XmssT.Piece.block_append (Piece.seq (B := P1 p) ?_ ?_)
-  · exact Piece.taint [.esp] (fun s₀ s h₀ hc => pro1_wp h₀.1 hc)
+  · exact pieceSse [.esp] (fun s₀ s h₀ hc => pro1_wp h₀.1 hc)
       (fun s₀ s₀' s s' _ _ hq hc hc' r hr => by
         simp only [List.mem_singleton] at hr; subst hr; rw [hc.sp, hc'.sp, hq.esp]) pro1_taint
-  · exact Piece.taint [.esp, .ebx, .esi] (fun s₀ s h₀ h => pro2_wp h₀.1 h₀.2.1 h)
+  · exact pieceSse [.esp, .ebx, .esi] (fun s₀ s h₀ h => pro2_wp h₀.1 h₀.2.1 h)
       (fun s₀ s₀' s s' _ _ hq h h' r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl

@@ -18,6 +18,8 @@ meta import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.SlhDsa.X86.VerifyTopTail
 meta import VerifiedGarbage.Proof.SlhDsa.X86.NoSp
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 -- separate module: verify's Verified, NoSp and stack use, whose blocks the kernel evaluates; apart from the cleanup's module, whose side conditions the kernel evaluates on the stub's whole code
 
@@ -121,7 +123,7 @@ theorem body_piece (hP : PS3 p) {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.SlhDsa
 /-- `eax ← 0`, when the result is false. -/
 theorem zero_piece {A : State → State → Prop} (hA : ∀ s₀ s, Ent p s₀ → A s₀ s → Ctx p s₀ s ∧ res p s₀ = false) :
     Piece (Ent p) (VPub p) A (Out p) (.block [.mov .eax (.imm 0)]) :=
-  Piece.taint [] (hc := .block [] 1024) (fun s₀ s h₀ h => wp_movi fun t u => WP.block_nil
+  pieceSse [] (hc := .block [] 1024) (fun s₀ s h₀ h => wp_movi fun t u => WP.block_nil
     ⟨(hA s₀ s h₀ h).1.regs (u.other _ (by decide)) u.rd u.wr u.mem, by rw [u.gpr, (hA s₀ s h₀ h).2]; rfl⟩)
     (fun _ _ _ _ _ _ _ _ _ _ hr => nomatch hr) (by taint_decide)
 
@@ -135,7 +137,7 @@ theorem chk1_piece :
     Piece (Ent p) (VPub p) (fun s₀ s => s = P0 s₀)
       (fun s₀ s => Ctx p s₀ s ∧ s.cf = some (decide ((arg s₀ 4).toNat < 256)))
       (.block [.mov .eax (.mem Impl.SlhDsa.X86.Shake.aCtxLen), .alu .cmp .eax (.imm 256)]) :=
-  Piece.taint [.esp] (hc := .block [] 1024) (fun s₀ s h₀ e => by
+  pieceSse [.esp] (hc := .block [] 1024) (fun s₀ s h₀ e => by
       subst e
       have hc := Ctx.init p s₀
       exact wp_ldarg h₀ hc (i := 4) (by decide) fun t₁ u₁ => wp_cmpi fun t₂ u₂ hcf _ => WP.block_nil
@@ -167,7 +169,7 @@ theorem chk2_piece (hP : PSV p) :
       (fun s₀ s => (Ctx p s₀ s ∧ (arg s₀ 4).toNat < 256) ∧ s.zf = some (decide ((arg s₀ 6).toNat = p.sigLen)))
       (.block [.mov .eax (.mem Impl.SlhDsa.X86.Verify.vSigLen),
         .alu .cmp .eax (.imm (BitVec.ofNat 32 p.sigLen))]) := by
-  refine Piece.taint [.esp] (hc := .block [] 1024) (fun s₀ s h₀ ⟨⟨hc, _⟩, hb⟩ => ?_)
+  refine pieceSse [.esp] (hc := .block [] 1024) (fun s₀ s h₀ ⟨⟨hc, _⟩, hb⟩ => ?_)
     (fun _ _ _ _ _ _ hq h h' => esp_regs hq h.1.1 h'.1.1) ?_
   · exact wp_ldarg h₀ hc (i := 6) (by decide) fun t₁ u₁ => wp_cmpi fun t₂ u₂ _ hz => WP.block_nil
       ⟨⟨(hc.regs (u₁.other _ (by decide)) u₁.rd u₁.wr u₁.mem).regs (congrFun u₂.gpr _) u₂.rd u₂.wr u₂.mem,

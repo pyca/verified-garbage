@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 -- separate module: the correctness of the blocks, which import neither the taint analysis's checks
 -- (`WotsTaint`) nor the code of the other functions (`Impl/SlhDsa/X86/Shake.lean`), as `WotsCT` does.
@@ -176,62 +177,18 @@ structure CopyPost (s s' : State) (dst src : Addr) (len : Nat) : Prop where
   bytes : ∀ q < len, s'.mem (dst + BitVec.ofNat 64 q) = s.mem (src + BitVec.ofNat 64 q)
   frame : Frame [⟨dst, len⟩] s.mem s'.mem
 
-theorem copyWords_succ (t : Reg) (d₂ : Nat) (src : Reg) (d₁ j : Nat) :
-    copyWords t d₂ src d₁ (j + 1) = copyWords t d₂ src d₁ j ++
-      ([.mov .eax (.mem (at_ src (d₁ + 4 * j))), .store (at_ t (d₂ + 4 * j)) .eax] : List Instr) := by
-  simp [copyWords, List.range_succ, List.flatMap_append]
-
 /-- `copyWords t d₂ src d₁ w`: the `4 w` bytes at `src + d₁` (the address
 `S`) copied to `t + d₂` (the address `D`). -/
 theorem copyWords_ok {t src : Reg} (ht : t ≠ .eax) (hs : src ≠ .eax) {T Sr : BitVec 32} (hT : s.gpr t = T)
     (hS : s.gpr src = Sr) {d₂ d₁ w : Nat} {D A : Addr}
     (hD : ∀ j < w, addr T (d₂ + 4 * j) = D + BitVec.ofNat 64 (4 * j))
     (hA : ∀ j < w, addr Sr (d₁ + 4 * j) = A + BitVec.ofNat 64 (4 * j))
-    (hdst : ∀ j < w, InRegions s.wr (D + BitVec.ofNat 64 (4 * j)) 4)
-    (hsrc : ∀ j < w, InRegions (s.rd ++ s.wr) (A + BitVec.ofNat 64 (4 * j)) 4)
+    (hdst : InRegions s.wr D (4 * w))
+    (hsrc : InRegions (s.rd ++ s.wr) A (4 * w))
     (hdis : Region.Disjoint ⟨D, 4 * w⟩ ⟨A, 4 * w⟩) (hw : 4 * w ≤ 2 ^ 32) :
-    WP isa (.block (copyWords t d₂ src d₁ w)) s (fun s' => CopyPost s s' D A (4 * w)) := by
-  suffices h : ∀ j ≤ w, WP isa (.block (copyWords t d₂ src d₁ j)) s (fun s' => CopyPost s s' D A (4 * j)) from
-    h w (Nat.le_refl _)
-  intro j
-  induction j with
-  | zero =>
-    intro _
-    exact WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, fun q hq => absurd hq (by omega_using []), by
-      simpa using Frame.refl [⟨D, 0⟩] s.mem⟩
-  | succ j ih =>
-    intro hj
-    rw [copyWords_succ]
-    refine WP.block_append (WP.mono (ih (by omega_using [hj])) fun s₁ c₁ => ?_)
-    simp only [at_]
-    refine wp_ldm (B := Sr) (by rw [c₁.gpr _ hs, hS]) (by rw [c₁.rd, c₁.wr, hA j (by omega_using [hj])]; exact hsrc j (by omega_using [hj]))
-      fun s₂ u₂ => ?_
-    refine wp_stm (B := T) (by rw [u₂.other _ ht, c₁.gpr _ ht, hT])
-      (by rw [u₂.wr, c₁.wr, hD j (by omega_using [hj])]; exact hdst j (by omega_using [hj])) fun s₃ u₃ =>
-      WP.block_nil ?_
-    rw [hA j (by omega_using [hj])] at u₂
-    rw [hD j (by omega_using [hj])] at u₃
-    have hsrcb : ∀ q < 4 * (j + 1), s₁.mem (A + BitVec.ofNat 64 q) = s.mem (A + BitVec.ofNat 64 q) := fun q hq =>
-      c₁.frame.bytes (R := ⟨A, 4 * w⟩) (by
-        intro r hr; simp only [List.mem_singleton] at hr; subst hr
-        exact (hdis.symm).sub_right (Region.sub_prefix (by omega_using [hj]))) (by show 4 * w ≤ 2 ^ 64; omega_using [hw])
-        (by show q < 4 * w; omega_using [hq, hj])
-    refine ⟨fun r h => by rw [u₃.gpr, u₂.other _ h, c₁.gpr _ h], by rw [u₃.rd, u₂.rd, c₁.rd],
-      by rw [u₃.wr, u₂.wr, c₁.wr], fun q hq => ?_, ?_⟩
-    · rw [u₃.mem, u₂.gpr, u₂.mem]
-      by_cases c : q < 4 * j
-      · rw [writeW32_out _ _ _ (by
-            rw [Offset.sub_toNat' _ (by omega_using [hw, hj]) (by omega_using [hw, hj, hq])]
-            split <;> rename_i hh <;> omega_using [c, hh, hw, hj, hq]), c₁.bytes q c]
-      · rw [show D + BitVec.ofNat 64 q = D + BitVec.ofNat 64 (4 * j) + BitVec.ofNat 64 (q - 4 * j) by
-            rw [Offset.add_add, show 4 * j + (q - 4 * j) = q by omega_using [c]],
-          writeW32_byte _ _ _ (by omega_using [hq, c]), ← Mem.readW_byte _ _ (by omega_using [hq, c]),
-          Offset.add_add, show 4 * j + (q - 4 * j) = q by omega_using [c], hsrcb q hq]
-    · rw [u₃.mem, u₂.mem]
-      refine Frame.writeW (c₁.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-        simp only [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by omega_using [])⟩)
-        (List.mem_singleton_self _) _ ?_
-      exact Offset.contains_base _ (by omega_using []) (by omega_using [hw, hj])
+    WP isa (.block (copyWords t d₂ src d₁ w)) s (fun s' => CopyPost s s' D A (4 * w)) :=
+  (Copy.copyWords_wp ht hs (fun j hj => by rw [hT]; exact hD j hj) (fun j hj => by rw [hS]; exact hA j hj) hdst hsrc
+    hdis hw).mono fun _ c => ⟨c.gpr, c.rd, c.wr, c.bytes, c.frame⟩
 
 /-! ## Masked copies -/
 
@@ -1174,12 +1131,12 @@ theorem copyA_base (hE : Entry p stk4 σ S sig kp idx pkSeed a16 skSeed) (hz : S
   have hk' : Layout.laneA k + p.n + 32 + p.n ≤ 3808 := by rw [laneA_eq]; omega_using [hk, hn]
   refine WP.mono (copyWords_ok (s := t) (by decide) (by decide) hb.ebx hb.ebx
     (D := at' S (Layout.laneA k + p.n + 32)) (A := at' S src) (fun j hj => ?_) (fun j hj => ?_)
-    (fun j hj => ?_) (fun j hj => ?_) (by rw [h4]; exact hd) (by omega_using [h4, hn])) fun t' c => ?_
+    ?_ ?_ (by rw [h4]; exact hd) (by omega_using [h4, hn])) fun t' c => ?_
   · rw [hE.addr_S (by simp only [Layout.msgOff]; omega_using [hj, h4, hk']), Offset.add_add]
     simp only [Layout.msgOff, Nat.add_assoc]
   · rw [hE.addr_S (by omega_using [hj, h4, hsrc]), Offset.add_add]
-  · rw [Offset.add_add]; exact hE.inScr hb.wr (by omega_using [hj, h4, hk'])
-  · rw [Offset.add_add]; exact hE.inScr' hb.wr (by omega_using [hj, h4, hsrc])
+  · exact hE.inScr hb.wr (by omega_using [h4, hk'])
+  · exact hE.inScr' hb.wr (by omega_using [h4, hsrc])
   rw [h4] at c
   obtain ⟨R, hR, hs⟩ := laneR_tail hz hk stk4 σ S sig kp
   refine kk t' (hb.ofFrame c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.frame
@@ -2049,14 +2006,14 @@ theorem toB_ok (hE : Entry p stk4 σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p)
     rw [laneB_eq, strideB_eq] at hfit
     refine WP.mono (copyWords_ok (s := u) (by decide) (by decide) hdxu hu.1.ebx
       (D := at' S (Layout.laneB K + p.n + 32 + i * p.n)) (A := at' S (Layout.laneA K + p.n + 32))
-      (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) ?_ (by omega_using [h4, hn])) fun u' c => ?_
+      (fun j hj => ?_) (fun j hj => ?_) ?_ ?_ ?_ (by omega_using [h4, hn])) fun u' c => ?_
     · rw [BitVec.add_comm, hE.addr_Sk (by simp only [Layout.msgOff]; rw [laneB_eq]; omega_using [hfit, hj, hK, h4]),
         Offset.add_add]
       exact congrArg (fun x => S + BitVec.ofNat 64 x) (by simp only [Layout.msgOff]; omega_using [])
     · rw [hE.addr_S (by simp only [Layout.msgOff]; rw [laneA_eq]; omega_using [hj, hK, h4, hn]), Offset.add_add]
       simp only [Layout.msgOff, Nat.add_assoc]
-    · rw [Offset.add_add]; exact hE.inScr hu.1.wr (by rw [laneB_eq]; omega_using [hfit, hj, hK, h4])
-    · rw [Offset.add_add]; exact hE.inScr' hu.1.wr (by rw [laneA_eq]; omega_using [hj, hK, h4, hn])
+    · exact hE.inScr hu.1.wr (by rw [laneB_eq]; omega_using [hfit, hK, h4])
+    · exact hE.inScr' hu.1.wr (by rw [laneA_eq]; omega_using [hK, h4, hn])
     · rw [h4]; exact bR_la hz hK hi hK (o := 32) (l := p.n) (by omega_using []) S
     rw [h4] at c
     have hf' : Frame [bR p S K i] u.mem u'.mem := c.frame
@@ -2351,13 +2308,13 @@ theorem leafCopy_ok (hE : Entry p stk4 σ S sig kp idx pkSeed a16 skSeed) (hz : 
     have hnK : p.n * K ≤ 32 * 4 := Nat.mul_le_mul hn (Nat.le_of_lt hK)
     refine WP.mono (copyWords_ok (s := u) (by decide) (by decide) hdxu hu.1.ebx
       (D := at' S (Layout.oN + kp * p.n + p.n * K)) (A := at' S (Layout.laneB K + p.n + 32))
-      (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) ?_ (by omega_using [h4, hn])) fun u' c => ?_
+      (fun j hj => ?_) (fun j hj => ?_) ?_ ?_ ?_ (by omega_using [h4, hn])) fun u' c => ?_
     · rw [hE.addr_Sk (by rw [oN_eq] at hfit ⊢; omega_using [hfit, hj, h4]), Offset.add_add]
       exact congrArg (fun x => S + BitVec.ofNat 64 x) (by omega_using [])
     · rw [hE.addr_S (by simp only [Layout.msgOff]; rw [laneB_eq]; omega_using [hj, hK, h4, hn]), Offset.add_add]
       simp only [Layout.msgOff, Nat.add_assoc]
-    · rw [Offset.add_add]; exact hE.inScr hu.1.wr (by omega_using [hfit, hj, h4])
-    · rw [Offset.add_add]; exact hE.inScr' hu.1.wr (by rw [laneB_eq]; omega_using [hj, hK, h4, hn])
+    · exact hE.inScr hu.1.wr (by omega_using [hfit, h4])
+    · exact hE.inScr' hu.1.wr (by rw [laneB_eq]; omega_using [hK, h4, hn])
     · rw [h4]
       exact Entry.dscr (Or.inr (by rw [laneB_eq, oN_eq]; omega_using [hK, hn])) (by omega_using [hfit])
         (by rw [laneB_eq]; omega_using [hK, hn])

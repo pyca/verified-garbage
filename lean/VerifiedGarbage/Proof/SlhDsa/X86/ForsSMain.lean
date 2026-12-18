@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.MlKem.X86.Leaf
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.MlKem.X86.Common
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): `forsSign`, its body
@@ -66,13 +67,13 @@ theorem pk_piece :
     · exact c₂
   rw [pkFors_eq]
   refine Piece.seq (B := fun s₀ s => PK1 p stack s₀ s) ?_ (Piece.seq (B := fun s₀ s => PK2 p stack s₀ s) ?_ ?_)
-  · exact Piece.taint [.esp, .ebx] (fun s₀ s h₀ h => bP1_wp hp hst' h₀ h) (rp fun _ _ h => h.toRB) (t_bP1 hps)
+  · exact pieceSse [.esp, .ebx] (fun s₀ s h₀ h => bP1_wp hp hst' h₀ h) (rp fun _ _ h => h.toRB) (t_bP1 hps)
   · exact (thashCall_piece hv hsp hsu (geoB hp) Sb Eb
       (A := fun s₀ s => PK1 p stack s₀ s)
       (fun s₀ s h₀ h => ⟨TC_of hp hst h₀ h.toRB h.gf, h.ebx, h.esp⟩)
       (fun _ _ _ _ hp => ⟨(pub_eq hp).1, (pub_eq hp).2.1⟩)).mono (fun _ _ _ h => h)
       (fun s₀ s' h₀ ⟨s, h₁, tp⟩ => PK2_of hp hst h₀ h₁ tp)
-  · exact Piece.taint [.esp, .ebx] (fun s₀ s h₀ h => bP2_wp hp h₀ h) (rp fun _ _ h => h.toRB) (t_bP2 hps)
+  · exact pieceSse [.esp, .ebx] (fun s₀ s h₀ h => bP2_wp hp h₀ h) (rp fun _ _ h => h.toRB) (t_bP2 hps)
 
 include hps hst hstL hv hsp hsu hvL hspL hsuL in
 /-- The body of the leaf. -/
@@ -86,7 +87,7 @@ theorem body_piece :
   have hst' : 36 ≤ stack := by omega_using [hst]
   refine Piece.seq (B := fun s₀ s => TI p stack s₀ 0 s) ?_ (Piece.seq (trees_piece hps hst hstL hv hsp hsu hvL hspL hsuL)
     ((pk_piece hps hst hv hsp hsu).mono (fun _ _ _ h => h) fun s₀ s _ h => ⟨⟨h.gf, ?_, ?_, ?_⟩, h⟩))
-  · refine Piece.taint [.esp, .ebx] (fun s₀ s h₀ e => by rw [e]; exact indices_wp hp hst' h₀)
+  · refine pieceSse [.esp, .ebx] (fun s₀ s h₀ e => by rw [e]; exact indices_wp hp hst' h₀)
       (fun s₀ s₀' s s' _ _ hpub e e' r hr => ?_) (t_indices hps)
     obtain ⟨e₁, e₂, -⟩ := pub_eq hpub
     subst e e'

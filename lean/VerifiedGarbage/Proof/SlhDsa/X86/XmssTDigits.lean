@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.XmssTBase
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `xmssTree`: the WOTS⁺ digits
@@ -380,12 +382,12 @@ theorem digits_frame (m : Mem) (S : Addr) {n : Nat} (hn : n ≤ 32) (cs : Nat) :
 /-! ## The taint checks -/
 
 theorem digits_taint16 :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Xmss.digits ⟨16, 35⟩)) (.block [] 1024)).isSome =
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Xmss.digits ⟨16, 35⟩)) (.block [] 1024)).isSome =
       true := by
   taint_decide
 
 theorem digits_taint32 :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Xmss.digits ⟨32, 67⟩)) (.block [] 1024)).isSome =
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Xmss.digits ⟨32, 67⟩)) (.block [] 1024)).isSome =
       true := by
   taint_decide
 

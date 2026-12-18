@@ -7,6 +7,7 @@ public import VerifiedGarbage.Spec.SlhDsa.Contract
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.ArgTaint
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.SigEval
@@ -36,6 +37,8 @@ meta import VerifiedGarbage.Proof.Framework.X86.Lit
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.MlKem.X86.Common
 meta import VerifiedGarbage.Proof.SlhDsa.X86.WotsMain
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): the public key of a private key
@@ -150,10 +153,10 @@ theorem publicKey_wp {p : Params} (hp : Sets p) {σ : State} (h : PK p σ) :
     (fun j hj => by rw [Nat.zero_add]; exact Proof.MlKem.X86.ea_off (by omega))
     (fun j hj => by
       rw [addr, Proof.MlKem.X86.ea_off (by omega), Offset.add_add])
-    (fun j hj => ⟨_, by rw [u₂.wr, u₁.wr, h.wr]; exact List.mem_singleton_self _,
-      Offset.contains_base _ (by omega) (by omega)⟩)
-    (fun j hj => ⟨_, List.mem_append_left _ (by rw [u₂.rd, u₁.rd, h.rd]; exact List.mem_cons_self ..),
-      by rw [Offset.add_add]; exact Offset.contains_base _ (by omega) (by omega)⟩)
+    ⟨_, by rw [u₂.wr, u₁.wr, h.wr]; exact List.mem_singleton_self _,
+      by simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩
+    ⟨_, List.mem_append_left _ (by rw [u₂.rd, u₁.rd, h.rd]; exact List.mem_cons_self ..),
+      Offset.contains_base _ (by omega) (by omega)⟩
     ((h.sk_pk.symm.sub_left hdst).sub_right hsrc) (by omega)).mono fun s' c => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · have : r ≠ .eax := by
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -182,7 +185,7 @@ theorem argsOut {p : Params} {s : State} (h : PK p s) : ArgsOut 2 s := by
   exact VG.X86.Taint.frame_disjoint h.fit h.ret_pk h.pk_args.symm
 
 theorem publicKey_taint {p : Params} (hp : Sets p) :
-    ∃ hc, (VG.X86.taint.check (argTaint [] (4 + 4 * 2)) (publicKeyBody p) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (argTaint [] (4 + 4 * 2)) (publicKeyBody p) hc).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
@@ -191,7 +194,7 @@ theorem publicKey_taint {p : Params} (hp : Sets p) :
 
 theorem publicKey_ct {p : Params} (hp : Sets p) :
     ConstantTime isa (pkK p).pre (pkK p).pub (publicKeyBody p) :=
-  Taint.constantTime_of_exists (A := VG.X86.taint) (argTaint [] (4 + 4 * 2))
+  Taint.constantTime_of_exists (A := VG.X86.sseTaint) (argTaint [] (4 + 4 * 2))
     (fun _ _ h₁ h₂ hq => agree_argTaint (fun _ h => absurd h List.not_mem_nil) hq.1 (argsOut h₁) (argsOut h₂)
       fun i hi => by
         obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
@@ -204,9 +207,9 @@ theorem publicKey_verified {p : Params} (hp : Sets p) :
     exact ⟨t, s', e, ha, hq⟩) (publicKey_ct hp) (pk_implies hp)
 
 theorem publicKey_nosp (p : Params) : NoSp (publicKeyBody p) := fun i hi => by
-  simp only [publicKeyBody, VG.instrs, Impl.SlhDsa.X86.copyWords, List.mem_append, List.mem_cons,
+  simp only [publicKeyBody, VG.instrs, Copy.copyWords_split, List.mem_append, List.mem_cons,
     List.not_mem_nil, or_false, List.mem_flatMap, List.mem_range] at hi
-  rcases hi with (rfl | rfl) | ⟨_, _, rfl | rfl⟩ <;> rfl
+  rcases hi with (rfl | rfl) | ⟨_, _, rfl | rfl⟩ | ⟨_, _, rfl | rfl⟩ <;> rfl
 
 theorem publicKey_spSafe (p : Params) : (publicKeyBody p : Prog isa).all (fun i => !isa.writesSp i) = true :=
   writesSp_of_noSp (publicKey_nosp p)

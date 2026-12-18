@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `levels`: pieces of code and bytes
@@ -83,14 +85,14 @@ theorem taint2 {l₁ l₂ : List Instr} (R₁ R₂ : List Reg) (M : State → St
     (hw : ∀ s₀ s, Pre s₀ → A s₀ s → WP isa (.block l₁) s (fun s' => M s₀ s' ∧ WP isa (.block l₂) s' (B s₀)))
     (hR₁ : ∀ s₀ s₀' s s', Pre s₀ → Pre s₀' → Pub s₀ s₀' → A s₀ s → A s₀' s' → ∀ r ∈ R₁, s.gpr r = s'.gpr r)
     (hR₂ : ∀ s₀ s₀' s s', Pre s₀ → Pre s₀' → Pub s₀ s₀' → M s₀ s → M s₀' s' → ∀ r ∈ R₂, s.gpr r = s'.gpr r)
-    (h₁ : ∃ hc, (VG.X86.taint.check (τr R₁) (.block l₁) hc).isSome = true)
-    (h₂ : ∃ hc, (VG.X86.taint.check (τr R₂) (.block l₂) hc).isSome = true) :
+    (h₁ : ∃ hc, (VG.X86.sseTaint.check (τr R₁) (.block l₁) hc).isSome = true)
+    (h₂ : ∃ hc, (VG.X86.sseTaint.check (τr R₂) (.block l₂) hc).isSome = true) :
     Piece Pre Pub A B (.block (l₁ ++ l₂)) := by
   obtain ⟨_, h₁⟩ := h₁
   obtain ⟨_, h₂⟩ := h₂
   exact append (Piece.seq (B := fun s₀ s => M s₀ s ∧ WP isa (.block l₂) s (B s₀))
-    (Piece.taint R₁ hw hR₁ h₁)
-    (Piece.taint R₂ (fun _ _ _ h => h.2) (fun s₀ s₀' s s' h₀ h₀' hp a a' => hR₂ s₀ s₀' s s' h₀ h₀' hp a.1 a'.1) h₂))
+    (pieceSse R₁ hw hR₁ h₁)
+    (pieceSse R₂ (fun _ _ _ h => h.2) (fun s₀ s₀' s s' h₀ h₀' hp a a' => hR₂ s₀ s₀' s s' h₀ h₀' hp a.1 a'.1) h₂))
 
 end Piece
 
@@ -257,50 +259,13 @@ theorem copy_ok {t sr : Reg} (ht : t ≠ .eax) (hsr : sr ≠ .eax) {T Sr : BitVe
         (∀ i < 4 * w, s'.mem (T.setWidth 64 + BitVec.ofNat 64 d₂ + BitVec.ofNat 64 i) =
           s.mem (Sr.setWidth 64 + BitVec.ofNat 64 d₁ + BitVec.ofNat 64 i)) ∧
         Frame [⟨T.setWidth 64 + BitVec.ofNat 64 d₂, 4 * w⟩] s.mem s'.mem) := by
-  intro w
-  induction w with
-  | zero =>
-    intro s _ _ _ _ _ _ _
-    exact WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, fun i hi => absurd hi (by omega_using []), Frame.refl _ _⟩
-  | succ w ih =>
-    intro s h₁ h₂ hT hS ⟨rs, hrs, hcs⟩ ⟨rt, hrt, hct⟩ hd
-    have e : Impl.SlhDsa.X86.copyWords t d₂ sr d₁ (w + 1) = Impl.SlhDsa.X86.copyWords t d₂ sr d₁ w ++
-        ([.mov .eax (.mem (Impl.MlKem.X86.at_ sr (d₁ + 4 * w))), .store (Impl.MlKem.X86.at_ t (d₂ + 4 * w)) .eax] :
-          List Instr) := by
-      simp [Impl.SlhDsa.X86.copyWords, List.range_succ, List.flatMap_append]
-    rw [e]
-    refine WP.block_append (WP.mono (ih s h₁ h₂ (by omega_using [hT]) (by omega_using [hS])
-      ⟨rs, hrs, contains_prefix hcs (by omega_using [])⟩
-      ⟨rt, hrt, contains_prefix hct (by omega_using [])⟩
-      (hd.sub_left (Region.sub_prefix (by omega_using [])) |>.sub_right (Region.sub_prefix (by omega_using []))))
-      fun s₁ ⟨g₁, r₁, w₁, c₁, f₁⟩ => ?_)
-    have aS : addr Sr (d₁ + 4 * w) = Sr.setWidth 64 + BitVec.ofNat 64 d₁ + BitVec.ofNat 64 (4 * w) := by
-      rw [addr_of (by omega_using [hS]), add_add]
-    have aT : addr T (d₂ + 4 * w) = T.setWidth 64 + BitVec.ofNat 64 d₂ + BitVec.ofNat 64 (4 * w) := by
-      rw [addr_of (by omega_using [hT]), add_add]
-    refine wp_ldm (b := sr) (B := Sr) (o := d₁ + 4 * w) (by rw [g₁ _ hsr, h₂])
-      (by rw [r₁, w₁, aS]; exact ⟨rs, hrs, contains_sub hcs (by omega_using [])⟩) fun s₂ u₂ => ?_
-    refine wp_stm (b := t) (B := T) (o := d₂ + 4 * w) (by rw [u₂.other _ ht, g₁ _ ht, h₁])
-      (by rw [u₂.wr, w₁, aT]; exact ⟨rt, hrt, contains_sub hct (by omega_using [])⟩) fun s₃ u₃ => WP.block_nil ?_
-    have hsrc : ∀ i < 4 * (w + 1), s₁.mem (Sr.setWidth 64 + BitVec.ofNat 64 d₁ + BitVec.ofNat 64 i) =
-        s.mem (Sr.setWidth 64 + BitVec.ofNat 64 d₁ + BitVec.ofNat 64 i) := fun i hi =>
-      Frame.bytes (R := ⟨Sr.setWidth 64 + BitVec.ofNat 64 d₁, 4 * (w + 1)⟩) f₁ (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact hd.sub_right (Region.sub_prefix (by omega_using []))) (show 4 * (w + 1) ≤ 2 ^ 64 by omega_using [hS]) hi
-    refine ⟨fun g hg => by rw [u₃.gpr, u₂.other _ hg, g₁ _ hg], by rw [u₃.rd, u₂.rd, r₁],
-      by rw [u₃.wr, u₂.wr, w₁], fun i hi => ?_, ?_⟩
-    · rw [u₃.mem, u₂.mem, u₂.gpr, aT, aS, byte_write4 _ _ (by omega_using [hT]) (by omega_using [hT, hi])]
-      split
-      · rename_i h
-        rw [readW_bytes _ _ _ (by omega_using [h]), show 4 * w + (i - 4 * w) = i by omega_using [h], hsrc i hi]
-      · rename_i h
-        rw [c₁ i (by omega_using [h, hi])]
-    · rw [u₃.mem, u₂.mem]
-      have hsub : Frame [⟨T.setWidth 64 + BitVec.ofNat 64 d₂, 4 * (w + 1)⟩] s.mem s₁.mem := Frame.sub f₁ fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_using [])⟩
-      rw [aT]
-      exact hsub.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using []) (by omega_using [hT]))
+  intro w s h₁ h₂ hT hS hsrc hdst hd
+  have aS : ∀ j < w, addr (s.gpr sr) (d₁ + 4 * j) = Sr.setWidth 64 + BitVec.ofNat 64 d₁ + BitVec.ofNat 64 (4 * j) :=
+    fun j hj => by rw [h₂, addr_of (by omega_using [hS, hj]), add_add]
+  have aT : ∀ j < w, addr (s.gpr t) (d₂ + 4 * j) = T.setWidth 64 + BitVec.ofNat 64 d₂ + BitVec.ofNat 64 (4 * j) :=
+    fun j hj => by rw [h₁, addr_of (by omega_using [hT, hj]), add_add]
+  exact (Copy.copyWords_wp ht hsr aT aS hdst hsrc hd.symm (by omega_using [hT])).mono fun _ c =>
+    ⟨c.gpr, c.rd, c.wr, c.bytes, c.frame⟩
 
 /-- The masked XOR of `W` doublewords (`scanBody`'s last part): the `4W`
 bytes at `ebx + o` XORed with those at `edx` if the mask in `ecx` is all

@@ -13,6 +13,10 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.XmssTBase
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `xmssTree`: the leaves
@@ -393,12 +397,12 @@ variable {p : Params} {stack : Nat}
 
 /-- The arguments' block. -/
 theorem args_taint :
-    (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block [.mov .eax (.reg .esi), .mov .ecx (.mem Impl.SlhDsa.X86.Xmss.aSig),
+    (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block [.mov .eax (.reg .esi), .mov .ecx (.mem Impl.SlhDsa.X86.Xmss.aSig),
       .mov .edx (.mem Impl.SlhDsa.X86.Xmss.aIdx)]) (.block [] 1024)).isSome = true := by
   taint_decide
 
 theorem next_taint (hp : Nat) :
-    (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block [.alu .add .esi (.imm 4),
+    (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block [.alu .add .esi (.imm 4),
       .alu .cmp .esi (.imm (BitVec.ofNat 32 (2 ^ hp)))]) (.block [] 1024)).isSome = true := by
   rfl
 
@@ -416,7 +420,7 @@ theorem args_piece (j : Nat) :
     Piece (Ent p stack) (xmssContract p stack).pub (LInv p stack j j) (A1 p stack j)
       (.block [.mov .eax (.reg .esi), .mov .ecx (.mem Impl.SlhDsa.X86.Xmss.aSig),
         .mov .edx (.mem Impl.SlhDsa.X86.Xmss.aIdx)]) :=
-  Piece.taint [.esp, .ebx, .esi] (fun _ _ he h => args_wp he h)
+  pieceSse [.esp, .ebx, .esi] (fun _ _ he h => args_wp he h)
     (fun _ _ _ _ _ _ hp h h' => linv_agree hp h h') args_taint
 
 theorem next_wp {j : Nat} {s₀ s : State} (he : Ent p stack s₀) (hj : 4 * j + 4 ≤ 2 ^ p.hp)
@@ -475,7 +479,7 @@ theorem body_piece {j : Nat} (hj : 4 * j + 4 ≤ 2 ^ p.hp) :
       (fun s₀ s => LInv p stack (j + 1) (j + 1) s₀ s ∧ isa.eval .ne s = some (decide (j + 1 < 2 ^ p.hp / 4)))
       (Impl.SlhDsa.X86.Xmss.leafBody (Impl.SlhDsa.X86.Shake.layout p) p.hp t4name wn t4) :=
   Piece.seq (args_piece j) (Piece.seq (wcall_piece hv hsp hsu hW hj)
-    (Piece.taint [.esp, .ebx, .esi] (fun _ _ he h => next_wp he hj h)
+    (pieceSse [.esp, .ebx, .esi] (fun _ _ he h => next_wp he hj h)
       (fun _ _ _ _ _ _ hp h h' => linv_agree hp h h') (next_taint p.hp)))
 
 /-- The loop of the leaves. -/

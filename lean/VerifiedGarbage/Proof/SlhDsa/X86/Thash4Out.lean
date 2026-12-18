@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.X86.Wp
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit), `thash4`: a lane's output, and the next lane
@@ -80,8 +81,8 @@ theorem out_out {j k : Nat} (hj : j < 4) (hk : k < 4) (hjk : j ≠ k) :
   exact hp.lane_out hj hk hjk (by have := hp.out_fit; omega_using [this])
 
 /-- Output `k` is writable. -/
-theorem out_in {s : State} (hc : Ctx s₀ s) {k o : Nat} (hk : k < 4) (ho : o + 4 ≤ stride s₀) :
-    InRegions s.wr (LA s₀ k + BitVec.ofNat 64 o) 4 := by
+theorem out_in {s : State} (hc : Ctx s₀ s) {k o m : Nat} (hk : k < 4) (ho : o + m ≤ stride s₀) :
+    InRegions s.wr (LA s₀ k + BitVec.ofNat 64 o) m := by
   rw [hc.wr, P0_wr, hp.wr]
   exact ⟨lanesR s₀, by simp, hp.lane_contains hk ho⟩
 
@@ -102,39 +103,22 @@ theorem extract_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) (hn : n % 4 = 0) (
     (hk : k < 4) {t₀ : State} (hc : LC n s₀ k t₀) {F : Spec.Sha3.State} (hs : SB t₀.mem (WA s₀) F) :
     WP isa (.block (Impl.SlhDsa.X86.Thash4.extract n)) t₀ (EX n s₀ k F t₀ (n / 4)) := by
   have hof := hp.out_fit
-  have hst := hp.stride_lt
-  refine wp_range_flatMap (M := isa) (EX n s₀ k F t₀) (fun i t hi h => ?_) (n / 4) (Nat.le_refl _) t₀
-    ⟨rfl, rfl, fun _ _ => rfl, Frame.refl _ _, fun j hj => absurd hj (by omega_using [])⟩
-  obtain ⟨rd, wr, g, fr, hb⟩ := h
-  have hwa : addr (work s₀) (0 + 4 * i) = WA s₀ + BitVec.ofNat 64 (4 * i) := by
-    rw [Nat.zero_add]; exact hp.work_addr (by simp [workLen]; omega_using [hi, hn'])
-  refine wp_ldm (b := .ebx) (B := work s₀) (by rw [g _ (by decide)]; exact hc.ctx.ebx)
-    (by rw [rd, wr, hwa]; exact hp.work_inRW hc.ctx (by simp [workLen]; omega_using [hi, hn'])) fun t₁ u₁ => ?_
-  have ho : n + 32 + 4 * i < stride s₀ := by omega_using [hi, hof, hn]
-  have ha : addr (L32 s₀ k) (n + 32 + 4 * i) = outAt n s₀ k + BitVec.ofNat 64 (4 * i) := by
-    rw [hp.lane_addr hk ho, out_byte]
-  refine wp_stm (b := .esi) (B := L32 s₀ k) (o := n + 32 + 4 * i)
-    (by rw [u₁.other _ (by decide), g _ (by decide)]; exact hc.esi)
-    (by rw [hp.lane_addr hk ho, u₁.wr, wr]; exact hp.out_in hc.ctx hk (by omega_using [hi, hof, hn]))
-    fun t₂ u₂ => WP.block_nil ⟨by rw [u₂.rd, u₁.rd, rd], by rw [u₂.wr, u₁.wr, wr], fun r hr => by
-      rw [u₂.gpr, u₁.other _ hr, g _ hr], ?_, fun j hj => ?_⟩
-  · rw [u₂.mem, u₁.mem, ha]
-    exact fr.writeW (List.mem_singleton_self _) _
-      (Offset.contains_base _ (by omega_using [hi, hn, hn']) (by omega_using [hi, hn, hn']))
-  · rw [u₂.mem, u₁.mem, ha, u₁.gpr, hwa]
-    by_cases hj' : j < 4 * i
-    · rw [writeW_out _ _ _ ?_, hb j hj']
-      rw [Offset.sub_toNat' _ (by omega_using [hi, hn, hn']) (by omega_using [hj, hn, hi, hn'])]
-      split <;> rename_i h' <;> omega_using [hj', h', hi, hn']
-    · have e : outAt n s₀ k + BitVec.ofNat 64 j =
-          (outAt n s₀ k + BitVec.ofNat 64 (4 * i)) + BitVec.ofNat 64 (j - 4 * i) := by
-        rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 4 * i + (j - 4 * i) = j by omega_using [hj']]
-      rw [e, writeW_byte _ _ _ (by omega_using [hj, hj']), ← Mem.readW_byte _ _ (by omega_using [hj, hj']),
-        BitVec.add_assoc, ← BitVec.ofNat_add, show 4 * i + (j - 4 * i) = j by omega_using [hj']]
-      have hjn : j < 200 := by omega_using [hj, hi, hn']
-      rw [← hs j hjn]
-      exact fr.bytes (R := stR s₀) (fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact (hp.out_st hk).symm) (show 200 ≤ 2 ^ 64 by decide) hjn
+  have e4 : 4 * (n / 4) = n := by omega_using [hn]
+  have hD : ∀ j < n / 4, addr (t₀.gpr .esi) (n + 32 + 4 * j) = outAt n s₀ k + BitVec.ofNat 64 (4 * j) :=
+    fun j hj => by rw [hc.esi, hp.lane_addr hk (by omega_using [hj, hof, hn]), out_byte]
+  have hS : ∀ j < n / 4, addr (t₀.gpr .ebx) (0 + 4 * j) = WA s₀ + BitVec.ofNat 64 (4 * j) :=
+    fun j hj => by rw [Nat.zero_add, hc.ctx.ebx]; exact hp.work_addr (by simp [workLen]; omega_using [hj, hn'])
+  have hdst : InRegions t₀.wr (outAt n s₀ k) (4 * (n / 4)) := by
+    have := hp.out_in hc.ctx hk (o := n + 32) (m := 4 * (n / 4)) (by omega_using [hof, hn])
+    rwa [← out_eq n s₀] at this
+  have hsrc : InRegions (t₀.rd ++ t₀.wr) (WA s₀) (4 * (n / 4)) := by
+    have := hp.work_inRW hc.ctx (o := 0) (m := 4 * (n / 4)) (by simp [workLen]; omega_using [hn'])
+    rwa [BitVec.add_zero] at this
+  have hdis : Region.Disjoint ⟨outAt n s₀ k, 4 * (n / 4)⟩ ⟨WA s₀, 4 * (n / 4)⟩ := by
+    rw [e4]; exact (hp.out_st hk).sub_right (Region.sub_prefix (by omega_using [hn']))
+  refine (Copy.copyWords_wp (by decide) (by decide) hD hS hdst hsrc hdis (by omega_using [hn'])).mono
+    fun t c => ⟨c.rd, c.wr, c.gpr, by have f := c.frame; rw [e4] at f; exact f, fun j hj => ?_⟩
+  rw [c.bytes j hj, ← hs j (by omega_using [hj, hn'])]
 
 /-- After the copy, output `k` holds `n` bytes of `F`. -/
 theorem EX.out {n : Nat} {s₀ : State} {k : Nat} {F : Spec.Sha3.State} {t₀ t : State} (hn : n % 4 = 0)

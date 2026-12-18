@@ -414,14 +414,8 @@ vg_slhdsa_shake_thash4_n16:
 	call {vg_keccak_f1600}
 	pop eax
 	pop eax
-	mov eax, DWORD PTR [ebx]
-	mov DWORD PTR [esi+48], eax
-	mov eax, DWORD PTR [ebx+4]
-	mov DWORD PTR [esi+52], eax
-	mov eax, DWORD PTR [ebx+8]
-	mov DWORD PTR [esi+56], eax
-	mov eax, DWORD PTR [ebx+12]
-	mov DWORD PTR [esi+60], eax
+	movdqu xmm1, XMMWORD PTR [ebx]
+	movdqu XMMWORD PTR [esi+48], xmm1
 	add esi, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [esp+24]
 	imul eax, eax, 4

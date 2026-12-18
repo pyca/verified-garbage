@@ -29,6 +29,10 @@ meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Sha2
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHA2) on x86 (32-bit): the hash value after `PK.seed`'s block
@@ -140,7 +144,7 @@ theorem midPrep_eq {p : Spec.SlhDsa.Params} (h16 : p.n = 16) : midPrep p = midPr
   unfold midPrep; rw [h16]; rfl
 
 /-- The prologue's taint check. -/
-theorem midPrep_taint : ∃ ht, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (midPrep Spec.SlhDsa.sha2_128s)) ht).isSome = true :=
+theorem midPrep_taint : ∃ ht, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (midPrep Spec.SlhDsa.sha2_128s)) ht).isSome = true :=
   ⟨_, by taint_decide⟩
 
 /-- `midState` writes `esp` only in its call's frame. -/
@@ -253,24 +257,21 @@ theorem copy_wp {pk : List Byte} (hl : pk.length = 16)
       (fun u => M.C s₀ u ∧ Cont u.mem (M.sat s₀ oBlk) (blkByte pk) 16 ∧ Frame [M.blkR s₀] t.mem u.mem) := by
   have o : oBlk = 30560 := rfl
   have eP : Layout.oPkSeed = 3232 := rfl
-  refine wp_range_flatMap (M := isa) (fun k u => M.C s₀ u ∧ Cont u.mem (M.sat s₀ oBlk) (blkByte pk) (4 * k) ∧
-      Frame [M.blkR s₀] t.mem u.mem) (fun k u hk ⟨c, ct, fr⟩ => ?_) 4 (Nat.le_refl _) t
-    ⟨hc, fun j hj => absurd hj (Nat.not_lt_zero j), Frame.refl _ _⟩
-  refine wp_ldm (B := M.S s₀) (o := Layout.oPkSeed + 4 * k) (M.ebx h₀ c)
-    (by rw [M.addr_sat h₀ (by omega_arith)]; exact M.inScr' h₀ c (by omega_arith)) fun u₁ v₁ => ?_
-  have c₁ := M.ctx_upd h₀ c (by decide) (by decide) v₁
-  refine wp_stm (B := M.S s₀) (o := oBlk + 4 * k) (by rw [v₁.other _ (by decide), M.ebx h₀ c])
-    (by rw [v₁.wr, M.addr_sat h₀ (by omega_arith)]; exact M.inScr h₀ c (by omega_arith)) fun u₂ m₂ => WP.block_nil ?_
-  obtain ⟨c₂, f₂, ea⟩ := M.store_ok h₀ c₁ (M.blkFree h₀) (Nat.le_add_right _ _) (by omega_arith) (by omega_arith) m₂
-  refine ⟨c₂, ?_, fr.trans (by rw [v₁.mem] at f₂; exact f₂)⟩
-  rw [m₂.mem, ea, v₁.mem, v₁.gpr, Nat.add_sub_cancel_left, show 4 * (k + 1) = 4 * k + 4 by omega_arith]
-  refine cont_writeW32 ct (by omega_arith) fun i hi => ?_
-  rw [M.addr_sat h₀ (by omega_arith), ← Mem.readW_byte _ _ hi, blkByte, List.getD_eq_getElem?_getD,
-    List.getElem?_append_left (by rw [hl]; omega_arith)]
-  have hk' := congrArg (fun l => l.getD (4 * k + i) 0) (hkey u c)
+  refine (Copy.copyWords_wp (D := M.sat s₀ oBlk) (S := M.sat s₀ Layout.oPkSeed) (by decide) (by decide)
+    (fun j hj => by rw [M.ebx h₀ hc, M.addr_sat h₀ (by omega_arith), M.sat_add])
+    (fun j hj => by rw [M.ebx h₀ hc, M.addr_sat h₀ (by omega_arith), M.sat_add])
+    (M.inScr h₀ hc (by omega_arith)) (M.inScr' h₀ hc (by omega_arith))
+    (Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide)).mono fun u c => ?_
+  have fr : Frame [M.blkR s₀] t.mem u.mem := c.frame.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
+  refine ⟨M.keep h₀ hc c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) fr (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact M.blkFree h₀), fun i hi => ?_, fr⟩
+  rw [c.bytes i hi, blkByte, List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [hl]; omega_arith)]
+  have hk' := congrArg (fun l => l.getD i 0) (hkey t hc)
   simp only [Spec.Sha256.bytesAt, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range (show 4 * k + i < 16 by omega_arith), Option.map_some, Option.getD_some] at hk'
-  rw [← hk', M.sat_add, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    List.getElem?_range (show i < 16 by omega_arith), Option.map_some, Option.getD_some] at hk'
+  rw [← hk']
 
 /-- The block's zeros, from `eax = 0`. -/
 theorem zeros_wp {pk : List Byte} (hl : pk.length = 16) (h0 : t.gpr .eax = 0)
@@ -553,9 +554,9 @@ theorem midState_piece {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {f : Impl.SlhDs
     {PK : State → List Byte} (hPl : ∀ s₀, M.Pre s₀ → (PK s₀).length = 16)
     (hkey : ∀ s₀ s, M.Pre s₀ → M.C s₀ s → bytesAt s.mem (M.sat s₀ Layout.oPkSeed) 16 = PK s₀)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (midPrep p)) ht).isSome = true) :
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (midPrep p)) ht).isSome = true) :
     Piece M.Pre M.Pub (fun s₀ s => M.C s₀ s ∧ K s₀ s) (M.MB K PK) (Impl.SlhDsa.X86.Sha2.midState p f) := by
-  refine Piece.seq (B := M.PA K PK) (Piece.taint [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk⟩ =>
+  refine Piece.seq (B := M.PA K PK) (pieceSse [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk⟩ =>
       M.prep_wp h16 hK hPl hkey h₀ hc hk) (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => ?_) tt) ?_
   · obtain ⟨eS, eE⟩ := M.pub h₀ h₀' hq
     intro r hr

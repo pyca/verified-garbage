@@ -384,22 +384,10 @@ vg_slhdsa_shake_xmss_256s:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, DWORD PTR [ebx+12640]
-	mov DWORD PTR [ebx+30496], eax
-	mov eax, DWORD PTR [ebx+12644]
-	mov DWORD PTR [ebx+30500], eax
-	mov eax, DWORD PTR [ebx+12648]
-	mov DWORD PTR [ebx+30504], eax
-	mov eax, DWORD PTR [ebx+12652]
-	mov DWORD PTR [ebx+30508], eax
-	mov eax, DWORD PTR [ebx+12656]
-	mov DWORD PTR [ebx+30512], eax
-	mov eax, DWORD PTR [ebx+12660]
-	mov DWORD PTR [ebx+30516], eax
-	mov eax, DWORD PTR [ebx+12664]
-	mov DWORD PTR [ebx+30520], eax
-	mov eax, DWORD PTR [ebx+12668]
-	mov DWORD PTR [ebx+30524], eax
+	movdqu xmm1, XMMWORD PTR [ebx+12640]
+	movdqu XMMWORD PTR [ebx+30496], xmm1
+	movdqu xmm1, XMMWORD PTR [ebx+12656]
+	movdqu XMMWORD PTR [ebx+30512], xmm1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
 	mov ebp, DWORD PTR [esp]

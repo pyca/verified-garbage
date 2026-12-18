@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Sha3.X86.Stream.Absorb
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86.SampleSetup
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the sponge's calls, built in parallel with the prologue
 
@@ -90,7 +92,7 @@ theorem zero_piece (hn : p.n ≤ 32) (hA : ∀ s₀ s, Ent p stack s₀ → A s�
     (hQ : ∀ s₀ s s', Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s' → Frame [⟨ST s₀, 200⟩] s.mem s'.mem →
       stateAt s'.mem (ST s₀) = Spec.Sha3.zero → B s₀ s') :
     Piece (Ent p stack) (SPub p) A B (.block zeroState) :=
-  Piece.taint [.ebx] (fun s₀ s h₀ ha =>
+  pieceSse [.ebx] (fun s₀ s h₀ ha =>
       (zero_ok h₀ hn (hA s₀ s h₀ ha)).mono fun s' ⟨c, f, z⟩ => hQ s₀ s s' h₀ ha c f z)
     (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -148,7 +150,7 @@ theorem kframe {s₀ : State} (he : Ent p stack s₀) {a b : Nat} (ha : a ≤ 40
 `q s₀` with the `nl s₀` bytes at `dp s₀`. -/
 theorem kabs_piece (hn : p.n ≤ 32) (src len pos : Arg) (dp : State → BitVec 32) (nl q : State → Nat)
     (hok : argsOk (absArgs src len pos) = true)
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs src len pos))) (.block [] 1024)).isSome =
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs src len pos))) (.block [] 1024)).isSome =
       true)
     (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s)
     (hv : ∀ s₀ s, Ent p stack s₀ → A s₀ s → argVal s src = dp s₀ ∧ argVal s len = BitVec.ofNat 32 (nl s₀) ∧
@@ -238,7 +240,7 @@ abbrev padArgs (pos : Arg) : List (Reg × Arg) :=
 
 /-- A call of `vg_keccak_pad` at the position `q s₀`, with the suffix of SHAKE. -/
 theorem kpad_piece (hn : p.n ≤ 32) (pos : Arg) (q : State → Nat) (hok : argsOk (padArgs pos) = true)
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (padArgs pos))) (.block [] 1024)).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (padArgs pos))) (.block [] 1024)).isSome = true)
     (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s)
     (hv : ∀ s₀ s, Ent p stack s₀ → A s₀ s → argVal s pos = BitVec.ofNat 32 (q s₀))
     (hdn : ∀ s₀ s₀', Ent p stack s₀ → Ent p stack s₀' → SPub p s₀ s₀' → q s₀ = q s₀')
@@ -308,7 +310,7 @@ abbrev sqzArgs (dst : Arg) (len : Nat) : List (Reg × Arg) :=
 /-- A call of `vg_keccak_squeeze`, of `len` bytes to `op s₀`. -/
 theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → BitVec 32) (hlen : len < 2 ^ 32)
     (hok : argsOk (sqzArgs dst len) = true)
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (sqzArgs dst len))) (.block [] 1024)).isSome =
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (sqzArgs dst len))) (.block [] 1024)).isSome =
       true)
     (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s)
     (hv : ∀ s₀ s, Ent p stack s₀ → A s₀ s → argVal s dst = op s₀)

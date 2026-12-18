@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.X86.RelCT
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Tree
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `levels`: the blocks, constant time
@@ -84,84 +86,84 @@ theorem levelOut_eq : levelOut L = outA L ++ outB L := by
 
 /-! ## Constant time -/
 
-theorem init_ct : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)])
+theorem init_ct : (VG.X86.sseTaint.check (τr [.esp]) (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)])
     (.block [] 1024)).isSome = true := by taint_decide
 
-theorem next_ct : (VG.X86.taint.check (τr [.ebx]) (.block nextHeight) (.block [] 1024)).isSome = true := by
+theorem next_ct : (VG.X86.sseTaint.check (τr [.ebx]) (.block nextHeight) (.block [] 1024)).isSome = true := by
   taint_decide
 
 variable {L}
 
 theorem scanInit_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.ebx]) (.block (scanInit L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.ebx]) (.block (scanInit L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx]) (.block (scanInit ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx]) (.block (scanInit ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx]) (.block (scanInit ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx]) (.block (scanInit ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem scanA_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.ebx, .esp]) (.block (scanA L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.ebx, .esp]) (.block (scanA L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .esp]) (.block (scanA ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .esp]) (.block (scanA ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .esp]) (.block (scanA ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .esp]) (.block (scanA ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem scanB_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.ebx, .edx]) (.block (scanB L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (scanB L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (scanB ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (scanB ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (scanB ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (scanB ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem halveA_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.esp]) (.block (halveA L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp]) (.block (halveA L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.esp]) (.block (halveA ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.esp]) (.block (halveA ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (halveA ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (halveA ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem halveB_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.ebx, .edx]) (.block (halveB L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (halveB L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (halveB ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (halveB ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (halveB ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (halveB ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem lanesA_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.esp]) (.block (lanesA L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp]) (.block (lanesA L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.esp]) (.block (lanesA ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.esp]) (.block (lanesA ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (lanesA ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (lanesA ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem lanesB_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.ebx, .edx]) (.block (lanesB L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (lanesB L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (lanesB ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (lanesB ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (lanesB ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (lanesB ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem outA_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.esp]) (.block (outA L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp]) (.block (outA L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.esp]) (.block (outA ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.esp]) (.block (outA ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (outA ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (outA ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem outB_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.taint.check (τr [.ebx, .edx]) (.block (outB L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (outB L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (outB ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.taint.check (τr [.ebx, .edx]) (.block (outB ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (outB ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (outB ⟨32, 0⟩)) _).isSome = true)⟩
 
 end VG.Proof.SlhDsa.X86.Levels

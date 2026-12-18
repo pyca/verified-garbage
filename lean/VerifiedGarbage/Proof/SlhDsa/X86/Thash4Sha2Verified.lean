@@ -23,6 +23,8 @@ meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 meta import VerifiedGarbage.Proof.MlKem.X86.Piece
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Thash4Sha2
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit), SHA2's `thash4`: correct and constant time
@@ -403,26 +405,15 @@ theorem lb_regs3 {s₀ s₀' s s' : State} {k : Nat} (hp : Pub s₀ s₀') (h : 
 
 /-! ## A lane -/
 
-/-- `Piece.taint` with the analysis of SSE code (`sseTaint`), for code that
-moves data through XMM registers. -/
-private theorem piece_sse {A B : State → State → Prop} {c : Prog isa} (R : List Reg)
-    (hw : ∀ s₀ s, Pre s₀ → A s₀ s → WP isa c s (B s₀))
-    (hR : ∀ s₀ s₀' s s', Pre s₀ → Pre s₀' → Pub s₀ s₀' → A s₀ s → A s₀' s' → ∀ r ∈ R, s.gpr r = s'.gpr r)
-    {hc : Taint.Hint VG.X86.Taint.T} (h : (VG.X86.sseTaint.check (τr R) c hc).isSome = true) :
-    Piece Pre Pub A B c where
-  wp := hw
-  ct _ _ h₀ h₀' hp :=
-    RelCT.taint (A := VG.X86.sseTaint) (τr R) (fun _ _ ⟨a, a'⟩ => agree_regs (hR _ _ _ _ h₀ h₀' hp a a')) h
-
 theorem build_piece {k : Nat} (hk : k < 4) :
     Piece Pre Pub (fun s₀ s => LB s₀ k s) (fun s₀ s => CS s₀ k s) Impl.SlhDsa.X86.Thash4Sha2.build :=
-  piece_sse [.esp, .ebx, .esi, .ebp] (fun _ _ hp h => build_wp hp hk h)
+  pieceSse [.esp, .ebx, .esi, .ebp] (fun _ _ hp h => build_wp hp hk h)
     (fun _ _ _ _ _ _ hp h h' => lb_regs hp h h') (by taint_decide)
 
 theorem tail_piece {k : Nat} (hk : k < 4) :
     Piece Pre Pub (fun s₀ s => CR s₀ k s) (fun s₀ s => LB s₀ (k + 1) s ∧ isa.eval .ne s = some (decide (k + 1 < 4)))
       (.block (Impl.SlhDsa.X86.Thash4Sha2.out ++ Impl.SlhDsa.X86.Thash4Sha2.next)) :=
-  Piece.taint [.esp, .ebx, .esi] (fun _ _ hp h => tail_wp hp hk h)
+  pieceSse [.esp, .ebx, .esi] (fun _ _ hp h => tail_wp hp hk h)
     (fun _ _ _ _ _ _ hp h h' => lb_regs3 hp h.lb h'.lb) (by taint_decide)
 
 /-- The registers a call takes its arguments from, in two runs. -/
@@ -486,7 +477,7 @@ theorem start_wp {s₀ : State} (hp : Pre s₀) :
 
 theorem start_piece :
     Piece Pre Pub (fun s₀ s => s = P0 s₀) (fun s₀ s => LB s₀ 0 s) (.block Impl.SlhDsa.X86.Thash4Sha2.start) :=
-  Piece.taint [.esp] (fun _ _ hp e => e ▸ start_wp hp) (fun s₀ s₀' s s' _ _ hp e e' r hr => by
+  pieceSse [.esp] (fun _ _ hp e => e ▸ start_wp hp) (fun s₀ s₀' s s' _ _ hp e e' r hr => by
     simp only [List.mem_singleton] at hr; subst hr e e'
     rw [P0_esp, P0_esp]; simp only [E0, hp.1]) (by taint_decide)
 

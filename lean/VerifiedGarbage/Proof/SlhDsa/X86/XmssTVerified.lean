@@ -12,6 +12,10 @@ import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.XmssTHeights
 meta import VerifiedGarbage.Proof.SlhDsa.X86.XmssTDigits
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `xmssTree`: `Verified`
@@ -43,7 +47,7 @@ open VG.Proof.SlhDsa (wotsAdrs treeAdrs)
 /-! ## The digits -/
 
 theorem digits_taint {p : Params} (hps : PS p) :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Xmss.digits (Impl.SlhDsa.X86.Shake.layout p)))
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Xmss.digits (Impl.SlhDsa.X86.Shake.layout p)))
       (.block [] 1024)).isSome = true := by
   rcases hps.cases with ⟨h1, h2, -⟩ | ⟨h1, h2, -⟩ | ⟨h1, h2, -⟩ <;>
     simp only [Impl.SlhDsa.X86.Shake.layout, h1, h2]
@@ -81,7 +85,7 @@ theorem digits_lwp {p : Params} {stack : Nat} {s₀ : State} (he : Ent p stack s
 theorem digits_piece {p : Params} {stack : Nat} (hps : PS p) :
     Piece (Ent p stack) (xmssContract p stack).pub (fun s₀ s => s = P0 s₀) (LInv p stack 0 0)
       (.block (Impl.SlhDsa.X86.Xmss.digits (Impl.SlhDsa.X86.Shake.layout p))) :=
-  Piece.taint [.esp, .ebx] (fun s₀ s he e => by rw [e]; exact digits_lwp he)
+  pieceSse [.esp, .ebx] (fun s₀ s he e => by rw [e]; exact digits_lwp he)
     (fun s₀ s₀' s s' _ _ hp e e' r hr => by
       subst e e'
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -170,32 +174,34 @@ theorem tail_wp {p : Params} {stack : Nat} {s₀ s : State} (he : Ent p stack s�
   have eL : (Impl.SlhDsa.X86.Shake.layout p).n = p.n := rfl
   have hwS : (⟨(s₀.gpr .ebx).setWidth 64, 65536⟩ : Region) ∈ s.wr := by
     rw [hc.wr, he.R.wr_eq]; simp [scratchLen]
-  rw [← List.append_nil (Impl.SlhDsa.X86.copyWords _ _ _ _ _)]
-  simp only [Impl.SlhDsa.X86.copyWords, List.range_eq_range', eL]
-  refine copy_wp he.fit (g := s.gpr) (m₀ := s.mem) hc.bx hwS (W := p.n / 4) (by omega_arith) (p.n / 4) 0
-    (by omega_arith) (fun _ _ => rfl) rfl rfl (fun _ h => absurd h (by omega_arith)) (Frame.refl _ _)
-    fun s' hg hrd hwr hz hf => WP.block_nil ?_
+  have aAt : ∀ o, o < 65536 → addr (s.gpr .ebx) o = at' (scrA s₀) o := fun o ho => by
+    rw [hc.bx]; exact addr_scr he.fit ho
   have e4 : 4 * (p.n / 4) = p.n := by omega_arith
-  rw [e4] at hf
-  refine ⟨hc.step (hg _ (by decide)) (hg _ (by decide)) hrd hwr hf fun r hr => by
+  refine (Copy.copyWords_wp (D := at' (scrA s₀) Layout.oMsg) (S := at' (scrA s₀) Layout.oN) (by decide) (by decide)
+    (fun j hj => by
+      rw [aAt _ (by rw [eMsg]; rw [eL] at hj; omega_arith)]; simp only [at']; rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat])
+    (fun j hj => by
+      rw [aAt _ (by rw [eN]; rw [eL] at hj; omega_arith)]; simp only [at']; rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat])
+    (in_scr hwS (by rw [eMsg, eL]; omega_arith)) (in_scr' hwS (by rw [eN, eL]; omega_arith))
+    (Offset.disjoint _ (.inr (by rw [eN, eMsg, eL]; omega_arith)) (by rw [eMsg, eL]; omega_arith)
+      (by rw [eN, eL]; omega_arith)) (by rw [eL]; omega_arith)).mono fun s' c => ?_
+  have hf := c.frame
+  rw [eL, e4] at hf
+  refine ⟨hc.step (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.rd c.wr hf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨⟨at' (scrA s₀) Layout.oMsg, 64⟩, by simp [W, changes], Region.sub_prefix (by omega_arith)⟩, ?_,
     fun hi => ?_⟩
   · refine Eq.trans ?_ h.root
     refine List.map_congr_left fun i hi => ?_
     have hi := List.mem_range.mp hi
-    refine copy_bytes (W := p.n / 4) (fun w hw => ?_) (by omega_arith)
-    have e := hz w hw
-    simp only [at'] at e ⊢
-    rw [BitVec.add_assoc, BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]
-    exact e
+    exact c.bytes i (by rw [eL]; omega_arith)
   · rw [Proof.MlKem.bytesAt_frame hf (fun r hr => ?_) (by have := he.ps.sigLe; omega_arith)]
     · exact h.xsig hi
     simp only [List.mem_singleton] at hr; subst hr
     exact (sig_scr he.R.out_scr (by rw [eMsg, eT]; omega_arith)).symm
 
 theorem tail_taint {p : Params} (hps : PS p) :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.copyWords .ebx Layout.oMsg .ebx Layout.oN
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.copyWords .ebx Layout.oMsg .ebx Layout.oN
       ((Impl.SlhDsa.X86.Shake.layout p).n / 4))) (.block [] 1024)).isSome = true := by
   rcases hps.cases with ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;>
     simp only [Impl.SlhDsa.X86.Shake.layout, h1] <;> taint_decide
@@ -229,7 +235,7 @@ theorem tail_piece :
     Piece (Ent p stack) (xmssContract p stack).pub (HP p stack)
       (fun s₀ s => LeafEnd s₀ (W p stack s₀) s ∧ Fin p stack s₀ s)
       (.block (Impl.SlhDsa.X86.copyWords .ebx Layout.oMsg .ebx Layout.oN ((Impl.SlhDsa.X86.Shake.layout p).n / 4))) :=
-  Piece.taint [.esp, .ebx] (fun _ _ he h => (tail_wp he h).mono fun _ hf => ⟨hf.ctx.leafEnd, hf⟩)
+  pieceSse [.esp, .ebx] (fun _ _ he h => (tail_wp he h).mono fun _ hf => ⟨hf.ctx.leafEnd, hf⟩)
     (fun _ _ _ _ _ _ hp h h' r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -261,9 +267,9 @@ theorem nosp_digits (L : Layout) : NoSp (.block (Impl.SlhDsa.X86.Xmss.digits L))
 theorem nosp_copy (w : Nat) :
     NoSp (.block (Impl.SlhDsa.X86.copyWords .ebx Layout.oMsg .ebx Layout.oN w)) := by
   intro i hi
-  simp only [VG.instrs, Impl.SlhDsa.X86.copyWords, List.mem_flatMap, List.mem_range, List.mem_cons,
+  simp only [VG.instrs, Copy.copyWords_split, List.mem_append, List.mem_flatMap, List.mem_range, List.mem_cons,
     List.not_mem_nil, or_false] at hi
-  obtain ⟨b, -, rfl | rfl⟩ := hi <;> rfl
+  rcases hi with ⟨b, -, rfl | rfl⟩ | ⟨b, -, rfl | rfl⟩ <;> rfl
 
 theorem nosp_hb (p : Params) : NoSp (.block (hb1 p ++ hb2 p)) := by
   show ∀ i ∈ hb1 p ++ hb2 p, Taint.clobbers i .esp = false

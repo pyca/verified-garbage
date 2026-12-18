@@ -14,6 +14,8 @@ import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.Framework.Bswap
 meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `sign`: the contract, a fact at a time
@@ -169,7 +171,7 @@ theorem cases {A B : State → State → Prop} {c : Prog isa} {α : Sort _} (f :
 /-- Nothing to run. -/
 theorem skip {A B : State → State → Prop} (h : ∀ s₀ s, Pre s₀ → A s₀ s → B s₀ s) :
     Piece Pre Pub A B (.block []) :=
-  Piece.taint [] (fun s₀ s h₀ ha => WP.block_nil (h s₀ s h₀ ha)) (fun _ _ _ _ _ _ _ _ _ _ hr => nomatch hr)
+  pieceSse [] (fun s₀ s h₀ ha => WP.block_nil (h s₀ s h₀ ha)) (fun _ _ _ _ _ _ _ _ _ _ hr => nomatch hr)
     (hc := .block [] 1) rfl
 
 end Piece
@@ -178,7 +180,7 @@ end Piece
 
 /-- A block's check, with no intermediate taints. -/
 theorem check_block (τ : VG.X86.Taint.T) (is : List Instr) (cs : Nat) :
-    VG.X86.taint.check τ (.block is) (.block [] cs) = VG.X86.taint.checkBlock τ is := rfl
+    VG.X86.sseTaint.check τ (.block is) (.block [] cs) = VG.X86.sseTaint.checkBlock τ is := rfl
 
 theorem checkBlock_app {M : ISA} {A : Taint M} {τ τ' : A.T} {a : List M.Instr} (h : A.checkBlock τ a = some τ')
     (b : List M.Instr) : A.checkBlock τ (a ++ b) = A.checkBlock τ' b := by
@@ -203,12 +205,17 @@ theorem checkBlock_flatMap {M : ISA} {A : Taint M} {τ : A.T} {f : Nat → List 
 /-- A copy of words keeps the taint, when `eax` is secret and the pointers
 are public. -/
 theorem checkBlock_copy {τ : VG.X86.taint.T} {t s : Reg}
-    (h : ∀ d₁ d₂, VG.X86.taint.checkBlock τ
+    (h : ∀ d₁ d₂, VG.X86.sseTaint.checkBlock τ
       [.mov .eax (.mem (Impl.MlKem.X86.at_ s d₁)), .store (Impl.MlKem.X86.at_ t d₂) .eax] = some τ)
+    (hx : ∀ d₁ d₂, VG.X86.sseTaint.checkBlock τ
+      [.movdquLoad .xmm1 (Impl.MlKem.X86.at_ s d₁), .movdquStore (Impl.MlKem.X86.at_ t d₂) .xmm1] = some τ)
     (d₂ d₁ w : Nat) (rest : List Instr) :
-    VG.X86.taint.checkBlock τ (Impl.SlhDsa.X86.copyWords t d₂ s d₁ w ++ rest) =
-      VG.X86.taint.checkBlock τ rest :=
-  checkBlock_flatMap (fun _ => h _ _) w rest
+    VG.X86.sseTaint.checkBlock τ (Impl.SlhDsa.X86.copyWords t d₂ s d₁ w ++ rest) =
+      VG.X86.sseTaint.checkBlock τ rest := by
+  rw [Copy.copyWords_split, List.append_assoc]
+  exact (checkBlock_flatMap (A := VG.X86.sseTaint) (τ := τ) (f := fun i => ([.movdquLoad .xmm1 ⟨s, d₁ + 16 * i⟩, .movdquStore ⟨t, d₂ + 16 * i⟩ .xmm1] :
+    List Instr)) (fun _ => hx _ _) _ _).trans (checkBlock_flatMap (A := VG.X86.sseTaint) (τ := τ) (f := fun i => ([.mov .eax (.mem ⟨s, d₁ + 16 * (w / 4) + 4 * i⟩),
+      .store ⟨t, d₂ + 16 * (w / 4) + 4 * i⟩ .eax] : List Instr)) (fun _ => h _ _) _ _)
 
 /-! ## Single instructions -/
 
@@ -418,12 +425,6 @@ structure CopyPost (s s' : State) (dst src : Addr) (len : Nat) : Prop where
   bytes : bytesAt s'.mem dst len = bytesAt s.mem src len
   frame : Frame [⟨dst, len⟩] s.mem s'.mem
 
-theorem copyWords_succ (t : Reg) (d₂ : Nat) (src : Reg) (d₁ j : Nat) :
-    Impl.SlhDsa.X86.copyWords t d₂ src d₁ (j + 1) = Impl.SlhDsa.X86.copyWords t d₂ src d₁ j ++
-      ([.mov .eax (.mem (Impl.MlKem.X86.at_ src (d₁ + 4 * j))),
-        .store (Impl.MlKem.X86.at_ t (d₂ + 4 * j)) .eax] : List Instr) := by
-  simp [Impl.SlhDsa.X86.copyWords, List.range_succ, List.flatMap_append]
-
 theorem ofNat_add' (p : Addr) (a b : Nat) : p + BitVec.ofNat 64 a + BitVec.ofNat 64 b = p + BitVec.ofNat 64 (a + b) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add]
 
@@ -432,51 +433,11 @@ to `[t + d₂]` (at `D`), the two ranges apart. -/
 theorem copyWords_ok {t src : Reg} (ht : t ≠ .eax) (hs : src ≠ .eax) {d₂ d₁ w : Nat} {s : State} {D S : Addr}
     (hD : ∀ j < w, addr (s.gpr t) (d₂ + 4 * j) = D + BitVec.ofNat 64 (4 * j))
     (hS : ∀ j < w, addr (s.gpr src) (d₁ + 4 * j) = S + BitVec.ofNat 64 (4 * j))
-    (hdst : ∀ j < w, InRegions s.wr (D + BitVec.ofNat 64 (4 * j)) 4)
-    (hsrc : ∀ j < w, InRegions (s.rd ++ s.wr) (S + BitVec.ofNat 64 (4 * j)) 4)
+    (hdst : InRegions s.wr D (4 * w))
+    (hsrc : InRegions (s.rd ++ s.wr) S (4 * w))
     (hdis : Region.Disjoint ⟨D, 4 * w⟩ ⟨S, 4 * w⟩) (hw : 4 * w < 2 ^ 32) :
-    WP isa (.block (Impl.SlhDsa.X86.copyWords t d₂ src d₁ w)) s (fun s' => CopyPost s s' D S (4 * w)) := by
-  suffices h : ∀ j ≤ w, WP isa (.block (Impl.SlhDsa.X86.copyWords t d₂ src d₁ j)) s
-      (fun s' => CopyPost s s' D S (4 * j) ∧ ∀ q < 4 * j, s'.mem (D + BitVec.ofNat 64 q) = s.mem (S + BitVec.ofNat 64 q)) from
-    (h w (Nat.le_refl _)).mono fun _ h => h.1
-  intro j
-  induction j with
-  | zero =>
-    intro _
-    exact WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl, rfl, by simpa using Frame.refl [⟨D, 0⟩] s.mem⟩,
-      fun q hq => absurd hq (by omega_using [])⟩
-  | succ j ih =>
-    intro hj
-    rw [copyWords_succ]
-    refine WP.block_append (WP.mono (ih (by omega_using [hj])) fun s₁ ⟨c₁, b₁⟩ => ?_)
-    refine wp_ldm (B := s.gpr src) (c₁.gpr _ hs) (by rw [c₁.rd, c₁.wr, hS j (by omega_using [hj])]; exact hsrc j (by omega_using [hj]))
-      fun s₂ u₂ => ?_
-    refine wp_stm (B := s.gpr t) (by rw [u₂.other _ ht, c₁.gpr _ ht])
-      (by rw [u₂.wr, c₁.wr, hD j (by omega_using [hj])]; exact hdst j (by omega_using [hj])) fun s₃ u₃ => WP.block_nil ?_
-    rw [hS j (by omega_using [hj])] at u₂
-    rw [hD j (by omega_using [hj])] at u₃
-    have hsrcb : ∀ q < 4 * w, s₁.mem (S + BitVec.ofNat 64 q) = s.mem (S + BitVec.ofNat 64 q) := fun q hq =>
-      c₁.frame.bytes (R := ⟨S, 4 * w⟩) (by
-        intro r hr; simp only [List.mem_singleton] at hr; subst hr
-        exact (hdis.symm).sub_right (Region.sub_prefix (by omega_using [hj]))) (by show 4 * w ≤ 2 ^ 64; omega_using [hw])
-        (by show q < 4 * w; omega_using [hq, hj])
-    have hb : ∀ q < 4 * (j + 1), s₃.mem (D + BitVec.ofNat 64 q) = s.mem (S + BitVec.ofNat 64 q) := by
-      intro q hq
-      rw [u₃.mem, u₂.gpr, u₂.mem]
-      by_cases c : q < 4 * j
-      · rw [writeW_out _ _ _ (by
-            rw [Offset.sub_toNat' _ (by omega_using [hw, hj]) (by omega_using [hw, hj, hq])]
-            split <;> rename_i hh <;> omega_using [c, hh, hw, hj, hq]), b₁ q c]
-      · rw [show D + BitVec.ofNat 64 q = D + BitVec.ofNat 64 (4 * j) + BitVec.ofNat 64 (q - 4 * j) by
-            rw [ofNat_add', show 4 * j + (q - 4 * j) = q by omega_using [c]],
-          writeW_byte _ _ _ (by omega_using [hq, c]), ← Mem.readW_byte _ _ (by omega_using [hq, c]),
-          ofNat_add', show 4 * j + (q - 4 * j) = q by omega_using [c], hsrcb q (by omega_using [hq, hj])]
-    refine ⟨⟨fun r h => by rw [u₃.gpr, u₂.other _ h, c₁.gpr _ h], by rw [u₃.rd, u₂.rd, c₁.rd],
-      by rw [u₃.wr, u₂.wr, c₁.wr], bytesAt_ext hb, ?_⟩, hb⟩
-    rw [u₃.mem, u₂.mem]
-    refine Frame.writeW (c₁.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by omega_using [])⟩)
-      (List.mem_singleton_self _) _ ?_
-    exact Offset.contains_base _ (by omega_using []) (by omega_using [hw, hj])
+    WP isa (.block (Impl.SlhDsa.X86.copyWords t d₂ src d₁ w)) s (fun s' => CopyPost s s' D S (4 * w)) :=
+  (Copy.copyWords_wp ht hs hD hS hdst hsrc hdis (by omega_using [hw])).mono fun _ c =>
+    ⟨c.gpr, c.rd, c.wr, bytesAt_ext c.bytes, c.frame⟩
 
 end VG.Proof.SlhDsa.X86.Sign

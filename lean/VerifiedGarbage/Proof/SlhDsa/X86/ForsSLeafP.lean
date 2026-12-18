@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.MlKem.X86.Piece
 import VerifiedGarbage.Proof.Framework.RelSplit
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): `forsSign`, the leaves' loop
@@ -77,7 +78,7 @@ theorem leaf_piece {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (
   rw [leafBody_eq]
   refine Piece.seq (B := fun s₀ s => P1 p stack s₀ tt u j s) ?_ (Piece.seq (B := fun s₀ s => P2 p stack s₀ tt u j s) ?_
     (Piece.seq (B := fun s₀ s => P4 p stack s₀ tt u j s) ?_ (Piece.seq (B := fun s₀ s => P5 p stack s₀ tt u j s) ?_ ?_)))
-  · refine Piece.taint [.esp, .ebx, .esi, .edi, .ebp] (fun s₀ s h₀ h => bL1_wp hp hst' h₀ htt hu hj h)
+  · refine pieceSse [.esp, .ebx, .esi, .edi, .ebp] (fun s₀ s h₀ h => bL1_wp hp hst' h₀ htt hu hj h)
       (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) (t_bL1 hps)
     obtain ⟨e₁, e₂, -⟩ := pub_eq hpub
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -92,7 +93,7 @@ theorem leaf_piece {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (
       (fun s₀ s' h₀ ⟨s, h₁, tp⟩ => P2_of hp hst h₀ htt hu hj h₁ tp)
   · refine Piece.blockApp (Piece.seq (B := fun s₀ s => P2 p stack s₀ tt u j s ∧
       s.gpr .edx = Gb s₀ + BitVec.ofNat 32 (tt * D p)) ?_ ?_)
-    · refine Piece.taint [.esp, .ebx, .esi] (fun s₀ s h₀ h => (treeSig_wp hp hst' h₀ h.toRB h.esi h.kl.gf).mono
+    · refine pieceSse [.esp, .ebx, .esi] (fun s₀ s h₀ h => (treeSig_wp hp hst' h₀ h.toRB h.esi h.kl.gf).mono
         fun s' ⟨g, m, r, w, d⟩ => ⟨?_, d⟩) (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) t_treeSig
       · exact ⟨⟨⟨by rw [g _ (by decide), h.esp], by rw [g _ (by decide), h.ebx], by rw [r, h.rd], by rw [w, h.wr]⟩,
           by rw [g _ (by decide), h.esi], by rw [g _ (by decide), h.edi], by rw [g _ (by decide), h.ebp]⟩,
@@ -104,7 +105,7 @@ theorem leaf_piece {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (
         · rw [h.esp, h'.esp, e₂]
         · rw [h.ebx, h'.ebx, e₁]
         · rw [h.esi, h'.esi]
-    · refine Piece.taint [.esp, .ebx, .edx] (fun s₀ s h₀ ⟨h, hd⟩ => bL3_wp hp hst' h₀ htt hu hj h hd)
+    · refine pieceSse [.esp, .ebx, .edx] (fun s₀ s h₀ ⟨h, hd⟩ => bL3_wp hp hst' h₀ htt hu hj h hd)
         (fun s₀ s₀' s s' _ _ hpub ⟨h, hd⟩ ⟨h', hd'⟩ r hr => ?_) (t_bL3 hps)
       obtain ⟨e₁, e₂, e₃⟩ := pub_eq hpub
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -115,7 +116,7 @@ theorem leaf_piece {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (
   · exact (thA_piece hps hst hv hsp hsu (A := fun s₀ s => P4 p stack s₀ tt u j s)
       (fun _ _ _ h => ⟨h.toRB, h.kl.gf⟩)).mono (fun _ _ _ h => h)
       (fun s₀ s' h₀ ⟨s, h₁, tp⟩ => P5_of hp hst h₀ htt hu hj h₁ tp)
-  · refine Piece.taint [.esp, .ebx, .ebp] (fun s₀ s h₀ h => bL5_wp hp hst' h₀ htt hu hj h)
+  · refine pieceSse [.esp, .ebx, .ebp] (fun s₀ s h₀ h => bL5_wp hp hst' h₀ htt hu hj h)
       (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) (t_bL5 hps)
     obtain ⟨e₁, e₂, -⟩ := pub_eq hpub
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

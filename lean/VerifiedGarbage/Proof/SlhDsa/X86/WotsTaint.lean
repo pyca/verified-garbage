@@ -9,6 +9,8 @@ meta import VerifiedGarbage.Impl.SlhDsa.X86.Wots
 meta import VerifiedGarbage.Proof.Framework.X86.Taint
 meta import VerifiedGarbage.Proof.Framework.X86.RelCT
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `wotsLeaves4`: the blocks the taint analysis checks
@@ -40,14 +42,14 @@ abbrev L32 : Layout := ⟨32, 67⟩
 
 /-- The blocks of `wotsLeaves4` for the layout `L`, constant time. -/
 structure TaintOk (L : Layout) : Prop where
-  setup : ∃ hc, (VG.X86.taint.check (τA [.esp, .ebx]) (.block (Wots.setup L)) hc).isSome = true
-  prf : ∃ hc, (VG.X86.taint.check (τA [.esp, .ebx, .esi]) (.block (Wots.prfLanes L)) hc).isSome = true
-  hashType : ∃ hc, (VG.X86.taint.check (τA [.esp, .ebx, .esi]) (.block (Wots.hashType L)) hc).isSome = true
-  stepPre : ∃ hc, (VG.X86.taint.check (τA [.esp, .ebx, .esi])
+  setup : ∃ hc, (VG.X86.sseTaint.check (τA [.esp, .ebx]) (.block (Wots.setup L)) hc).isSome = true
+  prf : ∃ hc, (VG.X86.sseTaint.check (τA [.esp, .ebx, .esi]) (.block (Wots.prfLanes L)) hc).isSome = true
+  hashType : ∃ hc, (VG.X86.sseTaint.check (τA [.esp, .ebx, .esi]) (.block (Wots.hashType L)) hc).isSome = true
+  stepPre : ∃ hc, (VG.X86.sseTaint.check (τA [.esp, .ebx, .esi])
     (.block (Wots.capture L ++ Wots.hashAdrs L)) hc).isSome = true
-  final : ∃ hc, (VG.X86.taint.check (τA [.esp, .ebx, .esi]) (.block (Wots.capture L ++ (Wots.toB L ++
+  final : ∃ hc, (VG.X86.sseTaint.check (τA [.esp, .ebx, .esi]) (.block (Wots.capture L ++ (Wots.toB L ++
     [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm (BitVec.ofNat 32 L.len))]))) hc).isSome = true
-  leaf : ∃ hc, (VG.X86.taint.check (τA [.esp, .ebx]) (.block (Wots.leafPtr L ++ (List.range 4).flatMap fun k =>
+  leaf : ∃ hc, (VG.X86.sseTaint.check (τA [.esp, .ebx]) (.block (Wots.leafPtr L ++ (List.range 4).flatMap fun k =>
     copyWords .edx (L.n * k) .ebx (Layout.laneB k + L.msgOff) (L.n / 4))) hc).isSome = true
 
 theorem taintOk16 : TaintOk L16 :=
@@ -79,7 +81,7 @@ theorem noSpOk32 : NoSpOk L32 :=
 
 /-- A step's counter, which reads no memory. -/
 theorem stepEnd_taint :
-    (VG.X86.taint.check (τr []) (.block [.alu .add .edi (.imm 1), .alu .cmp .edi (.imm 15)]) (.block [] 1024)).isSome =
+    (VG.X86.sseTaint.check (τr []) (.block [.alu .add .edi (.imm 1), .alu .cmp .edi (.imm 15)]) (.block [] 1024)).isSome =
       true := by
   taint_decide
 

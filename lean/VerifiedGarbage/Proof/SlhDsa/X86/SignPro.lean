@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the prologue's copies, checked by the taint analysis, built in parallel with the sponge's calls
 
@@ -117,15 +119,14 @@ theorem keys_ok (hP : PF p) (he : Ent p stack s₀) {s₁ : State} (hb : s₁.gp
   have : Layout.oKeys = 3168 := rfl
   refine (copyWords_ok (t := .ebx) (src := .esi) (by decide) (by decide) (s := s)
     (D := at' (SA s₀) (Layout.oKeys + 32 * c)) (S := SKA s₀ + BitVec.ofNat 64 (p.n * c)) (w := p.n / 4)
-    (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) ?_ (by omega_arith)).mono
+    (fun j hj => ?_) (fun j hj => ?_) ?_ ?_ ?_ (by omega_arith)).mono
     fun s' cp => ?_
   · rw [rg.gpr _ (by decide), hb, scr_addr he (by simp only [Layout.oKeys]; have : scrLen = 65536 := rfl; omega_arith),
       at_add, at_add, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
   · rw [rg.gpr _ (by decide), hs, addr, Proof.MlKem.X86.ea_off (by rw [hsk] at nSk; omega_arith), BitVec.add_assoc,
       BitVec.ofNat_add_ofNat]
-  · rw [rg.wr, ← at_add]; exact scr_in he hwr (by simp only [Layout.oKeys]; have : scrLen = 65536 := rfl; omega_arith)
+  · rw [rg.wr]; exact scr_in he hwr (by simp only [Layout.oKeys]; have : scrLen = 65536 := rfl; omega_arith)
   · refine ⟨⟨SKA s₀, p.skLen⟩, by rw [rg.rd, rg.wr, hrd, he.pre.rd]; simp, ?_⟩
-    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
     exact Offset.contains_base _ (by rw [hsk]; omega_arith) (by omega_arith)
   · rw [h4]
     exact (dSk.sub_left (Ent.scr_sub (by simp only [Layout.oKeys]; have : scrLen = 65536 := rfl; omega_arith))).sub_right
@@ -161,12 +162,12 @@ theorem copyS_ok (hP : PF p) (he : Ent p stack s₀) {s : State} (hb : s.gpr .eb
   have hs : scrLen = 65536 := rfl
   refine (copyWords_ok (t := .ebx) (src := .ebx) (by decide) (by decide) (s := s)
     (D := at' (SA s₀) o₂) (S := at' (SA s₀) o₁) (w := p.n / 4)
-    (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) ?_ (by omega_arith)).mono
+    (fun j hj => ?_) (fun j hj => ?_) ?_ ?_ ?_ (by omega_arith)).mono
     fun s' cp => by rw [h4] at cp; exact cp
   · rw [hb, scr_addr he (by omega_arith), at_add]
   · rw [hb, scr_addr he (by omega_arith), at_add]
-  · rw [← at_add]; exact scr_in he hwr (by omega_arith)
-  · rw [← at_add]; refine ⟨SC s₀, List.mem_append_right _ (by rw [hwr, he.pre.wr]; simp), ?_⟩
+  · exact scr_in he hwr (by omega_arith)
+  · refine ⟨SC s₀, List.mem_append_right _ (by rw [hwr, he.pre.wr]; simp), ?_⟩
     exact Offset.contains_base _ (by omega_arith) (by omega_arith)
   · rw [h4]; exact Offset.disjoint _ hd (by omega_arith) (by omega_arith)
 
@@ -392,10 +393,10 @@ theorem pro2_ok (hP : PF p) (he : Ent p stack s₀) {s₂ : State} (h : Mid s₀
     exact hdr_bytes _ _ he.ctx
 
 
-theorem pro1_taint : (VG.X86.taint.check (τr [.esp]) (.block [.mov .ebx (.mem Impl.SlhDsa.X86.Shake.aScr),
+theorem pro1_taint : (VG.X86.sseTaint.check (τr [.esp]) (.block [.mov .ebx (.mem Impl.SlhDsa.X86.Shake.aScr),
     .mov .esi (.mem Impl.SlhDsa.X86.Shake.aSk)]) (.block [] 1024)).isSome = true := rfl
 
-theorem pro2_taint (hP : PF p) : (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block
+theorem pro2_taint (hP : PF p) : (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block
     ((List.range 4).flatMap (fun c => copyWords .ebx (Layout.oKeys + 32 * c) .esi (p.n * c) (p.n / 4)) ++
       (seedLanes p ++ ([.mov .eax (.mem Impl.SlhDsa.X86.Shake.aCtxLen), .imul3 .eax .eax 256,
         .store (Impl.MlKem.X86.at_ .ebx Impl.SlhDsa.X86.Shake.oHdr) .eax] : List Instr)))) (.block [] 1024)).isSome = true := by
@@ -406,10 +407,10 @@ theorem pro2_taint (hP : PF p) : (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.
 theorem pro_piece (hP : PF p) :
     Piece (Ent p stack) (SPub p) (fun s₀ s => Only [.eax] (P0 s₀) s) (Ctx0 p stack) (.block (signPro p)) :=
   Piece.blockApp (Piece.seq
-    (Piece.taint [.esp] (fun s₀ s h₀ o => pro1_ok h₀ o) (fun s₀ s₀' s s' h₀ h₀' hq o o' r hr => by
+    (pieceSse [.esp] (fun s₀ s h₀ o => pro1_ok h₀ o) (fun s₀ s₀' s s' h₀ h₀' hq o o' r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       rw [o.gpr _ (by decide), o'.gpr _ (by decide), P0_esp, P0_esp, E0, E0, hq.esp]) pro1_taint)
-    (Piece.taint [.esp, .ebx, .esi] (fun s₀ s h₀ h => pro2_ok hP h₀ h)
+    (pieceSse [.esp, .ebx, .esi] (fun s₀ s h₀ h => pro2_ok hP h₀ h)
       (fun s₀ s₀' s s' h₀ h₀' hq h h' r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl

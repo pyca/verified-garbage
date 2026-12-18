@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.X86.RelCT
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.ForsSBase
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): `forsSign`, its blocks
@@ -62,19 +63,19 @@ section
 variable {p}
 
 theorem t_bL1 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi, .edi, .ebp]) (.block (bL1 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi, .ebp]) (.block (bL1 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_treeSig :
-    (taint.check (τr [.esp, .ebx, .esi]) (.block (treeSig (LL p) p.a)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi]) (.block (treeSig (LL p) p.a)) (.block [] 1024)).isSome = true := by
   rfl
 
 theorem t_bL3 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .edx]) (.block (bL3 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .edx]) (.block (bL3 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bL5 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .ebp]) (.block (bL5 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .ebp]) (.block (bL5 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 end

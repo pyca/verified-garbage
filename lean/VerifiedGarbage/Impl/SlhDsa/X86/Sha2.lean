@@ -104,9 +104,9 @@ def oBlk : Nat := Layout.oStream
 def oCScr : Nat := Layout.oStream + 64
 
 /-- SHA-256's initial hash value to `work[oMid]`, the block (`PK.seed`, then
-zeros) to `work[oBlk]`, through `eax`, and the arguments of the compression
-function: `eax` = the hash value, `ecx` = the block, `edx` = one block,
-`edi` = its scratch space. -/
+zeros) to `work[oBlk]`, through `eax` (`PK.seed` by `copyWords`, through
+`xmm1`), and the arguments of the compression function: `eax` = the hash
+value, `ecx` = the block, `edx` = one block, `edi` = its scratch space. -/
 def midPrep : List Instr :=
   (List.range 8).flatMap (fun k => [.mov .eax (.imm Spec.Sha256.H0[k]!), .store (at_ .ebx (oMid + 4 * k)) .eax]) +++
     copyWords .ebx oBlk .ebx Layout.oPkSeed (p.n / 4) +++
