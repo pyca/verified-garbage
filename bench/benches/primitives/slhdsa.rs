@@ -72,7 +72,7 @@ pub mod openssl_slhdsa {
 /// Defines `bench` for the parameter set `$name`
 /// (`"slhdsa_shake_128f"`, the groups' prefix) of the module `$module`,
 /// whose keys are `$SigningKey` and `$VerifyingKey`, named `$ossl` in
-/// OpenSSL, on the architectures the module supports: x86-64, AArch64, PPC64LE and ARMv7,
+/// OpenSSL, on the architectures the module supports: x86-64, AArch64, PPC64LE, ARMv7 and RISC-V,
 /// or those of a leading `cfg(...);`.
 macro_rules! slhdsa_bench {
     ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $ossl:literal, $sig:literal) => {
@@ -81,7 +81,8 @@ macro_rules! slhdsa_bench {
                 target_arch = "x86_64",
                 target_arch = "aarch64",
                 all(target_arch = "powerpc64", target_endian = "little"),
-                target_arch = "arm"
+                target_arch = "arm",
+                target_arch = "riscv64"
             ));
             $name, $module, $SigningKey, $VerifyingKey, $ossl, $sig
         );

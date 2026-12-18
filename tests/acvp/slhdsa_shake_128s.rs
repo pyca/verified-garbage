@@ -4,7 +4,8 @@
     target_arch = "x86_64",
     target_arch = "aarch64",
     all(target_arch = "powerpc64", target_endian = "little"),
-    target_arch = "arm"
+    target_arch = "arm",
+    target_arch = "riscv64"
 ))]
 
 super::slhdsa::slhdsa_tests!(
