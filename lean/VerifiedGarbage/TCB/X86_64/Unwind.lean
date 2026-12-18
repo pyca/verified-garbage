@@ -101,14 +101,13 @@ def Instr.unwindSaves : Instr → List Nat
   | .save rs => rs.map dwarfNum
   | _ => []
 
-/-- No frame of `c` saves registers (`save`); the frames of what it calls
-may. -/
+/-- No frame of `c` saves registers (`unwindSaves`); the frames of what it
+calls may. -/
 def noSaves : Prog isa → Bool
   | .block _ | .call .. | .icall .. => true
   | .seq a b | .ite _ a b => noSaves a && noSaves b
   | .loop b _ => noSaves b
-  | .frame (.save _) _ _ => false
-  | .frame _ b _ => noSaves b
+  | .frame i b _ => i.unwindSaves.isEmpty && noSaves b
 
 /-- Every frame of `c` (and of what it calls) that saves registers is popped by
 loading the same registers back, every frame whose size is in a register
