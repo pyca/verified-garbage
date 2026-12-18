@@ -7,16 +7,15 @@ public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Fors
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.TopShared
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.WotsBase
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-import VerifiedGarbage.Proof.SlhDsa.PPC64LE.TopIdx
+public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.ForsIdx
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
 # SLH-DSA on PPC64LE: FORS's indices, and `T_k` of the roots
 
-As AArch64's (`Proof/SlhDsa/AArch64/ForsFront.lean`): `index a t`
-(`Impl/SlhDsa/PPC64LE/Fors.lean`): index `t` of `base_2b(md, a, k)`, from
-the three bytes of the digest from byte `⌊t·a / 8⌋` (`r19 = S`), to
-`oFidx + 8t` (`index_ok`); the block of all `k` of them (`indices_ok`); and
+As AArch64's (`Proof/SlhDsa/AArch64/ForsFront.lean`): the indices
+(`Impl/SlhDsa/PPC64LE/Fors.lean`), index `t` of `base_2b(md, a, k)` to
+`oFidx + 8t` for each `t < k` (`indices_ok`, from `ForsIdx.lean`); and
 `pkFors`, `T_k` of the roots in lane 0 of the lanes `B` to `oMsg`
 (`pk_ok`), which `forsSign` and `forsPk` share. The value of an index is
 `ixv`, which `Proof/SlhDsa/ForsSpec.lean`'s `index_eq` relates to `base_2b`.
@@ -106,71 +105,10 @@ end
 
 /-! ## The indices -/
 
-/-- Three bytes, most significant first, shifted and masked. -/
-theorem idx_val (x₀ x₁ x₂ : Byte) {sh a : Nat} (ha : a ≤ 14) :
-    ((((BitVec.ofNat 64 x₀.toNat <<< 16) ||| (BitVec.ofNat 64 x₁.toNat <<< 8)) ||| BitVec.ofNat 64 x₂.toNat) >>> sh) &&&
-        BitVec.ofNat 64 (2 ^ a - 1) =
-      BitVec.ofNat 64 ((x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh % 2 ^ a) := by
-  have h₀ := x₀.isLt
-  have h₁ := x₁.isLt
-  have h₂ := x₂.isLt
-  have hm : 2 ^ a - 1 < 2 ^ 16 := by
-    have := Nat.pow_le_pow_right (show 0 < 2 by decide) ha; omega
-  apply BitVec.eq_of_toNat_eq
-  have e : (x₀.toNat <<< 16 ||| x₁.toNat <<< 8) ||| x₂.toNat = x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat := by
-    rw [show 16 = 8 + 8 from rfl, Nat.shiftLeft_add, ← Nat.shiftLeft_or_distrib, ← Nat.shiftLeft_add_eq_or_of_lt h₁,
-      ← Nat.shiftLeft_add_eq_or_of_lt h₂, Nat.shiftLeft_eq, Nat.shiftLeft_eq]
-    omega
-  have b₀ : x₀.toNat <<< 16 < 2 ^ 64 := by rw [Nat.shiftLeft_eq]; omega
-  have b₁ : x₁.toNat <<< 8 < 2 ^ 64 := by rw [Nat.shiftLeft_eq]; omega
-  simp only [BitVec.toNat_and, BitVec.toNat_ushiftRight, BitVec.toNat_or, BitVec.toNat_shiftLeft,
-    BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt (show x₀.toNat < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show x₁.toNat < 2 ^ 64 by omega),
-    Nat.mod_eq_of_lt (show x₂.toNat < 2 ^ 64 by omega), Nat.mod_eq_of_lt b₀, Nat.mod_eq_of_lt b₁, e,
-    Nat.mod_eq_of_lt (show 2 ^ a - 1 < 2 ^ 64 by omega), Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod,
-    Nat.mod_eq_of_lt (show (x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh % 2 ^ a < 2 ^ 64 by
-      have := Nat.mod_lt ((x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh) (Nat.two_pow_pos a)
-      have : 2 ^ a ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) ha
-      omega)]
-
 /-- The value of index `t` from the digest's bytes in `m`. -/
 abbrev ixv (m : Mem) (S : Addr) (a t : Nat) : Nat :=
   ((m (at' S (Layout.oDigest + t * a / 8))).toNat * 65536 + (m (at' S (Layout.oDigest + t * a / 8 + 1))).toNat * 256 +
     (m (at' S (Layout.oDigest + t * a / 8 + 2))).toNat) / 2 ^ (24 - t * a % 8 - a) % 2 ^ a
-
-/-- Index `t`: its value to `oFidx + 8t`; only `r9` and `r10` change. -/
-theorem index_ok {S : Addr} {a t : Nat} {u : State} (ha : a ≤ 14) (ha1 : 1 ≤ a) (ht : t * a / 8 + 3 ≤ 64)
-    (ht' : t < 40) (h19 : u.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ u.wr) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Fors.index a t)) u fun u' =>
-      (∀ g, g ≠ .r9 → g ≠ .r10 → u'.gpr g = u.gpr g) ∧ u'.sp = u.sp ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-      u'.mem.readW (at' S (Layout.oFidx + 8 * t)) 64 = BitVec.ofNat 64 (ixv u.mem S a t) ∧
-      Frame [⟨at' S (Layout.oFidx + 8 * t), 8⟩] u.mem u'.mem := by
-  have eD : Layout.oDigest = 1792 := rfl
-  have eF : Layout.oFidx = 2048 := rfl
-  have hq := Nat.mod_lt (t * a) (show 0 < 8 by decide)
-  have h2a : 2 ^ a - 1 < 2 ^ 15 := by have := Nat.pow_le_pow_right (show 0 < 2 by decide) ha; omega
-  simp only [Impl.SlhDsa.PPC64LE.Fors.index]
-  refine wp_li (by rw [eD]; omega) fun u₁ e₁ => ?_
-  refine Blocks.wp_ldbrx (ea := at' S (Layout.oDigest + t * a / 8)) (by decide)
-    (by rw [e₁.gpr, e₁.other _ (by decide), h19]) (by rw [e₁.rd, e₁.wr]; exact in_scr' hw (by rw [eD]; omega))
-    fun u₂ e₂ => ?_
-  refine wp_lsr (by omega) fun u₃ e₃ => wp_li h2a fun u₄ e₄ => wp_and fun u₅ e₅ => ?_
-  have h19₅ : u₅.gpr .r19 = S := by
-    rw [e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.other _ (by decide),
-      e₁.other _ (by decide), h19]
-  refine wp_std (a := at' S (Layout.oFidx + 8 * t)) (by decide) ⟨by rw [eF]; omega, by rw [eF]; omega⟩
-    (by rw [h19₅]) (by rw [e₅.wr, e₄.wr, e₃.wr, e₂.wr, e₁.wr]; exact in_scr hw (by rw [eF]; omega))
-    fun u' m' => WP.block_nil ?_
-  have hm : u₅.mem = u.mem := by rw [e₅.mem, e₄.mem, e₃.mem, e₂.mem, e₁.mem]
-  have hx9 : u₅.gpr .r9 = BitVec.ofNat 64 (ixv u.mem S a t) := by
-    rw [e₅.gpr, e₄.gpr, e₄.other .r9 (by decide), e₃.gpr, e₂.gpr, e₁.mem, Top.idx_be _ _ _ (by omega) ha1]
-  refine ⟨fun g h₀ h₁ => by
-      rw [m'.gpr, e₅.other _ h₀, e₄.other _ h₁, e₃.other _ h₀, e₂.other _ h₀, e₁.other _ h₁],
-    by rw [m'.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, e₁.sp],
-    by rw [m'.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, e₁.rd],
-    by rw [m'.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, e₁.wr],
-    by rw [m'.mem, Mem.readW_writeW_self64, hx9], ?_⟩
-  rw [m'.mem, hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
 
 /-- The blocks of a `flatMap` over `range K` followed by `is`, one at a time. -/
 theorem wp_flatRange {f : Nat → List Instr} {P : Nat → State → Prop} {Q : State → Prop} :
@@ -186,52 +124,18 @@ theorem wp_flatRange {f : Nat → List Instr} {P : Nat → State → Prop} {Q : 
 
 /-- What the indices block leaves, from `u`. -/
 structure IxPost (S : Addr) (a k : Nat) (u v : State) : Prop where
-  gpr : ∀ g, g ≠ .r9 → g ≠ .r10 → v.gpr g = u.gpr g
+  gpr : ∀ g, ForsIdx.IRegs g → v.gpr g = u.gpr g
   sp : v.sp = u.sp
   rd : v.rd = u.rd
   wr : v.wr = u.wr
   idx : ∀ i < k, v.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 = BitVec.ofNat 64 (ixv u.mem S a i)
   frame : Frame [⟨at' S Layout.oFidx, 8 * k⟩] u.mem v.mem
 
-/-- The block of the indices: all `k`. -/
-theorem indices_ok {S : Addr} {a k : Nat} {u : State} {is : List Instr} {Q : State → Prop} (ha : a ≤ 14)
-    (ha1 : 1 ≤ a) (hk : k ≤ 40) (hka : k * a ≤ 8 * 61) (h19 : u.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ u.wr)
-    (K : ∀ v, IxPost S a k u v → WP isa (.block is) v Q) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Fors.indices a k ++ is)) u Q := by
-  have eF : Layout.oFidx = 2048 := rfl
-  have eD : Layout.oDigest = 1792 := rfl
-  let P : Nat → State → Prop := fun c v =>
-    (∀ g, g ≠ .r9 → g ≠ .r10 → v.gpr g = u.gpr g) ∧ v.sp = u.sp ∧ v.rd = u.rd ∧ v.wr = u.wr ∧
-    (∀ i < c, v.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 = BitVec.ofNat 64 (ixv u.mem S a i)) ∧
-    Frame [⟨at' S Layout.oFidx, 8 * c⟩] u.mem v.mem
-  unfold Impl.SlhDsa.PPC64LE.Fors.indices
-  refine wp_flatRange (P := P) k ⟨fun _ _ _ => rfl, rfl, rfl, rfl, fun _ h => absurd h (by omega),
-    Frame.refl _ _⟩ (fun c hc v is' ⟨g, sp, r, w, fi, f⟩ k' => ?_) fun v ⟨g, sp, r, w, fi, f⟩ =>
-      K v ⟨g, sp, r, w, fi, f⟩
-  have hca : c * a / 8 + 3 ≤ 64 := by
-    have := Nat.mul_le_mul_right a (show c ≤ k by omega); omega
-  refine WP.block_append (WP.mono (index_ok (S := S) ha ha1 hca (by omega) (by rw [g _ (by decide) (by decide), h19])
-    (by rw [w]; exact hw)) fun v' ⟨g', sp', r', w', e', f'⟩ => k' v' ?_)
-  have hkd : ∀ q, q < Layout.oFidx → v.mem (at' S q) = u.mem (at' S q) := fun q hq =>
-    byte_frame f fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact disj_scr S (by omega) (by rw [eF] at hq; omega) (by rw [eF]; omega)
-  have hix : ixv v.mem S a c = ixv u.mem S a c := by
-    simp only [ixv]
-    rw [hkd _ (by rw [eD, eF]; omega), hkd _ (by rw [eD, eF]; omega), hkd _ (by rw [eD, eF]; omega)]
-  refine ⟨fun g'' h₀ h₁ => by rw [g' _ h₀ h₁, g _ h₀ h₁], by rw [sp', sp], by rw [r', r], by rw [w', w],
-    fun i hi => ?_, ?_⟩
-  · by_cases e : i = c
-    · subst e; rw [e', hix]
-    · rw [← fi i (by omega)]
-      exact readW_frame f' fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact disj_scr S (by omega) (by rw [eF]; omega) (by rw [eF]; omega)
-  · exact (f.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega)⟩).trans (f'.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega) (by omega)⟩)
+/-- The indices: all `k` (`ForsIdx.indices_ok`). -/
+theorem indices_ok {S : Addr} {a k : Nat} {u : State} (ha : a ≤ 14) (ha1 : 1 ≤ a) (hk8 : 8 ≤ k) (hk : k ≤ 40)
+    (h19 : u.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ u.wr) :
+    WP isa (Impl.SlhDsa.PPC64LE.Fors.indices a k) u (IxPost S a k u) :=
+  WP.mono (ForsIdx.indices_ok ha1 ha hk8 hk h19 hw) fun _ h => ⟨h.other, h.sp, h.rd, h.wr, h.idx, h.frame⟩
 
 /-! ## `pkFors`: `T_k` of the roots -/
 

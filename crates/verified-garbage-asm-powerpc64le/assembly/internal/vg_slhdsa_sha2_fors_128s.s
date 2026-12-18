@@ -18,93 +18,49 @@ vg_slhdsa_sha2_fors_128s:
 	addi %r19, %r3, 0
 	addi %r24, %r4, 0
 	addi %r20, %r5, 0
+	addi %r7, %r19, 0
+	addi %r11, %r19, 0
+	li %r8, 3
+	li %r12, 4095
+20:
 	li %r10, 1792
-	ldbrx %r9, %r19, %r10
+	ldbrx %r9, %r7, %r10
 	rldicl %r9, %r9, 12, 52
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2048(%r19)
+	and %r9, %r9, %r12
+	std %r9, 2048(%r11)
 	li %r10, 1793
-	ldbrx %r9, %r19, %r10
+	ldbrx %r9, %r7, %r10
 	rldicl %r9, %r9, 16, 48
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2056(%r19)
+	and %r9, %r9, %r12
+	std %r9, 2056(%r11)
 	li %r10, 1795
-	ldbrx %r9, %r19, %r10
+	ldbrx %r9, %r7, %r10
 	rldicl %r9, %r9, 12, 52
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2064(%r19)
+	and %r9, %r9, %r12
+	std %r9, 2064(%r11)
 	li %r10, 1796
-	ldbrx %r9, %r19, %r10
+	ldbrx %r9, %r7, %r10
 	rldicl %r9, %r9, 16, 48
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2072(%r19)
-	li %r10, 1798
-	ldbrx %r9, %r19, %r10
+	and %r9, %r9, %r12
+	std %r9, 2072(%r11)
+	addi %r7, %r7, 6
+	addi %r11, %r11, 32
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 20b
+	li %r10, 1792
+	ldbrx %r9, %r7, %r10
 	rldicl %r9, %r9, 12, 52
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2080(%r19)
-	li %r10, 1799
-	ldbrx %r9, %r19, %r10
+	and %r9, %r9, %r12
+	std %r9, 2048(%r11)
+	li %r10, 1793
+	ldbrx %r9, %r7, %r10
 	rldicl %r9, %r9, 16, 48
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2088(%r19)
-	li %r10, 1801
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 12, 52
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2096(%r19)
-	li %r10, 1802
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2104(%r19)
-	li %r10, 1804
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 12, 52
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2112(%r19)
-	li %r10, 1805
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2120(%r19)
-	li %r10, 1807
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 12, 52
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2128(%r19)
-	li %r10, 1808
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2136(%r19)
-	li %r10, 1810
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 12, 52
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2144(%r19)
-	li %r10, 1811
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 4095
-	and %r9, %r9, %r10
-	std %r9, 2152(%r19)
+	and %r9, %r9, %r12
+	std %r9, 2056(%r11)
 	li %r23, 0
 	li %r27, 0
-20:
+21:
 	rldicr %r9, %r23, 3, 60
 	add %r9, %r9, %r19
 	ld %r21, 2048(%r9)
@@ -136,9 +92,9 @@ vg_slhdsa_sha2_fors_128s:
 	std %r7, 192(%r24)
 	std %r7, 200(%r24)
 	li %r25, 0
-21:
-	li %r26, 0
 22:
+	li %r26, 0
+23:
 	add %r10, %r27, %r25
 	add %r10, %r10, %r26
 	lis %r9, 1536
@@ -308,7 +264,7 @@ vg_slhdsa_sha2_fors_128s:
 	addi %r26, %r26, 4
 	addi %r9, %r26, -512
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 22b
+	bne %cr0, 23b
 	addi %r10, %r24, 16
 	add %r11, %r27, %r25
 	addi %r9, %r25, 0
@@ -337,7 +293,7 @@ vg_slhdsa_sha2_fors_128s:
 	li %r10, 4096
 	subf %r9, %r10, %r25
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 21b
+	bne %cr0, 22b
 	ld %r7, 29200(%r19)
 	std %r7, 12560(%r19)
 	ld %r7, 29208(%r19)
@@ -399,7 +355,7 @@ vg_slhdsa_sha2_fors_128s:
 	addi %r23, %r23, 1
 	addi %r9, %r23, -14
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 20b
+	bne %cr0, 21b
 	lis %r9, 1024
 	ori %r9, %r9, 0
 	stw %r9, 3760(%r19)

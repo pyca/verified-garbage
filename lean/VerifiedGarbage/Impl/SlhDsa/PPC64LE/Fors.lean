@@ -53,14 +53,27 @@ def saved : List Reg := [.r19, .r20, .r21, .r23, .r24, .r25, .r26, .r27]
 
 def pro : List Instr := saveRegs 2 .r3 saved ++ [mov .r19 .r3, mov .r24 .r4, mov .r20 .r5]
 
-/-- Index `t`: bits `t·a` to `t·a + a - 1` of `md`, from the eight bytes
-from byte `⌊t·a/8⌋` read big-endian (`ldbrx`), shifted and masked. -/
-def index (t : Nat) : List Instr :=
-  [.li .r10 (Layout.oDigest + t * a / 8), .loadRev .d .r9 .r19 .r10, .lsr .d .r9 .r9 (64 - t * a % 8 - a),
-    .li .r10 (2 ^ a - 1), .logic .and .r9 .r9 .r10, .store .d .r9 .r19 (Layout.oFidx + 8 * t)]
+/-- The indices in a group: `c` such that `c` indices span `c·a/8` whole
+bytes, 4 for an even `a`, 8 for an odd one. -/
+def grp : Nat := if a % 2 = 0 then 4 else 8
 
-/-- The indices. -/
-def indices : List Instr := (List.range k).flatMap (index a)
+/-- Index `cg + j` of a group `g` of `c = grp a`: bits `(cg+j)·a` to
+`(cg+j)·a + a - 1` of `md`, from the eight bytes from byte `⌊(cg+j)·a/8⌋`
+(`r7` = `scratch + g·c·a/8`) read big-endian (`ldbrx`), shifted and masked
+(`r12` = `2^a - 1`), to `r11 + oFidx + 8j` (`r11` = `scratch + 8cg`). -/
+def index (j : Nat) : List Instr :=
+  [.li .r10 (Layout.oDigest + j * a / 8), .loadRev .d .r9 .r7 .r10, .lsr .d .r9 .r9 (64 - j * a % 8 - a),
+    .logic .and .r9 .r9 .r12, .store .d .r9 .r11 (Layout.oFidx + 8 * j)]
+
+/-- A group of indices, then the next group, with `r8` = the groups left. -/
+def idxGroup : List Instr :=
+  (List.range (grp a)).flatMap (index a) ++
+    [.addi .r7 .r7 (grp a * a / 8), .addi .r11 .r11 (8 * grp a), .subi .r8 .r8 1]
+
+/-- The indices: `⌊k/c⌋` groups of `c = grp a`, then the last `k mod c`. -/
+def indices : Prog isa :=
+  .seq (.block [mov .r7 .r19, mov .r11 .r19, .li .r8 (k / grp a), .li .r12 (2 ^ a - 1)])
+    (.seq (.loop (.block (idxGroup a)) (.nonzero .d .r8)) (.block ((List.range (k % grp a)).flatMap (index a))))
 
 /-- Lane `k'`'s address for leaf `j + k'` of the subtree (`r10` its index in
 the sequence of all trees' leaves) with the type `ty`. -/
@@ -151,7 +164,7 @@ def pkFors : Prog isa :=
 
 /-- `forsSign` for the FORS parameters `a` and `k`. -/
 def forsSign : Prog isa :=
-  .seq (.block (pro ++ indices a k ++ [.li .r23 0, .li .r27 0]))
+  .seq (.seq (.block pro) (.seq (indices a k) (.block [.li .r23 0, .li .r27 0])))
     (.seq (.loop (treeBody L a k t4name levelsName t4) (.nonzero .d .r9))
       (.seq (pkFors L k t4name t4) (.block (restoreRegs 2 saved))))
 

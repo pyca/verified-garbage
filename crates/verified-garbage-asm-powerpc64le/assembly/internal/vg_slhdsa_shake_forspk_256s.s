@@ -19,140 +19,48 @@ vg_slhdsa_shake_forspk_256s:
 	addi %r19, %r3, 0
 	addi %r21, %r4, 0
 	addi %r20, %r5, 0
-	li %r10, 1792
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 14, 50
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2048(%r19)
-	li %r10, 1793
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 20, 44
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2056(%r19)
-	li %r10, 1795
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 18, 46
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2064(%r19)
-	li %r10, 1797
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2072(%r19)
-	li %r10, 1799
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 14, 50
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2080(%r19)
-	li %r10, 1800
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 20, 44
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2088(%r19)
-	li %r10, 1802
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 18, 46
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2096(%r19)
-	li %r10, 1804
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2104(%r19)
-	li %r10, 1806
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 14, 50
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2112(%r19)
-	li %r10, 1807
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 20, 44
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2120(%r19)
-	li %r10, 1809
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 18, 46
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2128(%r19)
-	li %r10, 1811
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2136(%r19)
-	li %r10, 1813
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 14, 50
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2144(%r19)
-	li %r10, 1814
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 20, 44
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2152(%r19)
-	li %r10, 1816
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 18, 46
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2160(%r19)
-	li %r10, 1818
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2168(%r19)
-	li %r10, 1820
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 14, 50
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2176(%r19)
-	li %r10, 1821
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 20, 44
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2184(%r19)
-	li %r10, 1823
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 18, 46
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2192(%r19)
-	li %r10, 1825
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 16, 48
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2200(%r19)
-	li %r10, 1827
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 14, 50
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2208(%r19)
-	li %r10, 1828
-	ldbrx %r9, %r19, %r10
-	rldicl %r9, %r9, 20, 44
-	li %r10, 16383
-	and %r9, %r9, %r10
-	std %r9, 2216(%r19)
-	li %r22, 0
+	addi %r7, %r19, 0
+	addi %r11, %r19, 0
+	li %r8, 5
+	li %r12, 16383
 20:
+	li %r10, 1792
+	ldbrx %r9, %r7, %r10
+	rldicl %r9, %r9, 14, 50
+	and %r9, %r9, %r12
+	std %r9, 2048(%r11)
+	li %r10, 1793
+	ldbrx %r9, %r7, %r10
+	rldicl %r9, %r9, 20, 44
+	and %r9, %r9, %r12
+	std %r9, 2056(%r11)
+	li %r10, 1795
+	ldbrx %r9, %r7, %r10
+	rldicl %r9, %r9, 18, 46
+	and %r9, %r9, %r12
+	std %r9, 2064(%r11)
+	li %r10, 1797
+	ldbrx %r9, %r7, %r10
+	rldicl %r9, %r9, 16, 48
+	and %r9, %r9, %r12
+	std %r9, 2072(%r11)
+	addi %r7, %r7, 7
+	addi %r11, %r11, 32
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 20b
+	li %r10, 1792
+	ldbrx %r9, %r7, %r10
+	rldicl %r9, %r9, 14, 50
+	and %r9, %r9, %r12
+	std %r9, 2048(%r11)
+	li %r10, 1793
+	ldbrx %r9, %r7, %r10
+	rldicl %r9, %r9, 20, 44
+	and %r9, %r9, %r12
+	std %r9, 2056(%r11)
+	li %r22, 0
+21:
 	addi %r10, %r22, 0
 	li %r8, 21
 	subf %r8, %r10, %r8
@@ -296,7 +204,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi %r7, %r19, 0
 	bl {vg_slhdsa_shake_thash4_n32}
 	li %r23, 0
-21:
+22:
 	addi %r10, %r22, 0
 	li %r8, 21
 	subf %r8, %r10, %r8
@@ -316,7 +224,7 @@ vg_slhdsa_shake_forspk_256s:
 	li %r9, 1
 	and %r9, %r24, %r9
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 22f
+	beq %cr0, 23f
 	ld %r7, 3280(%r19)
 	std %r7, 3312(%r19)
 	ld %r7, 3288(%r19)
@@ -333,8 +241,8 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3296(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3304(%r19)
-	b 23f
-22:
+	b 24f
+23:
 	ld %r7, 0(%r12)
 	std %r7, 3312(%r19)
 	ld %r7, 8(%r12)
@@ -343,7 +251,7 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3328(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3336(%r19)
-23:
+24:
 	rldicl %r24, %r24, 63, 1
 	addi %r10, %r23, 1
 	li %r9, 3272
@@ -369,7 +277,7 @@ vg_slhdsa_shake_forspk_256s:
 	li %r9, 1
 	and %r9, %r25, %r9
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 24f
+	beq %cr0, 25f
 	ld %r7, 3408(%r19)
 	std %r7, 3440(%r19)
 	ld %r7, 3416(%r19)
@@ -386,8 +294,8 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3424(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3432(%r19)
-	b 25f
-24:
+	b 26f
+25:
 	ld %r7, 0(%r12)
 	std %r7, 3440(%r19)
 	ld %r7, 8(%r12)
@@ -396,7 +304,7 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3456(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3464(%r19)
-25:
+26:
 	rldicl %r25, %r25, 63, 1
 	addi %r10, %r23, 1
 	li %r9, 3400
@@ -422,7 +330,7 @@ vg_slhdsa_shake_forspk_256s:
 	li %r9, 1
 	and %r9, %r26, %r9
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 26f
+	beq %cr0, 27f
 	ld %r7, 3536(%r19)
 	std %r7, 3568(%r19)
 	ld %r7, 3544(%r19)
@@ -439,8 +347,8 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3552(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3560(%r19)
-	b 27f
-26:
+	b 28f
+27:
 	ld %r7, 0(%r12)
 	std %r7, 3568(%r19)
 	ld %r7, 8(%r12)
@@ -449,7 +357,7 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3584(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3592(%r19)
-27:
+28:
 	rldicl %r26, %r26, 63, 1
 	addi %r10, %r23, 1
 	li %r9, 3528
@@ -475,7 +383,7 @@ vg_slhdsa_shake_forspk_256s:
 	li %r9, 1
 	and %r9, %r27, %r9
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 28f
+	beq %cr0, 29f
 	ld %r7, 3664(%r19)
 	std %r7, 3696(%r19)
 	ld %r7, 3672(%r19)
@@ -492,8 +400,8 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3680(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3688(%r19)
-	b 29f
-28:
+	b 210f
+29:
 	ld %r7, 0(%r12)
 	std %r7, 3696(%r19)
 	ld %r7, 8(%r12)
@@ -502,7 +410,7 @@ vg_slhdsa_shake_forspk_256s:
 	std %r7, 3712(%r19)
 	ld %r7, 24(%r12)
 	std %r7, 3720(%r19)
-29:
+210:
 	rldicl %r27, %r27, 63, 1
 	addi %r10, %r23, 1
 	li %r9, 3656
@@ -518,7 +426,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi %r23, %r23, 1
 	addi %r9, %r23, -14
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 21b
+	bne %cr0, 22b
 	addi %r10, %r22, 0
 	li %r8, 21
 	subf %r8, %r10, %r8
@@ -603,7 +511,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi %r9, %r22, -22
 	rldicl %r9, %r9, 1, 63
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 20b
+	bne %cr0, 21b
 	lis %r9, 1024
 	ori %r9, %r9, 0
 	stw %r9, 3776(%r19)

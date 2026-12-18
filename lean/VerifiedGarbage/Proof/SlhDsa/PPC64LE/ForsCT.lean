@@ -35,7 +35,7 @@ theorem fors_noFrames (L : Layout) (a k : Nat) (t4name ln : String) {t4 : Prog i
   simp only [Impl.SlhDsa.PPC64LE.Fors.forsSign, Impl.SlhDsa.PPC64LE.Fors.treeBody,
     Impl.SlhDsa.PPC64LE.Fors.subtreeBody, Impl.SlhDsa.PPC64LE.Fors.leafBody,
     Impl.SlhDsa.PPC64LE.Fors.subtreeHeights, Impl.SlhDsa.PPC64LE.Fors.topHeights,
-    Impl.SlhDsa.PPC64LE.Fors.pkFors, Impl.SlhDsa.PPC64LE.thashCall]
+    Impl.SlhDsa.PPC64LE.Fors.pkFors, Impl.SlhDsa.PPC64LE.Fors.indices, Impl.SlhDsa.PPC64LE.thashCall]
   split <;> simp [Code.noFrames, h, levels_nf L t4name h]
 
 /-! ## A state satisfying the precondition -/
