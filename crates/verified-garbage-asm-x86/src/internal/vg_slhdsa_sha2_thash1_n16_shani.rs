@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_thash1_n16_shani() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBSLbCQciemDwS7B6QZryRCJ2rgAAAAA"
+        r#".base64 "U1ZXVYt0JBSLbCQciemDwS7B6QZryQSJ2mYP78A="
 20:
-.base64 "iQKDwgSD6QE="
+.base64 "8w9/AoPCEIPpAQ=="
 jne 20b
-.base64 "i4NABgAAiYOAAgAAi4NEBgAAiYOEAgAAi4NIBgAAiYOIAgAAi4NMBgAAiYOMAgAAi4NQBgAAiYOQAgAAi4NUBgAAiYOUAgAAi4NYBgAAiYOYAgAAi4NcBgAAiYOcAgAAD7ZGE4gDi0YYiUMBi0YciUMFD7ZGI4hDCYtGJIlDCotGKIlDDotGLIlDEonpg+kwwekCifeDxzCJ2oPCFg=="
+.base64 "8w9vi0AGAADzD3+LgAIAAPMPb4tQBgAA8w9/i5ACAAAPtkYTiAOLRhiJQwGLRhyJQwUPtkYjiEMJi0YkiUMKi0YoiUMOi0YsiUMSiemD6TDB6QSJ94PHMInag8IW"
 21:
-.base64 "iweJAoPHBIPCBIPpAQ=="
+.base64 "8w9vD/MPfwqDxxCDwhCD6QE="
 jne 21b
 .base64 "uIAAAACIAonog8Ama8AID8iJ6YPBLsHpBmvJQAHZg+kEiQGJ2AWAAgAAidmJ6oPCLsHqBonfgcegAgAAV1JRUA=="
 call {vg_sha256_compress_shani}

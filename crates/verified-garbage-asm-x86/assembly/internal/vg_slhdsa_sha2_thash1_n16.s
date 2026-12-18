@@ -14,30 +14,18 @@ vg_slhdsa_sha2_thash1_n16:
 	mov ecx, ebp
 	add ecx, 46
 	shr ecx, 6
-	imul ecx, ecx, 16
+	imul ecx, ecx, 4
 	mov edx, ebx
-	mov eax, 0
+	pxor xmm0, xmm0
 20:
-	mov DWORD PTR [edx], eax
-	add edx, 4
+	movdqu XMMWORD PTR [edx], xmm0
+	add edx, 16
 	sub ecx, 1
 	jne 20b
-	mov eax, DWORD PTR [ebx+1600]
-	mov DWORD PTR [ebx+640], eax
-	mov eax, DWORD PTR [ebx+1604]
-	mov DWORD PTR [ebx+644], eax
-	mov eax, DWORD PTR [ebx+1608]
-	mov DWORD PTR [ebx+648], eax
-	mov eax, DWORD PTR [ebx+1612]
-	mov DWORD PTR [ebx+652], eax
-	mov eax, DWORD PTR [ebx+1616]
-	mov DWORD PTR [ebx+656], eax
-	mov eax, DWORD PTR [ebx+1620]
-	mov DWORD PTR [ebx+660], eax
-	mov eax, DWORD PTR [ebx+1624]
-	mov DWORD PTR [ebx+664], eax
-	mov eax, DWORD PTR [ebx+1628]
-	mov DWORD PTR [ebx+668], eax
+	movdqu xmm1, XMMWORD PTR [ebx+1600]
+	movdqu XMMWORD PTR [ebx+640], xmm1
+	movdqu xmm1, XMMWORD PTR [ebx+1616]
+	movdqu XMMWORD PTR [ebx+656], xmm1
 	movzx eax, BYTE PTR [esi+19]
 	mov BYTE PTR [ebx], al
 	mov eax, DWORD PTR [esi+24]
@@ -54,16 +42,16 @@ vg_slhdsa_sha2_thash1_n16:
 	mov DWORD PTR [ebx+18], eax
 	mov ecx, ebp
 	sub ecx, 48
-	shr ecx, 2
+	shr ecx, 4
 	mov edi, esi
 	add edi, 48
 	mov edx, ebx
 	add edx, 22
 21:
-	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [edx], eax
-	add edi, 4
-	add edx, 4
+	movdqu xmm1, XMMWORD PTR [edi]
+	movdqu XMMWORD PTR [edx], xmm1
+	add edi, 16
+	add edx, 16
 	sub ecx, 1
 	jne 21b
 	mov eax, 128

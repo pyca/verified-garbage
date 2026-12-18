@@ -79,12 +79,13 @@ def shakeFam : Thash4Fam where
   LenOk _ _ := True
 
 /-- SHA2's (security category 1): the hash value after `PK.seed`'s block,
-and messages that hold an address and at most 560 bytes after it. -/
+and messages that hold an address and at most 560 bytes after it, a whole
+number of 16-byte rows (the code copies them 16 bytes at a time). -/
 def sha2Fam : Thash4Fam where
   Tab := MidTable
   tab_congr h hk := midTable_congr h hk
   th := sha2Th
-  LenOk n len := n + 40 ≤ len ∧ len ≤ n + 592
+  LenOk n len := n + 40 ≤ len ∧ len ≤ n + 592 ∧ len % 16 = 0
 
 /-- The family of the parameter sets of a family of hash functions. -/
 def Thash4Fam.of : Spec.SlhDsa.Family → Thash4Fam
@@ -131,7 +132,7 @@ theorem FamOk.of_fam7 {p : Spec.SlhDsa.Params} (h : Proof.SlhDsa.Fam7 p) : FamOk
   · have e : famOf Spec.SlhDsa.sha2_128s = sha2Fam := famOf_sha2 rfl
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [e]
     · exact Proof.SlhDsa.sha2Th_ok rfl rfl (by decide)
-    all_goals exact ⟨by decide, by decide⟩
+    all_goals exact ⟨by decide, by decide, by decide⟩
 
 /-! ## The contract -/
 

@@ -17,8 +17,10 @@ public import VerifiedGarbage.Proof.SlhDsa.X86.NoSp
 public import VerifiedGarbage.Proof.MlKem.X86.Leaf
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.NativeTaint
+import VerifiedGarbage.Proof.Framework.X86.SseTaint
 import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 meta import VerifiedGarbage.Proof.MlKem.X86.Piece
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Thash4Sha2
 
@@ -401,9 +403,20 @@ theorem lb_regs3 {s₀ s₀' s s' : State} {k : Nat} (hp : Pub s₀ s₀') (h : 
 
 /-! ## A lane -/
 
+/-- `Piece.taint` with the analysis of SSE code (`sseTaint`), for code that
+moves data through XMM registers. -/
+private theorem piece_sse {A B : State → State → Prop} {c : Prog isa} (R : List Reg)
+    (hw : ∀ s₀ s, Pre s₀ → A s₀ s → WP isa c s (B s₀))
+    (hR : ∀ s₀ s₀' s s', Pre s₀ → Pre s₀' → Pub s₀ s₀' → A s₀ s → A s₀' s' → ∀ r ∈ R, s.gpr r = s'.gpr r)
+    {hc : Taint.Hint VG.X86.Taint.T} (h : (VG.X86.sseTaint.check (τr R) c hc).isSome = true) :
+    Piece Pre Pub A B c where
+  wp := hw
+  ct _ _ h₀ h₀' hp :=
+    RelCT.taint (A := VG.X86.sseTaint) (τr R) (fun _ _ ⟨a, a'⟩ => agree_regs (hR _ _ _ _ h₀ h₀' hp a a')) h
+
 theorem build_piece {k : Nat} (hk : k < 4) :
     Piece Pre Pub (fun s₀ s => LB s₀ k s) (fun s₀ s => CS s₀ k s) Impl.SlhDsa.X86.Thash4Sha2.build :=
-  Piece.taint [.esp, .ebx, .esi, .ebp] (fun _ _ hp h => build_wp hp hk h)
+  piece_sse [.esp, .ebx, .esi, .ebp] (fun _ _ hp h => build_wp hp hk h)
     (fun _ _ _ _ _ _ hp h h' => lb_regs hp h h') (by taint_decide)
 
 theorem tail_piece {k : Nat} (hk : k < 4) :
