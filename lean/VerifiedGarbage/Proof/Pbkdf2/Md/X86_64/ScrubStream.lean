@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Pbkdf2.Md.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.Registration
 public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Hmac.AnyKey
@@ -66,6 +67,8 @@ structure FinImpl where
   hD : v.I.S.digestBytes < 2 ^ 64 := by decide
   sel : SelScrub v.I.finalizeApi.sig (16 + hmacFrame v.H) ((Spec.Hmac.finalizeSig v.I.S).retBits 64)
     (Impl.StackScratch.X86_64.withStackScratch (hmacFrame v.H) .r8 v.H.hmacFin)
+  /-- What the frame that saves `rbp` needs of `finalize`'s contract. -/
+  hf : SaveFacts (artAbi [] v.I.finalizeApi.sig []) v.I.finalizeApi (16 + hmacFrame v.H) := by save_facts
 
 /-- `f`'s function before its cleanup. -/
 def FinImpl.plain (f : FinImpl) : Unscrubbed f.v.I.finalizeApi target where
@@ -80,13 +83,16 @@ def FinImpl.plain (f : FinImpl) : Unscrubbed f.v.I.finalizeApi target where
 time and returns without secret residue. -/
 theorem FinImpl.scrubbed (f : FinImpl) :
     VerifiedScrubbed target (Impl.Pbkdf2.Md.X86_64.Fn.hmacFinalize f.sel.level f.sel.runs f.v.H)
-      f.plain.contract ((Spec.Hmac.finalizeSig f.v.I.S).retBits 64) :=
-  SelScrub.scrubbed f.plain f.sel (hmacFinOut f.v.I f.hD _)
+      (f.v.I.finalizeApi.contract (artAbi [] f.v.I.finalizeApi.sig []) (16 + hmacFrame f.v.H + 8))
+      ((Spec.Hmac.finalizeSig f.v.I.S).retBits 64) :=
+  Unscrubbed.saved f.plain (SelScrub.scrubbed f.plain f.sel (hmacFinOut f.v.I f.hD _))
+    (scrubKs_spSafe f.plain.spSafe) (scrubKs_depth f.sel.side) (scrubKs_inames_eq ..)
+    (tablesCall_of_side f.sel.side) (hmacFinOut f.v.I f.hD _) f.hf
 
 /-- No instruction of `f`'s code as emitted writes `rsp`. -/
 theorem FinImpl.spSafeFn (f : FinImpl) :
     (Impl.Pbkdf2.Md.X86_64.Fn.hmacFinalize f.sel.level f.sel.runs f.v.H).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe f.plain.spSafe
+  withSave_spSafe _ (scrubKs_spSafe f.plain.spSafe)
 
 /-- HMAC's `init`'s postcondition reads the memory on return only within
 its two states, for a key of at most a block and of any length. -/
@@ -136,26 +142,31 @@ theorem initFn_scrubbed (v : MdHash) (lv : VecLevel) (hS : v.I.S.stateBytes < 2 
       (gsAll (wipeKs (chunksA (16 + initFrame v.H)))) [] = true)
     (h₂ : scrubSideG v.anyPlain.code (24 + anyFrame v.H) ((Spec.Hmac.initSig v.I.S).retBits 64) lv true
       (wipeKs (chunksA (24 + anyFrame v.H))) (chunksA (24 + anyFrame v.H))
-      (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) [] = true) :
+      (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) [] = true)
+    (hf₁ : SaveFacts (artAbi [] (shortApi v.I).sig []) (shortApi v.I) (16 + initFrame v.H) := by save_facts)
+    (hf₂ : SaveFacts (artAbi [] v.I.initAnyKeyApi.sig []) v.I.initAnyKeyApi (24 + anyFrame v.H) := by save_facts) :
     VerifiedScrubbed target (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit lv v.I.S.H.blockSize v.H)
-      (v.I.initAnyKeyContract abi (24 + anyFrame v.H))
+      (v.I.initAnyKeyContract abi (24 + anyFrame v.H + 8))
       ((Spec.Hmac.initSig v.I.S).retBits 64) :=
-  have s := verifiedScrubbedAll (lm := Impl.Scrub.X86_64.loopMin) v.shortPlain lv (hmacInitOut v.I v.reprLocal hS _) h₁
-  have l := verifiedScrubbedAll (lm := Impl.Scrub.X86_64.loopMin) v.anyPlain lv (hmacInitAnyOut v.I v.reprLocal hS _) h₂
-  ⟨initEntry_verified s.verified l.verified (by omega_using []) hn v.hBlock v.hmacInitF.2.2,
-    initEntry_noResidue s.noResidue l.noResidue (by omega_using []) hn v.hBlock, fun ty _ h => by cases ty <;> cases h⟩
+  have s := verifiedScrubbedAllS (lm := Impl.Scrub.X86_64.loopMin) v.shortPlain lv (hmacInitOut v.I v.reprLocal hS _) h₁ hf₁
+    (kc := v.I.initContract abi (16 + initFrame v.H + 8))
+  have l := verifiedScrubbedAllS (lm := Impl.Scrub.X86_64.loopMin) v.anyPlain lv (hmacInitAnyOut v.I v.reprLocal hS _) h₂ hf₂
+    (kc := v.I.initAnyKeyContract abi (24 + anyFrame v.H + 8))
+  ⟨initEntry_verified s.verified l.verified (by omega_using []) (by omega_using [hn]) v.hBlock hf₂.sat,
+    initEntry_noResidue s.noResidue l.noResidue (by omega_using []) (by omega_using [hn]) v.hBlock,
+    fun ty _ h => by cases ty <;> cases h⟩
 
 theorem initFn_spSafe (v : MdHash) (lv : VecLevel) :
     (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit lv v.I.S.H.blockSize v.H).all (fun i => !isa.writesSp i) = true := by
-  have h₁ : (scrubAll lv 0 (16 + (8 + 8 * (v.H.stream.W + 6)))
+  have h₁ : (Impl.Save.X86_64.withSave [.rbp] <| scrubAll lv 0 (16 + (8 + 8 * (v.H.stream.W + 6)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (v.H.stream.W + 6)) .r8 v.H.hmacInit)).all
-      (fun i => !isa.writesSp i) = true := scrubKs_spSafe v.hmacShortFSp
-  have h₂ : (scrubAll lv 0 (24 + (8 + 8 * (v.H.W + v.H.S)))
+      (fun i => !isa.writesSp i) = true := withSave_spSafe _ (scrubKs_spSafe v.hmacShortFSp)
+  have h₂ : (Impl.Save.X86_64.withSave [.rbp] <| scrubAll lv 0 (24 + (8 + 8 * (v.H.W + v.H.S)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (v.H.W + v.H.S)) .r8
-        v.H.hmacInitAny)).all (fun i => !isa.writesSp i) = true := scrubKs_spSafe v.hmacAnyFSp
+        v.H.hmacInitAny)).all (fun i => !isa.writesSp i) = true := withSave_spSafe _ (scrubKs_spSafe v.hmacAnyFSp)
   unfold Impl.Pbkdf2.Md.X86_64.Fn.hmacInit
-  generalize scrubAll lv 0 (16 + (8 + 8 * (v.H.stream.W + 6))) _ = a at h₁ ⊢
-  generalize scrubAll lv 0 (24 + (8 + 8 * (v.H.W + v.H.S))) _ = b at h₂ ⊢
+  generalize Impl.Save.X86_64.withSave [.rbp] (scrubAll lv 0 (16 + (8 + 8 * (v.H.stream.W + 6))) _) = a at h₁ ⊢
+  generalize Impl.Save.X86_64.withSave [.rbp] (scrubAll lv 0 (24 + (8 + 8 * (v.H.W + v.H.S))) _) = b at h₂ ⊢
   simp only [Impl.Pbkdf2.Md.X86_64.initEntry, Code.iteCold, Code.all, h₁, h₂, Bool.and_true]
   rfl
 
@@ -189,13 +200,15 @@ def MdHash.initSel (v : MdHash) (lv : VecLevel) (extra : List String) (hS : v.I.
       (gsAll (wipeKs (chunksA (16 + initFrame v.H)))) [] = true)
     (h₂ : scrubSideG v.anyPlain.code (24 + anyFrame v.H) ((Spec.Hmac.initSig v.I.S).retBits 64) lv true
       (wipeKs (chunksA (24 + anyFrame v.H))) (chunksA (24 + anyFrame v.H))
-      (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) [] = true) : InitImpl v.I where
+      (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) [] = true)
+    (hf₁ : SaveFacts (artAbi [] (shortApi v.I).sig []) (shortApi v.I) (16 + initFrame v.H) := by save_facts)
+    (hf₂ : SaveFacts (artAbi [] v.I.initAnyKeyApi.sig []) v.I.initAnyKeyApi (24 + anyFrame v.H) := by save_facts) : InitImpl v.I where
   suffix := v.suffix
   extra := extra
   level := lv
   H := v.H
-  stack := 24 + anyFrame v.H
-  scrubbed := initFn_scrubbed v lv hS hn h₁ h₂
+  stack := 24 + anyFrame v.H + 8
+  scrubbed := initFn_scrubbed v lv hS hn h₁ h₂ hf₁ hf₂
   spSafe := initFn_spSafe v lv
 
 /-- What `MdHash.initSel` needs of the code of both branches. -/
@@ -209,7 +222,9 @@ noncomputable def MdHash.initSides (v : MdHash) (lv : VecLevel) : Bool :=
 
 /-- `MdHash.initSel` from `initSides`. -/
 def MdHash.initSelB (v : MdHash) (lv : VecLevel) (hS : v.I.S.stateBytes < 2 ^ 64)
-    (hn : 16 + initFrame v.H ≤ 24 + anyFrame v.H) (h : v.initSides lv = true) : InitImpl v.I :=
-  v.initSel lv [] hS hn ((Bool.and_eq_true _ _).mp h).1 ((Bool.and_eq_true _ _).mp h).2
+    (hn : 16 + initFrame v.H ≤ 24 + anyFrame v.H) (h : v.initSides lv = true)
+    (hf₁ : SaveFacts (artAbi [] (shortApi v.I).sig []) (shortApi v.I) (16 + initFrame v.H) := by save_facts)
+    (hf₂ : SaveFacts (artAbi [] v.I.initAnyKeyApi.sig []) v.I.initAnyKeyApi (24 + anyFrame v.H) := by save_facts) : InitImpl v.I :=
+  v.initSel lv [] hS hn ((Bool.and_eq_true _ _).mp h).1 ((Bool.and_eq_true _ _).mp h).2 hf₁ hf₂
 
 end VG.Proof.Pbkdf2.Md.X86_64
