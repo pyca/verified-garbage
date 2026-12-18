@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -159,13 +160,23 @@ def check(funcs: list[Function], expected: dict[int, bytes], name: str) -> tuple
     return len(seen), errors
 
 
-def assemble(path: Path, goarch: str, go_dir: Path) -> str:
-    """`go tool asm -S`'s listing of `path`, as `go build` assembles it."""
-    env = dict(os.environ, GOARCH=goarch, GOOS="linux")
-    goroot = subprocess.run(["go", "env", "GOROOT"], cwd=go_dir, env=env, check=True,
+def go_info(go_dir: Path) -> tuple[str, str]:
+    """The toolchain's `GOROOT` and the module's path, asked of `go` once."""
+    out = subprocess.run(["go", "list", "-m", "-f", "{{.Path}}\n{{context.GOROOT}}"], cwd=go_dir,
+                         check=False, capture_output=True, text=True)
+    if out.returncode == 0 and len(lines := out.stdout.split()) == 2:
+        return lines[1], lines[0]
+    goroot = subprocess.run(["go", "env", "GOROOT"], cwd=go_dir, check=True,
                             capture_output=True, text=True).stdout.strip()
-    pkg = subprocess.run(["go", "list", "."], cwd=path.parent, env=env, check=True,
-                         capture_output=True, text=True).stdout.strip()
+    module = subprocess.run(["go", "list", "-m"], cwd=go_dir, check=True,
+                            capture_output=True, text=True).stdout.strip()
+    return goroot, module
+
+
+def assemble(path: Path, goarch: str, goroot: str, pkg: str) -> str:
+    """`go tool asm -S`'s listing of `path`, of the package `pkg`, as `go build`
+    assembles it."""
+    env = dict(os.environ, GOARCH=goarch, GOOS="linux")
     with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run(
             ["go", "tool", "asm", "-S", "-p", pkg, "-I", os.path.join(goroot, "pkg", "include"),
@@ -176,6 +187,17 @@ def assemble(path: Path, goarch: str, go_dir: Path) -> str:
     return r.stdout
 
 
+def check_file(path: Path, goarch: str, goroot: str, module: str, go_dir: Path) -> tuple[str, int, list[str]]:
+    """The name of the file `path`, how many lines with the model's bytes it
+    has, and every difference."""
+    name = str(path.relative_to(go_dir))
+    pkg = module + "/" + str(path.parent.relative_to(go_dir))
+    expected = notes(path.read_text(encoding="utf-8"))
+    funcs, errs = parse_listing(assemble(path, goarch, goroot, pkg), path.name)
+    n, diffs = check(funcs, expected, name)
+    return name, n, [f"{name}: {e}" for e in errs] + diffs
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--go-dir", type=Path, default=ROOT / "go")
@@ -183,15 +205,17 @@ def main() -> int:
     args = ap.parse_args()
     go_dir = args.go_dir.resolve()
     files = sorted((go_dir / "internal" / "generated").glob("*/vg_*.s"))
+    goroot, module = go_info(go_dir)
+    jobs = [(p, goarch) for goarch in args.goarch or GOARCHES for p in files if p.name == f"vg_{goarch}.s"]
     errors: list[str] = []
     total = 0
-    for goarch in args.goarch or GOARCHES:
-        for path in [p for p in files if p.name == f"vg_{goarch}.s"]:
-            name = str(path.relative_to(go_dir))
-            expected = notes(path.read_text(encoding="utf-8"))
-            funcs, errs = parse_listing(assemble(path, goarch, go_dir), path.name)
-            n, diffs = check(funcs, expected, name)
-            errors += [f"{name}: {e}" for e in errs] + diffs
+    # Each file in a process of its own: assembling and reading the listing
+    # take about the same time, and each file is independent.
+    with ProcessPoolExecutor(max_workers=min(len(jobs), os.cpu_count() or 1) or 1) as pool:
+        futures = [pool.submit(check_file, p, goarch, goroot, module, go_dir) for p, goarch in jobs]
+        for fut in futures:
+            name, n, diffs = fut.result()
+            errors += diffs
             print(f"{name}: {n} lines with the model's bytes, {len(diffs)} differ")
             total += n
     if total == 0:
