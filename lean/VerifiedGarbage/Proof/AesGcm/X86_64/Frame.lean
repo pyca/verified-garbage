@@ -1626,6 +1626,9 @@ def verFrameSat : State :=
 theorem verFrameSat_pre : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 2592).pre s := by
   implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
     Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
+theorem verFrameSat_preS : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 2608).pre s := by
+  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
+    Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
 
 theorem streamVerify_framed :
     Verified X86_64.target
@@ -1637,6 +1640,16 @@ theorem streamVerify_framed :
     (bytes := 2584) (streamVerify_verified v) (by decide) (by decide) (by decide)
     (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
     (streamVerifyPost_local _) verFrameSat_pre
+theorem streamVerify_framedS :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamVerify v.callees))
+      (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 2608) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamVerifyPostOut_local _) (sig := Spec.Gcm.streamVerifySig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.streamVerifyPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamVerifyRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (bytes := 2592) (streamVerify_verified v) (by decide) (by decide) (by decide)
+    (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
+    (streamVerifyPost_local _) verFrameSat_preS
 
 /-- `vg_aes_gcm_stream_finish` over an implementation of `vg_aes_ctr32` that
 needs no working space, in a frame of only the 768 bytes it uses
@@ -1661,6 +1674,9 @@ needs no working space, in a frame of the 768 bytes it uses. -/
 theorem verFrameSat96_pre : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 800).pre s := by
   implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
     Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
+theorem verFrameSat96_preS : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 816).pre s := by
+  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
+    Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
 
 theorem streamVerify_framed96 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
     Verified X86_64.target
@@ -1672,6 +1688,16 @@ theorem streamVerify_framed96 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
     (bytes := 792) (streamVerify_verified96 v f) (by decide) (by decide) (by decide)
     (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
     (streamVerifyPost_local _) verFrameSat96_pre
+theorem streamVerify_framed96S (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 800 1 (streamVerify v.callees))
+      (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 816) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamVerifyPostOut_local _) (sig := Spec.Gcm.streamVerifySig) (nm := "work") (e := .u64)
+    (n := 96) (pre := Spec.Gcm.streamVerifyPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamVerifyRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (bytes := 800) (streamVerify_verified96 v f) (by decide) (by decide) (by decide)
+    (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
+    (streamVerifyPost_local _) verFrameSat96_preS
 
 /-- `vg_aes_gcm_stream_finish` over implementations of `vg_aes_ctr32` and
 `vg_ghash` that need no working space, in a frame of the 208 bytes it uses
@@ -1697,6 +1723,9 @@ itself (`streamVerify_verified34`). -/
 theorem verFrameSat34_pre : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 304).pre s := by
   implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
     Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
+theorem verFrameSat34_preS : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 320).pre s := by
+  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
+    Proof.AesGcm.streamVerifyRoundsPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
 
 theorem streamVerify_framed34 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) (g : GhashFree v.gh.fn.code) :
     Verified X86_64.target
@@ -1708,6 +1737,16 @@ theorem streamVerify_framed34 (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) (g :
     (bytes := 296) (streamVerify_verified34 v f g) (by decide) (by decide) (by decide)
     (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
     (streamVerifyPost_local _) verFrameSat34_pre
+theorem streamVerify_framed34S (f : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) (g : GhashFree v.gh.fn.code) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 304 1 (streamVerify v.callees))
+      (Proof.AesGcm.streamVerifyRoundsContract X86_64.abi 320) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamVerifyPostOut_local _) (sig := Spec.Gcm.streamVerifySig) (nm := "work") (e := .u64)
+    (n := 34) (pre := Spec.Gcm.streamVerifyPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamVerifyRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (bytes := 304) (streamVerify_verified34 v f g) (by decide) (by decide) (by decide)
+    (streamVerify_spSafe v) (streamVerify_xdepth v) (streamVerifyPre_local _)
+    (streamVerifyPost_local _) verFrameSat34_preS
 
 /-- A state satisfying `vg_aes_gcm_open`'s precondition, without the working
 space. -/

@@ -48,9 +48,10 @@ def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86
 def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackArgScratch (n - 8) 0 (Impl.AesGcm.X86_64.streamFinish c))
 
-/-- `Spec.Gcm.streamVerifyApi`'s function as emitted, in `n` bytes of stack. -/
+/-- `Spec.Gcm.streamVerifyApi`'s function as emitted, in a frame of `n` bytes
+below one that saves `rbp`, `n + 16` bytes of stack in all. -/
 def streamVerify (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 n (withStackArgScratch (n - 8) 1 (Impl.AesGcm.X86_64.streamVerify c))
+  scrubAll v 32 (n + 16) (Impl.Save.X86_64.withSaveArgScratch n 1 (Impl.AesGcm.X86_64.streamVerify c))
 
 /-! ## On a prepared key context
 
