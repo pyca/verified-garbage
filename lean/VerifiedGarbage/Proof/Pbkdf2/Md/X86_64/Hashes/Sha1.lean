@@ -860,7 +860,7 @@ def variant : MdHash :=
     (anyOK v) (satA (hashW v)) (by show (hash v).W + 84 < 511; rcases hashW v with h | h <;> omega_using [h])
     Proof.Hmac.sha1_local (satAF (hashW v)) (satW (hashIW v)) (satIF (hashIW v))
     (by decide) (satFF (hashW v))
-    (by show (hash v).W + 84 < 509; rcases hashW v with h | h <;> omega_using [h]) (satPF (hashW v))
+    (by show (hash v).W + 84 < 507; rcases hashW v with h | h <;> omega_using [h]) (satPF (hashW v))
     v.suffix v.features
 
 end VG.Proof.Pbkdf2.Md.X86_64.Sha1

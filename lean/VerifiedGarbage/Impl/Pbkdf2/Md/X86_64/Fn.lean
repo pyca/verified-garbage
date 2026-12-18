@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Save.X86_64
-public import VerifiedGarbage.Impl.Save.X86_64Args
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 
 /-!
 # HMAC and PBKDF2 over a Merkle–Damgård hash function on x86-64: the functions as emitted
@@ -54,11 +54,13 @@ def pbkdf2Lm (H : Hash) : Nat :=
   if H.compN = "vg_md5_compress" ∨ H.compN = "vg_sha1_compress" then loopMin else loopMinCold
 
 /-- `vg_pbkdf2_hmac_<hash>` over `H`, as emitted: PBKDF2 with `H.W + H.S`
-words of working space, in a frame that saves `rbp` and copies its stack
-argument (`Impl.Save.X86_64.withSaveArgs`). -/
+words of working space, in one frame below one that saves `rbp`, which
+holds the copy of its stack argument and the working space
+(`Impl.Save.X86_64.withSaveArgScratch`), then the cleanup, after the pop of
+`rbp`, over all of its stack. -/
 def pbkdf2 (lv : VecLevel) (H : Hash) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S)))
-    (Impl.StackScratch.X86_64.withStackArgScratch (24 + 8 * (H.W + H.S)) 1 H.pbkdf2)
+  Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S) + 8 + 8))
+    (Impl.Save.X86_64.withSaveArgScratch (24 + 8 * (H.W + H.S) + 8) 1 H.pbkdf2)
     (lm := pbkdf2Lm H)
 
 end VG.Impl.Pbkdf2.Md.X86_64.Fn

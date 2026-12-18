@@ -19,7 +19,7 @@ pub const VG_PBKDF2_HMAC_SHA224_SHANI_FEATURES: verified_garbage_cpu::Features =
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 28`.
 /// * `out` must not overlap `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224_shani(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
@@ -33,15 +33,11 @@ pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224_shani(password: *cons
         r#".base64 "VQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
         vg_cfi!(".cfi_offset 6, -16"),
-        r#".base64 "SIPsGA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SIHssAMAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 960"),
         r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "SItEJChIiUQkCDHASIHsqAMAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 976"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 976"),
-        r#".base64 "SIuEJLADAABIiUQkCEiJ4EiDwBhIiUQkEE2JwkyLRCQQSYmYkAAAAEmJqJgAAABNiaCgAAAATYmoqAAAAE2JsLAAAABNibi4AAAATYnHTYmPwAAAAESJ0EiD6AFJiYfIAAAASIn7SIn1SYnUSYnNSIP9QQ=="
+        vg_cfi!(".cfi_def_cfa_offset 960"),
+        r#".base64 "SIuEJMADAABIiUQkCEiJ4EiDwBhIiUQkEE2JwkyLRCQQSYmYkAAAAEmJqJgAAABNiaCgAAAATYmoqAAAAE2JsLAAAABNibi4AAAATYnHTYmPwAAAAESJ0EiD6AFJiYfIAAAASIn7SIn1SYnUSYnNSIP9QQ=="
 jae 20f
 .base64 "SInaSInp"
 jmp 21f
@@ -92,30 +88,28 @@ jne 29b
 .base64 "SQHNSIPDAUkpzA=="
 jne 24b
 23:
-.base64 "SYufkAAAAEmLr5gAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHEqAMAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "TIkcJEiB7LgDAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 1000"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1000"),
-        r#".base64 "uYADAAA="
-210:
-.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
-jne 210b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgDAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "SIPECA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+.base64 "SYufkAAAAEmLr5gAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHEsAMAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "RTHbXQ==""#,
+        r#".base64 "XQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
         vg_cfi!(".cfi_same_value 6"),
-        r#".base64 "ww==""#,
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "TIkcJEiB7MgDAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 984"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 984"),
+        r#".base64 "ucADAAA="
+210:
+.base64 "8w9/RAz48w9/RAzo8w9/RAzY8w9/RAzIg+lA"
+jne 210b
+.base64 "TIkcJEiBxMgDAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
@@ -143,7 +137,7 @@ pub const VG_PBKDF2_HMAC_SHA224_AVX2_FEATURES: verified_garbage_cpu::Features = 
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 28`.
 /// * `out` must not overlap `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1552 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1536 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224_avx2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
@@ -157,15 +151,11 @@ pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224_avx2(password: *const
         r#".base64 "VQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
         vg_cfi!(".cfi_offset 6, -16"),
-        r#".base64 "SIPsGA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SIHs4AUAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1520"),
         r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "SItEJChIiUQkCDHASIHs2AUAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1536"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1536"),
-        r#".base64 "SIuEJOAFAABIiUQkCEiJ4EiDwBhIiUQkEE2JwkyLRCQQSYmYwAIAAEmJqMgCAABNiaDQAgAATYmo2AIAAE2JsOACAABNibjoAgAATYnHTYmP8AIAAESJ0EiD6AFJiYf4AgAASIn7SIn1SYnUSYnNSIP9QQ=="
+        vg_cfi!(".cfi_def_cfa_offset 1520"),
+        r#".base64 "SIuEJPAFAABIiUQkCEiJ4EiDwBhIiUQkEE2JwkyLRCQQSYmYwAIAAEmJqMgCAABNiaDQAgAATYmo2AIAAE2JsOACAABNibjoAgAATYnHTYmP8AIAAESJ0EiD6AFJiYf4AgAASIn7SIn1SYnUSYnNSIP9QQ=="
 jae 20f
 .base64 "SInaSInp"
 jmp 21f
@@ -216,30 +206,28 @@ jne 29b
 .base64 "SQHNSIPDAUkpzA=="
 jne 24b
 23:
-.base64 "SYufwAIAAEmLr8gCAABNi6fQAgAATYuv2AIAAE2Lt+ACAABNi7/oAgAASIHE2AUAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "TIkcJEiB7OgFAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 1560"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1560"),
-        r#".base64 "uYAFAAA="
-210:
-.base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
-jne 210b
-.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxOgFAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "SIPECA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+.base64 "SYufwAIAAEmLr8gCAABNi6fQAgAATYuv2AIAAE2Lt+ACAABNi7/oAgAASIHE4AUAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "RTHbXQ==""#,
+        r#".base64 "XQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
         vg_cfi!(".cfi_same_value 6"),
-        r#".base64 "ww==""#,
+        r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "TIkcJEiB7PgFAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1544"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1544"),
+        r#".base64 "uYAFAAA="
+210:
+.base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
+jne 210b
+.base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxPgFAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
@@ -264,7 +252,7 @@ jne 210b
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 28`.
 /// * `out` must not overlap `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1088 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
@@ -277,15 +265,11 @@ pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224(password: *const u8, 
         r#".base64 "VQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
         vg_cfi!(".cfi_offset 6, -16"),
-        r#".base64 "SIPsGA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SIHsIAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1072"),
         r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "SItEJChIiUQkCDHASIHsGAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1088"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1088"),
-        r#".base64 "SIuEJCAEAABIiUQkCEiJ4EiDwBhIiUQkEE2JwkyLRCQQSYmYAAEAAEmJqAgBAABNiaAQAQAATYmoGAEAAE2JsCABAABNibgoAQAATYnHTYmPMAEAAESJ0EiD6AFJiYc4AQAASIn7SIn1SYnUSYnNSIP9QQ=="
+        vg_cfi!(".cfi_def_cfa_offset 1072"),
+        r#".base64 "SIuEJDAEAABIiUQkCEiJ4EiDwBhIiUQkEE2JwkyLRCQQSYmYAAEAAEmJqAgBAABNiaAQAQAATYmoGAEAAE2JsCABAABNibgoAQAATYnHTYmPMAEAAESJ0EiD6AFJiYc4AQAASIn7SIn1SYnUSYnNSIP9QQ=="
 jae 20f
 .base64 "SInaSInp"
 jmp 21f
@@ -336,30 +320,28 @@ jne 29b
 .base64 "SQHNSIPDAUkpzA=="
 jne 24b
 23:
-.base64 "SYufAAEAAEmLrwgBAABNi6cQAQAATYuvGAEAAE2LtyABAABNi78oAQAASIHEGAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "TIkcJEiB7CgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 1112"),
-        r#".base64 "9gQkAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1112"),
-        r#".base64 "uQAEAAA="
-210:
-.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
-jne 210b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 48"),
-        r#".base64 "SIPECA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 40"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQISIPEGA==""#,
+.base64 "SYufAAEAAEmLrwgBAABNi6cQAQAATYuvGAEAAE2LtyABAABNi78oAQAASIHEIAQAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
-        r#".base64 "RTHbXQ==""#,
+        r#".base64 "XQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
         vg_cfi!(".cfi_same_value 6"),
-        r#".base64 "ww==""#,
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "TIkcJEiB7DgEAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1096"),
+        r#".base64 "9gQkAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1096"),
+        r#".base64 "uQAEAAA="
+210:
+.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
+jne 210b
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgEAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,

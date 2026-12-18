@@ -9,7 +9,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
-public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+public import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 import VerifiedGarbage.Proof.Pbkdf2.Scratch
 
 /-!
@@ -65,13 +65,13 @@ theorem pbkdf2Out (I : Spec.Hmac.Instance) (stack : Nat) :
 
 /-- What PBKDF2's cleanup needs of `v`'s code (`Pbkdf2Impl.side`). -/
 noncomputable def MdHash.pbkdf2Side (v : MdHash) (lv : VecLevel) : Bool :=
-  scrubSideG (Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame v.H) 1 v.H.pbkdf2)
-    (24 + pbkdf2Frame v.H) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) lv true
-    (wipeKs (chunksA (24 + pbkdf2Frame v.H))) (chunksA (24 + pbkdf2Frame v.H))
-    (gsAll (wipeKs (chunksA (24 + pbkdf2Frame v.H)))) []
+  scrubSideG (Impl.Save.X86_64.withSaveArgScratch (pbkdf2Frame v.H + 8) 1 v.H.pbkdf2)
+    (24 + (pbkdf2Frame v.H + 8 + 8)) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) lv true
+    (wipeKs (chunksA (24 + (pbkdf2Frame v.H + 8 + 8)))) (chunksA (24 + (pbkdf2Frame v.H + 8 + 8)))
+    (gsAll (wipeKs (chunksA (24 + (pbkdf2Frame v.H + 8 + 8))))) []
 
 /-- PBKDF2's `pbkdf2` over the variant `v`: `pbkdf2` with its working space
-in a frame of its own (`MdHash.pbkdf2F`), with what its cleanup, which wipes
+in a frame of its own below one that saves `rbp` (`MdHash.pbkdf2F`), with what its cleanup, which wipes
 every granule of its stack (`Impl.Scrub.X86_64.scrubAll`), needs of its code:
 the level of its vector registers and the cleanup's other conditions
 (`side`), which the variant evaluates once (by `lit_decide`). -/
@@ -83,31 +83,22 @@ structure Pbkdf2Impl where
 /-- `p`'s function before its cleanup. -/
 def Pbkdf2Impl.plain (p : Pbkdf2Impl) : Unscrubbed p.v.I.pbkdf2Api target where
   suffix := p.v.suffix
-  code := Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame p.v.H) 1 p.v.H.pbkdf2
-  stack := 24 + pbkdf2Frame p.v.H
+  code := Impl.Save.X86_64.withSaveArgScratch (pbkdf2Frame p.v.H + 8) 1 p.v.H.pbkdf2
+  stack := 24 + (pbkdf2Frame p.v.H + 8 + 8)
   verified := p.v.pbkdf2F
-  spSafe := X86_64.withStackArgScratch_spSafe p.v.pbkdf2Sp
+  spSafe := X86_64.withSaveArgScratch_spSafe p.v.pbkdf2Sp
 
-/-- What the frame that saves `rbp` and copies PBKDF2's stack argument needs
-of its contract. -/
-theorem Pbkdf2Impl.saveFacts (p : Pbkdf2Impl) : SaveArgsFacts p.v.I.pbkdf2Api p.plain.stack 24 where
-  uniform := ⟨_, _, none, fun _ => rfl, PreLocalA.of (Proof.Pbkdf2.pbkdf2Pre_local p.v.I.S _),
-    PostLocalA.of (Proof.Pbkdf2.pbkdf2Post_local p.v.I.S _), trivial⟩
-  args := (by decide : 6 ≤ (Spec.Pbkdf2.pbkdf2Sig.words 64).length ∧ 0 < nStack Spec.Pbkdf2.pbkdf2Sig)
-  frame := (by decide : 8 * nStack Spec.Pbkdf2.pbkdf2Sig + 8 ≤ 24 ∧ 24 < 4096 ∧ 24 % 16 = 8)
-  sat := p.v.pbkdf2SatA
-
-/-- `p`'s code as emitted, its code and then its cleanup in a frame that
-saves `rbp` (`Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2`), meets its contract in
-constant time and returns without secret residue. -/
+/-- `p`'s code as emitted, its code in a frame that saves `rbp` and then its
+cleanup (`Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2`), meets its contract in constant
+time and returns without secret residue. -/
 theorem Pbkdf2Impl.scrubbed (p : Pbkdf2Impl) :
     VerifiedScrubbed target (Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2 p.level p.v.H)
-      (p.v.I.pbkdf2Api.contract abi (p.plain.stack + 24 + 8)) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) :=
-  verifiedScrubbedAllA p.plain p.level (fun _ => pbkdf2Out p.v.I _) p.saveFacts p.side
+      (p.v.I.pbkdf2Api.contract abi p.plain.stack) (Spec.Pbkdf2.pbkdf2Sig.retBits 64) :=
+  verifiedScrubbedAll p.plain p.level (pbkdf2Out p.v.I _) p.side
 
 /-- No instruction of `p`'s code as emitted writes `rsp` but in its frames. -/
 theorem Pbkdf2Impl.spSafeFn (p : Pbkdf2Impl) :
     (Impl.Pbkdf2.Md.X86_64.Fn.pbkdf2 p.level p.v.H).all (fun i => !isa.writesSp i) = true :=
-  withSaveArgs_spSafe (scrubKs_spSafe p.plain.spSafe)
+  scrubKs_spSafe p.plain.spSafe
 
 end VG.Proof.Pbkdf2.Md.X86_64

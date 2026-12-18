@@ -626,7 +626,7 @@ def sha384 (v : Compress) : MdHash :=
     Proof.Hmac.sha384_local (sha384_satAF (hashW v)) (sha384_satW (hashIW v)) (sha384_satIF (hashIW v))
     (by decide) (sha384_satFF (hashW v))
     (by
-      show (sha384H v).W + 192 < 509
+      show (sha384H v).W + 192 < 507
       rcases sha384W v with h | h | h <;> omega_using [h])
     (sha384_satPF (hashW v))
     v.suffix v.features
@@ -794,7 +794,7 @@ def sha512 (v : Compress) : MdHash :=
     Proof.Hmac.sha512_local (sha512_satAF (hashW v)) (sha512_satW (hashIW v)) (sha512_satIF (hashIW v))
     (by decide) (sha512_satFF (hashW v))
     (by
-      show (sha512H v).W + 192 < 509
+      show (sha512H v).W + 192 < 507
       rcases sha512W v with h | h | h <;> omega_using [h])
     (sha512_satPF (hashW v))
     v.suffix v.features
@@ -962,7 +962,7 @@ def sha512_224 (v : Compress) : MdHash :=
     Proof.Hmac.sha512_224_local (sha512_224_satAF (hashW v)) (sha512_224_satW (hashIW v)) (sha512_224_satIF (hashIW v))
     (by decide) (sha512_224_satFF (hashW v))
     (by
-      show (sha512_224H v).W + 192 < 509
+      show (sha512_224H v).W + 192 < 507
       rcases sha512_224W v with h | h | h <;> omega_using [h])
     (sha512_224_satPF (hashW v))
     v.suffix v.features
@@ -1130,7 +1130,7 @@ def sha512_256 (v : Compress) : MdHash :=
     Proof.Hmac.sha512_256_local (sha512_256_satAF (hashW v)) (sha512_256_satW (hashIW v)) (sha512_256_satIF (hashIW v))
     (by decide) (sha512_256_satFF (hashW v))
     (by
-      show (sha512_256H v).W + 192 < 509
+      show (sha512_256H v).W + 192 < 507
       rcases sha512_256W v with h | h | h <;> omega_using [h])
     (sha512_256_satPF (hashW v))
     v.suffix v.features
