@@ -64,9 +64,8 @@ def treeOf (k' : Nat) : List Instr :=
     .mov .rcx (.reg .r10), .alu .sub .rcx (.imm (BitVec.ofNat 32 (p.k - 1))), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
     .alu .and .rcx (.reg .rdx), .alu .sub .r10 (.reg .rcx),
     .mov .r11 (.mem (Fors.fidxR .r10)), .mov .rax (.reg .r10), .shift .shl .rax p.a, .alu .add .r11 (.reg .rax),
-    .mov .rsi (.reg .r10)] ++ Wots.mulN p.n .rsi .rax ++ [.mov .rax (.reg .rsi)] ++
-    -- `(a + 1)·n·t`: `n·t` times `a + 1`, by additions
-    (List.range p.a).map (fun _ => .alu .add .rsi (.reg .rax)) ++ [.alu .add .rsi (.reg .r14)]
+    -- `(a + 1)·n·t`
+    .imul3 .rsi .r10 (BitVec.ofNat 32 ((p.a + 1) * p.n)), .alu .add .rsi (.reg .r14)]
 
 /-- The leaves: each lane's address (type `FORS_TREE`, `kp`, height 0, tree
 index its leaf), its message the private key value, one `F`. -/
