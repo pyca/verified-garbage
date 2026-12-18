@@ -20,10 +20,6 @@ from `lean/` after `lake build` (which checks every proof):
   `.rs` files, and stale files of the Go module's generated packages).
 * `lake lean Emit.lean -- --run Emit.lean --check [DIR [GODIR]]` writes nothing and fails if
   the files on disk differ from what would be generated; CI runs this.
-* With `--go-bytes NOTES` after `--check` (if any), it also writes under `NOTES` a noted
-  copy of each Go `.s` file, which has the model's bytes of each instruction
-  (`TCB/Go.lean`, "The bytes of each line"), for `ci/check_go_bytes.py`; CI runs this
-  with `--check`.
 
 It writes a program for each part, the target directories of `VG.Emit.parts` in four
 groups (`groups`), that imports their
@@ -173,7 +169,7 @@ def main (args : List String) : IO UInt32 := do
         !libs.contains e.path then
       IO.eprintln s!"{e.path} is not one of `nativeLibs` (Emit.lean): add it, after the libraries it needs"
       return 1
-  let some { check, goBytes, part := none, dir, goDir } := VG.Emit.parseArgs args
+  let some { check, part := none, .. } := VG.Emit.parseArgs args
     | IO.eprintln VG.Emit.usage; return 2
   let parts ← match VG.Emit.parts (← VG.Emit.registrations) with
     | .ok parts => groups 4 parts
@@ -190,9 +186,8 @@ def main (args : List String) : IO UInt32 := do
     let targets := emitDir / s!"{t}.targets"
     IO.FS.writeFile driver (← IO.ofExcept (VG.Emit.driver mods))
     if ← targets.pathExists then IO.FS.removeFile targets
-    let partArgs := (if check then ["--check"] else []) ++
-      (match goBytes with | some d => ["--go-bytes", d] | none => []) ++
-      ["--part", targets.toString, dir.toString, goDir.toString]
+    let partArgs := (if check then ["--check"] else []) ++ ["--part", targets.toString] ++
+      (if check then args.drop 1 else args)
     return (driver, targets, partArgs)
   -- Each part's driver on a task of its own, all at once: its exit code, and when it
   -- ended.

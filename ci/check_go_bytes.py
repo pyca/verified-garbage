@@ -3,23 +3,19 @@
 assembly that has the model's machine code, exactly those bytes.
 
 The proofs are about the model's machine code of each instruction
-(`Instr.encode`, `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`). The Go
-emitter writes, outside the module and only when asked
-(`lake lean Emit.lean -- --run Emit.lean --check --go-bytes NOTES`), a
-*noted* copy of each generated `vg_<goarch>.s`
-(`lean/VerifiedGarbage/TCB/Go.lean`, "The bytes of each line"): the same
-file, but that each line of a verified function's body the printer gives
-the model's machine code of ends in those bytes, `\t// =` and their
-hexadecimal digits in the order they are in memory:
+(`Instr.encode`, `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`). In each
+generated `vg_<goarch>.s`, the Go emitter ends each line of a verified
+function's body that the printer gives the model's machine code of in those
+bytes (`lean/VerifiedGarbage/TCB/Go.lean`, "The bytes of each line"), `\t// =`
+and their hexadecimal digits in the order they are in memory:
 
     BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx	// =4989d0
     RET	// =c3
 
 Go's assembler encodes the line itself, whatever its text: a Go instruction
 (`PUSHQ BX`) as it chooses, `BYTE` and `WORD` as their values. So this
-script checks that each file of each package under `go/internal/generated/`
-is its noted copy without the notes, line for line, assembles the file with
-the toolchain `go` runs (`go tool asm -S`, which lists each instruction with
+script assembles each file of each package under `go/internal/generated/`
+with the toolchain `go` runs (`go tool asm -S`, which lists each instruction with
 its offset and source line, then each function's bytes and relocations), and
 fails on any noted line whose bytes are not the model's, any such line the
 listing does not have, and any relocation in such a line's bytes. The other
@@ -28,7 +24,7 @@ choose, the address of a table, and the stubs, which are trusted) are not
 checked. After a function's last instruction, Go may pad it with zeros to
 its alignment (arm64), which are no line's.
 
-Usage: python3 ci/check_go_bytes.py NOTES [--go-dir go] [--goarch amd64 ...]
+Usage: python3 ci/check_go_bytes.py [--go-dir go] [--goarch amd64 ...]
 """
 
 from __future__ import annotations
@@ -71,23 +67,14 @@ class Function:
     rels: list[tuple[int, int]] = field(default_factory=list)
 
 
-def notes(noted: str, text: str, name: str) -> tuple[dict[int, bytes], list[str]]:
-    """The model's bytes of each line of the noted copy `noted` that has
-    them, by line number, and where the copy without its notes is not the
-    file's text `text`."""
+def notes(text: str) -> dict[int, bytes]:
+    """The model's bytes of each line of the file's text `text` that has
+    them, by line number."""
     out = {}
-    errors = []
-    a, b = noted.split("\n"), text.split("\n")
-    if len(a) != len(b):
-        errors.append(f"{name}: {len(b)} lines, its noted copy {len(a)}")
-    for n, (x, y) in enumerate(zip(a, b), 1):
-        m = NOTE.search(x)
-        if m:
+    for n, line in enumerate(text.split("\n"), 1):
+        if m := NOTE.search(line):
             out[n] = bytes.fromhex(m.group(1))
-            x = x[:m.start()]
-        if x != y:
-            errors.append(f"{name}:{n}: not the line of its noted copy without its note")
-    return out, errors
+    return out
 
 
 def parse_listing(text: str, source: str) -> tuple[list[Function], list[str]]:
@@ -191,7 +178,6 @@ def assemble(path: Path, goarch: str, go_dir: Path) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("notes", type=Path, help="the directory of the noted copies (Emit.lean's --go-bytes)")
     ap.add_argument("--go-dir", type=Path, default=ROOT / "go")
     ap.add_argument("--goarch", action="append", choices=GOARCHES)
     args = ap.parse_args()
@@ -202,12 +188,7 @@ def main() -> int:
     for goarch in args.goarch or GOARCHES:
         for path in [p for p in files if p.name == f"vg_{goarch}.s"]:
             name = str(path.relative_to(go_dir))
-            copy = args.notes / name
-            if not copy.is_file():
-                errors.append(f"{name}: no noted copy, {copy}")
-                continue
-            expected, errs = notes(copy.read_text(encoding="utf-8"), path.read_text(encoding="utf-8"), name)
-            errors += errs
+            expected = notes(path.read_text(encoding="utf-8"))
             funcs, errs = parse_listing(assemble(path, goarch, go_dir), path.name)
             n, diffs = check(funcs, expected, name)
             errors += [f"{name}: {e}" for e in errs] + diffs

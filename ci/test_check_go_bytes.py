@@ -1,5 +1,5 @@
 """Tests of ci/check_go_bytes.py: reading `go tool asm -S`'s listing and the
-noted copies, and comparing each noted line's bytes with Go's."""
+model's bytes in the file, and comparing each noted line's bytes with Go's."""
 
 import unittest
 
@@ -82,20 +82,9 @@ class Check(unittest.TestCase):
 
 
 class Notes(unittest.TestCase):
-    TEXT = "TEXT f<>(SB)\n\tBYTE $0x48\t// mov\n\tRET\n"
-
-    def test_notes_of_the_same_file(self):
-        noted = "TEXT f<>(SB)\n\tBYTE $0x48\t// mov\t// =48\n\tRET\t// =c3\n"
-        out, errors = g.notes(noted, self.TEXT, "x")
-        self.assertEqual(errors, [])
-        self.assertEqual(out, {2: b"\x48", 3: b"\xc3"})
-
-    def test_copy_of_another_file(self):
-        noted = "TEXT f<>(SB)\n\tBYTE $0x49\t// mov\t// =48\n\tRET\t// =c3\n"
-        _, errors = g.notes(noted, self.TEXT, "x")
-        self.assertEqual(errors, ["x:2: not the line of its noted copy without its note"])
-        _, errors = g.notes(noted + "\tRET\n", self.TEXT, "x")
-        self.assertIn("lines, its noted copy", errors[0])
+    def test_notes(self):
+        text = "TEXT f<>(SB)\n\tBYTE $0x48\t// mov\t// =48\n\tJMP L1\n\tRET\t// =c3\n"
+        self.assertEqual(g.notes(text), {2: b"\x48", 4: b"\xc3"})
 
 
 if __name__ == "__main__":

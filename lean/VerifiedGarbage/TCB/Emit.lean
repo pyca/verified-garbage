@@ -191,37 +191,30 @@ def checkSources (all : List TargetArtifacts) : Except String Unit := do
               files, {m'} and {m}: its dispatcher tries them in the order one lists them"
         | none => seen := seen.insert a.base m
 
-def usage : String :=
-  "usage: lake lean Emit.lean -- --run Emit.lean [--check] [--go-bytes NOTES] [DIR [GODIR]]"
+def usage : String := "usage: lake lean Emit.lean -- --run Emit.lean [--check] [DIR [GODIR]]"
 
 /-- What `run` and `finish` are asked: whether to check rather than write, the
-directory to write the noted copies of the Go `.s` files to (`Go.files`: "The
-bytes of each line" in `TCB/Go.lean`), the file a part writes what it emitted
-to, the directory of the crates, and the Go module's directory. -/
+file a part writes what it emitted to, the directory of the crates, and the Go
+module's directory. -/
 structure Args where
   check : Bool
-  goBytes : Option String
   part : Option String
   dir : FilePath
   goDir : FilePath
 
-/-- `[--check] [--go-bytes NOTES] [--part FILE] [DIR [GODIR]]`: the directory
-of the crates is by default `../crates`, and the Go module's `go` next to it
-(`DIR/../go`). -/
+/-- `[--check] [--part FILE] [DIR [GODIR]]`: the directory of the crates is by
+default `../crates`, and the Go module's `go` next to it (`DIR/../go`). -/
 def parseArgs (args : List String) : Option Args :=
   let (check, rest) := match args with
     | "--check" :: rest => (true, rest)
     | rest => (false, rest)
-  let (goBytes, rest) := match rest with
-    | "--go-bytes" :: d :: rest => (some d, rest)
-    | rest => (none, rest)
   let (part, rest) := match rest with
     | "--part" :: f :: rest => (some f, rest)
     | rest => (none, rest)
   match rest with
-  | [] => some ⟨check, goBytes, part, "../crates", "../go"⟩
-  | [d] => some ⟨check, goBytes, part, d, (d : FilePath) / ".." / "go"⟩
-  | [d, g] => some ⟨check, goBytes, part, d, g⟩
+  | [] => some ⟨check, part, "../crates", "../go"⟩
+  | [d] => some ⟨check, part, d, (d : FilePath) / ".." / "go"⟩
+  | [d, g] => some ⟨check, part, d, g⟩
   | _ => none
 
 /-- Writes `files` (paths relative to `dir` and their contents) under `dir`,
@@ -352,15 +345,9 @@ def run (all : List TargetArtifacts) (go : List Go.Artifacts) (args : List Strin
   let files ← match Rust.files all with
     | .ok files => pure files
     | .error e => do IO.eprintln e; return 1
-  let (goFiles, noted) ← match Go.files go with
+  let goFiles ← match Go.files go with
     | .ok files => pure files
     | .error e => do IO.eprintln e; return 1
-  -- The noted copies, outside the module, whether or not it checks.
-  if let some d := a.goBytes then
-    for (name, text) in noted do
-      let path := (d : FilePath) / name
-      if let some parent := path.parent then IO.FS.createDirAll parent
-      IO.FS.writeFile path text
   let targets := Rust.targetsOf all
   let own := targets.flatMap (Rust.generatedDirs ·.1)
   let ok ← match a.part with
