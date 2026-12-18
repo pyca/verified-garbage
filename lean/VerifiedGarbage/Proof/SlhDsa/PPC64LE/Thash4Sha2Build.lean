@@ -98,6 +98,13 @@ theorem byte_readW64 (m : Mem) (a : Addr) {i : Nat} (hi : i < 8) :
   simp only [Mem.readW]
   rfl
 
+theorem byte_readW32 (m : Mem) (a : Addr) {i : Nat} (hi : i < 4) :
+    (m.readW a 32).extractLsb' (8 * i) 8 = m (a + BitVec.ofNat 64 i) :=
+  (Mem.readW_byte m a hi).symm
+
+theorem setWidth32 (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj; simp [hj]
+
 /-- An offset of `p` outside a region at another offset. -/
 theorem not_contains_off (p : Addr) {a n q : Nat} (h : q < a ∨ a + n ≤ q) (ha : a < 2 ^ 64) (hq : q < 2 ^ 64)
     (hn : a + n ≤ 2 ^ 64) : ¬ (⟨p + BitVec.ofNat 64 a, n⟩ : Region).Contains (p + BitVec.ofNat 64 q) 1 := by
@@ -786,51 +793,114 @@ theorem tb_adrs (X : List Byte) {j : Nat} (hj : j < 22) :
     tb X j = X.getD (Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx j) 0 := by
   simp only [tb, hj, ↓reduceIte, adrsIdx_eq]
 
-theorem adrsIdx_lt {j : Nat} (hj : j < 22) : Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx j < 48 := by
-  simp only [Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx]; split <;> (try split) <;> (try split) <;> omega
-
 theorem lbz_setWidth8 (x : Byte) : (BitVec.ofNat 64 x.toNat).setWidth 8 = x := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_trans x.isLt (by decide)),
     Nat.mod_eq_of_lt x.isLt]
 
-/-- `ADRSᶜ` of lane `k`, a byte at a time, to `work[BUF]`. -/
+theorem adrsIdx_q1 : ∀ i < 8, Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx (1 + i) = 24 + i := by decide
+theorem adrsIdx_w : ∀ i < 4, Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx (10 + i) = 36 + i := by decide
+theorem adrsIdx_q2 : ∀ i < 8, Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx (14 + i) = 40 + i := by decide
+
+/-- `ADRSᶜ` of lane `k` to `work[BUF]`. -/
 theorem adrsC_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hb : Base σ s) {k : Nat} (hk4 : k < 4)
     (h20 : s.gpr .r20 = laneP σ k)
     (hl : ∀ j < len σ, s.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j)) :
-    ∀ i ≤ 22, WP isa (.block ((List.range i).flatMap fun j =>
-        [.lbz .r9 .r20 (Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx j), .stb .r9 .r24 (oBuf + j)])) s
-      (fun t => LKeep σ s t ∧ Cont t.mem (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) i ∧
+    WP isa (.block Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsC) s
+      (fun t => LKeep σ s t ∧ Cont t.mem (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) 22 ∧
         Frame [⟨W σ + BitVec.ofNat 64 oBuf, 22⟩] s.mem t.mem) := by
   have hd := dims hp
   have hW := hd.work_fit
   have hs := hd.str_lo
   have hl0 := hd.len_lo
   have o₂ : oBuf = 0 := rfl
-  intro i
-  induction i with
-  | zero => intro _; exact WP.block_nil ⟨LKeep.refl hb, cont_zero _ _ _, Frame.refl _ _⟩
-  | succ i ih =>
-    intro hi
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    refine WP.block_append (WP.mono (ih (by omega)) fun t ⟨hk, c, fr⟩ => ?_)
-    have hai := adrsIdx_lt (j := i) (by omega)
-    refine wp_lbz (a := laneP σ k + BitVec.ofNat 64 (Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsIdx i)) (by decide) (by omega)
-      (by rw [hk.r20, h20]) (by rw [hk.base.rd, hk.base.wr]; exact rd_lane hp rfl hk4 (by omega) (by decide))
-      fun t₁ u₁ => ?_
-    refine wp_stb (a := W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 i) (by decide) (by omega)
-      (by rw [u₁.other _ (by decide), hk.base.r24, add_ofNat])
-      (by rw [u₁.wr, hk.base.wr, add_ofNat]; exact wr_work hp rfl (by simp only [workLen]; omega))
-      fun t₂ u₂ => WP.block_nil ⟨(hk.upd u₁ (by decide) (by decide)).store hp (d := oBuf + i) (w := 8)
-        (.inr ⟨by omega, by omega⟩) (by rw [← add_ofNat]; exact u₂), ?_, ?_⟩
-    swap
-    · rw [u₂.mem, u₁.mem]
-      exact fr.writeW (List.mem_singleton_self _) _ (by
-        rw [add_ofNat]; exact Offset.contains (W σ) (e := oBuf) (d := oBuf + i) (n := 8 / 8) (k := 22) (by omega)
-          (by omega) (by omega))
+  -- the lane's bytes, as `tb` of the message
+  have rd : ∀ u : State, LKeep σ s u → ∀ j < 48, u.mem (laneP σ k + BitVec.ofNat 64 j) = (msg σ k).getD j 0 :=
+    fun u hu j hj => by rw [msg_getD k (by omega), hu.lane hp hk4 (by omega), hl _ (by omega)]
+  have inL : ∀ u : State, LKeep σ s u → ∀ {d w : Nat}, d + w ≤ 48 → 0 < w →
+      InRegions (u.rd ++ u.wr) (laneP σ k + BitVec.ofNat 64 d) w := fun u hu d w h h0 => by
+    rw [hu.base.rd, hu.base.wr]; exact rd_lane hp rfl hk4 (by omega) h0
+  have inW : ∀ u : State, LKeep σ s u → ∀ {o w : Nat}, o + w ≤ 22 →
+      InRegions u.wr (W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 o) w := fun u hu o w h => by
+    rw [hu.base.wr, add_ofNat]; exact wr_work hp rfl (by simp only [workLen]; omega)
+  have fw : ∀ {m : Mem}, Frame [⟨W σ + BitVec.ofNat 64 oBuf, 22⟩] s.mem m → ∀ {o w : Nat} (v : BitVec w),
+      o + w / 8 ≤ 22 → Frame [⟨W σ + BitVec.ofNat 64 oBuf, 22⟩] s.mem (m.writeW (W σ + BitVec.ofNat 64 oBuf +
+        BitVec.ofNat 64 o) v) := fun hf o w v h =>
+    hf.writeW (List.mem_singleton_self _) _ (by
+      rw [add_ofNat]; exact Offset.contains (W σ) (e := oBuf) (d := oBuf + o) (n := w / 8) (k := 22) (by omega)
+        (by omega) (by omega))
+  have st : ∀ {t u : State}, LKeep σ s t → ∀ {o w : Nat} {v : BitVec w}, o + w / 8 ≤ 22 →
+      Mupd t u (t.mem.writeW (W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 o) v) → LKeep σ s u :=
+    fun ht o w v h hu => ht.store hp (d := oBuf + o) (w := w) (.inr ⟨by omega, by omega⟩) (by rw [← add_ofNat]; exact hu)
+  have k₀ := LKeep.refl hb
+  unfold Impl.SlhDsa.PPC64LE.Thash4Sha2.adrsC
+  -- byte 0
+  refine wp_lbz (a := laneP σ k + BitVec.ofNat 64 19) (by decide) (by decide) (by rw [h20])
+    (inL s k₀ (by decide) (by decide)) fun t₁ u₁ => ?_
+  have k₁ := k₀.upd u₁ (by decide) (by decide)
+  refine wp_stb (a := W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 0) (by decide) (by decide)
+    (by rw [u₁.other _ (by decide), hb.r24, BitVec.add_zero]) (inW t₁ k₁ (by decide)) fun t₂ u₂ => ?_
+  have k₂ := st k₁ (o := 0) (by decide) u₂
+  have c₂ : Cont t₂.mem (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) 1 := by
     rw [u₂.mem, u₁.gpr, u₁.mem, lbz_setWidth8]
-    refine cont_writeW8 c (by omega) ?_
-    rw [tb_adrs _ (by omega), msg_getD k (by omega), hk.lane hp hk4 (by omega), hl _ (by omega)]
+    exact cont_writeW8 (cont_zero _ _ _) (by omega) (by rw [tb_adrs _ (by decide), rd s k₀ _ (by decide)]; rfl)
+  have f₂ : Frame [⟨W σ + BitVec.ofNat 64 oBuf, 22⟩] s.mem t₂.mem := by
+    rw [u₂.mem, u₁.mem]; exact fw (Frame.refl _ _) _ (by decide)
+  -- bytes 1–8
+  refine wp_ld (a := laneP σ k + BitVec.ofNat 64 24) (by decide) ⟨by decide, by decide⟩
+    (by rw [u₂.gpr, u₁.other _ (by decide), h20]) (inL t₂ k₂ (by decide) (by decide)) fun t₃ u₃ => ?_
+  have k₃ := k₂.upd u₃ (by decide) (by decide)
+  refine wp_addi (by decide) (by decide) fun t₄ u₄ => ?_
+  have k₄ := k₃.upd u₄ (by decide) (by decide)
+  refine wp_std (a := W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 1) (by decide) ⟨by decide, by decide⟩
+    (by rw [u₄.gpr, u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), hb.r24, BitVec.add_zero, add_ofNat])
+    (inW t₄ k₄ (by decide)) fun t₅ u₅ => ?_
+  have k₅ := st k₄ (o := 1) (by decide) u₅
+  have c₅ : Cont t₅.mem (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) 9 := by
+    rw [u₅.mem, u₄.other _ (by decide), u₃.gpr, u₄.mem, u₃.mem]
+    refine cont_writeW64 c₂ (by omega) (by omega) (by omega) fun i hi _ => ?_
+    rw [byte_readW64 _ _ hi, add_ofNat, rd t₂ k₂ _ (by omega), tb_adrs _ (by omega), adrsIdx_q1 i hi]
+  have f₅ : Frame [⟨W σ + BitVec.ofNat 64 oBuf, 22⟩] s.mem t₅.mem := by
+    rw [u₅.mem, u₄.mem, u₃.mem]; exact fw f₂ _ (by decide)
+  -- byte 9
+  refine wp_lbz (a := laneP σ k + BitVec.ofNat 64 35) (by decide) (by decide)
+    (by rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), h20])
+    (inL t₅ k₅ (by decide) (by decide)) fun t₆ u₆ => ?_
+  have k₆ := k₅.upd u₆ (by decide) (by decide)
+  refine wp_stb (a := W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 9) (by decide) (by decide)
+    (by rw [u₆.other _ (by decide), k₅.base.r24, add_ofNat]) (inW t₆ k₆ (by decide)) fun t₇ u₇ => ?_
+  have k₇ := st k₆ (o := 9) (by decide) u₇
+  have c₇ : Cont t₇.mem (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) 10 := by
+    rw [u₇.mem, u₆.gpr, u₆.mem, lbz_setWidth8]
+    exact cont_writeW8 c₅ (by omega) (by rw [tb_adrs _ (by decide), rd t₅ k₅ _ (by decide)]; rfl)
+  have f₇ : Frame [⟨W σ + BitVec.ofNat 64 oBuf, 22⟩] s.mem t₇.mem := by
+    rw [u₇.mem, u₆.mem]; exact fw f₅ _ (by decide)
+  -- bytes 10–13
+  refine wp_lw (a := laneP σ k + BitVec.ofNat 64 36) (by decide) (by decide)
+    (by rw [u₇.gpr, k₆.r20, k₀.r20, h20]) (inL t₇ k₇ (by decide) (by decide)) fun t₈ u₈ => ?_
+  have k₈ := k₇.upd u₈ (by decide) (by decide)
+  refine wp_sw (a := W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 10) (by decide) (by decide)
+    (by rw [u₈.other _ (by decide), k₇.base.r24, add_ofNat]) (inW t₈ k₈ (by decide)) fun t₉ u₉ => ?_
+  have k₉ := st k₈ (o := 10) (by decide) u₉
+  have c₉ : Cont t₉.mem (W σ + BitVec.ofNat 64 oBuf) (tb (msg σ k)) 14 := by
+    rw [u₉.mem, u₈.gpr, setWidth32, u₈.mem]
+    refine cont_writeW32 c₇ (by omega) (by omega) (by omega) fun i hi _ => ?_
+    rw [byte_readW32 _ _ hi, add_ofNat, rd t₇ k₇ _ (by omega), tb_adrs _ (by omega), adrsIdx_w i hi]
+  have f₉ : Frame [⟨W σ + BitVec.ofNat 64 oBuf, 22⟩] s.mem t₉.mem := by
+    rw [u₉.mem, u₈.mem]; exact fw f₇ _ (by decide)
+  -- bytes 14–21
+  refine wp_ld (a := laneP σ k + BitVec.ofNat 64 40) (by decide) ⟨by decide, by decide⟩
+    (by rw [u₉.gpr, k₈.r20, k₀.r20, h20]) (inL t₉ k₉ (by decide) (by decide)) fun t₁₀ u₁₀ => ?_
+  have k₁₀ := k₉.upd u₁₀ (by decide) (by decide)
+  refine wp_addi (by decide) (by decide) fun t₁₁ u₁₁ => ?_
+  have k₁₁ := k₁₀.upd u₁₁ (by decide) (by decide)
+  refine wp_std (a := W σ + BitVec.ofNat 64 oBuf + BitVec.ofNat 64 14) (by decide) ⟨by decide, by decide⟩
+    (by rw [u₁₁.gpr, u₁₀.other _ (by decide), k₉.base.r24, BitVec.add_zero, add_ofNat])
+    (inW t₁₁ k₁₁ (by decide)) fun t₁₂ u₁₂ => WP.block_nil ⟨st k₁₁ (o := 14) (by decide) u₁₂, ?_, ?_⟩
+  · rw [u₁₂.mem, u₁₁.other _ (by decide), u₁₀.gpr, u₁₁.mem, u₁₀.mem]
+    refine cont_writeW64 c₉ (by omega) (by omega) (by omega) fun i hi _ => ?_
+    rw [byte_readW64 _ _ hi, add_ofNat, rd t₉ k₉ _ (by omega), tb_adrs _ (by omega), adrsIdx_q2 i hi]
+  · rw [u₁₂.mem, u₁₁.mem, u₁₀.mem]; exact fw f₉ _ (by decide)
 
 theorem tb_msg (X : List Byte) {j : Nat} (h₁ : 22 ≤ j) (h₂ : j < X.length - 26) : tb X j = X.getD (26 + j) 0 := by
   simp only [tb]; rw [ite_eq_right (by omega), ite_eq_left h₂]
@@ -919,9 +989,6 @@ theorem digest_take16 (m : Mem) (p : Addr) :
 /-- Byte `j` of the output, from the hash value at `p`. -/
 abbrev outByte (m : Mem) (p : Addr) (j : Nat) : Byte :=
   (m.readW (p + BitVec.ofNat 64 (4 * (j / 4))) 32).extractLsb' (8 * (3 - j % 4)) 8
-
-theorem setWidth32 (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by
-  apply BitVec.eq_of_getLsbD_eq; intro j hj; simp [hj]
 
 /-- The first four words of `work[ST]`, big-endian, to lane `k`'s output. -/
 theorem out_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk4 : k < 4) {t : State} (h20 : t.gpr .r20 = laneP σ k)

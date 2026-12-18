@@ -25,11 +25,12 @@ blocks at `work[BUF]`, of which it zeroes all `8·nb` doublewords, then
 stores `0x80` after the message's place (at `22 + |M| = len − 26`) and the
 bit length `8·(len + 38)`, big-endian (`stdbrx`), in the last eight bytes.
 For each lane, it copies the hash value at `work[MID]` to `work[ST]`, copies
-`ADRSᶜ` a byte at a time (`ADRS[3] ‖ ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 :
-32]`, at `n` in the lane) and `M` a doubleword at a time (`|M| = len − 48`, a
-positive multiple of 8) over the start of the blocks, which keeps the
-padding, compresses the blocks into `work[ST]`, and writes the first four
-words of the hash value, big-endian (`stwbrx`), to its output.
+`ADRSᶜ` (`ADRS[3] ‖ ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 : 32]`, at `n` in the
+lane) with two byte, two doubleword and a word move, and `M` a doubleword at
+a time (`|M| = len − 48`, a positive multiple of 8) over the start of the
+blocks, which keeps the padding, compresses the blocks into `work[ST]`, and
+writes the first four words of the hash value, big-endian (`stwbrx`), to its
+output. `thash1` is the same code with one lane, lane 0.
 
 The compression function is `vg_sha256_compress(state = r3, blocks = r4,
 n = r5, scratch = r6)` (`Impl/Sha256/PPC64LE.lean`), with its scratch space
@@ -144,11 +145,21 @@ def padding : Prog isa :=
 /-- The index in the lane of byte `j < 22` of `ADRSᶜ`: `ADRS` is at 16. -/
 def adrsIdx (j : Nat) : Nat := if j = 0 then 19 else if j < 9 then 23 + j else if j = 9 then 35 else 26 + j
 
+/-- `ADRSᶜ` of the lane at `r20` to `work[BUF]`: its bytes 0 and 9 a byte at
+a time, its bytes 1–8 (`ADRS[8 : 16]`) as a doubleword, 10–13 as a word and
+14–21 as a doubleword. A doubleword's displacement is a multiple of 4, so the
+two stores of doublewords, at offsets 1 and 14, take their address in `r12`. -/
+def adrsC : List Instr :=
+  [.lbz .r9 .r20 19, .stb .r9 .r24 oBuf,
+    .load .d .r9 .r20 24, .addi .r12 .r24 (oBuf + 1), .store .d .r9 .r12 0,
+    .lbz .r9 .r20 35, .stb .r9 .r24 (oBuf + 9),
+    .load .w .r9 .r20 36, .store .w .r9 .r24 (oBuf + 10),
+    .load .d .r9 .r20 40, .addi .r12 .r24 (oBuf + 14), .store .d .r9 .r12 0]
+
 /-- The hash value after the key's block to `work[ST]`, and `ADRSᶜ` of the
-lane at `r20` to `work[BUF]`, a byte at a time. -/
+lane at `r20` to `work[BUF]`. -/
 def laneHead : List Instr :=
-  (List.range 4).flatMap (fun i => [.load .d .r9 .r24 (oMid + 8 * i), .store .d .r9 .r24 (oSt + 8 * i)]) ++
-  (List.range 22).flatMap fun j => [.lbz .r9 .r20 (adrsIdx j), .stb .r9 .r24 (oBuf + j)]
+  (List.range 4).flatMap (fun i => [.load .d .r9 .r24 (oMid + 8 * i), .store .d .r9 .r24 (oSt + 8 * i)]) ++ adrsC
 
 /-- `M`, `(len − 48) / 8` doublewords from `r20 + 48`, to `work[BUF + 22]`. -/
 def msgCopy : Prog isa :=
@@ -173,5 +184,10 @@ def thash4 : Prog isa :=
   .seq (.block (save ++ args ++ tabCopy))
     (.seq padding
       (.seq lane (.seq lane (.seq lane (.seq lane (.block restore))))))
+
+/-- `thash1`: `thash4`'s first lane alone, for the hashes whose other lanes
+no one reads (`T_len` and the authentication path in verification). -/
+def thash1 : Prog isa :=
+  .seq (.block (save ++ args ++ tabCopy)) (.seq padding (.seq lane (.block restore)))
 
 end VG.Impl.SlhDsa.PPC64LE.Thash4Sha2

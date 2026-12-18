@@ -22,7 +22,8 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 /-!
 # SLH-DSA on PPC64LE: SHA2's `thash4` meets its contract
 
-`Thash4Sha2.thash4` meets `thash4Contract sha2Fam 16`: its correctness
+`Thash4Sha2.thash4` meets `thash4Contract sha2Fam 16`, and its one lane
+`Thash4Sha2.thash1` `thash1Contract sha2Fam 16`: its correctness
 (`Thash4Sha2.correct`), its constant time, and a state its precondition
 holds in; it makes no frame (the compression function makes none). Its
 constant time is the analysis with public slots of the writable regions
@@ -72,6 +73,10 @@ theorem thash4Sha2_ct : ConstantTime isa (thash4Contract sha2Fam 16).pre (thash4
     Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 :=
   VG.Taint.constantTime (A := slotTaint) thash4Sha2Taint thash4Sha2_agree (by taint_decide)
 
+theorem thash1Sha2_ct : ConstantTime isa (thash1Contract sha2Fam 16).pre (thash1Contract sha2Fam 16).pub
+    Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1 :=
+  VG.Taint.constantTime (A := slotTaint) thash4Sha2Taint thash4Sha2_agree (by taint_decide)
+
 /-- A state `thash4`'s precondition holds in, for SHA2. -/
 def thash4Sha2Sat : State where
   gpr r := match r with
@@ -96,11 +101,23 @@ theorem thash4Sha2_verified :
 
 theorem thash4Sha2_noFrames : Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4.noFrames = true := by lit_decide
 
+theorem thash1Sha2_verified :
+    Verified PPC64LE.target Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1 (thash1Contract sha2Fam 16) :=
+  ⟨fun _ hs => by
+      obtain ⟨t, s', he, h1, h2⟩ := Thash4Sha2.correct1 hs
+      exact ⟨t, s', he, h1, h2⟩, thash1Sha2_ct, ⟨_, thash4Sha2Sat_pre⟩⟩
+
+theorem thash1Sha2_noFrames : Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1.noFrames = true := by lit_decide
+
 /-- SHA2's `thash4`. -/
 def Thash4Impl.sha2 : Thash4Impl .sha2 16 where
   code := Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4
   code_eq h := nomatch h
   verified := thash4Sha2_verified
   noFrames := thash4Sha2_noFrames
+  t1 := Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1
+  t1_eq h := nomatch h
+  t1_verified := thash1Sha2_verified
+  t1_noFrames := thash1Sha2_noFrames
 
 end VG.Proof.SlhDsa.PPC64LE

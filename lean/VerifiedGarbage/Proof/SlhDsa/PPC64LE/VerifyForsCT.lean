@@ -18,7 +18,7 @@ run keeps the facts of its own correctness (with the indices `I` of the
 first run, which are the second's too); the registers the taint analysis
 needs public hold the same values in both, functions of the indices and of
 the counters: so do the conditions of the branches and loops. A call of
-`thash4` in two runs (`tcall_ct`), by its contract (`RelCT.call`); a height
+`thash4` or `thash1` in two runs (`tcall_ct`, `tcall1_ct`), by its contract (`RelCT.call`); a height
 (`up_rel`), the heights (`heights_rel`), the leaves (`leaves_rel`) and a
 group (`group_rel`).
 -/
@@ -43,9 +43,10 @@ theorem FK.ofI {σ : State} {S sig : Addr} {pk a : List Byte} {I I' : Nat → Na
 
 /-! ## A call of `thash4` on lanes, in two runs -/
 
-/-- A call of `thash4` on the lanes at `o`, in two runs with `scratch` in `r19`
-and the same stack pointer. -/
-theorem tcall_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st len : Nat} (hl : Wots4.Lanes o st)
+/-- A call of a code `c` that meets `thash1Contract` on the lanes at `o`, in
+two runs with `scratch` in `r19` and the same stack pointer. -/
+theorem tcallC_ct (hz : Sz p) {c : Prog isa} (hv : Verified PPC64LE.target c (thash1Contract (famOf p) p.n))
+    (name : String) {o st len : Nat} (hl : Wots4.Lanes o st)
     (hct : ∀ {P : State → State → Prop}, Agree P [.r19] →
       RelCT isa P (.block (thashArgs ⟨p.n, p.len⟩ o st len)) fun _ _ => True)
     (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr}
@@ -55,7 +56,7 @@ theorem tcall_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
     (hsp : ∀ a b, A₁ a → A₂ b → a.sp = b.sp)
     (hs₁ : ∀ a, A₁ a → t4Stack ≤ a.sp.toNat ∧ (below a.sp t4Stack).Disjoint ⟨S, 65536⟩)
     (hs₂ : ∀ b, A₂ b → t4Stack ≤ b.sp.toNat ∧ (below b.sp t4Stack).Disjoint ⟨S, 65536⟩) :
-    RelCT isa (fun a b => A₁ a ∧ A₂ b) (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.code o st len)
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name c o st len)
       fun _ _ => True := by
   have hn32 := hz.n32
   have hst : st < 2 ^ 15 := by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> decide
@@ -71,7 +72,7 @@ theorem tcall_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
       fun u hu => ⟨a, ha, hu⟩)
     (fun b hb => WP.mono (targs_wp ⟨p.n, p.len⟩ ho hst (by omega) (by dsimp only; omega) (h₂ b hb).1)
       fun u hu => ⟨b, hb, hu⟩) ?_
-  refine RelCT.call T.verified.1 T.verified.2.1 ((famOf p).rds S) (Wots4.t4wr S o st) fun u v ⟨⟨a, ha, hu⟩, ⟨b, hb, hv⟩⟩ => ?_
+  refine RelCT.call hv.1 hv.2.1 ((famOf p).rds S) (Wots4.t4wr S o st) fun u v ⟨⟨a, ha, hu⟩, ⟨b, hb, hv⟩⟩ => ?_
   obtain ⟨c₁, w₁⟩ := Wots4.t4cov (F := famOf p) (s := u) (by rw [hu.only.wr]; exact (h₁ a ha).2) hol
   obtain ⟨c₂, w₂⟩ := Wots4.t4cov (F := famOf p) (s := v) (by rw [hv.only.wr]; exact (h₂ b hb).2) hol
   refine ⟨Wots4.t4pre hfit ho' hol hu.r3 hu.r4 hu.r5 hu.r6 hu.r7 hlp hlm hll hno hlo
@@ -86,6 +87,38 @@ theorem tcall_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
   · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu.r7, hv.r7]
   · simp only [State.withRegions_sp, State.callEntry_sp]; rw [hu.only.sp, hv.only.sp, hsp a b ha hb]
 
+/-- A call of `thash4` on the lanes at `o`, in two runs with `scratch` in `r19`
+and the same stack pointer. -/
+theorem tcall_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st len : Nat} (hl : Wots4.Lanes o st)
+    (hct : ∀ {P : State → State → Prop}, Agree P [.r19] →
+      RelCT isa P (.block (thashArgs ⟨p.n, p.len⟩ o st len)) fun _ _ => True)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr}
+    (hfit : S.toNat + 65536 ≤ 2 ^ 64) {A₁ A₂ : State → Prop}
+    (h₁ : ∀ a, A₁ a → a.gpr .r19 = S ∧ (⟨S, 65536⟩ : Region) ∈ a.wr)
+    (h₂ : ∀ b, A₂ b → b.gpr .r19 = S ∧ (⟨S, 65536⟩ : Region) ∈ b.wr)
+    (hsp : ∀ a b, A₁ a → A₂ b → a.sp = b.sp)
+    (hs₁ : ∀ a, A₁ a → t4Stack ≤ a.sp.toNat ∧ (below a.sp t4Stack).Disjoint ⟨S, 65536⟩)
+    (hs₂ : ∀ b, A₂ b → t4Stack ≤ b.sp.toNat ∧ (below b.sp t4Stack).Disjoint ⟨S, 65536⟩) :
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.code o st len)
+      fun _ _ => True :=
+  tcallC_ct hz (verified_thash1 T.verified) name hl hct hlp hlm hll hlo hfit h₁ h₂ hsp hs₁ hs₂
+
+/-- A call of `thash1` on the lanes at `o`, in two runs with `scratch` in `r19`
+and the same stack pointer. -/
+theorem tcall1_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st len : Nat} (hl : Wots4.Lanes o st)
+    (hct : ∀ {P : State → State → Prop}, Agree P [.r19] →
+      RelCT isa P (.block (thashArgs ⟨p.n, p.len⟩ o st len)) fun _ _ => True)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr}
+    (hfit : S.toNat + 65536 ≤ 2 ^ 64) {A₁ A₂ : State → Prop}
+    (h₁ : ∀ a, A₁ a → a.gpr .r19 = S ∧ (⟨S, 65536⟩ : Region) ∈ a.wr)
+    (h₂ : ∀ b, A₂ b → b.gpr .r19 = S ∧ (⟨S, 65536⟩ : Region) ∈ b.wr)
+    (hsp : ∀ a b, A₁ a → A₂ b → a.sp = b.sp)
+    (hs₁ : ∀ a, A₁ a → t4Stack ≤ a.sp.toNat ∧ (below a.sp t4Stack).Disjoint ⟨S, 65536⟩)
+    (hs₂ : ∀ b, A₂ b → t4Stack ≤ b.sp.toNat ∧ (below b.sp t4Stack).Disjoint ⟨S, 65536⟩) :
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.t1 o st len)
+      fun _ _ => True :=
+  tcallC_ct hz T.t1_verified name hl hct hlp hlm hll hlo hfit h₁ h₂ hsp hs₁ hs₂
+
 /-- What a call of `thash4` on the lanes at `o` keeps, from `scratch` in `r19`. -/
 theorem tcall_wp (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st len : Nat} (hl : Wots4.Lanes o st)
     (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr} {t : State}
@@ -94,6 +127,15 @@ theorem tcall_wp (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
     WP isa (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.code o st len) t fun t' =>
       t'.sp = t.sp ∧ t'.wr = t.wr ∧ ∀ r ∈ preserved, t'.gpr r = t.gpr r :=
   tcall_ok hz T name hl hlp hlm hll hlo h19 hw hfit hsp hstk fun _ hc => ⟨hc.sp, hc.wr, hc.cs⟩
+
+/-- What a call of `thash1` on the lanes at `o` keeps, from `scratch` in `r19`. -/
+theorem tcall1_wp (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st len : Nat} (hl : Wots4.Lanes o st)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr} {t : State}
+    (h19 : t.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) :
+    WP isa (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.t1 o st len) t fun t' =>
+      t'.sp = t.sp ∧ t'.wr = t.wr ∧ ∀ r ∈ preserved, t'.gpr r = t.gpr r :=
+  tcall1_ok hz T name hl hlp hlm hll hlo h19 hw hfit hsp hstk fun _ hc => ⟨hc.sp, hc.wr, hc.cs⟩
 
 section
 variable (hF : FP p) (hA : As p) {σ₁ σ₂ : State} {S sig : Addr} (c₁ : Ctx p σ₁ S sig) (c₂ : Ctx p σ₂ S sig)

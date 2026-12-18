@@ -476,7 +476,7 @@ vg_slhdsa_sha2_xmsspk_128s:
 	li %r5, 608
 	addi %r6, %r3, 48
 	addi %r7, %r19, 0
-	bl {vg_slhdsa_sha2_thash4_n16}
+	bl {vg_slhdsa_sha2_thash1_n16}
 	ld %r7, 3776(%r19)
 	std %r7, 3264(%r19)
 	ld %r7, 3784(%r19)
@@ -523,7 +523,7 @@ vg_slhdsa_sha2_xmsspk_128s:
 	li %r5, 80
 	addi %r6, %r3, 48
 	addi %r7, %r19, 0
-	bl {vg_slhdsa_sha2_thash4_n16}
+	bl {vg_slhdsa_sha2_thash1_n16}
 	addi %r25, %r25, 1
 	addi %r9, %r25, -9
 	cmpldi %cr0, %r9, 0

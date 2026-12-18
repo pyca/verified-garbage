@@ -39,7 +39,7 @@ open VG VG.PPC64LE
 open VG.Impl.SlhDsa.PPC64LE.Thash4Sha2
 open VG.Proof.SlhDsa.Thash4Sha2
 open VG.Proof.X25519.PPC64LE (Upd Mupd WP.cons wp_add wp_li wp_addi)
-open VG.Proof.SlhDsa.PPC64LE (sha2Fam Thash4Pre thash4Changes thash4Contract msg outAt workLen workUsed t4Stack key)
+open VG.Proof.SlhDsa.PPC64LE (sha2Fam Thash4Pre thash4Changes thash4Contract thash1Contract msg outAt workLen workUsed t4Stack key)
 open VG.Proof.Sha256 (md)
 
 variable {σ : State}
@@ -210,7 +210,7 @@ theorem lane_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk4 : k < 4) {s : Stat
   refine WP.seq (WP.block_append (WP.mono (midCopy_ok hp h.base h.mid 4 (Nat.le_refl _)) fun t₁ ⟨k₁, c₁, f₁⟩ => ?_))
   have hl₁ : ∀ j < len σ, t₁.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) :=
     fun j hj => by rw [k₁.lane hp hk4 (by omega), h.lanes k (Nat.le_refl _) hk4 j (by omega)]
-  refine WP.mono (adrsC_ok hp k₁.base hk4 (by rw [k₁.r20, h.r20]) hl₁ 22 (Nat.le_refl _)) fun t₂ ⟨k₂, c₂, f₂⟩ => ?_
+  refine WP.mono (adrsC_ok hp k₁.base hk4 (by rw [k₁.r20, h.r20]) hl₁) fun t₂ ⟨k₂, c₂, f₂⟩ => ?_
   have hl₂ : ∀ j < len σ, t₂.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) :=
     fun j hj => by rw [k₂.lane hp hk4 (by omega), hl₁ j hj]
   -- `M`
@@ -370,16 +370,14 @@ theorem restore_eq : restore = [.load .d .r0 .r24 (oSave + 40), .mtlr .r0, .load
     .load .d .r21 .r24 (oSave + 8 * 2), .load .d .r22 .r24 (oSave + 8 * 3), .load .d .r23 .r24 (oSave + 8 * 4),
     .load .d .r24 .r24 oSave] := rfl
 
-theorem correct (hp : Thash4Pre sha2Fam 16 σ) :
-    WP isa thash4 σ fun s' => abiPreserved σ s' ∧ (thash4Contract sha2Fam 16).post σ s' := by
+/-- The registers restored after `L` lanes: the outputs of the lanes below `L`. -/
+theorem finish_ok (hp : Thash4Pre sha2Fam 16 σ) {L : Nat} {t₄ : State} (h₄ : LInv σ L t₄) :
+    WP isa (.block restore) t₄ fun s' => abiPreserved σ s' ∧
+      (sha2Fam.Tab (key σ 16) σ.mem (σ.gpr .r7) → ∀ k < L,
+        Spec.Sha3.bytesAt s'.mem (outAt σ k) 16 = sha2Fam.th (key σ 16) (msg σ k) 16) ∧
+      Frame (thash4Changes 16 σ) σ.mem s'.mem := by
   have hW := (dims hp).work_fit
   have o : oSave = 880 := rfl
-  unfold thash4
-  refine start_ok hp fun t₀ h₀ => ?_
-  refine WP.seq (WP.mono (lane_ok hp (k := 0) (by decide) h₀) fun t₁ h₁ => ?_)
-  refine WP.seq (WP.mono (lane_ok hp (k := 1) (by decide) h₁) fun t₂ h₂ => ?_)
-  refine WP.seq (WP.mono (lane_ok hp (k := 2) (by decide) h₂) fun t₃ h₃ => ?_)
-  refine WP.seq (WP.mono (lane_ok hp (k := 3) (by decide) h₃) fun t₄ h₄ => ?_)
   have hb := h₄.base
   have hin : ∀ i < 6, InRegions (t₄.rd ++ t₄.wr) (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi => by
     rw [hb.rd, hb.wr]; exact rw_work hp rfl (by simp only [workLen]; omega)
@@ -434,5 +432,22 @@ theorem correct (hp : Thash4Pre sha2Fam 16 σ) :
     show _ = sha2Th (key σ 16) (msg σ k) 16
     rw [sha2Th_blocks (key σ 16) (msg σ k) (by rw [length_msg]; have := (dims hp).len_lo; omega)]
     rfl
+
+theorem correct (hp : Thash4Pre sha2Fam 16 σ) :
+    WP isa thash4 σ fun s' => abiPreserved σ s' ∧ (thash4Contract sha2Fam 16).post σ s' := by
+  unfold thash4
+  refine start_ok hp fun t₀ h₀ => ?_
+  refine WP.seq (WP.mono (lane_ok hp (k := 0) (by decide) h₀) fun t₁ h₁ => ?_)
+  refine WP.seq (WP.mono (lane_ok hp (k := 1) (by decide) h₁) fun t₂ h₂ => ?_)
+  refine WP.seq (WP.mono (lane_ok hp (k := 2) (by decide) h₂) fun t₃ h₃ => ?_)
+  refine WP.seq (WP.mono (lane_ok hp (k := 3) (by decide) h₃) fun t₄ h₄ => ?_)
+  exact WP.mono (finish_ok hp h₄) fun s' ⟨ha, ho, hf⟩ => ⟨ha, ho, hf⟩
+
+theorem correct1 (hp : Thash4Pre sha2Fam 16 σ) :
+    WP isa thash1 σ fun s' => abiPreserved σ s' ∧ (thash1Contract sha2Fam 16).post σ s' := by
+  unfold thash1
+  refine start_ok hp fun t₀ h₀ => ?_
+  refine WP.seq (WP.mono (lane_ok hp (k := 0) (by decide) h₀) fun t₁ h₁ => ?_)
+  exact WP.mono (finish_ok hp h₁) fun s' ⟨ha, ho, hf⟩ => ⟨ha, fun ht => ho ht 0 (by decide), hf⟩
 
 end VG.Proof.SlhDsa.PPC64LE.Thash4Sha2

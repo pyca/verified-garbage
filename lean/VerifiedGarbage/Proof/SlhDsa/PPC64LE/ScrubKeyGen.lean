@@ -52,7 +52,7 @@ def Tsha2 : Thash4Impl .sha2 16 := Thash4Impl.sha2
 abbrev fns128s : Shake.Fns := Shake.Fns.ofShake shake_128s "128s"
 abbrev fns128f : Shake.Fns := Shake.Fns.ofShake shake_128f "128f"
 abbrev fns256s : Shake.Fns := Shake.Fns.ofShake shake_256s "256s"
-abbrev fnsSha2 : Shake.Fns := Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4
+abbrev fnsSha2 : Shake.Fns := Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1
   (Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed) "128s"
 
 /-- `xmssTree` of `p` over `T`, with `f`'s `thash4` its code. -/

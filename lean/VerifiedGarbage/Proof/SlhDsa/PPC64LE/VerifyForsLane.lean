@@ -318,6 +318,41 @@ theorem tcall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st
   · intro ht j hj; rw [o' (by rw [hu.only.mem]; exact ht) j hj, hu.only.mem]
   · rw [← hu.only.mem, ← hu.only.sp]; exact f'
 
+/-- What a call of `thash1` on the lanes at `o`, of `st` bytes, for messages of `len` bytes, leaves: `TCall`
+but only lane 0's output. -/
+structure TCall1 (p : Params) (S : Addr) (o st len : Nat) (t t' : State) : Prop where
+  rd : t'.rd = t.rd
+  wr : t'.wr = t.wr
+  sp : t'.sp = t.sp
+  cs : ∀ r ∈ preserved, t'.gpr r = t.gpr r
+  out : (famOf p).Tab (bytesAt t.mem (at' S o) p.n) t.mem S →
+    bytesAt t'.mem (at' S (o + p.n + 32)) p.n =
+      (famOf p).th (bytesAt t.mem (at' S o) p.n) (bytesAt t.mem (at' S o) len) p.n
+  frame : Frame (Wots4.t4ch p.n S o st t.sp) t.mem t'.mem
+
+/-- A call of `thash1` on the lanes at `o`, from `scratch` in `r19`. -/
+theorem tcall1_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {o st len : Nat} (hl : Wots4.Lanes o st)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr} {t : State}
+    {Q : State → Prop} (h19 : t.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
+    (K : ∀ t', TCall1 p S o st len t t' → Q t') :
+    WP isa (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.t1 o st len) t Q := by
+  have hn32 := hz.n32
+  have hst : st < 2 ^ 15 := by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> decide
+  have ho : o < 2 ^ 15 := by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
+  unfold Impl.SlhDsa.PPC64LE.thashCall
+  refine WP.seq (WP.mono (targs_wp ⟨p.n, p.len⟩ ho hst (by omega) (by dsimp only; omega) h19) fun u hu => ?_)
+  refine Wots4.t1call_ok' T name (by rw [hu.only.wr]; exact hw) hfit
+    (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide) (by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+    hu.r3 hu.r4 hu.r5 hu.r6 hu.r7 hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega) hlo
+    (by rw [hu.only.sp]; exact hsp) (by rw [hu.only.sp]; exact hstk) fun t' r' w' sp' g' o' f' => K t' ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [r', hu.only.rd]
+  · rw [w', hu.only.wr]
+  · rw [sp', hu.only.sp]
+  · intro r hr; rw [g' r hr, hu.only.gpr r (pres_args r hr)]
+  · intro ht; rw [o' (by rw [hu.only.mem]; exact ht), hu.only.mem]
+  · rw [← hu.only.mem, ← hu.only.sp]; exact f'
+
 /-- `FK` past a step that keeps the registers `fBR`, writes only `gw`. -/
 theorem fBR_pres : ∀ r ∈ fBR, r ∈ preserved := by decide
 
@@ -360,6 +395,25 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : 
     (K : ∀ t', ACall p S len t t' → Q t') :
     WP isa (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA len) t Q :=
   tcall_ok hz T name (Or.inl ⟨rfl, rfl⟩) hlp hlm hll hlo h19 hw hfit hsp hstk K
+
+/-- A call of `thash1` on the lanes `A`. -/
+abbrev ACall1 (p : Params) (S : Addr) (len : Nat) (t t' : State) : Prop := TCall1 p S Layout.oA Layout.strideA len t t'
+
+theorem ACall1.outA {S : Addr} {len : Nat} {t t' : State} (h : ACall1 p S len t t')
+    (ht : (famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S) :
+    bytesAt t'.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n =
+      (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA 0)) len) p.n := by
+  have := h.out ht
+  rw [show Layout.oA = Layout.laneA 0 from rfl] at this
+  exact this
+
+theorem acall1_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : Addr} {t : State} {Q : State → Prop}
+    {len : Nat} (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ 128) (hlo : (famOf p).LenOk p.n len)
+    (h19 : t.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
+    (K : ∀ t', ACall1 p S len t t' → Q t') :
+    WP isa (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ name T.t1 Layout.oA Layout.strideA len) t Q :=
+  tcall1_ok hz T name (Or.inl ⟨rfl, rfl⟩) hlp hlm hll hlo h19 hw hfit hsp hstk K
 
 /-- `FK` past such a call. -/
 theorem FK.acall {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat} {t t' : State} (hF : FP p)

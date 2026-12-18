@@ -175,6 +175,50 @@ theorem t4call_ok' {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String)
       simp only [ce_gpr _ _ (show Reg.r7 ∉ linkRegs by decide), h7]; exact fun _ h => h
     · exact ⟨below s.sp t4Stack, by simp [t4ch], fun _ h => h⟩
 
+/-- A call of `thash1` on the lanes at `S + o`: lane 0's output if the table holds. -/
+theorem t1call_ok' {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}
+    (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536)
+    (h3 : s.gpr .r3 = at' S o) (h4 : s.gpr .r4 = BitVec.ofNat 64 st) (h5 : s.gpr .r5 = BitVec.ofNat 64 len)
+    (h6 : s.gpr .r6 = at' S (o + n + 32)) (h7 : s.gpr .r7 = S)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st)
+    (hlo : (Thash4Fam.of φ).LenOk n len)
+    (hsp : t4Stack ≤ s.sp.toNat) (hstk : (below s.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
+    (k : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → (∀ r ∈ preserved, s'.gpr r = s.gpr r) →
+      ((Thash4Fam.of φ).Tab (bytesAt s.mem (at' S o) n) s.mem S → bytesAt s'.mem (at' S (o + n + 32)) n =
+        (Thash4Fam.of φ).th (bytesAt s.mem (at' S o) n) (bytesAt s.mem (at' S o) len) n) →
+      Frame (t4ch n S o st s.sp) s.mem s'.mem → Q s') :
+    WP isa (.call name T.t1) s Q := by
+  have hst' : (BitVec.ofNat 64 st).toNat = st := by rw [BitVec.toNat_ofNat]; omega_using [hol]
+  have hlen' : (BitVec.ofNat 64 len).toNat = len := by rw [BitVec.toNat_ofNat]; omega_using [hol, hll]
+  have hpre := t4pre (n := n) hfit ho hol h3 h4 h5 h6 h7 hlp hlm hll hno hlo hsp hstk
+  have hcov := t4cov (F := Thash4Fam.of φ) (s := s) hscr hol
+  refine WP.call T.t1_verified.1 hpre hcov.1 hcov.2
+    (fun s' hrd hwr hsp' _ hcs _ hpost => k s' hrd hwr hsp' hcs ?_ ?_) T.t1_noFrames
+  · intro htab
+    obtain ⟨hout, _⟩ := hpost
+    have e1 := hout (by
+      simpa only [key, State.withRegions_mem, State.callEntry_mem, ce_gpr _ _ (show Reg.r3 ∉ linkRegs by decide),
+        ce_gpr _ _ (show Reg.r7 ∉ linkRegs by decide), h3, h7] using htab)
+    simp only [outAt, msg, key, ce_gpr _ _ (show Reg.r3 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.r4 ∉ linkRegs by decide),
+      ce_gpr _ _ (show Reg.r5 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.r6 ∉ linkRegs by decide), h3, h4, h5, h6,
+      hst', hlen', ofNat_add', State.withRegions_mem, State.callEntry_mem, Nat.zero_mul, Nat.add_zero] at e1
+    exact e1
+  · obtain ⟨_, hfr⟩ := hpost
+    simp only [State.withRegions_mem, State.callEntry_mem] at hfr
+    refine hfr.sub fun r hr => ?_
+    simp only [thash4Changes, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
+      or_false, State.withRegions_sp, State.callEntry_sp] at hr
+    rcases hr with ⟨j, hj, rfl⟩ | rfl | rfl
+    · refine ⟨⟨at' S (o + j * st + n + 32), n⟩, List.mem_append_left _ (List.mem_map.mpr ⟨j, List.mem_range.mpr hj, rfl⟩), ?_⟩
+      simp only [outAt, ce_gpr _ _ (show Reg.r6 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.r4 ∉ linkRegs by decide),
+        h6, h4, hst', ofNat_add']
+      rw [show o + n + 32 + j * st = o + j * st + n + 32 by omega_using []]
+      exact fun _ h => h
+    · refine ⟨⟨S, workUsed⟩, by simp [t4ch], ?_⟩
+      simp only [ce_gpr _ _ (show Reg.r7 ∉ linkRegs by decide), h7]; exact fun _ h => h
+    · exact ⟨below s.sp t4Stack, by simp [t4ch], fun _ h => h⟩
+
 /-- A call of `thash4` on the lanes at `S + o`, with the table of their key. -/
 theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}
     (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)

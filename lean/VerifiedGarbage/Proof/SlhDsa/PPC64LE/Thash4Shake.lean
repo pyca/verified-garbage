@@ -59,5 +59,9 @@ def Thash4Impl.shake (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Impl 
   code_eq _ := rfl
   verified := thash4_verified n hn
   noFrames := thash4_noFrames n hn
+  t1 := Impl.SlhDsa.PPC64LE.Thash4.thash4 n
+  t1_eq _ := rfl
+  t1_verified := verified_thash1 (thash4_verified n hn)
+  t1_noFrames := thash4_noFrames n hn
 
 end VG.Proof.SlhDsa.PPC64LE

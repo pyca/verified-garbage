@@ -56,6 +56,10 @@ the functions above it, with their names. -/
 structure Fns where
   t4name : String
   t4 : Prog isa
+  /-- `thash1`, lane 0 of `thash4` alone, for the hashes whose other lanes no
+  one reads: for SHAKE, `thash4` itself. -/
+  t1name : String
+  t1 : Prog isa
   wotsName : String
   levelsName : String
   xmssName : String
@@ -75,6 +79,8 @@ variable (p : Params) (f : Fns)
 def Fns.ofShake (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}"
   t4 := Thash4.thash4 p.n
+  t1name := s!"vg_slhdsa_shake_thash4_n{p.n}"
+  t1 := Thash4.thash4 p.n
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}"
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}"
@@ -82,11 +88,14 @@ def Fns.ofShake (set : String) : Fns where
   prep := .block []
 
 /-- The functions of the SHA2 parameter set `p`, named `set`, over the
-`thash4` `t4`: `vg_slhdsa_sha2_thash4_n16`, … as `Fns.ofShake` names them
-for SHAKE; `prep` computes `thash4`'s table. -/
-def Fns.ofSha2 (t4 prep : Prog isa) (set : String) : Fns where
+`thash4` `t4` and `thash1` `t1`: `vg_slhdsa_sha2_thash4_n16`,
+`vg_slhdsa_sha2_thash1_n16`, … as `Fns.ofShake` names them for SHAKE; `prep`
+computes `thash4`'s table. -/
+def Fns.ofSha2 (t4 t1 prep : Prog isa) (set : String) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}"
   t4 := t4
+  t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}"
+  t1 := t1
   wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}"
   levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}"

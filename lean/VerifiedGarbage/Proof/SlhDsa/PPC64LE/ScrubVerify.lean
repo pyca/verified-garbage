@@ -49,8 +49,8 @@ theorem verify128s_scrubbed :
       verified := VerifyTop.verify_verified (.inl rfl)
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inl rfl)) (by unfold X86_64.ForsCT.P6; decide) T16 rfl)
         (ForsPk.forsPk_noFrames _ _ T16.noFrames)
-        (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 rfl)
-        (XmssPk.xmssPk_noFrames _ _ T16.noFrames) _ rfl }
+        (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 rfl rfl)
+        (XmssPk.xmssPk_noFrames _ _ T16.noFrames T16.t1_noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verify128f_scrubbed :
@@ -62,8 +62,8 @@ theorem verify128f_scrubbed :
       verified := VerifyTop.verify_verified (.inr (.inl rfl))
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by unfold X86_64.ForsCT.P6; decide) T16 rfl)
         (ForsPk.forsPk_noFrames _ _ T16.noFrames)
-        (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 rfl)
-        (XmssPk.xmssPk_noFrames _ _ T16.noFrames) _ rfl }
+        (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 rfl rfl)
+        (XmssPk.xmssPk_noFrames _ _ T16.noFrames T16.t1_noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verify256s_scrubbed :
@@ -75,8 +75,8 @@ theorem verify256s_scrubbed :
       verified := VerifyTop.verify_verified (.inr (.inr (.inr (.inr (.inl rfl)))))
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by unfold X86_64.ForsCT.P6; decide) T32 rfl)
         (ForsPk.forsPk_noFrames _ _ T32.noFrames)
-        (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 rfl)
-        (XmssPk.xmssPk_noFrames _ _ T32.noFrames) _ rfl }
+        (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 rfl rfl)
+        (XmssPk.xmssPk_noFrames _ _ T32.noFrames T32.t1_noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verifySha2_128s_scrubbed :
@@ -88,8 +88,8 @@ theorem verifySha2_128s_scrubbed :
       verified := VerifyTop.verifySha2_verified _ _ rfl
         (ForsPk.forsPk_verified sz_sha2' (by unfold X86_64.ForsCT.P6; decide) Tsha2 rfl)
         (ForsPk.forsPk_noFrames _ _ Tsha2.noFrames)
-        (XmssPk.xmssPk_verified sz_sha2' (by decide) Tsha2 rfl)
-        (XmssPk.xmssPk_noFrames _ _ Tsha2.noFrames) }
+        (XmssPk.xmssPk_verified sz_sha2' (by decide) Tsha2 rfl rfl)
+        (XmssPk.xmssPk_noFrames _ _ Tsha2.noFrames Tsha2.t1_noFrames) }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.SlhDsa.PPC64LE.Scrub
