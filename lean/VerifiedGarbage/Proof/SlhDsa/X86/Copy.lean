@@ -201,6 +201,113 @@ theorem copyWords_wp {t src : Reg} (ht : t ≠ .eax) (hs : src ≠ .eax) {d₂ d
   rw [show 16 * (w / 4) + 4 * (w % 4) = 4 * w by omega_using [hq]] at h₂
   exact ⟨h₂.gpr, h₂.rd, h₂.wr, h₂.bytes, h₂.frame⟩
 
+/-! ## Zeroing -/
+
+/-- What zeroing `len` bytes at `dst` does. -/
+structure ZeroOk (s s' : State) (dst : Addr) (len : Nat) : Prop where
+  gpr : ∀ r, r ≠ .eax → s'.gpr r = s.gpr r
+  eax : s'.gpr .eax = 0
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  bytes : ∀ q < len, s'.mem (dst + BitVec.ofNat 64 q) = 0
+  frame : Frame [⟨dst, len⟩] s.mem s'.mem
+
+/-- The zeroing so far: its first `o` bytes, of `N`. -/
+structure ZInv (s : State) (D : Addr) (N o : Nat) (s' : State) : Prop where
+  gpr : ∀ r, r ≠ .eax → s'.gpr r = s.gpr r
+  eax : s'.gpr .eax = 0
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  bytes : ∀ q < o, s'.mem (D + BitVec.ofNat 64 q) = 0
+  frame : Frame [⟨D, N⟩] s.mem s'.mem
+
+/-- `n` more zero bytes. -/
+theorem ZInv.step {s s₁ : State} {D : Addr} {N o n : Nat} (h : ZInv s D N o s₁) (hN : N ≤ 2 ^ 32)
+    (hon : o + n ≤ N) {s₂ : State}
+    (hm : ∀ x, s₂.mem x = if (x - (D + BitVec.ofNat 64 o)).toNat < n then 0 else s₁.mem x)
+    (hc : Region.Contains ⟨D, N⟩ (D + BitVec.ofNat 64 o) n → Frame [⟨D, N⟩] s₁.mem s₂.mem)
+    (hg : s₂.gpr = s₁.gpr) (hrd : s₂.rd = s₁.rd) (hwr : s₂.wr = s₁.wr) :
+    ZInv s D N (o + n) s₂ := by
+  refine ⟨fun r hr => by rw [hg]; exact h.gpr r hr, by rw [hg]; exact h.eax,
+    hrd.trans h.rd, hwr.trans h.wr, fun q hq => ?_, ?_⟩
+  · rw [hm]
+    rw [Offset.sub_toNat' D (d := o) (e := q) (by omega_using [hon, hN]) (by omega_using [hq, hon, hN])]
+    by_cases c : o ≤ q
+    · rw [ite_eq_left c, ite_eq_left (show q - o < n by omega_using [hq, c])]
+    · rw [ite_eq_right c, ite_eq_right (show ¬ 2 ^ 64 + q - o < n by omega_using [hon, hN, c]),
+        h.bytes q (by omega_using [c])]
+  · exact h.frame.trans (hc (Offset.contains_base _ (by omega_using [hon]) (by omega_using [hon, hN])))
+
+theorem zeroWords_split (t : Reg) (d w : Nat) :
+    Impl.SlhDsa.X86.zeroWords t d w =
+      ([.mov .eax (.imm 0), .xop (.bin .pxor .xmm0 .xmm0)] : List Instr) ++
+      ((List.range (w / 4)).map (fun i => .movdquStore ⟨t, d + 16 * i⟩ .xmm0) ++
+      (List.range (w % 4)).map fun i => .store ⟨t, d + 16 * (w / 4) + 4 * i⟩ .eax) := rfl
+
+/-- `zeroWords t d w`: the `4w` bytes at `[t + d]` (at `D`) zeroed, and `eax`. -/
+theorem zeroWords_wp {t : Reg} (ht : t ≠ .eax) {d w : Nat} {s : State} {D : Addr}
+    (hD : ∀ j < w, addr (s.gpr t) (d + 4 * j) = D + BitVec.ofNat 64 (4 * j))
+    (hdst : InRegions s.wr D (4 * w)) (hw : 4 * w ≤ 2 ^ 32) :
+    WP isa (.block (Impl.SlhDsa.X86.zeroWords t d w)) s (fun s' => ZeroOk s s' D (4 * w)) := by
+  have hq : w / 4 * 4 + w % 4 = w := Nat.div_add_mod' w 4
+  have hw' : 4 * w < 2 ^ 64 := by omega_using [hw]
+  -- the rows, from `xmm0`
+  have rows : ∀ i ≤ w / 4, ∀ s₁, ZInv s D (4 * w) 0 s₁ → s₁.xmm .xmm0 = 0 →
+      WP isa (.block ((List.range i).map (fun i => (.movdquStore ⟨t, d + 16 * i⟩ .xmm0 : Instr)))) s₁
+      (fun s' => ZInv s D (4 * w) (16 * i) s' ∧ s'.xmm .xmm0 = 0) := by
+    intro i
+    induction i with
+    | zero => intro _ s₁ h₁ x₁; exact WP.block_nil ⟨h₁, x₁⟩
+    | succ i ih =>
+      intro hi s₁ h₁ x₁
+      rw [List.range_succ, List.map_append, List.map_singleton]
+      refine WP.block_append ((ih (by omega_using [hi]) s₁ h₁ x₁).mono fun s₂ ⟨c₂, x₂⟩ => ?_)
+      have eD : addr (s₂.gpr t) (d + 16 * i) = D + BitVec.ofNat 64 (16 * i) := by
+        rw [c₂.gpr _ ht, show 16 * i = 4 * (4 * i) by omega_using [], hD _ (by omega_using [hi, hq])]
+      have l : 16 * i + 16 ≤ 4 * w := by omega_using [hi, hq]
+      refine wp_stx (b := t) (r := .xmm0) rfl (by rw [eD, c₂.wr]; exact CallLay.inRegions_sub hdst l hw')
+        fun s₃ u₃ x₃ => WP.block_nil ⟨?_, by rw [x₃, x₂]⟩
+      rw [show 16 * (i + 1) = 16 * i + 16 by omega_using []]
+      refine c₂.step (n := 16) hw l (fun x => ?_) (fun hc => ?_) u₃.gpr u₃.rd u₃.wr
+      · rw [u₃.mem, eD, writeW128_apply, x₂]
+        split
+        · simp
+        · rfl
+      · rw [u₃.mem, eD]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ hc
+  -- the doublewords left, from `eax`
+  have words : ∀ j ≤ w % 4, ∀ s₁, ZInv s D (4 * w) (16 * (w / 4)) s₁ →
+      WP isa (.block ((List.range j).map fun i =>
+        (.store ⟨t, d + 16 * (w / 4) + 4 * i⟩ .eax : Instr))) s₁ (ZInv s D (4 * w) (16 * (w / 4) + 4 * j)) := by
+    intro j
+    induction j with
+    | zero => intro _ s₁ h₁; exact WP.block_nil h₁
+    | succ j ih =>
+      intro hj s₁ h₁
+      rw [List.range_succ, List.map_append, List.map_singleton]
+      refine WP.block_append ((ih (by omega_using [hj]) s₁ h₁).mono fun s₂ c₂ => ?_)
+      have e4 : 16 * (w / 4) + 4 * j = 4 * (4 * (w / 4) + j) := by omega_using []
+      have eD : addr (s₂.gpr t) (d + 16 * (w / 4) + 4 * j) = D + BitVec.ofNat 64 (16 * (w / 4) + 4 * j) := by
+        rw [c₂.gpr _ ht, Nat.add_assoc, e4, hD _ (by omega_using [hj, hq])]
+      have l : 16 * (w / 4) + 4 * j + 4 ≤ 4 * w := by omega_using [hj, hq]
+      refine wp_stm (b := t) (r := .eax) rfl (by rw [eD, c₂.wr]; exact CallLay.inRegions_sub hdst l hw')
+        fun s₃ u₃ => WP.block_nil ?_
+      rw [show 16 * (w / 4) + 4 * (j + 1) = 16 * (w / 4) + 4 * j + 4 by omega_using []]
+      refine c₂.step (n := 4) hw l (fun x => ?_) (fun hc => ?_) u₃.gpr u₃.rd u₃.wr
+      · rw [u₃.mem, eD, writeW32_apply, c₂.eax]
+        split
+        · simp
+        · rfl
+      · rw [u₃.mem, eD]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ hc
+  rw [zeroWords_split, List.cons_append, List.cons_append, List.nil_append]
+  refine wp_movi fun s₁ u₁ => cons (s' := s₁.setXmm .xmm0 (s₁.xmm .xmm0 ^^^ s₁.xmm .xmm0)) rfl ?_
+  have h₁ : ZInv s D (4 * w) 0 (s₁.setXmm .xmm0 (s₁.xmm .xmm0 ^^^ s₁.xmm .xmm0)) :=
+    ⟨fun r hr => u₁.other r hr, u₁.gpr, u₁.rd, u₁.wr, fun q hq => absurd hq (by omega_using []),
+      by rw [show (s₁.setXmm .xmm0 (s₁.xmm .xmm0 ^^^ s₁.xmm .xmm0)).mem = s₁.mem from rfl, u₁.mem]; exact Frame.refl _ _⟩
+  refine WP.block_append ((rows (w / 4) (Nat.le_refl _) _ h₁ (by simp [State.setXmm])).mono fun s₂ ⟨h₂, _⟩ =>
+    ((words (w % 4) (Nat.le_refl _) s₂ h₂).mono fun s₃ h₃ => ?_))
+  rw [show 16 * (w / 4) + 4 * (w % 4) = 4 * w by omega_using [hq]] at h₃
+  exact ⟨h₃.gpr, h₃.eax, h₃.rd, h₃.wr, h₃.bytes, h₃.frame⟩
+
 end VG.Proof.SlhDsa.X86.Copy
 
 namespace VG.Proof.SlhDsa.X86

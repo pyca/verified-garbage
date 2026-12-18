@@ -28,6 +28,7 @@ import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
+import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `sign`: the whole function
@@ -82,9 +83,7 @@ theorem kpad_nosp (pos : Arg) : NoSp (kpad pos) :=
 theorem ksqz_nosp (dst : Arg) (len : Nat) : NoSp (ksqz dst len) :=
   NoSp.seq (setArgs_nosp _ rfl) (NoSp.callWith Proof.MlKem.X86.squeeze_nosp)
 
-theorem zero_nosp : NoSp (.block zeroState) := fun i hi => by
-  simp only [zeroState, VG.instrs, List.mem_cons, List.mem_map, List.mem_range] at hi
-  rcases hi with rfl | ⟨j, -, rfl⟩ <;> rfl
+theorem zero_nosp : NoSp (.block zeroState) := NoSp.of_all (by kernel_rfl)
 
 theorem hashR_nosp (p : Params) : NoSp (hashM' p [.scr Layout.oSkPrf, .mem Impl.SlhDsa.X86.Shake.aRnd]
     (.mem Impl.SlhDsa.X86.Shake.aSig) p.n) := by

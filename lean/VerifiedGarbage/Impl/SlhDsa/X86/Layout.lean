@@ -139,6 +139,14 @@ def copyWords (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) : List Instr :=
   (List.range (w % 4)).flatMap fun i =>
     [.mov .eax (.mem (at_ s (d₁ + 16 * (w / 4) + 4 * i))), .store (at_ t (d₂ + 16 * (w / 4) + 4 * i)) .eax]
 
+/-- Zero `w` 4-byte words at `[t + d]`: `eax` and `xmm0` zeroed, then 16
+bytes at a time from `xmm0` (SSE2 `movdqu`), then the last `w % 4` words from
+`eax`, which is left zero. -/
+def zeroWords (t : Reg) (d w : Nat) : List Instr :=
+  [.mov .eax (.imm 0), .xop (.bin .pxor .xmm0 .xmm0)] +++
+  (List.range (w / 4)).map (fun i => .movdquStore (at_ t (d + 16 * i)) .xmm0) +++
+  (List.range (w % 4)).map fun i => .store (at_ t (d + 16 * (w / 4) + 4 * i)) .eax
+
 /-- `r ← r·n`. -/
 def mulN (n : Nat) (r : Reg) : List Instr := [.imul3 r r (BitVec.ofNat 32 n)]
 

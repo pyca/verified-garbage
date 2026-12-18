@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.SlhDsa.Fld
 import VerifiedGarbage.Proof.SlhDsa.ForsSpec
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): `forsSign`, a tree's start
@@ -45,39 +46,23 @@ structure TR (tt : Nat) (s : State) : Prop extends TI p stack s₀ tt s where
 
 end
 
-/-- `n` stores of a zero `eax` at `edx`. -/
+/-- `zeroWords .edx 0 W`: the `4W` bytes at `edx` zeroed, and `eax`. -/
 theorem zero_wp {u : State} {is : List Instr} {Q : State → Prop} {G : BitVec 32} {W : Nat}
-    (hd : u.gpr .edx = G) (ha : u.gpr .eax = 0) (fitG : G.toNat + 4 * W ≤ 2 ^ 32)
-    (hout : ∀ i < W, InRegions u.wr (addr G (4 * i)) 4)
-    (k : ∀ u', u'.gpr = u.gpr → u'.rd = u.rd → u'.wr = u.wr → Frame [⟨G.setWidth 64, 4 * W⟩] u.mem u'.mem →
+    (hd : u.gpr .edx = G) (fitG : G.toNat + 4 * W ≤ 2 ^ 32)
+    (hout : InRegions u.wr (G.setWidth 64) (4 * W))
+    (k : ∀ u', (∀ r, r ≠ .eax → u'.gpr r = u.gpr r) → u'.rd = u.rd → u'.wr = u.wr →
+      Frame [⟨G.setWidth 64, 4 * W⟩] u.mem u'.mem →
       bytesAt u'.mem (G.setWidth 64) (4 * W) = List.replicate (4 * W) 0 → WP isa (.block is) u' Q) :
-    WP isa (.block ((List.range W).map (fun w => .store (Impl.MlKem.X86.at_ .edx (4 * w)) .eax) ++ is)) u Q := by
-  rw [List.map_eq_flatMap]
-  let P : Nat → State → Prop := fun i u' => u'.gpr = u.gpr ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-    Frame [⟨G.setWidth 64, 4 * W⟩] u.mem u'.mem ∧ bytesAt u'.mem (G.setWidth 64) (4 * i) = List.replicate (4 * i) 0
-  refine flatMap_wp P W (fun i hi u₁ is₁ Q₁ ⟨g₁, r₁, w₁, f₁, b₁⟩ k₁ => ?_) u is Q
-    ⟨rfl, rfl, rfl, Frame.refl _ _, by simp [bytesAt]⟩ fun u' ⟨g, r, w', f, b⟩ => k u' g r w' f b
-  have eT : addr G (4 * i) = G.setWidth 64 + BitVec.ofNat 64 (4 * i) := by
-    have := addr_add (X := G) (d := 0) (e := 4 * i) (by omega_using [fitG, hi])
-    rw [Nat.zero_add] at this; rw [this]; simp only [addr]; rw [BitVec.add_zero]
-  refine wp_stm (b := .edx) (by rw [g₁, hd]) (by rw [w₁]; exact hout i hi) fun u₂ e₂ => k₁ u₂ ?_
-  have hw : 4 * W < 2 ^ 64 := by omega_using [fitG]
-  refine ⟨by rw [e₂.gpr, g₁], by rw [e₂.rd, r₁], by rw [e₂.wr, w₁], ?_, ?_⟩
-  · rw [e₂.mem]
-    exact f₁.writeW (List.mem_singleton_self _) _ (by
-      rw [eT]; exact Offset.contains_base _ (by omega_using [hi]) (by omega_using [hw, hi]))
-  · rw [e₂.mem, show 4 * (i + 1) = 4 * i + 4 by omega_using [], Proof.MlKem.bytesAt_add, ← List.replicate_append_replicate]
-    congr 1
-    · rw [← b₁]
-      refine Proof.MlKem.bytesAt_congr fun j hj => ?_
-      rw [eT]; exact wW_ne _ _ _ (.inl hj) (by omega_using [hw, hi]) (by omega_using [hw, hj, hi])
-    · rw [g₁, ha, eT]
-      apply List.ext_getElem (by simp [bytesAt])
-      intro j h₁ h₂
-      simp only [bytesAt, List.getElem_map, List.getElem_range, List.getElem_replicate]
-      rw [List.length_replicate] at h₂
-      rw [wW_at _ _ _ h₂]
-      simp
+    WP isa (.block (Impl.SlhDsa.X86.zeroWords .edx 0 W ++ is)) u Q := by
+  refine WP.block_append ((Copy.zeroWords_wp (D := G.setWidth 64) (by decide) (fun j hj => ?_) hout
+    (by omega_using [fitG])).mono fun u' c => k u' c.gpr c.rd c.wr c.frame ?_)
+  · have := addr_add (X := G) (d := 0) (e := 4 * j) (by omega_using [fitG, hj])
+    rw [Nat.zero_add] at this; rw [hd, Nat.zero_add, this]; simp only [addr]; rw [BitVec.add_zero]
+  · apply List.ext_getElem (by simp [bytesAt])
+    intro j h₁ h₂
+    simp only [bytesAt, List.getElem_map, List.getElem_range, List.getElem_replicate]
+    rw [List.length_replicate] at h₂
+    exact c.bytes j h₂
 
 section
 variable {p stack} {s₀ : State} (hp : PF p) (hst : 36 ≤ stack) (h₀ : FP p stack s₀)
@@ -156,23 +141,18 @@ theorem bR2_wp {tt : Nat} (htt : tt < p.k) {s : State} (h : TR p stack s₀ tt s
       omega_using [gfit, hD, this])]
     rfl
   have hsig : (⟨Ga s₀, p.forsSigLen⟩ : Region) ∈ s.wr := h.sig h₀
-  simp only [bR2, LL, Impl.SlhDsa.X86.Shake.layout, List.cons_append, List.nil_append]
-  refine wp_movi fun u₁ e₁ => zero_wp (G := Gb s₀ + BitVec.ofNat 32 (tt * D p))
-    (by rw [e₁.other _ (by decide), hd]) e₁.gpr (by rw [hT, e4]; omega_using [gfit, hD])
-    (fun i hi => ?_) fun u₂ g₂ r₂ w₂ f₂ z₂ => wp_movi fun u₃ e₃ => WP.block_nil ?_
-  · rw [e₁.wr]
-    have eA : addr (Gb s₀ + BitVec.ofNat 32 (tt * D p)) (4 * i) = Ga s₀ + BitVec.ofNat 64 (tt * D p + 4 * i) :=
-      Proof.MlKem.X86.addr_add (by rw [Nat.add_assoc]; omega_using [gfit, hD, hi, e4])
-    rw [eA]
-    exact ⟨_, hsig, Offset.contains_base _ (by omega_using [hD, hi, e4]) (by omega_using [hD, hi, e4, gfit])⟩
+  simp only [bR2, LL, Impl.SlhDsa.X86.Shake.layout]
+  refine zero_wp (G := Gb s₀ + BitVec.ofNat 32 (tt * D p)) hd (by rw [hT, e4]; omega_using [gfit, hD])
+    ?_ fun u₂ g₂ r₂ w₂ f₂ z₂ => wp_movi fun u₃ e₃ => WP.block_nil ?_
+  · rw [eG, e4]
+    exact ⟨_, hsig, Offset.contains_base _ (by omega_using [hD]) (by omega_using [hD, gfit])⟩
   · rw [e4, eG] at f₂ z₂
-    rw [e₁.mem] at f₂
     have fr : Frame ([Pt.g (tt * D p) (D p)].map (Pt.reg (lay p stack s₀))) s.mem u₃.mem := by
       rw [e₃.mem]; exact f₂
     have hok : ∀ x ∈ [Pt.g (tt * D p) (D p)], x.Ok (lay p stack s₀) := fun x hx => by
       simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.Ok, lay]; omega_using [hD]
     have gs : ∀ r, r ≠ .eax → r ≠ .edi → u₃.gpr r = s.gpr r := fun r h₁ h₂ => by
-      rw [e₃.other _ h₂, g₂, e₁.other _ h₁]
+      rw [e₃.other _ h₂, g₂ _ h₁]
     have zz : ∀ o l, o + l ≤ D p → bytesAt u₃.mem (sigT p s₀ tt o) l = toByte 0 l := fun o l hl => by
       rw [toByte_zero, e₃.mem]
       have key := z₂
@@ -187,7 +167,7 @@ theorem bR2_wp {tt : Nat} (htt : tt < p.k) {s : State} (h : TR p stack s₀ tt s
       have := Nat.mul_le_mul_right p.n (show r + 1 + 1 ≤ p.a + 1 by omega_using [hr])
       rw [Nat.add_mul, Nat.add_mul, Nat.one_mul] at this; show _ ≤ (p.a + 1) * p.n; omega_using [this]
     refine ⟨⟨by rw [gs _ (by decide) (by decide), h.esp], by rw [gs _ (by decide) (by decide), h.ebx],
-        by rw [e₃.rd, r₂, e₁.rd, h.rd], by rw [e₃.wr, w₂, e₁.wr, h.wr]⟩, by rw [gs _ (by decide) (by decide), h.esi],
+        by rw [e₃.rd, r₂, h.rd], by rw [e₃.wr, w₂, h.wr]⟩, by rw [gs _ (by decide) (by decide), h.esi],
       by rw [e₃.gpr, Nat.zero_mul]; rfl,
       ⟨⟨KT.frame h₀ hp hst h.kt (Frame.pts fr fun x hx => by
           simp only [List.mem_singleton] at hx; subst hx

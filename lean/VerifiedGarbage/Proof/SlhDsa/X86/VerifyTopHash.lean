@@ -1079,43 +1079,15 @@ theorem zero_wp (he : Ent p s₀) {s : State} (hk : KC p s₀ s) :
     WP isa (.block Impl.SlhDsa.X86.Shake.zeroState) s fun s' => KC p s₀ s' ∧
       Frame [⟨at' (SA s₀) Layout.oStream, 200⟩] s.mem s'.mem ∧
       stateAt s'.mem (at' (SA s₀) Layout.oStream) = Spec.Sha3.zero := by
-  rw [Impl.SlhDsa.X86.Shake.zeroState, map_flatMap]
-  refine wp_movi fun t1 u1 => ?_
-  have hb : t1.gpr .ebx = arg s₀ 7 := by rw [u1.other _ (by decide), hk.bx]
-  let Inv : Nat → State → Prop := fun k t => t.gpr = t1.gpr ∧ t.rd = t1.rd ∧ t.wr = t1.wr ∧
-    Frame [⟨at' (SA s₀) Layout.oStream, 200⟩] t1.mem t.mem ∧
-    ∀ j < k, t.mem.readW (at' (SA s₀) Layout.oStream + BitVec.ofNat 64 (4 * j)) 32 = 0
-  have hc1 : Ctx p s₀ t1 := hk.ctx.regs (u1.other _ (by decide)) u1.rd u1.wr u1.mem
-  refine WP.mono (wp_range_flatMap (M := isa) Inv (fun k t hk' h => ?_) 50 (Nat.le_refl _) t1
-    ⟨rfl, rfl, rfl, Frame.refl _ _, fun j hj => absurd hj (Nat.not_lt_zero j)⟩) fun t' ⟨g, rd, wr, fr, z⟩ => ?_
-  · have ea : addr (t.gpr .ebx) (Layout.oStream + 4 * k) = at' (SA s₀) Layout.oStream + BitVec.ofNat 64 (4 * k) := by
-      rw [h.1, hb]; exact scr_off he (by rw [eSt]; omega)
-    have hin : InRegions t.wr (addr (t.gpr .ebx) (Layout.oStream + 4 * k)) 4 := by
-      rw [ea, h.2.2.1, ← scr_off he (by rw [eSt]; omega), addr_scr he (by rw [eSt]; omega)]
-      exact in_scr he hc1 (by rw [eSt]; omega)
-    refine wp_stm (B := t.gpr .ebx) rfl hin fun s' m => WP.block_nil
-      ⟨by rw [m.gpr, h.1], by rw [m.rd, h.2.1], by rw [m.wr, h.2.2.1], ?_, fun j hj => ?_⟩
-    · rw [m.mem, ea]
-      exact h.2.2.2.1.writeW (List.mem_singleton_self _) _ (by
-        have := Offset.contains_base (at' (SA s₀) Layout.oStream) (d := 4 * k) (n := 4) (k := 200) (by omega) (by omega)
-        simpa only [BitVec.add_zero] using this)
-    · rw [m.mem, ea, h.1, u1.gpr]
-      by_cases e : j = k
-      · subst e; exact Mem.readW_writeW_self32 _ _ _
-      · rw [Mem.readW_writeW_sep (Offset.sep _ (by omega) (by omega) (by omega)) (by decide)]
-        exact h.2.2.2.2 j (by omega)
-  · have fr' : Frame [⟨at' (SA s₀) Layout.oStream, 200⟩] s.mem t'.mem := by rw [← u1.mem]; exact fr
-    refine ⟨hk.step he.ps.n32 (by rw [g, u1.other _ (by decide)]) (by rw [g, u1.other _ (by decide)])
-      (by rw [rd, u1.rd]) (by rw [wr, u1.wr]) fr' (fun r hr => ?_) fun r hr o l h => ?_, fr',
-      Proof.MlKem.X86.Sample.stateAt_zero fun j hj => ?_⟩
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨scR s₀, by simp [W], scr_part _ (by rw [eSt]; omega)⟩
-    · simp only [List.mem_singleton] at hr; subst hr; exact kp_st he.ps.n32 h _
-    · have e := Mem.readW_byte t'.mem (at' (SA s₀) Layout.oStream + BitVec.ofNat 64 (4 * (j / 4))) (i := j % 4) (by omega)
-      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, show 4 * (j / 4) + j % 4 = j by omega, z (j / 4) (by omega)] at e
-      rw [e]
-      apply BitVec.eq_of_toNat_eq
-      simp
+  refine (Copy.zeroWords_wp (D := at' (SA s₀) Layout.oStream) (by decide)
+    (fun j hj => by rw [hk.bx]; exact scr_off he (by rw [eSt]; omega))
+    (in_scr he hk.ctx (by rw [eSt]; omega)) (by omega)).mono fun t' c => ?_
+  refine ⟨hk.step he.ps.n32 (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.rd c.wr c.frame (fun r hr => ?_)
+      fun r hr o l h => ?_, c.frame, Proof.MlKem.X86.Sample.stateAt_zero fun j hj => ?_⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨scR s₀, by simp [W], scr_part _ (by rw [eSt]; omega)⟩
+  · simp only [List.mem_singleton] at hr; subst hr; exact kp_st he.ps.n32 h _
+  · rw [c.bytes j (by omega)]
 
 theorem zero_taint :
     (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block Impl.SlhDsa.X86.Shake.zeroState) (.block [] 1024)).isSome = true := by

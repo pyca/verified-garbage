@@ -231,54 +231,19 @@ vg_slhdsa_shake_128f_sign:
 	imul eax, eax, 256
 	mov DWORD PTR [ebx+2808], eax
 	mov eax, 0
-	mov DWORD PTR [ebx+30560], eax
-	mov DWORD PTR [ebx+30564], eax
-	mov DWORD PTR [ebx+30568], eax
-	mov DWORD PTR [ebx+30572], eax
-	mov DWORD PTR [ebx+30576], eax
-	mov DWORD PTR [ebx+30580], eax
-	mov DWORD PTR [ebx+30584], eax
-	mov DWORD PTR [ebx+30588], eax
-	mov DWORD PTR [ebx+30592], eax
-	mov DWORD PTR [ebx+30596], eax
-	mov DWORD PTR [ebx+30600], eax
-	mov DWORD PTR [ebx+30604], eax
-	mov DWORD PTR [ebx+30608], eax
-	mov DWORD PTR [ebx+30612], eax
-	mov DWORD PTR [ebx+30616], eax
-	mov DWORD PTR [ebx+30620], eax
-	mov DWORD PTR [ebx+30624], eax
-	mov DWORD PTR [ebx+30628], eax
-	mov DWORD PTR [ebx+30632], eax
-	mov DWORD PTR [ebx+30636], eax
-	mov DWORD PTR [ebx+30640], eax
-	mov DWORD PTR [ebx+30644], eax
-	mov DWORD PTR [ebx+30648], eax
-	mov DWORD PTR [ebx+30652], eax
-	mov DWORD PTR [ebx+30656], eax
-	mov DWORD PTR [ebx+30660], eax
-	mov DWORD PTR [ebx+30664], eax
-	mov DWORD PTR [ebx+30668], eax
-	mov DWORD PTR [ebx+30672], eax
-	mov DWORD PTR [ebx+30676], eax
-	mov DWORD PTR [ebx+30680], eax
-	mov DWORD PTR [ebx+30684], eax
-	mov DWORD PTR [ebx+30688], eax
-	mov DWORD PTR [ebx+30692], eax
-	mov DWORD PTR [ebx+30696], eax
-	mov DWORD PTR [ebx+30700], eax
-	mov DWORD PTR [ebx+30704], eax
-	mov DWORD PTR [ebx+30708], eax
-	mov DWORD PTR [ebx+30712], eax
-	mov DWORD PTR [ebx+30716], eax
-	mov DWORD PTR [ebx+30720], eax
-	mov DWORD PTR [ebx+30724], eax
-	mov DWORD PTR [ebx+30728], eax
-	mov DWORD PTR [ebx+30732], eax
-	mov DWORD PTR [ebx+30736], eax
-	mov DWORD PTR [ebx+30740], eax
-	mov DWORD PTR [ebx+30744], eax
-	mov DWORD PTR [ebx+30748], eax
+	pxor xmm0, xmm0
+	movdqu XMMWORD PTR [ebx+30560], xmm0
+	movdqu XMMWORD PTR [ebx+30576], xmm0
+	movdqu XMMWORD PTR [ebx+30592], xmm0
+	movdqu XMMWORD PTR [ebx+30608], xmm0
+	movdqu XMMWORD PTR [ebx+30624], xmm0
+	movdqu XMMWORD PTR [ebx+30640], xmm0
+	movdqu XMMWORD PTR [ebx+30656], xmm0
+	movdqu XMMWORD PTR [ebx+30672], xmm0
+	movdqu XMMWORD PTR [ebx+30688], xmm0
+	movdqu XMMWORD PTR [ebx+30704], xmm0
+	movdqu XMMWORD PTR [ebx+30720], xmm0
+	movdqu XMMWORD PTR [ebx+30736], xmm0
 	mov DWORD PTR [ebx+30752], eax
 	mov DWORD PTR [ebx+30756], eax
 	mov edx, 0
@@ -428,54 +393,19 @@ vg_slhdsa_shake_128f_sign:
 	pop eax
 	pop eax
 	mov eax, 0
-	mov DWORD PTR [ebx+30560], eax
-	mov DWORD PTR [ebx+30564], eax
-	mov DWORD PTR [ebx+30568], eax
-	mov DWORD PTR [ebx+30572], eax
-	mov DWORD PTR [ebx+30576], eax
-	mov DWORD PTR [ebx+30580], eax
-	mov DWORD PTR [ebx+30584], eax
-	mov DWORD PTR [ebx+30588], eax
-	mov DWORD PTR [ebx+30592], eax
-	mov DWORD PTR [ebx+30596], eax
-	mov DWORD PTR [ebx+30600], eax
-	mov DWORD PTR [ebx+30604], eax
-	mov DWORD PTR [ebx+30608], eax
-	mov DWORD PTR [ebx+30612], eax
-	mov DWORD PTR [ebx+30616], eax
-	mov DWORD PTR [ebx+30620], eax
-	mov DWORD PTR [ebx+30624], eax
-	mov DWORD PTR [ebx+30628], eax
-	mov DWORD PTR [ebx+30632], eax
-	mov DWORD PTR [ebx+30636], eax
-	mov DWORD PTR [ebx+30640], eax
-	mov DWORD PTR [ebx+30644], eax
-	mov DWORD PTR [ebx+30648], eax
-	mov DWORD PTR [ebx+30652], eax
-	mov DWORD PTR [ebx+30656], eax
-	mov DWORD PTR [ebx+30660], eax
-	mov DWORD PTR [ebx+30664], eax
-	mov DWORD PTR [ebx+30668], eax
-	mov DWORD PTR [ebx+30672], eax
-	mov DWORD PTR [ebx+30676], eax
-	mov DWORD PTR [ebx+30680], eax
-	mov DWORD PTR [ebx+30684], eax
-	mov DWORD PTR [ebx+30688], eax
-	mov DWORD PTR [ebx+30692], eax
-	mov DWORD PTR [ebx+30696], eax
-	mov DWORD PTR [ebx+30700], eax
-	mov DWORD PTR [ebx+30704], eax
-	mov DWORD PTR [ebx+30708], eax
-	mov DWORD PTR [ebx+30712], eax
-	mov DWORD PTR [ebx+30716], eax
-	mov DWORD PTR [ebx+30720], eax
-	mov DWORD PTR [ebx+30724], eax
-	mov DWORD PTR [ebx+30728], eax
-	mov DWORD PTR [ebx+30732], eax
-	mov DWORD PTR [ebx+30736], eax
-	mov DWORD PTR [ebx+30740], eax
-	mov DWORD PTR [ebx+30744], eax
-	mov DWORD PTR [ebx+30748], eax
+	pxor xmm0, xmm0
+	movdqu XMMWORD PTR [ebx+30560], xmm0
+	movdqu XMMWORD PTR [ebx+30576], xmm0
+	movdqu XMMWORD PTR [ebx+30592], xmm0
+	movdqu XMMWORD PTR [ebx+30608], xmm0
+	movdqu XMMWORD PTR [ebx+30624], xmm0
+	movdqu XMMWORD PTR [ebx+30640], xmm0
+	movdqu XMMWORD PTR [ebx+30656], xmm0
+	movdqu XMMWORD PTR [ebx+30672], xmm0
+	movdqu XMMWORD PTR [ebx+30688], xmm0
+	movdqu XMMWORD PTR [ebx+30704], xmm0
+	movdqu XMMWORD PTR [ebx+30720], xmm0
+	movdqu XMMWORD PTR [ebx+30736], xmm0
 	mov DWORD PTR [ebx+30752], eax
 	mov DWORD PTR [ebx+30756], eax
 	mov edx, 0
@@ -1015,54 +945,19 @@ vg_slhdsa_shake_128f_verify:
 	imul eax, eax, 256
 	mov DWORD PTR [ebx+2808], eax
 	mov eax, 0
-	mov DWORD PTR [ebx+30560], eax
-	mov DWORD PTR [ebx+30564], eax
-	mov DWORD PTR [ebx+30568], eax
-	mov DWORD PTR [ebx+30572], eax
-	mov DWORD PTR [ebx+30576], eax
-	mov DWORD PTR [ebx+30580], eax
-	mov DWORD PTR [ebx+30584], eax
-	mov DWORD PTR [ebx+30588], eax
-	mov DWORD PTR [ebx+30592], eax
-	mov DWORD PTR [ebx+30596], eax
-	mov DWORD PTR [ebx+30600], eax
-	mov DWORD PTR [ebx+30604], eax
-	mov DWORD PTR [ebx+30608], eax
-	mov DWORD PTR [ebx+30612], eax
-	mov DWORD PTR [ebx+30616], eax
-	mov DWORD PTR [ebx+30620], eax
-	mov DWORD PTR [ebx+30624], eax
-	mov DWORD PTR [ebx+30628], eax
-	mov DWORD PTR [ebx+30632], eax
-	mov DWORD PTR [ebx+30636], eax
-	mov DWORD PTR [ebx+30640], eax
-	mov DWORD PTR [ebx+30644], eax
-	mov DWORD PTR [ebx+30648], eax
-	mov DWORD PTR [ebx+30652], eax
-	mov DWORD PTR [ebx+30656], eax
-	mov DWORD PTR [ebx+30660], eax
-	mov DWORD PTR [ebx+30664], eax
-	mov DWORD PTR [ebx+30668], eax
-	mov DWORD PTR [ebx+30672], eax
-	mov DWORD PTR [ebx+30676], eax
-	mov DWORD PTR [ebx+30680], eax
-	mov DWORD PTR [ebx+30684], eax
-	mov DWORD PTR [ebx+30688], eax
-	mov DWORD PTR [ebx+30692], eax
-	mov DWORD PTR [ebx+30696], eax
-	mov DWORD PTR [ebx+30700], eax
-	mov DWORD PTR [ebx+30704], eax
-	mov DWORD PTR [ebx+30708], eax
-	mov DWORD PTR [ebx+30712], eax
-	mov DWORD PTR [ebx+30716], eax
-	mov DWORD PTR [ebx+30720], eax
-	mov DWORD PTR [ebx+30724], eax
-	mov DWORD PTR [ebx+30728], eax
-	mov DWORD PTR [ebx+30732], eax
-	mov DWORD PTR [ebx+30736], eax
-	mov DWORD PTR [ebx+30740], eax
-	mov DWORD PTR [ebx+30744], eax
-	mov DWORD PTR [ebx+30748], eax
+	pxor xmm0, xmm0
+	movdqu XMMWORD PTR [ebx+30560], xmm0
+	movdqu XMMWORD PTR [ebx+30576], xmm0
+	movdqu XMMWORD PTR [ebx+30592], xmm0
+	movdqu XMMWORD PTR [ebx+30608], xmm0
+	movdqu XMMWORD PTR [ebx+30624], xmm0
+	movdqu XMMWORD PTR [ebx+30640], xmm0
+	movdqu XMMWORD PTR [ebx+30656], xmm0
+	movdqu XMMWORD PTR [ebx+30672], xmm0
+	movdqu XMMWORD PTR [ebx+30688], xmm0
+	movdqu XMMWORD PTR [ebx+30704], xmm0
+	movdqu XMMWORD PTR [ebx+30720], xmm0
+	movdqu XMMWORD PTR [ebx+30736], xmm0
 	mov DWORD PTR [ebx+30752], eax
 	mov DWORD PTR [ebx+30756], eax
 	mov edx, 0

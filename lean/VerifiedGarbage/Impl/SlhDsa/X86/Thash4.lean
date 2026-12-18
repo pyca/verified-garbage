@@ -16,7 +16,8 @@ lane is `PK.seed ‖ ADRS ‖ M` and its output goes over the start of `M`.
 
 The lanes are hashed one after the other, each in the Keccak state at
 `work[0..200)`, permuted by `vg_keccak_f1600` (`Impl.Sha3.X86.permute`)
-with `work[200..712)` as its working space. The code zeroes the state, then
+with `work[200..712)` as its working space. The code zeroes the state
+(16 bytes at a time from `xmm0`, `zeroWords`), then
 XORs the message into it a block at a time: each block's 17 rows of 8 bytes
 at the state's fixed offsets, each row only if the message has a word left
 for it (`absorbRow`), so that every store is at a known offset from `ebx`;
@@ -52,8 +53,8 @@ def aStride : MemOp := argAt 1
 def aLen : MemOp := argAt 2
 def aKs : MemOp := argAt 3
 
-/-- The state zeroed, through `eax`. -/
-def zero : List Instr := .mov .eax (.imm 0) :: (List.range 50).flatMap fun i => [.store (at_ .ebx (4 * i)) .eax]
+/-- The state zeroed (`eax` too). -/
+def zero : List Instr := zeroWords .ebx 0 50
 
 /-- Row `r` of the block at `edi` XORed into the state, through `eax`. -/
 def xorRow (r : Nat) : List Instr :=

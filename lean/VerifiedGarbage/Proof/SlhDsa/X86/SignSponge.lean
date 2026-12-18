@@ -47,46 +47,21 @@ variable {p : Params} {stack : Nat} {A B : State → State → Prop}
 theorem zero_ok {s₀ t : State} (he : Ent p stack s₀) (hn : p.n ≤ 32) (hc : Ctx p stack s₀ t) :
     WP isa (.block zeroState) t fun t' => Ctx p stack s₀ t' ∧ Frame [⟨ST s₀, 200⟩] t.mem t'.mem ∧
       stateAt t'.mem (ST s₀) = Spec.Sha3.zero := by
-  rw [zeroState, List.map_eq_flatMap]
-  refine wp_movi fun t1 u1 => ?_
-  obtain e1 : t1.gpr .ebx = arg s₀ 7 := by rw [u1.other _ (by decide), hc.ebx]
-  let Inv : Nat → State → Prop := fun k s => s.gpr = t1.gpr ∧ s.rd = t1.rd ∧ s.wr = t1.wr ∧
-    Frame [⟨ST s₀, 200⟩] t1.mem s.mem ∧ ∀ j < k, s.mem.readW (ST s₀ + BitVec.ofNat 64 (4 * j)) 32 = 0
-  refine WP.mono (wp_range_flatMap (M := isa) Inv (fun k s hk h => ?_) 50 (Nat.le_refl _) t1
-    ⟨rfl, rfl, rfl, Frame.refl _ _, fun j hj => absurd hj (Nat.not_lt_zero j)⟩) fun t' ⟨g, rd, wr, fr, z⟩ => ?_
-  · have hb : s.gpr .ebx = arg s₀ 7 := by rw [h.1, e1]
-    obtain ea : addr (arg s₀ 7) (Layout.oStream + 4 * k) = ST s₀ + BitVec.ofNat 64 (4 * k) := by
-      rw [show addr (arg s₀ 7) (Layout.oStream + 4 * k) = at' (SA s₀) (Layout.oStream + 4 * k) from
-        scr_ea he (by have : Layout.oStream = 30560 := rfl; have : scrLen = 65536 := rfl; omega_arith)]
-      simp only [at', BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-    obtain hin : InRegions s.wr (addr (arg s₀ 7) (Layout.oStream + 4 * k)) 4 := by
-      rw [ea, h.2.2.1, u1.wr, hc.wr, he.pre.wr]
-      refine ⟨SC s₀, by simp, ?_⟩
-      simp only [ST, at', BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-      exact Offset.contains_base _ (by have : Layout.oStream = 30560 := rfl; have : scrLen = 65536 := rfl; omega_arith)
-        (by have : Layout.oStream = 30560 := rfl; omega_arith)
-    refine wp_stm (o := Layout.oStream + 4 * k) hb hin fun s' m => WP.block_nil
-      ⟨by rw [m.gpr, h.1], by rw [m.rd, h.2.1], by rw [m.wr, h.2.2.1], ?_, fun j hj => ?_⟩
-    · rw [m.mem, ea]
-      exact h.2.2.2.1.writeW (List.mem_singleton_self _) _ (by
-        have := Offset.contains_base (ST s₀) (d := 4 * k) (n := 4) (k := 200) (by omega_using [hk]) (by omega_using [hk])
-        exact this)
-    · rw [m.mem, ea, h.1, u1.gpr]
-      by_cases e : j = k
-      · subst e; exact Mem.readW_writeW_self32 _ _ _
-      · rw [Mem.readW_writeW_sep (Offset.sep _ (by omega_using [e, hj, hk]) (by omega_using [hk, hj]) (by omega_using [hk]))
-          (by decide)]
-        exact h.2.2.2.2 j (by omega_using [hj, e])
-  · have hc1 : Ctx p stack s₀ t1 := hc.regs u1.rd u1.wr u1.mem (u1.other _ (by decide)) (u1.other _ (by decide))
-    refine ⟨hc1.keep he hn rd wr (by rw [g]) (by rw [g]) fr fun r hr => ?_, by rw [← u1.mem]; exact fr,
-      Proof.MlKem.X86.Sample.stateAt_zero fun j hj => ?_⟩
-    · simp only [List.mem_singleton] at hr; subst hr; exact st_free hn
-    · have e := Mem.readW_byte t'.mem (ST s₀ + BitVec.ofNat 64 (4 * (j / 4))) (i := j % 4) (by omega_using [])
-      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, show 4 * (j / 4) + j % 4 = j by omega_using [],
-        z (j / 4) (by omega_using [hj])] at e
-      rw [e]
-      apply BitVec.eq_of_toNat_eq
-      simp
+  have ea : ∀ j < 50, addr (t.gpr .ebx) (Layout.oStream + 4 * j) = ST s₀ + BitVec.ofNat 64 (4 * j) := fun j hj => by
+    rw [hc.ebx, show addr (arg s₀ 7) (Layout.oStream + 4 * j) = at' (SA s₀) (Layout.oStream + 4 * j) from
+      scr_ea he (by have : Layout.oStream = 30560 := rfl; have : scrLen = 65536 := rfl; omega_arith)]
+    simp only [ST, at', BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  have hin : InRegions t.wr (ST s₀) (4 * 50) := by
+    rw [hc.wr, he.pre.wr]
+    refine ⟨SC s₀, by simp, ?_⟩
+    simp only [ST, at']
+    exact Offset.contains_base _ (by have : Layout.oStream = 30560 := rfl; have : scrLen = 65536 := rfl; omega_arith)
+      (by have : Layout.oStream = 30560 := rfl; omega_arith)
+  refine (Copy.zeroWords_wp (by decide) ea hin (by decide)).mono fun t' c => ?_
+  refine ⟨hc.keep he hn c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.frame fun r hr => ?_, c.frame,
+    Proof.MlKem.X86.Sample.stateAt_zero fun j hj => ?_⟩
+  · simp only [List.mem_singleton] at hr; subst hr; exact st_free hn
+  · rw [c.bytes j (by omega_using [hj])]
 
 theorem zero_piece (hn : p.n ≤ 32) (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s)
     (hQ : ∀ s₀ s s', Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s' → Frame [⟨ST s₀, 200⟩] s.mem s'.mem →

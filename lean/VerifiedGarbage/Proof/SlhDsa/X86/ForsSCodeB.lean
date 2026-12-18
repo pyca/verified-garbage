@@ -101,8 +101,7 @@ def bR1 : List Instr :=
 
 /-- The tree's signature zeroed, and subtree 0. -/
 def bR2 : List Instr :=
-  [.mov .eax (.imm 0)] ++ (List.range ((p.a + 1) * (LL p).n / 4)).map (fun w => .store (at_ .edx (4 * w)) .eax) ++
-    [.mov .edi (.imm 0)]
+  Impl.SlhDsa.X86.zeroWords .edx 0 ((p.a + 1) * (LL p).n / 4) ++ [.mov .edi (.imm 0)]
 
 /-- The next tree. -/
 def bRE : List Instr := [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm (BitVec.ofNat 32 p.k))]

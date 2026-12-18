@@ -12,54 +12,19 @@ vg_slhdsa_shake_thash4_n16:
 	mov esi, DWORD PTR [esp+20]
 20:
 	mov eax, 0
-	mov DWORD PTR [ebx], eax
-	mov DWORD PTR [ebx+4], eax
-	mov DWORD PTR [ebx+8], eax
-	mov DWORD PTR [ebx+12], eax
-	mov DWORD PTR [ebx+16], eax
-	mov DWORD PTR [ebx+20], eax
-	mov DWORD PTR [ebx+24], eax
-	mov DWORD PTR [ebx+28], eax
-	mov DWORD PTR [ebx+32], eax
-	mov DWORD PTR [ebx+36], eax
-	mov DWORD PTR [ebx+40], eax
-	mov DWORD PTR [ebx+44], eax
-	mov DWORD PTR [ebx+48], eax
-	mov DWORD PTR [ebx+52], eax
-	mov DWORD PTR [ebx+56], eax
-	mov DWORD PTR [ebx+60], eax
-	mov DWORD PTR [ebx+64], eax
-	mov DWORD PTR [ebx+68], eax
-	mov DWORD PTR [ebx+72], eax
-	mov DWORD PTR [ebx+76], eax
-	mov DWORD PTR [ebx+80], eax
-	mov DWORD PTR [ebx+84], eax
-	mov DWORD PTR [ebx+88], eax
-	mov DWORD PTR [ebx+92], eax
-	mov DWORD PTR [ebx+96], eax
-	mov DWORD PTR [ebx+100], eax
-	mov DWORD PTR [ebx+104], eax
-	mov DWORD PTR [ebx+108], eax
-	mov DWORD PTR [ebx+112], eax
-	mov DWORD PTR [ebx+116], eax
-	mov DWORD PTR [ebx+120], eax
-	mov DWORD PTR [ebx+124], eax
-	mov DWORD PTR [ebx+128], eax
-	mov DWORD PTR [ebx+132], eax
-	mov DWORD PTR [ebx+136], eax
-	mov DWORD PTR [ebx+140], eax
-	mov DWORD PTR [ebx+144], eax
-	mov DWORD PTR [ebx+148], eax
-	mov DWORD PTR [ebx+152], eax
-	mov DWORD PTR [ebx+156], eax
-	mov DWORD PTR [ebx+160], eax
-	mov DWORD PTR [ebx+164], eax
-	mov DWORD PTR [ebx+168], eax
-	mov DWORD PTR [ebx+172], eax
-	mov DWORD PTR [ebx+176], eax
-	mov DWORD PTR [ebx+180], eax
-	mov DWORD PTR [ebx+184], eax
-	mov DWORD PTR [ebx+188], eax
+	pxor xmm0, xmm0
+	movdqu XMMWORD PTR [ebx], xmm0
+	movdqu XMMWORD PTR [ebx+16], xmm0
+	movdqu XMMWORD PTR [ebx+32], xmm0
+	movdqu XMMWORD PTR [ebx+48], xmm0
+	movdqu XMMWORD PTR [ebx+64], xmm0
+	movdqu XMMWORD PTR [ebx+80], xmm0
+	movdqu XMMWORD PTR [ebx+96], xmm0
+	movdqu XMMWORD PTR [ebx+112], xmm0
+	movdqu XMMWORD PTR [ebx+128], xmm0
+	movdqu XMMWORD PTR [ebx+144], xmm0
+	movdqu XMMWORD PTR [ebx+160], xmm0
+	movdqu XMMWORD PTR [ebx+176], xmm0
 	mov DWORD PTR [ebx+192], eax
 	mov DWORD PTR [ebx+196], eax
 	mov edi, esi

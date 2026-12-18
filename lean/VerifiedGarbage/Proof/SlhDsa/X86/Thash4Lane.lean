@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.X86.Wp
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit), `thash4`: a lane's context
@@ -205,36 +206,18 @@ end LC
 theorem zero_ok {n : Nat} {s₀ : State} (hp : Pre n s₀) {k : Nat} (hk : k < 4) {s : State} (hc : LC n s₀ k s) :
     WP isa (.block Impl.SlhDsa.X86.Thash4.zero) s fun s' =>
       LC n s₀ k s' ∧ s'.gpr .esi = s.gpr .esi ∧ SB s'.mem (WA s₀) Spec.Sha3.zero := by
-  rw [Impl.SlhDsa.X86.Thash4.zero]
-  refine wp_movi fun t1 u1 => ?_
-  have c1 : LC n s₀ k t1 := ⟨hc.ctx.regs u1.rd u1.wr u1.mem (u1.other _ (by decide)) (u1.other _ (by decide)),
-    by rw [u1.other _ (by decide)]; exact hc.esi, by rw [u1.mem]; exact hc.frame,
-    fun j hj => by rw [u1.mem]; exact hc.done j hj, fun x hx => by rw [u1.mem]; exact hc.msgOk x hx⟩
-  let Inv : Nat → State → Prop := fun i t => LC n s₀ k t ∧ t.gpr = t1.gpr ∧ t.rd = t1.rd ∧ t.wr = t1.wr ∧
-    ∀ j < i, t.mem.readW (WA s₀ + BitVec.ofNat 64 (4 * j)) 32 = 0
-  refine WP.mono (wp_range_flatMap (M := isa) Inv (fun i t hi h => ?_) 50 (Nat.le_refl _) t1
-    ⟨c1, rfl, rfl, rfl, fun j hj => absurd hj (Nat.not_lt_zero j)⟩) fun t' ⟨c', g, _, _, z⟩ => ?_
-  · obtain ⟨ci, gi, rdi, wri, zi⟩ := h
-    have hb : t.gpr .ebx = work s₀ := ci.ctx.ebx
-    have ea : addr (work s₀) (4 * i) = WA s₀ + BitVec.ofNat 64 (4 * i) := hp.work_addr (by simp [workLen]; omega_using [hi])
-    have hin : InRegions t.wr (addr (work s₀) (4 * i)) 4 := by
-      rw [ea, ci.ctx.wr, P0_wr, hp.wr]
-      exact ⟨workR s₀, by simp, hp.work_contains (by simp [workLen]; omega_using [hi])⟩
-    refine wp_stm (o := 4 * i) hb hin fun t' m => WP.block_nil ⟨?_, by rw [m.gpr, gi], by rw [m.rd, rdi],
-      by rw [m.wr, wri], fun j hj => ?_⟩
-    · exact ci.store hp hk (o := 4 * i) (by omega_using [hi]) m.rd m.wr (by rw [m.gpr]) (by rw [m.gpr])
-        (by rw [m.gpr]) (by rw [m.mem, ea])
-    · rw [m.mem, ea, gi, u1.gpr]
-      by_cases e : j = i
-      · subst e; exact Mem.readW_writeW_self32 _ _ _
-      · rw [Mem.readW_writeW_sep (Offset.sep _ (by omega_using [e, hj]) (by omega_using [hi, hj])
-          (by omega_using [hi])) (by decide)]
-        exact zi j (by omega_using [hj, e])
-  · refine ⟨c', by rw [congrFun g .esi, u1.other _ (by decide)], fun j hj => ?_⟩
-    have e := Mem.readW_byte t'.mem (WA s₀ + BitVec.ofNat 64 (4 * (j / 4))) (i := j % 4) (by omega_using [])
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 4 * (j / 4) + j % 4 = j by omega_using [],
-      z (j / 4) (by omega_using [hj])] at e
-    rw [e, Proof.Sha3.byteOf_eq' _ hj]
-    simp [Spec.Sha3.zero]
+  have ea : ∀ j < 50, addr (s.gpr .ebx) (0 + 4 * j) = WA s₀ + BitVec.ofNat 64 (4 * j) := fun j hj => by
+    rw [hc.ctx.ebx, Nat.zero_add]; exact hp.work_addr (by simp [workLen]; omega_using [hj])
+  have hin : InRegions s.wr (WA s₀) (4 * 50) := by
+    rw [hc.ctx.wr, P0_wr, hp.wr]
+    have := hp.work_contains (o := 0) (k := 4 * 50) (by simp [workLen])
+    rw [BitVec.add_zero] at this
+    exact ⟨workR s₀, by simp, this⟩
+  refine (Copy.zeroWords_wp (D := WA s₀) (by decide) ea hin (by decide)).mono fun t' c => ?_
+  refine ⟨hc.frameStk hp hk (rs := [⟨WA s₀, 4 * 50⟩]) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact .inl fun _ h => h) c.frame c.rd c.wr
+      (c.gpr _ (by decide)) (c.gpr _ (by decide)) (c.gpr _ (by decide)), c.gpr _ (by decide), fun j hj => ?_⟩
+  rw [c.bytes j (by omega_using [hj]), Proof.Sha3.byteOf_eq' _ hj]
+  simp [Spec.Sha3.zero]
 
 end VG.Proof.SlhDsa.X86.Thash4
