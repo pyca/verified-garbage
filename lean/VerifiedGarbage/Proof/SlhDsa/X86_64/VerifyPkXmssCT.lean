@@ -1059,9 +1059,8 @@ def XP (p : Params) (S sig sp : Addr) (idx : Nat) (dg : Nat → Byte) (t : State
 include hn hl hw4 in
 /-- The prologue, in one run: the run after it, before the table. -/
 theorem xs_pro {s : State} (hpre : (xmssPkContract p stack).pre s) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Verify.xpro ++
-      Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p) ++
-      ([.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax] : List Instr))) s
+    WP isa (.seq (.block Impl.SlhDsa.X86_64.Verify.xpro) (.seq (Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p))
+      (.block [.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax]))) s
       (XP p (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rsp) (s.gpr .rsi).toNat
         (dgOf p (bytesAt s.mem (at' (s.gpr .rdi) Layout.oMsg) p.n))) := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
@@ -1277,7 +1276,7 @@ theorem xmssPk_nm' {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns}
     Impl.SlhDsa.X86_64.saveRegs, Impl.SlhDsa.X86_64.restoreRegs, Impl.SlhDsa.X86_64.setField,
     Impl.SlhDsa.X86_64.setFieldR, instrs, hT, List.all_append, List.all_flatMap, List.all_map,
     Levels.mulN_nm, Levels.copyWords_nm, Bool.and_true, Bool.true_and]
-  simp [loadsMxcsr, Impl.SlhDsa.X86_64.Xmss.digitByte]
+  simp [loadsMxcsr, Impl.SlhDsa.X86_64.Xmss.digitByte, Impl.SlhDsa.X86_64.Xmss.digitsTail]
 
 /-- `xmssPk` meets its contract. -/
 theorem xmssPk_verified {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)

@@ -112,8 +112,8 @@ theorem layout_cp : Impl.SlhDsa.X86_64.Shake.layout (cp p.n 0) = ⟨p.n, 2 * p.n
 
 /-- The prologue and the digits. -/
 theorem ct_pro (h : ∀ x y, P x y → ∀ r ∈ [Reg.rdi], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.xpro ++ Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p) ++
-      ([.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Impl.SlhDsa.X86_64.Verify.xpro) (.seq (Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p))
+      (.block [.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax]))) fun _ _ => True := by
   rw [layout_eq hl]
   rcases hn with h' | h' | h' <;> rw [h'] <;> exact Levels.taintR _ h (by taint_decide)
 

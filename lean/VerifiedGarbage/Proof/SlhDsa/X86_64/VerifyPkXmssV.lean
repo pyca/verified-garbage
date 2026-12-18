@@ -54,7 +54,9 @@ theorem xmssPk_nm {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hT : f.t4.all
 
 theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) :
     (Impl.SlhDsa.X86_64.Verify.xmssPk p f).depth = f.t4.depth + 1 := by
-  simp [Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
+  have h₀ : (Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p) : Prog isa).depth = 0 := by
+    simp [Impl.SlhDsa.X86_64.Xmss.digits, Code.depth]
+  simp [h₀, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
     Impl.SlhDsa.X86_64.Verify.chainRest, Impl.SlhDsa.X86_64.Verify.permTable, Impl.SlhDsa.X86_64.Verify.permDigit,
     Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.restoreLane, Impl.SlhDsa.X86_64.Verify.wotsPk,
     Impl.SlhDsa.X86_64.Verify.pathBody, Impl.SlhDsa.X86_64.thashCall, Code.depth]

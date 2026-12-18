@@ -353,17 +353,16 @@ structure XProMem (p : Params) (s : State) (S : Addr) (t : State) : Prop where
 /-- `xmssPk`'s prologue. -/
 theorem xpre_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hw4 : p.lgw = 4) {s : State}
     (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Verify.xpro ++ Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p) ++
-      ([.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax] : List Instr))) s (XProMem p s (s.gpr .rdi)) := by
+    WP isa (.seq (.block Impl.SlhDsa.X86_64.Verify.xpro) (.seq (Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p))
+      (.block [.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax]))) s (XProMem p s (s.gpr .rdi)) := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eD : Layout.oDigits = 30368 := rfl
   have eM : Layout.oMsg = 30496 := rfl
-  rw [List.append_assoc]
-  refine WP.block_append (WP.mono (xpro_ok hw) fun t ht => ?_)
+  refine WP.seq (WP.mono (xpro_ok hw) fun t ht => ?_)
   have hwt : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ t.wr := by rw [ht.wr]; exact hw
-  refine digits_ok (Impl.SlhDsa.X86_64.Shake.layout p) hn32 (S := s.gpr .rdi) ht.bx ht.r15
+  refine WP.seq (digits_ok (Impl.SlhDsa.X86_64.Shake.layout p) (by simp only [Impl.SlhDsa.X86_64.Shake.layout]; omega) hn32 (S := s.gpr .rdi) ht.bx ht.r15
     (fun o ho => in_scr hwt ho) (fun o ho => in_scr hwt ho) (fun o ho => in_scr' hwt ho)
-    fun s₁ hm₁ g₁ r₁ w₁ => ?_
+    fun s₁ hm₁ g₁ r₁ w₁ => ?_)
   refine wp_mov32i fun s₂ u₂ => wp_store (a := at' (s.gpr .rdi) (Layout.oVar 1 0))
     (by rw [Impl.SlhDsa.X86_64.Verify.xv, ea_at, u₂.other _ (by decide), g₁ _ (by decide) (by decide) (by decide)
       (by decide), ht.bx])
@@ -415,9 +414,9 @@ theorem xpre_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hw4 : p.
 every chain. -/
 theorem xpp_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hw4 : p.lgw = 4) {s : State}
     (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
-    WP isa (.seq (.block (Impl.SlhDsa.X86_64.Verify.xpro ++
-      Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p) ++
-      ([.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax] : List Instr)))
+    WP isa (.seq (.seq (.block Impl.SlhDsa.X86_64.Verify.xpro)
+      (.seq (Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p))
+        (.block [.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax])))
       (Impl.SlhDsa.X86_64.Verify.permTable p)) s fun t => XProMem p s (s.gpr .rdi) t ∧
         PermOk t.mem (s.gpr .rdi) (sortedBelow p.len
           (fun c => (wotsDigits p (bytesAt s.mem (at' (s.gpr .rdi) Layout.oMsg) p.n)).getD c 0) 16) := by
