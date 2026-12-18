@@ -42,8 +42,14 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.vop (.bcax .v0 .v1 .v2 .v3)) = ["VBCAX V3.B16, V2.B16, V1.B16, V0.B16"]
 #guard go (.vop (.sha256h .v0 .v1 .v2)) = ["SHA256H V2.S4, V1, V0"]
 #guard go (.barrier .dsbSy) = ["DSB $15"]
--- What Go 1.26's assembler does not have is its word, with its text.
-#guard go (.vop (.umlal true .v19 .v16 .v17)) = ["WORD $0x6eb18213\t// umlal2 v19.2d, v16.4s, v17.4s"]
+-- Go 1.27's vector forms of `umlal`, `mul`, `mls` and `cmhs` are Go's.
+#guard go (.vop (.umlal true .v19 .v16 .v17)) = ["VUMLAL2 V17.S4, V16.S4, V19.D2"]
+#guard go (.vop (.mulH .mls .v5 .v4 .v0)) = ["VMLS V0.H8, V4.H8, V5.H8"]
+#guard go (.vop (.cmp .hs .s4 .v1 .v2 .v3)) = ["VCMHS V3.S4, V2.S4, V1.S4"]
+-- What Go 1.27's assembler does not have is its word, with its text: an
+-- instruction by element but `dup` and `mov`, `sqdmulh`, `movi`.
+#guard go (.vop (.mulHE .mls .v5 .v4 .v0 0)) = ["WORD $0x6f404085\t// mls v5.8h, v4.8h, v0.h[0]"]
+#guard go (.vop (.dupE .s4 .v2 .v1 0)) = ["VDUP V1.S[0], V2.S4"]
 #guard go (.vop (.sqdmulh .v4 .v7 .v19)) = ["WORD $0x4eb3b4e4\t// sqdmulh v4.4s, v7.4s, v19.4s"]
 #guard go (.vop (.mulHE .mul .v5 .v24 .v0 2)) = ["WORD $0x4f608305\t// mul v5.8h, v24.8h, v0.h[2]"]
 #guard go (.vop (.movi0 .v19)) = ["WORD $0x6f00e413\t// movi v19.2d, #0"]

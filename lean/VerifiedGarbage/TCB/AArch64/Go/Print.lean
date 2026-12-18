@@ -38,9 +38,12 @@ one table. Go's syntax, as "A Quick Guide to Go's Assembler" and
 Go's assembler encodes each of them as the model's encoder
 (`TCB/AArch64/Encode.lean`) does: every instruction is one word, and Go's
 the one Arm's manual gives for its operands. An instruction the assembler of
-Go 1.26, the oldest Go the module supports (`go/go.mod`), does not have
-(`goMissing`: `sqdmulh`, `umull` of vectors, `movi`, …), or whose operands it
-refuses (a `movz`, `movn` or `movk` of 0, an `ldp` of one register twice),
+Go 1.27, the oldest Go the module supports (`go/go.mod`: the oldest whose
+assembler records `alloc`'s frames, below), does not have (`goMissing`:
+`sqdmulh`, `sqrdmulh`, `movi`, …; and an instruction by element but `dup` and
+`mov`, `mul v5.8h, v24.8h, v0.h[2]`, whose vector form Go has), or whose
+operands it refuses (a `movz`, `movn` or `movk` of 0, an `ldp` of one
+register twice),
 is its machine code, `WORD $<word>`, which the assembler only copies,
 followed by a comment with the instruction's text (`Instr.asm`). Among Go's
 instructions is what the assembler and linker must see:
@@ -147,14 +150,12 @@ def Opnd.simd : Opnd → Bool
   | .vec .. | .elem .. | .scalar .. | .list .. => true
   | _ => false
 
-/-- The Advanced SIMD instructions Go 1.26's assembler does not have, the
-oldest Go the module supports (`go/go.mod`): `cmhi`, `cmhs`, `bic`, `orn`,
-`not`, `sshr`, `umull`, `umlal`, `mul`, `mla` and `mls` of vectors (which Go
-1.27 has), `sqdmulh` and `sqrdmulh`, `movi` (which Go 1.28 has), and the SM3
-and SM4 instructions. -/
+/-- The Advanced SIMD instructions Go 1.27's assembler does not have, the
+oldest Go the module supports (`go/go.mod`): `sqdmulh` and `sqrdmulh`, `movi`
+(which Go 1.28 has), and the SM3 and SM4 instructions. Of the others, it has
+no form by element but `VDUP`'s and `VMOV`'s (`Ins.go`). -/
 def goMissing : List String :=
-  ["cmhi", "cmhs", "bic", "orn", "not", "sshr", "umull", "umull2", "umlal", "umlal2", "mul",
-    "mla", "mls", "sqdmulh", "sqrdmulh", "movi", "sm4e", "sm4ekey", "sm3ss1", "sm3tt1a",
+  ["sqdmulh", "sqrdmulh", "movi", "sm4e", "sm4ekey", "sm3ss1", "sm3tt1a",
     "sm3tt1b", "sm3tt2a", "sm3tt2b", "sm3partw1", "sm3partw2"]
 
 /-- Whether an Advanced SIMD mnemonic is Go's without the prefix `V`. -/
@@ -203,7 +204,8 @@ def Ins.go (i : Ins) : Option String := do
       return s!"{if t matches .q _ then "FSTPQ" else "STP"} ({t1}, {t2}), {a}"
     | _, _, _ =>
       if ops.any Opnd.simd then
-        if goMissing.contains m then none
+        -- Go's assembler has no instruction by element but `VDUP` and `VMOV`.
+        if goMissing.contains m || (m != "dup" && m != "mov" && ops.any (· matches .elem ..)) then none
         else return line (if goCrypto m then m.toUpper else "V" ++ m.toUpper) gs.reverse
       else return line (m.toUpper ++ w) gs.reverse
 
