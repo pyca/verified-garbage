@@ -127,6 +127,76 @@ theorem baseOddCached_ok (e : Nat) (he : e < 128) :
     convert h.2 using 2
     rw [add_smul, mul_smul, one_smul, two_smul, ← two_nsmul, two_nsmul, smul_add]; abel
 
+/-! ## The six-bit tables of the four-scalar window
+
+The same check for the two tables Pornin's split reads (`BaseOdd.lean`):
+`baseOdd6Affine`, the odd multiples of `B` for a six-bit window, and
+`base128Odd6Affine`, those of `[2^128]B`, against which the halves of `[u]B`
+are added. `checkOdd` is already generic in the point and its double, so only
+the checks and the entry lemmas are new; each kernel-evaluates 16 additions,
+a quarter of `odd_check`'s.
+-/
+
+theorem base128_on : OnCurve dZ (toZ base128Point.X) (toZ base128Point.Y) := by
+  unfold OnCurve dZ base128Point
+  decide +kernel
+
+/-- `[2^128]B` as an affine point. -/
+def base128Aff : EPoint dZ := ⟨toZ base128Point.X, toZ base128Point.Y, base128_on⟩
+
+theorem base128Point_rep : Rep base128Point base128Aff := rep_affine _ _ base128_on
+
+/-- The literal really is `[2^128]B`. -/
+theorem base128Aff_eq : base128Aff = ((2 : Nat) ^ 128) • baseAff :=
+  ((pointEqual_rep (pointMul_rep (2 ^ 128) basePoint_rep) base128Point_rep).mp
+    (by decide +kernel)).symm
+
+private theorem odd6_check :
+    checkOdd (pointAdd basePoint basePoint) basePoint baseOdd6Affine = true := by decide +kernel
+
+private theorem odd6_128_check :
+    checkOdd (pointAdd base128Point base128Point) base128Point base128Odd6Affine = true := by
+  decide +kernel
+
+theorem baseOdd6Affine_length : baseOdd6Affine.length = 32 := by decide +kernel
+
+theorem base128Odd6Affine_length : base128Odd6Affine.length = 32 := by decide +kernel
+
+/-- Entry `e < 32` of a six-bit table of the point `P` is the caching of a
+representative of `[dec (e + 1)](-a)`. -/
+private theorem cached6_ok {P : Point} {a : EPoint dZ} (hP : Rep P a) (qs : List (Fe × Fe))
+    (hc : checkOdd (pointAdd P P) P qs = true) (hl : qs.length = 32) (e : Nat) (he : e < 32) :
+    ∃ q, baseOddCached (qs.getD e (0, 1)) = cache q ∧ Rep q ((Recode.dec (e + 1)) • (-a)) := by
+  refine ⟨negPoint (affPt (qs.getD e (0, 1))), rfl, ?_⟩
+  have h := checkOdd_ok _ _ (pointAdd_rep hP hP) _ _ hP _ hc (by rw [hl]) (e / 2)
+    (by rw [hl]; omega_using [he])
+  rw [smul_neg]
+  apply Rep.neg
+  rcases Nat.even_or_odd' e with ⟨m, rfl | rfl⟩
+  · rw [show 2 * m / 2 = m by omega_using []] at h
+    have hd : Recode.dec (2 * m + 1) = ((2 * m + 1 : Nat) : Int) := Recode.dec_odd (by omega_using [])
+    rw [hd, natCast_zsmul]
+    convert h.1 using 1
+    rw [add_smul, mul_smul, one_smul, two_smul, ← two_nsmul, two_nsmul, smul_add]; abel
+  · rw [show (2 * m + 1) / 2 = m by omega_using []] at h
+    have hd : Recode.dec (2 * m + 1 + 1) = -((2 * m + 1 : Nat) : Int) := by
+      rw [Recode.dec_even (by omega_using []) (by omega_using [])]; push_cast; ring
+    rw [hd, neg_smul, natCast_zsmul]
+    convert h.2 using 2
+    rw [add_smul, mul_smul, one_smul, two_smul, ← two_nsmul, two_nsmul, smul_add]; abel
+
+theorem baseOdd6Cached_ok (e : Nat) (he : e < 32) :
+    ∃ q, baseOddCached (baseOdd6Affine.getD e (0, 1)) = cache q ∧
+      Rep q ((Recode.dec (e + 1)) • (-baseAff)) :=
+  cached6_ok basePoint_rep _ odd6_check baseOdd6Affine_length e he
+
+theorem base128Cached_ok (e : Nat) (he : e < 32) :
+    ∃ q, baseOddCached (base128Odd6Affine.getD e (0, 1)) = cache q ∧
+      Rep q ((Recode.dec (e + 1)) • (-(((2 : Nat) ^ 128) • baseAff))) := by
+  rw [← base128Aff_eq]
+  exact cached6_ok base128Point_rep _ odd6_128_check base128Odd6Affine_length e he
+
+
 end VG.Proof.Ed25519.X86_64
 
 end
