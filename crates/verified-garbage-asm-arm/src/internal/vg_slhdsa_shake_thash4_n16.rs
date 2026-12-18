@@ -23,6 +23,116 @@ mov r5, r0
 mov r6, r1
 mov r7, r2
 mov r8, r3
+add r1, r4, #200
+movw r12, #1
+str r12, [r1, #200]
+movw r12, #0
+str r12, [r1, #204]
+movw r12, #0
+str r12, [r1, #208]
+movw r12, #137
+str r12, [r1, #212]
+movw r12, #0
+str r12, [r1, #216]
+movw r12, #139
+movt r12, #32768
+str r12, [r1, #220]
+movw r12, #0
+str r12, [r1, #224]
+movw r12, #32896
+movt r12, #32768
+str r12, [r1, #228]
+movw r12, #1
+str r12, [r1, #232]
+movw r12, #139
+str r12, [r1, #236]
+movw r12, #1
+str r12, [r1, #240]
+movw r12, #32768
+str r12, [r1, #244]
+movw r12, #1
+str r12, [r1, #248]
+movw r12, #32904
+movt r12, #32768
+str r12, [r1, #252]
+movw r12, #1
+str r12, [r1, #256]
+movw r12, #130
+movt r12, #32768
+str r12, [r1, #260]
+movw r12, #0
+str r12, [r1, #264]
+movw r12, #11
+str r12, [r1, #268]
+movw r12, #0
+str r12, [r1, #272]
+movw r12, #10
+str r12, [r1, #276]
+movw r12, #1
+str r12, [r1, #280]
+movw r12, #32898
+str r12, [r1, #284]
+movw r12, #0
+str r12, [r1, #288]
+movw r12, #32771
+str r12, [r1, #292]
+movw r12, #1
+str r12, [r1, #296]
+movw r12, #32907
+str r12, [r1, #300]
+movw r12, #1
+str r12, [r1, #304]
+movw r12, #11
+movt r12, #32768
+str r12, [r1, #308]
+movw r12, #1
+str r12, [r1, #312]
+movw r12, #138
+movt r12, #32768
+str r12, [r1, #316]
+movw r12, #1
+str r12, [r1, #320]
+movw r12, #129
+movt r12, #32768
+str r12, [r1, #324]
+movw r12, #0
+str r12, [r1, #328]
+movw r12, #129
+movt r12, #32768
+str r12, [r1, #332]
+movw r12, #0
+str r12, [r1, #336]
+movw r12, #8
+movt r12, #32768
+str r12, [r1, #340]
+movw r12, #0
+str r12, [r1, #344]
+movw r12, #131
+str r12, [r1, #348]
+movw r12, #0
+str r12, [r1, #352]
+movw r12, #32771
+movt r12, #32768
+str r12, [r1, #356]
+movw r12, #1
+str r12, [r1, #360]
+movw r12, #32904
+movt r12, #32768
+str r12, [r1, #364]
+movw r12, #0
+str r12, [r1, #368]
+movw r12, #136
+movt r12, #32768
+str r12, [r1, #372]
+movw r12, #1
+str r12, [r1, #376]
+movw r12, #32768
+str r12, [r1, #380]
+movw r12, #0
+str r12, [r1, #384]
+movw r12, #32898
+movt r12, #32768
+str r12, [r1, #388]
 20:
 mov r12, #0
 str r12, [r4, #0]
@@ -108,9 +218,20 @@ strb r0, [r11, #0]
 ldrb r0, [r4, #135]
 eor r0, r0, #128
 strb r0, [r4, #135]
+mvn r3, #0
+subs r2, r7, #136
+adc r3, r3, #0
+cmp r3, #0
+beq 24f
+mov r0, r4
+add r1, r4, #200
+bl {vg_keccak_f1600_rate_out2}
+b 25f
+24:
 mov r0, r4
 add r1, r4, #200
 bl {vg_keccak_f1600}
+25:
 ldr r12, [r4, #0]
 str r12, [r5, #48]
 ldr r12, [r4, #4]
@@ -133,5 +254,6 @@ ldr lr, [r4, #740]
 bx lr
 .p2align 6",
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_f1600_rate_out2 = sym crate::slhdsa_shake_128f::vg_keccak_f1600_rate_out2::vg_keccak_f1600_rate_out2,
     )
 }

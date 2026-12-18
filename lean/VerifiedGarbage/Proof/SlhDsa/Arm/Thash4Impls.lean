@@ -49,8 +49,7 @@ theorem thash4Sat_pre (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Pre 
 /-- `thash4` for outputs of `n` bytes meets its contract. -/
 theorem thash4_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
     Verified Arm.target (Impl.SlhDsa.Arm.Thash4.thash4 n) (thash4Contract shakeFam n) :=
-  ⟨fun _ hs => Thash4.correct hs (by rcases hn with rfl | rfl | rfl <;> decide)
-      (by rcases hn with rfl | rfl | rfl <;> decide),
+  ⟨fun _ hs => Thash4.correct hs hn,
     Thash4.ct n hn, ⟨_, thash4Sat_pre n hn⟩⟩
 
 theorem thash4_noFrames (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :

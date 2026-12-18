@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Layout
 public import VerifiedGarbage.Impl.Sha3.Arm.Stream
+public import VerifiedGarbage.Impl.Sha3.Arm.Out
 
 /-!
 # SLH-DSA on ARMv7: four SHAKE256 hashes, one after the other
@@ -27,14 +28,22 @@ the state permuted after the 17th row of each block (136 bytes, SHAKE256's
 rate); then SHAKE's suffix `0x1f` XORed into the next byte and `0x80` into
 byte 135, the state permuted, and its first `n` bytes copied to the output.
 The permutation is `vg_keccak_f1600` (`Impl.Sha3.Arm.permute`), with
-`work[200..712)` as its scratch space; it keeps `r4`–`r11`, which hold the
+`work[200..712)` as its scratch space, but the last of a message shorter
+than a block (`len < 136`, which `lenTest` tests), which is
+`vg_keccak_f1600_rate_out{n/8}` (`Impl.Sha3.Arm.permRateOut`): it
+interleaves only the rate's lanes, as the others are zero, and brings back
+only the `n / 8` lanes of the output. It takes the round constants from
+`work[400..592)`, where the prologue stores them once for every lane
+(`rcStores`) and where no other code but `vg_keccak_f1600`, which stores
+the same constants there, writes. Both keep `r4`–`r11`, which hold the
 code's variables: `r4` = `work`, `r5` = the lane's address, `r6` =
 `stride`, `r7` = `len`, `r8` = the lanes left, `r9` = the position in the
 message, `r10` = the bytes left, `r11` = the row's address (`work + 8j`).
 The caller's values of `r5`–`r11`, and the return address, which each call
 replaces, are saved in `work[712..744)` and restored at the end.
 
-The only branches are on the row's address and on `r10` and `r8`, and every
+The only branches are on the row's address, on `r10` and `r8`, and on
+`len`, and every
 address is a register that depends only on the pointers, `stride` and
 `len`, plus an immediate, so only they can affect timing.
 -/
@@ -53,9 +62,11 @@ def oSave : Nat := 712
 /-- The registers saved in `work[SAVE]`. -/
 def saved : List Reg := [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
 
-/-- Save them, and keep the arguments. -/
+/-- Save them, keep the arguments, and store the round constants in the
+permutation's scratch space. -/
 def pro : List Instr :=
-  saveRegsAt oSave .r4 saved ++ [mov .r5 .r0, mov .r6 .r1, mov .r7 .r2, mov .r8 .r3]
+  saveRegsAt oSave .r4 saved ++ ([mov .r5 .r0, mov .r6 .r1, mov .r7 .r2, mov .r8 .r3,
+    .dp .add .r1 .r4 (.imm (BitVec.ofNat 32 oPs))] ++ Impl.Sha3.Arm.rcStores)
 
 /-- Restore them. -/
 def restore : List Instr := saved.zipIdx.map fun (r, i) => .ldr r .r4 (oSave + 4 * i)
@@ -86,6 +97,19 @@ def pad : List Instr :=
   [.ldrb .r0 .r11 0, .dp .eor .r0 .r0 (.imm 0x1f), .strb .r0 .r11 0,
     .ldrb .r0 .r4 135, .dp .eor .r0 .r0 (.imm 0x80), .strb .r0 .r4 135]
 
+/-- Z set if the message is at least a block long (`len ≥ 136`): `r3` is
+zero if `len - 136` does not borrow. -/
+def lenTest : List Instr :=
+  [.mvn .r3 (.imm 0), .subs .r2 .r7 (.imm 136), .adc .r3 .r3 (.imm 0), .cmp .r3 (.imm 0)]
+
+/-- The last permutation of a message shorter than a block, of the state at
+`work`, which brings back its first `n / 8` lanes. -/
+def permRate (n : Nat) : Prog isa :=
+  .seq (.block [mov .r0 .r4, .dp .add .r1 .r4 (.imm (BitVec.ofNat 32 oPs))]) (Impl.Sha3.Arm.rateOutCall (n / 8))
+
+/-- The last permutation of a lane's message. -/
+def final (n : Nat) : Prog isa := .seq (.block lenTest) (.ite .eq perm (permRate n))
+
 /-- The first `n` bytes of the state to the lane's output, at `n + 32` in
 it; then the next lane, with Z set after the last. -/
 def next (n : Nat) : List Instr :=
@@ -93,7 +117,7 @@ def next (n : Nat) : List Instr :=
 
 /-- A lane. -/
 def lane (n : Nat) : Prog isa :=
-  .seq (.block start) (.seq (.loop body .ne) (.seq (.block pad) (.seq perm (.block (next n)))))
+  .seq (.block start) (.seq (.loop body .ne) (.seq (.block pad) (.seq (final n) (.block (next n)))))
 
 /-- `thash4` for outputs of `n` bytes. -/
 def thash4 (n : Nat) : Prog isa :=

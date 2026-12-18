@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Contract
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Thash4
 public import VerifiedGarbage.Proof.SlhDsa.Shake
 public import VerifiedGarbage.Proof.Framework.Arm.Spill
-import VerifiedGarbage.Proof.Sha3.Arm.Permute
+public import VerifiedGarbage.Proof.Sha3.Arm.Permute
 import VerifiedGarbage.Proof.MdStream.Arm.Common
 import VerifiedGarbage.Proof.Sha512.Arm.Rounds
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -45,6 +45,9 @@ section
 variable (σ : State)
 
 abbrev W : Addr := State.addr (σ.gpr .r4)
+/-- The permutation's scratch space, `work + 200`, where the prologue
+stores the round constants. -/
+abbrev rcb : BitVec 32 := σ.gpr .r4 + BitVec.ofNat 32 200
 /-- Lane `k`'s address, as the code computes it. -/
 abbrev lane32 (k : Nat) : BitVec 32 := σ.gpr .r0 + BitVec.ofNat 32 (k * (σ.gpr .r1).toNat)
 abbrev lanesR : Region := ⟨State.addr (σ.gpr .r0), 4 * (σ.gpr .r1).toNat⟩
@@ -167,12 +170,37 @@ structure Base (n : Nat) (σ : State) (k : Nat) (s : State) : Prop where
   frame : Frame (chg σ n k) σ.mem s.mem
   saved : Spill.Saved s.mem (W σ) σ.gpr slots
   outs : ∀ j < k, bytesAt s.mem (outAt σ n j) n = Spec.Sha3.shake256 (msg σ j) n
+  /-- For messages shorter than a block, the round constants, which their
+  permutations take from the scratch space. -/
+  rc : (σ.gpr .r2).toNat < 136 → Proof.Sha3.Arm.RCs (rcb σ) s.mem
 
-/-- What a lane changes of the state: `work` below its saved registers. -/
+/-- Word `d` of the permutation's scratch space. -/
+theorem rcb_addr (hp : Thash4Pre shakeFam n σ) {d : Nat} (hd : d < 824) :
+    Proof.Sha512.Arm.A (rcb σ) d = W σ + BitVec.ofNat 64 (200 + d) := by
+  have hW := wfit hp
+  rw [Proof.Sha3.Arm.A_add, Proof.Sha512.Arm.A_eq (by omega_using [hW, hd])]
+
+/-- The round constants are kept where only the Keccak state changes. -/
+theorem rc_frame (hp : Thash4Pre shakeFam n σ) {m m' : Mem} (hf : Frame [⟨W σ, 200⟩] m m')
+    (h : Proof.Sha3.Arm.RCs (rcb σ) m) : Proof.Sha3.Arm.RCs (rcb σ) m' := by
+  refine h.keep fun d hd hd' => hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+  rw [List.mem_singleton] at hr; subst hr
+  rw [rcb_addr hp (by omega_using [hd'])]
+  exact Offset.disjoint_base _ (by omega_using [hd]) (by omega_using [hd'])
+
+/-- A change of the Keccak state is one of `work` below its saved registers. -/
+theorem Frame.work712 {m m' : Mem} (h : Frame [⟨W σ, 200⟩] m m') : Frame [⟨W σ, 712⟩] m m' :=
+  h.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+    rw [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by decide)⟩
+
+/-- What a lane changes of the state: `work` below its saved registers, and
+the round constants only for a message of a block or more. -/
 theorem Base.keep (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s s' : State} (hb : Base n σ k s)
     (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) (sp : s'.sp = s.sp)
     (g : ∀ r, r = .r4 ∨ r = .r5 ∨ r = .r6 ∨ r = .r7 ∨ r = .r8 → s'.gpr r = s.gpr r)
-    (hf : Frame [⟨W σ, 712⟩] s.mem s'.mem) : Base n σ k s' where
+    (hf : Frame [⟨W σ, 712⟩] s.mem s'.mem)
+    (hrc : (σ.gpr .r2).toNat < 136 → Proof.Sha3.Arm.RCs (rcb σ) s.mem → Proof.Sha3.Arm.RCs (rcb σ) s'.mem) :
+    Base n σ k s' where
   rd := rd.trans hb.rd
   wr := wr.trans hb.wr
   sp := sp.trans hb.sp
@@ -194,6 +222,7 @@ theorem Base.keep (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s s' 
     rw [BitVec.add_zero] at hd
     exact hf.bytes (R := ⟨outAt σ n j, n⟩) (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hd)
       (by have h1 := hp.out_fit; have h2 := (σ.gpr .r1).isLt; simp only; omega_using [h1, h2]) hi
+  rc h := hrc h (hb.rc h)
 
 /-- A byte of the message of lane `k < 4`, framed by the lanes before it. -/
 theorem msg_mem (hp : Thash4Pre shakeFam n σ) {k e : Nat} {s : State} (hk : k < 4) (hb : Base n σ k s)
@@ -370,15 +399,17 @@ theorem row_ok (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k < 4) (hw : 8 *
   have hc8 := length_chunk8 (σ := σ) k hw
   have hmsg : ∀ d < 8, s.mem (laneAt σ k + BitVec.ofNat 64 (8 * w + d)) = (chunk8 σ k w).getD d 0 := fun d hd => by
     rw [msg_mem hp hk hI.base (by omega_using [hd, hw]), chunk8_getD k w hd (by omega_using [hd, hw])]
-  refine ⟨Base.keep hp (by omega_using [hk]) hI.base ?_ ?_ ?_ ?_ ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have f200 : Frame [⟨W σ, 200⟩] s.mem s₁₃.mem := by
+    rw [hm]
+    exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))).writeW (List.mem_singleton_self _) _
+      (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
+  refine ⟨Base.keep hp (by omega_using [hk]) hI.base ?_ ?_ ?_ ?_ (Frame.work712 f200) (fun _ => rc_frame hp f200),
+    ?_, ?_, ?_, ?_, ?_⟩
   · rw [u₁₃.rd, u₁₂.rd, u₁₁.rd, u₁₀.rd, u₉.rd, m₈.rd, u₇.rd, u₆.rd, u₅.rd, m₄.rd, u₃.rd, u₂.rd, u₁.rd]
   · rw [u₁₃.wr, u₁₂.wr, u₁₁.wr, u₁₀.wr, u₉.wr, m₈.wr, u₇.wr, u₆.wr, u₅.wr, m₄.wr, u₃.wr, u₂.wr, u₁.wr]
   · rw [u₁₃.sp, u₁₂.sp, u₁₁.sp, u₁₀.sp, u₉.sp, m₈.sp, u₇.sp, u₆.sp, u₅.sp, m₄.sp, u₃.sp, u₂.sp, u₁.sp]
   · rintro r (rfl | rfl | rfl | rfl | rfl) <;> exact g _ (by decide) (by decide) (by decide) (by decide) (by decide)
-  · rw [hm]
-    exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
-      (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))).writeW (List.mem_singleton_self _) _
-      (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
   · rw [u₁₃.gpr, u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr, m₈.gpr,
       u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), m₄.gpr, u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), hI.r9, show (8 : BitVec 32) = BitVec.ofNat 32 8 from rfl,
@@ -405,7 +436,7 @@ theorem Base.regs (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s s' 
     (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) (sp : s'.sp = s.sp)
     (g : ∀ r, r = .r4 ∨ r = .r5 ∨ r = .r6 ∨ r = .r7 ∨ r = .r8 → s'.gpr r = s.gpr r) (hm : s'.mem = s.mem) :
     Base n σ k s' :=
-  hb.keep hp hk rd wr sp g (by rw [hm]; exact Frame.refl _ _)
+  hb.keep hp hk rd wr sp g (by rw [hm]; exact Frame.refl _ _) fun _ h => by rw [hm]; exact h
 
 private theorem Base.of_fupd (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s s' : State} (hb : Base n σ k s)
     (u : Fupd s s') : Base n σ k s' :=
@@ -419,8 +450,10 @@ private theorem LInv.of_fupd (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k 
   r11 := by rw [u.gpr]; exact h.r11
   st := by rw [u.mem]; exact h.st
 
-/-- The permutation of the state at `work`. -/
-theorem perm_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s : State} (hb : Base n σ k s) :
+/-- The permutation of the state at `work`, for a message of a block or
+more. -/
+theorem perm_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) (hl : 136 ≤ (σ.gpr .r2).toNat) {s : State}
+    (hb : Base n σ k s) :
     WP isa perm s fun t => Base n σ k t ∧ (∀ r ∈ preserved, r ≠ .lr → t.gpr r = s.gpr r) ∧
       stateAt t.mem (W σ) = keccakF (stateAt s.mem (W σ)) := by
   have hW := wfit hp
@@ -441,7 +474,7 @@ theorem perm_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s : Sta
       · exact ⟨200, ea, by simp only [workLen]; omega_using []⟩⟩)
     fun t rd wr sp cs _ _ f e => ⟨?_, fun r hr hl => ?_, ?_⟩
   · refine hb.keep hp hk (by rw [rd, u₂.rd, u₁.rd]) (by rw [wr, u₂.wr, u₁.wr]) (by rw [sp, u₂.sp, u₁.sp])
-      (fun r hr => ?_) ?_
+      (fun r hr => ?_) ?_ ?_
     · have h : r ∈ preserved ∧ r ≠ .lr ∧ r ≠ .r0 ∧ r ≠ .r1 := by
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
       rw [cs r h.1 h.2.1, u₂.other r h.2.2.2, u₁.other r h.2.2.1]
@@ -452,6 +485,7 @@ theorem perm_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s : Sta
       · exact Region.sub_prefix (by decide)
       · show Region.Sub ⟨State.addr (σ.gpr .r4 + BitVec.ofNat 32 200), 512⟩ _
         rw [ea]; exact Offset.sub_base _ (by decide)
+    · exact fun h _ => absurd h (by omega_using [hl])
   · have h : r ≠ .r0 ∧ r ≠ .r1 := by
       revert hr hl; revert r; decide
     rw [cs r hr hl, u₂.other r h.2, u₁.other r h.1]
@@ -472,7 +506,8 @@ theorem body_ok (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k < 4) (hw : w 
   · refine WP.ite (decide (w % 17 = 16)) (by rw [show isa.eval .eq t = some t.z from rfl, ht.z]) (fun hb => ?_)
       (fun hb => ?_)
     · have h16 : w % 17 = 16 := of_decide_eq_true hb
-      refine WP.seq (WP.mono (perm_ok hp hk4 ht.base) fun v ⟨hbv, hg, hst⟩ => ?_)
+      refine WP.seq (WP.mono (perm_ok hp hk4 (by simp only [nw] at hw; omega_using [hw, hmod, h16]) ht.base)
+        fun v ⟨hbv, hg, hst⟩ => ?_)
       refine wp_mov (op2_reg _ _) fun v₁ u₁ => WP.block_nil ?_
       refine ⟨hbv.regs hp hk4 u₁.rd u₁.wr u₁.sp (fun r hr => u₁.other r (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)) u₁.mem,
         ?_, ?_, ?_, ?_⟩

@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Lane
 import VerifiedGarbage.Proof.Sha3.Arm.Permute
+public import VerifiedGarbage.Proof.Sha3.Arm.Out
+import VerifiedGarbage.Proof.Sha3.Arm.OutCheck
+import VerifiedGarbage.Proof.Sha3.Arm.Round
 import VerifiedGarbage.Proof.MdStream.Arm.Common
 import VerifiedGarbage.Proof.Sha512.Arm.Rounds
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -20,11 +23,17 @@ import VerifiedGarbage.Proof.Sha3.Arith
 each of the `count` outputs `SHAKE256` of its message, the callee-saved
 registers and `sp` kept, and memory changed only in the outputs and the first
 `workUsed` bytes of `work` (`correct`). The proof follows the code: the
-prologue saves the caller's registers (`pro_ok`); each lane (`lane_ok`)
-zeroes the state (`start_ok`), absorbs the message (`absorb_ok`,
-`Thash4Lane`), pads it (`pad_ok`), permutes the state and copies its first
-`n` bytes to the output (`next_ok`), which are `SHAKE256` of the message
-(`Proof/SlhDsa/Shake.lean`); the epilogue restores the registers.
+prologue saves the caller's registers and stores the round constants in the
+permutation's scratch space (`pro_ok`); each lane (`lane_ok`) zeroes the
+state (`start_ok`), absorbs the message (`absorb_ok`, `Thash4Lane`), pads it
+(`pad_ok`), permutes the state (`final_ok`: for a message shorter than a
+block, whose padded state is zero past the rate, `padded_cap`, the
+single-block permutation, which brings back only the first `n / 8` lanes,
+`Proof/Sha3/Arm/Out.lean`) and copies its first `n` bytes to the output
+(`next_ok`), which are `SHAKE256` of the message (`Proof/SlhDsa/Shake.lean`);
+the epilogue restores the registers. The round constants stay in the
+scratch space for every lane of a message shorter than a block
+(`Base.rc`): only the full permutation, for longer messages, changes them.
 -/
 
 @[expose] public section
@@ -33,7 +42,7 @@ namespace VG.Proof.SlhDsa.Arm.Thash4
 
 open VG VG.Arm
 open VG.Impl.SlhDsa.Arm (mov zeroWords copyWords)
-open VG.Impl.SlhDsa.Arm.Thash4 (pro restore start pad next lane thash4)
+open VG.Impl.SlhDsa.Arm.Thash4 (pro restore start pad next lane thash4 final lenTest permRate perm)
 open VG.Spec.Sha3 (bytesAt keccakF stateAt)
 open VG.Proof.Sha3 (byteOf xorByte Rep rep_nil ext_bytes byteOf_stateAt stateAt_xorByte)
 open VG.Proof.MdStream.Arm (Upd Mupd Fupd op2_imm op2_reg wp_mov wp_add wp_sub wp_subs wp_ldr wp_str wp_ldrb
@@ -46,28 +55,56 @@ variable {n : Nat} {σ : State}
 /-! ## The prologue -/
 
 theorem pro_eq : pro = slots.map (fun p => Instr.str p.1 .r4 p.2) ++
-    ([mov .r5 .r0, mov .r6 .r1, mov .r7 .r2, mov .r8 .r3] : List Instr) := rfl
+    (([mov .r5 .r0, mov .r6 .r1, mov .r7 .r2, mov .r8 .r3, .dp .add .r1 .r4 (.imm (BitVec.ofNat 32 200))] :
+      List Instr) ++ Impl.Sha3.Arm.rcStores) := rfl
 
 theorem pro_ok (hp : Thash4Pre shakeFam n σ) : WP isa (.block pro) σ (Base n σ 0) := by
   have hW := wfit hp
   rw [pro_eq]
   refine Spill.save_slots_ok slots_ok (by omega_using [hW])
     (fun d _ hd => in_work hp rfl (by omega_using [hd])) ?_
+  refine WP.block_append ?_
   refine wp_mov (op2_reg _ _) fun s₁ u₁ => wp_mov (op2_reg _ _) fun s₂ u₂ => wp_mov (op2_reg _ _) fun s₃ u₃ =>
-    wp_mov (op2_reg _ _) fun s₄ u₄ => WP.block_nil ?_
-  refine ⟨by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd], by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr],
-    by rw [u₄.sp, u₃.sp, u₂.sp, u₁.sp], ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj => absurd hj (Nat.not_lt_zero _)⟩
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]; simp
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide)]
-  · rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)]
-  · rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]; simp
-  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+    wp_mov (op2_reg _ _) fun s₄ u₄ => wp_add (op2_imm (by decide)) fun s₅ u₅ => WP.block_nil ?_
+  have e1 : s₅.gpr .r1 = σ.gpr .r4 + BitVec.ofNat 32 200 := by
+    rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
+  have e0 : s₅.gpr .r0 = σ.gpr .r0 + BitVec.ofNat 32 0 := by
+    rw [BitVec.add_zero, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide)]
+  have hwr₅ : s₅.wr = σ.wr := by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  have hok : Straight.Ok Proof.Sha3.Arm.cfgRC s₅ :=
+    Proof.Sha3.Arm.ok_offs (c := Proof.Sha3.Arm.cfgRC) (lb := 1024) (le := 4 * (σ.gpr .r1).toNat) e1 e0
+      (by rw [hwr₅, hp.wr]; simp [workLen]) (by rw [hwr₅, hp.wr]; simp) hW (lfit hp)
+      (by show 200 + 4 * 98 ≤ 1024; decide) (by show 0 + 4 * 0 ≤ _; omega_using []) hp.lanes_work.symm
+  obtain ⟨s₆, hs₆, hrc, rd₆, wr₆, sp₆, g₆, f₆⟩ := Proof.Sha3.Arm.rcStores_ok hok
+  refine WP.of_runBlock ⟨s₆, hs₆, ?_⟩
+  rw [e1, addr_work hp (by decide)] at f₆
+  rw [e1] at hrc
+  have g : ∀ r, r ≠ .r1 → r ≠ .r12 → s₆.gpr r = s₄.gpr r := fun r h1 h12 => by rw [g₆ r h12, u₅.other r h1]
+  have f₀ : Frame (chg σ n 0) σ.mem s₅.mem := by
+    rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
     refine (Spill.saveMem_frame_slots slots_ok _ _ _).sub fun r hr => ?_
     rw [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), Offset.sub_base _ (by simp only [workUsed]; omega_using [])⟩
-  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    exact Spill.saveMem_saved _ _ _ _ slots_ok
+  refine ⟨by rw [rd₆, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd], by rw [wr₆, hwr₅],
+    by rw [sp₆, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp], ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    fun j hj => absurd hj (Nat.not_lt_zero _), fun _ => hrc⟩
+  · rw [g _ (by decide) (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide)]
+  · rw [g _ (by decide) (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
+    simp
+  · rw [g _ (by decide) (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide)]
+  · rw [g _ (by decide) (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)]
+  · rw [g _ (by decide) (by decide), u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
+    simp
+  · refine f₀.trans (f₆.sub fun r hr => ?_)
+    rw [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), Offset.sub_base _ (by simp only [workUsed]; omega_using [])⟩
+  · refine Spill.Saved.frame ?_ slots_ok f₆ fun r hr => ?_
+    · rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+      exact Spill.saveMem_saved _ _ _ _ slots_ok
+    · rw [List.mem_singleton] at hr; subst hr
+      exact Offset.disjoint _ (.inr (by decide)) (by decide) (by decide)
 
 /-! ## Zeroing the state -/
 
@@ -82,7 +119,7 @@ theorem zeros_ok (hp : Thash4Pre shakeFam n σ) : ∀ j ≤ 50, ∀ t : State, t
     t.gpr .r12 = 0 → t.wr = σ.wr →
     WP isa (.block ((List.range j).map fun i => .str .r12 .r4 (0 + 4 * i))) t (fun t' =>
       t'.gpr = t.gpr ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.sp = t.sp ∧
-      (∀ q < 4 * j, t'.mem (W σ + BitVec.ofNat 64 q) = 0) ∧ Frame [⟨W σ, 712⟩] t.mem t'.mem) := by
+      (∀ q < 4 * j, t'.mem (W σ + BitVec.ofNat 64 q) = 0) ∧ Frame [⟨W σ, 200⟩] t.mem t'.mem) := by
   intro j
   induction j with
   | zero => intro _ t _ _ _; exact WP.block_nil ⟨rfl, rfl, rfl, rfl, fun q hq => absurd hq (by omega_using [hq]), Frame.refl _ _⟩
@@ -119,7 +156,8 @@ theorem start_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s : St
     (by rw [v₃.sp, v₂.sp, v₁.sp, pt, u₁.sp])
     (fun r hr => g r (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
       (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
-      (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)) (by rw [hm, ← u₁.mem]; exact ft), ?_, ?_, ?_, ?_⟩
+      (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)) (by rw [hm, ← u₁.mem]; exact Frame.work712 ft)
+    (fun _ h => by rw [hm]; exact rc_frame hp ft (by rw [u₁.mem]; exact h)), ?_, ?_, ?_, ?_⟩
   · rw [v₃.other _ (by decide), v₂.other _ (by decide), v₁.gpr, gt, u₁.other _ (by decide), hb.r5]; simp
   · rw [v₃.other _ (by decide), v₂.gpr, v₁.other _ (by decide), gt, u₁.other _ (by decide), hb.r7]; simp
   · rw [v₃.gpr, v₂.other _ (by decide), v₁.other _ (by decide), gt, u₁.other _ (by decide), hb.r4]; simp
@@ -170,15 +208,16 @@ theorem pad_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k < 4) {s : State}
     rw [m₆.mem, u₅.gpr, u₄.gpr, pad_byte, u₅.mem, u₄.mem]; rfl
   have hlen : (msg σ k).length % 136 = 8 * (nw σ % 17) := by
     rw [length_msg]; simp only [nw]; omega_using [hmod]
-  refine ⟨hI.base.keep hp (by omega_using [hk]) (by rw [m₆.rd, u₅.rd, u₄.rd, m₃.rd, u₂.rd, u₁.rd])
-    (by rw [m₆.wr, u₅.wr, u₄.wr, m₃.wr, u₂.wr, u₁.wr]) (by rw [m₆.sp, u₅.sp, u₄.sp, m₃.sp, u₂.sp, u₁.sp])
-    (fun r hr => ?_) ?_, ?_⟩
-  · have h0 : r ≠ .r0 := by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
-    rw [m₆.gpr, u₅.other r h0, u₄.other r h0, m₃.gpr, u₂.other r h0, u₁.other r h0]
-  · rw [hm₆, hm₃]
+  have f200 : Frame [⟨W σ, 200⟩] s.mem s₆.mem := by
+    rw [hm₆, hm₃]
     exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
       (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))).writeW (List.mem_singleton_self _) _
       (Offset.contains_base _ (by decide) (by decide))
+  refine ⟨hI.base.keep hp (by omega_using [hk]) (by rw [m₆.rd, u₅.rd, u₄.rd, m₃.rd, u₂.rd, u₁.rd])
+    (by rw [m₆.wr, u₅.wr, u₄.wr, m₃.wr, u₂.wr, u₁.wr]) (by rw [m₆.sp, u₅.sp, u₄.sp, m₃.sp, u₂.sp, u₁.sp])
+    (fun r hr => ?_) (Frame.work712 f200) (fun _ => rc_frame hp f200), ?_⟩
+  · have h0 : r ≠ .r0 := by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+    rw [m₆.gpr, u₅.other r h0, u₄.other r h0, m₃.gpr, u₂.other r h0, u₁.other r h0]
   · rw [hm₆, stateAt_byte _ _ (by decide), hm₃, stateAt_byte _ _ (by omega_using [hj]), hI.st, ← hlen,
       show 8 * nw σ = (msg σ k).length by rw [length_msg]; simp only [nw]; omega_using [hmod], List.take_length]
 
@@ -236,8 +275,9 @@ theorem lane32_succ (k : Nat) : lane32 σ k + σ.gpr .r1 = lane32 σ (k + 1) := 
   show _ = σ.gpr .r0 + BitVec.ofNat 32 ((k + 1) * (σ.gpr .r1).toNat)
   rw [Nat.succ_mul]
 
-theorem next_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136) {k : Nat} (hk : k < (σ.gpr .r3).toNat)
-    {s : State} (hb : Base n σ k s) (hst : stateAt s.mem (W σ) = finalState (msg σ k)) :
+theorem next_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn8 : n % 8 = 0) (hn : n ≤ 136) {k : Nat}
+    (hk : k < (σ.gpr .r3).toNat) {s : State} (hb : Base n σ k s)
+    (hst : ∀ j < n / 8, (stateAt s.mem (W σ))[j]! = (finalState (msg σ k))[j]!) :
     WP isa (.block (next n)) s fun t => Base n σ (k + 1) t ∧ t.z = decide (k + 1 = (σ.gpr .r3).toNat) := by
   have hc := hp.count_le
   have hk4 : k < 4 := by omega_using [hk, hc]
@@ -261,7 +301,8 @@ theorem next_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136
   refine ⟨⟨by rw [u₃.rd, u₂.rd, r₁, hb.rd], by rw [u₃.wr, u₂.wr, w₁, hb.wr], by rw [u₃.sp, u₂.sp, p₁, hb.sp],
     by rw [u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by decide), hb.r4], ?_,
     by rw [u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by decide), hb.r6],
-    by rw [u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by decide), hb.r7], ?_, hfo, ?_, fun j hj => ?_⟩, ?_⟩
+    by rw [u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by decide), hb.r7], ?_, hfo, ?_, fun j hj => ?_,
+    fun h => ?_⟩, ?_⟩
   · rw [u₃.other _ (by decide), u₂.gpr, g₁ _ (by decide), g₁ _ (by decide), hb.r5, hb.r6, lane32_succ]
   · rw [u₃.gpr, u₂.other _ (by decide), g₁ _ (by decide), hb.r8, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
       VG.Proof.MdStream.Arm.sub_ofNat (by omega_using [hk]), Nat.sub_sub]
@@ -274,7 +315,9 @@ theorem next_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136
     · subst e
       refine (Proof.SlhDsa.shake256_ext (L := bytesAt t₁.mem (outAt σ n j) n) hn
         (Proof.Sha3.bytesAt_length _ _ _) fun i hi => ?_)
-      rw [bytesAt_getElem, b₁ i (by omega_using [hi, hb4]), ← byteOf_stateAt s.mem (W σ) (j := i) (by omega_using [hi, hn]), hst]
+      rw [bytesAt_getElem, b₁ i (by omega_using [hi, hb4]), ← byteOf_stateAt s.mem (W σ) (j := i) (by omega_using [hi, hn])]
+      unfold byteOf
+      rw [hst (i / 8) (by omega_using [hi, hn8])]
     · rw [← hb.outs j (by omega_using [hj, e])]
       refine bytesAt_congr fun i hi => f₁.bytes (R := ⟨outAt σ n j, n⟩) (fun r hr => ?_)
         (by have := (σ.gpr .r1).isLt; show n ≤ 2 ^ 64; omega_using [this, hf]) hi
@@ -288,13 +331,106 @@ theorem next_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136
       have h1 := lfit hp
       exact Offset.disjoint _ (.inl (by omega_using [this, hf])) (by omega_using [this, hf, h1, h2])
         (by omega_using [hf, h1, h2])
+  · rw [hm]
+    refine (hb.rc h).keep fun d hd hd' => f₁.readW (r := ⟨W σ + BitVec.ofNat 64 (200 + d), 4⟩)
+      (by rw [rcb_addr hp (by omega_using [hd'])]; exact Region.contains_self _ _) (fun r hr => ?_) (by decide)
+    rw [List.mem_singleton] at hr; subst hr
+    exact (out_work hp hk4 (d := 200 + d) (w := 4) (by omega_using [hd'])).symm
   · rw [hz, u₂.other _ (by decide), g₁ _ (by decide), hb.r8, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
       VG.Proof.MdStream.Arm.sub_beq (by have := (σ.gpr .r3).isLt; omega_using [this]) (by decide)]
     exact decide_eq_decide.mpr (by omega_using [hk])
 
+/-! ## The last permutation -/
+
+/-- A lane of a state is zero if its bytes are. -/
+theorem lane_zero {A : Spec.Sha3.State} {j : Nat} (hj : j < 25) (h : ∀ q < 8, byteOf A (8 * j + q) = 0) :
+    A[j]! = 0 := by
+  rw [getElem!_pos A j hj]
+  apply BitVec.eq_of_getLsbD_eq; intro b hb
+  have := congrArg (fun x : Byte => x.getLsbD (b % 8)) (h (b / 8) (by omega_using [hb]))
+  simp only [Proof.Sha3.byteOf_eq A hj (show b / 8 < 8 by omega_using [hb]), BitVec.getLsbD_extractLsb',
+    show b % 8 < 8 by omega_using [], decide_true, Bool.true_and, show 8 * (b / 8) + b % 8 = b by omega_using []] at this
+  rw [this]; simp
+
+/-- The padded state of a message shorter than a block is zero past the rate. -/
+theorem padded_byte {M : List Byte} (hM : M.length < 136) {q : Nat} (hq : 136 ≤ q) (hq' : q < 200) :
+    byteOf (padded M) q = 0 := by
+  have hm := Nat.mod_lt M.length (show 0 < 136 by decide)
+  rw [Proof.Sha3.byteOf_xorByte _ _ _ hq', ite_eq_right (by omega_using [hq]), Proof.Sha3.byteOf_xorByte _ _ _ hq',
+    ite_eq_right (by omega_using [hq, hm]), Rep, Proof.Sha3.byteOf_xorBytes _ _ hq', Nat.div_eq_of_lt hM,
+    Nat.mul_zero, List.drop_zero, Spec.Sha3.absorb, Nat.div_eq_of_lt hM, List.range_zero, List.foldl_nil, zero_byte,
+    List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega_using [hq, hM])]
+  rfl
+
+theorem padded_cap {M : List Byte} (hM : M.length < 136) : Proof.Sha3.Arm.Cap (padded M) :=
+  fun j hj hj' => lane_zero hj' fun q hq => padded_byte hM (by omega_using [hj, hq]) (by omega_using [hj', hq])
+
+/-- The last permutation: the full one for a message of a block or more,
+the one of a single block otherwise; the first `n / 8` lanes are those of
+`finalState`. -/
+theorem final_ok (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 32) {k : Nat} (hk : k < 4) {s : State}
+    (hb : Base n σ k s) (hst : stateAt s.mem (W σ) = padded (msg σ k)) :
+    WP isa (final n) s fun t => Base n σ k t ∧
+      ∀ j < n / 8, (stateAt t.mem (W σ))[j]! = (finalState (msg σ k))[j]! := by
+  have hW := wfit hp
+  have hk4 : k ≤ 4 := Nat.le_of_lt hk
+  have ea := addr_work hp (d := 200) (by decide)
+  unfold final lenTest
+  refine WP.seq ?_
+  refine Proof.Sha3.Arm.wp_geq (d := .r3) (n := .r7) (y := 136) (by decide) (by decide) hb.r7
+    (fun _ _ => op2_imm (by decide)) fun s₁ h3 g₁ m₁ rd₁ wr₁ sp₁ => ?_
+  refine VG.Proof.MdStream.Arm.wp_cmp (op2_imm (by decide)) fun s₂ u₂ hz => WP.block_nil ?_
+  rw [h3, Proof.Sha3.Arm.geq_beq] at hz
+  have b₂ : Base n σ k s₂ := hb.regs hp hk4 (by rw [u₂.rd, rd₁]) (by rw [u₂.wr, wr₁]) (by rw [u₂.sp, sp₁])
+    (fun r hr => by
+      have h : r ≠ .r3 ∧ r ≠ .r2 := by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+      rw [u₂.gpr, g₁ r h.1 h.2]) (by rw [u₂.mem, m₁])
+  have st₂ : stateAt s₂.mem (W σ) = padded (msg σ k) := by rw [u₂.mem, m₁, hst]
+  refine WP.ite (decide ((136 : BitVec 32).toNat ≤ (σ.gpr .r2).toNat))
+    (by rw [show isa.eval .eq s₂ = some s₂.z from rfl, hz]) (fun hl => ?_) (fun hl => ?_)
+  · have hl' : 136 ≤ (σ.gpr .r2).toNat := of_decide_eq_true hl
+    exact WP.mono (perm_ok hp hk4 hl' b₂) fun t ⟨bt, _, stt⟩ => ⟨bt, fun j _ => by rw [stt, st₂]; rfl⟩
+  · have hl' : (σ.gpr .r2).toNat < 136 := by
+      have := of_decide_eq_false hl; simp only [Nat.not_le] at this; exact this
+    have hlen : (msg σ k).length < 136 := by rw [length_msg]; exact hl'
+    have hk8 : n / 8 = 2 ∨ n / 8 = 3 ∨ n / 8 = 4 := by rcases hn with rfl | rfl | rfl <;> decide
+    unfold permRate
+    refine WP.seq (wp_mov (op2_reg _ _) fun s₃ u₃ => wp_add (op2_imm (by decide)) fun s₄ u₄ => WP.block_nil ?_)
+    have m₄ : s₄.mem = s₂.mem := by rw [u₄.mem, u₃.mem]
+    refine Proof.Sha3.Arm.rateOutCall_ok hk8 (st := σ.gpr .r4) (scr := σ.gpr .r4 + BitVec.ofNat 32 200)
+      (by rw [u₄.other _ (by decide), u₃.gpr, b₂.r4])
+      (by rw [u₄.gpr, u₃.other _ (by decide), b₂.r4]; rfl) (by omega_using [hW])
+      (by rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show 200 < 2 ^ 32 by decide),
+        Nat.mod_eq_of_lt (by omega_using [hW])]; omega_using [hW])
+      (by show Region.Disjoint ⟨W σ, 200⟩ ⟨State.addr (σ.gpr .r4 + BitVec.ofNat 32 200), 512⟩
+          rw [ea]; exact Offset.base_disjoint _ (Nat.le_refl _) (by decide))
+      (Covers.of_sub fun r hr => ⟨⟨W σ, workLen⟩, by rw [u₄.wr, u₃.wr, b₂.wr, hp.wr]; simp, by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact ⟨0, by simp, by simp only [workLen]; omega_using []⟩
+        · exact ⟨200, ea, by simp only [workLen]; omega_using []⟩⟩)
+      (by show Proof.Sha3.Arm.Cap (stateAt s₄.mem (W σ)); rw [m₄, st₂]; exact padded_cap hlen)
+      (by rw [m₄]; exact b₂.rc hl')
+      fun t rd wr sp cs _ _ f hout hrc => ⟨?_, fun j hj => ?_⟩
+    · refine b₂.keep hp hk4 (by rw [rd, u₄.rd, u₃.rd]) (by rw [wr, u₄.wr, u₃.wr]) (by rw [sp, u₄.sp, u₃.sp])
+        (fun r hr => ?_) ?_ fun _ _ => hrc
+      · have h : r ∈ preserved ∧ r ≠ .lr ∧ r ≠ .r0 ∧ r ≠ .r1 := by
+          rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+        rw [cs r h.1 h.2.1, u₄.other r h.2.2.2, u₃.other r h.2.2.1]
+      · rw [m₄] at f
+        refine f.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact Region.sub_prefix (by decide)
+        · show Region.Sub ⟨State.addr (σ.gpr .r4 + BitVec.ofNat 32 200), 512⟩ _
+          rw [ea]; exact Offset.sub_base _ (by decide)
+    · have := hout j hj
+      rw [m₄, st₂] at this
+      exact this
+
 /-! ## The lanes -/
 
-theorem lane_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136) {k : Nat}
+theorem lane_ok (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 32) {k : Nat}
     (hk : k < (σ.gpr .r3).toNat) {s : State} (hb : Base n σ k s) :
     WP isa (lane n) s fun t => Base n σ (k + 1) t ∧ t.z = decide (k + 1 = (σ.gpr .r3).toNat) := by
   have hc := hp.count_le
@@ -303,17 +439,18 @@ theorem lane_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136
   refine WP.seq (WP.mono (start_ok hp (Nat.le_of_lt hk4) hb) fun t₀ h₀ => ?_)
   refine WP.seq (WP.mono (absorb_ok hp hk4 h₀) fun t₁ h₁ => ?_)
   refine WP.seq (WP.mono (pad_ok hp hk4 h₁) fun t₂ ⟨b₂, st₂⟩ => ?_)
-  refine WP.seq (WP.mono (perm_ok hp (Nat.le_of_lt hk4) b₂) fun t₃ ⟨b₃, _, st₃⟩ => ?_)
-  exact next_ok hp hn4 hn hk b₃ (by rw [st₃, st₂]; rfl)
+  refine WP.seq (WP.mono (final_ok hp hn hk4 b₂ st₂) fun t₃ ⟨b₃, st₃⟩ => ?_)
+  exact next_ok hp (by rcases hn with rfl | rfl | rfl <;> decide) (by rcases hn with rfl | rfl | rfl <;> decide)
+    (by rcases hn with rfl | rfl | rfl <;> decide) hk b₃ st₃
 
-theorem loop_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136) {s : State} (hb : Base n σ 0 s) :
+theorem loop_ok (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 32) {s : State} (hb : Base n σ 0 s) :
     WP isa (.loop (lane n) .ne) s (Base n σ (σ.gpr .r3).toNat) := by
   have h0 := hp.count_pos
   refine WP.loop (M := isa) (Q := Base n σ (σ.gpr .r3).toNat)
     (fun (m : Nat) (t : State) => ∃ k, m = (σ.gpr .r3).toNat - k ∧ k + 1 ≤ (σ.gpr .r3).toNat ∧ Base n σ k t) ?_
     _ s ⟨0, rfl, h0, hb⟩
   rintro m t ⟨k, rfl, hk, hbk⟩
-  refine WP.mono (lane_ok hp hn4 hn hk hbk) fun t' ⟨h1, hz⟩ => ?_
+  refine WP.mono (lane_ok hp hn hk hbk) fun t' ⟨h1, hz⟩ => ?_
   have ev : isa.eval .ne t' = some (!t'.z) := rfl
   by_cases e : k + 1 = (σ.gpr .r3).toNat
   · exact Or.inl ⟨by rw [ev, hz, decide_eq_true e]; rfl, e ▸ h1⟩
@@ -328,13 +465,13 @@ theorem restored : ∀ r ∈ preserved, r ≠ .r4 → r ∈ slots.map Prod.fst :
 
 /-- `thash4` for outputs of `n` bytes meets its contract, and keeps the
 callee-saved registers and `sp`. -/
-theorem correct (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn : n ≤ 136) :
+theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
     WP isa (thash4 n) σ fun s' => abiPreserved σ s' ∧ (thash4Contract shakeFam n).post σ s' := by
   have hW := wfit hp
   have hc := hp.count_le
   unfold thash4
   refine WP.seq (WP.mono (pro_ok hp) fun s₀ h₀ => ?_)
-  refine WP.seq (WP.mono (loop_ok hp hn4 hn h₀) fun s₁ h₁ => ?_)
+  refine WP.seq (WP.mono (loop_ok hp hn h₀) fun s₁ h₁ => ?_)
   rw [restore_eq]
   refine (Spill.restore_block_ok (g := σ.gpr) slots_ok (by decide) (by rw [h₁.r4]; omega_using [hW])
     (fun d _ hd => by rw [h₁.r4]; exact rw_of (in_work hp h₁.wr (by omega_using [hd])))
