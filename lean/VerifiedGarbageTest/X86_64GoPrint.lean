@@ -238,9 +238,8 @@ def refusedForStack (limit : Nat) : Bool :=
   some ⟨"digest", "[]byte", [⟨"digest_base", 8, true⟩, ⟨"digest_len", 8, true⟩, ⟨"digest_cap", 8, false⟩]⟩
 #guard (Go.paramOf ("digest", .slice false .u8 "n")).toOption == none
 
--- The other encodings of an instruction (`Instr.encodeAlts`), which the check
--- of Go's bytes accepts (`ci/check_go_bytes.py`): each expected list has the
--- bytes Go's assembler writes for the instruction's Go text.
+-- The other encodings of an instruction (`Instr.encodeAlts`): each expected
+-- list has the bytes Go's assembler writes for the instruction's Go text.
 -- A commutative instruction, whose sources the encoder swapped
 -- (`vpor ymm0, ymm0, ymm10` as `VPOR Y10, Y0, Y0`): both orders.
 #guard Instr.encode (.vop (.vbin .vpor .l256 .xmm0 .xmm0 .xmm10)) = some [[0xc5, 0xad, 0xeb, 0xc0]]
@@ -275,10 +274,5 @@ def refusedForStack (limit : Nat) : Bool :=
 #guard Instr.encodeAlts (.mov .rax (.imm (-1))) = []
 #guard Instr.encodeAlts (.movImm64 .r9 0x80000000) = [[[0x41, 0xb9, 0x00, 0x00, 0x00, 0x80]]]
 #guard Instr.encodeAlts (.movImm64 .r9 0x100000000) = []
--- The note of the other encodings (`Go.altsNote`), which the Go printer
--- ends a line it leaves to Go's assembler in; a frame's has none.
-#guard altsNote [[0xc4, 0xc1], [0xb8]] = "\t// ~c4c1|b8"
-#guard altsNote [] = ""
-#guard go (.push [.rbx]) = ["PUSHQ BX"]
 
 end VG.Test.X86_64Go

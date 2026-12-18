@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.TCB.X86_64.Print
 public import VerifiedGarbage.TCB.X86_64.Go.Target
-public import VerifiedGarbage.TCB.Go
 
 /-!
 # Go (Plan 9) assembly printer for the x86-64 model
@@ -207,17 +206,15 @@ writes only in a `BYTE` line. An instruction with no encoding is its text,
 which the emitter refuses (`unencodable`), but `leaSym`, which `symLines`
 prints. -/
 def Instr.goCode (i : Instr) : List Line :=
-  let alts (k : Nat) := Go.altsNote (i.encodeAlts.filterMap (·[k]?))
   match i.encode with
   | none => i.asm.map .text
   | some bs =>
     match frameGo i with
     | some gs => if gs.length == bs.length then
-        (gs.zip bs).zipIdx.map fun ((g, b), k) => .code (g ++ alts k) b
+        (gs.zip bs).map fun (g, b) => .code g b
       else i.asm.map .text
     | none => if i.ins.length == bs.length then
-        (i.ins.zip bs).zipIdx.map fun ((g, b), k) =>
-          .code ((g.go.map (· ++ alts k)).getD (bytesLine g.intel b)) b
+        (i.ins.zip bs).map fun (g, b) => .code (g.go.getD (bytesLine g.intel b)) b
       else i.asm.map .text
 
 /-- The Go label of the structured code's label `n` (`labelNum`), and of

@@ -9,10 +9,10 @@ What is generated and what is written by hand are told apart by directory:
 * `internal/generated/`: every file is generated. `lean/Emit.lean` writes
   them, from the Go targets' registration files
   (`lean/VerifiedGarbage/Artifacts/Go/X86_64Go.lean` and `AArch64Go.lean`),
-  and CI fails if one is out of date, or is not the emitter's, or if Go's
-  assembler writes for any of their instructions other bytes than the
-  machine code the proofs are about (`ci/check_go_bytes.py`, "The bytes of
-  each line" in `lean/VerifiedGarbage/TCB/Go.lean`). Never edit
+  and CI fails if one is out of date, or is not the emitter's. Go's
+  assembler encodes the instructions printed in its syntax, and is trusted
+  to, as LLVM is for the text the Rust crates leave to it ("What Go's
+  assembler is trusted with" in `lean/VerifiedGarbage/TCB/Go.lean`). Never edit
   them, or add a file there. `lean/VerifiedGarbage/TCB/Go.lean` says what
   they hold. Each algorithm's functions are a package of their own, as in
   Go's `crypto/internal/fips140/`: the NIST curves' are

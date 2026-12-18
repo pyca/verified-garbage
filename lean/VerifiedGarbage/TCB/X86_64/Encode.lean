@@ -807,8 +807,8 @@ def retBytes : List Nat := [0xC3]
 docs). Another assembler may choose another encoding of the same
 instruction, as Go's does of the text the Go printer gives it
 (`TCB/X86_64/Go/Print.lean`). `Instr.encodeAlts` lists the other encodings
-of an instruction that the bytes Go's assembler writes are checked against
-(`ci/check_go_bytes.py`, "The bytes of each line" in `TCB/Go.lean`): each is
+of an instruction (no longer used: Go's assembler is trusted, "What Go's
+assembler is trusted with" in `TCB/Go.lean`): each is
 an encoding the SDM gives the instruction, or, for `mov r64, imm`, of an
 instruction that computes the same. An encoding listed here that is not
 the instruction's would let the check pass code the model does not run, so
