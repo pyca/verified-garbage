@@ -134,10 +134,10 @@ def fns (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) : List String :=
 
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted, which
 calls `shared` with the addresses of the functions it calls, then
-its cleanup at the level `v`: the 3992 bytes of stack its frame (200), its
-call (8) and `shared` (3784) use zeroed. -/
+its cleanup at the level `v`: the 1960 bytes of stack its frame (200), its
+call (8) and `shared` (1752) use zeroed. -/
 def decryptPrecomputed (v : VecLevel) (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) (priv : Prog isa) : Prog isa :=
-  scrubAll v 32 3992 (Impl.ForwardCall.X86_64.forwardS 200 19 (fns H privN) "vg_rsa_pkcs1_decrypt_precomputed_shared"
+  scrubAll v 32 1960 (Impl.ForwardCall.X86_64.forwardS 200 19 (fns H privN) "vg_rsa_pkcs1_decrypt_precomputed_shared"
     (shared H privN priv))
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Fn

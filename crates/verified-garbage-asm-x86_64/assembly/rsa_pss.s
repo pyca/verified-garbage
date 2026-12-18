@@ -229,19 +229,20 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3648
+	sub rsp, 1616
 	test byte ptr [rsp], 0
-	mov ecx, 3584
+	mov ecx, 1536
 220:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-64], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
 	add ecx, -128
 	jne 220b
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 3648
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 1616
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -480,19 +481,20 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3648
+	sub rsp, 1616
 	test byte ptr [rsp], 0
-	mov ecx, 3584
+	mov ecx, 1536
 220:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-64], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
 	add ecx, -128
 	jne 220b
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 3648
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 1616
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -715,19 +717,20 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3648
+	sub rsp, 1616
 	test byte ptr [rsp], 0
-	mov ecx, 3584
+	mov ecx, 1536
 220:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-64], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
 	add ecx, -128
 	jne 220b
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 3648
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 1616
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -949,17 +952,18 @@ vg_rsa_pss_sign_precomputed:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3648
+	sub rsp, 1616
 	test byte ptr [rsp], 0
-	mov ecx, 3648
+	mov ecx, 1600
 220:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
 	sub ecx, 64
 	jne 220b
-	add rsp, 3648
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 1616
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

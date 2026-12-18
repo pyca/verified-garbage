@@ -878,32 +878,17 @@ vg_slhdsa_shake_128f_sign:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 744(s2)
+	addi t1, s2, 1824
+	addi t2, s2, 2024
+22:
 	addi t6, zero, 0
-	sd t6, 1824(s2)
-	sd t6, 1832(s2)
-	sd t6, 1840(s2)
-	sd t6, 1848(s2)
-	sd t6, 1856(s2)
-	sd t6, 1864(s2)
-	sd t6, 1872(s2)
-	sd t6, 1880(s2)
-	sd t6, 1888(s2)
-	sd t6, 1896(s2)
-	sd t6, 1904(s2)
-	sd t6, 1912(s2)
-	sd t6, 1920(s2)
-	sd t6, 1928(s2)
-	sd t6, 1936(s2)
-	sd t6, 1944(s2)
-	sd t6, 1952(s2)
-	sd t6, 1960(s2)
-	sd t6, 1968(s2)
-	sd t6, 1976(s2)
-	sd t6, 1984(s2)
-	sd t6, 1992(s2)
-	sd t6, 2000(s2)
-	sd t6, 2008(s2)
-	sd t6, 2016(s2)
+	sd t6, 0(t1)
+	sd t6, 8(t1)
+	sd t6, 16(t1)
+	sd t6, 24(t1)
+	sd t6, 32(t1)
+	addi t1, t1, 40
+	bne t1, t2, 22b
 	addi a2, zero, 0
 	addi a0, s2, 1824
 	addi a1, zero, 136
@@ -945,32 +930,17 @@ vg_slhdsa_shake_128f_sign:
 	addi a3, s8, 0
 	addi a4, zero, 16
 	call {vg_keccak_squeeze}
+	addi t1, s2, 1824
+	addi t2, s2, 2024
+23:
 	addi t6, zero, 0
-	sd t6, 1824(s2)
-	sd t6, 1832(s2)
-	sd t6, 1840(s2)
-	sd t6, 1848(s2)
-	sd t6, 1856(s2)
-	sd t6, 1864(s2)
-	sd t6, 1872(s2)
-	sd t6, 1880(s2)
-	sd t6, 1888(s2)
-	sd t6, 1896(s2)
-	sd t6, 1904(s2)
-	sd t6, 1912(s2)
-	sd t6, 1920(s2)
-	sd t6, 1928(s2)
-	sd t6, 1936(s2)
-	sd t6, 1944(s2)
-	sd t6, 1952(s2)
-	sd t6, 1960(s2)
-	sd t6, 1968(s2)
-	sd t6, 1976(s2)
-	sd t6, 1984(s2)
-	sd t6, 1992(s2)
-	sd t6, 2000(s2)
-	sd t6, 2008(s2)
-	sd t6, 2016(s2)
+	sd t6, 0(t1)
+	sd t6, 8(t1)
+	sd t6, 16(t1)
+	sd t6, 24(t1)
+	sd t6, 32(t1)
+	addi t1, t1, 40
+	bne t1, t2, 23b
 	addi a2, zero, 0
 	addi a0, s2, 1824
 	addi a1, zero, 136
@@ -1322,7 +1292,7 @@ vg_slhdsa_shake_128f_sign:
 	lui s3, 1
 	addiw s3, s3, -384
 	add s3, s8, s3
-22:
+24:
 	addi t1, zero, 0
 	srli t0, s4, 24
 	sb t0, 1040(s2)
@@ -1547,7 +1517,7 @@ vg_slhdsa_shake_128f_sign:
 	srli s5, s5, 3
 	addi s4, s4, 1
 	addi t0, s4, -22
-	bnez t0, 22b
+	bnez t0, 24b
 	ld s3, 520(s2)
 	ld s4, 528(s2)
 	ld s5, 536(s2)
@@ -1566,7 +1536,7 @@ vg_slhdsa_shake_128f_sign:
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
-23:
+25:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -1577,7 +1547,7 @@ vg_slhdsa_shake_128f_sign:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 23b
+	bnez t2, 25b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	addi sp, sp, 1168
@@ -1770,32 +1740,17 @@ vg_slhdsa_shake_128f_verify:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 744(s2)
+	addi t1, s2, 1824
+	addi t2, s2, 2024
+22:
 	addi t6, zero, 0
-	sd t6, 1824(s2)
-	sd t6, 1832(s2)
-	sd t6, 1840(s2)
-	sd t6, 1848(s2)
-	sd t6, 1856(s2)
-	sd t6, 1864(s2)
-	sd t6, 1872(s2)
-	sd t6, 1880(s2)
-	sd t6, 1888(s2)
-	sd t6, 1896(s2)
-	sd t6, 1904(s2)
-	sd t6, 1912(s2)
-	sd t6, 1920(s2)
-	sd t6, 1928(s2)
-	sd t6, 1936(s2)
-	sd t6, 1944(s2)
-	sd t6, 1952(s2)
-	sd t6, 1960(s2)
-	sd t6, 1968(s2)
-	sd t6, 1976(s2)
-	sd t6, 1984(s2)
-	sd t6, 1992(s2)
-	sd t6, 2000(s2)
-	sd t6, 2008(s2)
-	sd t6, 2016(s2)
+	sd t6, 0(t1)
+	sd t6, 8(t1)
+	sd t6, 16(t1)
+	sd t6, 24(t1)
+	sd t6, 32(t1)
+	addi t1, t1, 40
+	bne t1, t2, 22b
 	addi a2, zero, 0
 	addi a0, s2, 1824
 	addi a1, zero, 136
@@ -2147,7 +2102,7 @@ vg_slhdsa_shake_128f_verify:
 	lui s3, 1
 	addiw s3, s3, -384
 	add s3, s7, s3
-22:
+23:
 	addi t1, zero, 0
 	srli t0, s4, 24
 	sb t0, 1040(s2)
@@ -2372,7 +2327,7 @@ vg_slhdsa_shake_128f_verify:
 	srli s5, s5, 3
 	addi s4, s4, 1
 	addi t0, s4, -22
-	bnez t0, 22b
+	bnez t0, 23b
 	addi t0, zero, 0
 	ld t2, 960(s2)
 	ld t3, 736(s2)
@@ -2406,7 +2361,7 @@ vg_slhdsa_shake_128f_verify:
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
-23:
+24:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -2417,7 +2372,7 @@ vg_slhdsa_shake_128f_verify:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 23b
+	bnez t2, 24b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	addi sp, sp, 1168

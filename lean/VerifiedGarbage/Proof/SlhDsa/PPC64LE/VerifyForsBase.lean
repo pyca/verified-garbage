@@ -9,6 +9,7 @@ public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Verify
 public import VerifiedGarbage.Proof.SlhDsa.VerifySpec
 public import VerifiedGarbage.Proof.SlhDsa.VerifyTopSpec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.SlhDsa.PPC64LE.ForsIdx
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -151,13 +152,14 @@ structure FP (p : Params) : Prop where
   k : p.k ≤ 35
   md : p.mdLen = (p.k * p.a + 7) / 8
   ka : p.k * p.a ≤ 8 * 61
+  k8 : 8 ≤ p.k
 
 variable {p : Params}
 
 theorem fp_of (hz : Sz p) (hp : X86_64.ForsCT.P6 p) : FP p := by
   have hmd : p.mdLen = (p.k * p.a + 7) / 8 := rfl
   rcases hp with ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ <;>
-    exact ⟨hz, by omega, by omega, by omega, by omega, hmd, by rw [ha, hk]; decide⟩
+    exact ⟨hz, by omega, by omega, by omega, by omega, hmd, by rw [ha, hk]; decide, by omega⟩
 
 theorem FP.n32 (h : FP p) : p.n ≤ 32 := h.sz.n32
 theorem FP.n16 (h : FP p) : 16 ≤ p.n := h.sz.n16
@@ -415,79 +417,10 @@ theorem FK.sig {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat} 
 
 /-! ## The indices -/
 
-/-- Three bytes, most significant first, shifted and masked. -/
-theorem idx_val (x₀ x₁ x₂ : Byte) {sh a : Nat} (ha : a ≤ 14) :
-    ((((BitVec.ofNat 64 x₀.toNat <<< 16) ||| (BitVec.ofNat 64 x₁.toNat <<< 8)) ||| BitVec.ofNat 64 x₂.toNat) >>> sh) &&&
-        BitVec.ofNat 64 (2 ^ a - 1) =
-      BitVec.ofNat 64 ((x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh % 2 ^ a) := by
-  have h₀ := x₀.isLt
-  have h₁ := x₁.isLt
-  have h₂ := x₂.isLt
-  have hm : 2 ^ a - 1 < 2 ^ 16 := by
-    have := Nat.pow_le_pow_right (show 0 < 2 by decide) ha; omega
-  apply BitVec.eq_of_toNat_eq
-  have e : (x₀.toNat <<< 16 ||| x₁.toNat <<< 8) ||| x₂.toNat = x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat := by
-    rw [show 16 = 8 + 8 from rfl, Nat.shiftLeft_add, ← Nat.shiftLeft_or_distrib, ← Nat.shiftLeft_add_eq_or_of_lt h₁,
-      ← Nat.shiftLeft_add_eq_or_of_lt h₂, Nat.shiftLeft_eq, Nat.shiftLeft_eq]
-    omega
-  have b₀ : x₀.toNat <<< 16 < 2 ^ 64 := by rw [Nat.shiftLeft_eq]; omega
-  have b₁ : x₁.toNat <<< 8 < 2 ^ 64 := by rw [Nat.shiftLeft_eq]; omega
-  simp only [BitVec.toNat_and, BitVec.toNat_ushiftRight, BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt (show x₀.toNat < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show x₁.toNat < 2 ^ 64 by omega),
-    Nat.mod_eq_of_lt (show x₂.toNat < 2 ^ 64 by omega), Nat.mod_eq_of_lt b₀, Nat.mod_eq_of_lt b₁, e,
-    Nat.mod_eq_of_lt (show 2 ^ a - 1 < 2 ^ 64 by omega), Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod,
-    Nat.mod_eq_of_lt (show (x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh % 2 ^ a < 2 ^ 64 by
-      have := Nat.mod_lt ((x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat) / 2 ^ sh) (Nat.two_pow_pos a)
-      have : 2 ^ a ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) ha
-      omega)]
-
 /-- The value of index `t` from the digest's bytes in `m`. -/
 abbrev ixv (m : Mem) (S : Addr) (a t : Nat) : Nat :=
   ((m (at' S (Layout.oDigest + t * a / 8))).toNat * 65536 + (m (at' S (Layout.oDigest + t * a / 8 + 1))).toNat * 256 +
     (m (at' S (Layout.oDigest + t * a / 8 + 2))).toNat) / 2 ^ (24 - t * a % 8 - a) % 2 ^ a
-
-/-- Index `t`: its value to `oFidx + 8t`; only `r9` and `r10` change. -/
-theorem index_ok {S : Addr} {a t : Nat} {u : State} (ha : a ≤ 14) (ht : t * a / 8 + 3 ≤ 64) (ht' : t < 40)
-    (h19 : u.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ u.wr) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Fors.index a t)) u fun u' =>
-      Keep [.r9, .r10] u u' ∧ u'.mem.readW (at' S (Layout.oFidx + 8 * t)) 64 = BitVec.ofNat 64 (ixv u.mem S a t) ∧
-      Frame [⟨at' S (Layout.oFidx + 8 * t), 8⟩] u.mem u'.mem := by
-  have eD : Layout.oDigest = 1792 := rfl
-  have eF : Layout.oFidx = 2048 := rfl
-  have hq := Nat.mod_lt (t * a) (show 0 < 8 by decide)
-  have h2a : 2 ^ a - 1 < 2 ^ 15 := by have := Nat.pow_le_pow_right (show 0 < 2 by decide) ha; omega
-  simp only [Impl.SlhDsa.PPC64LE.Fors.index]
-  refine VG.Proof.X25519.PPC64LE.wp_lbz (a := at' S (Layout.oDigest + t * a / 8)) (by decide) (by rw [eD]; omega)
-    (by rw [h19]) (in_scr' hw (by rw [eD]; omega)) fun u₁ e₁ => wo_lsl (by decide) fun u₂ o₂ e₂ => ?_
-  refine VG.Proof.X25519.PPC64LE.wp_lbz (a := at' S (Layout.oDigest + t * a / 8 + 1)) (by decide) (by rw [eD]; omega)
-    (by rw [o₂.vg .r19, e₁.other _ (by decide), h19])
-    (by rw [o₂.rd, o₂.wr, e₁.rd, e₁.wr]; exact in_scr' hw (by rw [eD]; omega)) fun u₃ e₃ => ?_
-  refine wo_lsl (by decide) fun u₄ o₄ e₄ => wo_or fun u₅ o₅ e₅ => ?_
-  refine VG.Proof.X25519.PPC64LE.wp_lbz (a := at' S (Layout.oDigest + t * a / 8 + 2)) (by decide) (by rw [eD]; omega)
-    (by rw [o₅.vg .r19, o₄.vg .r19, e₃.other _ (by decide), o₂.vg .r19, e₁.other _ (by decide), h19])
-    (by rw [o₅.rd, o₅.wr, o₄.rd, o₄.wr, e₃.rd, e₃.wr, o₂.rd, o₂.wr, e₁.rd, e₁.wr]
-        exact in_scr' hw (by rw [eD]; omega)) fun u₆ e₆ => ?_
-  refine wo_or fun u₇ o₇ e₇ => wo_lsr (by omega) fun u₈ o₈ e₈ => wo_li h2a fun u₉ o₉ e₉ =>
-    wo_and fun u₁₀ o₁₀ e₁₀ => ?_
-  have h19₁₀ : u₁₀.gpr .r19 = S := by
-    rw [o₁₀.vg .r19, o₉.vg .r19, o₈.vg .r19, o₇.vg .r19, e₆.other _ (by decide), o₅.vg .r19, o₄.vg .r19,
-      e₃.other _ (by decide), o₂.vg .r19, e₁.other _ (by decide), h19]
-  have hm : u₁₀.mem = u.mem := by
-    rw [o₁₀.mem, o₉.mem, o₈.mem, o₇.mem, e₆.mem, o₅.mem, o₄.mem, e₃.mem, o₂.mem, e₁.mem]
-  refine Blocks.wp_std (a := at' S (Layout.oFidx + 8 * t)) (by decide) ⟨by rw [eF]; omega, by rw [eF]; omega⟩
-    (by rw [h19₁₀])
-    (by rw [o₁₀.wr, o₉.wr, o₈.wr, o₇.wr, e₆.wr, o₅.wr, o₄.wr, e₃.wr, o₂.wr, e₁.wr]
-        exact in_scr hw (by rw [eF]; omega)) fun u' m' => WP.block_nil ?_
-  have hx9 : u₁₀.gpr .r9 = BitVec.ofNat 64 (ixv u.mem S a t) := by
-    rw [e₁₀, e₉, o₉.vg .r9, e₈, e₇, e₆.gpr, e₆.other .r9 (by decide), e₅, e₄, o₄.vg .r9, e₃.gpr,
-      e₃.other .r9 (by decide), e₂, e₁.gpr, o₅.mem, o₄.mem, e₃.mem, o₂.mem, e₁.mem, idx_val _ _ _ ha]
-  have O : Only [.r9, .r10] u u₁₀ :=
-    ((((((((((Only.ofUpd e₁).mono (by decide)).trans (o₂.mono (by decide))).trans
-      ((Only.ofUpd e₃).mono (by decide))).trans (o₄.mono (by decide))).trans (o₅.mono (by decide))).trans
-      ((Only.ofUpd e₆).mono (by decide))).trans (o₇.mono (by decide))).trans (o₈.mono (by decide))).trans
-      (o₉.mono (by decide))).trans (o₁₀.mono (by decide))
-  refine ⟨O.keep.trans (m'.rest _), by rw [m'.mem, Mem.readW_writeW_self64, hx9], ?_⟩
-  rw [m'.mem, hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
 
 /-- The blocks of a `flatMap` over `range K` followed by `is`, one at a time. -/
 theorem wp_flatRange {f : Nat → List Instr} {P : Nat → State → Prop} {Q : State → Prop} :
@@ -503,46 +436,17 @@ theorem wp_flatRange {f : Nat → List Instr} {P : Nat → State → Prop} {Q : 
 
 /-- What the indices block leaves, from `u`. -/
 structure IxPost (S : Addr) (a k : Nat) (u v : State) : Prop where
-  keep : Keep [.r9, .r10] u v
+  keep : Keep [.r7, .r8, .r9, .r10, .r11, .r12] u v
   idx : ∀ i < k, v.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 = BitVec.ofNat 64 (ixv u.mem S a i)
   frame : Frame [⟨at' S Layout.oFidx, 8 * k⟩] u.mem v.mem
 
-/-- The block of the indices: all `k`. -/
-theorem indices_ok {S : Addr} {a k : Nat} {u : State} {is : List Instr} {Q : State → Prop} (ha : a ≤ 14) (hk : k ≤ 40)
-    (hka : k * a ≤ 8 * 61) (h19 : u.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ u.wr)
-    (K : ∀ v, IxPost S a k u v → WP isa (.block is) v Q) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Fors.indices a k ++ is)) u Q := by
-  have eF : Layout.oFidx = 2048 := rfl
-  have eD : Layout.oDigest = 1792 := rfl
-  let P : Nat → State → Prop := fun c v => Keep [.r9, .r10] u v ∧
-    (∀ i < c, v.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 = BitVec.ofNat 64 (ixv u.mem S a i)) ∧
-    Frame [⟨at' S Layout.oFidx, 8 * c⟩] u.mem v.mem
-  unfold Impl.SlhDsa.PPC64LE.Fors.indices
-  refine wp_flatRange (P := P) k ⟨Rest.refl _ _, fun _ h => absurd h (by omega), Frame.refl _ _⟩
-    (fun c hc v is' ⟨g, fi, f⟩ k' => ?_) fun v ⟨g, fi, f⟩ => K v ⟨g, fi, f⟩
-  have hca : c * a / 8 + 3 ≤ 64 := by
-    have := Nat.mul_le_mul_right a (show c ≤ k by omega); omega
-  refine WP.block_append (WP.mono (index_ok (S := S) ha hca (by omega) (by rw [g.vg .r19, h19])
-    (by rw [g.wr]; exact hw)) fun v' ⟨g', e', f'⟩ => k' v' ?_)
-  have hkd : ∀ q, q < Layout.oFidx → v.mem (at' S q) = u.mem (at' S q) := fun q hq =>
-    byte_frame f fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact disj_scr S (by omega) (by rw [eF] at hq; omega) (by rw [eF]; omega)
-  have hix : ixv v.mem S a c = ixv u.mem S a c := by
-    simp only [ixv]
-    rw [hkd _ (by rw [eD, eF]; omega), hkd _ (by rw [eD, eF]; omega), hkd _ (by rw [eD, eF]; omega)]
-  refine ⟨g.trans g', fun i hi => ?_, ?_⟩
-  · by_cases e : i = c
-    · subst e; rw [e', hix]
-    · rw [← fi i (by omega)]
-      exact readW_frame f' fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact disj_scr S (by omega) (by rw [eF]; omega) (by rw [eF]; omega)
-  · exact (f.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega)⟩).trans (f'.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega) (by omega)⟩)
+/-- The indices: all `k` (`ForsIdx.indices_ok`). -/
+theorem indices_ok {S : Addr} {a k : Nat} {u : State} (ha : a ≤ 14) (ha1 : 1 ≤ a) (hk8 : 8 ≤ k) (hk : k ≤ 40)
+    (h19 : u.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ u.wr) :
+    WP isa (Impl.SlhDsa.PPC64LE.Fors.indices a k) u (IxPost S a k u) :=
+  WP.mono (ForsIdx.indices_ok ha1 ha hk8 hk h19 hw) fun _ h => ⟨⟨fun r hr => h.other r (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    exact ⟨hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2⟩), h.rd, h.wr, h.sp⟩, h.idx, h.frame⟩
 
 /-! ## The prologue -/
 
@@ -555,13 +459,14 @@ theorem fsaved_get : ∀ i (h : i < 9), fsaved[i]'h = fsaved.getD i .r19 := by d
 
 theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
     (hE : Env p σ.mem S pk a) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.fpro ++ Impl.SlhDsa.PPC64LE.Fors.indices p.a p.k ++
-      ([.li .r22 0] : List Instr))) σ fun t =>
+    WP isa (.seq (.block Impl.SlhDsa.PPC64LE.Verify.fpro) (.seq (Impl.SlhDsa.PPC64LE.Fors.indices p.a p.k)
+      (.block ([.li .r22 0] : List Instr)))) σ fun t =>
       FK p σ S sig pk a (Ix p σ.mem S) t ∧ t.gpr .r22 = BitVec.ofNat 64 0 := by
   have hn32 := hF.n32
   have hwS := c.scr
   have hS := c.r3
-  rw [fpro_eq, List.append_assoc, List.append_assoc]
+  refine WP.seq ?_
+  rw [fpro_eq]
   refine saveRegsAt_ok (b := .r3) (o := 1280) (rs := fsaved) (by decide) ⟨by decide, by decide⟩ (by decide)
     (by rw [hS]; exact in_scr hwS (by decide)) fun t₀ k₀ lr₀ sv₀ f₀ => ?_
   rw [hS] at lr₀ sv₀ f₀
@@ -571,13 +476,13 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
     · rw [sv₀ i h9, svF, ite_eq_left h9, fsaved_get i h9]
     · have : i = 9 := by omega
       subst this; rw [svF, ite_eq_right (by decide)]; exact lr₀
-  simp only [List.cons_append, List.nil_append]
   refine wo_addi (by decide) (by decide) fun t₁ o₁ e₁ => wo_addi (by decide) (by decide) fun t₂ o₂ e₂ =>
     wo_addi (by decide) (by decide) fun t₃ o₃ e₃ => ?_
   have h19 : t₃.gpr .r19 = S := by rw [o₃.vg .r19, o₂.vg .r19, e₁, BitVec.add_zero, k₀.vg .r3]; exact hS
   have hw₃ : (⟨S, 65536⟩ : Region) ∈ t₃.wr := by rw [o₃.wr, o₂.wr, o₁.wr, k₀.wr]; exact hwS
   have hm₃ : t₃.mem = t₀.mem := by rw [o₃.mem, o₂.mem, o₁.mem]
-  refine indices_ok hF.a (by have := hF.k; omega) hF.ka h19 hw₃ fun t₄ ix => ?_
+  refine WP.block_nil (WP.seq (WP.mono (indices_ok hF.a hF.a1 hF.k8 (by have := hF.k; omega) h19 hw₃)
+    fun t₄ ix => ?_))
   refine wo_li (by decide) fun t₅ o₅ e₅ => WP.block_nil ?_
   have hfi : Frame [⟨at' S Layout.oFidx, 8 * p.k⟩] t₀.mem t₅.mem := by rw [o₅.mem, ← hm₃]; exact ix.frame
   have hd₁ : ∀ {o l : Nat}, (o + l ≤ 1280 ∨ 1360 ≤ o) → o + l ≤ 65536 →
@@ -607,7 +512,7 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
     rcases List.mem_append.mp hr with hr | hr
     · exact hd₁ (by omega) (by omega) r hr
     · exact hd₂ (by rw [oFidx_eq]; omega) (by omega) r hr
-  have nk : ∀ r ∈ fKR, r ∉ [Reg.r22] ∧ r ∉ [Reg.r9, .r10] ∧ r ∉ [Reg.r20] ∧ r ∉ [Reg.r21] ∧ r ∉ [Reg.r19] ∧
+  have nk : ∀ r ∈ fKR, r ∉ [Reg.r22] ∧ r ∉ [Reg.r7, .r8, .r9, .r10, .r11, .r12] ∧ r ∉ [Reg.r20] ∧ r ∉ [Reg.r21] ∧ r ∉ [Reg.r19] ∧
       r ∉ [Reg.r0] := by decide
   refine ⟨⟨?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, ?_, c.R.sp_le, c.R.stk_scr⟩, ?_⟩
   · rw [o₅.vg .r19, ix.keep.vg .r19, h19]

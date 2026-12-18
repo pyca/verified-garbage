@@ -13,9 +13,9 @@ functions:
 
 1. `vg_rsa_private_crt` (or one of its variants) computes `m` from the
    input `c` into a buffer `M` on the stack, returning `r₁`;
-2. `vg_rsa_public_precompute` writes `n`'s values to a buffer on the stack,
-   returning `r₃`, and `vg_rsa_public_precomputed_checked` writes
-   `M^e mod n` to `out`, returning `r₂`;
+2. `vg_rsa_public_precomputed_checked` writes `M^e mod n` to `out`,
+   returning `r₂`, with `n`'s values from the key's precomputed values
+   (below), and `r₃ = 1`;
 3. `out` is compared with `c`, without branches, and `M` is released to
    `out` only if they are equal and `r₁ = r₂ = r₃ = 1`; `out` is zeros
    otherwise. The function returns 1 if it released `M`, 2 if `r₁ = r₂ = r₃
@@ -28,9 +28,9 @@ holds (a faulted exponentiation), what is released is a number `m < n` with
 
 The functions are called from a frame of `frameBytes` bytes on the stack:
 at `rsp`, the stack arguments of the calls; at `oSlot`, the arguments kept
-across the calls and the return values; at `oM`, `M`; at `oPre`, `n`'s
-values. Only caller-saved registers are used, so the frame's slots hold
-everything kept across a call. With the frame `rsp` is a multiple of 16 at
+across the calls and the return values; at `oM`, `M`, up to 1024 bytes,
+which ends it. Only caller-saved registers are used, so the frame's slots
+hold everything kept across a call. With the frame `rsp` is a multiple of 16 at
 each call, as the System V ABI asks.
 -/
 
@@ -40,8 +40,8 @@ namespace VG.Impl.Rsa.X86_64.PrivChecked
 
 open VG VG.X86_64 VG.Impl.Bignum.X86_64
 
-/-- The size of the frame. -/
-def frameBytes : Nat := 3224
+/-- The size of the frame: up to the end of `M`. -/
+def frameBytes : Nat := 1192
 
 /-- The slots: `out`, `n`, `n_len`, `e`, `e_len`, `r₁`, `r₃`. -/
 def oOut : Nat := 112

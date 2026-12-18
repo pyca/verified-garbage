@@ -199,7 +199,9 @@ implementation it may choose is proven against the same contract.
   (`COMPILED`, which the dispatchers ask with `target_contains`).
 * Lean's kernel, and the assembler in `rustc`/LLVM for what is printed as
   text: ARM's code, and the branches, calls, addresses of statics and
-  directives of the others.
+  directives of the others. For the Go packages, Go's assembler, for every
+  instruction printed in its syntax (`TCB/Go.lean`, "What Go's assembler is
+  trusted with").
 
 Everything in `Impl/` and `Proof/` is checked by Lean and need not be read.
 

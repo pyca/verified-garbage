@@ -23,7 +23,7 @@ hash functions `f` and `g` and the checked private operation `privC` named
 `privN`. -/
 def signPrecomputed (v : VecLevel) (f : MdFns) (g : Impl.Mgf1.X86_64.Table.Fns) (privN : String)
     (privC : Prog isa) : Prog isa :=
-  scrubAll v 32 3656 (signCP f g privN privC)
+  scrubAll v 32 1624 (signCP f g privN privC)
 
 /-- The fewest granules a loop of `verifyPrecomputed`'s cleanup zeroes:
 `loopMinCold`, but for the public operation over AVX-512 IFMA (level

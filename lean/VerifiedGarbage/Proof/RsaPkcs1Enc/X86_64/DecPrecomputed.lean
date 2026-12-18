@@ -116,7 +116,7 @@ structure DPreP (s : State) : Prop where
 
 theorem dPreP_of {s : State} (h : (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract abi decStack).pre s) :
     DPre s ∧ DPreP s := by
-  rw [show decStack = 3480 from rfl] at h
+  rw [show decStack = 1448 from rfl] at h
   sig_pre [Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig,
     Proof.RsaPkcs1Enc.decryptSig, abi, argRegs, stackArgs_nineteen, List.append_eq, List.range,
     List.range.loop] at h
@@ -285,8 +285,8 @@ theorem privP_pre {s t : State} (hp : DPre s) (hq : DPreP s) (h : SetupP s t) :
   obtain hF := fb_toNat hp
   have hk2 := hp.k2
   have hsi := hp.hsi
-  have e5 : decStack = 3480 := rfl
-  have e6 : privStack = 3256 := rfl
+  have e5 : decStack = 1448 := rfl
+  have e6 : privStack = 1224 := rfl
   have e7 : frameBytes = 216 := rfl
   obtain hfb : fb s = off (kb s) (8 + privStack) := fb_eq s
   obtain sA2 : Region.Sub ⟨off (fb s) 112, 16⟩ (stkR s) := frame_sub s (by decide)
@@ -640,7 +640,7 @@ theorem stackArgs_nineteen (s : State) :
 
 theorem satisfiablePre : ∃ s, (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract abi decStack).pre s := by
   refine ⟨preState, ?_⟩
-  rw [show decStack = 3480 from rfl]
+  rw [show decStack = 1448 from rfl]
   sig_pre [Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig,
     Proof.RsaPkcs1Enc.decryptSig, abi, argRegs, stackArgs_nineteen, List.append_eq]
   obtain ⟨-, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18⟩ := pre_args
@@ -661,13 +661,13 @@ theorem satisfiablePre : ∃ s, (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContrac
 theorem decP_implies : decKP.Implies (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract abi decStack) where
   pre := fun _ h => h
   post := by
-    rw [show decStack = 3480 from rfl]
+    rw [show decStack = 1448 from rfl]
     sig_implies_post [Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig,
       Proof.RsaPkcs1Enc.decryptSig, abi, argRegs, decKP, decK, stackArgs_nineteen, List.append_eq, List.range,
       List.range.loop]
   pub := by
     rintro s₁ s₂ - - h
-    rw [show decStack = 3480 from rfl] at h
+    rw [show decStack = 1448 from rfl] at h
     sig_pub [Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig,
       Proof.RsaPkcs1Enc.decryptSig, abi, argRegs, stackArgs_nineteen, List.append_eq, List.range,
       List.range.loop] at h

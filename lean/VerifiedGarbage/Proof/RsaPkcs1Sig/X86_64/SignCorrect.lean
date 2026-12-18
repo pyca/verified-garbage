@@ -61,9 +61,9 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 /-- The stack below the stack pointer `vg_rsa_pkcs1_sign` uses: its frame of
-1192 bytes, the return address of its call, and the 3256 bytes its callee
+1192 bytes, the return address of its call, and the 1224 bytes its callee
 `vg_rsa_private_checked` uses. -/
-def sigStack : Nat := 4456
+def sigStack : Nat := 2424
 
 /-- `vg_rsa_pkcs1_sign(out = rdi, out_len = rsi, n = rdx, n_len = rcx,
 e = r8, e_len = r9, hash = [rsp + 8] (32 bits), digest = [rsp + 16],
@@ -145,7 +145,7 @@ section
 # `vg_rsa_pkcs1_sign` on x86-64: the frame
 
 The frame of `frameBytes` bytes at `S = rsp - frameBytes`, below which the
-call of `vg_rsa_private_checked` uses 3264 bytes; its slots, and the
+call of `vg_rsa_private_checked` uses 1232 bytes; its slots, and the
 function's stack arguments, at `S + frameBytes + 8 + 8 j` (`stackArgAddr`).
 -/
 
@@ -754,11 +754,11 @@ open VG.Impl.RsaPkcs1Sig.X86_64.Verify (sp lea)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64
 open VG.Proof.Rsa.X86_64 (chkContract stackBytes)
 
-theorem fb_kb (s : State) : fb s = off (kb s) 3264 := fb_eq s
+theorem fb_kb (s : State) : fb s = off (kb s) 1232 := fb_eq s
 
 /-- The callee's stack pointer. -/
-theorem fb_sub8 (s : State) : fb s - 8 = off (kb s) 3256 := by
-  rw [fb_kb, off, off, show (3264 : Nat) = 3256 + 8 from rfl, BitVec.ofNat_add, ← BitVec.add_assoc]
+theorem fb_sub8 (s : State) : fb s - 8 = off (kb s) 1224 := by
+  rw [fb_kb, off, off, show (1232 : Nat) = 1224 + 8 from rfl, BitVec.ofNat_add, ← BitVec.add_assoc]
   exact BitVec.add_sub_cancel _ _
 
 theorem ksub (s : State) {d n : Nat} (h : d + n ≤ sigStack) : Region.Sub ⟨off (kb s) d, n⟩ (stkR s) :=
@@ -766,13 +766,13 @@ theorem ksub (s : State) {d n : Nat} (h : d + n ≤ sigStack) : Region.Sub ⟨of
 
 theorem stackArg_entry {s t : State} (hsp : t.gpr .rsp = fb s) (rd wr : List Region) {i : Nat} (hi : i < 100) :
     stackArg (t.callEntry.withRegions rd wr) i = word t.mem (fb s) (8 * i) := by
-  have hsep := Offset.sep (kb s) (d := 3256 + 8 * (i + 1)) (n := 8) (e := 3256) (k := 8) (by omega_using []) (by omega_using [hi])
+  have hsep := Offset.sep (kb s) (d := 1224 + 8 * (i + 1)) (n := 8) (e := 1224) (k := 8) (by omega_using []) (by omega_using [hi])
     (by omega_using [])
   simp only [stackArg, stackArgAddr, State.withRegions_mem, State.withRegions_gpr, State.callEntry_rsp,
     State.callEntry_mem, hsp, fb_sub8]
   rw [off, BitVec.add_assoc, ← BitVec.ofNat_add, Mem.readW_writeW_sep hsep (by decide)]
   show _ = t.mem.readW (off (fb s) (8 * i)) 64
-  rw [fb_kb, off_off, show 3256 + 8 * (i + 1) = 3264 + 8 * i by omega_using []]
+  rw [fb_kb, off_off, show 1224 + 8 * (i + 1) = 1232 + 8 * i by omega_using []]
 
 theorem stackArgAddr_entry {s t : State} (hsp : t.gpr .rsp = fb s) (rd wr : List Region) :
     stackArgAddr (t.callEntry.withRegions rd wr) 0 = fb s := by
@@ -815,33 +815,33 @@ theorem priv_pre {s t : State} (hp : PreS s) (hsp : t.gpr .rsp = fb s)
     (hE2 8 (by decide) : stackArg _ 10 = _), (hE2 9 (by decide) : stackArg _ 11 = _),
     (hE2 10 (by decide) : stackArg _ 12 = _), (hE2 11 (by decide) : stackArg _ 13 = _), fb_sub8]
   have ⟨hK1, hK2⟩ := kb_toNat hp
-  have e1 : sigStack = 4456 := rfl
+  have e1 : sigStack = 2424 := rfl
   have e2 : oEM = 160 := rfl
-  have e3 : stackBytes = 3256 := rfl
+  have e3 : stackBytes = 1224 := rfl
   have hk1 := hp.k1
   have hk2 := hp.k2
-  have hfb : fb s = off (kb s) 3264 := fb_kb s
-  have hem : off (fb s) oEM = off (kb s) 3424 := by rw [hfb, off_off]; rfl
+  have hfb : fb s = off (kb s) 1232 := fb_kb s
+  have hem : off (fb s) oEM = off (kb s) 1392 := by rw [hfb, off_off]; rfl
   have sM : Region.Sub (emR s) (stkR s) := by simp only [emR]; rw [hem]; exact ksub s (by omega_using [e1, hk2])
   have sA : Region.Sub ⟨fb s, 112⟩ (stkR s) := by rw [hfb]; exact ksub s (by decide)
-  have sR : Region.Sub ⟨off (kb s) 3256, 8⟩ (stkR s) := ksub s (by decide)
-  have sK : Region.Sub ⟨off (kb s) 3256 - BitVec.ofNat 64 3256, 3256⟩ (stkR s) := by
-    rw [show off (kb s) 3256 - BitVec.ofNat 64 3256 = kb s from BitVec.add_sub_cancel _ _]
+  have sR : Region.Sub ⟨off (kb s) 1224, 8⟩ (stkR s) := ksub s (by decide)
+  have sK : Region.Sub ⟨off (kb s) 1224 - BitVec.ofNat 64 1224, 1224⟩ (stkR s) := by
+    rw [show off (kb s) 1224 - BitVec.ofNat 64 1224 = kb s from BitVec.add_sub_cancel _ _]
     exact Region.sub_prefix (by decide)
-  have hkk : off (kb s) 3256 - BitVec.ofNat 64 3256 = kb s := BitVec.add_sub_cancel _ _
+  have hkk : off (kb s) 1224 - BitVec.ofNat 64 1224 = kb s := BitVec.add_sub_cancel _ _
   have dMA : (emR s).Disjoint ⟨fb s, 112⟩ := by
     simp only [emR]; rw [hem, hfb]; exact Offset.disjoint _ (.inr (by omega_using [])) (by omega_using [hk2]) (by omega_using [])
-  have dRM : (⟨off (kb s) 3256, 8⟩ : Region).Disjoint (emR s) := by
+  have dRM : (⟨off (kb s) 1224, 8⟩ : Region).Disjoint (emR s) := by
     simp only [emR]; rw [hem]; exact Offset.disjoint _ (.inl (by omega_using [])) (by omega_using []) (by omega_using [hk2])
-  have dRA : (⟨off (kb s) 3256, 8⟩ : Region).Disjoint ⟨fb s, 112⟩ := by
+  have dRA : (⟨off (kb s) 1224, 8⟩ : Region).Disjoint ⟨fb s, 112⟩ := by
     rw [hfb]; exact Offset.disjoint _ (.inl (by omega_using [])) (by omega_using []) (by omega_using [])
-  have dKM : (⟨off (kb s) 3256 - BitVec.ofNat 64 3256, 3256⟩ : Region).Disjoint (emR s) := by
+  have dKM : (⟨off (kb s) 1224 - BitVec.ofNat 64 1224, 1224⟩ : Region).Disjoint (emR s) := by
     simp only [emR]; rw [hkk, hem]; exact Offset.base_disjoint _ (by omega_using []) (by omega_using [hk2])
-  have dKA : (⟨off (kb s) 3256 - BitVec.ofNat 64 3256, 3256⟩ : Region).Disjoint ⟨fb s, 112⟩ := by
+  have dKA : (⟨off (kb s) 1224 - BitVec.ofNat 64 1224, 1224⟩ : Region).Disjoint ⟨fb s, 112⟩ := by
     rw [hkk, hfb]; exact Offset.base_disjoint _ (by omega_using []) (by omega_using [])
   have wM : (off (fb s) oEM).toNat + (s.gpr .rcx).toNat ≤ 2 ^ 64 := by
     rw [hem, toNat_off (by omega_using [hK1, e1])]; omega_using [hK1, e1, hk2]
-  have hR : (off (kb s) 3256).toNat = (kb s).toNat + 3256 := toNat_off (by omega_using [hK1, e1])
+  have hR : (off (kb s) 1224).toNat = (kb s).toNat + 1224 := toNat_off (by omega_using [hK1, e1])
   have dK := hp.dKo; have dKn := hp.dKn; have dKe := hp.dKe; have dKp := hp.dKp; have dKq := hp.dKq
   have dKdp := hp.dKdp; have dKdq := hp.dKdq; have dKqi := hp.dKqi; have dKs := hp.dKs
   refine ⟨by omega_using [e3, hR], by omega_using [hK1, e1, hR], rfl, rfl, hp.dOn, hp.dOe, (dK.sub_left sM).symm, hp.dOp, hp.dOq, hp.dOdp, hp.dOdq,
@@ -857,8 +857,8 @@ theorem priv_pre {s t : State} (hp : PreS s) (hsp : t.gpr .rsp = fb s)
 /-! ## Memory across the call -/
 
 /-- The callee's stack and the return address, below the frame. -/
-theorem below_kb (s : State) : below (fb s) (3256 + 8) = ⟨kb s, 3264⟩ := by
-  simp only [below]; rw [fb_kb]; exact congrArg (Region.mk · 3264) (BitVec.add_sub_cancel _ _)
+theorem below_kb (s : State) : below (fb s) (1224 + 8) = ⟨kb s, 1232⟩ := by
+  simp only [below]; rw [fb_kb]; exact congrArg (Region.mk · 1232) (BitVec.add_sub_cancel _ _)
 
 /-- Memory changed by a call from the frame, within regions in the stack
 the function uses, `out` or the working space. -/
@@ -873,18 +873,18 @@ theorem frame_call {s : State} {m₁ m₂ m₃ : Mem} (h₁ : Frame [stkR s, out
 
 /-- What the call writes is apart from the frame. -/
 theorem frame_apart {s : State} (hp : PreS s) {d n : Nat} (hd : d + n ≤ frameBytes) :
-    ∀ r ∈ privWr s ++ [below (fb s) (3256 + 8)], (⟨off (fb s) d, n⟩ : Region).Disjoint r := by
+    ∀ r ∈ privWr s ++ [below (fb s) (1224 + 8)], (⟨off (fb s) d, n⟩ : Region).Disjoint r := by
   intro r hr
   simp only [privWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact (hp.dKo.sub_left (frame_sub s hd))
   · exact (hp.dKs.sub_left (frame_sub s hd))
   · rw [below_kb, fb_kb, off_off]
-    exact (Offset.base_disjoint (kb s) (e := 3264 + d) (n := n) (k := 3264) (by omega_using [])
+    exact (Offset.base_disjoint (kb s) (e := 1232 + d) (n := n) (k := 1232) (by omega_using [])
       (by have := (kb_toNat hp).1; unfold frameBytes at hd; unfold sigStack at this; omega_using [hd])).symm
 
 theorem callEntry_frame {s t : State} (hsp : t.gpr .rsp = fb s) :
-    Frame [below (fb s) (3256 + 8)] t.mem t.callEntry.mem := by
+    Frame [below (fb s) (1224 + 8)] t.mem t.callEntry.mem := by
   rw [State.callEntry_mem, hsp]
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (by decide) (by decide))
 
@@ -904,7 +904,7 @@ end
 
 The private operation, for an implementation `v` of the CRT (`CrtImpl`), is
 `vg_rsa_private_checked`'s code (`privCode v`), which has a frame of its own:
-it uses 3256 bytes of stack (`privCode_depth`). Its arguments
+it uses 1224 bytes of stack (`privCode_depth`). Its arguments
 (`callArgs_ok`) and the call (`priv_call`), which signs `EM` into `out`.
 -/
 
@@ -943,7 +943,7 @@ its postcondition), given what it reads (`rds`, `privRd` and more). -/
 theorem privWith_call {name : String} {code : Prog isa} {k : Contract isa}
     (hcorr : ∀ s, k.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hk : ∀ a b, k.post a b → chkContract.post a b) (hsp : code.all (fun i => !isa.writesSp i) = true)
-    (hd : code.x86_64Depth ≤ 3256) {s t : State} (hp : PreS s) (he : EnvC s t) {rds : List Region}
+    (hd : code.x86_64Depth ≤ 1224) {s t : State} (hp : PreS s) (he : EnvC s t) {rds : List Region}
     (hw : ∀ i < 14, word t.mem (fb s) (8 * i) = callArg s i)
     (hdi : t.gpr .rdi = s.gpr .rdi) (hdx : t.gpr .rdx = s.gpr .rdx)
     (hcx : t.gpr .rcx = s.gpr .rcx) (h8 : t.gpr .r8 = s.gpr .r8) (h9 : t.gpr .r9 = s.gpr .r9)
@@ -954,7 +954,7 @@ theorem privWith_call {name : String} {code : Prog isa} {k : Contract isa}
     (Nat.lt_of_le_of_lt (Nat.add_le_add_right hd 16) (by decide)) hpre hc hcw ?_
   intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
   replace hpost := hk _ _ hpost
-  replace hf : Frame (privWr s ++ [below (t.gpr .rsp) (3256 + 8)]) t.mem s'.mem := hf.sub fun r hr => by
+  replace hf : Frame (privWr s ++ [below (t.gpr .rsp) (1224 + 8)]) t.mem s'.mem := hf.sub fun r hr => by
     rcases List.mem_append.mp hr with hr | hr
     · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
     · rw [List.mem_singleton.mp hr]
@@ -979,7 +979,7 @@ theorem privWith_call {name : String} {code : Prog isa} {k : Contract isa}
     refine List.map_congr_left fun i hi => (callEntry_frame he.rsp).bytes
       (R := ⟨off (fb s) oEM, (s.gpr .rcx).toNat⟩) (fun r hr => ?_) (by dsimp only; omega_using []) (List.mem_range.mp hi)
     rw [List.mem_singleton.mp hr, below_kb, fb_kb, off_off]
-    exact (Offset.base_disjoint (kb s) (e := 3264 + oEM) (n := (s.gpr .rcx).toNat) (k := 3264) (by omega_using [])
+    exact (Offset.base_disjoint (kb s) (e := 1232 + oEM) (n := (s.gpr .rcx).toNat) (k := 1232) (by omega_using [])
       (by have := (kb_toNat hp).1; unfold oEM; unfold sigStack at this; omega_using [hk2])).symm
   simp only [chkContract, State.withRegions_gpr, State.withRegions_mem,
     State.callEntry_gpr _ (show Reg.rdi ≠ .rsp by decide), State.callEntry_gpr _ (show Reg.rcx ≠ .rsp by decide),

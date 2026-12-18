@@ -28,7 +28,7 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 /-- The stack below the stack pointer the function uses: its frame, the
 return address of its calls, and that of their calls of Montgomery
 multiplication (which use none). -/
-def stackBytes : Nat := 3256
+def stackBytes : Nat := 1224
 
 /-- `vg_rsa_private_checked(out = rdi, out_len = rsi, n = rdx, n_len = rcx,
 e = r8, e_len = r9, input = [rsp + 8], input_len = [rsp + 16],
