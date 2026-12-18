@@ -34,7 +34,9 @@ and the step to the next lane (the taint analysis again); the lanes, a loop
 of four (`lanes_piece`); the body and the leaf's frame around it. So
 `thash4 name c` meets `thash4Contract sha2Fam 16 36` for every compression
 function `c` verified against `Proof.Sha256.compressX86` that keeps `esp`
-and uses no stack (`verified_of`).
+and uses no stack (`verified_of`). The same leaf around the start and lane 0
+alone is `thash1 name c`, which meets `thash4Contract sha2Fam 16 36 1`
+(`verified1_of`).
 
 ## The compression function, and a lane's output
 
@@ -530,22 +532,27 @@ theorem ret_stk : (Proof.MlKem.X86.retR s₀).Disjoint (below (E1 s₀) 20) := b
   have := (s₀.gpr .esp).isLt
   bv_omega
 
-/-- The leaf's frame and the return address are apart from what the body changes. -/
-theorem chg_ok : ∀ r ∈ chg s₀ 4, (frameR s₀).Disjoint r ∧ (Proof.MlKem.X86.retR s₀).Disjoint r := by
+/-- The leaf's frame and the return address are apart from what the body
+changes, after `L` lanes. -/
+theorem chg_ok {L : Nat} (hL : L ≤ 4) :
+    ∀ r ∈ chg s₀ L, (frameR s₀).Disjoint r ∧ (Proof.MlKem.X86.retR s₀).Disjoint r := by
   have hs := hp.shake
   intro r hr
   simp only [chg, outsR, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
     or_false] at hr
   rcases hr with ⟨j, hj, rfl⟩ | rfl | rfl
-  · exact ⟨hs.frame_lanes.sub_right (hp.out_sub hj), hp.ret_lanes.sub_right (hp.out_sub hj)⟩
+  · have hj : j < 4 := Nat.lt_of_lt_of_le hj hL
+    exact ⟨hs.frame_lanes.sub_right (hp.out_sub hj), hp.ret_lanes.sub_right (hp.out_sub hj)⟩
   · exact ⟨hs.frame_work.sub_right (bufR_work s₀), hp.ret_work.sub_right (bufR_work s₀)⟩
   · exact ⟨hp.frame_stk, hp.ret_stk⟩
 
 end Pre
 
-/-- The leaf's postcondition gives the contract's. -/
-theorem post_of {s₀ s' : State} (hp : Pre s₀) (h : LeafPost (fun s => LeafEnd s₀ (chg s₀ 4) s ∧ Done s₀ 4 s.mem) s₀ s') :
-    abiPreserved s₀ s' ∧ (thash4Contract sha2Fam 16 36).post s₀ s' := by
+/-- The leaf's postcondition, after `L` lanes, gives the contract's for
+their outputs. -/
+theorem post_of {L : Nat} (hL : L ≤ 4) {s₀ s' : State} (hp : Pre s₀)
+    (h : LeafPost (fun s => LeafEnd s₀ (chg s₀ L) s ∧ Done s₀ L s.mem) s₀ s') :
+    abiPreserved s₀ s' ∧ (thash4Contract sha2Fam 16 36 L).post s₀ s' := by
   obtain ⟨abi, _, _, s, ⟨le, dn⟩, fl, _⟩ := h
   refine ⟨abi, fun pk hm k hk => ?_, ?_⟩
   · show _ = sha2Th pk (msg s₀ k) 16
@@ -553,7 +560,7 @@ theorem post_of {s₀ s' : State} (hp : Pre s₀) (h : LeafPost (fun s => LeafEn
     refine Proof.MlKem.bytesAt_congr fun i hi => fl.bytes (R := ⟨outAt 16 s₀ k, 16⟩) (fun r hr => ?_)
       (show 16 ≤ 2 ^ 64 by decide) hi
     simp only [List.mem_singleton] at hr; subst hr
-    exact (hp.chg_ok _ (by simp [chg, outsR]; exact ⟨k, hk, rfl⟩)).1.symm
+    exact (hp.chg_ok hL _ (by simp [chg, outsR]; exact ⟨k, hk, rfl⟩)).1.symm
   · have f₀ := pushed_frame (rs := Impl.MlKem.X86.saveRegs) (s := s₀) (by decide)
       (by rw [Proof.MlKem.X86.saveRegs_len]; exact hp.shake.sp16)
     rw [Proof.MlKem.X86.saveRegs_len] at f₀
@@ -564,24 +571,57 @@ theorem post_of {s₀ s' : State} (hp : Pre s₀) (h : LeafPost (fun s => LeafEn
     · simp only [chg, outsR, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
         or_false] at hr
       rcases hr with ⟨j, hj, rfl⟩ | rfl | rfl
-      · exact ⟨_, by simp only [thash4Changes, List.mem_append, List.mem_map, List.mem_range]; exact .inl ⟨j, hj, rfl⟩,
-          fun _ h => h⟩
+      · refine ⟨_, ?_, fun _ h => h⟩
+        simp only [thash4Changes, List.mem_append, List.mem_map, List.mem_range]
+        exact .inl ⟨j, Nat.lt_of_lt_of_le hj hL, rfl⟩
       · exact ⟨⟨(work s₀).setWidth 64, 1600⟩, by simp [thash4Changes], fun _ h => h⟩
       · exact ⟨below (s₀.gpr .esp) 36, by simp [thash4Changes], hp.stk_sub⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨below (s₀.gpr .esp) 36, by simp [thash4Changes], hfr⟩
 
+/-- The leaf around a body that hashes the first `L` lanes. -/
+theorem leaf_piece_of {L : Nat} (hL : L ≤ 4) {body : Prog isa} (hsp : NoSp body)
+    (hb : Piece Pre Pub (fun s₀ s => s = P0 s₀) (fun s₀ s => LB s₀ L s) body) :
+    Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => abiPreserved s₀ s' ∧ (thash4Contract sha2Fam 16 36 L).post s₀ s')
+      (Impl.MlKem.X86.leaf body) :=
+  (Piece.leaf (B := fun s₀ s => LeafEnd s₀ (chg s₀ L) s ∧ Done s₀ L s.mem) (fun s₀ => chg s₀ L) hsp
+    (fun s₀ h => ⟨h.shake.sp16, by have := h.sp'; simp only [E0]; omega_using [this]⟩)
+    (fun s₀ h => h.chg_ok hL) (fun _ _ _ _ hp => by simp only [E0, hp.1])
+    (hb.mono (fun _ _ _ h => h) fun _ _ _ h =>
+      have le : LeafEnd _ _ _ := ⟨h.frame, by rw [h.ctx.esp, P0_esp], h.ctx.rd, h.ctx.wr⟩
+      ⟨le, le, h.done⟩)).mono (fun _ _ _ h => h)
+    fun _ _ hp h => post_of hL hp h
+
 theorem leaf_piece {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)
     (hsp : NoSp c) (hst : stackUse c = 0) :
     Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => abiPreserved s₀ s' ∧ (thash4Contract sha2Fam 16 36).post s₀ s')
       (Impl.SlhDsa.X86.Thash4Sha2.thash4 name c) :=
-  (Piece.leaf (B := fun s₀ s => LeafEnd s₀ (chg s₀ 4) s ∧ Done s₀ 4 s.mem) (fun s₀ => chg s₀ 4) (body_nosp hsp)
-    (fun s₀ h => ⟨h.shake.sp16, by have := h.sp'; simp only [E0]; omega_using [this]⟩)
-    (fun s₀ h => h.chg_ok) (fun _ _ _ _ hp => by simp only [E0, hp.1])
-    ((body_piece hv hsp hst).mono (fun _ _ _ h => h) fun _ _ _ h =>
-      have le : LeafEnd _ _ _ := ⟨h.frame, by rw [h.ctx.esp, P0_esp], h.ctx.rd, h.ctx.wr⟩
-      ⟨le, le, h.done⟩)).mono (fun _ _ _ h => h)
-    fun _ _ hp h => post_of hp h
+  leaf_piece_of (Nat.le_refl 4) (body_nosp hsp) (body_piece hv hsp hst)
+
+/-- `thash1`'s body: the start, and lane 0. -/
+theorem body1_piece {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)
+    (hsp : NoSp c) (hst : stackUse c = 0) :
+    Piece Pre Pub (fun s₀ s => s = P0 s₀) (fun s₀ s => LB s₀ 1 s)
+      (.seq (.block Impl.SlhDsa.X86.Thash4Sha2.start) (Impl.SlhDsa.X86.Thash4Sha2.lane name c)) :=
+  (Piece.seq start_piece (lane_piece hv hsp hst (k := 0) (by decide))).mono (fun _ _ _ h => h)
+    fun _ _ _ h => h.1
+
+theorem body1_nosp {name : String} {c : Prog isa} (hsp : NoSp c) :
+    NoSp (.seq (.block Impl.SlhDsa.X86.Thash4Sha2.start) (Impl.SlhDsa.X86.Thash4Sha2.lane name c)) :=
+  NoSp.seq (NoSp.of_all (by kernel_rfl)) (lane_nosp hsp)
+
+/-- `thash1` writes `esp` only in its frames and calls. -/
+theorem thash1_nosp {name : String} {c : Prog isa} (hsp : NoSp c) :
+    NoSp (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) := NoSp.leaf (body1_nosp hsp)
+
+/-- Its frames and calls take `thash4`'s stack. -/
+theorem thash1_stack (name : String) (c : Prog isa) :
+    stackUse (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) = 36 + stackUse c := by
+  simp only [Impl.SlhDsa.X86.Thash4Sha2.thash1, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Thash4Sha2.lane,
+    Impl.SlhDsa.X86.Thash4Sha2.build, Impl.MlKem.X86.callWith, stackUse, frameBytes, Impl.MlKem.X86.saveRegs,
+    List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero, Nat.zero_add, Nat.add_assoc, Nat.reduceAdd,
+    Nat.reduceMul]
+  exact Nat.add_comm _ _
 
 /-! ## A state satisfying the precondition -/
 
@@ -643,5 +683,11 @@ theorem verified_of {name : String} {c : Prog isa} (hv : Verified X86.target c P
     (hsp : NoSp c) (hst : stackUse c = 0) :
     Verified X86.target (Impl.SlhDsa.X86.Thash4Sha2.thash4 name c) (thash4Contract sha2Fam 16 36) :=
   Piece.verified (leaf_piece hv hsp hst) ⟨sat, sat_pre⟩
+
+/-- `thash1 name c` meets `thash4`'s contract for lane 0. -/
+theorem verified1_of {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)
+    (hsp : NoSp c) (hst : stackUse c = 0) :
+    Verified X86.target (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) (thash4Contract sha2Fam 16 36 1) :=
+  Piece.verified (leaf_piece_of (by decide) (body1_nosp hsp) (body1_piece hv hsp hst)) ⟨sat, sat_pre⟩
 
 end VG.Proof.SlhDsa.X86.Thash4Sha2

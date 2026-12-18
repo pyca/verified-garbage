@@ -43,7 +43,9 @@ open VG.Spec.SlhDsa (Params)
 local infixr:65 " +++ " => HAppend.hAppend
 
 /-- The internal functions a parameter set's code calls: the `thash4` of its
-variant and the functions above it, with their names. -/
+variant and the functions above it, with their names, and the `thash1` that
+verification calls where it needs lane 0's output alone (`T_len`, `T_k`
+and the `H`s up an authentication path): SHAKE's is its `thash4`. -/
 structure Fns where
   t4name : String
   t4 : Prog isa
@@ -51,6 +53,8 @@ structure Fns where
   levelsName : String
   xmssName : String
   forsName : String
+  t1name : String := t4name
+  t1 : Prog isa := t4
 
 variable (p : Params) (f : Fns)
 

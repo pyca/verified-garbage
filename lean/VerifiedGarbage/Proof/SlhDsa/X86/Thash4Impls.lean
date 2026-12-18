@@ -17,7 +17,8 @@ meta import VerifiedGarbage.Proof.Framework.X86.Lit
 For each output length `n` (16 and 32 bytes), the baseline (`base16`,
 `base32`): the four lanes' SHAKE256 one after the other
 (`Impl.SlhDsa.X86.Thash4.thash4`), each by the scalar Keccak-f[1600], whose
-frames and calls take 28 bytes of stack (`Thash4.thash4_stack`).
+frames and calls take 28 bytes of stack (`Thash4.thash4_stack`); its
+`thash1` is itself.
 -/
 
 @[expose] public section
@@ -34,11 +35,15 @@ theorem base_calleeOk32 : calleeOk (Impl.SlhDsa.X86.Thash4.thash4 32) = true := 
 /-- The baseline `thash4` for outputs of 16 bytes. -/
 def base16 : Thash4Impl .shake 16 :=
   ⟨"", Impl.SlhDsa.X86.Thash4.thash4 16, 28, Thash4.verified16, Thash4.thash4_nosp 16, by decide,
+    X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 16) base_calleeOk16, Impl.SlhDsa.X86.Thash4.thash4 16,
+    verified_thash1 Thash4.verified16, Thash4.thash4_nosp 16,
     X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 16) base_calleeOk16⟩
 
 /-- The baseline `thash4` for outputs of 32 bytes. -/
 def base32 : Thash4Impl .shake 32 :=
   ⟨"", Impl.SlhDsa.X86.Thash4.thash4 32, 28, Thash4.verified32, Thash4.thash4_nosp 32, by decide,
+    X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 32) base_calleeOk32, Impl.SlhDsa.X86.Thash4.thash4 32,
+    verified_thash1 Thash4.verified32, Thash4.thash4_nosp 32,
     X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 32) base_calleeOk32⟩
 
 end VG.Proof.SlhDsa.X86

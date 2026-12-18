@@ -91,7 +91,7 @@ theorem keyGenFn_spSafe {p : Params} (hps : Sets p) {f : Impl.SlhDsa.X86.Shake.F
 /-! ## Over any `thash4` -/
 
 /-- The functions key generation calls, with an empty `thash4`, by names of the stub's own. -/
-def stubFns : Impl.SlhDsa.X86.Shake.Fns := ⟨"t", .block [], "w", "l", "x", "f"⟩
+def stubFns : Impl.SlhDsa.X86.Shake.Fns := ⟨"t", .block [], "w", "l", "x", "f", "t", .block []⟩
 
 /-- Key generation over the stub, whose cleanup's side condition the kernel
 evaluates (`side128s`, …). -/

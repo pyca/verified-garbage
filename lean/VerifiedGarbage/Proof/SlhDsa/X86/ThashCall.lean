@@ -73,13 +73,14 @@ def thashChanges (S : BitVec 32) (n o stride stack : Nat) (E : BitVec 32) : List
   (List.range 4).map (fun k => ⟨sAt S (o + k * stride + n + 32), n⟩) ++
     [⟨sAt S 0, 1600⟩, ⟨sAt S 2368, workLen - 2368⟩, ⟨sAt S Layout.oKeccak, 512⟩, below E (20 + stack)]
 
-/-- The state after a call, from the state `s` it was made from. -/
-structure TPost (F : Thash4Fam) (n o stride len stack : Nat) (s s' : State) : Prop where
+/-- The state after a call, from the state `s` it was made from: the first
+`count` lanes' outputs (all four for `thash4`, lane 0's for `thash1`). -/
+structure TPost (F : Thash4Fam) (n o stride len stack : Nat) (s s' : State) (count : Nat := 4) : Prop where
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   cs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r
   frame : Frame (thashChanges (s.gpr .ebx) n o stride stack (s.gpr .esp)) s.mem s'.mem
-  out : ∀ pk, F.Tab pk s.mem ((s.gpr .ebx).setWidth 64) → ∀ k < 4,
+  out : ∀ pk, F.Tab pk s.mem ((s.gpr .ebx).setWidth 64) → ∀ k < count,
     bytesAt s'.mem (sAt (s.gpr .ebx) (o + k * stride + n + 32)) n =
       F.th pk (bytesAt s.mem (sAt (s.gpr .ebx) (o + k * stride)) len) n
 
@@ -210,7 +211,7 @@ theorem Thash4Pre.of {F : Thash4Fam} {n stack : Nat} {c : State} {L K W0 E' : Bi
     by show ∃ pk, F.Tab pk c.mem ((c.gpr .ebx).setWidth 64); rw [hw]; exact tb, by rw [eM]; exact lo⟩
 
 /-- The callee's precondition, from the state after the arguments. -/
-theorem thash_callPre {F : Thash4Fam} {n stack o stride len : Nat} (hg : Geo F n o stride len) {s : State}
+theorem thash_callPre {F : Thash4Fam} {n stack o stride len count : Nat} (hg : Geo F n o stride len) {s : State}
     {S E : BitVec 32} {W : List Region}
     (hS : s.gpr .ebx = S) (hesp : s.gpr .esp = E - BitVec.ofNat 32 4) (heax : s.gpr .eax = S + BitVec.ofNat 32 o)
     (hecx : s.gpr .ecx = BitVec.ofNat 32 stride) (hedx : s.gpr .edx = BitVec.ofNat 32 len)
@@ -219,7 +220,7 @@ theorem thash_callPre {F : Thash4Fam} {n stack o stride len : Nat} (hg : Geo F n
     (fit : S.toNat + scratchLen ≤ 2 ^ 32) (room : 20 + stack ≤ E.toNat)
     (stk : (below E (20 + stack)).Disjoint ⟨S.setWidth 64, scratchLen⟩)
     (htab : ∃ pk, F.Tab pk s.mem (S.setWidth 64)) :
-    CallPre (thash4Contract F n stack) [.edx, .ecx, .eax] (rdT E) (wrT S o stride) s := by
+    CallPre (thash4Contract F n stack count) [.edx, .ecx, .eax] (rdT E) (wrT S o stride) s := by
   have hg1 := hg.lo; have hg2 := hg.hi; have hg3 := hg.out; have hg4 := hg.len_le
   have hk : Layout.oKeccak = 31648 := rfl
   simp only [workLen] at hg1
@@ -385,16 +386,16 @@ theorem TC.apart {F : Thash4Fam} {stack : Nat} {s : State} (hc : TC F stack s) {
 
 /-- What a call changes, and its outputs, from the callee's postcondition,
 for the callee's entry state `c` and the memory `m` after the call. -/
-theorem tpost_core {F : Thash4Fam} {n stack o stride len : Nat} (hg : Geo F n o stride len)
-    {s c s₅ : State} {m : Mem} (hc : TC F stack s)
+theorem tpost_core {F : Thash4Fam} {n stack o stride len count : Nat} (hg : Geo F n o stride len)
+    (hcount : count ≤ 4) {s c s₅ : State} {m : Mem} (hc : TC F stack s)
     (cebx : c.gpr .ebx = s.gpr .ebx) (cesp : c.gpr .esp = s.gpr .esp - BitVec.ofNat 32 20)
     (a0 : arg c 0 = s.gpr .ebx + BitVec.ofNat 32 o) (a1 : arg c 1 = BitVec.ofNat 32 stride)
     (a2 : arg c 2 = BitVec.ofNat 32 len) (a3 : arg c 3 = s.gpr .ebx + BitVec.ofNat 32 Layout.oKeccak)
     (fIn : Frame [below (s.gpr .esp) (20 + stack)] s.mem c.mem)
     (fOut : Frame [below (s.gpr .esp) (20 + stack)] s₅.mem m)
-    (post : (thash4Contract F n stack).post c s₅) :
+    (post : (thash4Contract F n stack count).post c s₅) :
     Frame (thashChanges (s.gpr .ebx) n o stride stack (s.gpr .esp)) s.mem m ∧
-      ∀ pk, F.Tab pk s.mem ((s.gpr .ebx).setWidth 64) → ∀ k < 4,
+      ∀ pk, F.Tab pk s.mem ((s.gpr .ebx).setWidth 64) → ∀ k < count,
         bytesAt m (sAt (s.gpr .ebx) (o + k * stride + n + 32)) n =
           F.th pk (bytesAt s.mem (sAt (s.gpr .ebx) (o + k * stride)) len) n := by
   have hg2 := hg.hi; have hg3 := hg.out; have hg4 := hg.len_le
@@ -449,7 +450,8 @@ theorem tpost_core {F : Thash4Fam} {n stack o stride len : Nat} (hg : Geo F n o 
       rw [cesp]; exact below_in (by omega_using []) room
   · simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, mE, fun _ h => h⟩
   · have hkS : k * stride + stride ≤ 4 * stride := by
-      have := Nat.mul_le_mul_right stride (show k + 1 ≤ 4 by omega_using [hk]); rw [Nat.succ_mul] at this; exact this
+      have := Nat.mul_le_mul_right stride (show k + 1 ≤ 4 by omega_using [hk, hcount]); rw [Nat.succ_mul] at this
+      exact this
     have tc : F.Tab pk c.mem ((c.gpr .ebx).setWidth 64) := by
       rw [cebx]
       refine F.tab_frame htab fIn fun q _ h₂ r hr => ?_
@@ -461,15 +463,15 @@ theorem tpost_core {F : Thash4Fam} {n stack o stride len : Nat} (hg : Geo F n o 
       scrB _ _ (by simp only [scratchLen]; omega_using [hkS, hg2, hg4, hK, hk]) _ _ fIn]
 
 /-- The state after the call, from the callee's postcondition. -/
-theorem thash_tpost {F : Thash4Fam} {n stack o stride len : Nat} (hg : Geo F n o stride len)
-    {s s₁ s₃ s₄ s₅ : State} {m : Mem} (u : Nat → BitVec 32) (hc : TC F stack s) (b₁ : Blk1 s s₁)
+theorem thash_tpost {F : Thash4Fam} {n stack o stride len count : Nat} (hg : Geo F n o stride len)
+    (hcount : count ≤ 4) {s s₁ s₃ s₄ s₅ : State} {m : Mem} (u : Nat → BitVec 32) (hc : TC F stack s) (b₁ : Blk1 s s₁)
     (b₃ : Blk3 o stride len (pushed [.eax] s₁) s₃) (rd₄ : s₄.rd = s₃.rd) (wr₄ : s₄.wr = s₃.wr)
     (cs₄ : ∀ r ∈ calleeSaved, s₄.gpr r = s₃.gpr r)
     (f₅ : Frame [below (s₃.gpr .esp) (4 * 3)] s₅.mem s₄.mem)
-    (post : (thash4Contract F n stack).post
+    (post : (thash4Contract F n stack count).post
       ((pushed [.edx, .ecx, .eax] s₃).callEntry.withRegions (rdT (s.gpr .esp)) (wrT (s.gpr .ebx) o stride)) s₅)
     (fm : Frame [below (s.gpr .esp) 4] s₄.mem m) :
-    TPost F n o stride len stack s { popped .eax 1 s₄ with mem := m, unknowns := u } := by
+    TPost F n o stride len stack s { popped .eax 1 s₄ with mem := m, unknowns := u } count := by
   have hg2 := hg.hi; have hg3 := hg.out; have hg4 := hg.len_le
   have hk : Layout.oKeccak = 31648 := rfl
   have fit := hc.fit; have room := hc.room
@@ -530,7 +532,7 @@ theorem thash_tpost {F : Thash4Fam} {n stack o stride len : Nat} (hg : Geo F n o
       rw [esp₃]; exact ⟨_, List.mem_singleton_self _, below_in (by omega_using []) room⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, below_sub (by omega_using []) room⟩
-  obtain ⟨fr, out⟩ := tpost_core hg hc cebx cesp a0 a1 a2 a3 fIn fOut post
+  obtain ⟨fr, out⟩ := tpost_core hg hcount hc cebx cesp a0 a1 a2 a3 fIn fOut post
   refine ⟨?_, ?_, fun r hr => ?_, fr, out⟩
   · show (popped .eax 1 s₄).rd = _
     rw [popped_rd, rd₄, b₃.rd, pushed_rd, b₁.rd]
@@ -577,12 +579,13 @@ theorem args_taint (o stride len : Nat) :
 can be made (`TC`), with `scratch` and `esp` given by the caller's entry
 state, to the state after it (`TPost`); two runs leak the same. -/
 theorem thashCall_piece {Pre : State → Prop} {Pub : State → State → Prop} {A : State → State → Prop}
-    {F : Thash4Fam} {n stack o stride len : Nat} {name : String} {t4 : Prog isa}
-    (hv : Verified X86.target t4 (thash4Contract F n stack)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stack)
+    {F : Thash4Fam} {n stack o stride len count : Nat} {name : String} {t4 : Prog isa}
+    (hv : Verified X86.target t4 (thash4Contract F n stack count)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stack)
     (hg : Geo F n o stride len) (Sf Ef : State → BitVec 32)
     (hA : ∀ s₀ s, Pre s₀ → A s₀ s → TC F stack s ∧ s.gpr .ebx = Sf s₀ ∧ s.gpr .esp = Ef s₀)
-    (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → Sf s₀ = Sf s₀' ∧ Ef s₀ = Ef s₀') :
-    Piece Pre Pub A (fun s₀ s' => ∃ s, A s₀ s ∧ TPost F n o stride len stack s s')
+    (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → Sf s₀ = Sf s₀' ∧ Ef s₀ = Ef s₀')
+    (hcount : count ≤ 4 := by decide) :
+    Piece Pre Pub A (fun s₀ s' => ∃ s, A s₀ s ∧ TPost F n o stride len stack s s' count)
       (thashCall name t4 o stride len) := by
   have hR : ∀ {B : State → State → Prop}, (∀ s₀ s, Pre s₀ → B s₀ s → s.gpr .ebx = Sf s₀ ∧ s.gpr .esp = Ef s₀) →
       ∀ s₀ s₀' s s', Pre s₀ → Pre s₀' → Pub s₀ s₀' → B s₀ s → B s₀' s' → ∀ r ∈ [Reg.esp, .ebx], s.gpr r = s'.gpr r :=
@@ -626,7 +629,7 @@ theorem thashCall_piece {Pre : State → Prop} {Pub : State → State → Prop} 
   have un : ∀ s₀ s₃, Pre s₀ → B₃ s₀ s₃ → ∃ s s₁, A s₀ s ∧ Blk1 s s₁ ∧ Blk3 o stride len (pushed [.eax] s₁) s₃ :=
     fun s₀ s₃ _ ⟨s₂, ⟨s₁, ⟨s, ha, b₁⟩, e₂⟩, b₃⟩ => ⟨s, s₁, ha, b₁, e₂ ▸ b₃⟩
   have hk : ∀ s₀ s₃, Pre s₀ → B₃ s₀ s₃ →
-      CallPre (thash4Contract F n stack) [.edx, .ecx, .eax] (rdT (Ef s₀)) (wrT (Sf s₀) o stride) s₃ := by
+      CallPre (thash4Contract F n stack count) [.edx, .ecx, .eax] (rdT (Ef s₀)) (wrT (Sf s₀) o stride) s₃ := by
     intro s₀ s₃ h₀ hb
     obtain ⟨s, s₁, ha, b₁, b₃⟩ := un _ _ h₀ hb
     obtain ⟨tc, hS, hE⟩ := hA _ _ h₀ ha
@@ -638,11 +641,11 @@ theorem thashCall_piece {Pre : State → Prop} {Pub : State → State → Prop} 
       simp only [List.mem_singleton] at hr; subst hr
       exact (tc.apart (Offset.sub_base _ (by simp only [scratchLen]; omega_using [h₂]))
         (below_sub (by omega_using []) tc.room)).symm⟩
-  let B : State → State → Prop := fun s₀ s' => ∃ s, A s₀ s ∧ TPost F n o stride len stack s s'
+  let B : State → State → Prop := fun s₀ s' => ∃ s, A s₀ s ∧ TPost F n o stride len stack s s' count
   have p₄ : Piece Pre Pub B₃ (fun s₀ s₄ => ∀ m u, Frame [below (Ef s₀) (4 * [Reg.eax].length)] s₄.mem m →
       B s₀ { popped .eax [Reg.eax].length s₄ with mem := m, unknowns := u })
       (Impl.MlKem.X86.callWith [.edx, .ecx, .eax] name t4) := by
-    refine Piece.callWith (k := thash4Contract F n stack) hv.1 hv.2.1 hsp (by simp) (by decide)
+    refine Piece.callWith (k := thash4Contract F n stack count) hv.1 hv.2.1 hsp (by simp) (by decide)
       (fun s₀ => rdT (Ef s₀)) (fun s₀ => wrT (Sf s₀) o stride) (fun s₀ s₃ h₀ hb => ?_) hk
       (fun s₀ s₀' s s' h₀ h₀' hp hb hb' => ?_) (fun s₀ s₃ s₄ h₀ hb rd₄ wr₄ cs₄ _ ⟨s₅, f₅, post⟩ m u fm => ?_)
     · obtain ⟨s, s₁, ha, b₁, b₃⟩ := un _ _ h₀ hb
@@ -678,7 +681,7 @@ theorem thashCall_piece {Pre : State → Prop} {Pub : State → State → Prop} 
       · rw [callee_arg3 xesp r20x xks, callee_arg3 yesp r20y yks, xS, yS, e₁]
     · obtain ⟨s, s₁, ha, b₁, b₃⟩ := un _ _ h₀ hb
       obtain ⟨tc, hS, hE⟩ := hA _ _ h₀ ha
-      refine ⟨s, ha, thash_tpost hg u tc b₁ b₃ rd₄ wr₄ cs₄ f₅ (by rw [hS, hE]; exact post) (by rw [hE]; exact fm)⟩
+      refine ⟨s, ha, thash_tpost hg hcount u tc b₁ b₃ rd₄ wr₄ cs₄ f₅ (by rw [hS, hE]; exact post) (by rw [hE]; exact fm)⟩
   have pf : Piece Pre Pub B₁ B (.frame (.push [.eax])
       (.seq (.block (thashArgs o stride len)) (Impl.MlKem.X86.callWith [.edx, .ecx, .eax] name t4)) (.pop .eax 1)) :=
     Piece.frame (by simp) (by decide) (by decide) (argsBody_nosp o stride len hsp)

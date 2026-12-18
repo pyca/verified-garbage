@@ -290,7 +290,7 @@ of `thash4` and SHA-256's backend `b`: its compression function, and its
 streaming functions. -/
 abbrev fnsOf (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) (set : String) :
     Impl.SlhDsa.X86.Sha2.Fns :=
-  Impl.SlhDsa.X86.Sha2.Fns.ofVariant sha2_128s T.sfx T.code set b.cmpN b.cmpC
+  Impl.SlhDsa.X86.Sha2.Fns.ofVariant sha2_128s T.sfx T.code T.code1 set b.cmpN b.cmpC
     (Proof.Pbkdf2.Stream.X86.sha256H b.stream)
 
 theorem fnsOf_toFns (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) (set : String) :

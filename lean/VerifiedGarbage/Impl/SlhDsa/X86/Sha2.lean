@@ -68,22 +68,26 @@ structure Fns extends Shake.Fns where
 variable (p : Params) (f : Fns)
 
 /-- The SHAKE code's functions of the parameter set `p`, named `set`, over
-the `thash4` `t4` whose names end with `sfx`: `vg_slhdsa_sha2_thash4_n16{sfx}`,
-… as `Shake.Fns.ofVariant` names them for SHAKE. -/
-def shakeFnsOf (sfx : String) (t4 : Prog isa) (set : String) : Shake.Fns where
+the `thash4` `t4` and the `thash1` `t1` whose names end with `sfx`:
+`vg_slhdsa_sha2_thash4_n16{sfx}`, `vg_slhdsa_sha2_thash1_n16{sfx}`, … as
+`Shake.Fns.ofVariant` names them for SHAKE. -/
+def shakeFnsOf (sfx : String) (t4 t1 : Prog isa) (set : String) : Shake.Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{sfx}"
   t4 := t4
   wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
   levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}{sfx}"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"
   forsName := s!"vg_slhdsa_sha2_fors_{set}{sfx}"
+  t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}{sfx}"
+  t1 := t1
 
 /-- The functions of the parameter set `p`, named `set`, over the `thash4`
-`t4` whose names end with `sfx` (`shakeFnsOf`), the compression function
-`cCode` named `cName` and the streaming functions `hs`. -/
-def Fns.ofVariant (sfx : String) (t4 : Prog isa) (set : String) (cName : String) (cCode : Prog isa)
+`t4` and the `thash1` `t1` whose names end with `sfx` (`shakeFnsOf`), the
+compression function `cCode` named `cName` and the streaming functions
+`hs`. -/
+def Fns.ofVariant (sfx : String) (t4 t1 : Prog isa) (set : String) (cName : String) (cCode : Prog isa)
     (hs : Impl.Pbkdf2.Stream.X86.Hash) : Fns where
-  toFns := shakeFnsOf p sfx t4 set
+  toFns := shakeFnsOf p sfx t4 t1 set
   cName := cName
   cCode := cCode
   hs := hs

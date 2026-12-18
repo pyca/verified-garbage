@@ -18,6 +18,9 @@ padding for a message of `64 + 22 + |M|` bytes, `nb = (len + 46) / 64`
 blocks (`|M| = len − 48`), and does not read the lane's own `PK.seed`. It
 does not use `ks`.
 
+`thash1`, with the same arguments, hashes lane 0 alone (its other lanes'
+outputs are not written).
+
 The lanes are hashed one after the other. For each, the code
 * zeroes the `nb` blocks at `work[BUF]`, a doubleword at a time;
 * copies the hash value after the key's block to `work[ST]`;
@@ -130,5 +133,11 @@ def lane (name : String) (code : Prog isa) : Prog isa :=
 named `name`. -/
 def thash4 (name : String) (code : Prog isa) : Prog isa :=
   leaf (.seq (.block start) (.loop (lane name code) .ne))
+
+/-- `thash1` for outputs of 16 bytes: lane 0 of `thash4` alone, for the
+hashes whose other lanes nothing reads (verification's `T_len`, `T_k` and
+the `H`s up an authentication path). Its arguments are `thash4`'s. -/
+def thash1 (name : String) (code : Prog isa) : Prog isa :=
+  leaf (.seq (.block start) (lane name code))
 
 end VG.Impl.SlhDsa.X86.Thash4Sha2

@@ -201,13 +201,23 @@ def thash4Changes (n stack : Nat) (s : State) : List Region :=
       below (s.gpr .esp) stack]
 
 /-- The contract of `thash4` of the family `F` for outputs of `n` bytes,
-whose calls take at most `stack` bytes below the stack pointer. -/
-def thash4Contract (F : Thash4Fam) (n stack : Nat) : Contract isa where
+whose calls take at most `stack` bytes below the stack pointer. The caller
+can use the first `count` outputs: `thash1`, which only verification's
+hashes of one lane call, promises lane 0's (`count` 1), and may change
+what `thash4` may. -/
+def thash4Contract (F : Thash4Fam) (n stack : Nat) (count : Nat := 4) : Contract isa where
   pre := Thash4Pre F n stack
   post s s' :=
-    (∀ pk, F.Tab pk s.mem ((work s).setWidth 64) → ∀ k < 4, bytesAt s'.mem (outAt n s k) n = F.th pk (msg s k) n) ∧
+    (∀ pk, F.Tab pk s.mem ((work s).setWidth 64) → ∀ k < count, bytesAt s'.mem (outAt n s k) n = F.th pk (msg s k) n) ∧
       Frame (thash4Changes n stack s) s.mem s'.mem
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ s₁.gpr .ebx = s₂.gpr .ebx ∧ arg s₁ 0 = arg s₂ 0 ∧
     arg s₁ 1 = arg s₂ 1 ∧ arg s₁ 2 = arg s₂ 2 ∧ arg s₁ 3 = arg s₂ 3
+
+/-- A `thash4` is a `thash1`, or meets the contract for any fewer outputs. -/
+theorem verified_thash1 {F : Thash4Fam} {n stack count : Nat} {c : Prog isa}
+    (h : Verified X86.target c (thash4Contract F n stack)) (hc : count ≤ 4 := by decide) :
+    Verified X86.target c (thash4Contract F n stack count) :=
+  ⟨fun s hs => (h.1 s hs).imp fun _ ⟨s', e, a, ho, hf⟩ =>
+    ⟨s', e, a, fun pk ht k hk => ho pk ht k (Nat.lt_of_lt_of_le hk hc), hf⟩, h.2.1, h.2.2⟩
 
 end VG.Proof.SlhDsa.X86

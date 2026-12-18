@@ -616,7 +616,7 @@ vg_slhdsa_sha2_forspk_128s:
 	push edx
 	push ecx
 	push eax
-	call {vg_slhdsa_sha2_thash4_n16}
+	call {vg_slhdsa_sha2_thash1_n16}
 	pop eax
 	pop eax
 	pop eax

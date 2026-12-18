@@ -382,6 +382,7 @@ theorem verify_side (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Bac
     scrubFSide (Impl.SlhDsa.X86.FnSha2.verifyCode P (fnsOf T b set) (Impl.SlhDsa.X86.FnSha2.vfnsOf set T.sfx)) [] 100 =
       true := by
   have hT : calleeSide T.code 36 = true := T.sideMax
+  have hT1 : calleeSide T.code1 36 = true := T.sideMax1
   have hc : calleeSide b.cmpC 36 = true := calleeSide_of_eq b.cmpStack b.cmpScrub
   have hu : calleeSide b.stream.upd 36 = true := calleeSide_of_le b.stream.updSU b.updScrub
   have hf : calleeSide b.stream.fin 36 = true := calleeSide_of_le b.stream.finSU b.finScrub

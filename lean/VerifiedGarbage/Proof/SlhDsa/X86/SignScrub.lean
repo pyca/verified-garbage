@@ -85,7 +85,7 @@ theorem signFn_spSafe {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p
 /-! ## Over any `thash4` -/
 
 /-- The functions signing calls, with an empty `thash4`. -/
-def stubFnsS : Impl.SlhDsa.X86.Shake.Fns := ⟨"t", .block [], "w", "l", "x", "f"⟩
+def stubFnsS : Impl.SlhDsa.X86.Shake.Fns := ⟨"t", .block [], "w", "l", "x", "f", "t", .block []⟩
 
 def stubS128s : Prog isa := Impl.SlhDsa.X86.Shake.sign shake_128s stubFnsS
 def stubS128f : Prog isa := Impl.SlhDsa.X86.Shake.sign shake_128f stubFnsS

@@ -16,14 +16,15 @@ x86-64's (`Impl/SlhDsa/X86_64/Verify.lean`).
   trees at a time (a last group repeats the last tree): each lane the leaf
   `F` of its private key value, then `a` `H`s up its authentication path, the
   node first or second as the index's bit says; each root to lane 0 of `B`,
-  and `T_k` of them (`Fors.pkFors`).
+  and `T_k` of them (`Fors.pkFors`, by `thash1`: one lane).
 * `xmssPk(sig, idx)` writes the root the XMSS signature at `sig` of the `n`
   bytes at `oMsg` by the key pair `idx` gives (`xmss_pkFromSig`, Algorithm
   11) to `oMsg`: the digits of `msg` (`Xmss.digits`), the ends of its WOTS⁺
   chains four at a time (a last group repeats the last chain), each lane
   running from step `digit` to 14, its value put back after every earlier
   step of the group (`wots_pkFromSig`, Algorithm 8); `T_len` of them in lane 0
-  of `B`; then `h′` `H`s up the authentication path, in lane 0 of `A`.
+  of `B`; then `h′` `H`s up the authentication path, in lane 0 of `A`: these
+  by `thash1`, which hashes lane 0 alone.
 * `verify(pk, msg, msg_len, ctx, ctx_len, sig, sig_len, scratch) -> eax`
   (`slh_verify`, Algorithm 24, and `slh_verify_internal`, Algorithm 20): 0
   at once if `ctx_len ≥ 256` or `sig_len` is not the length of a signature;
@@ -127,7 +128,7 @@ def forsGroup : Prog isa :=
 /-- `forsPk(sig, kp)` for `p`. -/
 def forsPk : Prog isa :=
   leaf (.seq (.block (Fors.indices p.a p.k +++ [.mov .eax (.imm 0), .store (var 0) .eax]))
-    (.seq (.loop (forsGroup p f) .b) (Fors.pkFors (layout p) p.k f.t4name f.t4)))
+    (.seq (.loop (forsGroup p f) .b) (Fors.pkFors (layout p) p.k f.t1name f.t1)))
 
 end Fors
 
@@ -234,7 +235,7 @@ def wotsPk : Prog isa :=
   .seq (.block (setField .ebx (Layout.laneB 0 + (layout p).adrsOff + 16) 1 +++
       setFieldM .ebx (Layout.laneB 0 + (layout p).adrsOff + 20) .esp (20 + 4 * 1) +++
       setField .ebx (Layout.laneB 0 + (layout p).adrsOff + 24) 0 +++ setField .ebx (Layout.laneB 0 + (layout p).adrsOff + 28) 0))
-    (.seq (thashCall f.t4name f.t4 Layout.oB Layout.strideB (p.n + 32 + p.len * p.n))
+    (.seq (thashCall f.t1name f.t1 Layout.oB Layout.strideB (p.n + 32 + p.len * p.n))
       (.block (copyWords .ebx (Layout.laneA 0 + (layout p).msgOff) .ebx (Layout.laneB 0 + (layout p).msgOff) (p.n / 4))))
 
 /-- Height `z` (variable 3) of the path, in lane 0 of `A`: the node and the
@@ -256,7 +257,7 @@ def pathBody : Prog isa :=
           setFieldR .ebx (Layout.laneA 0 + (layout p).adrsOff + 24) .ecx +++
           [.mov .edx (.mem (xv 8)), .shift .shr .edx 1, .store (xv 8) .edx] +++
           setFieldR .ebx (Layout.laneA 0 + (layout p).adrsOff + 28) .edx))
-        (.seq (thashCall f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32))
+        (.seq (thashCall f.t1name f.t1 Layout.oA Layout.strideA (3 * p.n + 32))
           (.block [.mov .eax (.mem (xv 3)), .alu .add .eax (.imm 1), .store (xv 3) .eax,
             .alu .cmp .eax (.imm (BitVec.ofNat 32 p.hp))]))))
 

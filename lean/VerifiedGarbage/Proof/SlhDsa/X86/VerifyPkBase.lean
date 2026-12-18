@@ -749,9 +749,9 @@ theorem thash_sub {p : Params} (hn : p.n ≤ 32) {stk4 : Nat} {s₀ : State} {o 
 
 /-- The body after a call of `thash4` on the lanes `A` or `B`. -/
 theorem Body.thash {p : Params} (hn : p.n ≤ 32) {stk4 : Nat} {s₀ s s' : State} (hb : Body p stk4 s₀ s)
-    {F : Thash4Fam} {o stride len : Nat}
+    {F : Thash4Fam} {o stride len count : Nat}
     (hl : (o = Layout.oA ∧ stride = Layout.strideA) ∨ (o = Layout.oB ∧ stride = Layout.strideB))
-    (ht : TPost F p.n o stride len stk4 s s') : Body p stk4 s₀ s' := by
+    (ht : TPost F p.n o stride len stk4 s s' count) : Body p stk4 s₀ s' := by
   have fr := ht.frame
   rw [hb.ebx, hb.esp] at fr
   exact ⟨ht.rd.trans hb.rd, ht.wr.trans hb.wr,
@@ -854,7 +854,8 @@ def ThashKeeps (n o stride : Nat) (x : Nat) : Prop :=
   x < 65536 ∧ 1600 ≤ x ∧ (x < 2368 ∨ 2400 ≤ x) ∧ (x < Layout.oKeccak ∨ Layout.oKeccak + 512 ≤ x) ∧
     ∀ k < 4, x < o + k * stride + n + 32 ∨ o + k * stride + n + 32 + n ≤ x
 
-theorem agree_thash {F : Thash4Fam} {n o stride len stack : Nat} {s s' : State} (ht : TPost F n o stride len stack s s')
+theorem agree_thash {F : Thash4Fam} {n o stride len stack count : Nat} {s s' : State}
+    (ht : TPost F n o stride len stack s s' count)
     (hc : TC F stack s) (ho : o + 4 * stride ≤ 65536) (hn : n + 32 + n ≤ stride) :
     SAgree (scrA s) s.mem s'.mem (ThashKeeps n o stride) := fun x ⟨hx, h₁, h₂, h₃, h₄⟩ =>
   ht.frame _ fun r hr hcont => by
@@ -1054,9 +1055,10 @@ theorem counter_ok {p : Params} {stk4 SL : Nat} {s₀ s : State} (h : Base p stk
 
 /-! ## A call of `thash4`, as a piece of the body -/
 
-/-- What the code needs of the `thash4` it calls. -/
-structure T4 (p : Params) (stk4 : Nat) (t4 : Prog isa) : Prop where
-  v : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)
+/-- What the code needs of the `thash4` it calls (or of the `thash1`, with
+`count` 1). -/
+structure T4 (p : Params) (stk4 : Nat) (t4 : Prog isa) (count : Nat := 4) : Prop where
+  v : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4 count)
   sp : NoSp t4
   su : stackUse t4 ≤ stk4
 
@@ -1075,22 +1077,22 @@ theorem geoH {p : Params} (hp : FP p) : Geo (famOf p) p.n Layout.oA Layout.strid
 body with memory `M`, to the body with each lane's output the family's `th`
 of its message, and the bytes the call keeps as they were. -/
 theorem thash_piece {p : Params} {stk4 SL : Nat} {Pre : State → Prop} {Pub : State → State → Prop}
-    {name : String} {t4 : Prog isa} (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4))
+    {name : String} {t4 : Prog isa} {count : Nat} (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4 count))
     (hsp : NoSp t4) (hsu : stackUse t4 ≤ stk4) (hn : p.n ≤ 32) {o stride len : Nat}
     (hl : (o = Layout.oA ∧ stride = Layout.strideA) ∨ (o = Layout.oB ∧ stride = Layout.strideB))
     (hg : Geo (famOf p) p.n o stride len)
     (hB : ∀ s₀, Pre s₀ → Base p stk4 SL s₀)
     (hP : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → s₀.gpr .ebx = s₀'.gpr .ebx ∧ s₀.gpr .esp = s₀'.gpr .esp)
-    (M : State → Mem → Prop) :
+    (M : State → Mem → Prop) (hcount : count ≤ 4 := by decide) :
     Piece Pre Pub (fun s₀ s => Body p stk4 s₀ s ∧ M s₀ s.mem)
       (fun s₀ s' => Body p stk4 s₀ s' ∧ ∃ m, M s₀ m ∧ Env p m (scrA s₀) (pkS p s₀) (a16S p s₀) ∧
         SAgree (scrA s₀) m s'.mem (ThashKeeps p.n o stride) ∧
-        ∀ k < 4, bytesAt s'.mem (at' (scrA s₀) (o + k * stride + p.n + 32)) p.n =
+        ∀ k < count, bytesAt s'.mem (at' (scrA s₀) (o + k * stride + p.n + 32)) p.n =
           (famOf p).th (pkS p s₀) (bytesAt m (at' (scrA s₀) (o + k * stride)) len) p.n)
       (Impl.SlhDsa.X86.thashCall name t4 o stride len) := by
   refine (thashCall_piece hv hsp hsu hg (fun s₀ => s₀.gpr .ebx) (fun s₀ => E0 s₀ - 16)
     (fun s₀ s h₀ ⟨hb, _⟩ => ⟨(hB s₀ h₀).tc hn hb, hb.ebx, hb.esp⟩)
-    (fun s₀ s₀' h₀ h₀' hp => ⟨(hP _ _ h₀ h₀' hp).1, by simp only [E0, (hP _ _ h₀ h₀' hp).2]⟩)).mono
+    (fun s₀ s₀' h₀ h₀' hp => ⟨(hP _ _ h₀ h₀' hp).1, by simp only [E0, (hP _ _ h₀ h₀' hp).2]⟩) hcount).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ ⟨s, ⟨hb, hm⟩, ht⟩ => ?_
   have h := hB s₀ h₀
   have hc := h.tc hn hb

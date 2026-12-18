@@ -118,26 +118,28 @@ theorem fors_stackUse : stackUse (Shake.forsCode p (fnsOf p T set)) ≤ T.stack 
 theorem forsPk_verified :
     Verified X86.target (Verify.forsPk p (fnsOf p T set)) (forsPkContract p (T.stack + 36)) := by
   have := stack_le hp T
-  exact VerifyPk.forsPk_verified_sets hp (by omega) T.verified T.nosp T.stackUse_le
+  exact VerifyPk.forsPk_verified_sets hp (by omega) T.verified T.nosp T.stackUse_le (verified_thash1 T.verified)
+    T.nosp T.stackUse_le
 
 omit hp in
-theorem forsPk_nosp : NoSp (Verify.forsPk p (fnsOf p T set)) := VerifyPk.forsPk_nosp p _ T.nosp
+theorem forsPk_nosp : NoSp (Verify.forsPk p (fnsOf p T set)) := VerifyPk.forsPk_nosp p _ T.nosp T.nosp
 
 omit hp in
 theorem forsPk_stackUse : stackUse (Verify.forsPk p (fnsOf p T set)) ≤ T.stack + 36 := by
-  rw [VerifyPk.forsPk_stackUse]; exact Nat.add_le_add_right T.stackUse_le _
+  rw [VerifyPk.forsPk_stackUse]; exact Nat.add_le_add_right (Nat.max_le.mpr ⟨T.stackUse_le, T.stackUse_le⟩) _
 
 theorem xmssPk_verified :
     Verified X86.target (Verify.xmssPk p (fnsOf p T set)) (xmssPkContract p (T.stack + 36)) := by
   have := stack_le hp T
-  exact VerifyPk.xmssPk_verified_sets hp (by omega) T.verified T.nosp T.stackUse_le
+  exact VerifyPk.xmssPk_verified_sets hp (by omega) T.verified T.nosp T.stackUse_le (verified_thash1 T.verified)
+    T.nosp T.stackUse_le
 
 omit hp in
-theorem xmssPk_nosp : NoSp (Verify.xmssPk p (fnsOf p T set)) := VerifyPk.xmssPk_nosp p _ T.nosp
+theorem xmssPk_nosp : NoSp (Verify.xmssPk p (fnsOf p T set)) := VerifyPk.xmssPk_nosp p _ T.nosp T.nosp
 
 omit hp in
 theorem xmssPk_stackUse : stackUse (Verify.xmssPk p (fnsOf p T set)) ≤ T.stack + 36 := by
-  rw [VerifyPk.xmssPk_stackUse]; exact Nat.add_le_add_right T.stackUse_le _
+  rw [VerifyPk.xmssPk_stackUse]; exact Nat.add_le_add_right (Nat.max_le.mpr ⟨T.stackUse_le, T.stackUse_le⟩) _
 
 end
 
@@ -147,7 +149,8 @@ end VG.Proof.SlhDsa.X86.Inst
 
 The same functions of SLH-DSA-SHA2-128s over an implementation `T` of SHA2's
 `thash4` (`fnsOf T set`, named as `Sha2.Fns.ofVariant` names them: the SHAKE
-code's functions, `vg_slhdsa_sha2_…`), with the same stacks. -/
+code's functions, `vg_slhdsa_sha2_…`), with the same stacks: `forsPk` and
+`xmssPk` call its `thash1` (`T.code1`) where they need lane 0 alone. -/
 
 namespace VG.Proof.SlhDsa.X86.InstSha2
 
@@ -158,12 +161,12 @@ open VG.Impl.SlhDsa.X86
 /-- The SHAKE code's functions of SLH-DSA-SHA2-128s named `set` (`"128s"`)
 over the implementation `T` of `thash4`. -/
 abbrev fnsOf (T : Thash4Impl .sha2 16) (set : String) : Shake.Fns :=
-  Sha2.shakeFnsOf sha2_128s T.sfx T.code set
+  Sha2.shakeFnsOf sha2_128s T.sfx T.code T.code1 set
 
 /-- They are those of SHA2's functions (`Sha2.Fns.ofVariant`). -/
 theorem fnsOf_eq (T : Thash4Impl .sha2 16) (set cName : String) (cCode : Prog isa)
     (hs : Impl.Pbkdf2.Stream.X86.Hash) :
-    (Sha2.Fns.ofVariant sha2_128s T.sfx T.code set cName cCode hs).toFns = fnsOf T set :=
+    (Sha2.Fns.ofVariant sha2_128s T.sfx T.code T.code1 set cName cCode hs).toFns = fnsOf T set :=
   rfl
 
 section
@@ -234,21 +237,25 @@ theorem forsPk_verified :
     Verified X86.target (Verify.forsPk sha2_128s (fnsOf T set)) (forsPkContract sha2_128s (T.stack + 36)) := by
   have := stack_le T
   exact VerifyPk.forsPk_verified VerifyPk.fp_sha2 (.inr rfl) (by omega) ⟨T.verified, T.nosp, T.stackUse_le⟩
+    ⟨T.verified1, T.nosp1, T.stackUse1_le⟩
 
-theorem forsPk_nosp : NoSp (Verify.forsPk sha2_128s (fnsOf T set)) := VerifyPk.forsPk_nosp sha2_128s _ T.nosp
+theorem forsPk_nosp : NoSp (Verify.forsPk sha2_128s (fnsOf T set)) :=
+  VerifyPk.forsPk_nosp sha2_128s _ T.nosp T.nosp1
 
 theorem forsPk_stackUse : stackUse (Verify.forsPk sha2_128s (fnsOf T set)) ≤ T.stack + 36 := by
-  rw [VerifyPk.forsPk_stackUse]; exact Nat.add_le_add_right T.stackUse_le _
+  rw [VerifyPk.forsPk_stackUse]; exact Nat.add_le_add_right (Nat.max_le.mpr ⟨T.stackUse_le, T.stackUse1_le⟩) _
 
 theorem xmssPk_verified :
     Verified X86.target (Verify.xmssPk sha2_128s (fnsOf T set)) (xmssPkContract sha2_128s (T.stack + 36)) := by
   have := stack_le T
   exact VerifyPk.xmssPk_verified VerifyPk.xp_sha2 (.inr rfl) (by omega) ⟨T.verified, T.nosp, T.stackUse_le⟩
+    ⟨T.verified1, T.nosp1, T.stackUse1_le⟩
 
-theorem xmssPk_nosp : NoSp (Verify.xmssPk sha2_128s (fnsOf T set)) := VerifyPk.xmssPk_nosp sha2_128s _ T.nosp
+theorem xmssPk_nosp : NoSp (Verify.xmssPk sha2_128s (fnsOf T set)) :=
+  VerifyPk.xmssPk_nosp sha2_128s _ T.nosp T.nosp1
 
 theorem xmssPk_stackUse : stackUse (Verify.xmssPk sha2_128s (fnsOf T set)) ≤ T.stack + 36 := by
-  rw [VerifyPk.xmssPk_stackUse]; exact Nat.add_le_add_right T.stackUse_le _
+  rw [VerifyPk.xmssPk_stackUse]; exact Nat.add_le_add_right (Nat.max_le.mpr ⟨T.stackUse_le, T.stackUse1_le⟩) _
 
 end
 

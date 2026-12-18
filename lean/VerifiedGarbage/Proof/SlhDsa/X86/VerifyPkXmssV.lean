@@ -17,8 +17,10 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 (Algorithm 11): the digits, the table, the ends of the chains, the WOTS⁺
 public key, `T_len` of them (`wotsPk_piece`), then `h′` heights of the
 authentication path (`pathBody_piece`), within its leaf's frame
-(`xmssPk_piece`). It never writes `esp` itself (`xmssPk_nosp`), its calls
-take `36` bytes and `thash4`'s below its stack pointer (`xmssPk_stackUse`),
+(`xmssPk_piece`). `T_len` and the path's `H`s are by `thash1` (lane 0
+alone). It never writes `esp` itself (`xmssPk_nosp`), its calls take `36`
+bytes and the most of `thash4`'s and `thash1`'s below its stack pointer
+(`xmssPk_stackUse`),
 and it is `Verified` for the stack `stk4 + 36` (`xmssPk_verified`).
 -/
 
@@ -45,7 +47,7 @@ def wpCopy (p : Params) : List Instr :=
 
 theorem wotsPk_eq (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) :
     Impl.SlhDsa.X86.Verify.wotsPk p f =
-      .seq (.block (wpFields p)) (.seq (Impl.SlhDsa.X86.thashCall f.t4name f.t4 Layout.oB Layout.strideB
+      .seq (.block (wpFields p)) (.seq (Impl.SlhDsa.X86.thashCall f.t1name f.t1 Layout.oB Layout.strideB
         (p.n + 32 + p.len * p.n)) (.block (wpCopy p))) := rfl
 
 theorem wpFields_taint (p : Params) :
@@ -147,7 +149,7 @@ theorem geoT {p : Params} (hx : XP p) : Geo (famOf p) p.n Layout.oB Layout.strid
   · rcases hx.n with e | e <;> rw [hl, e]
   · rcases hx.n with e | e <;> rw [hl, e, strideB_eq] <;> decide
 
-theorem wotsPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.Shake.Fns} (ht4 : T4 p stk4 f.t4) :
+theorem wotsPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.Shake.Fns} (ht1 : T4 p stk4 f.t1 1) :
     Piece (XPre p stk4) (XPub p stk4)
       (fun s₀ s => Body p stk4 s₀ s ∧ DigOk p s₀ s.mem ∧ ∀ c < p.len, EndAt p s₀ s.mem c)
       (fun s₀ s => Body p stk4 s₀ s ∧ LaneM p s₀ s.mem 0 (wpkV p s₀))
@@ -167,7 +169,7 @@ theorem wotsPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.
   · refine (wpFields_ok hx h₀.base hb).mono fun s' ⟨hb', hf, ha⟩ => ⟨hb', fun c hc => ?_, hf⟩
     have := end_off hx hc
     rw [EndAt, ha.bytes fun i hi => ⟨by lo, by lo⟩]; exact he c hc
-  refine Piece.seq (thash_piece ht4.v ht4.sp ht4.su hn (.inr ⟨rfl, rfl⟩) (geoT hx) (fun s₀ h₀ => h₀.base)
+  refine Piece.seq (thash_piece ht1.v ht1.sp ht1.su hn (.inr ⟨rfl, rfl⟩) (geoT hx) (fun s₀ h₀ => h₀.base)
     (fun _ _ h₀ h₀' hpb => xpub_regs h₀ h₀' hpb) (fun s₀ m => (∀ c < p.len, EndAt p s₀ m c) ∧
       bytesAt m (at' (scrA s₀) (Layout.laneB 0 + p.n + 16)) 16 =
         toByte 1 4 ++ toByte (idxN s₀) 4 ++ toByte 0 4 ++ toByte 0 4)) ?_
@@ -221,7 +223,7 @@ def pB : List Instr :=
 
 theorem pathBody_eq (f : Impl.SlhDsa.X86.Shake.Fns) : Impl.SlhDsa.X86.Verify.pathBody p f =
     .seq (.block (pA p)) (.seq (.ite .e (.block (pC1 p)) (.block (pC2 p))) (.seq (.block (pB p))
-      (.seq (Impl.SlhDsa.X86.thashCall f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32))
+      (.seq (Impl.SlhDsa.X86.thashCall f.t1name f.t1 Layout.oA Layout.strideA (3 * p.n + 32))
         (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 3)), .alu .add .eax (.imm 1),
           .store (Impl.SlhDsa.X86.Verify.xv 3) .eax, .alu .cmp .eax (.imm (BitVec.ofNat 32 p.hp))])))) := rfl
 
@@ -503,7 +505,7 @@ theorem geoHX {p : Params} (hx : XP p) : Geo (famOf p) p.n Layout.oA Layout.stri
 def PS (p : Params) (s₀ : State) (m : Mem) (z : Nat) : Prop :=
   V1 s₀ m 3 = BitVec.ofNat 32 z ∧ V1 s₀ m 8 = BitVec.ofNat 32 (idxN s₀ / 2 ^ z) ∧ LaneM p s₀ m 0 (nodeX p s₀ z)
 
-theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.Shake.Fns} (ht4 : T4 p stk4 f.t4)
+theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.Shake.Fns} (ht1 : T4 p stk4 f.t1 1)
     (z : Nat) (hz : z < p.hp) :
     Piece (XPre p stk4) (XPub p stk4) (fun s₀ s => Body p stk4 s₀ s ∧ PS p s₀ s.mem z)
       (fun s₀ s => (Body p stk4 s₀ s ∧ PS p s₀ s.mem (z + 1)) ∧ isa.eval .ne s = some (decide (z + 1 < p.hp)))
@@ -561,7 +563,7 @@ theorem pathBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X8
         rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (pB_taint p)) ?_
   refine Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ V1 s₀ s.mem 3 = BitVec.ofNat 32 z ∧
       V1 s₀ s.mem 8 = BitVec.ofNat 32 (idxN s₀ / 2 ^ (z + 1)) ∧ LaneM p s₀ s.mem 0 (nodeX p s₀ (z + 1)))
-    ((thash_piece ht4.v ht4.sp ht4.su hn (.inl ⟨rfl, rfl⟩) (geoHX hx) (fun s₀ h₀ => h₀.base)
+    ((thash_piece ht1.v ht1.sp ht1.su hn (.inl ⟨rfl, rfl⟩) (geoHX hx) (fun s₀ h₀ => h₀.base)
       (fun _ _ h₀ h₀' hpb => xpub_regs h₀ h₀' hpb) PR).mono (fun _ _ _ h => h)
       fun s₀ s' h₀ ⟨hb', m, ⟨h3, h8, hf, hm⟩, he, ha', ho⟩ => ⟨hb', ?_, ?_, ?_⟩) ?_
   · rw [V1, ha'.word fun i hi => keepsA hn (by lo)]; exact h3
@@ -670,7 +672,7 @@ theorem xmssPk_eq (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) :
               (.block (copyWords .ebx Layout.oMsg .ebx (Layout.laneA 0 + (p.n + 32)) (p.n / 4))))))))) := rfl
 
 theorem xmssPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.Shake.Fns} (ht4 : T4 p stk4 f.t4)
-    (hsp : NoSp (.seq (.block (Impl.SlhDsa.X86.Xmss.digits (Impl.SlhDsa.X86.Shake.layout p) ++
+    (ht1 : T4 p stk4 f.t1 1) (hsp : NoSp (.seq (.block (Impl.SlhDsa.X86.Xmss.digits (Impl.SlhDsa.X86.Shake.layout p) ++
         ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Verify.xv 0) .eax] : List Instr)))
       (.seq (Impl.SlhDsa.X86.Verify.permTable p) (.seq (.loop (Impl.SlhDsa.X86.Verify.chainGroup p f) .b)
         (.seq (Impl.SlhDsa.X86.Verify.wotsPk p f)
@@ -689,9 +691,9 @@ theorem xmssPk_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X86.
     Body p stk4 _ _ ∧ XM p _ _)) ?_
   refine Piece.seq ((permTable_piece hx).mono (fun _ _ _ h => h) fun _ _ _ ⟨hb, ⟨hd, hv⟩, ht⟩ =>
     (⟨hb, hd, ht, by rw [hv], fun c _ ⟨i, hi, _⟩ => absurd hi (by omega)⟩ : Body p stk4 _ _ ∧ GX p _ _ 0)) ?_
-  refine Piece.seq (chains_piece hx ht4) (Piece.seq (wotsPk_piece hx ht4) (Piece.seq (init_piece hx) ?_))
+  refine Piece.seq (chains_piece hx ht4) (Piece.seq (wotsPk_piece hx ht1) (Piece.seq (init_piece hx) ?_))
   refine Piece.seq (Piece.loop (fun z s₀ s => Body p stk4 s₀ s ∧ PS p s₀ s.mem z) (N := p.hp) hx.hp1
-    fun z hz => pathBody_piece hx ht4 z hz) ?_
+    fun z hz => pathBody_piece hx ht1 z hz) ?_
   exact (fin_piece hx).mono (fun _ _ _ h => h) fun s₀ s _ ⟨hb, hv⟩ =>
     ⟨⟨hb.frame, by rw [hb.esp, Proof.MlKem.X86.P0_esp], by rw [hb.rd, pushed_rd], by rw [hb.wr, Proof.MlKem.X86.P0_wr]⟩,
       hb, hv⟩
@@ -744,7 +746,7 @@ theorem chainGroup_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp
     (NoSp.seq (hl 0) (NoSp.seq (hl 1) (NoSp.seq (hl 2) (NoSp.seq (hl 3) (NoSp.seq (nosp_all (by kernel_rfl))
       (NoSp.seq (NoSp.ite (NoSp.loop hs) (nosp_all (by kernel_rfl))) (nosp_all he)))))))))))
 
-theorem xmssPk_body_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp f.t4) :
+theorem xmssPk_body_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp f.t4) (hsp1 : NoSp f.t1) :
     NoSp (.seq (.block (Impl.SlhDsa.X86.Xmss.digits (Impl.SlhDsa.X86.Shake.layout p) ++
         ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Verify.xv 0) .eax] : List Instr)))
       (.seq (Impl.SlhDsa.X86.Verify.permTable p) (.seq (.loop (Impl.SlhDsa.X86.Verify.chainGroup p f) .b)
@@ -758,27 +760,27 @@ theorem xmssPk_body_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoS
       (NoSp.seq (NoSp.loop (nosp_all (by kernel_rfl))) (nosp_all (by kernel_rfl)))))
   have hw : NoSp (Impl.SlhDsa.X86.Verify.wotsPk p f) := by
     rw [wotsPk_eq]
-    exact NoSp.seq (nosp_all (by kernel_rfl)) (NoSp.seq (thashCall_nosp _ _ _ hsp) (nosp_all (all_copy _ _ _ _ _)))
+    exact NoSp.seq (nosp_all (by kernel_rfl)) (NoSp.seq (thashCall_nosp _ _ _ hsp1) (nosp_all (all_copy _ _ _ _ _)))
   have hpb : NoSp (Impl.SlhDsa.X86.Verify.pathBody p f) := by
     rw [pathBody_eq]
     exact NoSp.seq (nosp_all (by kernel_rfl)) (NoSp.seq (NoSp.ite (nosp_all (all_copy _ _ _ _ _))
       (nosp_all (AS.app (all_copy _ _ _ _ _) (all_copy _ _ _ _ _)))) (NoSp.seq (nosp_all (by kernel_rfl))
-        (NoSp.seq (thashCall_nosp _ _ _ hsp) (nosp_all (by kernel_rfl)))))
+        (NoSp.seq (thashCall_nosp _ _ _ hsp1) (nosp_all (by kernel_rfl)))))
   exact NoSp.seq (nosp_all (digits_as p)) (NoSp.seq hpt (NoSp.seq (NoSp.loop (chainGroup_nosp p f hsp))
     (NoSp.seq hw (NoSp.seq (nosp_all (by kernel_rfl)) (NoSp.seq (NoSp.loop hpb) (nosp_all (all_copy _ _ _ _ _)))))))
 
-theorem xmssPk_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp f.t4) :
+theorem xmssPk_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp f.t4) (hsp1 : NoSp f.t1) :
     NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f) := by
-  rw [xmssPk_eq]; exact NoSp.leaf (xmssPk_body_nosp p f hsp)
+  rw [xmssPk_eq]; exact NoSp.leaf (xmssPk_body_nosp p f hsp hsp1)
 
 theorem xmssPk_stackUse (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) :
-    stackUse (Impl.SlhDsa.X86.Verify.xmssPk p f) = stackUse f.t4 + 36 := by
+    stackUse (Impl.SlhDsa.X86.Verify.xmssPk p f) = max (stackUse f.t4) (stackUse f.t1) + 36 := by
   simp only [Impl.SlhDsa.X86.Verify.xmssPk, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Verify.permTable,
     Impl.SlhDsa.X86.Verify.permDigit, Impl.SlhDsa.X86.Verify.chainGroup, Impl.SlhDsa.X86.Verify.groupChain,
     Impl.SlhDsa.X86.Verify.chainLane, Impl.SlhDsa.X86.Verify.stepBody, Impl.SlhDsa.X86.Verify.restoreLane,
     Impl.SlhDsa.X86.Verify.wotsPk, Impl.SlhDsa.X86.Verify.pathBody, thashCall_su, stackUse, frameBytes,
     Impl.MlKem.X86.saveRegs, List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero, Nat.max_self,
-    Nat.add_assoc]
+    Nat.add_assoc, Nat.add_max_add_right, Nat.reduceAdd, Nat.reduceMul, Nat.zero_add]
 
 /-! ## `Verified` -/
 
@@ -787,9 +789,9 @@ theorem xmssSigLen_le {p : Params} (hx : XP p) : p.xmssSigLen ≤ 16800 :=
 
 /-- `xmssPk` meets its contract, for the stack `thash4`'s and 36 bytes. -/
 theorem xmssPk_verified {p : Params} (hx : XP p) (hf : Proof.SlhDsa.Fam7 p) {stk4 : Nat} (hs : stk4 ≤ 4096)
-    {f : Impl.SlhDsa.X86.Shake.Fns} (ht4 : T4 p stk4 f.t4) :
+    {f : Impl.SlhDsa.X86.Shake.Fns} (ht4 : T4 p stk4 f.t4) (ht1 : T4 p stk4 f.t1 1) :
     Verified X86.target (Impl.SlhDsa.X86.Verify.xmssPk p f) (xmssPkContract p (stk4 + 36)) := by
-  refine Piece.verified ((xmssPk_piece hx ht4 (xmssPk_body_nosp p f ht4.sp)).mono (fun _ _ _ h => h)
+  refine Piece.verified ((xmssPk_piece hx ht4 ht1 (xmssPk_body_nosp p f ht4.sp ht1.sp)).mono (fun _ _ _ h => h)
     fun s₀ s' h₀ hl => ?_) ⟨vsat p.xmssSigLen, vsat_regions hs (xmssSigLen_le hx), ⟨_, _, vsat_env hf hx.n32 _⟩,
       by rw [vsat_arg1]; exact Nat.two_pow_pos _⟩
   obtain ⟨habi, henv, hv, fr⟩ := h₀.base.post hx.n32 hl
@@ -821,15 +823,19 @@ theorem xp_sha2 : XP sha2_128s :=
 /-- `forsPk` meets its contract for SLH-DSA-SHAKE-128s, -128f and -256s. -/
 theorem forsPk_verified_sets {p : Params} (h : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s) {stk4 : Nat}
     (hs : stk4 ≤ 4096) {f : Impl.SlhDsa.X86.Shake.Fns} (hv : Verified X86.target f.t4 (thash4Contract (famOf p) p.n stk4))
-    (hsp : NoSp f.t4) (hsu : stackUse f.t4 ≤ stk4) :
+    (hsp : NoSp f.t4) (hsu : stackUse f.t4 ≤ stk4)
+    (hv1 : Verified X86.target f.t1 (thash4Contract (famOf p) p.n stk4 1)) (hsp1 : NoSp f.t1)
+    (hsu1 : stackUse f.t1 ≤ stk4) :
     Verified X86.target (Impl.SlhDsa.X86.Verify.forsPk p f) (forsPkContract p (stk4 + 36)) :=
-  forsPk_verified (sets_fp h) (.inl (sets_shake h)) hs ⟨hv, hsp, hsu⟩
+  forsPk_verified (sets_fp h) (.inl (sets_shake h)) hs ⟨hv, hsp, hsu⟩ ⟨hv1, hsp1, hsu1⟩
 
 /-- `xmssPk` meets its contract for SLH-DSA-SHAKE-128s, -128f and -256s. -/
 theorem xmssPk_verified_sets {p : Params} (h : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s) {stk4 : Nat}
     (hs : stk4 ≤ 4096) {f : Impl.SlhDsa.X86.Shake.Fns} (hv : Verified X86.target f.t4 (thash4Contract (famOf p) p.n stk4))
-    (hsp : NoSp f.t4) (hsu : stackUse f.t4 ≤ stk4) :
+    (hsp : NoSp f.t4) (hsu : stackUse f.t4 ≤ stk4)
+    (hv1 : Verified X86.target f.t1 (thash4Contract (famOf p) p.n stk4 1)) (hsp1 : NoSp f.t1)
+    (hsu1 : stackUse f.t1 ≤ stk4) :
     Verified X86.target (Impl.SlhDsa.X86.Verify.xmssPk p f) (xmssPkContract p (stk4 + 36)) :=
-  xmssPk_verified (sets_xp h) (.inl (sets_shake h)) hs ⟨hv, hsp, hsu⟩
+  xmssPk_verified (sets_xp h) (.inl (sets_shake h)) hs ⟨hv, hsp, hsu⟩ ⟨hv1, hsp1, hsu1⟩
 
 end VG.Proof.SlhDsa.X86.VerifyPk

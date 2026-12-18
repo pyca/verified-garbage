@@ -60,7 +60,7 @@ open VG.Proof.Pbkdf2.Stream.X86 (sha256H sha256OK)
 /-- SHA2's functions of SLH-DSA-SHA2-128s named `set` over `T` and the
 backend `b`. -/
 abbrev fnsOf (T : Thash4Impl .sha2 16) (b : Backend) (set : String) : Impl.SlhDsa.X86.Sha2.Fns :=
-  Impl.SlhDsa.X86.Sha2.Fns.ofVariant sha2_128s T.sfx T.code set b.cmpN b.cmpC (sha256H b.stream)
+  Impl.SlhDsa.X86.Sha2.Fns.ofVariant sha2_128s T.sfx T.code T.code1 set b.cmpN b.cmpC (sha256H b.stream)
 
 /-! ## The blocks, and a state the precondition holds in -/
 
@@ -96,7 +96,7 @@ theorem sign_verified (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :
 implementations may take: `thash4` (36), the compression function (0),
 `update` and `finalize` (20). -/
 def stubFns : Impl.SlhDsa.X86.Sha2.Fns :=
-  Impl.SlhDsa.X86.Sha2.Fns.ofVariant sha2_128s "" (holeStub 36) "128s" "c" (holeStub 0)
+  Impl.SlhDsa.X86.Sha2.Fns.ofVariant sha2_128s "" (holeStub 36) (holeStub 36) "128s" "c" (holeStub 0)
     (hmacHash "" (holeStub 20) (holeStub 20))
 
 def stubS : Prog isa := Impl.SlhDsa.X86.FnSha2.signCode sha2_128s stubFns

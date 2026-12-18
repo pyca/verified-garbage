@@ -17,8 +17,10 @@ one): its code calls the backend's compression function (`Thash4Sha2.thash4
 b.cmpN b.cmpC`), and meets `thash4Contract sha2Fam 16 36` (`verified`), never
 writes `esp` but in its frames and calls (`nosp`), takes 36 bytes of stack
 (`stack`), and meets what the cleanup of a function that calls it needs of it
-(`side`: `X86.Scrub.calleeSide … 36`). `ofBackend b` is it as a
-`Thash4Impl`, with the suffix of the backend.
+(`side`: `X86.Scrub.calleeSide … 36`); and the same of its `thash1`
+(`Thash4Sha2.thash1 b.cmpN b.cmpC`, lane 0 alone: `thash4Contract sha2Fam 16
+36 1`). `ofBackend b` is them as a `Thash4Impl`, with the suffix of the
+backend.
 -/
 
 @[expose] public section
@@ -42,6 +44,20 @@ theorem side_of {name : String} {c : Prog isa} (hc : VG.X86.calleeOk c = true) (
       Bool.and_eq_true]
     decide
 
+set_option linter.unusedSimpArgs false in
+/-- The same of `thash1`. -/
+theorem side1_of {name : String} {c : Prog isa} (hc : VG.X86.calleeOk c = true) (hs : stackUse c = 0) :
+    VG.X86.Scrub.calleeSide (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) 36 = true := by
+  obtain ⟨h₁, h₂⟩ := (VG.X86.calleeOk_iff c).mp hc
+  rw [VG.X86.Scrub.calleeSide_iff, VG.X86.calleeOk_iff]
+  refine ⟨by rw [thash1_stack, hs], ?_, ?_⟩
+  · simp only [Impl.SlhDsa.X86.Thash4Sha2.thash1, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Thash4Sha2.lane,
+      Impl.SlhDsa.X86.Thash4Sha2.build, Impl.MlKem.X86.callWith, noIcall, h₁, Bool.and_true]
+  · simp only [Impl.SlhDsa.X86.Thash4Sha2.thash1, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Thash4Sha2.lane,
+      Impl.SlhDsa.X86.Thash4Sha2.build, Impl.MlKem.X86.callWith, Code.allInstrs, h₂, Bool.and_true, Bool.true_and,
+      Bool.and_eq_true]
+    decide
+
 section
 variable (b : Proof.Sha256.X86.Variants.Backend)
 
@@ -56,6 +72,16 @@ theorem stack : stackUse (code b) = 36 := by rw [thash4_stack, b.cmpStack]
 
 theorem side : VG.X86.Scrub.calleeSide (code b) 36 = true := side_of b.cmpScrub b.cmpStack
 
+/-- `thash1` with the backend's compression function. -/
+abbrev code1 : Prog isa := Impl.SlhDsa.X86.Thash4Sha2.thash1 b.cmpN b.cmpC
+
+theorem verified1 : Verified X86.target (code1 b) (thash4Contract sha2Fam 16 36 1) :=
+  verified1_of b.cmp b.cmpSp b.cmpStack
+
+theorem nosp1 : NoSp (code1 b) := thash1_nosp b.cmpSp
+
+theorem side1 : VG.X86.Scrub.calleeSide (code1 b) 36 = true := side1_of b.cmpScrub b.cmpStack
+
 end
 
 /-- SHA2's `thash4` over the backend `b`, with the suffix of the names of
@@ -63,6 +89,6 @@ the functions emitted with it: the registration emits a SHA2 function for
 each of SHA-256's variants (`Proof.Variants.Sha256.X86.variants`), best
 first. -/
 def ofBackend (b : Proof.Sha256.X86.Variants.Backend) : Thash4Impl .sha2 16 :=
-  ⟨b.suffix, code b, 36, verified b, nosp b, Nat.le_refl _, side b⟩
+  ⟨b.suffix, code b, 36, verified b, nosp b, Nat.le_refl _, side b, code1 b, verified1 b, nosp1 b, side1 b⟩
 
 end VG.Proof.SlhDsa.X86.Thash4Sha2

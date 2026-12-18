@@ -124,9 +124,10 @@ jmp 233f
 .base64 "ic5p9tAAAAADdCQUicpr0hAB2ouDkA4AAImCEA8AAIuDlA4AAImCFA8AAIuDmA4AAImCGA8AAIuDnA4AAImCHA8AAIuDYAoAAIPABImDYAoAAIP4Dg=="
 jb 20b
 .base64 "uAQAAAAPyImDAA8AAItEJBgPyImDBA8AALgAAAAAD8iJgwgPAAC4AAAAAA/IiYMMDwAAidgFoHsAAFCJ2AXgDgAAuaAIAAC6EAEAAFJRUA=="
-call {vg_slhdsa_sha2_thash4_n16_shani}
+call {vg_slhdsa_sha2_thash1_n16_shani}
 .base64 "WFhYWIuDEA8AAImDIHcAAIuDFA8AAImDJHcAAIuDGA8AAImDKHcAAIuDHA8AAImDLHcAAIt0JAiLfCQEiywkW1tbW8M="
 .p2align 6"#,
         vg_slhdsa_sha2_thash4_n16_shani = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
+        vg_slhdsa_sha2_thash1_n16_shani = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16_shani::vg_slhdsa_sha2_thash1_n16_shani,
     )
 }
