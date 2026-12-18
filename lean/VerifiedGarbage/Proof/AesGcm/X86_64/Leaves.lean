@@ -512,15 +512,7 @@ theorem openCodeP_fillS {k : Nat} (c : Callees) (h : CalleesSide k c) (s : Bool)
   unfold Impl.AesGcm.X86_64.Fn.openCodeP
   cases s <;> fill_calls
 
-theorem streamEncrypt_fill {k : Nat} (c : Callees) (h : CalleesSide k c) :
-    Fill k blkN (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt c)) := by
-  obtain ⟨h1, h2, h3, he, hd⟩ := h
-  fill_calls
 
-theorem streamDecrypt_fill {k : Nat} (c : Callees) (h : CalleesSide k c) :
-    Fill k blkN (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt stub5)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt c)) := by
-  obtain ⟨h1, h2, h3, he, hd⟩ := h
-  fill_calls
 
 theorem streamEncrypt_fillS {k : Nat} (c : Callees) (h : CalleesSide k c) :
     Fill k blkN (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))
@@ -859,10 +851,6 @@ theorem openToSplit_fillS {k : Nat} {n : String → Nat} (S : Fn) (hS : calleeSi
       (Impl.Save.X86_64.withSaveArgScratch 2632 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S)) := by
   fill_calls
 
-theorem openToSplit_fill {k : Nat} {n : String → Nat} (S : Fn) (hS : calleeSide S.code k (n "S") = true) :
-    Fill k n (withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit splitStub))
-      (withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S)) := by
-  fill_calls
 
 /-- `v`'s callees meet `CalleesSide` at the level `lvTW`. -/
 theorem callees_sideTW (v : GcmVariant) : CalleesSide v.lvTW.level v.impl.callees :=
@@ -1228,12 +1216,6 @@ Where a variant has a seal leaf (`sealLeafR`, `streamSealLeaf16`), its stream
 encryption on the powers calls it for its whole blocks, in place
 (`streamEncryptTo`), at the level `lvG` that the leaf needs. -/
 
-theorem streamEncryptTo_fill {k : Nat} (c : Callees) (h : CalleesSide k c) (f : Fn)
-    (hf : calleeSide f.code k 8 = true) :
-    Fill k blkN (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo stub5 stub5.enc))
-      (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo c f)) := by
-  obtain ⟨h1, h2, h3, he, hd⟩ := h
-  fill_calls
 theorem streamEncryptTo_fillS {k : Nat} (c : Callees) (h : CalleesSide k c) (f : Fn)
     (hf : calleeSide f.code k 8 = true) :
     Fill k blkN (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncryptTo stub5 stub5.enc))

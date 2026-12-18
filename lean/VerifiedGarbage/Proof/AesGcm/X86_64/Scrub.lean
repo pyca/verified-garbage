@@ -15,7 +15,6 @@ public import VerifiedGarbage.Proof.AesGcm.X86_64.ScrubStub
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Fn
 public import VerifiedGarbage.Spec.Sm4.Gcm.Contract
 import VerifiedGarbage.Proof.AesGcm.Scratch
-import VerifiedGarbage.Proof.AesGcm.X86_64.SaveArgsLocal
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 import VerifiedGarbage.Proof.Aes.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.Offset

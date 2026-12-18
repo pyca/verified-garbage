@@ -407,11 +407,6 @@ theorem onPowers {t : Nat} (ht : t=16 ∨ t=48) {a b : Prog isa}
   Verified.of_onFlagCtx (.inr ht) (by decide) ha hb (fun _ _ _ _ _ _ _ _ _ _ _ p hf => ⟨p.1,hf,p.2⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ p _ => p) (fun _ _ _ _ _ _ _ _ _ _ _ => rfl) ⟨_,publicSat prepInhabited⟩
 
-theorem outputLocalAt (stack : Nat) : VG.X86_64.Scrub.PostOut (sealContiguousPreparedApi.contract abi stack) 0 :=
-  VG.X86_64.Scrub.postOut_of_local (sig:=sealContiguousSig 129) (post:=sealContiguousPost 64)
-    (leak:=some fun ctx rounds nonce nl aad al _ dst len tag => sealPreparedLeak 64 .wide ctx rounds nonce nl aad al dst len tag)
-    VG.X86_64.Scrub.ScrubAbi.plain SealBuffers.postOutputs
-
 theorem outputLocal : VG.X86_64.Scrub.PostOut apiContract 0 :=
   VG.X86_64.Scrub.postOut_of_local (sig:=sealContiguousSig 129) (post:=sealContiguousPost 64)
     (leak:=some fun ctx rounds nonce nl aad al _ dst len tag => sealPreparedLeak 64 .wide ctx rounds nonce nl aad al dst len tag)
