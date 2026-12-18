@@ -143,11 +143,17 @@ def topHeights : Prog isa :=
     (.block ([mov .t2 .s5] ++ mulN L.n .t2 .t3 ++ [.add .t2 .t2 .s2] ++
       lea .t3 .t2 (Layout.laneB 0 + L.msgOff) ++ lea .t4 .s2 (rootOff a) ++ copyWords .t3 0 .t4 0 (L.n / 8)))
 
-/-- Tree `t`: its index, its signature zeroed, its subtrees and the heights
-above them; then `t + 1`, with `t0 = 0` after the last. -/
+/-- Tree `t`'s start: its index to `s4`, its signature zeroed (a byte at a
+time in a loop, through `a5` and `t0`), and `s7 ← 0`, for `n`-byte
+values. -/
+def treeStart (n : Nat) : Prog isa :=
+  .seq (.block [.shift .sll .d .t0 .s5 3, .add .t0 .t0 .s2, .load .d .s4 .t0 Layout.oFidx])
+    (.seq (zeroBytesL .s6 .a5 .t0 ((a + 1) * n)) (.block [.li .s7 0]))
+
+/-- Tree `t`: its start, its subtrees and the heights above them; then
+`t + 1`, with `t0 = 0` after the last. -/
 def treeBody : Prog isa :=
-  .seq (.block ([.shift .sll .d .t0 .s5 3, .add .t0 .t0 .s2, .load .d .s4 .t0 Layout.oFidx] ++
-      zeroBytesU .s6 0 ((a + 1) * L.n) ++ [.li .s7 0]))
+  .seq (treeStart a L.n)
     (.seq (.loop (subtreeBody L a t4name levelsName t4) (.nonzero .t0))
       (.seq (topHeights L a t4name levelsName t4)
         (.block (lea .t2 .s6 ((a + 1) * L.n) ++ [mov .s6 .t2] ++ movV .t2 (2 ^ a) ++

@@ -50,122 +50,15 @@ vg_slhdsa_shake_fors_128f:
 	add t0, t0, s2
 	ld s4, 1536(t0)
 	addi a5, zero, 0
-	sb a5, 0(s6)
-	sb a5, 1(s6)
-	sb a5, 2(s6)
-	sb a5, 3(s6)
-	sb a5, 4(s6)
-	sb a5, 5(s6)
-	sb a5, 6(s6)
-	sb a5, 7(s6)
-	sb a5, 8(s6)
-	sb a5, 9(s6)
-	sb a5, 10(s6)
-	sb a5, 11(s6)
-	sb a5, 12(s6)
-	sb a5, 13(s6)
-	sb a5, 14(s6)
-	sb a5, 15(s6)
-	sb a5, 16(s6)
-	sb a5, 17(s6)
-	sb a5, 18(s6)
-	sb a5, 19(s6)
-	sb a5, 20(s6)
-	sb a5, 21(s6)
-	sb a5, 22(s6)
-	sb a5, 23(s6)
-	sb a5, 24(s6)
-	sb a5, 25(s6)
-	sb a5, 26(s6)
-	sb a5, 27(s6)
-	sb a5, 28(s6)
-	sb a5, 29(s6)
-	sb a5, 30(s6)
-	sb a5, 31(s6)
-	sb a5, 32(s6)
-	sb a5, 33(s6)
-	sb a5, 34(s6)
-	sb a5, 35(s6)
-	sb a5, 36(s6)
-	sb a5, 37(s6)
-	sb a5, 38(s6)
-	sb a5, 39(s6)
-	sb a5, 40(s6)
-	sb a5, 41(s6)
-	sb a5, 42(s6)
-	sb a5, 43(s6)
-	sb a5, 44(s6)
-	sb a5, 45(s6)
-	sb a5, 46(s6)
-	sb a5, 47(s6)
-	sb a5, 48(s6)
-	sb a5, 49(s6)
-	sb a5, 50(s6)
-	sb a5, 51(s6)
-	sb a5, 52(s6)
-	sb a5, 53(s6)
-	sb a5, 54(s6)
-	sb a5, 55(s6)
-	sb a5, 56(s6)
-	sb a5, 57(s6)
-	sb a5, 58(s6)
-	sb a5, 59(s6)
-	sb a5, 60(s6)
-	sb a5, 61(s6)
-	sb a5, 62(s6)
-	sb a5, 63(s6)
-	sb a5, 64(s6)
-	sb a5, 65(s6)
-	sb a5, 66(s6)
-	sb a5, 67(s6)
-	sb a5, 68(s6)
-	sb a5, 69(s6)
-	sb a5, 70(s6)
-	sb a5, 71(s6)
-	sb a5, 72(s6)
-	sb a5, 73(s6)
-	sb a5, 74(s6)
-	sb a5, 75(s6)
-	sb a5, 76(s6)
-	sb a5, 77(s6)
-	sb a5, 78(s6)
-	sb a5, 79(s6)
-	sb a5, 80(s6)
-	sb a5, 81(s6)
-	sb a5, 82(s6)
-	sb a5, 83(s6)
-	sb a5, 84(s6)
-	sb a5, 85(s6)
-	sb a5, 86(s6)
-	sb a5, 87(s6)
-	sb a5, 88(s6)
-	sb a5, 89(s6)
-	sb a5, 90(s6)
-	sb a5, 91(s6)
-	sb a5, 92(s6)
-	sb a5, 93(s6)
-	sb a5, 94(s6)
-	sb a5, 95(s6)
-	sb a5, 96(s6)
-	sb a5, 97(s6)
-	sb a5, 98(s6)
-	sb a5, 99(s6)
-	sb a5, 100(s6)
-	sb a5, 101(s6)
-	sb a5, 102(s6)
-	sb a5, 103(s6)
-	sb a5, 104(s6)
-	sb a5, 105(s6)
-	sb a5, 106(s6)
-	sb a5, 107(s6)
-	sb a5, 108(s6)
-	sb a5, 109(s6)
-	sb a5, 110(s6)
-	sb a5, 111(s6)
-	addi s7, zero, 0
+	addi t0, s6, 112
 22:
-	addi s8, zero, 0
+	addi t0, t0, -1
+	sb a5, 0(t0)
+	bne t0, s6, 22b
+	addi s7, zero, 0
 23:
+	addi s8, zero, 0
+24:
 	add t2, s9, s7
 	add t2, t2, s8
 	lui t0, 24576
@@ -669,7 +562,7 @@ vg_slhdsa_shake_fors_128f:
 	sd t6, 56(t3)
 	addi s8, s8, 4
 	addi t0, s8, -64
-	bnez t0, 23b
+	bnez t0, 24b
 	addi t2, s6, 16
 	add t3, s9, s7
 	addi t0, s7, 0
@@ -705,7 +598,7 @@ vg_slhdsa_shake_fors_128f:
 	addi s7, s7, 64
 	addi t2, zero, 64
 	sub t0, s7, t2
-	bnez t0, 22b
+	bnez t0, 23b
 	addi t2, s5, 0
 	slli t2, t2, 4
 	add t2, t2, s2

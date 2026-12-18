@@ -497,13 +497,6 @@ theorem leaves_ok (hz : Sz p) {t4 : Prog isa} (hV : Verified RISCV64.target t4 (
 
 /-! ## The heights -/
 
-/-- The heights block, as `heights` has it. -/
-abbrev hbList (p : Params) : List Instr :=
-  lea .t2 .s4 (p.len * p.n) ++ zeroBytesU .t2 0 (p.hp * p.n) ++
-    Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
-    ([Thash4.mov .a0 .s2] : List Instr) ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ p.hp) ++
-    ([.li .a3 0, Thash4.mov .a4 .t2, Thash4.mov .a5 .s3] : List Instr)
-
 /-- The registers the heights block writes. -/
 abbrev hbRegs : List Reg := [.t2, .a5, .t0, .a0, .a1, .a2, .a3, .a4]
 
@@ -528,12 +521,12 @@ theorem readW_write_other (m : Mem) {a b : Addr} (v : BitVec 64) (h : Mem.Sep a 
 
 /-- The heights block: the authentication path zeroed, `levels`'s parameters
 and arguments. -/
-theorem hblock_ok (hz : Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Addr}
+theorem hblock_ok (hz : Sz p) (hhp9 : p.hp ≤ 9) (hhp0 : 0 < p.hp) {u : State} {S sig : Addr}
     (h2 : u.gpr .s2 = S) (h4 : u.gpr .s4 = sig) (hwS : (⟨S, 65536⟩ : Region) ∈ u.wr)
     (hws : (⟨sig, p.xmssSigLen⟩ : Region) ∈ u.wr) (hfS : S.toNat + 65536 ≤ 2 ^ 64) (hSa : S.toNat % 8 = 0)
     (hAd : Region.Disjoint ⟨sig, p.xmssSigLen⟩ ⟨S, Layout.oSigTmp⟩) {Q : State → Prop}
     (k : ∀ v, HB p u v S (sig + BitVec.ofNat 64 (p.len * p.n)) → Q v) :
-    WP isa (.block (hbList p)) u Q := by
+    WP isa (Xmss.heightsPre ⟨p.n, p.len⟩ p.hp) u Q := by
   have hn32 := hz.n32
   have hln : p.len * p.n ≤ 2144 := by rw [hz.len]; rcases hz.nv with e | e | e <;> rw [e] <;> decide
   have h512 : 2 ^ p.hp ≤ 512 :=
@@ -543,15 +536,17 @@ theorem hblock_ok (hz : Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Addr}
   obtain ⟨AU, hAU⟩ : ∃ AU, AU = sig + BitVec.ofNat 64 (p.len * p.n) := ⟨_, rfl⟩
   rw [← hAU] at k
   have hSL := xmssSigLen_eq p
-  simp only [hbList, List.append_assoc]
-  refine lea_ok (.inr (by decide)) (by omega) fun t₁ o₁ e₁ => ?_
+  unfold Xmss.heightsPre
+  refine WP.seq ?_
+  rw [← List.append_nil (lea .t2 .s4 _)]
+  refine lea_ok (.inr (by decide)) (by show p.len * p.n < 2 ^ 31; omega) fun t₁ o₁ e₁ => WP.block_nil ?_
   have h10 : t₁.gpr .t2 = AU := by rw [e₁, h4, hAU]
-  refine zeroBytesU_ok (t := .t2) (by decide) (by omega) (by omega) (by
-      rw [o₁.wr, h10, Wots4.add0]
+  refine WP.seq (zeroBytesL_ok (t := .t2) (b := p.hp * p.n) (by decide) (by decide) (by decide)
+    (Nat.mul_pos hhp0 (by have := hz.n16; omega)) (by omega) h10 (by
+      rw [o₁.wr]
       refine ⟨_, hws, ?_⟩
       rw [hAU]
-      exact Offset.contains_base sig (by rw [hSL]) (by omega)) fun t₂ k₂ f₂ z₂ => ?_
-  rw [h10, Wots4.add0] at f₂ z₂
+      exact Offset.contains_base sig (by rw [hSL]) (by omega)) fun t₂ k₂ f₂ z₂ => ?_)
   have h2₂ : t₂.gpr .s2 = S := by rw [k₂.get _ (by decide), o₁.get _ (by decide), h2]
   have hwS₂ : (⟨S, 65536⟩ : Region) ∈ t₂.wr := by rw [k₂.wr, o₁.wr]; exact hwS
   have hal : ∀ i < 4, (at' S (Layout.oVar 3 i)).toNat % 8 = 0 := fun i hi =>
@@ -724,7 +719,7 @@ theorem heights_ok (hz : Sz p) {t4 : Prog isa} (hV : Verified RISCV64.target t4 
     have := Nat.mul_le_mul (show 2 ^ p.hp + 8 ≤ 520 by omega) hn32; omega
   obtain ⟨AU, hAU⟩ : ∃ AU, AU = sig + BitVec.ofNat 64 (p.len * p.n) := ⟨_, rfl⟩
   unfold Xmss.heights
-  refine WP.seq (hblock_ok hz hhp9 hI.s2 hI.s4 (by rw [hI.wr]; exact hwS) (by rw [hI.wr]; exact hws) hfS
+  refine WP.seq (hblock_ok hz hhp9 (by omega) hI.s2 hI.s4 (by rw [hI.wr]; exact hwS) (by rw [hI.wr]; exact hws) hfS
     hR.scr_al hsigd fun v hv => ?_)
   rw [← hAU] at hv
   have hvfr : ∀ {o l : Nat}, o + l ≤ Layout.oVar 3 0 ∨ Layout.oVar 3 0 + 32 ≤ o → o + l ≤ Layout.oSigTmp →
@@ -973,7 +968,8 @@ theorem xmss_correct (hz : Sz p) {t4 : Prog isa}
 /-- The stack `xmssTree` takes: its `thash`'s. -/
 theorem xmss_sdepth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog isa) :
     sdepth (Xmss.xmssTree L hp t4name wn ln t4) = sdepth t4 := by
-  simp only [Xmss.xmssTree, Xmss.digits, Xmss.leafBody, Xmss.heights, sdepth, Wots4.wots4_sdepth, Levels.levels_sdepth]
+  simp only [Xmss.xmssTree, Xmss.digits, Xmss.leafBody, Xmss.heights, sdepth, Wots4.wots4_sdepth,
+    Levels.levels_sdepth, Xmss.heightsPre, zeroBytesL]
   omega
 
 end VG.Proof.SlhDsa.RISCV64.XmssTree

@@ -32,7 +32,7 @@ memory), the bytes it writes (`bytesAt`) and the ranges it writes in
   bytes, big-endian, `toByte`), both through `t0`;
 * copies and zeroing: `copyWords_ok` (8-byte aligned, through `t6`),
   `copyWordsU_ok` (from any address, a byte at a time), `copyWordsUD_ok` (to
-  any address), `zeroWords_ok`, `zeroBytesU_ok`;
+  any address), `zeroWords_ok`, `zeroBytesL_ok`;
 * masked XORs and selections into a buffer at any address:
   `ldXorMaskedU_ok`, `ldSelMaskedU_ok` (a word), `xorWordsU_ok`,
   `selWordsU_ok` (the `n / 8` words of a node), with their posts `XorPost`
@@ -993,42 +993,80 @@ theorem zeroWords_ok {t : Reg} (ht : t ≠ .t6) {d w : Nat} (hd : d + 8 * w ≤ 
     exact bytesAt_eq_of (by simp) fun q hq => by
       rw [b₁ q hq, List.getD_eq_getElem?_getD, List.getElem?_replicate]; simp [hq]
 
-/-- `zeroBytesU t d b`: the `b` bytes at `t + d`, at any address, zeroed;
-only `a5` changes. -/
-theorem zeroBytesU_ok {t : Reg} (ht : t ≠ .a5) {d b : Nat} (hd : d + b ≤ 2048) (hb : b < 2 ^ 64)
-    (hout : InRegions s.wr (s.gpr t + BitVec.ofNat 64 d) b)
-    (k : ∀ s', Keep [.a5] s s' → Frame [⟨s.gpr t + BitVec.ofNat 64 d, b⟩] s.mem s'.mem →
-      bytesAt s'.mem (s.gpr t + BitVec.ofNat 64 d) b = List.replicate b 0 → WP isa (.block is) s' Q) :
-    WP isa (.block (zeroBytesU t d b ++ is)) s Q := by
-  simp only [zeroBytesU, List.cons_append]
-  refine wp_li (imm := 0) (by decide) fun s₀ u₀ => ?_
-  have g₀ : s₀.gpr t = s.gpr t := u₀.other t ht
-  rw [List.map_eq_flatMap, WP.block_append_iff]
-  let D := s.gpr t + BitVec.ofNat 64 d
-  refine WP.mono (wp_range_flatMap (P := fun j st => j ≤ b → Keep [] s₀ st ∧ Frame [⟨D, b⟩] s₀.mem st.mem ∧
-      ∀ q < j, st.mem (D + BitVec.ofNat 64 q) = 0) b
-    (fun _ => ⟨Keep.refl _ _, Frame.refl _ _, fun q hq => absurd hq (by omega_using [])⟩)
-    fun j hj st hP => ?_) fun s' h => ?_
-  · obtain ⟨k₁, f₁, b₁⟩ := hP (by omega_using [hj])
-    refine wp_sb (a := D + BitVec.ofNat 64 j) (by omega_using [hd, hj])
-      (by rw [k₁.get t (by simp), g₀, addr_add]) (by rw [k₁.wr, u₀.wr]; exact InRegions.sub hout (by omega_using [hj]))
-      fun s₂ u₂ => WP.block_nil fun _ => ⟨(k₁.trans (mupd_keep u₂)).mono (by simp), ?_, fun q hq => ?_⟩
-    · rw [u₂.mem]
-      exact f₁.writeW (List.mem_singleton_self _) _ (Offset.contains_base (n := 1) _ (by omega_using [hj])
-        (by omega_using [hj, hb]))
-    · rw [u₂.mem, WriteBytes.writeW8_apply, k₁.get .a5 (by simp), u₀.gpr]
-      by_cases e : q = j
-      · subst e; simp only [ite_true]; decide
-      · rw [ite_eq_right_of_eq_false _ _ (eq_false (Offset.add_ofNat_ne D (by omega_using [hq, hj, hb]) (by omega_using [hj, hb]) e))]
-        exact b₁ q (by omega_using [hq, e])
-  · obtain ⟨k₁, f₁, b₁⟩ := h (Nat.le_refl _)
-    rw [u₀.mem] at f₁
-    refine k s' ⟨fun r hr => by rw [k₁.get r (by simp), u₀.other r (by simpa using hr)], by rw [k₁.rd, u₀.rd],
-      by rw [k₁.wr, u₀.wr], by rw [k₁.sp, u₀.sp]⟩ f₁ ?_
-    exact bytesAt_eq_of (by simp) fun q hq => by
-      rw [b₁ q hq, List.getD_eq_getElem?_getD, List.getElem?_replicate]; simp [hq]
-
 end
+
+/-- `bne`'s condition. -/
+theorem evalNe (s : State) (x y : Reg) : isa.eval (.ne x y) s = some (s.gpr x != s.gpr y) := rfl
+
+/-- `T + x` is `T` exactly when `x` is 0, for `x < 2⁶⁴`. -/
+theorem add_ofNat_bne (T : Addr) {x : Nat} (hx : x < 2 ^ 64) :
+    (T + BitVec.ofNat 64 x != T) = decide (x ≠ 0) := by
+  by_cases h : x = 0
+  · subst h; simp
+  · have e : T + BitVec.ofNat 64 x ≠ T + BitVec.ofNat 64 0 := Offset.add_ofNat_ne T hx (by decide) h
+    rw [BitVec.add_zero] at e
+    simp [h, e]
+
+/-- The loop of `zeroBytesL`, with `m` bytes left. -/
+structure ZeroL (s : State) (t z a : Reg) (T : Addr) (b m : Nat) (st : State) : Prop where
+  pos : 0 < m
+  le : m ≤ b
+  keep : Keep [z, a] s st
+  z0 : st.gpr z = 0
+  a : st.gpr a = T + BitVec.ofNat 64 m
+  frame : Frame [⟨T, b⟩] s.mem st.mem
+  done : ∀ q, m ≤ q → q < b → st.mem (T + BitVec.ofNat 64 q) = 0
+
+/-- `zeroBytesL t z a b`: the `b` bytes at `t`, at any address, zeroed; only
+`z` and `a` change. -/
+theorem zeroBytesL_ok {s : State} {t z a : Reg} (hzt : z ≠ t) (hat : a ≠ t) (hza : z ≠ a) {b : Nat}
+    (hb0 : 0 < b) (hb : b < 2048) {T : Addr} (hT : s.gpr t = T) (hout : InRegions s.wr T b)
+    {Q : State → Prop} (k : ∀ s', Keep [z, a] s s' → Frame [⟨T, b⟩] s.mem s'.mem →
+      bytesAt s'.mem T b = List.replicate b 0 → Q s') :
+    WP isa (zeroBytesL t z a b) s Q := by
+  unfold zeroBytesL
+  refine WP.seq (wp_li (imm := 0) (by decide) fun s₀ u₀ => wp_addi hb fun s₁ u₁ => WP.block_nil ?_)
+  have h₁ : ZeroL s t z a T b b s₁ :=
+    ⟨hb0, Nat.le_refl _, ((upd_only u₀).keep.trans (upd_only u₁).keep).mono (by simp),
+      by rw [u₁.other z hza, u₀.gpr]; rfl, by rw [u₁.gpr, u₀.other t hzt.symm, hT],
+      by rw [u₁.mem, u₀.mem]; exact Frame.refl _ _, fun q h₁ h₂ => absurd h₂ (by omega_using [h₁])⟩
+  refine wpLoop (I := fun m st => ZeroL s t z a T b m st) (fun m => !decide (m = 1)) (fun m => m - 1)
+    (fun m st hI => ?_) b h₁
+  have gt : st.gpr t = T := by rw [hI.keep.get t (by simp [hzt.symm, hat.symm]), hT]
+  refine wp_subi (imm := 1) (by decide) fun s₂ u₂ => ?_
+  have e₂ : s₂.gpr a = T + BitVec.ofNat 64 (m - 1) := by
+    rw [u₂.gpr, hI.a, show T + BitVec.ofNat 64 m = T + BitVec.ofNat 64 (m - 1) + BitVec.ofNat 64 1 by
+      rw [addr_add, Nat.sub_add_cancel hI.pos], BitVec.add_sub_cancel]
+  refine wp_sb (a := T + BitVec.ofNat 64 (m - 1)) (by decide) (by rw [e₂, BitVec.add_zero])
+    (by rw [u₂.wr, hI.keep.wr]; exact InRegions.sub hout (by omega_using [hI.pos, hI.le])) fun s₃ u₃ => WP.block_nil ?_
+  have g₃ : ∀ r, s₃.gpr r = s₂.gpr r := fun r => by rw [u₃.gpr]
+  have m₃ : s₃.mem = st.mem.writeW (T + BitVec.ofNat 64 (m - 1)) ((s₂.gpr z).setWidth 8) := by
+    rw [u₃.mem, u₂.mem]
+  have z₂ : s₂.gpr z = 0 := by rw [u₂.other z hza, hI.z0]
+  have hdone : ∀ q, m - 1 ≤ q → q < b → s₃.mem (T + BitVec.ofNat 64 q) = 0 := fun q h₁ h₂ => by
+    rw [m₃, WriteBytes.writeW8_apply, z₂]
+    by_cases e : q = m - 1
+    · subst e; simp only [ite_true]; decide
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false (Offset.add_ofNat_ne T (by omega_using [h₂, hb])
+        (by omega_using [hI.le, hb]) e))]
+      exact hI.done q (by omega_using [h₁, e]) h₂
+  have hF : Frame [⟨T, b⟩] s.mem s₃.mem := by
+    rw [m₃]
+    exact hI.frame.writeW (List.mem_singleton_self _) _ (Offset.contains_base (n := 1) _ (by omega_using [hI.pos, hI.le])
+      (by omega_using [hI.le, hb]))
+  have K : Keep [z, a] s s₃ := ((hI.keep.trans (upd_only u₂).keep).trans (mupd_keep u₃)).mono (by simp)
+  have hc : decide (m - 1 ≠ 0) = !decide (m = 1) := by
+    by_cases e : m = 1
+    · subst e; rfl
+    · simp only [e, decide_false, Bool.not_false, decide_eq_true_eq]; omega_using [hI.pos, e]
+  refine ⟨by rw [evalNe, g₃, g₃, e₂, u₂.other t hat.symm, gt, add_ofNat_bne T (by omega_using [hI.le, hb]), hc],
+    fun hc => ?_, fun hc => ⟨by omega_using [hI.pos], ?_⟩⟩
+  · have hm : m = 1 := by simpa using hc
+    refine k s₃ K hF (bytesAt_eq_of (by simp) fun q hq => ?_)
+    rw [hdone q (by omega_using [hm]) hq, List.getD_eq_getElem?_getD, List.getElem?_replicate]; simp [hq]
+  · have hm : m ≠ 1 := by simpa using hc
+    exact ⟨by omega_using [hI.pos, hm], by omega_using [hI.le], K, by rw [g₃, z₂],
+      by rw [g₃, e₂], hF, hdone⟩
 
 /-! ## Masked XORs and selections into a buffer at any address -/
 
