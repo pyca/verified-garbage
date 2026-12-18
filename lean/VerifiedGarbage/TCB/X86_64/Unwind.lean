@@ -180,6 +180,18 @@ def unwindEntryOk (c : Prog isa) (s : State) : Prop :=
     ∀ r ∈ s.wr, r.Disjoint ⟨s.gpr .rsp, 8⟩ ∧
       r.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 (unwindDepth c), unwindDepth c⟩
 
+/-- The bytes the push of a frame has taken below the stack pointer after the
+`k`-th (from 1) line the printer writes for it (`Unwind.Spec.pushTaken`):
+`push r64` takes 8 bytes (SDM Vol. 2, "PUSH"), one per register of `push rs`
+and `save rs`; `subRsp` is printed as a `sub rsp, n` and a probe for each of
+its steps (`frameSteps probeStep`, `TCB/X86_64/Print.lean`), and the probe,
+`test`, writes no register (SDM Vol. 2, "TEST"): after the `k`-th line, the
+first `(k + 1) / 2` steps are taken. -/
+def Instr.pushTaken : Instr → Nat → Nat
+  | .push _, k | .save _, k => 8 * k
+  | .subRsp bytes, k => ((frameSteps probeStep bytes).take ((k + 1) / 2)).sum
+  | _, _ => 0
+
 /-- x86-64's unwind rules (see the module docs). -/
 def unwindSpec : Unwind.Spec isa where
   callBytes := 8
@@ -195,5 +207,6 @@ def unwindSpec : Unwind.Spec isa where
   chain := Instr.unwindChain
   spNum := dwarfNum .rsp
   chainPush := allocDynCfa
+  pushTaken := Instr.pushTaken
 
 end VG.X86_64

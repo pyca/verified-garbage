@@ -35,10 +35,13 @@ code `b`, entered in the state `s₁`.
 What `Runs` does not reach is inside an instruction of the model that the
 printer writes as more than one machine instruction. The printer writes no
 such instruction that moves the stack pointer but the push and pop of a frame,
-for which `function` writes the CFA after each machine instruction, each
-moving the stack pointer by an equal share of the frame: on x86-64, one
-`push r64` or `pop r64` (8 bytes, SDM Vol. 2, "PUSH", "POP") per register.
-But the push of a frame whose size is in a register (`Spec.chain`), a loop
+for which `function` writes the CFA after each machine instruction. Each
+line of a frame's pop moves the stack pointer by an equal share of the frame:
+on x86-64, one `pop r64` (8 bytes, SDM Vol. 2, "POP") per register, or one
+`add rsp, n`. The target says how far each line of a frame's push has moved
+it (`Spec.pushTaken`, unproven, as the shares are): on x86-64, one `push r64`
+(8 bytes, "PUSH") per register, or the `sub rsp, n` of each step of a large
+frame, each followed by its probe (`test`), which does not move it. But the push of a frame whose size is in a register (`Spec.chain`), a loop
 that moves the stack pointer a page at a time: the target says what the CFA
 is after each of its machine instructions (`Spec.chainPush`, unproven, as
 the shares are), from the registers that hold the stack pointer before it.
@@ -177,6 +180,11 @@ structure Spec where
   Before its first line the CFA is the stack pointer plus `callBytes + d`;
   after its last, `lower` writes the rule through the back chain. -/
   chainPush : M.Instr → Nat → Nat → Option (List Nat)
+  /-- The bytes the push of a frame (that stores no back chain) has taken below
+  the stack pointer after its `k`-th (from 1) printed line: `frameBytes` after
+  its last. Unproven, as the printer's lines are: the target says it from
+  what each line it prints for the push does. -/
+  pushTaken : M.Instr → Nat → Nat
 
 variable {M}
 
@@ -394,7 +402,7 @@ def lower (P : Printer M) (u : Spec M) (pres : List Nat) (full : Bool) :
       if pres.contains r && !sv.any (·.1 == r) then some (r, u.callBytes + d + u.callBytes * k)
       else none
     let (lb, kb, n) := lower P u pres full body ch (d + b) n (sv ++ new)
-    (withCfa (ruleLine u full ch) li (fun k => d + b * k / li.length)
+    (withCfa (ruleLine u full ch) li (fun k => d + u.pushTaken i k)
         (fun k => match new.find? (·.1 == rs.getD (k - 1) 0) with
           | some (r, off) => [offsetLine r off]
           | none => []) ++
