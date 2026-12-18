@@ -22,118 +22,21 @@ vg_slhdsa_sha2_xmsspk_n16:
 	addi %r27, %r6, 0
 	li %r12, 0
 	li %r11, 15
-	lbz %r9, 1984(%r19)
+	li %r8, 0
+20:
+	add %r7, %r19, %r8
+	lbz %r9, 1984(%r7)
+	add %r7, %r7, %r8
 	rldicl %r10, %r9, 60, 4
 	and %r9, %r9, %r11
-	stb %r10, 1856(%r19)
-	stb %r9, 1857(%r19)
+	stb %r10, 1856(%r7)
+	stb %r9, 1857(%r7)
 	add %r12, %r12, %r10
 	add %r12, %r12, %r9
-	lbz %r9, 1985(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1858(%r19)
-	stb %r9, 1859(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1986(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1860(%r19)
-	stb %r9, 1861(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1987(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1862(%r19)
-	stb %r9, 1863(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1988(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1864(%r19)
-	stb %r9, 1865(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1989(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1866(%r19)
-	stb %r9, 1867(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1990(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1868(%r19)
-	stb %r9, 1869(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1991(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1870(%r19)
-	stb %r9, 1871(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1992(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1872(%r19)
-	stb %r9, 1873(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1993(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1874(%r19)
-	stb %r9, 1875(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1994(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1876(%r19)
-	stb %r9, 1877(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1995(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1878(%r19)
-	stb %r9, 1879(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1996(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1880(%r19)
-	stb %r9, 1881(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1997(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1882(%r19)
-	stb %r9, 1883(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1998(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1884(%r19)
-	stb %r9, 1885(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
-	lbz %r9, 1999(%r19)
-	rldicl %r10, %r9, 60, 4
-	and %r9, %r9, %r11
-	stb %r10, 1886(%r19)
-	stb %r9, 1887(%r19)
-	add %r12, %r12, %r10
-	add %r12, %r12, %r9
+	addi %r8, %r8, 1
+	addi %r10, %r8, -16
+	cmpldi %cr0, %r10, 0
+	bne %cr0, 20b
 	li %r8, 480
 	subf %r8, %r12, %r8
 	rldicl %r10, %r8, 56, 8
@@ -148,7 +51,7 @@ vg_slhdsa_sha2_xmsspk_n16:
 	li %r10, 0
 	std %r10, 1360(%r19)
 	std %r10, 1368(%r19)
-20:
+21:
 	add %r11, %r19, %r10
 	lbz %r11, 1856(%r11)
 	add %r8, %r19, %r11
@@ -158,10 +61,10 @@ vg_slhdsa_sha2_xmsspk_n16:
 	addi %r10, %r10, 1
 	addi %r9, %r10, -35
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 20b
+	bne %cr0, 21b
 	li %r10, 0
 	li %r12, 0
-21:
+22:
 	add %r8, %r19, %r10
 	lbz %r7, 1360(%r8)
 	stb %r12, 1360(%r8)
@@ -169,9 +72,9 @@ vg_slhdsa_sha2_xmsspk_n16:
 	addi %r10, %r10, 1
 	addi %r9, %r10, -16
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 21b
+	bne %cr0, 22b
 	li %r10, 0
-22:
+23:
 	add %r11, %r19, %r10
 	lbz %r11, 1856(%r11)
 	add %r8, %r19, %r11
@@ -183,10 +86,10 @@ vg_slhdsa_sha2_xmsspk_n16:
 	addi %r10, %r10, 1
 	addi %r9, %r10, -35
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 22b
+	bne %cr0, 23b
 	lbz %r11, 1314(%r19)
 	stb %r11, 1315(%r19)
-23:
+24:
 	li %r24, 15
 	add %r10, %r19, %r22
 	lbz %r10, 1280(%r10)
@@ -287,8 +190,8 @@ vg_slhdsa_sha2_xmsspk_n16:
 	addi %r23, %r24, 0
 	addi %r9, %r24, -15
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 24f
-25:
+	beq %cr0, 25f
+26:
 	li %r9, 3260
 	stwbrx %r23, %r19, %r9
 	li %r9, 3388
@@ -310,7 +213,7 @@ vg_slhdsa_sha2_xmsspk_n16:
 	subf %r8, %r11, %r23
 	rldicl %r8, %r8, 1, 63
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 26f
+	beq %cr0, 27f
 	addi %r12, %r10, 0
 	rldicr %r12, %r12, 4, 59
 	add %r12, %r12, %r21
@@ -318,25 +221,9 @@ vg_slhdsa_sha2_xmsspk_n16:
 	std %r7, 3264(%r19)
 	ld %r7, 8(%r12)
 	std %r7, 3272(%r19)
-26:
-	add %r10, %r19, %r22
-	lbz %r10, 1281(%r10)
-	add %r11, %r19, %r10
-	lbz %r11, 1856(%r11)
-	subf %r8, %r11, %r23
-	rldicl %r8, %r8, 1, 63
-	cmpldi %cr0, %r8, 0
-	beq %cr0, 27f
-	addi %r12, %r10, 0
-	rldicr %r12, %r12, 4, 59
-	add %r12, %r12, %r21
-	ld %r7, 0(%r12)
-	std %r7, 3392(%r19)
-	ld %r7, 8(%r12)
-	std %r7, 3400(%r19)
 27:
 	add %r10, %r19, %r22
-	lbz %r10, 1282(%r10)
+	lbz %r10, 1281(%r10)
 	add %r11, %r19, %r10
 	lbz %r11, 1856(%r11)
 	subf %r8, %r11, %r23
@@ -347,12 +234,12 @@ vg_slhdsa_sha2_xmsspk_n16:
 	rldicr %r12, %r12, 4, 59
 	add %r12, %r12, %r21
 	ld %r7, 0(%r12)
-	std %r7, 3520(%r19)
+	std %r7, 3392(%r19)
 	ld %r7, 8(%r12)
-	std %r7, 3528(%r19)
+	std %r7, 3400(%r19)
 28:
 	add %r10, %r19, %r22
-	lbz %r10, 1283(%r10)
+	lbz %r10, 1282(%r10)
 	add %r11, %r19, %r10
 	lbz %r11, 1856(%r11)
 	subf %r8, %r11, %r23
@@ -363,15 +250,31 @@ vg_slhdsa_sha2_xmsspk_n16:
 	rldicr %r12, %r12, 4, 59
 	add %r12, %r12, %r21
 	ld %r7, 0(%r12)
+	std %r7, 3520(%r19)
+	ld %r7, 8(%r12)
+	std %r7, 3528(%r19)
+29:
+	add %r10, %r19, %r22
+	lbz %r10, 1283(%r10)
+	add %r11, %r19, %r10
+	lbz %r11, 1856(%r11)
+	subf %r8, %r11, %r23
+	rldicl %r8, %r8, 1, 63
+	cmpldi %cr0, %r8, 0
+	beq %cr0, 210f
+	addi %r12, %r10, 0
+	rldicr %r12, %r12, 4, 59
+	add %r12, %r12, %r21
+	ld %r7, 0(%r12)
 	std %r7, 3648(%r19)
 	ld %r7, 8(%r12)
 	std %r7, 3656(%r19)
-29:
+210:
 	addi %r23, %r23, 1
 	addi %r9, %r23, -15
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 25b
-24:
+	bne %cr0, 26b
+25:
 	add %r10, %r19, %r22
 	lbz %r10, 1280(%r10)
 	add %r11, %r19, %r10
@@ -420,7 +323,7 @@ vg_slhdsa_sha2_xmsspk_n16:
 	addi %r9, %r22, -35
 	rldicl %r9, %r9, 1, 63
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 23b
+	bne %cr0, 24b
 	lis %r9, 256
 	ori %r9, %r9, 0
 	stw %r9, 3760(%r19)
@@ -442,7 +345,7 @@ vg_slhdsa_sha2_xmsspk_n16:
 	std %r7, 3272(%r19)
 	li %r25, 0
 	addi %r26, %r20, 0
-210:
+211:
 	addi %r12, %r25, 0
 	rldicr %r12, %r12, 4, 59
 	add %r12, %r12, %r21
@@ -450,7 +353,7 @@ vg_slhdsa_sha2_xmsspk_n16:
 	li %r9, 1
 	and %r9, %r26, %r9
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 211f
+	beq %cr0, 212f
 	ld %r7, 3264(%r19)
 	std %r7, 3280(%r19)
 	ld %r7, 3272(%r19)
@@ -459,13 +362,13 @@ vg_slhdsa_sha2_xmsspk_n16:
 	std %r7, 3264(%r19)
 	ld %r7, 8(%r12)
 	std %r7, 3272(%r19)
-	b 212f
-211:
+	b 213f
+212:
 	ld %r7, 0(%r12)
 	std %r7, 3280(%r19)
 	ld %r7, 8(%r12)
 	std %r7, 3288(%r19)
-212:
+213:
 	lis %r9, 512
 	ori %r9, %r9, 0
 	stw %r9, 3248(%r19)
@@ -486,7 +389,7 @@ vg_slhdsa_sha2_xmsspk_n16:
 	addi %r25, %r25, 1
 	subf %r9, %r27, %r25
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 210b
+	bne %cr0, 211b
 	ld %r7, 3264(%r19)
 	std %r7, 1984(%r19)
 	ld %r7, 3272(%r19)
