@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Hash
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
 import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2HashCT
+import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Mid
 import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopScrub
 import VerifiedGarbage.Proof.SlhDsa.Arm.Blocks
 import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
@@ -257,16 +258,51 @@ theorem hashD2_ok (hK : VG sha2_128s σ) (hsl : sigL σ = sha2_128s.sigLen) (h4 
     hc.keys 0 (by decide), hc.keys 1 (by decide)]
   simp only [Nat.mul_zero, Nat.mul_one, at', BitVec.add_zero]
 
+/-- The hash value after `PK.seed`'s block, to `oMid`, keeping what the
+digest's hash left. -/
+theorem mid_ok (hK : VG sha2_128s σ) (hc : Ctx sha2_128s σ t) (hr : HRegs σ t)
+    (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) sha2_128s.m = Dv sha2_128s σ) :
+    WP isa Impl.SlhDsa.Arm.Thash4Sha2.midInit t fun t' =>
+      Ctx sha2_128s σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) sha2_128s.m = Dv sha2_128s σ ∧
+        VerifyTop.MidV sha2_128s σ t' := by
+  refine WP.mono (Sha2Mid.midInit_ok (hc.scr hK)) fun t' h => ?_
+  have hW : Region.Sub ⟨State.addr (scrB σ), Proof.SlhDsa.Arm.workLen⟩ (SCR σ) := Region.sub_prefix (by decide)
+  have hw : ∀ r ∈ [(⟨State.addr (scrB σ), Proof.SlhDsa.Arm.workLen⟩ : Region)], Free σ r := fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact .inl ⟨hW, (Offset.disjoint_base _ (by rw [Top.oTop_eq]; decide) (by rw [Top.oTop_eq]; decide)).symm⟩
+  refine ⟨hc.of_frame (by decide) hK h.rd h.wr h.sp (h.gpr _ (by decide) (by decide)) h.frame hw,
+    hr.of fun r hr' => h.gpr r (by revert r; decide) (by revert r; decide), ?_, ?_⟩
+  · have hd : Region.Disjoint ⟨at' (scrB σ) Layout.oDigest, sha2_128s.m⟩ ⟨State.addr (scrB σ), Proof.SlhDsa.Arm.workLen⟩ :=
+      Offset.disjoint_base _ (by decide) (by decide)
+    rw [Blocks.bytesAt_frame h.frame (Top.disj_one hd) (by decide), hD]
+  · show bytesAt t'.mem _ 32 = Proof.SlhDsa.Arm.sha2Mid _
+    rw [h.mid]
+    exact congrArg Proof.SlhDsa.Arm.sha2Mid hc.pks
+
+/-- The digest, then the hash value after `PK.seed`'s block. -/
+theorem hashDMid_ok (hK : VG sha2_128s σ) (hsl : sigL σ = sha2_128s.sigLen) (h4 : ctxL σ < 256)
+    (hc : Ctx sha2_128s σ t) (hr : HRegs σ t) :
+    WP isa (Impl.SlhDsa.Arm.Sha2.hashDMid sha2_128s) t fun t' =>
+      Ctx sha2_128s σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) sha2_128s.m = Dv sha2_128s σ ∧
+        VerifyTop.MidV sha2_128s σ t' :=
+  WP.seq (WP.mono (hashD2_ok hK hsl h4 hc hr) fun _ ⟨c, r, D⟩ => mid_ok hK c r D)
+
 end
 
 /-- The digest's hash, in two runs. -/
 theorem hashD2_ct {σ₁ σ₂ : State} (hK₁ : VG sha2_128s σ₁) (hK₂ : VG sha2_128s σ₂) (hE : PubE σ₁ σ₂)
     (hsl : sigL σ₁ = sha2_128s.sigLen) (h4 : ctxL σ₁ < 256) :
     RelCT isa (fun a b => (Ctx sha2_128s σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx sha2_128s σ₂ b ∧ HRegs σ₂ b))
-      (Impl.SlhDsa.Arm.Sha2.hashD sha2_128s .r10) (fun _ _ => True) :=
-  RelCT.mono ((verifyEnv hK₁ hK₂ hE).hashD_ct (env_msgRegs hK₁ hK₂ hE h4) (env_R hK₁ hK₂ hE _ (by decide))
-      (env_pieceR hK₁ hK₂ hE hsl) (env_extR hK₁ hK₂ hE hsl) (env_len hK₁ hK₂ hE h4) (env_digest hK₁ hK₂ hE))
-    (fun a b ⟨ha, hb⟩ => ⟨.inl ha, .inr hb⟩) fun _ _ h => h
+      (Impl.SlhDsa.Arm.Sha2.hashDMid sha2_128s) (fun _ _ => True) := by
+  have h4₂ : ctxL σ₂ < 256 := by rw [show ctxL σ₂ = ctxL σ₁ by simp only [ctxL, hE.a0]]; exact h4
+  have hsl₂ : sigL σ₂ = sha2_128s.sigLen := by rw [show sigL σ₂ = sigL σ₁ by simp only [sigL, hE.a2]]; exact hsl
+  refine Sha2Mid.relSeq (RelCT.mono ((verifyEnv hK₁ hK₂ hE).hashD_ct (env_msgRegs hK₁ hK₂ hE h4)
+      (env_R hK₁ hK₂ hE _ (by decide)) (env_pieceR hK₁ hK₂ hE hsl) (env_extR hK₁ hK₂ hE hsl)
+      (env_len hK₁ hK₂ hE h4) (env_digest hK₁ hK₂ hE))
+    (fun a b ⟨ha, hb⟩ => ⟨.inl ha, .inr hb⟩) fun _ _ h => h)
+    (fun a ⟨ca, ra⟩ => hashD2_ok hK₁ hsl h4 ca ra) (fun b ⟨cb, rb⟩ => hashD2_ok hK₂ hsl₂ h4₂ cb rb) ?_
+  exact Sha2Mid.midInit_ct (S := scrB σ₁) (fun a ha => ha.1.scr hK₁)
+    (fun b hb => by have := hb.1.scr hK₂; rwa [show scrB σ₂ = scrB σ₁ from hE.a3.symm] at this)
 
 /-! ## `Verified` -/
 
@@ -284,10 +320,10 @@ theorem verifySha2_verified {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm
   refine Verified.of_correct (k := VerifyTop.vgK sha2_128s) (fun s h => ?_)
     (VerifyTop.verifyWith_ct_of set4 hp.vp fun hK₁ hK₂ hS h4 =>
       VerifyTop.bodyWith_ct_of set4 hp hd g hF hK₁ hK₂ hS
-        (fun _ _ hK hsl e c r => hashD2_ok hK hsl (e ▸ h4) c r) (hashD2_ct hK₁ hK₂ hS.pub hS.sl h4))
+        (fun _ _ hK hsl e c r => hashDMid_ok hK hsl (e ▸ h4) c r) (hashD2_ct hK₁ hK₂ hS.pub hS.sl h4))
     (VerifyTop.vg_implies set4)
   obtain ⟨t, s', e, hq⟩ := VerifyTop.verifyWith_wp hp.vp (fun σ s hK h4 hsl hs =>
-    VerifyTop.bodyWith_ok hp hd g hF hK hsl hs fun _ c r => hashD2_ok hK hsl h4 c r) h
+    VerifyTop.bodyWith_ok hp hd g hF hK hsl hs fun _ c r => hashDMid_ok hK hsl h4 c r) h
   exact ⟨t, s', e, hq.1, hq.2⟩
 
 /-! ## The frames -/
@@ -325,8 +361,9 @@ theorem verifySha2_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (g : Impl
   have b16 : ∀ is, CodeOk (.block is : Prog isa) 16 := fun _ => (CodeOk.block _).mono (Nat.zero_le _)
   have layer : CodeOk (Impl.SlhDsa.Arm.Verify.layerBody p f g) 16 :=
     CodeOk.seq (b16 _) (CodeOk.seq (CodeOk.call (hxc.mono (Nat.zero_le _))) (b16 _))
-  have body : CodeOk (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g (Impl.SlhDsa.Arm.Sha2.hashD p .r10)) 16 :=
-    CodeOk.seq (b16 _) (CodeOk.seq (hashD_codeOk p _) (CodeOk.seq (b16 _)
+  have body : CodeOk (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g (Impl.SlhDsa.Arm.Sha2.hashDMid p)) 16 :=
+    CodeOk.seq (b16 _) (CodeOk.seq (CodeOk.seq (hashD_codeOk p _) (Sha2Mid.midInit_codeOk.mono (Nat.zero_le _)))
+      (CodeOk.seq (b16 _)
       (CodeOk.seq (CodeOk.call (hfc.mono (Nat.zero_le _))) (CodeOk.seq (b16 _) (CodeOk.seq (CodeOk.loop layer)
         (b16 _))))))
   exact CodeOk.seq (b16 _) (CodeOk.ite (b16 _) (CodeOk.seq (b16 _) (CodeOk.ite (b16 _) body)))

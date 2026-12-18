@@ -39,7 +39,7 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.Arm (Layout)
 open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
-open VG.Proof.SlhDsa.Arm (at' scratchLen forsPkContract xmssPkContract)
+open VG.Proof.SlhDsa.Arm (at' scratchLen forsPkContract xmssPkContract famOf famOf_shake)
 open VG.Proof.SlhDsa.Arm.Top
 open VG.Proof.SlhDsa.Arm.Hash (HashPub hashM_ct)
 open VG.Proof.SlhDsa.Arm.Sign (msgA msgL ctxA ctxL scrB SCR STK Only12 PubE)
@@ -52,7 +52,8 @@ theorem body_ok {p : Params} (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) =
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
     {σ s : State} (hK : VG p σ) (hsl : sigL σ = p.sigLen) (hs : Only12 σ s) :
     WP isa (Impl.SlhDsa.Arm.Verify.verifyBody p f g) s (BodyPost p σ) :=
-  bodyWith_ok hp hd g hF hK hsl hs fun _ c r => hash_ok hp.nv hsh hp.vp.m64 hK hsl c r
+  bodyWith_ok hp hd g hF hK hsl hs fun _ c r => WP.mono (hash_ok hp.nv hsh hp.vp.m64 hK hsl c r)
+    fun _ ⟨a, b, d⟩ => ⟨a, b, d, by show (famOf p).Mid _ _; rw [famOf_shake hsh]; trivial⟩
 
 /-- `verify` (SHAKE) meets `vgK`. -/
 theorem verify_correct {p : Params} (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) = true)
@@ -86,7 +87,8 @@ theorem verify_ct {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (BitVe
     (hsh : p.family = .shake) {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f) :
     ConstantTime isa (vgK p).pre (vgK p).pub (Impl.SlhDsa.Arm.Verify.verify p f g) :=
   verifyWith_ct_of hS4 hp.vp fun hK₁ hK₂ hS _ =>
-    bodyWith_ct hS4 hp hd g hF hK₁ hK₂ hS (fun _ _ hK hsl c r => hash_ok hp.nv hsh hp.vp.m64 hK hsl c r)
+    bodyWith_ct hS4 hp hd g hF hK₁ hK₂ hS (fun _ _ hK hsl c r => WP.mono (hash_ok hp.nv hsh hp.vp.m64 hK hsl c r)
+      fun _ ⟨a, b, d⟩ => ⟨a, b, d, by show (famOf p).Mid _ _; rw [famOf_shake hsh]; trivial⟩)
       (hash_ct hp hK₁ hK₂ hS)
 
 /-! ## The contract -/

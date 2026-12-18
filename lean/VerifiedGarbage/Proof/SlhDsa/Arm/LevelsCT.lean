@@ -264,7 +264,7 @@ def lsat (p : Params) : State where
   z := false
   c := false
   v := false
-  mem _ := 0
+  mem := satMem 0x100000 p.n
   rd := []
   wr := [⟨State.addr 0x100000, scratchLen⟩, ⟨State.addr 0x10000, 1 * p.n⟩]
 
@@ -281,12 +281,18 @@ theorem lsat_pre {p : Params} (hz : NFam p) : (levelsContract p).pre (lsat p) :=
   have hh : heightsOf (lsat p) = 1 := by
     show ((2 : BitVec 32).toNat).log2 = 1
     rw [show (2 : BitVec 32).toNat = 2 ^ 1 from rfl, Nat.log2_two_pow]
-  have hv : ∀ i, varAt (lsat p).mem 0x100000 3 i = 0 := fun i => by
-    simp only [varAt, lsat, Mem.readW]
-    rw [Mem.read_eq_of_bytes (v := 0) fun j _ => (BitVec.eq_of_toNat_eq (by simp)).symm]
-    rfl
-  refine ⟨?_, ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => bytesAt_zero _ _,
-      fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _⟩,
+  have hv : ∀ i < 5, varAt (lsat p).mem 0x100000 3 i = 0 := fun i hi =>
+    satMem_readW (.inr (by simp only [Layout.oVar, Layout.oFrame, Layout.oVars, Layout.frameLen, Layout.oMid]; omega))
+      (by simp only [Layout.oVar, Layout.oFrame, Layout.oVars, Layout.frameLen]; omega)
+  refine ⟨?_, ⟨List.replicate p.n 0, List.replicate 16 0,
+      fun k hk => satLane ⟨by simp only [Layout.laneA, Layout.oA, Layout.strideA, Layout.oMid]; omega,
+        by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega⟩,
+      fun k hk => satLane ⟨by simp only [Layout.laneB, Layout.oB, Layout.strideB, Layout.oMid]; omega,
+        by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega⟩,
+      fun k hk => satLane ⟨by simp only [Layout.laneA, Layout.oA, Layout.strideA, Layout.oMid]; omega,
+        by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega⟩,
+      fun k hk => satLane ⟨by simp only [Layout.laneB, Layout.oB, Layout.strideB, Layout.oMid]; omega,
+        by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega⟩, satMem_mid p 0x100000⟩,
     by rw [hh], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hh]
     exact ⟨rfl, rfl, by show (0x100000 : BitVec 32).toNat + scratchLen ≤ _; decide,
@@ -299,9 +305,9 @@ theorem lsat_pre {p : Params} (hz : NFam p) : (levelsContract p).pre (lsat p) :=
   · rw [hh]; rfl
   · show ((2 : BitVec 32).toNat + 8) * p.n ≤ 32 * Layout.nodeSlots; rw [nodeSlots_eq]
     show (2 + 8) * p.n ≤ 32 * 520; omega_using [hn]
-  · show (varAt (lsat p).mem 0x100000 3 0).toNat < 2 ^ 24; rw [hv]; decide
-  · show (varAt (lsat p).mem 0x100000 3 1).toNat < 2 ^ 24; rw [hv]; decide
-  · show (varAt (lsat p).mem 0x100000 3 4).toNat < 2 ^ 31; rw [hv]; decide
+  · show (varAt (lsat p).mem 0x100000 3 0).toNat < 2 ^ 24; rw [hv _ (by decide)]; decide
+  · show (varAt (lsat p).mem 0x100000 3 1).toNat < 2 ^ 24; rw [hv _ (by decide)]; decide
+  · show (varAt (lsat p).mem 0x100000 3 4).toNat < 2 ^ 31; rw [hv _ (by decide)]; decide
 
 /-! ## `Verified` -/
 

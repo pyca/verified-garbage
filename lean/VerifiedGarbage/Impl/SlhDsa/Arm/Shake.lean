@@ -125,14 +125,20 @@ def writeKeys : List Instr :=
   (List.range 4).flatMap (fun c => copyWords .r5 (p.n * c) .r4 (Layout.oKeys + 32 * c) (p.n / 4)) ++
     (List.range 2).flatMap (fun c => copyWords .r6 (p.n * c) .r4 (Layout.oKeys + 64 + 32 * c) (p.n / 4))
 
+/-- `keygen` for `p`, with `m` run once the keys are at `oKeys` (SHA2's
+hash value after `PK.seed`'s block, `Thash4Sha2.midInit`; nothing for
+SHAKE's). -/
+def keyGenWith (m : Prog isa) : Prog isa :=
+  .seq (.block (saveRegsAt Layout.oTop .r3 topSaved ++ [mov .r4 .r3, mov .r5 .r1, mov .r6 .r2] ++ keysIn p 3 .r0))
+    (.seq m
+      (.seq (.block (seedLanes p ++ [.mov .r7 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov .r8 (.imm 0)] ++
+          treeLanes p .r7 .r8 .r8 ++ [mov .r0 .r4] ++ movI .r1 (2 ^ 31 - 1) ++ lea .r2 .r4 Layout.oSigTmp))
+        (.seq (.call f.xmssName (xmssCode p f))
+          (.block (copyWords .r4 Layout.oPkRoot .r4 Layout.oMsg (p.n / 4) ++ writeKeys p ++
+            restoreRegsAt Layout.oTop topSaved)))))
+
 /-- `keygen` for `p`. -/
-def keyGen : Prog isa :=
-  .seq (.block (saveRegsAt Layout.oTop .r3 topSaved ++ [mov .r4 .r3, mov .r5 .r1, mov .r6 .r2] ++
-      keysIn p 3 .r0 ++ seedLanes p ++ [.mov .r7 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov .r8 (.imm 0)] ++
-      treeLanes p .r7 .r8 .r8 ++ [mov .r0 .r4] ++ movI .r1 (2 ^ 31 - 1) ++ lea .r2 .r4 Layout.oSigTmp))
-    (.seq (.call f.xmssName (xmssCode p f))
-      (.block (copyWords .r4 Layout.oPkRoot .r4 Layout.oMsg (p.n / 4) ++ writeKeys p ++
-        restoreRegsAt Layout.oTop topSaved)))
+def keyGen : Prog isa := keyGenWith p f (.block [])
 
 /-! ## Signing -/
 

@@ -336,7 +336,8 @@ theorem bodyWith_ct_of {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) {hD : Prog isa}
     (hDok : ∀ σ t, VG p σ → sigL σ = p.sigLen → ctxL σ = ctxL σ₁ → Ctx p σ t → HRegs σ t →
-      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧
+        MidV p σ t')
     (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True) :
     RelCT isa (fun a b => Only12 σ₁ a ∧ Only12 σ₂ b)
       (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g hD) fun _ _ => True := by
@@ -357,7 +358,7 @@ theorem bodyWith_ct_of {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (
     (fun b ⟨cb, rb⟩ => hDok σ₂ b hK₂ hsl₂ hl₂ cb rb) ?_
   -- the indices and the lanes
   refine relSeq (taintR _ (fun x y ⟨⟨cx, rx, _⟩, ⟨cy, ry, _⟩⟩ r hr => ?_) (TopTaint.ck_fblock hS4))
-    (fun a ⟨ca, ra, da⟩ => fblock_ok hp hK₁ ca ra da) (fun b ⟨cb, rb, db⟩ => fblock_ok hp hK₂ cb rb db) ?_
+    (fun a ⟨ca, ra, da, ma⟩ => fblock_ok hp hK₁ ca ra da ma) (fun b ⟨cb, rb, db, mb⟩ => fblock_ok hp hK₂ cb rb db mb) ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [cx.r4, cy.r4]; exact hS.pub.a3
@@ -381,7 +382,8 @@ theorem bodyWith_ct {p : Params} (hS4 : Set4 p) (hp : VS p) (hd : encodable (Bit
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
     {σ₁ σ₂ : State} (hK₁ : VG p σ₁) (hK₂ : VG p σ₂) (hS : Same p σ₁ σ₂) {hD : Prog isa}
     (hDok : ∀ σ t, VG p σ → sigL σ = p.sigLen → Ctx p σ t → HRegs σ t →
-      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧
+        MidV p σ t')
     (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hD fun _ _ => True) :
     RelCT isa (fun a b => Only12 σ₁ a ∧ Only12 σ₂ b)
       (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g hD) fun _ _ => True :=

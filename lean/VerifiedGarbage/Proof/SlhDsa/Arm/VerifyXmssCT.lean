@@ -276,7 +276,7 @@ def xsat (p : Params) : State where
   z := false
   c := false
   v := false
-  mem _ := 0
+  mem := satMem 0x100000 p.n
   rd := [⟨State.addr 0x200000, p.xmssSigLen⟩]
   wr := [⟨State.addr 0x100000, scratchLen⟩, ⟨State.addr 0x100000, 0⟩]
 
@@ -290,9 +290,7 @@ theorem xsat_pre (hP : VP p) : (xmssPkContract p).pre (xsat p) := by
           (State.addr (0x100000 : BitVec 32)).toNat; omega)
         (by show (State.addr (0x100000 : BitVec 32)).toNat + Layout.oSigTmp ≤ _; rw [hS]; decide),
       fun r hr => ?_, fun r hr => ?_⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => VerifyFors.bytesAt_zero _ _,
-      fun k _ => VerifyFors.bytesAt_zero _ _, fun k _ => VerifyFors.bytesAt_zero _ _,
-      fun k _ => VerifyFors.bytesAt_zero _ _⟩, ?_⟩
+    ⟨List.replicate p.n 0, List.replicate 16 0, satEnv p hP.n32 0x100000⟩, ?_⟩
   · simp only [List.mem_singleton] at hr; subst hr
     show (State.addr (0x200000 : BitVec 32)).toNat + p.xmssSigLen ≤ _; rw [hG]; omega
   · simp only [List.mem_singleton] at hr; subst hr

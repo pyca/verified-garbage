@@ -181,7 +181,7 @@ theorem forsLeaf_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {
   have hlen : (2 * p.n + 32) % 8 = 0 := by rcases hP.n with e | e <;> rw [e]
   rw [ht4]
   refine tcall_wp (o := Layout.oA) (st := Layout.strideA) (len := 2 * p.n + 32) (by lay) (by lay) (by omega) hlen
-    (by lay) (by lay) hP.fam.lenF hfit T f.t4name r4₈ hw8 fun w hrd hwr hsp hpres hfr hout => ?_
+    (by lay) (by lay) hP.fam.lenF hfit T f.t4name r4₈ hw8 (ti8.fb.env.midAt (ti8.fb.env.seedA 0 (by decide))) fun w hrd hwr hsp hpres hfr hout => ?_
   have hLA : Layout.oA = Layout.laneA 0 := rfl
   rw [hLA] at hout hfr
   have tdisj : ∀ x l, Layout.laneA 0 + p.n + 16 ≤ x → x + l ≤ Layout.laneA 0 + p.n + 32 →
@@ -477,7 +477,7 @@ theorem up_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {I : Na
   refine WP.seq ?_
   rw [ht4]
   refine tcall_wp (o := Layout.oA) (st := Layout.strideA) (len := 3 * p.n + 32) (by lay) (by lay) (by omega) hlen
-    (by lay) (by lay) hP.fam.lenH hfit T f.t4name h4x hwx fun y hrd hwr hsp hpres hfr hout => ?_
+    (by lay) (by lay) hP.fam.lenH hfit T f.t4name h4x hwx (tix.fb.env.midAt (tix.fb.env.seedA 0 (by decide))) fun y hrd hwr hsp hpres hfr hout => ?_
   have hLA : Layout.oA = Layout.laneA 0 := rfl
   rw [hLA] at hout hfr
   have tdisj : ∀ x l, Layout.laneA 0 + p.n + 16 ≤ x → x + l ≤ Layout.laneA 0 + p.n + 32 →

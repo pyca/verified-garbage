@@ -16,7 +16,7 @@ open VG
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.SlhDsa.keyGenSha2_128sApi.artifact Arm.target {
-    code := Impl.SlhDsa.Arm.Fn.keyGen Spec.SlhDsa.sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 Spec.SlhDsa.sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.thash4 "128s")
+    code := Impl.SlhDsa.Arm.Fn.keyGenSha2 Spec.SlhDsa.sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 Spec.SlhDsa.sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.thash4 "128s")
     verified := Proof.SlhDsa.Arm.RegSha2.keyGen128s },
   Spec.SlhDsa.signSha2_128sApi.artifact Arm.target {
     code := Impl.SlhDsa.Arm.Fn.signSha2 Spec.SlhDsa.sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 Spec.SlhDsa.sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.thash4 "128s")

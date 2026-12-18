@@ -32,7 +32,7 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.Arm (Layout)
 open VG.Proof.SlhDsa (layerTree treeAdrs forsAdrs)
 open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
-open VG.Proof.SlhDsa.Arm (at' scratchLen changes laneTails Env forsPkContract mdAt workUsed)
+open VG.Proof.SlhDsa.Arm (at' scratchLen changes laneTails Env forsPkContract mdAt workUsed famOf)
 open VG.Proof.SlhDsa.Arm.Top
 open VG.Proof.SlhDsa.Arm.Blocks
 open VG.Proof.SlhDsa.Arm.Sign (msgA msgL ctxA ctxL scrB SCR ARGS STK PROT pairOf)
@@ -152,8 +152,13 @@ theorem Ctx.pks {p : Params} {σ t : State} (hc : Ctx p σ t) :
   simp only [Nat.mul_zero, Nat.add_zero, at', BitVec.add_zero] at h
   exact h
 
+/-- What `thash4` needs at `oMid` with `PK.seed`, in the state `t` of the
+entry `σ`: what the digest's block leaves (SHA2's computes it). -/
+abbrev MidV (p : Params) (σ t : State) : Prop :=
+  (famOf p).Mid (bytesAt t.mem (at' (scrB σ) Layout.oMid) 32) (PKs p σ)
+
 theorem fblock_ok {p : Params} (hp : VS p) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
-    (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) :
+    (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) (hM : MidV p σ t) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
   have hn := hp.nv
   have hn32 := hn.le
@@ -207,8 +212,11 @@ theorem fblock_ok {p : Params} (hp : VS p) {σ t : State} (hK : VG p σ) (hc : C
     by simp only [pairOf]; rw [h7, h8]; exact e₂,
     by rw [g₇ _ (by decide), h9, e9], by rw [g₇ _ (by decide), h10], ?_⟩
   · rw [hm₇]
-    refine env_of hn (m₁ := s₃.mem) (fun k hk => ?_) k₄.frame (fun k hk b hb => ?_)
+    refine env_of hn (m₁ := s₃.mem) (fun k hk => ?_) ?_ k₄.frame (fun k hk b hb => ?_)
     · rw [hm₃, (i₁.lanes k hk).1, (i₁.lanes k hk).2, hc.pks]; exact ⟨rfl, rfl⟩
+    · rw [hm₃, bytesAt_frame i₁.frame (seedRegions_disj hn32 _ (by simp only [Layout.oMid, oA_eq]; omega_using []))
+        (by decide)]
+      exact hM
     · rw [k₄.lanes k hk b hb, e6, u₃.other _ (by decide), u₃.other _ (by decide)]
       show layerTree 0 (pairOf s₂) = _
       rw [e₂]

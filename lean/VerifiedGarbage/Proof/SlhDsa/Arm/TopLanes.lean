@@ -484,24 +484,6 @@ theorem seed_adrs_disj {n k k' b : Nat} (hn : n ≤ 32) (hk : k < 4) (hk' : k' <
     Offset.disjoint _ ?_ (by rw [laneB_eq]; omega_using [hn, hk]) (by omega_using [this])⟩ <;>
     simp only [laneAdrs, laneA_eq, laneB_eq] <;> split <;> omega
 
-/-- `PK.seed` `pk` in every lane, then the stores of the addresses `a16`:
-the lanes' `Env`. -/
-theorem env_of {p : Params} (hn : NOk p.n) {S : BitVec 32} {m₁ m₂ : Mem} {pk a16 : List Byte}
-    (hseed : ∀ k < 4, bytesAt m₁ (at' S (Layout.laneA k)) p.n = pk ∧ bytesAt m₁ (at' S (Layout.laneB k)) p.n = pk)
-    (hf : Frame (adrsRegions p.n S) m₁ m₂)
-    (ha : ∀ k < 4, ∀ b < 2, bytesAt m₂ (at' S (laneAdrs p.n k b)) 16 = a16) : Env p m₂ S pk a16 := by
-  have hn32 := hn.le
-  have hd : ∀ k < 4, ∀ r ∈ adrsRegions p.n S, Region.Disjoint ⟨at' S (Layout.laneA k), p.n⟩ r ∧
-      Region.Disjoint ⟨at' S (Layout.laneB k), p.n⟩ r := fun k hk r hr => by
-    simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-    obtain ⟨k', hk', b, hb, rfl⟩ := hr
-    exact seed_adrs_disj hn32 hk hk' hb S
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-  · rw [bytesAt_frame hf (fun r hr => (hd k hk r hr).1) (by omega_using [hn32])]; exact (hseed k hk).1
-  · rw [bytesAt_frame hf (fun r hr => (hd k hk r hr).2) (by omega_using [hn32])]; exact (hseed k hk).2
-  · simpa [laneAdrs] using ha k hk 0 (by decide)
-  · simpa [laneAdrs] using ha k hk 1 (by decide)
-
 /-- What lies below the lanes is apart from their `PK.seed` and addresses. -/
 theorem seedRegions_disj {n : Nat} (hn : n ≤ 32) (S : BitVec 32) {o l : Nat} (h : o + l ≤ Layout.oA) :
     ∀ r ∈ seedRegions n S, Region.Disjoint ⟨at' S o, l⟩ r := by
@@ -522,6 +504,26 @@ theorem adrsRegions_disj {n : Nat} (hn : n ≤ 32) (S : BitVec 32) {o l : Nat} (
   obtain ⟨k, hk, b, hb, rfl⟩ := hr
   have := laneAdrs_lt (b := b) hn hk hb
   exact Offset.disjoint _ (by omega_using [h, this]) (by omega_using [h]) (by omega_using [this])
+
+/-- `PK.seed` `pk` in every lane, with what `thash4` needs at `oMid`, then
+the stores of the addresses `a16`: the lanes' `Env`. -/
+theorem env_of {p : Params} (hn : NOk p.n) {S : BitVec 32} {m₁ m₂ : Mem} {pk a16 : List Byte}
+    (hseed : ∀ k < 4, bytesAt m₁ (at' S (Layout.laneA k)) p.n = pk ∧ bytesAt m₁ (at' S (Layout.laneB k)) p.n = pk)
+    (hmid : (famOf p).Mid (bytesAt m₁ (at' S Layout.oMid) 32) pk)
+    (hf : Frame (adrsRegions p.n S) m₁ m₂)
+    (ha : ∀ k < 4, ∀ b < 2, bytesAt m₂ (at' S (laneAdrs p.n k b)) 16 = a16) : Env p m₂ S pk a16 := by
+  have hn32 := hn.le
+  have hd : ∀ k < 4, ∀ r ∈ adrsRegions p.n S, Region.Disjoint ⟨at' S (Layout.laneA k), p.n⟩ r ∧
+      Region.Disjoint ⟨at' S (Layout.laneB k), p.n⟩ r := fun k hk r hr => by
+    simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
+    obtain ⟨k', hk', b, hb, rfl⟩ := hr
+    exact seed_adrs_disj hn32 hk hk' hb S
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
+    mid_frame hmid hf (adrsRegions_disj hn32 S (by simp only [Layout.oMid, oA_eq]; omega_using []))⟩
+  · rw [bytesAt_frame hf (fun r hr => (hd k hk r hr).1) (by omega_using [hn32])]; exact (hseed k hk).1
+  · rw [bytesAt_frame hf (fun r hr => (hd k hk r hr).2) (by omega_using [hn32])]; exact (hseed k hk).2
+  · simpa [laneAdrs] using ha k hk 0 (by decide)
+  · simpa [laneAdrs] using ha k hk 1 (by decide)
 
 /-! ## Key pieces to `oKeys` -/
 

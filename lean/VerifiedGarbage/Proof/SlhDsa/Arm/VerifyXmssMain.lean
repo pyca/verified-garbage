@@ -78,7 +78,7 @@ theorem path_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (T : 
   refine WP.seq ?_
   rw [ht4]
   refine tcall_wp (o := Layout.oA) (st := Layout.strideA) (len := 3 * p.n + 32) (by xlay) (by xlay) (by omega) hlen
-    (by xlay) (by xlay) hP.fam.lenH hfit T f.t4name h4x hwx fun y hrd hwr hsp hpres hfr hout => ?_
+    (by xlay) (by xlay) hP.fam.lenH hfit T f.t4name h4x hwx (xbx.env.midAt (xbx.env.seedA 0 (by decide))) fun y hrd hwr hsp hpres hfr hout => ?_
   have hLA : Layout.oA = Layout.laneA 0 := rfl
   rw [hLA] at hout hfr
   have e₁ := xbx.env.seedA 0 (by decide)

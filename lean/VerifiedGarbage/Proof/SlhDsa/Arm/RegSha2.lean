@@ -39,7 +39,7 @@ theorem vfns : VerifyTop.VFnsOk sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 sha2
   xmss := VerifyXmss.xmssPk_verified (.inr (.inr (.inr rfl))) Thash4Sha2.sha2Impl rfl
   xmssN := VerifyXmss.xmssPk_noFrames _ _ Thash4Sha2.sha2Impl.noFrames
 
-theorem keyGen128s : VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.thash4 "128s"))
+theorem keyGen128s : VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGenSha2 sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.thash4 "128s"))
     (keyGenSha2_128sApi.contract Arm.abi 0) 0 :=
   KeyGen.keyGenSha2_128s_scrubbed xmss xmss_noFrames
 

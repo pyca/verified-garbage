@@ -133,7 +133,7 @@ theorem hb2_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a sk M : List B
   have hAUa : State.addr AU = State.addr sig + BitVec.ofNat 64 (p.len * p.n) := by
     rw [← hAU']; exact addr_add (by omega)
   have hvenv : Env p v.mem S pk a := env_frame hn32 hI.env hv.frame fun {o l} h₁ h₂ r hr => by
-    rw [oA_eq] at h₁; rw [oN_eq] at h₂
+    rw [oA_eq] at h₁; rw [oN_eq] at h₂; simp only [Layout.oMid] at h₁
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [hAUa]; exact (hX.dsig (by omega) (by rw [oSigTmp_eq]; omega)).symm
@@ -218,7 +218,7 @@ def xsat (p : Params) : State where
   z := false
   c := false
   v := false
-  mem _ := 0
+  mem := satMem 0x100000 p.n
   rd := []
   wr := [⟨State.addr 0x100000, scratchLen⟩, ⟨State.addr 0x10000, p.xmssSigLen⟩]
 
@@ -236,9 +236,7 @@ theorem xsat_pre (hs : XSz p) : (xmssContract p).pre (xsat p) := by
         (State.addr (0x100000 : BitVec 32)).toNat; rw [hG, hS]; omega)
       (by show (State.addr (0x100000 : BitVec 32)).toNat + Layout.oSigTmp ≤ _; rw [hS]; decide),
     fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0,
-      fun k _ => Wots4.bytesAt_zero _ _, fun k _ => Wots4.bytesAt_zero _ _, fun k _ => Wots4.bytesAt_zero _ _,
-      fun k _ => Wots4.bytesAt_zero _ _⟩,
+    ⟨List.replicate p.n 0, List.replicate 16 0, satEnv p hn 0x100000⟩,
     by show (0 : BitVec 32).toNat < 2 ^ 31; decide⟩
 
 /-! ## `Verified` -/

@@ -16,7 +16,8 @@ the sponge's state and its working space, and the lanes `A`); the lanes `B`,
 the nodes, the subtree roots and the signature key generation discards are
 addressed from a register the code first points at them (`lea`):
 
-* `work`, from 0: `thash4`'s working space, 1024 bytes;
+* `work`, from 0: `thash4`'s working space, 1024 bytes, with the SHA2
+  parameter sets' hash value after `PK.seed`'s block at `oMid`;
 * the frames of the internal functions, from `oVars`, `frameLen` bytes each;
 * the frame of the functions the Rust code calls, `oTop`, which no internal
   function changes;
@@ -61,6 +62,11 @@ variable (L : Layout)
 
 /-- The size of `thash4`'s working space, at the start of `scratch`. -/
 def workLen : Nat := 1024
+/-- In `work`, past what `thash4` writes (904 bytes): the hash value of
+SHA-256 after the block `PK.seed ‖ toByte(0, 64 − n)`, its words
+little-endian, which the SHA2 parameter sets' functions the Rust code calls
+compute once (`Thash4Sha2.midInit`) and SHA2's `thash4` reads. -/
+def oMid : Nat := 928
 /-- The frames, `frameLen` bytes each: `0`: `wotsLeaves4`, `1`: `xmssTree`
 and `xmssPk`, `2`: `forsSign` and `forsPk`, `3`: `levels`. -/
 def oVars : Nat := 1024

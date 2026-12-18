@@ -12,8 +12,10 @@ so their contracts are the callers' proofs' business. They are AArch64's
 (`Proof/SlhDsa/AArch64/Contracts.lean`) in AAPCS's registers: each function
 takes the working space `scratch` in `r0` (`S`), 64 KiB laid out as
 `Impl/SlhDsa/Arm/Layout.lean` says, and the caller has set up in it what
-`Env` says: `SK.seed` (but for verification), and in every lane `PK.seed`
-and the layer and tree addresses `a16` of the tree. Each may change the
+`Env` says: `SK.seed` (but for verification), in every lane `PK.seed`
+and the layer and tree addresses `a16` of the tree, and for SHA2 the hash
+value after `PK.seed`'s block at `oMid`, which `thash4` reads and no
+internal function changes. Each may change the
 parts of `scratch` that its changes list, and its output buffer, and keeps
 the rest, `Env` with it, as it was. None uses the stack: their calls (`bl`)
 store nothing there, and each keeps its return address in its frame in
@@ -45,12 +47,99 @@ variable (p : Params)
 def scratchLen : Nat := 65536
 
 /-- What the caller has set up in `scratch` at `S`, in the memory `m`: in
-each of the eight lanes `PK.seed` then the tree's 16 bytes `a16`. -/
+each of the eight lanes `PK.seed` then the tree's 16 bytes `a16`, and what
+the family's `thash4` needs at `oMid` with `PK.seed` (`Thash4Fam.Mid`: for
+SHA2, the hash value after `PK.seed`'s block). -/
 structure Env (m : Mem) (S : BitVec 32) (pkSeed a16 : List Byte) : Prop where
   seedA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k)) p.n = pkSeed
   seedB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k)) p.n = pkSeed
   adrsA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k + p.n)) 16 = a16
   adrsB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k + p.n)) 16 = a16
+  mid : (famOf p).Mid (bytesAt m (at' S Layout.oMid) 32) pkSeed
+
+/-- What `thash4` needs at `oMid` is kept by a frame apart from it. -/
+theorem mid_frame {p : Params} {m m' : Mem} {S : BitVec 32} {pk : List Byte} {rs : List Region}
+    (h : (famOf p).Mid (bytesAt m (at' S Layout.oMid) 32) pk) (hf : Frame rs m m')
+    (hd : ∀ r ∈ rs, Region.Disjoint ⟨at' S Layout.oMid, 32⟩ r) :
+    (famOf p).Mid (bytesAt m' (at' S Layout.oMid) 32) pk := by
+  have e : bytesAt m' (at' S Layout.oMid) 32 = bytesAt m (at' S Layout.oMid) 32 := by
+    simp only [bytesAt]
+    exact List.map_congr_left fun i hi => hf.bytes (R := ⟨_, 32⟩) hd (show 32 ≤ 2 ^ 64 by decide) (List.mem_range.mp hi)
+  rw [e]; exact h
+
+/-- What `thash4` needs at `oMid`, with the key at `o`, which is `PK.seed`. -/
+theorem Env.midAt {p : Params} {m : Mem} {S : BitVec 32} {pk a16 : List Byte} (h : Env p m S pk a16) {o : Nat}
+    (ho : bytesAt m (at' S o) p.n = pk) :
+    (famOf p).Mid (bytesAt m (at' S Layout.oMid) 32) (bytesAt m (at' S o) p.n) := by
+  rw [ho]; exact h.mid
+
+/-! ### A memory for the contracts' witnesses -/
+
+/-- Zeros, but at `S + oMid` the hash value after the block of a key of `n`
+zeros (`sha2Mid`). -/
+@[irreducible] def satMem (S : BitVec 32) (n : Nat) : Mem := fun a =>
+  if S.toNat + Layout.oMid ≤ a.toNat ∧ a.toNat < S.toNat + Layout.oMid + 32 then
+    (sha2Mid (List.replicate n 0)).getD (a.toNat - (S.toNat + Layout.oMid)) 0
+  else 0
+
+theorem at'_toNat (S : BitVec 32) {o : Nat} (h : o < 2 ^ 32) : (at' S o).toNat = S.toNat + o := by
+  have := S.isLt
+  simp only [at', State.addr, BitVec.toNat_add, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  rw [Nat.mod_eq_of_lt (a := S.toNat) (by omega), Nat.mod_eq_of_lt (a := o) (by omega), Nat.mod_eq_of_lt (by omega)]
+
+theorem at'_add_ofNat (S : BitVec 32) (o i : Nat) : at' S o + BitVec.ofNat 64 i = at' S (o + i) := by
+  simp only [at']; rw [BitVec.add_assoc, BitVec.ofNat_add]
+
+theorem satMem_off {S : BitVec 32} {n o : Nat} (h : o < Layout.oMid ∨ Layout.oMid + 32 ≤ o) (ho : o < 2 ^ 32) :
+    satMem S n (at' S o) = 0 := by
+  simp only [satMem, at'_toNat S ho]
+  rw [ite_eq_right (by omega)]
+
+theorem bytesAt_satMem {S : BitVec 32} {n o l : Nat} (h : o + l ≤ Layout.oMid ∨ Layout.oMid + 32 ≤ o)
+    (ho : o + l < 2 ^ 32) : bytesAt (satMem S n) (at' S o) l = List.replicate l 0 := by
+  refine List.ext_getElem (by simp [bytesAt]) fun i h₁ _ => ?_
+  simp only [bytesAt, List.length_map, List.length_range] at h₁
+  simp only [bytesAt, List.getElem_map, List.getElem_range, List.getElem_replicate, at'_add_ofNat]
+  exact satMem_off (by omega) (by omega)
+
+/-- Bytes of the witnesses' memory past `oMid`. -/
+theorem satLane {S : BitVec 32} {n o l : Nat} (h : Layout.oMid + 32 ≤ o ∧ o + l ≤ 65536) :
+    bytesAt (satMem S n) (at' S o) l = List.replicate l 0 :=
+  bytesAt_satMem (.inr h.1) (by have := h.2; omega)
+
+/-- A word of the witnesses' memory apart from `oMid`. -/
+theorem satMem_readW {S : BitVec 32} {n o : Nat} (h : o + 4 ≤ Layout.oMid ∨ Layout.oMid + 32 ≤ o)
+    (ho : o + 4 < 2 ^ 32) : (satMem S n).readW (at' S o) 32 = 0 := by
+  simp only [Mem.readW]
+  rw [Mem.read_eq_of_bytes (v := 0) fun j hj => by
+    rw [at'_add_ofNat, satMem_off (by omega) (by omega)]; exact (BitVec.eq_of_toNat_eq (by simp)).symm]
+  rfl
+
+theorem satMem_mid (p : Params) (S : BitVec 32) :
+    (famOf p).Mid (bytesAt (satMem S p.n) (at' S Layout.oMid) 32) (List.replicate p.n 0) := by
+  cases hf : p.family
+  · rw [famOf_sha2 hf]
+    show bytesAt (satMem S p.n) (at' S Layout.oMid) 32 = sha2Mid (List.replicate p.n 0)
+    have hl : (sha2Mid (List.replicate p.n 0)).length = 32 := by simp only [sha2Mid, List.length_map, List.length_range]
+    refine List.ext_getElem (by rw [hl]; simp [bytesAt]) fun i h₁ _ => ?_
+    simp only [bytesAt, List.length_map, List.length_range] at h₁
+    simp only [bytesAt, List.getElem_map, List.getElem_range, at'_add_ofNat, satMem,
+      at'_toNat S (show Layout.oMid + i < 2 ^ 32 by simp only [Layout.oMid]; omega)]
+    rw [ite_eq_left ⟨by omega, by omega⟩, show S.toNat + (Layout.oMid + i) - (S.toNat + Layout.oMid) = i by omega,
+      List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+  · rw [famOf_shake hf]; trivial
+
+/-- The witnesses' memory sets up `Env`, with zeros for `PK.seed` and `a16`. -/
+theorem satEnv (p : Params) (hn : p.n ≤ 32) (S : BitVec 32) :
+    Env p (satMem S p.n) S (List.replicate p.n 0) (List.replicate 16 0) :=
+  ⟨fun k hk => satLane ⟨by simp only [Layout.laneA, Layout.oA, Layout.strideA, Layout.oMid]; omega,
+      by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega⟩,
+    fun k hk => satLane ⟨by simp only [Layout.laneB, Layout.oB, Layout.strideB, Layout.oMid]; omega,
+      by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega⟩,
+    fun k hk => satLane ⟨by simp only [Layout.laneA, Layout.oA, Layout.strideA, Layout.oMid]; omega,
+      by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega⟩,
+    fun k hk => satLane ⟨by simp only [Layout.laneB, Layout.oB, Layout.strideB, Layout.oMid]; omega,
+      by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega⟩, satMem_mid p S⟩
 
 /-- `SK.seed` at its place. -/
 def SkAt (m : Mem) (S : BitVec 32) (skSeed : List Byte) : Prop := bytesAt m (at' S Layout.oSkSeed) p.n = skSeed

@@ -431,7 +431,8 @@ theorem heights_ok (hs : XSz p) (T : Thash4Impl p.family p.n) (t4name ln : Strin
     · rw [hAUa]; exact (hX.dsig (by omega) h₂).symm
     · exact dS (by rw [oVar3_eq]; omega) (by rw [oSigTmp_eq] at h₂; omega) (by rw [oVar3_eq]; omega)
   have hvenv : Env p v.mem S pk a := env_frame hn32 hI.env hv.frame fun {o l} h₁ h₂ =>
-    hvfr (o := o) (l := l) (by rw [oA_eq] at h₁; omega) (by rw [oN_eq] at h₂; rw [oSigTmp_eq]; omega)
+    hvfr (o := o) (l := l) (by rw [oA_eq] at h₁; simp only [Layout.oMid] at h₁; omega)
+      (by rw [oN_eq] at h₂; rw [oSigTmp_eq]; omega)
   have c2 := call2_of hs hX hAU hv hI.wr hI.sp hI.r5 hvenv
   refine Levels.levelscall_ok hz.nv T hz.fok t4name ln c2.pre c2.c₁ c2.c₂ fun s' h₁ h₂ h₃ _ h₅ hpost => ?_
   -- what the call did
@@ -600,7 +601,7 @@ theorem end_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a sk M : List B
       | (rw [rp.other _ (by decide), c₂.gpr _ (by decide) (by decide), e₁.other _ (by decide)]
          exact hw.kept _ (by decide))
   · rw [hmt]
-    exact env_frame hn32 hw.env fc fun h₁ h₂ => hcopy (by rw [oA_eq] at h₁; rw [oMsg_eq]; omega)
+    exact env_frame hn32 hw.env fc fun h₁ h₂ => hcopy (by rw [oA_eq] at h₁; simp only [Layout.oMid] at h₁; rw [oMsg_eq]; omega)
       (by rw [oN_eq] at h₂; omega)
   · rw [hmt, ← hw.root]
     refine bytesAt_ext fun i hi => ?_

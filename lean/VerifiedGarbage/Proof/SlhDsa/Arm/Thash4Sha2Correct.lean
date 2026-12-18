@@ -19,9 +19,9 @@ import VerifiedGarbage.Proof.SlhDsa.Lemmas
 each of the first `count` outputs `sha2Th` of its message with the key lane
 0's first 16 bytes, the calling convention's registers kept, and memory
 changed only in the outputs and `work`'s first `workUsed` bytes (`correct`).
-The proof follows the code: the prologue (`pro_ok`), the call of the
-compression function on the key's block (`keyCall_ok`), the padding
-(`start_ok`), each lane (`lane_ok`), and the epilogue (`restore_ok`). Each
+The proof follows the code: the prologue (`pro_ok`), the padding, after which
+the hash value after the key's block the precondition puts at `work[MID]` is
+still there (`padStart_ok`), each lane (`lane_ok`), and the epilogue (`restore_ok`). Each
 piece goes from a predicate on its state to the next, which the
 constant-time proof (`Thash4Sha2Impls`) relates in two runs.
 -/
@@ -31,78 +31,18 @@ constant-time proof (`Thash4Sha2Impls`) relates in two runs.
 namespace VG.Proof.SlhDsa.Arm.Thash4Sha2
 
 open VG VG.Arm VG.Arm.Steps
-open VG.Impl.SlhDsa.Arm.Thash4Sha2 (oBuf oKey oSt oMid oScr oSave saved compressAt padding restore thash4 lane)
+open VG.Impl.SlhDsa.Arm.Thash4Sha2 (oBuf oSt oMid oSave saved padding restore thash4 lane)
 open VG.Impl.SlhDsa.Arm (lea)
 open VG.Proof.SlhDsa.Arm (sha2Fam Thash4Pre thash4Contract workLen workUsed key msg)
 open VG.Proof.Sha256 (md)
 
 variable {σ : State}
 
-/-! ## The hash value after the key's block -/
-
-/-- Before the key's call: its arguments. -/
-def M2 (σ : State) (t : State) : Prop := ProPost σ t ∧ CallArgs σ oMid oKey 1 t
-
-/-- After it: the hash value after the key's block at `work[MID]`. -/
-structure M3 (σ : State) (t : State) : Prop where
-  base : Base σ t
-  r5 : t.gpr .r5 = σ.gpr .r0
-  r9 : t.gpr .r9 = σ.gpr .r3
-  mid : Cont t.mem (WA σ + BitVec.ofNat 64 oMid) (hvB (midHV σ)) 32
-  frame : Frame [⟨WA σ, workUsed⟩] σ.mem t.mem
-
-theorem lea_key : lea .r1 .r4 oKey = [.dp .add .r1 .r4 (.imm (BitVec.ofNat 32 oKey))] := by decide
-
-theorem keySetup_ok {s : State} (h : ProPost σ s) :
-    WP isa (.block (([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oMid))] : List Instr) ++ lea .r1 .r4 oKey ++
-      ([.mov .r2 (.imm 1), .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))] : List Instr))) s (M2 σ) := by
-  rw [lea_key]
-  simp only [List.cons_append, List.nil_append]
-  refine wp_addi (by decide) fun t₁ u₁ => wp_addi (by decide) fun t₂ u₂ => wp_movi (by decide) fun t₃ u₃ =>
-    wp_addi (by decide) fun t₄ u₄ => WP.block_nil ?_
-  have hb := h.base
-  have b₄ := (((hb.upd u₁ (by decide)).upd u₂ (by decide)).upd u₃ (by decide)).upd u₄ (by decide)
-  have hm : t₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine ⟨⟨b₄, ?_, ?_, by rw [hm]; exact h.key, by rw [hm]; exact h.h0, by rw [hm]; exact h.frame⟩, b₄, ?_, ?_, ?_, ?_⟩
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r5]
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r9]
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hb.r4]
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), hb.r4]
-  · rw [u₄.other _ (by decide), u₃.gpr]; rfl
-  · rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hb.r4]
-
-theorem keyBlk_getD {j : Nat} (hj : j < 64) :
-    (key σ 16 ++ Spec.SlhDsa.toByte 0 (64 - (key σ 16).length)).getD j 0 = keyB σ j := by
-  have hk : (key σ 16).length = 16 := by simp [key, Spec.Sha3.bytesAt]
-  simp only [keyB]
-  by_cases c : j < 16
-  · rw [ite_eq_left c, List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega)]
-    simp [key, Spec.Sha3.bytesAt, c, laneP]
-  · rw [ite_eq_right c, List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), ← List.getD_eq_getElem?_getD,
-      Proof.SlhDsa.getD_toByte_zero]
-
-theorem keyCall_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : M2 σ s) :
-    WP isa (.call "vg_sha256_compress" Impl.Sha256.Arm.compress) s (M3 σ) := by
-  obtain ⟨hP, ha⟩ := h
+/-- The padding, after which the invariant holds before lane 0, with the
+hash value after the key's block at `work[MID]` as the precondition says. -/
+theorem padStart_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : ProPost σ s) : WP isa padding s (LInv σ 0) := by
   have hW := (dims hp).work_fit
-  have o₁ : oMid = 736 := rfl
-  have o₂ : oKey = 640 := rfl
-  refine WP.mono (call_ok hp ha (by omega) (by omega) (by omega)) fun t ⟨b, g, e, f⟩ => ⟨b, ?_, ?_, ?_, ?_⟩
-  · rw [g _ (by decide) (by decide), hP.r5]
-  · rw [g _ (by decide) (by decide), hP.r9]
-  · refine cont_of_stateAt ?_
-    rw [e, stateAt_of_cont hP.h0]
-    exact md.compressBlocks_eq fun j hj => by rw [hP.key j (by omega), keyBlk_getD (by omega)]
-  · refine hP.frame.trans (f.sub fun r hr => ⟨⟨WA σ, workUsed⟩, List.mem_singleton_self _, ?_⟩)
-    simp only [callWr, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact Offset.sub_base _ (by simp only [workUsed]; omega)
-    · exact Offset.sub_base _ (by simp only [workUsed, oScr]; omega)
-
-/-- The padding, after which the invariant holds before lane 0. -/
-theorem padStart_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : M3 σ s) : WP isa padding s (LInv σ 0) := by
-  have hW := (dims hp).work_fit
-  have o₂ : oMid = 736 := rfl
+  have o₂ : oMid = 928 := rfl
   have o₃ : oBuf = 0 := rfl
   refine WP.mono (padding_ok hp h.base) fun t ⟨b, r5, r9, pad, f⟩ => ⟨b, ?_, ?_, Nat.zero_le _, fun j hj => ?_, pad,
     fun k' _ hk' j hj => ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
@@ -111,13 +51,34 @@ theorem padStart_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : M3 σ s) : W
   · rw [f _ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [add_ofNat (WA σ) oMid j]
       exact nc_work_work hp (by omega) (by omega) (by omega)]
-    exact h.mid j hj
+    rw [h.frame _ fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      have := nc_work_work hp (a := 0) (n := workUsed) (q := oMid + j) (.inr (by simp only [workUsed]; omega))
+        (by simp only [workUsed]; omega) (by omega)
+      rwa [BitVec.add_zero, ← add_ofNat] at this]
+    exact mid_cont j hj
   · have F : Frame [⟨WA σ, workUsed⟩] σ.mem t.mem :=
       h.frame.trans (f.sub fun r hr => ⟨⟨WA σ, workUsed⟩, List.mem_singleton_self _, by
         simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base _ (by simp only [workUsed]; omega)⟩)
     exact lane_work hp F hk' hj
 
 /-! ## `thash4` -/
+
+/-- With the hash value after the key's block at `work[MID]`, each output is
+the tweakable hash. -/
+theorem thOut_eq (hp : Thash4Pre sha2Fam 16 σ) (hm : sha2Fam.Mid (Proof.SlhDsa.Arm.midAt σ) (key σ 16)) (k : Nat) :
+    thOut σ k = Proof.SlhDsa.sha2Th (key σ 16) (msg σ k) 16 := by
+  have hc : Cont σ.mem (WA σ + BitVec.ofNat 64 oMid)
+      (hvB (md.compressList Spec.Sha256.H0 (key σ 16 ++ Spec.SlhDsa.toByte 0 (64 - (key σ 16).length)) 1)) 32 := by
+    intro j hj
+    have e₀ : Spec.Sha3.bytesAt σ.mem (WA σ + BitVec.ofNat 64 oMid) 32 = Proof.SlhDsa.Arm.sha2Mid (key σ 16) := hm
+    have e := congrArg (fun l : List Byte => l[j]?) e₀
+    simp only [Proof.SlhDsa.Arm.sha2Mid, Spec.Sha3.bytesAt, List.getElem?_map, List.getElem?_range hj,
+      Option.map_some, Option.some.injEq] at e
+    exact e
+  have e : midHV σ = _ := stateAt_of_cont hc
+  have hl := (dims hp).len_lo
+  rw [Proof.SlhDsa.Thash4Sha2.sha2Th_blocks _ _ (by rw [length_msg]; omega), length_msg, ← e]
 
 theorem restore_eq : restore = [.ldr .r5 .r4 oSave, .ldr .r6 .r4 (oSave + 4 * 1), .ldr .r7 .r4 (oSave + 4 * 2),
     .ldr .r8 .r4 (oSave + 4 * 3), .ldr .r9 .r4 (oSave + 4 * 4), .ldr .lr .r4 (oSave + 4 * 5)] := rfl
@@ -150,7 +111,7 @@ theorem restore_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : LInv σ (cnt 
     (by rw [v₅.rd, v₅.wr, v₄.rd, v₄.wr, v₃.rd, v₃.wr, v₂.rd, v₂.wr, v₁.rd, v₁.wr]; exact hin 5 (by decide))
     fun u₆ v₆ => WP.block_nil ?_
   have m₆ : u₆.mem = s.mem := by rw [v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
-  refine ⟨⟨fun r hr => ?_, by rw [v₆.sp, v₅.sp, v₄.sp, v₃.sp, v₂.sp, v₁.sp, hb.sp]⟩, fun k hk => ?_,
+  refine ⟨⟨fun r hr => ?_, by rw [v₆.sp, v₅.sp, v₄.sp, v₃.sp, v₂.sp, v₁.sp, hb.sp]⟩, fun hm k hk => ?_,
     by rw [m₆]; exact hb.frame⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -169,7 +130,7 @@ theorem restore_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : LInv σ (cnt 
     · rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
         v₂.other _ (by decide), v₁.other _ (by decide), hb.r11]
     · rw [v₆.gpr, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]; exact hb.saved 5 (by decide)
-  · rw [m₆]; exact h.done k hk
+  · rw [m₆, h.done k hk, thOut_eq hp hm k]; rfl
 
 /-- The lanes. -/
 theorem lanes_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : LInv σ 0 s) :
@@ -178,9 +139,8 @@ theorem lanes_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (h : LInv σ 0 s) :
 
 theorem correct (hp : Thash4Pre sha2Fam 16 σ) :
     WP isa thash4 σ fun s' => abiPreserved σ s' ∧ (thash4Contract sha2Fam 16).post σ s' := by
-  unfold thash4 compressAt
-  exact WP.seq (WP.mono (pro_ok hp) fun _ h₁ => WP.seq (WP.seq (WP.mono (keySetup_ok h₁) fun _ h₂ =>
-    WP.mono (keyCall_ok hp h₂) fun _ h₃ => WP.seq (WP.mono (padStart_ok hp h₃) fun _ h₄ =>
-      WP.seq (WP.mono (lanes_ok hp h₄) fun _ h₅ => restore_ok hp h₅)))))
+  unfold thash4
+  exact WP.seq (WP.mono (pro_ok hp) fun _ h₁ => WP.seq (WP.mono (padStart_ok hp h₁) fun _ h₄ =>
+    WP.seq (WP.mono (lanes_ok hp h₄) fun _ h₅ => restore_ok hp h₅)))
 
 end VG.Proof.SlhDsa.Arm.Thash4Sha2

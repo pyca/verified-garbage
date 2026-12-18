@@ -51,7 +51,7 @@ the public arguments), and each call by the compression function's contract
 namespace VG.Proof.SlhDsa.Arm.Thash4Sha2
 
 open VG VG.Arm VG.Arm.Steps
-open VG.Impl.SlhDsa.Arm.Thash4Sha2 (oBuf oKey oSt oMid oScr save args keyBlock compressAt padding restore thash4 lane
+open VG.Impl.SlhDsa.Arm.Thash4Sha2 (oBuf oSt oScr save args compressAt padding restore thash4 lane
   laneHead msgCopy out)
 open VG.Impl.SlhDsa.Arm (lea)
 open VG.Proof.SlhDsa.Arm (sha2Fam Thash4Pre thash4Contract Thash4Impl Thash4Fam)
@@ -62,12 +62,7 @@ open VG.Proof.SlhDsa.Arm (sha2Fam Thash4Pre thash4Contract Thash4Impl Thash4Fam)
 abbrev laneRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9]
 
 theorem ck_pro : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs [.r0, .r1, .r2, .r3, .r4])
-    (.block (save ++ args ++ keyBlock)) hc).isSome = true := ⟨_, by taint_decide⟩
-
-theorem ck_keySetup : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs [.r4])
-    (.block (([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oMid))] : List Instr) ++ lea .r1 .r4 oKey ++
-      ([.mov .r2 (.imm 1), .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))] : List Instr))) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
+    (.block (save ++ args)) hc).isSome = true := ⟨_, by taint_decide⟩
 
 theorem ck_padding : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs [.r4, .r7, .r8]) padding hc).isSome = true :=
   ⟨_, by taint_decide⟩
@@ -201,7 +196,7 @@ theorem lanes_rel : ∀ n, RelCT isa (fun s₁ s₂ => ∃ k, n = cnt σ₁ - k 
 
 theorem rel : RelCT isa (fun s₁ s₂ => s₁ = σ₁ ∧ s₂ = σ₂) thash4 fun _ _ => True := by
   have hc := (dims hp₁).cnt_pos
-  unfold thash4 compressAt
+  unfold thash4
   have pro := rel_agree (F := fun s => s = σ₁) (F' := fun s => s = σ₂) (G := ProPost σ₁) (G' := ProPost σ₂)
     (VG.Arm.Taint.ofRegs [.r0, .r1, .r2, .r3, .r4]) (fun s s' e e' => by
       subst e e'
@@ -214,17 +209,7 @@ theorem rel : RelCT isa (fun s₁ s₂ => s₁ = σ₁ ∧ s₂ = σ₂) thash4 
       · exact r3_eq hpub
       · exact W_eq hpub) ck_pro
     (fun s e => by subst e; exact pro_ok hp₁) (fun s e => by subst e; exact pro_ok hp₂)
-  have ks := rel_agree (F := ProPost σ₁) (F' := ProPost σ₂) (G := M2 σ₁) (G' := M2 σ₂)
-    (VG.Arm.Taint.ofRegs [.r4]) (fun _ _ h₁ h₂ => VG.Arm.Taint.agree_ofRegs fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      subst hr; exact (base_agree hpub h₁.base h₂.base).1) ck_keySetup
-    (fun _ h => keySetup_ok h) (fun _ h => keySetup_ok h)
-  have kc : RelCT isa (fun s₁ s₂ => M2 σ₁ s₁ ∧ M2 σ₂ s₂) (.call "vg_sha256_compress" Impl.Sha256.Arm.compress)
-      fun s₁ s₂ => M3 σ₁ s₁ ∧ M3 σ₂ s₂ :=
-    ((call_rel hp₁ hp₂ hpub (st := oMid) (buf := oKey) (n := 1) (by decide) (by decide) (by decide)
-      fun _ _ h => ⟨h.1.2, h.2.2⟩).wp fun _ _ h => ⟨keyCall_ok hp₁ h.1, keyCall_ok hp₂ h.2⟩).mono
-      (fun _ _ h => h) fun _ _ h => h.2
-  have pd := rel_agree (F := M3 σ₁) (F' := M3 σ₂) (G := LInv σ₁ 0) (G' := LInv σ₂ 0)
+  have pd := rel_agree (F := ProPost σ₁) (F' := ProPost σ₂) (G := LInv σ₁ 0) (G' := LInv σ₂ 0)
     (VG.Arm.Taint.ofRegs [.r4, .r7, .r8]) (fun _ _ h₁ h₂ => VG.Arm.Taint.agree_ofRegs fun r hr => by
       obtain ⟨e4, -, e7, e8⟩ := base_agree hpub h₁.base h₂.base
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -240,7 +225,7 @@ theorem rel : RelCT isa (fun s₁ s₂ => s₁ = σ₁ ∧ s₂ = σ₂) thash4 
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       subst hr; exact (base_agree hpub h₁.base h₂.base).1) ck_restore
     (fun _ h => WP.mono (restore_ok hp₁ h) fun _ _ => trivial) (fun _ h => WP.mono (restore_ok hp₂ h) fun _ _ => trivial)
-  exact pro.seq ((ks.seq kc).seq (pd.seq (lp.seq (rs.mono (fun _ _ h => h) fun _ _ _ => trivial))))
+  exact pro.seq (pd.seq (lp.seq (rs.mono (fun _ _ h => h) fun _ _ _ => trivial)))
 
 end CT
 

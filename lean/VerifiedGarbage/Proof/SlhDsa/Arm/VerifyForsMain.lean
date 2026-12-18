@@ -111,7 +111,7 @@ theorem pk_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {I : Na
     rcases hP.n with e | e <;> rw [e] <;> omega
   have hlB : p.n + 32 + p.k * p.n ≤ Layout.strideB := by lay
   refine WP.seq (tcall_wp (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n) (by lay) (by lay)
-    (by omega) hlen hlB (by lay) hP.fam.lenK hfit T name r4₅ hw5 fun w hrd hwr hsp hpres hfr hout => ?_)
+    (by omega) hlen hlB (by lay) hP.fam.lenK hfit T name r4₅ hw5 (ti5.fb.env.midAt (ti5.fb.env.seedB 0 (by decide))) fun w hrd hwr hsp hpres hfr hout => ?_)
   have hLB : Layout.oB = Layout.laneB 0 := rfl
   rw [hLB] at hout hfr
   have e₁ := ti5.fb.env.seedB 0 (by decide)

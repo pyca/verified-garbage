@@ -183,7 +183,9 @@ theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) 
     {o st len : Nat} (hscr : (⟨State.addr S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 32)
     (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536) (ha : T4Args s S o st len)
     (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st)
-    (hlo : (Thash4Fam.of φ).LenOk n len) {Q : State → Prop}
+    (hlo : (Thash4Fam.of φ).LenOk n len)
+    (hmid : (Thash4Fam.of φ).Mid (bytesAt s.mem (at' S Layout.oMid) 32) (bytesAt s.mem (at' S o) n))
+    {Q : State → Prop}
     (k : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) →
       (∀ j < 4, bytesAt s'.mem (at' S (o + j * st + n + 32)) n =
         (Thash4Fam.of φ).th (bytesAt s.mem (at' S o) n) (bytesAt s.mem (at' S (o + j * st)) len) n) →
@@ -199,7 +201,12 @@ theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) 
     (fun s' hrd hwr hsp' _ hcs _ hpost => k s' hrd hwr hsp' hcs ?_ ?_) T.noFrames
   · intro j hj
     obtain ⟨hout, _⟩ := hpost
-    have e1 := hout j (by simp only [ce_gpr _ _ (show Reg.r3 ∉ linkRegs by decide), ha.r3, h4']; exact hj)
+    have hm : (Thash4Fam.of φ).Mid (midAt (s.callEntry.withRegions [] (t4wr S o st)))
+        (key (s.callEntry.withRegions [] (t4wr S o st)) n) := by
+      simp only [midAt, key, State.withRegions_mem, State.callEntry_mem,
+        ce_gpr _ _ (show Reg.r4 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.r0 ∉ linkRegs by decide), ha.r4, ha.r0, hr0]
+      exact hmid
+    have e1 := hout hm j (by simp only [ce_gpr _ _ (show Reg.r3 ∉ linkRegs by decide), ha.r3, h4']; exact hj)
     simp only [outAt, laneAt, msg, key, ce_gpr _ _ (show Reg.r0 ∉ linkRegs by decide),
       ce_gpr _ _ (show Reg.r1 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.r2 ∉ linkRegs by decide),
       ha.r0, ha.r1, ha.r2, hst', hlen', at', hr0, ofNat_add', State.withRegions_mem, State.callEntry_mem] at e1
@@ -696,10 +703,11 @@ theorem setup_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) :
 
 /-! ## What `wotsLeaves4` never changes -/
 
-/-- A range of `scratch` outside what `wch` allows to change: frames 1 to 3,
-the keys, the digest, the digits, …, and the lanes' `PK.seed` and `a16`. -/
+/-- A range of `scratch` outside what `wch` allows to change: `work` past
+what `thash4` writes, frames 1 to 3, the keys, the digest, the digits, …,
+and the lanes' `PK.seed` and `a16`. -/
 def Out (p : Params) (a l : Nat) : Prop :=
-  (1088 ≤ a ∧ a + l ≤ 2752) ∨ (2752 ≤ a ∧ a + l ≤ 3264 ∧ (a - 2752) % 128 + l ≤ p.n + 16) ∨
+  (928 ≤ a ∧ a + l ≤ 1024) ∨ (1088 ≤ a ∧ a + l ≤ 2752) ∨ (2752 ≤ a ∧ a + l ≤ 3264 ∧ (a - 2752) % 128 + l ≤ p.n + 16) ∨
     (3264 ≤ a ∧ a + l ≤ 12096 ∧ (a - 3264) % 2208 + l ≤ p.n + 16)
 
 theorem Out.disj (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {a l : Nat} (h : Out p a l) :
@@ -727,22 +735,23 @@ theorem Base.bytes {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) 
 theorem Base.env {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) {t : State} (hb : Base hE t) :
     Env p t.mem S pkSeed a16 := by
   have hn := hz.n32
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-  · rw [hb.bytes hz (by unfold Out; rw [laneA_eq]; right; left; omega_using [hk, hn])]; exact hE.env.seedA k hk
-  · rw [hb.bytes hz (by unfold Out; rw [laneB_eq]; right; right; omega_using [hk, hn])]; exact hE.env.seedB k hk
-  · rw [hb.bytes hz (by unfold Out; rw [laneA_eq]; right; left; omega_using [hk, hn])]; exact hE.env.adrsA k hk
-  · rw [hb.bytes hz (by unfold Out; rw [laneB_eq]; right; right; omega_using [hk, hn])]; exact hE.env.adrsB k hk
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, ?_⟩
+  · rw [hb.bytes hz (by unfold Out; rw [laneA_eq]; right; right; left; omega_using [hk, hn])]; exact hE.env.seedA k hk
+  · rw [hb.bytes hz (by unfold Out; rw [laneB_eq]; right; right; right; omega_using [hk, hn])]; exact hE.env.seedB k hk
+  · rw [hb.bytes hz (by unfold Out; rw [laneA_eq]; right; right; left; omega_using [hk, hn])]; exact hE.env.adrsA k hk
+  · rw [hb.bytes hz (by unfold Out; rw [laneB_eq]; right; right; right; omega_using [hk, hn])]; exact hE.env.adrsB k hk
+  · rw [hb.bytes hz (by unfold Out; left; simp only [Layout.oMid]; omega_using [])]; exact hE.env.mid
 
 theorem Base.sk {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) {t : State} (hb : Base hE t) :
     SkAt p t.mem S skSeed := by
   have hn := hz.n32
-  unfold SkAt; rw [hb.bytes hz (by unfold Out; rw [oSkSeed_eq]; left; omega_using [hn])]; exact hE.sk
+  unfold SkAt; rw [hb.bytes hz (by unfold Out; rw [oSkSeed_eq]; right; left; omega_using [hn])]; exact hE.sk
 
 theorem Base.digit {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) {t : State} (hb : Base hE t)
     {i : Nat} (hi : i < p.len) : t.mem (at' S (Layout.oDigits + i)) = σ.mem (at' S (Layout.oDigits + i)) := by
   have hn := hz.n32; have hl := hz.len
   have := hb.frame.bytes (R := ⟨at' S (Layout.oDigits + i), 1⟩)
-    (Out.disj hE hz (by unfold Out; rw [oDigits_eq]; left; omega_using [hi, hn, hl])) (by show 1 ≤ 2 ^ 64; decide)
+    (Out.disj hE hz (by unfold Out; rw [oDigits_eq]; right; left; omega_using [hi, hn, hl])) (by show 1 ≤ 2 ^ 64; decide)
     (i := 0) (by show 0 < 1; decide)
   simpa using this
 
@@ -750,6 +759,15 @@ theorem Base.digit {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) 
 
 /-- The lanes of `A` or of `B`. -/
 def Lanes (o st : Nat) : Prop := (o = 2752 ∧ st = 128) ∨ (o = 3264 ∧ st = 2208)
+
+/-- What `thash4` needs at `oMid`, with the key of the lanes at `o`. -/
+theorem Base.mid {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) {t : State} (hb : Base hE t)
+    {o st : Nat} (hl : Lanes o st) :
+    (famOf p).Mid (bytesAt t.mem (at' S Layout.oMid) 32) (bytesAt t.mem (at' S o) p.n) := by
+  have he := hb.env hz
+  rcases hl with ⟨rfl, -⟩ | ⟨rfl, -⟩
+  · exact he.midAt (he.seedA 0 (by decide))
+  · exact he.midAt (he.seedB 0 (by decide))
 
 theorem Lanes.out_sub {o st : Nat} (h : Lanes o st) (hz : Sz p) {j : Nat} (hj : j < 4) (S sig : BitVec 32)
     (kp : Nat) : ∃ R ∈ wch p S sig kp, Region.Sub ⟨at' S (o + j * st + p.n + 32), p.n⟩ R := by
@@ -815,7 +833,8 @@ theorem tcall_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T
     (hE.scr_mem hb₅.wr) hE.scr_fit
     (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide)
     (by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide) a.args
-    hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn]) hlo fun t' h₁ h₂ h₃ h₄ h₆ h₇ => ?_
+    hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn]) hlo (hb₅.mid hz hl)
+    fun t' h₁ h₂ h₃ h₄ h₆ h₇ => ?_
   rw [hm] at h₆ h₇
   have hc := t4Changes_ok hz hl S sig kp
   have hpr : ∀ r ∈ preserved, r ≠ .lr → t'.gpr r = t.gpr r := fun r hr hlr => by

@@ -200,7 +200,7 @@ theorem step_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (T : 
   refine WP.seq ?_
   rw [ht4]
   refine tcall_wp (o := Layout.oA) (st := Layout.strideA) (len := 2 * p.n + 32) (by xlay) (by xlay) (by omega) hlen
-    (by xlay) (by xlay) hP.fam.lenF hfit T f.t4name r4₁ hw1 fun y hrd hwr hsp hpres hfr hout => ?_
+    (by xlay) (by xlay) hP.fam.lenF hfit T f.t4name r4₁ hw1 (ci₁.xb.env.midAt (ci₁.xb.env.seedA 0 (by decide))) fun y hrd hwr hsp hpres hfr hout => ?_
   have hLA : Layout.oA = Layout.laneA 0 := rfl
   rw [hLA] at hout hfr
   have tdisj : ∀ x l, Layout.laneA 0 + p.n + 16 ≤ x → x + l ≤ Layout.laneA 0 + p.n + 32 →

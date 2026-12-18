@@ -13,7 +13,7 @@ meta import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 
-/-! # SLH-DSA on ARMv7: the code of SHA2's `thash4`, as a literal -/
+/-! # SLH-DSA on ARMv7: the code of SHA2's `thash4` and of `midInit`, as literals -/
 
 @[expose] public section
 
@@ -22,5 +22,7 @@ namespace VG.Proof.SlhDsa.Arm.Thash4Sha2Lit
 open VG.Arm
 
 materialize_code sha2 := Impl.SlhDsa.Arm.Thash4Sha2.thash4
+
+materialize_code mid := Impl.SlhDsa.Arm.Thash4Sha2.midInit
 
 end VG.Proof.SlhDsa.Arm.Thash4Sha2Lit

@@ -234,6 +234,23 @@ theorem head_disj (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {a l 
   · exact dscr (Or.inl (by rw [oN_eq]; omega_using [ha'])) (by omega_using [ha']) (by omega_using [hfit])
   · exact (hE.reg.out_scr.sub_right (Offset.sub_base _ (by rw [oSigTmp_eq]; omega_using [ha']))).symm
 
+/-- `oMid` and the regions of a change. -/
+theorem mid_disj (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) :
+    ∀ R ∈ lch p S AU c h, Region.Disjoint ⟨at' S Layout.oMid, 32⟩ R := by
+  have hn := hz.n32
+  have hfit := hE.nodes_fit
+  have o : Layout.oMid = 928 := rfl
+  intro R hR
+  simp only [lch, levelsChanges, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
+    or_false] at hR
+  rcases hR with (⟨k, hk, rfl⟩ | rfl | rfl | rfl) | rfl
+  · exact dscr (Or.inl (by rw [laneA_eq, o]; omega_using [hk, hn])) (by rw [o]; decide)
+      (by rw [laneA_eq]; omega_using [hk, hn])
+  · exact Offset.disjoint_base _ (by simp only [workUsed, o]; decide) (by rw [o]; decide)
+  · exact dscr (Or.inl (by rw [oFrame3_eq, o]; decide)) (by rw [o]; decide) (by decide)
+  · exact dscr (Or.inl (by rw [oN_eq, o]; decide)) (by rw [o]; decide) (by omega_using [hfit])
+  · exact (hE.reg.out_scr.sub_right (Offset.sub_base _ (by rw [oSigTmp_eq, o]; decide))).symm
+
 theorem Base.env {hE : Entry p σ S AU c h z₀ pkSeed a16} (hz : NFam p) {t : State} (hb : Base hE t) :
     Env p t.mem S pkSeed a16 := by
   have hn := hz.n32
@@ -252,7 +269,8 @@ theorem Base.env {hE : Entry p σ S AU c h z₀ pkSeed a16} (hz : NFam p) {t : S
       (by rw [laneB_eq, oN_eq]; omega_using [hk, ho, hn]) fun k' hk' => by
         rw [laneA_eq, laneB_eq]; exact Or.inr (by omega_using [hk', hn]))
       (by omega_using [ho, hn])
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
+    mid_frame hE.env.mid hb.frame (mid_disj hE hz)⟩
   · have := hA (o := 0) (l := p.n) hk (by omega_using [])
     rw [Nat.add_zero] at this; rw [this]; exact hE.env.seedA k hk
   · have := hB (o := 0) (l := p.n) hk (by omega_using [])
@@ -678,7 +696,9 @@ theorem lcall_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : T
   refine k t' hb' (fun r hr hlr => by
       rw [hcs r hr hlr]
       refine hg r ?_ ?_ ?_ ?_ <;> (intro e; subst e; simp [preserved] at hr)) (fun j hj => ?_) (by rw [← hm]; exact hfr)
-  have e := hout j (by rw [e3]; show j < 4; exact hj)
+  have e := hout (by
+    simp only [midAt, key, State.withRegions_mem, State.callEntry_mem]; rw [e4, e0, ha0, hm]
+    exact (hb.env hz).midAt ((hb.env hz).seedA 0 (by decide))) j (by rw [e3]; show j < 4; exact hj)
   simp only [key, msg] at e
   rw [out, lane, e2, hl, e0, ha0, State.withRegions_mem, State.callEntry_mem, hm] at e
   exact e

@@ -32,7 +32,7 @@ proof relates in two runs.
 namespace VG.Proof.SlhDsa.Arm.Thash4Sha2
 
 open VG VG.Arm VG.Arm.Steps VG.Arm.RegUpd
-open VG.Impl.SlhDsa.Arm.Thash4Sha2 (oBuf oKey oSt oMid oScr oSave saved compressAt laneHead msgCopy out)
+open VG.Impl.SlhDsa.Arm.Thash4Sha2 (oBuf oSt oMid oScr oSave saved compressAt laneHead msgCopy out)
 open VG.Impl.SlhDsa.Arm (copyWords lea)
 open VG.Proof.SlhDsa.Thash4Sha2 (nbOf tb tail tail_getD sha2Th_blocks)
 open VG.Proof.SlhDsa.Arm (sha2Fam Thash4Pre thash4Changes workLen workUsed key msg)
@@ -136,12 +136,18 @@ theorem call_ok (hp : Thash4Pre sha2Fam 16 σ) {st buf n : Nat} {s : State} (h :
 /-! ## What holds before a lane -/
 
 variable (σ) in
-/-- The hash value after the key's block. -/
-abbrev midHV : Spec.Sha256.HashValue :=
-  md.compressList Spec.Sha256.H0 (key σ 16 ++ Spec.SlhDsa.toByte 0 (64 - (key σ 16).length)) 1
+/-- The hash value at `work[MID]` on entry: after the key's block, if the
+caller has put it there (`sha2Fam.Mid`). -/
+abbrev midHV : Spec.Sha256.HashValue := Spec.Sha256.stateAt σ.mem (WA σ + BitVec.ofNat 64 oMid)
+
+variable (σ) in
+/-- Output `k`, from the hash value at `work[MID]`. -/
+abbrev thOut (k : Nat) : List Byte := (md.digest (md.compressList (midHV σ) (tail (msg σ k)) (nb σ))).take 16
+
+theorem mid_cont : Cont σ.mem (WA σ + BitVec.ofNat 64 oMid) (hvB (midHV σ)) 32 := cont_of_stateAt rfl
 
 /-- What holds before lane `k`: `Base`, the lane's address and the lanes
-left, the hash value after the key's block, the padding, the lanes from `k`
+left, the hash value at `work[MID]` as on entry, the padding, the lanes from `k`
 on as they were, and the outputs of the lanes before `k`. -/
 structure LInv (σ : State) (k : Nat) (s : State) : Prop where
   base : Base σ s
@@ -152,8 +158,7 @@ structure LInv (σ : State) (k : Nat) (s : State) : Prop where
   pad : PadOk σ s.mem
   lanes : ∀ k', k ≤ k' → k' < 4 → ∀ j < str σ,
     s.mem (laneP σ k' + BitVec.ofNat 64 j) = σ.mem (laneP σ k' + BitVec.ofNat 64 j)
-  done : ∀ k' < k, Spec.Sha3.bytesAt s.mem (Proof.SlhDsa.Arm.outAt σ 16 k') 16 =
-    Proof.SlhDsa.sha2Th (key σ 16) (msg σ k') 16
+  done : ∀ k' < k, Spec.Sha3.bytesAt s.mem (Proof.SlhDsa.Arm.outAt σ 16 k') 16 = thOut σ k'
 
 /-- The parts of `work` a lane may change: the blocks before the padding,
 the lane's hash value and the compression function's scratch space. -/
@@ -167,7 +172,7 @@ theorem LInv.of_frame (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} {t u : State} (h 
   have hn := hd.nb_hi
   have hl := hd.len_hi
   have o₁ : oSt = 704 := rfl
-  have o₂ : oMid = 736 := rfl
+  have o₂ : oMid = 928 := rfl
   have o₃ : oScr = 768 := rfl
   have o₄ : oBuf = 0 := rfl
   have key : ∀ x, (∀ a n, LOk σ a n → ¬ (⟨WA σ + BitVec.ofNat 64 a, n⟩ : Region).Contains x 1) → u.mem x = t.mem x :=
@@ -242,7 +247,7 @@ theorem midCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} {s : State} (h : LIn
         Cont t.mem (WA σ + BitVec.ofNat 64 oSt) (hvB (midHV σ)) (4 * i)) := by
   have hW := (dims hp).work_fit
   have o₁ : oSt = 704 := rfl
-  have o₂ : oMid = 736 := rfl
+  have o₂ : oMid = 928 := rfl
   intro i
   induction i with
   | zero => intro _; exact WP.block_nil ⟨h, fun _ _ => rfl, cont_zero _ _ _⟩
@@ -558,7 +563,7 @@ theorem out_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk : k < cnt σ) {s : S
     fun k' hk' hk'4 j hj => ?_, fun k' hk' => ?_⟩, ?_⟩
   · rw [u₂.other _ (by decide), u₁.gpr, g _ (by decide), g _ (by decide), hl.r5, hb.r6, laneR_succ]
   · rw [u₂.gpr, u₁.other _ (by decide), g _ (by decide), hl.r9, sub1_ofNat (by omega)]; congr 1
-  · rw [m₂, add_ofNat, wk _ (by simp only [oMid]; omega), ← add_ofNat]; exact hl.mid j hj
+  · rw [m₂, add_ofNat, wk _ (by rw [show oMid = 928 from rfl]; omega), ← add_ofNat]; exact hl.mid j hj
   · rw [m₂, wk _ (by simp only [oBuf]; omega)]; exact hl.pad j h₁ h₂
   · rw [m₂, ln k' hk'4 (by omega) j hj]; exact hl.lanes k' (by omega) hk'4 j hj
   · rw [m₂]
@@ -573,8 +578,7 @@ theorem out_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk : k < cnt σ) {s : S
           (List.range 16).map (outByte s.mem (WA σ + BitVec.ofNat 64 oSt)) := by
         simp only [Spec.Sha3.bytesAt, outAt_eq]
         exact List.map_congr_left fun j hj => c j (List.mem_range.mp hj)
-      rw [e, ← digest_take16, show md.stateAt s.mem (WA σ + BitVec.ofNat 64 oSt) = _ from hst,
-        sha2Th_blocks (key σ 16) (msg σ k') (by rw [hX]; omega), hX]
+      rw [e, ← digest_take16, show md.stateAt s.mem (WA σ + BitVec.ofNat 64 oSt) = _ from hst]
   · rw [u₂.fl.z, u₁.other _ (by decide), g _ (by decide), hl.r9, z_sub1 (by omega) (by omega)]
     simp only [decide_eq_decide]; omega
 

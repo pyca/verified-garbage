@@ -657,7 +657,7 @@ def fsat (p : Params) : State where
   z := false
   c := false
   v := false
-  mem _ := 0
+  mem := satMem 0x100000 p.n
   rd := []
   wr := [⟨State.addr 0x100000, scratchLen⟩, ⟨State.addr 0x10000, p.forsSigLen⟩]
 
@@ -671,9 +671,7 @@ theorem fsat_pre {p : Params} (hv : VSet p) : (forsContract p).pre (fsat p) := b
         (State.addr (0x100000 : BitVec 32)).toNat; rw [hG, hS]; omega_using [hl])
       (by show (State.addr (0x100000 : BitVec 32)).toNat + Layout.oSigTmp ≤ _; rw [hS]; decide),
     fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0,
-      fun _ _ => Levels.bytesAt_zero _ _, fun _ _ => Levels.bytesAt_zero _ _, fun _ _ => Levels.bytesAt_zero _ _,
-      fun _ _ => Levels.bytesAt_zero _ _⟩⟩
+    ⟨List.replicate p.n 0, List.replicate 16 0, satEnv p (FP.of hv).n32 0x100000⟩⟩
 
 /-! ## `Verified` -/
 

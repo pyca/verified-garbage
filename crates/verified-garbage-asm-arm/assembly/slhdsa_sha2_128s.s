@@ -42,6 +42,56 @@ vg_slhdsa_sha2_128s_keygen:
 	ldr r12, [r0, #44]
 	str r12, [r4, #1420]
 	ldr r12, [r4, #1408]
+	str r12, [r4, #640]
+	ldr r12, [r4, #1412]
+	str r12, [r4, #644]
+	ldr r12, [r4, #1416]
+	str r12, [r4, #648]
+	ldr r12, [r4, #1420]
+	str r12, [r4, #652]
+	mov r12, #0
+	str r12, [r4, #656]
+	str r12, [r4, #660]
+	str r12, [r4, #664]
+	str r12, [r4, #668]
+	str r12, [r4, #672]
+	str r12, [r4, #676]
+	str r12, [r4, #680]
+	str r12, [r4, #684]
+	str r12, [r4, #688]
+	str r12, [r4, #692]
+	str r12, [r4, #696]
+	str r12, [r4, #700]
+	movw r12, #58983
+	movt r12, #27145
+	str r12, [r4, #928]
+	movw r12, #44677
+	movt r12, #47975
+	str r12, [r4, #932]
+	movw r12, #62322
+	movt r12, #15470
+	str r12, [r4, #936]
+	movw r12, #62778
+	movt r12, #42319
+	str r12, [r4, #940]
+	movw r12, #21119
+	movt r12, #20750
+	str r12, [r4, #944]
+	movw r12, #26764
+	movt r12, #39685
+	str r12, [r4, #948]
+	movw r12, #55723
+	movt r12, #8067
+	str r12, [r4, #952]
+	movw r12, #52505
+	movt r12, #23520
+	str r12, [r4, #956]
+	add r0, r4, #928
+	add r1, r4, #640
+	mov r2, #1
+	add r3, r4, #768
+	bl {vg_sha256_compress}
+	ldr r12, [r4, #1408]
 	str r12, [r4, #2752]
 	ldr r12, [r4, #1412]
 	str r12, [r4, #2756]
@@ -716,6 +766,56 @@ vg_slhdsa_sha2_128s_sign:
 	bl {vg_sha256_finalize_scratch}
 	add sp, sp, #8
 	ldr r12, [r4, #1408]
+	str r12, [r4, #640]
+	ldr r12, [r4, #1412]
+	str r12, [r4, #644]
+	ldr r12, [r4, #1416]
+	str r12, [r4, #648]
+	ldr r12, [r4, #1420]
+	str r12, [r4, #652]
+	mov r12, #0
+	str r12, [r4, #656]
+	str r12, [r4, #660]
+	str r12, [r4, #664]
+	str r12, [r4, #668]
+	str r12, [r4, #672]
+	str r12, [r4, #676]
+	str r12, [r4, #680]
+	str r12, [r4, #684]
+	str r12, [r4, #688]
+	str r12, [r4, #692]
+	str r12, [r4, #696]
+	str r12, [r4, #700]
+	movw r12, #58983
+	movt r12, #27145
+	str r12, [r4, #928]
+	movw r12, #44677
+	movt r12, #47975
+	str r12, [r4, #932]
+	movw r12, #62322
+	movt r12, #15470
+	str r12, [r4, #936]
+	movw r12, #62778
+	movt r12, #42319
+	str r12, [r4, #940]
+	movw r12, #21119
+	movt r12, #20750
+	str r12, [r4, #944]
+	movw r12, #26764
+	movt r12, #39685
+	str r12, [r4, #948]
+	movw r12, #55723
+	movt r12, #8067
+	str r12, [r4, #952]
+	movw r12, #52505
+	movt r12, #23520
+	str r12, [r4, #956]
+	add r0, r4, #928
+	add r1, r4, #640
+	mov r2, #1
+	add r3, r4, #768
+	bl {vg_sha256_compress}
+	ldr r12, [r4, #1408]
 	str r12, [r4, #2752]
 	ldr r12, [r4, #1412]
 	str r12, [r4, #2756]
@@ -1217,6 +1317,56 @@ vg_slhdsa_sha2_128s_verify:
 	str lr, [r12, #4]
 	bl {vg_sha256_finalize_scratch}
 	add sp, sp, #8
+	ldr r12, [r4, #1408]
+	str r12, [r4, #640]
+	ldr r12, [r4, #1412]
+	str r12, [r4, #644]
+	ldr r12, [r4, #1416]
+	str r12, [r4, #648]
+	ldr r12, [r4, #1420]
+	str r12, [r4, #652]
+	mov r12, #0
+	str r12, [r4, #656]
+	str r12, [r4, #660]
+	str r12, [r4, #664]
+	str r12, [r4, #668]
+	str r12, [r4, #672]
+	str r12, [r4, #676]
+	str r12, [r4, #680]
+	str r12, [r4, #684]
+	str r12, [r4, #688]
+	str r12, [r4, #692]
+	str r12, [r4, #696]
+	str r12, [r4, #700]
+	movw r12, #58983
+	movt r12, #27145
+	str r12, [r4, #928]
+	movw r12, #44677
+	movt r12, #47975
+	str r12, [r4, #932]
+	movw r12, #62322
+	movt r12, #15470
+	str r12, [r4, #936]
+	movw r12, #62778
+	movt r12, #42319
+	str r12, [r4, #940]
+	movw r12, #21119
+	movt r12, #20750
+	str r12, [r4, #944]
+	movw r12, #26764
+	movt r12, #39685
+	str r12, [r4, #948]
+	movw r12, #55723
+	movt r12, #8067
+	str r12, [r4, #952]
+	movw r12, #52505
+	movt r12, #23520
+	str r12, [r4, #956]
+	add r0, r4, #928
+	add r1, r4, #640
+	mov r2, #1
+	add r3, r4, #768
+	bl {vg_sha256_compress}
 	ldr r12, [r4, #1408]
 	str r12, [r4, #2752]
 	ldr r12, [r4, #1412]

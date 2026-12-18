@@ -68,6 +68,10 @@ def signDetBody (p : Spec.SlhDsa.Params) (name : String) (body : Prog isa) : Pro
 def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
   scrubAll 32 (signStack + 24) (signDetBody p s!"vg_slhdsa_shake_{set}_sign" (sign p f))
 
+/-- `vg_slhdsa_sha2_*_keygen`, as emitted. -/
+def keyGenSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
+  scrub 0 (Sha2.keyGen p f)
+
 /-- `vg_slhdsa_sha2_*_sign`, as emitted. -/
 def signSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
   scrubAll 32 signStack (Sha2.sign p f)

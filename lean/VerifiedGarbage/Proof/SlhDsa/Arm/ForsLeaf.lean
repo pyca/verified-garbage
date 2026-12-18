@@ -137,7 +137,7 @@ theorem acall_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Impl
   refine WP.seq (WP.mono (targs_ok hE hb) fun t₅ ⟨hb₅, hm, hg, ha⟩ => ?_)
   refine Wots4.t4call_ok T name (s := t₅) (S := S) (o := Layout.oA) (st := Layout.strideA) (len := len)
     (hE.scr_mem hb₅.wr) hE.scr_fit (by decide) (by decide) ha hlp hlm hll (by simp only [Layout.strideA]; omega_using [hn])
-    hlo fun t' h₁ h₂ h₃ h₄ h₆ h₇ => ?_
+    hlo (hb₅.env.midAt (hb₅.env.seedA 0 (by decide))) fun t' h₁ h₂ h₃ h₄ h₆ h₇ => ?_
   rw [hm] at h₆ h₇
   have hpr : ∀ r ∈ preserved, r ≠ .lr → t'.gpr r = u.gpr r := fun r hr hlr => by
     rw [h₄ r hr hlr]; exact hg _ (pres_not_args r hr hlr)

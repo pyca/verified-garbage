@@ -264,7 +264,7 @@ def fsat (p : Params) : State where
   z := false
   c := false
   v := false
-  mem _ := 0
+  mem := satMem 0x100000 p.n
   rd := [⟨State.addr 0x200000, p.forsSigLen⟩]
   wr := [⟨State.addr 0x100000, scratchLen⟩, ⟨State.addr 0x100000, 0⟩]
 
@@ -288,8 +288,7 @@ theorem fsat_pre (hP : VP p) : (forsPkContract p).pre (fsat p) := by
           (State.addr (0x100000 : BitVec 32)).toNat; omega)
         (by show (State.addr (0x100000 : BitVec 32)).toNat + Layout.oSigTmp ≤ _; rw [hS]; decide),
       fun r hr => ?_, fun r hr => ?_⟩,
-    ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => bytesAt_zero _ _,
-      fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _⟩⟩
+    ⟨List.replicate p.n 0, List.replicate 16 0, satEnv p hP.n32 0x100000⟩⟩
   · simp only [List.mem_singleton] at hr; subst hr
     show (State.addr (0x200000 : BitVec 32)).toNat + p.forsSigLen ≤ _; rw [hG]; omega
   · simp only [List.mem_singleton] at hr; subst hr

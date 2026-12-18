@@ -476,7 +476,7 @@ theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 3
   refine (Spill.restore_block_ok (g := σ.gpr) slots_ok (by decide) (by rw [h₁.r4]; omega_using [hW])
     (fun d _ hd => by rw [h₁.r4]; exact rw_of (in_work hp h₁.wr (by omega_using [hd])))
     (by rw [h₁.r4]; exact h₁.saved)).mono fun s' ⟨hg, ho, hm, _, _, hsp⟩ => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [hsp, h₁.sp]⟩, fun k hk => ?_, ?_⟩
+  refine ⟨⟨fun r hr => ?_, by rw [hsp, h₁.sp]⟩, fun _ k hk => ?_, ?_⟩
   · by_cases h4 : r = .r4
     · subst h4; rw [ho _ (by decide), h₁.r4]
     · exact Spill.restored_reg hg (restored r hr h4)

@@ -30,7 +30,7 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.Arm (Layout mov addI)
 open VG.Proof.SlhDsa (layerTree treeAdrs forsAdrs)
-open VG.Proof.SlhDsa.Arm (at' scratchLen changes Env xmssContract forsContract mdAt)
+open VG.Proof.SlhDsa.Arm (at' scratchLen changes Env xmssContract forsContract mdAt famOf)
 open VG.Proof.SlhDsa.Arm.Top
 open VG.Proof.SlhDsa.Arm.Blocks
 open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
@@ -48,6 +48,11 @@ theorem enc_d {p : Params} (vp : VPar p) : encodable (BitVec.ofNat 32 p.d) = tru
 
 theorem enc_n {p : Params} (vp : VPar p) : encodable (BitVec.ofNat 32 p.n) = true :=
   enc_small (by have := vp.n; omega_using [this])
+
+/-- What `thash4` needs at `oMid` with `PK.seed`, in the state `t` of the
+entry `σ`: what the digest's block leaves (SHA2's computes it). -/
+abbrev MidS (p : Params) (σ t : State) : Prop :=
+  (famOf p).Mid (bytesAt t.mem (at' (scrB σ) Layout.oMid) 32) (pk2 p σ)
 
 /-- The block after the hashes. -/
 abbrev fblock (p : Params) : List Instr :=
@@ -89,7 +94,7 @@ theorem r_lanes (hK : SG p σ) {rs : List Region} (hs : ∀ r ∈ rs, Region.Sub
 
 theorem fblock_ok (hp : IP p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
     (hR : bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ)
-    (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) :
+    (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) (hM : MidS p σ t) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
   have vp := hp.vp
   have hn := vp.n
@@ -135,7 +140,11 @@ theorem fblock_ok (hp : IP p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
   refine ⟨c₃.of_frame hn32 hK kk.rd kk.wr kk.sp (g _ (by decide) (by decide) (by decide) (by decide) (by decide))
       (g _ (by decide) (by decide) (by decide) (by decide) (by decide)) (by rw [hm₇]; exact t₄.frame)
       (adrs_free hn32 σ), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hm₇]; exact env_of hn hpk t₄.frame t₄.lanes
+  · rw [hm₇]
+    refine env_of hn hpk ?_ t₄.frame t₄.lanes
+    rw [hm₃, bytesAt_frame i₁.frame (seedRegions_disj hn32 _ (by simp only [Layout.oMid, oA_eq]; omega_using []))
+      (by decide)]
+    exact hM
   · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, t₄.gpr _ (by decide) (by decide) (by decide)
       (by decide) (by decide), c₃.r4]
   · rw [u₇.other _ (by decide), u₆.gpr]
@@ -259,15 +268,15 @@ theorem bodyWith_ok {p : Params} (hp : IP p) {f : Impl.SlhDsa.Arm.Shake.Fns}
       WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ)
     (hDok : ∀ t, Ctx p σ t → HRegs σ t → bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
-        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) :
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧ MidS p σ t') :
     WP isa (Impl.SlhDsa.Arm.Shake.signBodyWith p f hR hD) s (BodyPost p σ) := by
   have vp := hp.vp
   have hP := LP.of vp
   rw [signBodyWith_eq]
   refine WP.seq (WP.mono (pro_ok vp.n hK hs) fun t₁ ⟨c₁, r₁⟩ => ?_)
   refine WP.seq (WP.mono (hRok t₁ c₁ r₁) fun t₂ ⟨c₂, r₂, R₂⟩ => ?_)
-  refine WP.seq (WP.mono (hDok t₂ c₂ r₂ R₂) fun t₃ ⟨c₃, r₃, R₃, D₃⟩ => ?_)
-  refine WP.seq (WP.mono (fblock_ok hp hK c₃ r₃ R₃ D₃) fun u hu => ?_)
+  refine WP.seq (WP.mono (hDok t₂ c₂ r₂ R₂) fun t₃ ⟨c₃, r₃, R₃, D₃, M₃⟩ => ?_)
+  refine WP.seq (WP.mono (fblock_ok hp hK c₃ r₃ R₃ D₃ M₃) fun u hu => ?_)
   refine WP.seq (WP.mono (fors_ok hp hf hfn hK hu) fun s' hs' => ?_)
   refine WP.seq (WP.mono (init_wp hs') fun w hw => ?_)
   have hI : Iv p σ < 2 ^ p.hp := by simp only [Iv, splitDigest, vp.hd]; exact Nat.mod_lt _ (Nat.two_pow_pos _)

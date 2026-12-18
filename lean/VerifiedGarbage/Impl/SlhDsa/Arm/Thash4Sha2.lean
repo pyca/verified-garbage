@@ -17,9 +17,10 @@ the `count` (1 to 4) lanes `k`, whose message is `PK.seed′ ‖ ADRS ‖ M` (`l
 SHAKE `thash4` (`Impl/SlhDsa/Arm/Thash4.lean`), and AArch64's code
 (`Impl/SlhDsa/AArch64/Thash4Sha2.lean`).
 
-It first computes the hash value of SHA-256 after the key's block,
-`PK.seed ‖ toByte(0, 48)`: it stores the block at `work[KEY]` and SHA-256's
-initial hash value at `work[MID]`, and compresses the one into the other.
+It reads the hash value of SHA-256 after the key's block,
+`PK.seed ‖ toByte(0, 48)`, at `work[MID]` (`Layout.oMid`, past what it
+writes), where the functions above it have put it once (`midInit`, from
+`PK.seed` at `oPkSeed`) rather than compress that block at every call.
 Then it builds the padding of the lanes' messages, which all have `len`
 bytes: the rest of each, `ADRSᶜ ‖ M`, is hashed after the key's block as the
 end of a message of `64 + 22 + |M|` bytes, in `nb = (len + 46) / 64` blocks
@@ -52,15 +53,15 @@ namespace VG.Impl.SlhDsa.Arm.Thash4Sha2
 open VG.Arm
 
 /-- Where things are in `work`: the blocks (10, the most a message the
-family takes needs), the key's block, the lane's hash value, the hash value
-after the key's block, the compression function's scratch space and the
-saved registers. -/
+family takes needs), the key's block (`midInit`'s), the lane's hash value,
+the compression function's scratch space, the saved registers, and the hash
+value after the key's block (`Layout.oMid`, which `thash4` only reads). -/
 def oBuf : Nat := 0
 def oKey : Nat := 640
 def oSt : Nat := 704
-def oMid : Nat := 736
 def oScr : Nat := 768
 def oSave : Nat := 880
+def oMid : Nat := Layout.oMid
 
 /-- The registers saved in `work[SAVE]`. -/
 def saved : List Reg := [.r5, .r6, .r7, .r8, .r9, .lr]
@@ -74,18 +75,24 @@ def args : List Instr :=
   [mov .r5 .r0, mov .r6 .r1, mov .r7 .r2, .dp .add .r8 .r2 (.imm 46), .mov .r8 (.shifted .r8 .lsr 6),
     mov .r9 .r3]
 
-/-- The key's block (lane 0's first 16 bytes, then 48 zeros) at `work[KEY]`,
-and SHA-256's initial hash value at `work[MID]`. -/
-def keyBlock : List Instr :=
-  copyWords .r4 oKey .r5 0 4 ++ zeroWords .r4 (oKey + 16) 12 ++
-  (List.range 8).flatMap fun i => movI .r12 Spec.Sha256.H0[i]!.toNat ++ [.str .r12 .r4 (oMid + 4 * i)]
-
 /-- A call of the compression function on the hash value at `work[st]`, the
 blocks at `work[buf]`, `r2` of them (set by `nblk`). -/
 def compressAt (st buf : Nat) (nblk : Instr) : Prog isa :=
   .seq (.block ([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 st))] ++ lea .r1 .r4 buf ++
       [nblk, .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))]))
     (.call "vg_sha256_compress" Impl.Sha256.Arm.compress)
+
+/-- The key's block (`PK.seed`, the 16 bytes at `oPkSeed`, then 48 zeros)
+at `work[KEY]`, and SHA-256's initial hash value at `work[MID]`. -/
+def midBlock : List Instr :=
+  copyWords .r4 oKey .r4 Layout.oPkSeed 4 ++ zeroWords .r4 (oKey + 16) 12 ++
+  (List.range 8).flatMap fun i => movI .r12 Spec.Sha256.H0[i]!.toNat ++ [.str .r12 .r4 (oMid + 4 * i)]
+
+/-- The hash value after the key's block, to `work[MID]`, with `scratch` in
+`r4`: what `thash4` reads, which the SHA2 parameter sets' functions the Rust
+code calls compute once, after `PK.seed` is at `oPkSeed`. It keeps `r4`–`r11`
+and changes only `work`. -/
+def midInit : Prog isa := .seq (.block midBlock) (compressAt oMid oKey (.mov .r2 (.imm 1)))
 
 /-- The padding: zero the `16·nb` words of the blocks, store `0x80` at
 `len − 26` and the low word of the bit length `8·(len + 38)`, big-endian, at
@@ -126,8 +133,6 @@ def lane : Prog isa :=
 
 /-- `thash4`. -/
 def thash4 : Prog isa :=
-  .seq (.block (save ++ args ++ keyBlock))
-    (.seq (compressAt oMid oKey (.mov .r2 (.imm 1)))
-      (.seq padding (.seq (.loop lane .ne) (.block restore))))
+  .seq (.block (save ++ args)) (.seq padding (.seq (.loop lane .ne) (.block restore)))
 
 end VG.Impl.SlhDsa.Arm.Thash4Sha2

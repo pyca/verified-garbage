@@ -383,6 +383,32 @@ theorem lane_disjB (hP : VP p) (S : BitVec 32) {k : Nat} (hk : k < 4) :
     simp only [Layout.laneA, Layout.laneB, Layout.oA, Layout.oB, Layout.strideA, Layout.strideB, Layout.oN] <;>
     omega
 
+/-- `oMid` is outside the changes. -/
+theorem mid_changes (hP : VP p) (S : BitVec 32) : ∀ r ∈ changes p S, Region.Disjoint ⟨at' S Layout.oMid, 32⟩ r := by
+  have hn := hP.n32
+  intro r hr
+  simp only [changes, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with (((rfl | rfl) | hr) | (rfl | rfl | rfl | rfl | rfl))
+  · rw [← at0]; exact disj_scr S (.inr (by simp only [workUsed, Layout.oMid]; omega))
+      (by simp only [Layout.oMid]; omega) (by simp only [workUsed]; omega)
+  · exact disj_scr S (.inl (by simp only [Layout.oVars, Layout.oMid]; omega)) (by simp only [Layout.oMid]; omega)
+      (by simp only [Layout.oVars, Layout.frameLen]; omega)
+  · obtain ⟨k, hk, rfl | rfl⟩ := laneTails_mem hr
+    · exact disj_scr S (.inl (by simp only [Layout.laneA, Layout.oA, Layout.oMid]; omega))
+        (by simp only [Layout.oMid]; omega) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega)
+    · exact disj_scr S (.inl (by simp only [Layout.laneB, Layout.oB, Layout.oMid]; omega))
+        (by simp only [Layout.oMid]; omega) (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega)
+  · exact disj_scr S (.inl (by simp only [Layout.oDigits, Layout.oMid]; omega)) (by simp only [Layout.oMid]; omega)
+      (by simp only [Layout.oDigits]; omega)
+  · exact disj_scr S (.inl (by simp only [Layout.oN, Layout.oMid]; omega)) (by simp only [Layout.oMid]; omega)
+      (by simp only [Layout.oN, Layout.nodeSlots]; omega)
+  · exact disj_scr S (.inl (by simp only [Layout.oRoots, Layout.oN, Layout.nodeSlots, Layout.oMid]; omega))
+      (by simp only [Layout.oMid]; omega) (by simp only [Layout.oRoots, Layout.oN, Layout.nodeSlots]; omega)
+  · exact disj_scr S (.inl (by simp only [Layout.oMsg, Layout.oMid]; omega)) (by simp only [Layout.oMid]; omega)
+      (by simp only [Layout.oMsg]; omega)
+  · exact disj_scr S (.inl (by simp only [Layout.oFidx, Layout.oMid]; omega)) (by simp only [Layout.oMid]; omega)
+      (by simp only [Layout.oFidx]; omega)
+
 /-- `Env` is kept by what changes only `changes`. -/
 theorem env_changes (hP : VP p) {m m' : Mem} {S : BitVec 32} {pk a : List Byte} (hE : Env p m S pk a)
     (hf : Frame (changes p S) m m') : Env p m' S pk a := by
@@ -396,7 +422,8 @@ theorem env_changes (hP : VP p) {m m' : Mem} {S : BitVec 32} {pk a : List Byte} 
   have kA := fun k (hk : k < 4) => split _ (bytesAt_keep hf (lane_disjA hP S hk) (by omega))
   have kB := fun k (hk : k < 4) => split _ (bytesAt_keep hf (lane_disjB hP S hk) (by omega))
   exact ⟨fun k hk => (kA k hk).1.trans (hE.seedA k hk), fun k hk => (kB k hk).1.trans (hE.seedB k hk),
-    fun k hk => (kA k hk).2.trans (hE.adrsA k hk), fun k hk => (kB k hk).2.trans (hE.adrsB k hk)⟩
+    fun k hk => (kA k hk).2.trans (hE.adrsA k hk), fun k hk => (kB k hk).2.trans (hE.adrsB k hk),
+    mid_frame hE.mid hf (mid_changes hP S)⟩
 
 theorem env_pk_len {m : Mem} {S : BitVec 32} {pk a : List Byte} (hE : Env p m S pk a) : pk.length = p.n := by
   rw [← hE.seedA 0 (by decide), bytesAt_length]
@@ -518,12 +545,13 @@ theorem tpre {t u : State} (h4 : t.gpr .r4 = S) (hw : (⟨State.addr S, 65536⟩
 
 /-- A call of `thash4` on lane 0 of the lanes at `o`, from `scratch` in `r4`:
 what it keeps, what it changes, and its output. -/
-theorem tcall_wp (T : Thash4Impl p.family p.n) (name : String) {t : State} (h4 : t.gpr .r4 = S)
+theorem tcall_wp0 (T : Thash4Impl p.family p.n) (name : String) {t : State} (h4 : t.gpr .r4 = S)
     (hw : (⟨State.addr S, 65536⟩ : Region) ∈ t.wr) {Q : State → Prop}
     (k : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .lr → t'.gpr r = t.gpr r) →
       Frame (tch p.n S o st) t.mem t'.mem →
-      bytesAt t'.mem (at' S (o + p.n + 32)) p.n =
-        (famOf p).th (bytesAt t.mem (at' S o) p.n) (bytesAt t.mem (at' S o) len) p.n → Q t') :
+      ((famOf p).Mid (bytesAt t.mem (at' S Layout.oMid) 32) (bytesAt t.mem (at' S o) p.n) →
+        bytesAt t'.mem (at' S (o + p.n + 32)) p.n =
+          (famOf p).th (bytesAt t.mem (at' S o) p.n) (bytesAt t.mem (at' S o) len) p.n) → Q t') :
     WP isa (thashCall name T.code o st len 1) t Q := by
   have hst : st < 2 ^ 32 := by omega
   have hl32 : len < 2 ^ 32 := by omega
@@ -560,12 +588,27 @@ theorem tcall_wp (T : Thash4Impl p.family p.n) (name : String) {t : State} (h4 :
   · have e : thash4Changes p.n (u.callEntry.withRegions [] (twr S o st)) = tch p.n S o st := by
       simp only [thash4Changes, tch, hout, g4, at0]
     rw [e] at hf; exact hf
-  · have := hb 0 (by rw [g3]; decide)
+  · intro hm
+    have := hb (by simp only [midAt, key, State.withRegions_mem, State.callEntry_mem, hu.mem]; rw [g4, g0, eA]; exact hm)
+      0 (by rw [g3]; decide)
     rw [hout] at this
     simp only [Nat.zero_mul, Nat.add_zero] at this
     rw [this]
     simp only [key, msg, laneAt, State.withRegions_mem, State.callEntry_mem, hu.mem, g0, g2, toNat32 hl32,
       Nat.zero_mul, at0, eA]
+
+/-- A call of `thash4` on lane 0 of the lanes at `o`, from `scratch` in `r4`,
+with what the family needs at `oMid`: what it keeps, what it changes, and
+its output. -/
+theorem tcall_wp (T : Thash4Impl p.family p.n) (name : String) {t : State} (h4 : t.gpr .r4 = S)
+    (hw : (⟨State.addr S, 65536⟩ : Region) ∈ t.wr)
+    (hmid : (famOf p).Mid (bytesAt t.mem (at' S Layout.oMid) 32) (bytesAt t.mem (at' S o) p.n)) {Q : State → Prop}
+    (k : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .lr → t'.gpr r = t.gpr r) →
+      Frame (tch p.n S o st) t.mem t'.mem →
+      bytesAt t'.mem (at' S (o + p.n + 32)) p.n =
+        (famOf p).th (bytesAt t.mem (at' S o) p.n) (bytesAt t.mem (at' S o) len) p.n → Q t') :
+    WP isa (thashCall name T.code o st len 1) t Q :=
+  tcall_wp0 ho hol hlp hlm hll hno hlo hfit T name h4 hw fun t' h₁ h₂ h₃ h₄ h₅ h₆ => k t' h₁ h₂ h₃ h₄ h₅ (h₆ hmid)
 
 /-- What a call of `thash4` keeps. -/
 def TKeep (t t' : State) : Prop :=
@@ -574,7 +617,7 @@ def TKeep (t t' : State) : Prop :=
 theorem tcall_keep (T : Thash4Impl p.family p.n) (name : String) {t : State} (h4 : t.gpr .r4 = S)
     (hw : (⟨State.addr S, 65536⟩ : Region) ∈ t.wr) :
     WP isa (thashCall name T.code o st len 1) t (TKeep t) :=
-  tcall_wp ho hol hlp hlm hll hno hlo hfit T name h4 hw fun _ h₁ h₂ h₃ h₄ _ _ => ⟨h₁, h₂, h₃, h₄⟩
+  tcall_wp0 ho hol hlp hlm hll hno hlo hfit T name h4 hw fun _ h₁ h₂ h₃ h₄ _ _ => ⟨h₁, h₂, h₃, h₄⟩
 
 /-- A call of `thash4` on lane 0 of the lanes at `o`, in two runs with
 `scratch` in `r4` and the same stack pointer. -/

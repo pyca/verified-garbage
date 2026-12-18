@@ -158,7 +158,8 @@ theorem pk_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Impl p.
   refine WP.seq (WP.mono (pkFields_ok hP hE hb) fun u₁ ⟨hb₁, g₁, y16, y20, y24, y28, f₁⟩ => ?_)
   refine WP.seq (tcall_wp (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n) (by flay) (by flay)
     (by omega_using []) h8 (by simp only [Layout.strideB]; omega_using [hkb]) (by simp only [Layout.strideB]; omega_using [hn])
-    hP.vp.fam.lenK hf T name hb₁.r4 (hE.scr_mem hb₁.wr) fun u₂ r₂ w₂ sp₂ pr₂ f₂ out₂ => ?_)
+    hP.vp.fam.lenK hf T name hb₁.r4 (hE.scr_mem hb₁.wr)
+    (hb₁.env.midAt (hb₁.env.seedB 0 (by decide))) fun u₂ r₂ w₂ sp₂ pr₂ f₂ out₂ => ?_)
   have hb₂ := hb₁.mono hP r₂ w₂ sp₂ (pr₂ _ (by decide) (by decide)) (pr₂ _ (by decide) (by decide)) f₂ (wok_tchB hP S SG)
   refine lea_ok (.inl (by decide)) fun u₃ v₃ => ?_
   have hb₃ := hb₂.upd v₃ (by decide) (by decide)

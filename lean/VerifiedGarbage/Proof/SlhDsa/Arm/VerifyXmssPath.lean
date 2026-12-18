@@ -111,7 +111,7 @@ theorem wotsPk_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte}
   refine WP.seq ?_
   rw [ht4]
   refine tcall_wp (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.len * p.n) (by xlay) (by xlay)
-    (by omega) hlen hlB (by xlay) hP.fam.lenT hfit T f.t4name r4₅ hw5 fun w hrd hwr hsp hpres hfr hout => ?_
+    (by omega) hlen hlB (by xlay) hP.fam.lenT hfit T f.t4name r4₅ hw5 (ci5.xb.env.midAt (ci5.xb.env.seedB 0 (by decide))) fun w hrd hwr hsp hpres hfr hout => ?_
   have hLB : Layout.oB = Layout.laneB 0 := rfl
   rw [hLB] at hout hfr
   have e₁ := ci5.xb.env.seedB 0 (by decide)

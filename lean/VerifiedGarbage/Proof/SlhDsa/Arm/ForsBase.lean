@@ -336,8 +336,11 @@ theorem env_fch (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {W : List Region
     exact ⟨h₁, by rw [at'_add]; exact h₂⟩
   have kA := fun k (hk : k < 4) => split _ (by flay) (lane_disjA hP.vp S hk)
   have kB := fun k (hk : k < 4) => split _ (by flay) (lane_disjB hP.vp S hk)
+  have kM := keep_wok hf hW (fch_disj hE (mid_changes hP.vp S) (by decide))
+    (show 32 ≤ 65536 by decide)
   exact ⟨fun k hk => (kA k hk).1.trans (henv.seedA k hk), fun k hk => (kB k hk).1.trans (henv.seedB k hk),
-    fun k hk => (kA k hk).2.trans (henv.adrsA k hk), fun k hk => (kB k hk).2.trans (henv.adrsB k hk)⟩
+    fun k hk => (kA k hk).2.trans (henv.adrsA k hk), fun k hk => (kB k hk).2.trans (henv.adrsB k hk),
+    by rw [kM]; exact henv.mid⟩
 
 /-- `SK.seed` is outside the changes and the signature. -/
 theorem sk_fch (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {W : List Region} {m m' : Mem} (hf : Frame W m m')
@@ -548,7 +551,9 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
     exact ⟨fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.seedA k hk',
       fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.seedB k hk',
       fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.adrsA k hk',
-      fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.adrsB k hk'⟩
+      fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.adrsB k hk',
+      by rw [kp (.inl (by simp only [Layout.oMid]; omega)) (.inl (by simp only [Layout.oMid]; omega))
+        (by simp only [Layout.oMid]; omega)]; exact henv.mid⟩
   · rw [kp (.inr (by flay)) (.inl (by flay)) (by flay)]; exact hE.sk
   · have hi9 : i < saved.length := hi
     have e : u₂.mem.readW (at' S (1152 + 4 * i)) 32 = s₃.mem.readW (at' S (1152 + 4 * i)) 32 :=

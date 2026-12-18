@@ -23,56 +23,6 @@ mov r7, r2
 add r8, r2, #46
 lsr r8, r8, #6
 mov r9, r3
-ldr r12, [r5, #0]
-str r12, [r4, #640]
-ldr r12, [r5, #4]
-str r12, [r4, #644]
-ldr r12, [r5, #8]
-str r12, [r4, #648]
-ldr r12, [r5, #12]
-str r12, [r4, #652]
-mov r12, #0
-str r12, [r4, #656]
-str r12, [r4, #660]
-str r12, [r4, #664]
-str r12, [r4, #668]
-str r12, [r4, #672]
-str r12, [r4, #676]
-str r12, [r4, #680]
-str r12, [r4, #684]
-str r12, [r4, #688]
-str r12, [r4, #692]
-str r12, [r4, #696]
-str r12, [r4, #700]
-movw r12, #58983
-movt r12, #27145
-str r12, [r4, #736]
-movw r12, #44677
-movt r12, #47975
-str r12, [r4, #740]
-movw r12, #62322
-movt r12, #15470
-str r12, [r4, #744]
-movw r12, #62778
-movt r12, #42319
-str r12, [r4, #748]
-movw r12, #21119
-movt r12, #20750
-str r12, [r4, #752]
-movw r12, #26764
-movt r12, #39685
-str r12, [r4, #756]
-movw r12, #55723
-movt r12, #8067
-str r12, [r4, #760]
-movw r12, #52505
-movt r12, #23520
-str r12, [r4, #764]
-add r0, r4, #736
-add r1, r4, #640
-mov r2, #1
-add r3, r4, #768
-bl {vg_sha256_compress}
 mov r12, #0
 mov r0, r4
 lsl r1, r8, #4
@@ -92,21 +42,21 @@ lsl r12, r12, #3
 rev r12, r12
 str r12, [r0, #0]
 21:
-ldr r12, [r4, #736]
+ldr r12, [r4, #928]
 str r12, [r4, #704]
-ldr r12, [r4, #740]
+ldr r12, [r4, #932]
 str r12, [r4, #708]
-ldr r12, [r4, #744]
+ldr r12, [r4, #936]
 str r12, [r4, #712]
-ldr r12, [r4, #748]
+ldr r12, [r4, #940]
 str r12, [r4, #716]
-ldr r12, [r4, #752]
+ldr r12, [r4, #944]
 str r12, [r4, #720]
-ldr r12, [r4, #756]
+ldr r12, [r4, #948]
 str r12, [r4, #724]
-ldr r12, [r4, #760]
+ldr r12, [r4, #952]
 str r12, [r4, #728]
-ldr r12, [r4, #764]
+ldr r12, [r4, #956]
 str r12, [r4, #732]
 ldrb r12, [r5, #19]
 strb r12, [r4, #0]

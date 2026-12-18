@@ -24,6 +24,10 @@ AArch64 (`Impl/SlhDsa/AArch64/Sha2.lean`):
   are the first block's (`hashD`): SHA-256 of that seed and the counter 0,
   written to `oDigest` (32 bytes, before `oDigits`).
 
+After the digest (`hashDMid`), and in key generation once the keys are in
+`scratch` (`keyGen`), the functions compute the hash value of SHA-256 after
+`PK.seed`'s block, which SHA2's `thash4` reads (`Thash4Sha2.midInit`).
+
 `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` is hashed in three pieces: its header at
 `oHdr`, `ctx` and `M`, with `ctx` and its length in `r7` and `r8`, `M` and
 its length in `r5` and `r6`, as SHAKE's code has them. `update` and
@@ -115,8 +119,16 @@ def hashD (r : Reg) : Prog isa :=
       (.seq (sUpd (.imm 0) (.scr oMb) (.imm (2 * p.n + 36)))
         (sFin (.imm (2 * p.n + 36)) (.scr Layout.oDigest)))))
 
+/-- The digest, then the hash value after `PK.seed`'s block, which
+`thash4` reads (`Thash4Sha2.midInit`). -/
+def hashDMid : Prog isa := .seq (hashD p .r10) Thash4Sha2.midInit
+
+/-- `keygen` for `p`: SHAKE's, with the hash value after `PK.seed`'s block
+computed once the keys are at `oKeys`. -/
+def keyGen : Prog isa := Shake.keyGenWith p f Thash4Sha2.midInit
+
 /-- `sign` for `p`: SHAKE's, with these hashes. -/
-def sign : Prog isa := Shake.signWith (Shake.signBodyWith p f (hashR p) (hashD p .r10))
+def sign : Prog isa := Shake.signWith (Shake.signBodyWith p f (hashR p) (hashDMid p))
 
 /-- The names of the functions verification calls besides `Fns`'s, for the
 parameter set named `set`. -/
@@ -127,6 +139,6 @@ def vfnsOf (set : String) : Verify.VFns where
 /-- `verify` for `p`: SHAKE's, with the digest `hashD`, `R` the signature's
 first bytes. -/
 def verify (g : Verify.VFns) : Prog isa :=
-  Verify.verifyWith p (Verify.verifyBodyWith p f g (hashD p .r10))
+  Verify.verifyWith p (Verify.verifyBodyWith p f g (hashDMid p))
 
 end VG.Impl.SlhDsa.Arm.Sha2

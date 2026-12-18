@@ -115,11 +115,13 @@ theorem readW_frame {m m' : Mem} {rs : List Region} (hf : Frame rs m m') {a : Ad
 /-- `Env` through a frame of regions apart from the lanes' `PK.seed` and `a16`. -/
 theorem env_frame (hn : p.n ≤ 32) {m m' : Mem} {S : BitVec 32} {pk a : List Byte} (hE : Env p m S pk a)
     {rs : List Region} (hf : Frame rs m m')
-    (hd : ∀ {o l : Nat}, Layout.oA ≤ o → o + l ≤ Layout.oN → ∀ r ∈ rs, Region.Disjoint ⟨at' S o, l⟩ r) :
+    (hd : ∀ {o l : Nat}, Layout.oA ≤ o ∨ (Layout.oMid ≤ o ∧ o + l ≤ Layout.oMid + 32) → o + l ≤ Layout.oN →
+      ∀ r ∈ rs, Region.Disjoint ⟨at' S o, l⟩ r) :
     Env p m' S pk a := by
   have k : ∀ o l, Layout.oA ≤ o → o + l ≤ Layout.oN → bytesAt m' (at' S o) l = bytesAt m (at' S o) l :=
-    fun o l h₁ h₂ => bytesAt_frame hf (hd h₁ h₂) (by rw [oN_eq] at h₂; omega)
-  refine ⟨fun j hj => ?_, fun j hj => ?_, fun j hj => ?_, fun j hj => ?_⟩
+    fun o l h₁ h₂ => bytesAt_frame hf (hd (.inl h₁) h₂) (by rw [oN_eq] at h₂; omega)
+  refine ⟨fun j hj => ?_, fun j hj => ?_, fun j hj => ?_, fun j hj => ?_,
+    mid_frame hE.mid hf (hd (.inr ⟨Nat.le_refl _, Nat.le_refl _⟩) (by rw [oN_eq]; decide))⟩
   · rw [k _ _ (by rw [laneA_eq, oA_eq]; omega) (by rw [laneA_eq, oN_eq]; omega)]; exact hE.seedA j hj
   · rw [k _ _ (by rw [laneB_eq, oA_eq]; omega) (by rw [laneB_eq, oN_eq]; omega)]; exact hE.seedB j hj
   · rw [k _ _ (by rw [laneA_eq, oA_eq]; omega) (by rw [laneA_eq, oN_eq]; omega)]; exact hE.adrsA j hj
@@ -492,8 +494,11 @@ theorem entry_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byte
       u₁.other _ (by decide), ht.gpr, hX.r2],
     by rw [u₅.gpr]; rfl,
     fun r hr => ?_, k₅.sp, k₅.rd, k₅.wr,
-    env_frame hn32 hX.env hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [oDigits_eq, hl]; rw [oA_eq] at ho₁; omega,
-      by rw [oN_eq] at ho₂; omega⟩), ?_, fun i hi => ?_, fun i hi => by simp only [digitAt]; rw [hm₅]; exact hdig i hi,
+    env_frame hn32 hX.env hF fun ho₁ ho₂ => fun r hr => by
+      rw [oA_eq] at ho₁; simp only [Layout.oMid] at ho₁; rw [oN_eq] at ho₂
+      rcases List.mem_append.mp hr with hr | hr
+      · exact hd₁ (by omega) (by omega) r hr
+      · exact hd₂ (by rw [oDigits_eq, hl]; omega) (by omega) r hr, ?_, fun i hi => ?_, fun i hi => by simp only [digitAt]; rw [hm₅]; exact hdig i hi,
     fun k hk => absurd hk (by omega), fun hk => absurd hk (by omega), hF.sub hsub⟩
   · simp only [kept, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;>

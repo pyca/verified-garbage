@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Hash
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
 import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2HashCT
+import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Mid
 import VerifiedGarbage.Proof.SlhDsa.Arm.Blocks
 import VerifiedGarbage.Proof.SlhDsa.Arm.SignShake
 import VerifiedGarbage.Proof.SlhDsa.Arm.SignDet
@@ -309,6 +310,39 @@ theorem hashD2_ok (hK : SG sha2_128s σ) (h4 : ctxL σ < 256) (hc : Ctx sha2_128
     have hR' : bytesAt t.mem (State.addr (sigB σ)) 16 = Rv sha2_128s σ := hR
     rw [hR', key_eq hc (by decide), key_eq hc (by decide)]
 
+/-- The hash value after `PK.seed`'s block, to `oMid`, keeping what the
+hashes left. -/
+theorem mid_ok (hK : SG sha2_128s σ) (hc : Ctx sha2_128s σ t) (hr : HRegs σ t)
+    (hR : bytesAt t.mem (State.addr (sigB σ)) sha2_128s.n = Rv sha2_128s σ)
+    (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) sha2_128s.m = Dv sha2_128s σ) :
+    WP isa Impl.SlhDsa.Arm.Thash4Sha2.midInit t fun t' =>
+      Ctx sha2_128s σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) sha2_128s.n = Rv sha2_128s σ ∧
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) sha2_128s.m = Dv sha2_128s σ ∧ Sign.MidS sha2_128s σ t' := by
+  refine WP.mono (Sha2Mid.midInit_ok (hc.scr hK)) fun t' h => ?_
+  have hW : Region.Sub ⟨State.addr (scrB σ), Proof.SlhDsa.Arm.workLen⟩ (SCR σ) := Region.sub_prefix (by decide)
+  have hw : ∀ r ∈ [(⟨State.addr (scrB σ), Proof.SlhDsa.Arm.workLen⟩ : Region)], Free sha2_128s σ r := fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact .inl ⟨hW, (Offset.disjoint_base _ (by rw [Top.oTop_eq]; decide) (by rw [Top.oTop_eq]; decide)).symm⟩
+  have hsR : Region.Sub ⟨State.addr (sigB σ), sha2_128s.n⟩ (SIG sha2_128s σ) := sig_sub σ (by decide)
+  refine ⟨hc.of_frame (by decide) hK h.rd h.wr h.sp (h.gpr _ (by decide) (by decide))
+      (h.gpr _ (by decide) (by decide)) h.frame hw,
+    hr.of fun r hr' => h.gpr r (by revert r; decide) (by revert r; decide), ?_, ?_, ?_⟩
+  · rw [Blocks.bytesAt_frame h.frame (Top.disj_one ((hK.sig_scr.sub_left hsR).sub_right hW)) (by decide), hR]
+  · have hd : Region.Disjoint ⟨at' (scrB σ) Layout.oDigest, sha2_128s.m⟩ ⟨State.addr (scrB σ), Proof.SlhDsa.Arm.workLen⟩ :=
+      Offset.disjoint_base _ (by decide) (by decide)
+    rw [Blocks.bytesAt_frame h.frame (Top.disj_one hd) (by decide), hD]
+  · show bytesAt t'.mem _ 32 = Proof.SlhDsa.Arm.sha2Mid _
+    rw [h.mid, show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl]
+    exact congrArg Proof.SlhDsa.Arm.sha2Mid (hc.keys 2 (by decide))
+
+/-- The digest, then the hash value after `PK.seed`'s block. -/
+theorem hashDMid_ok (hK : SG sha2_128s σ) (h4 : ctxL σ < 256) (hc : Ctx sha2_128s σ t) (hr : HRegs σ t)
+    (hR : bytesAt t.mem (State.addr (sigB σ)) sha2_128s.n = Rv sha2_128s σ) :
+    WP isa (Impl.SlhDsa.Arm.Sha2.hashDMid sha2_128s) t fun t' =>
+      Ctx sha2_128s σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) sha2_128s.n = Rv sha2_128s σ ∧
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) sha2_128s.m = Dv sha2_128s σ ∧ Sign.MidS sha2_128s σ t' :=
+  WP.seq (WP.mono (hashD2_ok hK h4 hc hr hR) fun _ ⟨c, r, R, D⟩ => mid_ok hK c r R D)
+
 end
 
 /-- The hashes of `sign`, in two runs. -/
@@ -319,15 +353,19 @@ theorem hashes_ct {σ₁ σ₂ : State} (hK₁ : SG sha2_128s σ₁) (hK₂ : SG
     RelCT isa (fun a b =>
         (Ctx sha2_128s σ₁ a ∧ HRegs σ₁ a ∧ bytesAt a.mem (State.addr (sigB σ₁)) sha2_128s.n = Rv sha2_128s σ₁) ∧
         (Ctx sha2_128s σ₂ b ∧ HRegs σ₂ b ∧ bytesAt b.mem (State.addr (sigB σ₂)) sha2_128s.n = Rv sha2_128s σ₂))
-      (Impl.SlhDsa.Arm.Sha2.hashD sha2_128s .r10) (fun _ _ => True) := by
+      (Impl.SlhDsa.Arm.Sha2.hashDMid sha2_128s) (fun _ _ => True) := by
   have hM := env_msgRegs hK₁ hK₂ hE h4
   have hl := env_len hK₁ hK₂ hE h4
   refine ⟨RelCT.mono ((signEnv hK₁ hK₂ hE).hashR_ct hM (env_R hK₁ hK₂ hE _ (by decide))
       (env_R hK₁ hK₂ hE _ (by decide)) (env_pieceRnd hK₁ hK₂ hE) hl (env_outR hK₁ hK₂ hE))
     (fun a b ⟨ha, hb⟩ => ⟨.inl ha, .inr hb⟩) fun _ _ h => h, ?_⟩
-  exact RelCT.mono ((signEnv hK₁ hK₂ hE).hashD_ct hM (env_R hK₁ hK₂ hE _ (by decide)) (env_pieceR hK₁ hK₂ hE)
-      (env_extR hK₁ hK₂ hE) (by omega_using [hl]) (env_digest hK₁ hK₂ hE))
-    (fun a b ⟨⟨ca, ra, _⟩, ⟨cb, rb, _⟩⟩ => ⟨.inl ⟨ca, ra⟩, .inr ⟨cb, rb⟩⟩) fun _ _ h => h
+  have h4₂ : ctxL σ₂ < 256 := by rw [show ctxL σ₂ = ctxL σ₁ by simp only [ctxL, hE.a0]]; exact h4
+  refine Sha2Mid.relSeq (RelCT.mono ((signEnv hK₁ hK₂ hE).hashD_ct hM (env_R hK₁ hK₂ hE _ (by decide))
+      (env_pieceR hK₁ hK₂ hE) (env_extR hK₁ hK₂ hE) (by omega_using [hl]) (env_digest hK₁ hK₂ hE))
+    (fun a b ⟨⟨ca, ra, _⟩, ⟨cb, rb, _⟩⟩ => ⟨.inl ⟨ca, ra⟩, .inr ⟨cb, rb⟩⟩) fun _ _ h => h)
+    (fun a ⟨ca, ra, Ra⟩ => hashD2_ok hK₁ h4 ca ra Ra) (fun b ⟨cb, rb, Rb⟩ => hashD2_ok hK₂ h4₂ cb rb Rb) ?_
+  exact Sha2Mid.midInit_ct (S := scrB σ₁) (fun a ha => ha.1.scr hK₁)
+    (fun b hb => by have := hb.1.scr hK₂; rwa [show scrB σ₂ = scrB σ₁ from hE.a3.symm] at this)
 
 /-! ## `Verified` -/
 
@@ -341,7 +379,7 @@ theorem signSha2_verified {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode sha2_128s f).noFrames = true) :
     Verified Arm.target (Impl.SlhDsa.Arm.Sha2.sign sha2_128s f) (Spec.SlhDsa.signContract sha2_128s Arm.abi 16) :=
   Sign.signBodyWith_verified_of (.inr (.inr (.inr rfl))) hx hxn hf hfn
-    (fun _ _ hK h4 hc hr => hashR2_ok hK h4 hc hr) (fun _ _ hK h4 hc hr hR => hashD2_ok hK h4 hc hr hR)
+    (fun _ _ hK h4 hc hr => hashR2_ok hK h4 hc hr) (fun _ _ hK h4 hc hr hR => hashDMid_ok hK h4 hc hr hR)
     (fun _ _ hK₁ hK₂ hE h4 => (hashes_ct hK₁ hK₂ hE h4).1) (fun _ _ hK₁ hK₂ hE h4 => (hashes_ct hK₁ hK₂ hE h4).2)
 
 /-! ## The frames -/
@@ -378,10 +416,13 @@ theorem hashD_codeOk (p : Params) (r : Reg) : CodeOk (Impl.SlhDsa.Arm.Sha2.hashD
   CodeOk.seq (hashM_codeOk _ _) (CodeOk.seq (Sign.blk_codeOk _) (CodeOk.seq init_codeOk
     (CodeOk.seq (upd_codeOk _ _ _) (fin_codeOk _ _))))
 
+theorem hashDMid_codeOk (p : Params) : CodeOk (Impl.SlhDsa.Arm.Sha2.hashDMid p) 16 :=
+  CodeOk.seq (hashD_codeOk p _) (Sha2Mid.midInit_codeOk.mono (Nat.zero_le _))
+
 /-- SHA2 signing's frames are its hashes' (16 bytes) and its callees'. -/
 theorem signSha2_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :
     CodeOk (Impl.SlhDsa.Arm.Sha2.sign p f) 16 :=
-  Sign.signBodyWith_codeOk p f (hashR_codeOk p) (hashD_codeOk p _) (Sign.xmss_codeOk p f h) (Sign.fors_codeOk p f h)
+  Sign.signBodyWith_codeOk p f (hashR_codeOk p) (hashDMid_codeOk p) (Sign.xmss_codeOk p f h) (Sign.fors_codeOk p f h)
 
 /-- Signing as emitted keeps its frames within its 16 bytes. -/
 theorem signSha2Fn_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :

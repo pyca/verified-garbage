@@ -144,7 +144,8 @@ theorem sign_verified {p : Params} (hS : Shake3 p) {f : Impl.SlhDsa.Arm.Shake.Fn
   have hn : NOk p.n := (set4_ip hS.set4).vp.n
   exact signBodyWith_verified hS.set4 hx hxn hf hfn
     (fun _ _ hK hc hr => hashR_ok hn hS.shake hK hc hr)
-    (fun _ _ hK hc hr hR => hashD_ok hn hS.shake hS.m64 hK hc hr hR)
+    (fun _ _ hK hc hr hR => WP.mono (hashD_ok hn hS.shake hS.m64 hK hc hr hR) fun _ ⟨a, b, c, d⟩ =>
+      ⟨a, b, c, d, by show (famOf p).Mid _ _; rw [famOf_shake hS.shake]; trivial⟩)
     (fun _ _ hK₁ hK₂ hE => hashR_ct hn hK₁ hK₂ hE)
     (fun _ _ hK₁ hK₂ hE => hashD_ct hn hS.m64 hK₁ hK₂ hE)
 

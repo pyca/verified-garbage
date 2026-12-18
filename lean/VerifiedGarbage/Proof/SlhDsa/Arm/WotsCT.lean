@@ -343,7 +343,7 @@ def wsat (p : Params) : State where
   z := false
   c := false
   v := false
-  mem _ := 0
+  mem := satMem 0x100000 p.n
   rd := []
   wr := [⟨State.addr 0x100000, scratchLen⟩, ⟨State.addr 0x10000, p.len * p.n⟩]
 
@@ -366,10 +366,16 @@ theorem wsat_pre {p : Params} (hz : Sz p) : (wots4Contract p).pre (wsat p) := by
       (by show (State.addr (0x100000 : BitVec 32)).toNat + Layout.oSigTmp ≤ _; rw [hS]; decide),
     fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil⟩,
     ⟨List.replicate p.n 0, List.replicate 16 0,
-      fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _, fun k _ => bytesAt_zero _ _,
-      fun k _ => bytesAt_zero _ _⟩,
+      fun k hk => satLane (S := 0x100000) (o := Layout.laneA k) ⟨by simp only [Layout.laneA, Layout.oA, Layout.strideA, Layout.oMid]; omega, by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega⟩,
+      fun k hk => satLane (S := 0x100000) (o := Layout.laneB k) ⟨by simp only [Layout.laneB, Layout.oB, Layout.strideB, Layout.oMid]; omega, by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega⟩,
+      fun k hk => satLane (S := 0x100000) (o := Layout.laneA k + p.n) ⟨by simp only [Layout.laneA, Layout.oA, Layout.strideA, Layout.oMid]; omega, by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega⟩,
+      fun k hk => satLane (S := 0x100000) (o := Layout.laneB k + p.n) ⟨by simp only [Layout.laneB, Layout.oB, Layout.strideB, Layout.oMid]; omega, by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega⟩,
+      satMem_mid p 0x100000⟩,
     rfl, by show (0 + 4) * p.n ≤ 32 * Layout.nodeSlots; rw [nodeSlots_eq]; omega_using [hn],
-    by show (0 : BitVec 32).toNat < 2 ^ 31; decide, fun i _ => by show (0 : BitVec 8).toNat < 16; decide⟩
+    by show (0 : BitVec 32).toNat < 2 ^ 31; decide, fun i hi => ?_⟩
+  show ((satMem (0x100000 : BitVec 32) p.n) (at' 0x100000 (Layout.oDigits + i))).toNat < 16
+  rw [satMem_off (by simp only [Layout.oDigits, Layout.oMid]; omega) (by simp only [Layout.oDigits]; have := hz.n32; omega)]
+  decide
 
 /-! ## `Verified` -/
 

@@ -210,12 +210,13 @@ theorem bodyWith_ok {p : Params} (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
     {σ s : State} (hK : VG p σ) (hsl : sigL σ = p.sigLen) (hs : Only12 σ s) {hD : Prog isa}
     (hDok : ∀ t, Ctx p σ t → HRegs σ t →
-      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) :
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧
+        MidV p σ t') :
     WP isa (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g hD) s (BodyPost p σ) := by
   rw [verifyBodyWith_eq]
   refine WP.seq (WP.mono (pro_ok hp.nv hK hs) fun t₁ ⟨c₁, r₁⟩ => ?_)
-  refine WP.seq (WP.mono (hDok t₁ c₁ r₁) fun t₂ ⟨c₂, r₂, D₂⟩ => ?_)
-  refine WP.seq (WP.mono (fblock_ok hp hK c₂ r₂ D₂) fun u hu => ?_)
+  refine WP.seq (WP.mono (hDok t₁ c₁ r₁) fun t₂ ⟨c₂, r₂, D₂, M₂⟩ => ?_)
+  refine WP.seq (WP.mono (fblock_ok hp hK c₂ r₂ D₂ M₂) fun u hu => ?_)
   refine WP.seq (WP.mono (fors_ok hp hF.fors hF.forsN g.forsPkName hK hsl hu) fun s' hs' => ?_)
   refine WP.seq (WP.mono (init_ok hp hs') fun w hw => ?_)
   refine WP.seq (WP.mono (loop_ok hp hd g hF.xmss hF.xmssN hK hsl hw) fun t₄ h₄ => ?_)

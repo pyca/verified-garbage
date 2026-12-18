@@ -210,7 +210,7 @@ theorem bodyWith_ct_of {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.A
     (hDok : ∀ σ t, SG p σ → ctxL σ = ctxL σ₁ → Ctx p σ t → HRegs σ t →
       bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
-        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧ MidS p σ t')
     (hRct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
     (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a ∧ bytesAt a.mem (State.addr (sigB σ₁)) p.n = Rv p σ₁) ∧
       (Ctx p σ₂ b ∧ HRegs σ₂ b ∧ bytesAt b.mem (State.addr (sigB σ₂)) p.n = Rv p σ₂)) hD fun _ _ => True) :
@@ -238,8 +238,8 @@ theorem bodyWith_ct_of {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.A
     (fun b ⟨cb, rb, Rb⟩ => hDok σ₂ b hK₂ hl₂ cb rb Rb) ?_
   -- the indices and the lanes
   refine relSeq (taintR [.r4, .r10] (fun x y ⟨⟨cx, rx, _⟩, ⟨cy, ry, _⟩⟩ r hr => ?_) (TopTaint.ck_fblock hS))
-    (fun a ⟨ca, ra, Ra, Da⟩ => fblock_ok hp hK₁ ca ra Ra Da)
-    (fun b ⟨cb, rb, Rb, Db⟩ => fblock_ok hp hK₂ cb rb Rb Db) ?_
+    (fun a ⟨ca, ra, Ra, Da, Ma⟩ => fblock_ok hp hK₁ ca ra Ra Da Ma)
+    (fun b ⟨cb, rb, Rb, Db, Mb⟩ => fblock_ok hp hK₂ cb rb Rb Db Mb) ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [cx.r4, cy.r4]; exact hE.a3
@@ -280,7 +280,7 @@ theorem bodyWith_ct {p : Params} (hS : Set4 p) (hp : IP p) {f : Impl.SlhDsa.Arm.
       WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ)
     (hDok : ∀ σ t, SG p σ → Ctx p σ t → HRegs σ t → bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
-        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧ MidS p σ t')
     (hRct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
     (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a ∧ bytesAt a.mem (State.addr (sigB σ₁)) p.n = Rv p σ₁) ∧
       (Ctx p σ₂ b ∧ HRegs σ₂ b ∧ bytesAt b.mem (State.addr (sigB σ₂)) p.n = Rv p σ₂)) hD fun _ _ => True) :
@@ -396,7 +396,7 @@ theorem signBodyWith_verified {p : Params} (hS : Set4 p) {f : Impl.SlhDsa.Arm.Sh
       WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ)
     (hDok : ∀ σ t, SG p σ → Ctx p σ t → HRegs σ t → bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
-        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧ MidS p σ t')
     (hRct : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ →
       RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
     (hDct : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ →
@@ -421,7 +421,7 @@ theorem signBodyWith_verified_of {p : Params} (hS : Set4 p) {f : Impl.SlhDsa.Arm
     (hDok : ∀ σ t, SG p σ → ctxL σ < 256 → Ctx p σ t → HRegs σ t →
       bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (State.addr (sigB σ)) p.n = Rv p σ ∧
-        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ)
+        bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧ MidS p σ t')
     (hRct : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ → ctxL σ₁ < 256 →
       RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
     (hDct : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ → ctxL σ₁ < 256 →

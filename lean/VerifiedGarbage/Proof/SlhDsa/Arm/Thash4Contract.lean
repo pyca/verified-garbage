@@ -4,6 +4,7 @@ public import VerifiedGarbage.Spec.Sha3
 public import VerifiedGarbage.TCB.Arm.Target
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.SlhDsa.Tweak
+public import VerifiedGarbage.Impl.SlhDsa.Arm.Layout
 
 /-!
 # SLH-DSA on ARMv7: the contract of `thash4`
@@ -22,6 +23,14 @@ count in place of the first output's address. Each implementation is proven
 against this contract, and the code above it against any implementation of
 its family (`Thash4Impl`). The message lengths are those the family takes
 (`LenOk`).
+
+SHA2's reads the hash value of SHA-256 after the key's block at
+`work + oMid` (`Impl/SlhDsa/Arm/Layout.lean`), past what it writes, where
+the functions above it keep it with `PK.seed` in their lanes (`Env`): the
+outputs are the hashes if those bytes are what the family needs with the
+key (`Thash4Fam.Mid`, which says nothing for SHAKE's). Whatever they are,
+the function keeps to its regions and runs in constant time, so its
+precondition does not mention them.
 
 The four lanes are one writable region of `4·stride` bytes from `in`, each
 lane `PK.seed ‖ ADRS ‖ M` with its output over the start of `M`, at
@@ -42,24 +51,34 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.SlhDsa (shakeTh sha2Th TweakOk shakeTh_ok)
 
 /-- A family of tweakable hash functions, as `thash4` computes them: the
-output of `n` bytes for a lane's message with the key `pk` (`th`), and the
+output of `n` bytes for a lane's message with the key `pk` (`th`), the
 lengths of the lanes' messages it takes for outputs of `n` bytes
-(`LenOk`). -/
+(`LenOk`), and what it needs of the 32 bytes at `work + oMid` with the key
+`pk` (`Mid`). -/
 structure Thash4Fam where
   th : List Byte → List Byte → Nat → List Byte
   LenOk : Nat → Nat → Prop
+  Mid : List Byte → List Byte → Prop
 
 /-- SHAKE's: `SHAKE256` of every message. -/
 def shakeFam : Thash4Fam where
   th := shakeTh
   LenOk _ _ := True
+  Mid _ _ := True
+
+/-- The hash value of SHA-256 after the block `pk ‖ toByte(0, 64 − |pk|)`,
+as 32 bytes in memory: its words, each little-endian. -/
+def sha2Mid (pk : List Byte) : List Byte :=
+  let h := Spec.Sha256.compressList Spec.Sha256.H0 (pk ++ Spec.SlhDsa.toByte 0 (64 - pk.length)) 1
+  (List.range 32).map fun j => (h.toList.getD (j / 4) 0).extractLsb' (8 * (j % 4)) 8
 
 /-- SHA2's (security category 1): messages that hold an address and at most
 560 bytes after it, which `thash4` pads to at most 10 blocks after
-`PK.seed`'s. -/
+`PK.seed`'s, with the hash value after `PK.seed`'s block at `work + oMid`. -/
 def sha2Fam : Thash4Fam where
   th := sha2Th
   LenOk n len := n + 40 ≤ len ∧ len ≤ n + 592
+  Mid b pk := b = sha2Mid pk
 
 /-- The family of the parameter sets of a family of hash functions. -/
 def Thash4Fam.of : Spec.SlhDsa.Family → Thash4Fam
@@ -136,6 +155,9 @@ def msg (s : State) (k : Nat) : List Byte := bytesAt s.mem (laneAt s k) (s.gpr .
 /-- The key, `PK.seed`: lane 0's first `n` bytes, at the entry state `s`. -/
 def key (s : State) (n : Nat) : List Byte := bytesAt s.mem (State.addr (s.gpr .r0)) n
 
+/-- The 32 bytes at `work + oMid`, at the entry state `s`. -/
+def midAt (s : State) : List Byte := bytesAt s.mem (at' (s.gpr .r4) Impl.SlhDsa.Arm.Layout.oMid) 32
+
 /-- Where output `k` goes, at the entry state `s`. -/
 def outAt (s : State) (n k : Nat) : Addr := laneAt s k + BitVec.ofNat 64 (n + 32)
 
@@ -148,7 +170,7 @@ def thash4Changes (n : Nat) (s : State) : List Region :=
 def thash4Contract (F : Thash4Fam) (n : Nat) : Contract isa where
   pre := Thash4Pre F n
   post s s' :=
-    (∀ k < (s.gpr .r3).toNat, bytesAt s'.mem (outAt s n k) n = F.th (key s n) (msg s k) n) ∧
+    (F.Mid (midAt s) (key s n) → ∀ k < (s.gpr .r3).toNat, bytesAt s'.mem (outAt s n k) n = F.th (key s n) (msg s k) n) ∧
       Frame (thash4Changes n s) s.mem s'.mem
   pub s₁ s₂ := s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧ s₁.gpr .r2 = s₂.gpr .r2 ∧
     s₁.gpr .r3 = s₂.gpr .r3 ∧ s₁.gpr .r4 = s₂.gpr .r4 ∧ s₁.sp = s₂.sp

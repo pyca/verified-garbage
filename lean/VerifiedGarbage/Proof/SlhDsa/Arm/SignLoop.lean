@@ -81,7 +81,7 @@ theorem lblock_ok (hn : NOk p.n) (hK : SG p σ) (hc : Ctx p σ t) {pk a : List B
   refine k u₄ (hc.of_frame hn.le hK kk.rd kk.wr kk.sp (g _ (by decide) (by decide) (by decide) (by decide) (by decide))
       (g _ (by decide) (by decide) (by decide) (by decide) (by decide)) (by rw [hm]; exact t₁.frame) (adrs_free hn.le σ))
     ?_ g ?_ ?_ ?_ (by rw [hm]; exact t₁.frame)
-  · rw [hm]; exact env_of hn (fun k hk => ⟨he.seedA k hk, he.seedB k hk⟩) t₁.frame t₁.lanes
+  · rw [hm]; exact env_of hn (fun k hk => ⟨he.seedA k hk, he.seedB k hk⟩) he.mid t₁.frame t₁.lanes
   · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, t₁.gpr _ (by decide) (by decide) (by decide)
       (by decide) (by decide), hc.r4]
   · rw [v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), t₁.gpr _ (by decide) (by decide) (by decide)
