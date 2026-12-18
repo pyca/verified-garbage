@@ -81,7 +81,13 @@ machine code of (`Line.code`) ends in those bytes, `\t// =` and their
 hexadecimal digits in the order they are in memory (`bytesNote`), and
 `ci/check_go_bytes.py` assembles each file (`go tool asm -S`, which lists
 each instruction with its line and offset, and each function's bytes) and
-fails on a noted line whose bytes are not those. The other lines
+fails on a noted line whose bytes are not those. Where the printer leaves
+encoding a line to Go's assembler, and the model's encoder gives other
+encodings of its instruction (`Instr.encodeAlts` in
+`TCB/X86_64/Encode.lean`), the printer ends the line's text in them,
+`\t// ~` and the digits of each, separated by `|` (`altsNote`), before the
+bytes the emitter adds: `VPOR Y10, Y0, Y0\t// ~c4c17debc2\t// =c5adebc0`;
+the check then accepts those bytes too. The other lines
 are not checked: labels, branches and calls, whose bytes the assembler and
 linker choose, the address of a table (`Line.sym`), and the stubs, which
 are trusted (see above).
@@ -403,6 +409,12 @@ def hexBytes (bs : List Nat) : String :=
 /-- The note after a line of the model's machine code `bs` (see "The bytes of
 each line"): `\t// =4989d0`. -/
 def bytesNote (bs : List Nat) : String := "\t// =" ++ hexBytes bs
+
+/-- The note of the other encodings `alts` of a line's instruction (see "The
+bytes of each line"), which a printer ends the line's text in: `\t// ~` and
+the digits of each, separated by `|`; nothing if there are none. -/
+def altsNote (alts : List (List Nat)) : String :=
+  if alts.isEmpty then "" else "\t// ~" ++ "|".intercalate (alts.map hexBytes)
 
 /-- A line of a function's body: its Go text (`Arch.goLine`), and after a
 `Line.code`, the model's bytes (`bytesNote`). -/

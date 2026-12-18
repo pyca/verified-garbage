@@ -54,37 +54,47 @@ class Check(unittest.TestCase):
         return g.parse_listing(LISTING, "vg_amd64.s")[0]
 
     def test_match_with_padding_after_the_last(self):
-        n, errors = g.check(self.funcs(), {3: bytes.fromhex("4889"), 6: b"\xc3"}, "x")
+        n, errors = g.check(self.funcs(), {3: [bytes.fromhex("4889")], 6: [b"\xc3"]}, "x")
         self.assertEqual((n, errors), (2, []))
 
     def test_other_bytes(self):
-        _, errors = g.check(self.funcs(), {3: bytes.fromhex("4989")}, "x")
+        _, errors = g.check(self.funcs(), {3: [bytes.fromhex("4989")]}, "x")
         self.assertIn("Go wrote 4889", errors[0])
 
     def test_padding_only_zeros_and_only_at_the_end(self):
-        _, errors = g.check(self.funcs(), {3: b"\x48"}, "x")
+        _, errors = g.check(self.funcs(), {3: [b"\x48"]}, "x")
         self.assertEqual(len(errors), 1)
         text = LISTING.replace("c3 00 ", "c3 cc ")
-        _, errors = g.check(g.parse_listing(text, "vg_amd64.s")[0], {6: b"\xc3"}, "x")
+        _, errors = g.check(g.parse_listing(text, "vg_amd64.s")[0], {6: [b"\xc3"]}, "x")
         self.assertEqual(len(errors), 1)
 
+    def test_an_alternative(self):
+        n, errors = g.check(self.funcs(), {3: [bytes.fromhex("4989"), bytes.fromhex("4889")]}, "x")
+        self.assertEqual((n, errors), (1, []))
+        _, errors = g.check(self.funcs(), {3: [bytes.fromhex("4989"), bytes.fromhex("4a89")]}, "x")
+        self.assertIn("Go wrote 4889, the model's bytes are 4989, or 4a89", errors[0])
+
     def test_relocation_in_a_noted_line(self):
-        _, errors = g.check(self.funcs(), {4: bytes.fromhex("e800000000")}, "x")
+        _, errors = g.check(self.funcs(), {4: [bytes.fromhex("e800000000")]}, "x")
         self.assertIn("relocation", errors[0])
 
     def test_marker_relocation_changes_nothing(self):
-        n, errors = g.check(self.funcs(), {5: bytes.fromhex("41ffd3")}, "x")
+        n, errors = g.check(self.funcs(), {5: [bytes.fromhex("41ffd3")]}, "x")
         self.assertEqual((n, errors), (1, []))
 
     def test_noted_line_not_in_listing(self):
-        _, errors = g.check(self.funcs(), {9: b"\x90"}, "x")
+        _, errors = g.check(self.funcs(), {9: [b"\x90"]}, "x")
         self.assertIn("no instruction", errors[0])
 
 
 class Notes(unittest.TestCase):
     def test_notes(self):
         text = "TEXT f<>(SB)\n\tBYTE $0x48\t// mov\t// =48\n\tJMP L1\n\tRET\t// =c3\n"
-        self.assertEqual(g.notes(text), {2: b"\x48", 4: b"\xc3"})
+        self.assertEqual(g.notes(text), {2: [b"\x48"], 4: [b"\xc3"]})
+
+    def test_alternatives(self):
+        text = "\tVPOR Y10, Y0, Y0\t// ~c4c17debc2|c5\t// =c5adebc0\n\tFOO\t// ~c5\n"
+        self.assertEqual(g.notes(text), {1: [bytes.fromhex("c5adebc0"), bytes.fromhex("c4c17debc2"), b"\xc5"]})
 
 
 if __name__ == "__main__":

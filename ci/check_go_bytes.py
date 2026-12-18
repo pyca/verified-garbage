@@ -12,12 +12,19 @@ and their hexadecimal digits in the order they are in memory:
     BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx	// =4989d0
     RET	// =c3
 
+Where the printer leaves a line's encoding to Go's assembler and the model's
+encoder gives other encodings of its instruction (`Instr.encodeAlts`,
+`lean/VerifiedGarbage/TCB/X86_64/Encode.lean`), they come before, `\t// ~`
+and the digits of each, separated by `|`, and are accepted too:
+
+    VPOR Y10, Y0, Y0	// ~c4c17debc2	// =c5adebc0
+
 Go's assembler encodes the line itself, whatever its text: a Go instruction
 (`PUSHQ BX`) as it chooses, `BYTE` and `WORD` as their values. So this
 script assembles each file of each package under `go/internal/generated/`
 with the toolchain `go` runs (`go tool asm -S`, which lists each instruction with
 its offset and source line, then each function's bytes and relocations), and
-fails on any noted line whose bytes are not the model's, any such line the
+fails on any noted line whose bytes are none of the model's, any such line the
 listing does not have, and any relocation in such a line's bytes. The other
 lines (labels, branches and calls, whose bytes the assembler and linker
 choose, the address of a table, and the stubs, which are trusted) are not
@@ -43,8 +50,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 GOARCHES = ("amd64", "arm64")
 
-# The model's bytes at the end of a line (`bytesNote`).
+# The model's bytes at the end of a line (`bytesNote`), and the other
+# encodings before them, if any (`altsNote`).
 NOTE = "\t// ="
+ALTS = "\t// ~"
 
 # A symbol's header in the listing: `name STEXT static ... size=1079 ...`.
 SYMBOL = re.compile(r"^(\S+) (S[A-Z]+) .*\bsize=(\d+)\b")
@@ -62,14 +71,15 @@ class Function:
     rels: list[tuple[int, int]] = field(default_factory=list)
 
 
-def notes(text: str) -> dict[int, bytes]:
-    """The model's bytes of each line of the file's text `text` that has
-    them, by line number."""
+def notes(text: str) -> dict[int, list[bytes]]:
+    """The encodings of each line of the file's text `text` that has the
+    model's bytes, by line number: those first, then the others, if any."""
     out = {}
     for n, line in enumerate(text.split("\n"), 1):
-        _, note, digits = line.rpartition(NOTE)
+        line, note, digits = line.rpartition(NOTE)
         if note:
-            out[n] = bytes.fromhex(digits)
+            _, alts, others = line.rpartition(ALTS)
+            out[n] = [bytes.fromhex(digits)] + ([bytes.fromhex(a) for a in others.split("|")] if alts else [])
     return out
 
 
@@ -129,25 +139,27 @@ def line_ranges(f: Function) -> tuple[dict[int, tuple[int, int]], list[str]]:
     return ranges, errors
 
 
-def check(funcs: list[Function], expected: dict[int, bytes], name: str) -> tuple[int, list[str]]:
+def check(funcs: list[Function], expected: dict[int, list[bytes]], name: str) -> tuple[int, list[str]]:
     """How many lines with the model's bytes `funcs` has, and every
-    difference from `expected`."""
+    difference from `expected` (each line's encodings, any of which it may
+    have)."""
     errors = []
     seen: set[int] = set()
     for f in funcs:
         ranges, errs = line_ranges(f)
         errors += [f"{name}: {e}" for e in errs if any(ln in expected for ln in ranges)]
         for ln, (start, end) in ranges.items():
-            want = expected.get(ln)
-            if want is None:
+            wants = expected.get(ln)
+            if wants is None:
                 continue
             seen.add(ln)
             got = f.code[start:end]
             # The padding after the function's last instruction.
-            if end == f.size and len(got) > len(want) and not any(got[len(want):]):
-                got = got[:len(want)]
-            if got != want:
-                errors.append(f"{name}:{ln}: {f.name}+{start:#x}: Go wrote {got.hex()}, the model's bytes are {want.hex()}")
+            if not any(got == w or (end == f.size and got.startswith(w) and not any(got[len(w):]))
+                       for w in wants):
+                also = "".join(f", or {w.hex()}" for w in wants[1:])
+                errors.append(f"{name}:{ln}: {f.name}+{start:#x}: Go wrote {got.hex()}, "
+                              f"the model's bytes are {wants[0].hex()}{also}")
         # A relocation of no bytes (`R_CALLIND`, which marks a call through
         # a register) changes none; any other may not be in a noted line.
         starts = [start for start, _ in f.lines]
