@@ -192,6 +192,6 @@ def decompress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Save.X86_64.wit
 
 /-- `vg_ec_<curve>_decompress_public_key` as emitted for a curve with
 `p ≡ 3 (mod 4)` (`decompressC`): its code, then its cleanup. -/
-def decompressC (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressC c)
+def decompressC (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressC c)
 
 end VG.Impl.EcKey.Compressed.X86_64.Fn
