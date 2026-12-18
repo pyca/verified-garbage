@@ -34,7 +34,7 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
+from bisect import bisect_right
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,26 +44,20 @@ ROOT = Path(__file__).resolve().parent.parent
 GOARCHES = ("amd64", "arm64")
 
 # The model's bytes at the end of a line (`bytesNote`).
-NOTE = re.compile(r"\t// =([0-9a-f]+)$")
+NOTE = "\t// ="
 
 # A symbol's header in the listing: `name STEXT static ... size=1079 ...`.
 SYMBOL = re.compile(r"^(\S+) (S[A-Z]+) .*\bsize=(\d+)\b")
-# An instruction: `\t0x0000 00000 (file.s:12)\tMOVQ ...`.
-INSTR = re.compile(r"^\t0x([0-9a-f]+) \d+ \((.+):(\d+)\)\t")
-# A line of the symbol's bytes: `\t0x0000 49 89 d0 ...  I..`.
-HEX = re.compile(r"^\t0x([0-9a-f]+) ([0-9a-f]{2}(?: [0-9a-f]{2})*)(?:  |$)")
-# A relocation: `\trel 10+4 t=R_CALL name+0`.
-REL = re.compile(r"^\trel (\d+)\+(\d+) ")
 
 
 @dataclass
 class Function:
-    """A function of the listing: its instructions' offsets and source
-    lines, its bytes and its relocations."""
+    """A function of the listing: the offset and source line of each run of
+    instructions of one line, in order, its bytes and its relocations."""
 
     name: str
     size: int
-    instrs: list[tuple[int, int]] = field(default_factory=list)
+    lines: list[tuple[int, int]] = field(default_factory=list)
     code: bytearray = field(default_factory=bytearray)
     rels: list[tuple[int, int]] = field(default_factory=list)
 
@@ -73,35 +67,46 @@ def notes(text: str) -> dict[int, bytes]:
     them, by line number."""
     out = {}
     for n, line in enumerate(text.split("\n"), 1):
-        if m := NOTE.search(line):
-            out[n] = bytes.fromhex(m.group(1))
+        _, note, digits = line.rpartition(NOTE)
+        if note:
+            out[n] = bytes.fromhex(digits)
     return out
 
 
 def parse_listing(text: str, source: str) -> tuple[list[Function], list[str]]:
     """The functions (`STEXT`) of `go tool asm -S`'s listing, and what in it
-    could not be read."""
+    could not be read. The listing is a symbol's header, then a line for each
+    instruction, `\t0x0000 00000 (file.s:12)\tMOVQ ...`, a line for each 16
+    of its bytes, `\t0x0000 49 89 d0 ...  I..`, and one for each relocation,
+    `\trel 10+4 t=R_CALL name+0`; this reads only what it needs of them, by
+    position, a regular expression for each being twice as slow."""
     funcs: list[Function] = []
     errors: list[str] = []
     cur: Function | None = None
     for line in text.splitlines():
-        if m := SYMBOL.match(line):
-            cur = Function(m.group(1), int(m.group(3))) if m.group(2) == "STEXT" else None
+        if not line.startswith("\t"):
+            m = SYMBOL.match(line)
+            cur = Function(m[1], int(m[3])) if m and m[2] == "STEXT" else None
             if cur is not None:
                 funcs.append(cur)
+        elif cur is None:
             continue
-        if cur is None:
-            continue
-        if m := INSTR.match(line):
-            if m.group(2) != source:
-                errors.append(f"{cur.name}: an instruction of {m.group(2)}:{m.group(3)}, not {source}")
-            cur.instrs.append((int(m.group(1), 16), int(m.group(3))))
-        elif m := HEX.match(line):
-            if int(m.group(1), 16) != len(cur.code):
-                errors.append(f"{cur.name}: bytes at {m.group(1)} after {len(cur.code):#x} of them")
-            cur.code += bytes.fromhex(m.group(2))
-        elif m := REL.match(line):
-            cur.rels.append((int(m.group(1)), int(m.group(2))))
+        elif line.startswith("\trel "):
+            off, size = line[5:].split(" ", 1)[0].split("+")
+            cur.rels.append((int(off), int(size)))
+        else:
+            pc, rest = line[1:].split(" ", 1)
+            if rest[2:3] in ("", " "):
+                # Bytes: hexadecimal pairs to column 48, then their text.
+                if int(pc, 16) != len(cur.code):
+                    errors.append(f"{cur.name}: bytes at {pc} after {len(cur.code):#x} of them")
+                cur.code += bytes.fromhex(rest[:47])
+                continue
+            file, _, ln = rest[rest.index("(") + 1:rest.index(")")].rpartition(":")
+            if file != source:
+                errors.append(f"{cur.name}: an instruction of {file}:{ln}, not {source}")
+            if not cur.lines or cur.lines[-1][1] != int(ln):
+                cur.lines.append((int(pc, 16), int(ln)))
     for f in funcs:
         if len(f.code) != f.size:
             errors.append(f"{f.name}: {len(f.code)} bytes listed, of size {f.size}")
@@ -116,18 +121,11 @@ def line_ranges(f: Function) -> tuple[dict[int, tuple[int, int]], list[str]]:
     nothing else."""
     ranges: dict[int, tuple[int, int]] = {}
     errors = []
-    instrs = sorted(f.instrs, key=lambda i: i[0])
-    i = 0
-    while i < len(instrs):
-        start, ln = instrs[i]
-        j = i
-        while j < len(instrs) and instrs[j][1] == ln:
-            j += 1
-        end = instrs[j][0] if j < len(instrs) else f.size
+    ends = [start for start, _ in f.lines[1:]] + [f.size]
+    for (start, ln), end in zip(f.lines, ends):
         if ln in ranges:
             errors.append(f"{f.name}: the instructions of line {ln} are not together")
         ranges[ln] = (start, end)
-        i = j
     return ranges, errors
 
 
@@ -144,16 +142,19 @@ def check(funcs: list[Function], expected: dict[int, bytes], name: str) -> tuple
             if want is None:
                 continue
             seen.add(ln)
-            got = bytes(f.code[start:end])
+            got = f.code[start:end]
             # The padding after the function's last instruction.
             if end == f.size and len(got) > len(want) and not any(got[len(want):]):
                 got = got[:len(want)]
             if got != want:
                 errors.append(f"{name}:{ln}: {f.name}+{start:#x}: Go wrote {got.hex()}, the model's bytes are {want.hex()}")
-            # A relocation of no bytes (`R_CALLIND`, which marks a call
-            # through a register) changes none.
-            for off, size in f.rels:
-                if size and off < end and start < off + size:
+        # A relocation of no bytes (`R_CALLIND`, which marks a call through
+        # a register) changes none; any other may not be in a noted line.
+        starts = [start for start, _ in f.lines]
+        for off, size in f.rels:
+            for i in range(bisect_right(starts, off) - 1, bisect_right(starts, off + size - 1) if size else 0):
+                start, ln = f.lines[i]
+                if ln in expected:
                     errors.append(f"{name}:{ln}: {f.name}+{start:#x}: a relocation at {off:#x} in the line's bytes")
     for ln in sorted(set(expected) - seen):
         errors.append(f"{name}:{ln}: the model's bytes, but no instruction of the line in Go's listing")
@@ -162,26 +163,19 @@ def check(funcs: list[Function], expected: dict[int, bytes], name: str) -> tuple
 
 def go_info(go_dir: Path) -> tuple[str, str]:
     """The toolchain's `GOROOT` and the module's path, asked of `go` once."""
-    out = subprocess.run(["go", "list", "-m", "-f", "{{.Path}}\n{{context.GOROOT}}"], cwd=go_dir,
-                         check=False, capture_output=True, text=True)
-    if out.returncode == 0 and len(lines := out.stdout.split()) == 2:
-        return lines[1], lines[0]
-    goroot = subprocess.run(["go", "env", "GOROOT"], cwd=go_dir, check=True,
-                            capture_output=True, text=True).stdout.strip()
-    module = subprocess.run(["go", "list", "-m"], cwd=go_dir, check=True,
-                            capture_output=True, text=True).stdout.strip()
-    return goroot, module
+    out = subprocess.run(["go", "list", "-m", "-f", "{{context.GOROOT}} {{.Path}}"], cwd=go_dir,
+                         check=True, capture_output=True, text=True).stdout.split()
+    return out[0], out[1]
 
 
 def assemble(path: Path, goarch: str, goroot: str, pkg: str) -> str:
     """`go tool asm -S`'s listing of `path`, of the package `pkg`, as `go build`
     assembles it."""
     env = dict(os.environ, GOARCH=goarch, GOOS="linux")
-    with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run(
-            ["go", "tool", "asm", "-S", "-p", pkg, "-I", os.path.join(goroot, "pkg", "include"),
-             "-D", "GOOS_linux", "-D", f"GOARCH_{goarch}", "-o", os.path.join(tmp, "out.o"), path.name],
-            cwd=path.parent, env=env, check=False, capture_output=True, text=True)
+    r = subprocess.run(
+        ["go", "tool", "asm", "-S", "-p", pkg, "-I", os.path.join(goroot, "pkg", "include"),
+         "-D", "GOOS_linux", "-D", f"GOARCH_{goarch}", "-o", os.devnull, path.name],
+        cwd=path.parent, env=env, check=False, capture_output=True, text=True)
     if r.returncode != 0:
         raise SystemExit(f"go tool asm failed on {path}:\n{r.stderr}")
     return r.stdout
