@@ -385,7 +385,7 @@ def privNameP (v : CrtImpl) : String := "vg_rsa_private_checked_precomputed" ++ 
 def privCodeP (v : CrtImpl) : Prog isa :=
   Impl.Rsa.X86_64.PrivChecked.codeP v.nameP v.codeP (pdName v) v.pubOp.code
 
-theorem privCodeP_depth (v : CrtImpl) : (privCodeP v).x86_64Depth ≤ 3256 := by
+theorem privCodeP_depth (v : CrtImpl) : (privCodeP v).x86_64Depth ≤ 1224 := by
   simp only [privCodeP, Impl.Rsa.X86_64.PrivChecked.codeP, Impl.Rsa.X86_64.PrivChecked.bodyP,
     Impl.Rsa.X86_64.PrivChecked.checkP, Impl.Rsa.X86_64.PrivChecked.tail, List.cons_append, List.nil_append,
     Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp v.nospP, X86_64.Instr.frameBytes, Impl.Rsa.X86_64.PrivChecked.frameBytes,
@@ -554,12 +554,12 @@ theorem privP_pre {s t : State} (hp : PreS s) (hq : PreP s) (he : EnvC s t)
   have hF := fb_toNat hp
   have hk1 := hp.k1
   have hk2 := hp.k2
-  have hfb : fb s = off (kb s) 3264 := fb_kb s
+  have hfb : fb s = off (kb s) 1232 := fb_kb s
   have sA2 : Region.Sub ⟨off (fb s) 112, 16⟩ (stkR s) := by rw [hfb, off_off]; exact ksub s (by decide)
-  have sK : Region.Sub ⟨off (kb s) 3256 - BitVec.ofNat 64 3256, 3256⟩ (stkR s) := by
-    rw [show off (kb s) 3256 - BitVec.ofNat 64 3256 = kb s from BitVec.add_sub_cancel _ _]
+  have sK : Region.Sub ⟨off (kb s) 1224 - BitVec.ofNat 64 1224, 1224⟩ (stkR s) := by
+    rw [show off (kb s) 1224 - BitVec.ofNat 64 1224 = kb s from BitVec.add_sub_cancel _ _]
     exact Region.sub_prefix (by decide)
-  have hkk : off (kb s) 3256 - BitVec.ofNat 64 3256 = kb s := BitVec.add_sub_cancel _ _
+  have hkk : off (kb s) 1224 - BitVec.ofNat 64 1224 = kb s := BitVec.add_sub_cancel _ _
   have e14 : stackArg (t.callEntry.withRegions (privRdP s) (privWr s)) 14 = stackArg s 15 := hE 14 (by decide)
   have e15 : stackArg (t.callEntry.withRegions (privRdP s) (privWr s)) 15 = stackArg s 16 := hE 15 (by decide)
   have e2 : stackArg (t.callEntry.withRegions (privRdP s) (privWr s)) 2 = stackArg s 3 := hE 2 (by decide)
@@ -587,10 +587,10 @@ theorem privP_pre {s t : State} (hp : PreS s) (hq : PreP s) (he : EnvC s t)
     exact (hp.dKs.sub_left sA2).symm
   · rw [hE 12 (by decide), hE 13 (by decide), e14, e15]
     exact hq.dsr
-  · rw [hsp, fb_sub8, a14, show off (kb s) 3256 - BitVec.ofNat 64 Rsa.X86_64.stackBytes = kb s from
+  · rw [hsp, fb_sub8, a14, show off (kb s) 1224 - BitVec.ofNat 64 Rsa.X86_64.stackBytes = kb s from
       BitVec.add_sub_cancel _ _, hfb, off_off]
     exact Offset.base_disjoint (kb s) (by decide) (by unfold sigStack at hK1; omega_using [])
-  · rw [hsp, fb_sub8, e14, e15, show off (kb s) 3256 - BitVec.ofNat 64 Rsa.X86_64.stackBytes = kb s from
+  · rw [hsp, fb_sub8, e14, e15, show off (kb s) 1224 - BitVec.ofNat 64 Rsa.X86_64.stackBytes = kb s from
       BitVec.add_sub_cancel _ _]
     exact hq.dKr.sub_left (Region.sub_prefix (by decide))
   · rw [stackArgAddr_entry he.rsp, a14]

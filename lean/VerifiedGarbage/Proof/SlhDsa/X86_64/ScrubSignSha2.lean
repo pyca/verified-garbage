@@ -15,17 +15,14 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 
 /-!
-# SLH-DSA (SHA2) on x86-64: signing without secret residue
+# SLH-DSA (SHA2) on x86-64: what signing's cleanup needs
 
 `sign` over a variant `V` (`Sha2Impl`), with `forsSign` over its `thash4`
-(`forsFn2`) and SHA-256's streaming functions with its compression function,
-meets `signContract` in constant time; as emitted
-(`Impl.SlhDsa.X86_64.Fn.signSha2`), with the 120 bytes below its stack
-pointer wiped and the registers cleared at its `thash4`'s level, it returns
-without secret residue: its code is its code over the stub
-`KeyGenSha2.stubFns` (`ScrubSha2Lit.lean`), with the variant's where it
-calls them (`Fill`), the streaming functions' from the compression
-function's (`stream_side`).
+(`forsFn2`), never writes `rsp` but in its frame (`sign2_spSafe`), and
+SHA-256's streaming functions over its compression function are what the
+cleanup of a function that calls them needs (`upd_side`, `fin_side`,
+`init_side`). The entries that call signing as shared code
+(`SharedSha2.lean`) use these.
 -/
 
 @[expose] public section
@@ -101,7 +98,7 @@ theorem sign2_spSafe (V : Sha2Impl) (set : String) :
     (Impl.SlhDsa.X86_64.Sha2.sign sha2_128s (V.fns sha2_128s set)).all (fun i => !isa.writesSp i) = true :=
   signWith_spSafe (signBody2_nosp V set)
 
-/-! ## Without secret residue -/
+/-! ## What the cleanup of their callers needs of the streaming functions -/
 
 theorem upd_side {so : Nat} (hso : Proof.Pbkdf2.Md.X86_64.Sha256.SoOk so) {k : Nat} {nm : String} {c : Prog isa}
     (hc : calleeSide c k 0 = true) :
@@ -125,35 +122,5 @@ theorem fin_side {so : Nat} (hso : Proof.Pbkdf2.Md.X86_64.Sha256.SoOk so) {k : N
 
 theorem init_side (k : Nat) : calleeSide Impl.Sha256.X86_64.Stream.init k 16 = true :=
   calleeSide_of_fill (ks := 0) (n := fun _ => 0) (Fill.refl _) (Nat.zero_le _) (by lit_decide)
-
-/-- `sign` over the variant `V`, verified. -/
-theorem sign2_verifiedV (V : Sha2Impl) (set : String) :
-    Verified X86_64.target (Impl.SlhDsa.X86_64.Sha2.sign sha2_128s (V.fns sha2_128s set))
-      (Spec.SlhDsa.signContract sha2_128s X86_64.abi 120) :=
-  sign2_verified V.T rfl (forsFn2 V.T rfl) V.hso V.C.okS V.C.mxcsr (Proof.Pbkdf2.Md.X86_64.Sha256.ok V.C).stream rfl
-    (by show V.C.callee.so + 48 ≤ 1024; have := V.hso; omega) rfl rfl (fun _ => rfl)
-    (by have := V.T.stack_le; omega) (by show V.T.stack + 24 + 80 ≤ 120; have := V.T.stack_le; omega) (by decide)
-
-theorem sign2_scrubbed (V : Sha2Impl) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.signSha2 V.T.level sha2_128s (V.fns sha2_128s "128s"))
-      (signSha2_128sApi.contract X86_64.abi 120) 32 := by
-  have := V.T.side
-  have := VG.Proof.SlhDsa.X86_64.calleeSide_mono (n := 16) V.side
-  have := upd_side V.C.hso (nm := V.C.callee.name) V.side
-  have := fin_side V.C.hso (nm := V.C.callee.name) V.side
-  have := init_side V.T.level.level
-  have hf : Fill V.T.level.level (fun _ => 16) stubS2_128s
-      (Impl.SlhDsa.X86_64.Sha2.sign sha2_128s (V.fns sha2_128s "128s")) := by fill_calls
-  exact verifiedScrubbedAllFill (api := signSha2_128sApi)
-    { suffix := V.T.sfx
-      code := Impl.SlhDsa.X86_64.Sha2.sign sha2_128s (V.fns sha2_128s "128s")
-      verified := sign2_verifiedV V "128s"
-      spSafe := sign2_spSafe V "128s" }
-    V.T.level (ks := VecLevel.sse.level) (signOut sha2_128s 120) hf (by cases V.T.level <;> decide) (Nat.le_refl _) (ha := by lit_decide)
-
-theorem sign2_spSafeFn (V : Sha2Impl) :
-    (Impl.SlhDsa.X86_64.Fn.signSha2 V.T.level sha2_128s (V.fns sha2_128s "128s")).all
-      (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (sign2_spSafe V "128s")
 
 end VG.Proof.SlhDsa.X86_64.SignTop

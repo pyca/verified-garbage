@@ -41,7 +41,7 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_CRT_IFMA512_FEATURES: verified_garbage_cpu
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 3656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 1624 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx` and `avx512ifma` target features.
@@ -111,11 +111,11 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7EAOAAD2BCQAuQAOAAA="
+.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuQAGAAA="
 220:
-.base64 "xf5/RAwgxf5/BAzF/n9EDODF/n9EDMCDwYA="
+.base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 220b
-.base64 "xf5/RCQgxf5/BCRIgcRADgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/RCQwxf5/RCQQ8w9/BCRIgcRQBgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
 .p2align 6"#,
         vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
         vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
@@ -167,7 +167,7 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_CRT_IFMA_FEATURES: verified_garbage_cpu::F
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 3656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 1624 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx` and `avx512ifma` target features.
@@ -237,11 +237,11 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7EAOAAD2BCQAuQAOAAA="
+.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuQAGAAA="
 220:
-.base64 "xf5/RAwgxf5/BAzF/n9EDODF/n9EDMCDwYA="
+.base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 220b
-.base64 "xf5/RCQgxf5/BCRIgcRADgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/RCQwxf5/RCQQ8w9/BCRIgcRQBgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
 .p2align 6"#,
         vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
         vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
@@ -293,7 +293,7 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_CRT_ADX_FEATURES: verified_garbage_cpu::Fe
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 3656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 1624 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
@@ -363,11 +363,11 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7EAOAAD2BCQAuQAOAAA="
+.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuQAGAAA="
 220:
-.base64 "xf5/RAwgxf5/BAzF/n9EDODF/n9EDMCDwYA="
+.base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 220b
-.base64 "xf5/RCQgxf5/BCRIgcRADgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xf5/RCQwxf5/RCQQ8w9/BCRIgcRQBgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
         vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
@@ -416,7 +416,7 @@ jne 220b
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 3656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the return address on the stack or the 1624 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
@@ -485,11 +485,11 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7EAOAAD2BCQAuUAOAAA="
+.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuUAGAAA="
 220:
-.base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
+.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 220b
-.base64 "SIHEQA4AAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "8w9/BCRIgcRQBgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
         vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,

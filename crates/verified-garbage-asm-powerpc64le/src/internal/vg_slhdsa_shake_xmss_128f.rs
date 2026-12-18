@@ -17,7 +17,11 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_xmss_128f() {
 bl {vg_slhdsa_shake_wots4_n16}
 .base64 "BADWOvj/NjkAACko"
 bne %cr0, 20b
-.base64 "MAJVOQAA4DgAAOr4CADq+BAA6vgYAOr4IADq+CgA6vgAACA52AUz+QAAIDngBTP5AgAgOegFM/kAACA58AUz+QAAczgQMZM4CACgOAAAwDgAAOo4AAAUOQ=="
+.base64 "MAJVOQAA4DgGAAA5AAAqOQ=="
+21:
+.base64 "AADp+AgAKTn//wg5AAAoKA=="
+bne %cr0, 21b
+.base64 "AAAgOdgFM/kAACA54AUz+QIAIDnoBTP5AAAgOfAFM/kAAHM4EDGTOAgAoDgAAMA4AADqOAAAFDk="
 bl {vg_slhdsa_shake_levels_n16}
 .base64 "EDHz6MAH8/gYMfPoyAfz+KAEE+imAwh8iAST6pAEs+qYBNPqgARz6iAAgE4=""#,
         vg_slhdsa_shake_wots4_n16 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_wots4_n16::vg_slhdsa_shake_wots4_n16,

@@ -91,7 +91,7 @@ include hp
 
 /-- The prologue and the indices. -/
 theorem ct_fpro (h : ∀ x y, P x y → ∀ r ∈ [Reg.rdi], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Fors.pro ++ Impl.SlhDsa.X86_64.Fors.indices p.a p.k)) fun _ _ => True := by
+    RelCT isa P (Impl.SlhDsa.X86_64.Fors.front p.a p.k) fun _ _ => True := by
   rcases hp with ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ <;> rw [ha, hk] <;>
     exact Levels.taintR _ h (by taint_decide)
 

@@ -73,7 +73,7 @@ variable (hz : Sz p)
 include hz
 
 theorem ct_entry (hr : Ag P [.a0]) :
-    RelCT isa P (.block (Verify.xpro ++ Xmss.digits (layout p) ++ ([.li .s5 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Verify.xpro) (.seq (Xmss.digits (layout p)) (.block [.li .s5 0]))) fun _ _ => True := by
   rcases sizes hz with ⟨hn, hl⟩ | ⟨hn, hl⟩ | ⟨hn, hl⟩ <;> simp only [layout, hn, hl] <;>
     exact taintR _ hr (by taint_decide)
 

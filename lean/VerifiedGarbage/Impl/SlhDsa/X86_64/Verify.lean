@@ -115,7 +115,7 @@ def forsGroup : Prog isa :=
 
 /-- `forsPk` for `p`. -/
 def forsPk : Prog isa :=
-  .seq (.block (Fors.pro ++ Fors.indices p.a p.k))
+  .seq (Fors.front p.a p.k)
     (.seq (.loop (forsGroup p f) .b)
       (.seq (Fors.pkFors (layout p) p.k f.t4name f.t4) (.block (restoreRegs 2))))
 

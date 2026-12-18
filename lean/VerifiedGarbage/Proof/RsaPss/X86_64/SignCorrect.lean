@@ -123,8 +123,8 @@ theorem priv_pre {s t : State} (hp : SPre tsH tsG s) (hsp : t.gpr .rsp = fb s)
   obtain hk1 := hp.k1; have hk2 := hp.k2
   obtain hsl := hp.hsl; have wS := hp.wS
   have h392 : frameBytes = 392 := rfl
-  have hss : signStack = 3656 := rfl
-  have hsb : Rsa.X86_64.stackBytes = 3256 := rfl
+  have hss : signStack = 1624 := rfl
+  have hsb : Rsa.X86_64.stackBytes = 1224 := rfl
   have c1 : oEm = 2560 := rfl
   have c2 : oRsa = 8192 := rfl
   have hsi := hp.hsi
@@ -151,7 +151,7 @@ theorem priv_pre {s t : State} (hp : SPre tsH tsG s) (hsp : t.gpr .rsp = fb s)
     (Offset.base_disjoint_below (fb s) (n := 8) (k := 112) (by omega_using [])).symm
   obtain dKA : (⟨fb s - 8 - BitVec.ofNat 64 Rsa.X86_64.stackBytes, Rsa.X86_64.stackBytes⟩ : Region).Disjoint
       ⟨fb s, 112⟩ := by
-    refine Region.Disjoint.sub_left (Offset.base_disjoint_below (fb s) (n := 3264) (k := 112) (by omega_using [])).symm ?_
+    refine Region.Disjoint.sub_left (Offset.base_disjoint_below (fb s) (n := 1232) (k := 112) (by omega_using [])).symm ?_
     simp only [show (8 : Addr) = BitVec.ofNat 64 8 from rfl, sub_sub']
     exact Offset.sub_below _ (by decide) (by decide)
   obtain dIR : (⟨off (stackArg s 14) oEm, (s.gpr .rcx).toNat⟩ : Region).Disjoint
@@ -219,7 +219,7 @@ theorem privWith_call {privN : String} {privC : Prog isa} {k : Contract isa}
           (Spec.Rsa.bytesAt s.mem (stackArg s 4) (stackArg s 1).toNat)
           (Spec.Rsa.bytesAt s.mem (stackArg s 6) (stackArg s 3).toNat)
           (Spec.Rsa.bytesAt s.mem (stackArg s 8) (stackArg s 1).toNat)) := by
-  have hsb : Rsa.X86_64.stackBytes = 3256 := rfl
+  have hsb : Rsa.X86_64.stackBytes = 1224 := rfl
   refine X86_64.WP.callF hv hsp (by omega_using [hd, hsb]) hpre hc hw ?_
   intro t' hrd' hwr' hcs hf ⟨s₂, hm₂, hg₂, hpost⟩ hmx
   replace hpost := hk _ _ hpost
@@ -227,7 +227,7 @@ theorem privWith_call {privN : String} {privC : Prog isa} {k : Contract isa}
   have := hp.sp1; have := hp.sp2
   obtain hk1 := hp.k1; have hk2 := hp.k2; have hsl := hp.hsl; have wS := hp.wS
   have h392 : frameBytes = 392 := rfl
-  have hss : signStack = 3656 := rfl
+  have hss : signStack = 1624 := rfl
   have c2 : oRsa = 8192 := rfl
   have c1 : oEm = 2560 := rfl
   obtain hsc : (stackArg s 15 - 1024#64).toNat = (stackArg s 15).toNat - 1024 := by

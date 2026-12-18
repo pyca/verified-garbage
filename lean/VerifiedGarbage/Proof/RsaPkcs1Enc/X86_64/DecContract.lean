@@ -30,7 +30,7 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 /-! ## `vg_rsa_private_checked` -/
 
 /-- The stack `vg_rsa_private_checked` uses below its return address. -/
-def privStack : Nat := 3256
+def privStack : Nat := 1224
 
 /-- `vg_rsa_private_checked(out = rdi, out_len = rsi, n = rdx, n_len = rcx,
 e = r8, e_len = r9, input = [rsp + 8], input_len = [rsp + 16],

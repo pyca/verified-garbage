@@ -998,7 +998,7 @@ theorem signPro_ok {s : State} (hp : SPre tsH tsG s) :
       (k := 40) (by decide) (stackArg s 13)).wf G' (k := 21) (by decide) (stackArg s 14)).wf G' (k := 22) (by decide)
       (stackArg s 15)
   have h392 : frameBytes = 392 := rfl
-  have hss : signStack = 3656 := rfl
+  have hss : signStack = 1624 := rfl
   have := hp.sp1
   refine ⟨k16, ⟨(k16.gpr (by decide)).trans hsp, k16.2.2 ▸ hfr, by omega_using [hF, h392, hss, this], by omega_arith, ?_, ?_, G'.dFS, G'.dRS⟩, R6, f6⟩
   · have hsl := hp.hsl

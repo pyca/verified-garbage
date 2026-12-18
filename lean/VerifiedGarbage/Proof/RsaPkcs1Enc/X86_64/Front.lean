@@ -34,9 +34,9 @@ import VerifiedGarbage.Proof.Framework.ForallLength
 # `vg_rsa_pkcs1_decrypt_precomputed` on x86-64
 
 `Front.code` (`Impl/RsaPkcs1Enc/X86_64/Front.lean`) against
-`Spec.RsaPkcs1Enc.decryptPrecomputedContract` with 3784 bytes of stack
+`Spec.RsaPkcs1Enc.decryptPrecomputedContract` with 1752 bytes of stack
 (`front_verified`), for any callee verified against
-`Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract` with 3480: its proof is used
+`Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract` with 1448: its proof is used
 only through that contract.
 
 **The call.** As `forward` does (`Proof/Framework/X86_64/ForwardCall.lean`),
@@ -346,10 +346,10 @@ theorem stash_run {w : State} (hfr : (⟨w.gpr .rsp, 296⟩ : Region) ∈ w.wr) 
   rfl
 
 /-- `setup`, from the frame's push: the copies, then the slots. -/
-theorem setup_ok {Q : sig.Post abi.ptrBits} {s : State} (hs : (C Q 3784).pre s) :
+theorem setup_ok {Q : sig.Post abi.ptrBits} {s : State} (hs : (C Q 1752).pre s) :
     WP isa (.block Impl.RsaPkcs1Enc.X86_64.Front.setup) (allocState 296 s)
       (fun t => t = withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))) := by
-  obtain ⟨hrun, -, hwr', -, -, hg, -, -⟩ := fwdState_run (stack := 3480) (bytes := 296) hs hk (by decide) (by decide)
+  obtain ⟨hrun, -, hwr', -, -, hg, -, -⟩ := fwdState_run (stack := 1448) (bytes := 296) hs hk (by decide) (by decide)
   rw [setup_eq]
   refine WP.block_append (WP.block ⟨_, hrun, stash_run ?_⟩)
   rw [hwr', hg .rsp (by decide)]
@@ -403,9 +403,9 @@ theorem fpost_to {s : State} {m : Mem} {r : BitVec 32} (h : FPost s m r) :
 open VG.Proof.RsaPkcs1Enc.X86_64.Dec (DPre)
 
 /-- The stack the function uses. -/
-abbrev stkF (s : State) : Region := below (s.gpr .rsp) 3784
+abbrev stkF (s : State) : Region := below (s.gpr .rsp) 1752
 
-theorem F_eq (s : State) : F s = s.gpr .rsp - BitVec.ofNat 64 3784 + BitVec.ofNat 64 3488 :=
+theorem F_eq (s : State) : F s = s.gpr .rsp - BitVec.ofNat 64 1752 + BitVec.ofNat 64 1456 :=
   Offset.sub_ofNat_eq _ (by decide)
 
 /-- Bytes of the frame are in the stack the function uses. -/
@@ -418,8 +418,8 @@ theorem frame_stk (s : State) : Region.Sub ⟨F s, 296⟩ (stkF s) := by
   rwa [off, BitVec.add_zero] at this
 
 /-- The bytes below the frame are in the stack the function uses. -/
-theorem below_stk (s : State) {n : Nat} (h : n ≤ 3488) : Region.Sub (below (F s) n) (stkF s) :=
-  fun x hx => below_sub (sp := s.gpr .rsp) (a := n + 296) (b := 3784) (by omega_arith) (by decide) x
+theorem below_stk (s : State) {n : Nat} (h : n ≤ 1456) : Region.Sub (below (F s) n) (stkF s) :=
+  fun x hx => below_sub (sp := s.gpr .rsp) (a := n + 296) (b := 1752) (by omega_arith) (by decide) x
     (below_below _ 296 n x hx)
 
 /-- A frame word past changes below the frame, and in the buffers. -/
@@ -463,24 +463,24 @@ theorem disj_wr {s : State} (hp : DPre s) {R : Region} (hR : Region.Sub R (Dec.s
   · exact hp.dKm.sub_left hR
   · exact hp.dKs.sub_left hR
 
-theorem slot3480 (s : State) {d n : Nat} (h : d + n ≤ 296) :
+theorem slot1448 (s : State) {d n : Nat} (h : d + n ≤ 296) :
     Region.Sub ⟨off (F s) d, n⟩ (Dec.stkR s) := by
-  rw [Dec.stkR, show decStack = 3480 from rfl, show F s = s.gpr .rsp - BitVec.ofNat 64 3480 + BitVec.ofNat 64 3184 from Offset.sub_ofNat_eq _ (by decide),
+  rw [Dec.stkR, show decStack = 1448 from rfl, show F s = s.gpr .rsp - BitVec.ofNat 64 1448 + BitVec.ofNat 64 1152 from Offset.sub_ofNat_eq _ (by decide),
     off, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
   exact Offset.sub_base _ (by omega_arith)
 
 /-- The call of `vg_rsa_pkcs1_decrypt_precomputed_body`, from `setup`'s state. -/
 theorem call_ok {Q : sig.Post abi.ptrBits} {name : String} {callee : Prog isa}
-    (hv : ∀ s, (C postP 3480).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (C postP 3480).post s s')
-    (hsafe : SpSafe callee) (hd : callee.x86_64Depth ≤ 3480) {s : State} (hs : (C Q 3784).pre s) (hp : DPre s) :
+    (hv : ∀ s, (C postP 1448).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (C postP 1448).post s s')
+    (hsafe : SpSafe callee) (hd : callee.x86_64Depth ≤ 1448) {s : State} (hs : (C Q 1752).pre s) (hp : DPre s) :
     WP isa (.call name callee) (withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))) (Called s) := by
-  have hs' : (C postP (3480 + 296 + 8)).pre s := pre_post hs
-  obtain ⟨-, hrd', hwr', hmxw, -, hg, hfw, -⟩ := fwdState_run (stack := 3480) (bytes := 296) hs' hk (by decide) (by decide)
-  have hargsN := (narrowF_facts (stack := 3480) (bytes := 296) hk (by decide) (by decide) hs').2.2.2.1
-  have hall := allRegions_narrowF (stack := 3480) (bytes := 296) hk (by decide) (by decide) (by decide) hs'
-  have hout := fwd_out (stack := 3480) (bytes := 296) hk hs'
-  have hagN := narrowF_agree (stack := 3480) (bytes := 296) hk (by decide) (by decide) hs'
-  have hpreN := narrowF_pre (stack := 3480) (bytes := 296) hk (by decide) (by decide) (by decide) preP_local hs'
+  have hs' : (C postP (1448 + 296 + 8)).pre s := pre_post hs
+  obtain ⟨-, hrd', hwr', hmxw, -, hg, hfw, -⟩ := fwdState_run (stack := 1448) (bytes := 296) hs' hk (by decide) (by decide)
+  have hargsN := (narrowF_facts (stack := 1448) (bytes := 296) hk (by decide) (by decide) hs').2.2.2.1
+  have hall := allRegions_narrowF (stack := 1448) (bytes := 296) hk (by decide) (by decide) (by decide) hs'
+  have hout := fwd_out (stack := 1448) (bytes := 296) hk hs'
+  have hagN := narrowF_agree (stack := 1448) (bytes := 296) hk (by decide) (by decide) hs'
+  have hpreN := narrowF_pre (stack := 1448) (bytes := 296) hk (by decide) (by decide) (by decide) preP_local hs'
   have hsp1 := hp.sp1
   have hsp2 := hp.sp2
   generalize hw : fwdState sig 296 s = w at hrd' hwr' hmxw hg hfw hagN hpreN hargsN
@@ -553,7 +553,7 @@ theorem call_ok {Q : sig.Post abi.ptrBits} {name : String} {callee : Prog isa}
         simp only [List.mem_singleton] at hx; subst hx; exact hlistR a ha)
     · exact Covers.right (Covers.one ⟨_, List.mem_cons_self .., Offset.contains_below _ (a := 296)
         (b := 296) (Nat.le_refl _) (by rw [nStack_eq]; decide) (by decide)⟩)
-  refine WP.callF (k := C postP 3480) hv hsafe (by omega_arith) hpre (Covers.append_left hcovR (Covers.right hcovW))
+  refine WP.callF (k := C postP 1448) hv hsafe (by omega_arith) hpre (Covers.append_left hcovR (Covers.right hcovW))
     hcovW fun s' hrd₁ hwr₁ hcs hfr ⟨s₂, hm₂, hg₂, hpost⟩ hmx => ?_
   rw [withMem_gpr, hwrsp, wr_eq] at hfr
   rw [withMem_mem] at hfr
@@ -575,7 +575,7 @@ theorem call_ok {Q : sig.Post abi.ptrBits} {name : String} {callee : Prog isa}
   have hslot : ∀ {d : Nat}, 152 ≤ d → d + 8 ≤ 296 → word s'.mem (F s) d = word (stashMem w) (F s) d := fun h1 h2 =>
     hfr.readW (r := ⟨off (F s) _, 8⟩) (Region.contains_self _ _) (fun r hr => by
       rcases List.mem_append.mp hr with hr | hr
-      · exact disj_wr hp (slot3480 s (by omega_arith)) r hr
+      · exact disj_wr hp (slot1448 s (by omega_arith)) r hr
       · rw [List.mem_singleton.mp hr]
         exact Offset.disjoint_below (F s) (by omega_arith)) (by decide)
   have hst : stashMem w = ((w.mem.writeW (off (F s) 168) (w.gpr .rdi)).writeW (off (F s) 184) (w.gpr .rsi)).writeW
@@ -988,15 +988,15 @@ theorem nar {c : Prog isa} (hn : c.noCalls = true) {u : State} {F S : Addr}
 theorem lay_of {s u : State} (hp : DPre s) (hsp : u.gpr .rsp = F s) (hwr : u.wr = ⟨F s, frameBytes⟩ :: s.wr)
     (hsl : word u.mem (F s) 112 = stackArg s 15) : Lay u (F s) (stackArg s 15) := by
   have h1 := hp.sp1; have h2 := hp.sp2; have h3 := hp.hsl; have h4 := hp.k1; have h5 := hp.wS
-  have hds : decStack = 3480 := rfl
+  have hds : decStack = 1448 := rfl
   have hF : (F s).toNat = (s.gpr .rsp).toNat - 296 := by
     simp only [F, BitVec.toNat_sub, BitVec.toNat_ofNat]; omega_arith
   have hS : (⟨stackArg s 15, oRsa⟩ : Region).Sub (Dec.scrR s) :=
     Region.sub_prefix (by unfold oRsa; omega_arith)
   have hfr : Region.Sub ⟨F s, 296⟩ (Dec.stkR s) := by
-    have := slot3480 s (d := 0) (n := 296) (by decide); rwa [off, BitVec.add_zero] at this
+    have := slot1448 s (d := 0) (n := 296) (by decide); rwa [off, BitVec.add_zero] at this
   have hbr : Region.Sub (below (F s) 16) (Dec.stkR s) := fun x hx => by
-    have := below_sub (sp := s.gpr .rsp) (a := 16 + 296) (b := 3480) (by decide) (by decide) x
+    have := below_sub (sp := s.gpr .rsp) (a := 16 + 296) (b := 1448) (by decide) (by decide) x
       (below_below _ 296 16 x hx)
     rw [Dec.stkR, hds]; exact this
   rw [hds] at h1
@@ -1077,7 +1077,7 @@ theorem arg15_ok {s t : State} (hp : DPre s) (hfr : Frame [Dec.outR s, Dec.mlR s
   · exact (hp.dOa.sub_right (hsub (Nat.le_refl _))).symm
   · exact (hp.dMa.sub_right (hsub (Nat.le_refl _))).symm
   · exact (hp.dsa.sub_right (hsub (Nat.le_refl _))).symm
-  · exact Offset.disjoint_below (s.gpr .rsp) (n := 3784) (d := 8 * (15 + 1)) (k := 8) (by omega_arith)
+  · exact Offset.disjoint_below (s.gpr .rsp) (n := 1752) (d := 8 * (15 + 1)) (k := 8) (by omega_arith)
 
 /-- `out`, apart from the frame, our working space and the stack below the
 frame. -/
@@ -1087,16 +1087,16 @@ theorem apart_out {s : State} (hp : DPre s) :
   have hS : (⟨stackArg s 15, oRsa⟩ : Region).Sub (Dec.scrR s) :=
     Region.sub_prefix (by unfold oRsa; omega_arith)
   have hfr : Region.Sub ⟨F s, 296⟩ (Dec.stkR s) := by
-    have := slot3480 s (d := 0) (n := 296) (by decide); rwa [off, BitVec.add_zero] at this
+    have := slot1448 s (d := 0) (n := 296) (by decide); rwa [off, BitVec.add_zero] at this
   have hbr : Region.Sub (below (F s) 16) (Dec.stkR s) := fun x hx => by
-    have := below_sub (sp := s.gpr .rsp) (a := 16 + 296) (b := 3480) (by decide) (by decide) x
+    have := below_sub (sp := s.gpr .rsp) (a := 16 + 296) (b := 1448) (by decide) (by decide) x
       (below_below _ 296 16 x hx)
-    rw [Dec.stkR, show decStack = 3480 from rfl]; exact this
+    rw [Dec.stkR, show decStack = 1448 from rfl]; exact this
   exact ⟨hp.dKo.sub_left hfr, (hp.dOs.sub_right hS).symm, hp.dKo.sub_left hbr⟩
 
 
-theorem frame3480 (s : State) : Region.Sub ⟨F s, 296⟩ (Dec.stkR s) := by
-  have := slot3480 s (d := 0) (n := 296) (by decide); rwa [off, BitVec.add_zero] at this
+theorem frame1448 (s : State) : Region.Sub ⟨F s, 296⟩ (Dec.stkR s) := by
+  have := slot1448 s (d := 0) (n := 296) (by decide); rwa [off, BitVec.add_zero] at this
 
 /-! ## After the call: the pieces, one by one -/
 
@@ -1113,7 +1113,7 @@ theorem mlK {m₁ m₂ : Mem} (hf : Frame [⟨F s, frameBytes⟩, ⟨stackArg s 
   refine hf.readW (r := ⟨s.gpr .rdx, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
-  · exact (hp.dKm.sub_left (frame3480 s)).symm
+  · exact (hp.dKm.sub_left (frame1448 s)).symm
   · exact hp.dMs.sub_right (hS15 hp)
 
 theorem outK {m₁ m₂ : Mem} (hf : Frame [⟨F s, frameBytes⟩, ⟨stackArg s 15, oRsa⟩] m₁ m₂) :
@@ -1123,7 +1123,7 @@ theorem outK {m₁ m₂ : Mem} (hf : Frame [⟨F s, frameBytes⟩, ⟨stackArg s
     (by show (s.gpr .r8).toNat ≤ 2 ^ 64; omega_arith) hi
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
-  · have := hp.dKo; rw [hsi] at this; exact (this.sub_left (frame3480 s)).symm
+  · have := hp.dKo; rw [hsi] at this; exact (this.sub_left (frame1448 s)).symm
   · have := hp.dOs; rw [hsi] at this; exact this.sub_right (hS15 hp)
 
 theorem frS {m₁ m₂ : Mem} (hf : Frame [⟨F s, frameBytes⟩, ⟨stackArg s 15, oRsa⟩] m₁ m₂) :
@@ -1412,8 +1412,8 @@ theorem tail_ok {s t : State} (hp : DPre s) (hc : Called s t) :
 theorem pre_stack {Q : sig.Post abi.ptrBits} {n n' : Nat} (hn : n ≤ n') {s : State} (h : (C Q n').pre s) :
     (C Q n).pre s := Sig.contract_pre_stack hk hn h
 
-theorem dpre_of {Q : sig.Post abi.ptrBits} {s : State} (h : (C Q 3784).pre s) : DPre s :=
-  (Dec.dPreP_of (pre_post (pre_stack (show 3480 ≤ 3784 by decide) h))).1
+theorem dpre_of {Q : sig.Post abi.ptrBits} {s : State} (h : (C Q 1752).pre s) : DPre s :=
+  (Dec.dPreP_of (pre_post (pre_stack (show 1448 ≤ 1752 by decide) h))).1
 
 /-- `writtenMsg` of buffers apart from regions, whatever the regions hold. -/
 theorem writtenMsg_frame {regions : List Region} {m m' : Mem} {out ml : Addr} {n : Nat} {r : BitVec 32}
@@ -1428,12 +1428,12 @@ theorem writtenMsg_frame {regions : List Region} {m m' : Mem} {out ml : Addr} {n
 /-- The function, from a state its contract allows, meets its
 postcondition. -/
 theorem front_ok {name : String} {callee : Prog isa}
-    (hv : ∀ s, (C postP 3480).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (C postP 3480).post s s')
-    (hsafe : SpSafe callee) (hd : callee.x86_64Depth ≤ 3480) {s : State} (hs : (C postFP 3784).pre s) :
-    WP isa (Impl.RsaPkcs1Enc.X86_64.Front.code name callee) s fun s' => abiPreserved s s' ∧ (C postFP 3784).post s s' := by
+    (hv : ∀ s, (C postP 1448).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (C postP 1448).post s s')
+    (hsafe : SpSafe callee) (hd : callee.x86_64Depth ≤ 1448) {s : State} (hs : (C postFP 1752).pre s) :
+    WP isa (Impl.RsaPkcs1Enc.X86_64.Front.code name callee) s fun s' => abiPreserved s s' ∧ (C postFP 1752).post s s' := by
   have hp := dpre_of hs
   have hsp1 := hp.sp1; have hsp2 := hp.sp2; have hsi := hp.hsi
-  have hds : decStack = 3480 := rfl
+  have hds : decStack = 1448 := rfl
   rw [hds] at hsp1
   refine sub_frame_ok (by decide) (by unfold Impl.RsaOaep.X86_64.frameBytes; omega_arith) ?_
   refine WP.seq (WP.mono (setup_ok hs) fun t1 ht1 => ?_)
@@ -1443,7 +1443,7 @@ theorem front_ok {name : String} {callee : Prog isa}
   have sep : ∀ {R : Region}, (Dec.stkR s).Disjoint R →
       ∀ q ∈ [(⟨s.gpr .rsp - BitVec.ofNat 64 296, 296⟩ : Region)], R.Disjoint q := fun hd q hq => by
     simp only [List.mem_singleton] at hq; subst hq
-    exact (hd.sub_left (frame3480 s)).symm
+    exact (hd.sub_left (frame1448 s)).symm
   refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · by_cases hr' : r = .rsp
     · subst hr'
@@ -1492,20 +1492,20 @@ abbrev tS (s : State) : State := withMem (fwdState sig 296 s) (stashMem (fwdStat
 
 /-- The callee's entry, from `setup`'s state: its precondition, its
 permissions within ours, its arguments ours, in memory ours in our buffers. -/
-theorem entry_ok {Q : sig.Post abi.ptrBits} {s : State} (hs : (C Q 3784).pre s) :
-    (C postP 3480).pre ((withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).callEntry.withRegions (((fwdRegions sig 296 s).filter (!·.2)).map (·.1)) (((fwdRegions sig 296 s).filter (·.2)).map (·.1))) ∧
+theorem entry_ok {Q : sig.Post abi.ptrBits} {s : State} (hs : (C Q 1752).pre s) :
+    (C postP 1448).pre ((withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).callEntry.withRegions (((fwdRegions sig 296 s).filter (!·.2)).map (·.1)) (((fwdRegions sig 296 s).filter (·.2)).map (·.1))) ∧
     Covers ((((fwdRegions sig 296 s).filter (!·.2)).map (·.1)) ++ (((fwdRegions sig 296 s).filter (·.2)).map (·.1))) ((withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).rd ++ (withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).wr) ∧ Covers (((fwdRegions sig 296 s).filter (·.2)).map (·.1)) (withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).wr ∧
     allArgs sig ((withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).callEntry.withRegions (((fwdRegions sig 296 s).filter (!·.2)).map (·.1)) (((fwdRegions sig 296 s).filter (·.2)).map (·.1))) = allArgs sig s ∧
     (∀ b ∈ Sig.bufs sig.params (allArgs sig s), ∀ a, b.1.Contains a 1 →
       s.mem a = ((withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).callEntry.withRegions (((fwdRegions sig 296 s).filter (!·.2)).map (·.1)) (((fwdRegions sig 296 s).filter (·.2)).map (·.1))).mem a) ∧
     (withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).gpr .rsp = F s ∧ ((withMem (fwdState sig 296 s) (stashMem (fwdState sig 296 s))).callEntry.withRegions (((fwdRegions sig 296 s).filter (!·.2)).map (·.1)) (((fwdRegions sig 296 s).filter (·.2)).map (·.1))).mxcsr = s.mxcsr := by
-  have hs' : (C postP (3480 + 296 + 8)).pre s := pre_post hs
-  obtain ⟨-, hrd', hwr', hmxw, -, hg, -, -⟩ := fwdState_run (stack := 3480) (bytes := 296) hs' hk (by decide) (by decide)
-  have hargsN := (narrowF_facts (stack := 3480) (bytes := 296) hk (by decide) (by decide) hs').2.2.2.1
-  have hall := allRegions_narrowF (stack := 3480) (bytes := 296) hk (by decide) (by decide) (by decide) hs'
-  have hout := fwd_out (stack := 3480) (bytes := 296) hk hs'
-  have hagN := narrowF_agree (stack := 3480) (bytes := 296) hk (by decide) (by decide) hs'
-  have hpreN := narrowF_pre (stack := 3480) (bytes := 296) hk (by decide) (by decide) (by decide) preP_local hs'
+  have hs' : (C postP (1448 + 296 + 8)).pre s := pre_post hs
+  obtain ⟨-, hrd', hwr', hmxw, -, hg, -, -⟩ := fwdState_run (stack := 1448) (bytes := 296) hs' hk (by decide) (by decide)
+  have hargsN := (narrowF_facts (stack := 1448) (bytes := 296) hk (by decide) (by decide) hs').2.2.2.1
+  have hall := allRegions_narrowF (stack := 1448) (bytes := 296) hk (by decide) (by decide) (by decide) hs'
+  have hout := fwd_out (stack := 1448) (bytes := 296) hk hs'
+  have hagN := narrowF_agree (stack := 1448) (bytes := 296) hk (by decide) (by decide) hs'
+  have hpreN := narrowF_pre (stack := 1448) (bytes := 296) hk (by decide) (by decide) (by decide) preP_local hs'
   generalize hw : fwdState sig 296 s = w at hrd' hwr' hmxw hg hagN hpreN hargsN
   have hwrsp : w.gpr .rsp = F s := (hg .rsp (by decide)).trans (allocState_rsp' _ _)
   have hN : narrowF sig 296 s = w.callEntry.withRegions (((fwdRegions sig 296 s).filter (!·.2)).map (·.1)) (((fwdRegions sig 296 s).filter (·.2)).map (·.1)) := by rw [← hw]; rfl
@@ -1574,12 +1574,12 @@ theorem entry_ok {Q : sig.Post abi.ptrBits} {s : State} (hs : (C Q 3784).pre s) 
     exact hmxw
 
 /-- What two states a contract relates agree on. -/
-theorem pub_regs {s₁ s₂ : State} (h : (C postFP 3784).pub s₁ s₂) :
+theorem pub_regs {s₁ s₂ : State} (h : (C postFP 1752).pub s₁ s₂) :
     s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
       s₁.gpr .rdx = s₂.gpr .rdx ∧ stackArg s₁ 15 = stackArg s₂ 15 ∧ stackArg s₁ 16 = stackArg s₂ 16 ∧
       s₁.mxcsr = s₂.mxcsr := by
   have hmx := ((pubL_args hk).mp h).1.1.2
-  have h' : (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3784).pub s₁ s₂ := h
+  have h' : (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1752).pub s₁ s₂ := h
   sig_pub [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
     abi, argRegs, args19, List.append_eq, List.range, List.range.loop] at h'
   obtain ⟨hsp, -, hdi, hsi, hdx, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, a15, a16, -⟩ := h'
@@ -1588,10 +1588,10 @@ theorem pub_regs {s₁ s₂ : State} (h : (C postFP 3784).pub s₁ s₂) :
 /-- Two runs, each from a state of the contract, related by its public data,
 and each in a state `G` says of its own. -/
 def Rel (G : State → State → Prop) (a b : State) : Prop :=
-  ∃ s₁ s₂, (C postFP 3784).pre s₁ ∧ (C postFP 3784).pre s₂ ∧ (C postFP 3784).pub s₁ s₂ ∧ G s₁ a ∧ G s₂ b
+  ∃ s₁ s₂, (C postFP 1752).pre s₁ ∧ (C postFP 1752).pre s₂ ∧ (C postFP 1752).pub s₁ s₂ ∧ G s₁ a ∧ G s₂ b
 
 theorem rel_step {G G' : State → State → Prop} {c : Prog isa} (hct : RelCT isa (Rel G) c fun _ _ => True)
-    (hw : ∀ s t, (C postFP 3784).pre s → G s t → WP isa c t (G' s)) : RelCT isa (Rel G) c (Rel G') := by
+    (hw : ∀ s t, (C postFP 1752).pre s → G s t → WP isa c t (G' s)) : RelCT isa (Rel G) c (Rel G') := by
   intro t₁ t₂ τ₁ τ₂ t₁' t₂' hp e₁ e₂
   obtain ⟨ht, -⟩ := hct _ _ _ _ _ _ hp e₁ e₂
   obtain ⟨s₁, s₂, p₁, p₂, hpub, g₁, g₂⟩ := hp
@@ -1610,9 +1610,9 @@ theorem frv_of {s v : State} (hp : DPre s) (h : En s v) : FrV 3 (F s) s.wr v := 
     · intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      · exact hp.dKo.sub_left (frame3480 s)
-      · exact hp.dKm.sub_left (frame3480 s)
-      · exact hp.dKs.sub_left (frame3480 s)
+      · exact hp.dKo.sub_left (frame1448 s)
+      · exact hp.dKm.sub_left (frame1448 s)
+      · exact hp.dKs.sub_left (frame1448 s)
     · intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -1633,7 +1633,7 @@ open VG.Proof.RsaOaep.X86_64 (FrV frT frT_agree) in
 /-- A piece the taint analysis checks from the frame, its slots of the
 arguments and `scratch` and the registers `rs` public, in two runs. -/
 theorem rel_frT {G : State → State → Prop} (hG : ∀ s v, G s v → En s v) (rs : List Reg)
-    (hr : ∀ s₁ s₂ t₁ t₂, (C postFP 3784).pub s₁ s₂ → G s₁ t₁ → G s₂ t₂ → ∀ r ∈ rs, t₁.gpr r = t₂.gpr r)
+    (hr : ∀ s₁ s₂ t₁ t₂, (C postFP 1752).pub s₁ s₂ → G s₁ t₁ → G s₂ t₂ → ∀ r ∈ rs, t₁.gpr r = t₂.gpr r)
     {c : Prog isa} (h : ∃ hc, (taint.check (frT rs [14, 21, 23, 29] 3) c hc).isSome = true) :
     RelCT isa (Rel G) c fun _ _ => True := by
   obtain ⟨_, h⟩ := h
@@ -1680,10 +1680,10 @@ theorem out_taint : ∃ hc, (taint.check (frT [.rcx] [14, 21, 23, 29] 3)
 
 /-- The function is constant time but for its public data. -/
 theorem front_ct {name : String} {callee : Prog isa}
-    (hv : ∀ s, (C postP 3480).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (C postP 3480).post s s')
-    (hct : ConstantTime isa (C postP 3480).pre (C postP 3480).pub callee)
-    (hsafe : SpSafe callee) (hd : callee.x86_64Depth ≤ 3480) :
-    ConstantTime isa (C postFP 3784).pre (C postFP 3784).pub (Impl.RsaPkcs1Enc.X86_64.Front.code name callee) := by
+    (hv : ∀ s, (C postP 1448).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (C postP 1448).post s s')
+    (hct : ConstantTime isa (C postP 1448).pre (C postP 1448).pub callee)
+    (hsafe : SpSafe callee) (hd : callee.x86_64Depth ≤ 1448) :
+    ConstantTime isa (C postFP 1752).pre (C postFP 1752).pub (Impl.RsaPkcs1Enc.X86_64.Front.code name callee) := by
   refine RelCT.constantTime (RelCT.subRsp ((?_ : RelCT isa (Rel fun s t => t = allocState 296 s) _ fun _ _ => True).mono
     (fun a b ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, e₁, e₂⟩ => ⟨s₁, s₂, h₁, h₂, hp, e₁, e₂⟩) fun _ _ _ => trivial))
   rw [show Impl.RsaPkcs1Enc.X86_64.Front.body name callee = .seq (.block Impl.RsaPkcs1Enc.X86_64.Front.setup)
@@ -1691,12 +1691,12 @@ theorem front_ct {name : String} {callee : Prog isa}
       (.seq (.seq clearBuf (.seq copyIn shift)) (.seq copyOut (.block Impl.RsaPkcs1Enc.X86_64.Front.ret)))))
     from rfl]
   have rcx : ∀ {G : State → State → Prop}, (∀ s v, G s v → v.gpr .rcx = off (stackArg s 15) oBuf) →
-      ∀ s₁ s₂ t₁ t₂, (C postFP 3784).pub s₁ s₂ → G s₁ t₁ → G s₂ t₂ → ∀ r ∈ [Reg.rcx], t₁.gpr r = t₂.gpr r :=
+      ∀ s₁ s₂ t₁ t₂, (C postFP 1752).pub s₁ s₂ → G s₁ t₁ → G s₂ t₂ → ∀ r ∈ [Reg.rcx], t₁.gpr r = t₂.gpr r :=
     fun hG s₁ s₂ t₁ t₂ hpub g₁ g₂ r hr => by
       rw [List.mem_singleton.mp hr, hG _ _ g₁, hG _ _ g₂, (pub_regs hpub).2.2.2.2.1]
   refine RelCT.seq (rel_step (G' := fun s t => t = tS s) (rel_rsp (fun s t h => by rw [h, allocState_rsp']) setup_taint)
     fun s t hs h => by subst h; exact setup_ok hs) ?_
-  refine RelCT.seq (rel_step (G' := Called) (RelCT.callEx (k := C postP 3480) hv hct
+  refine RelCT.seq (rel_step (G' := Called) (RelCT.callEx (k := C postP 1448) hv hct
       fun t₁ t₂ ⟨s₁, s₂, p₁, p₂, hpub, e₁, e₂⟩ => ?_)
     fun s t hs h => by subst h; exact call_ok hv hsafe hd hs (dpre_of hs)) ?_
   · subst e₁ e₂
@@ -1718,7 +1718,7 @@ theorem front_ct {name : String} {callee : Prog isa}
   exact rel_frT (fun s v ⟨_, _, _, hm, _⟩ => hm.en) [.rcx] (rcx fun s v ⟨_, _, _, _, h, _⟩ => h) out_taint
 
 /-- A state that meets the contract: `vg_rsa_pkcs1_decrypt_precomputed_body`'s. -/
-theorem satF' : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3992).pre s := by
+theorem satF' : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1960).pre s := by
   refine ⟨Dec.preState, ?_⟩
   sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
     abi, argRegs, args19, List.append_eq]
@@ -1735,18 +1735,18 @@ theorem satF' : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3992).pr
     | exact Region.disjoint_of_sep (by decide)
     | (simp only [Spec.Rsa.lenValid]; decide)
 
-theorem satF : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3784).pre s :=
+theorem satF : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1752).pre s :=
   let ⟨s, h⟩ := satF'
-  ⟨s, pre_stack (Q := postFP) (n' := 3992) (by decide) h⟩
+  ⟨s, pre_stack (Q := postFP) (n' := 1960) (by decide) h⟩
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed` on x86-64, calling code
-verified as `vg_rsa_pkcs1_decrypt_precomputed_body` with 3480 bytes of stack,
-meets its contract with 3784. -/
+verified as `vg_rsa_pkcs1_decrypt_precomputed_body` with 1448 bytes of stack,
+meets its contract with 1752. -/
 theorem front_verified {name : String} {callee : Prog isa}
-    (h : Verified target callee (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract abi 3480))
-    (hsp : callee.all (fun i => !isa.writesSp i) = true) (hd : callee.x86_64Depth ≤ 3480) :
+    (h : Verified target callee (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract abi 1448))
+    (hsp : callee.all (fun i => !isa.writesSp i) = true) (hd : callee.x86_64Depth ≤ 1448) :
     Verified target (Impl.RsaPkcs1Enc.X86_64.Front.code name callee)
-      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3784) := by
+      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1752) := by
   rw [cK_eq] at h
   obtain ⟨hv, hct, -⟩ := h
   have hsafe := SpSafe.of_all hsp

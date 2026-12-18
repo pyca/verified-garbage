@@ -22,14 +22,13 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 
 /-!
-# SLH-DSA (SHAKE) on x86-64: signing, verified and without secret residue
+# SLH-DSA (SHAKE) on x86-64: signing, verified
 
 `sign` over any implementation `T` of `thash4`, with `forsSign` over `T`
-(`forsFn`), meets `signContract` in constant time (`sign_verified`); as
-emitted (`Impl.SlhDsa.X86_64.Fn.sign`), with the 120 bytes below its stack
-pointer wiped and the registers cleared at `T`'s level, it returns without
-secret residue: its code is its code over the stub `KeyGen.stubFns`
-(`ScrubSignLit.lean`), with `T`'s where it calls it (`Fill`).
+(`forsFn`), meets `signContract` in constant time (`sign_verified`), never
+writes `rsp` but in its frame (`sign_spSafe`). The entries that call it as
+shared code
+(`Proof/SlhDsa/X86_64/SharedSign.lean`) use these.
 -/
 
 @[expose] public section
@@ -144,91 +143,5 @@ theorem signWith_spSafe {body : Prog isa} (hb : NoSp body) :
 theorem sign_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
     (ht : f.t4 = T.code) : (Impl.SlhDsa.X86_64.Shake.sign p f).all (fun i => !isa.writesSp i) = true :=
   signWith_spSafe (signBody_nosp hp T ht)
-
-/-! ## Without secret residue -/
-
-theorem signOut (p : Params) (stack : Nat) :
-    PostOut (signContract p X86_64.abi stack) ((signSig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      have e := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1
-      revert h
-      show (match formatMessage (Spec.Sha3.bytesAt m ctx cl.toNat) (Spec.Sha3.bytesAt m msg ml.toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₁ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => r = 1 ∧ Spec.Sha3.bytesAt m₁ sig p.sigLen =
-            signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n)) →
-        (match formatMessage (Spec.Sha3.bytesAt m ctx cl.toNat) (Spec.Sha3.bytesAt m msg ml.toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => r = 1 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen =
-            signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n))
-      rw [e]
-      exact id
-
-theorem sign_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
-    {a : Prog isa} (ha : stubSide a VecLevel.sse.level (fun _ => 16) 120 [] = true)
-    (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.sign p (fnsOf p T set))) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set))
-      ((signApi p module name).contract X86_64.abi 120) 32 :=
-  verifiedScrubbedAllFill (api := signApi p module name)
-    { suffix := T.sfx
-      code := Impl.SlhDsa.X86_64.Shake.sign p (fnsOf p T set)
-      verified := sign_verified hp T rfl (by have := T.stack_le; omega) (by decide)
-      spSafe := sign_spSafe hp T rfl }
-    T.level (signOut p 120) hf (by cases T.level <;> decide) (Nat.le_refl _) (ha := ha)
-
-/-- `vg_slhdsa_shake_*_sign` as emitted, over any implementation `T` of
-`thash4`, meets its contract in constant time and returns without secret
-residue. -/
-theorem sign_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set))
-      ((signApi p module name).contract X86_64.abi 120) 32 := by
-  have := T.side
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact sign_scrubbed_of (.inl rfl) T module name set (a := stubS128s) (by lit_decide) (by fill_calls)
-  · exact sign_scrubbed_of (.inr (.inl rfl)) T module name set (a := stubS128f) (by lit_decide) (by fill_calls)
-  · exact sign_scrubbed_of (.inr (.inr (.inl rfl))) T module name set (a := stubS192s) (by lit_decide)
-      (by fill_calls)
-  · exact sign_scrubbed_of (.inr (.inr (.inr (.inl rfl)))) T module name set (a := stubS192f) (by lit_decide)
-      (by fill_calls)
-  · exact sign_scrubbed_of (.inr (.inr (.inr (.inr (.inl rfl))))) T module name set (a := stubS256s)
-      (by lit_decide) (by fill_calls)
-  · exact sign_scrubbed_of (.inr (.inr (.inr (.inr (.inr rfl))))) T module name set (a := stubS256f)
-      (by lit_decide) (by fill_calls)
-
-theorem sign_spSafeFn {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
-    (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (sign_spSafe hp T rfl)
-
-/-! The parameter sets, as their registrations name them. -/
-
-theorem sign128s_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.sign T.level shake_128s (fnsOf shake_128s T "128s"))
-      (signShake_128sApi.contract X86_64.abi 120) 32 :=
-  sign_scrubbed (.inl rfl) T _ _ "128s"
-
-theorem sign128s_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.X86_64.Fn.sign T.level shake_128s (fnsOf shake_128s T "128s")).all (fun i => !isa.writesSp i) = true :=
-  sign_spSafeFn (.inl rfl) T "128s"
-
-theorem sign128f_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.sign T.level shake_128f (fnsOf shake_128f T "128f"))
-      (signShake_128fApi.contract X86_64.abi 120) 32 :=
-  sign_scrubbed (.inr (.inl rfl)) T _ _ "128f"
-
-theorem sign128f_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.X86_64.Fn.sign T.level shake_128f (fnsOf shake_128f T "128f")).all (fun i => !isa.writesSp i) = true :=
-  sign_spSafeFn (.inr (.inl rfl)) T "128f"
-
-theorem sign256s_scrubbed (T : Thash4Impl .shake 32) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.sign T.level shake_256s (fnsOf shake_256s T "256s"))
-      (signShake_256sApi.contract X86_64.abi 120) 32 :=
-  sign_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s"
-
-theorem sign256s_spSafe (T : Thash4Impl .shake 32) :
-    (Impl.SlhDsa.X86_64.Fn.sign T.level shake_256s (fnsOf shake_256s T "256s")).all (fun i => !isa.writesSp i) = true :=
-  sign_spSafeFn (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
 
 end VG.Proof.SlhDsa.X86_64.SignTop

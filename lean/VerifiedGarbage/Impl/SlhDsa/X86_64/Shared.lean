@@ -1,0 +1,197 @@
+module
+
+public import VerifiedGarbage.Impl.SlhDsa.X86_64.Fn
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+
+/-! # SLH-DSA (SHAKE) on x86-64: code shared by the implementations of `thash4`
+
+Each implementation of `thash4` (`T`) has its own entry for each function:
+it puts `T`'s address in a frame (`Impl.ForwardCall.X86_64.forwardAt`) and
+calls code that is the same for every implementation, which calls `thash4`
+through that slot (`call qword ptr [rsp + d]`) and every other function it
+calls by a name of its own (`slotC`). The entry's cleanup is the one of the
+function it replaces, over the stack its frame and its call add.
+
+`slotC t j d c` is `c`, run `d` bytes below the stack pointer on entry to the
+shared code, whose slot is `j` bytes above it, with every call of `t` made
+through the slot and every other call `n` of a function that calls `t`
+(`callsT`) made a call of `n ++ "_s" ++ toString e`, where `e` is how far that
+function's slot is above its own stack pointer on entry: its code depends on
+that and on nothing else of where it is called from. Calls of functions that
+do not call `t`, such as the Keccak sponge, stay as they are.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.SlhDsa.X86_64.Shared
+
+open VG.X86_64
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+
+/-- The bytes of stack the push of a frame of SLH-DSA's code takes: `push`
+of registers or `sub rsp`. `none` for any other push, whose frame `slotC`
+leaves as it is. -/
+def pushBytes : Instr → Option Nat
+  | .push rs => some (8 * rs.length)
+  | .subRsp n => some n
+  | _ => none
+
+/-- Whether `c` calls one of the functions `ts` names, directly or through
+the functions it calls. -/
+def callsAny (ts : List (String × Nat)) : Prog isa → Bool
+  | .block _ => false
+  | .seq a b | .ite _ a b => callsAny ts a || callsAny ts b
+  | .loop b _ => callsAny ts b
+  | .call n b => ts.any (·.1 == n) || callsAny ts b
+  | .frame _ b _ => callsAny ts b
+  | .icall .. => false
+
+/-- `c`, `d` bytes below the stack pointer on entry to the shared code, with
+its calls of each function `(t, j)` of `ts` made through its slot `j` bytes
+above that, and its other calls of functions that call one of them renamed
+`rn n ++ "_s" ++ toString e`, `e` how far the slot `j₀` is above the
+callee's stack pointer on entry. -/
+def slotCL (ts : List (String × Nat)) (j₀ : Nat) (rn : String → String) : Nat → Prog isa → Prog isa
+  | _, .block is => .block is
+  | d, .seq a b => .seq (slotCL ts j₀ rn d a) (slotCL ts j₀ rn d b)
+  | d, .ite k a b => .ite k (slotCL ts j₀ rn d a) (slotCL ts j₀ rn d b)
+  | d, .loop b k => .loop (slotCL ts j₀ rn d b) k
+  | d, .call n b =>
+    match ts.find? (·.1 == n) with
+    | some (_, j) => .icall (.callm { base := .rsp, disp := ((d + j : Nat) : Int) }) n b (.block [])
+    | none =>
+      if callsAny ts b then .call (rn n ++ "_s" ++ toString (d + 8 + j₀)) (slotCL ts j₀ rn (d + 8) b)
+      else .call n b
+  | d, .frame i b k =>
+    match pushBytes i with
+    | some e => .frame i (slotCL ts j₀ rn (d + e) b) k
+    | none => .frame i b k
+  | _, .icall i n b nx => .icall i n b nx
+
+/-- `slotCL` for the one function `t`, whose slot is `j` bytes above the
+shared code's stack pointer on entry. -/
+abbrev slotC (t : String) (j : Nat) : Nat → Prog isa → Prog isa := slotCL [(t, j)] j id
+
+/-- The name of SHAKE's `thash4` for outputs of `n` bytes, with the suffix
+`sfx` of its implementation. -/
+def t4Name (n : Nat) (sfx : String) : String := s!"vg_slhdsa_shake_thash4_n{n}{sfx}"
+
+/-- The functions of the parameter set `p`, named `set`, over the `thash4`
+`t4` named `t4name`, by the names of the shared code. -/
+def fnsShared (p : Spec.SlhDsa.Params) (t4name : String) (t4 : Prog isa) (set : String) : Shake.Fns where
+  t4name := t4name
+  t4 := t4
+  wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}"
+  levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
+  xmssName := s!"vg_slhdsa_shake_xmss_{set}"
+  forsName := s!"vg_slhdsa_shake_fors_{set}"
+
+/-- `vg_slhdsa_shake_{set}_keygen{sfx}`, as emitted: its cleanup over a call,
+with `thash4`'s address at the top of a frame of 120 bytes, of
+`vg_slhdsa_shake_{set}_keygen_shared`. The slot is 120 bytes above the shared
+code's stack pointer, so that the tree code it calls is the code signing
+calls, whose slot is there too. -/
+def keyGen (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll v 0 176 (ForwardCall.X86_64.forwardAt 120 14 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_shared"
+    (slotC f.t4name 120 0 (Shake.keyGen p f)))
+
+/-- The name of the signing code that signing and deterministic signing
+share. -/
+def signBodyName (set : String) : String := s!"vg_slhdsa_shake_{set}_sign_body"
+
+/-- The name `slotC` gives it, called from a frame of 16 bytes with the slot
+24 bytes above the stack pointer of the code that calls it. -/
+def signBodySlotted (set : String) : String := signBodyName set ++ "_s48"
+
+/-- `vg_slhdsa_shake_{set}_sign{sfx}`, as emitted: its cleanup over a call,
+with its two stack arguments and `thash4`'s address in a frame of 24 bytes,
+of `vg_slhdsa_shake_{set}_sign_shared`, which calls the signing code with its
+stack arguments forwarded in a frame of 16 bytes, as deterministic signing
+does. -/
+def sign (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_sign_shared"
+    (slotC f.t4name 24 0 (ForwardCall.X86_64.forward 16 2 (signBodyName set) (Shake.sign p f))))
+
+/-- `vg_slhdsa_shake_{set}_sign_deterministic{sfx}`, as emitted: its cleanup
+over a call, with its stack argument, then the address of the shared signing
+code (unused, so that the next slot is where signing's is), then `thash4`'s,
+in a frame of 24 bytes, of
+`vg_slhdsa_shake_{set}_sign_deterministic_shared`, which calls the signing
+code (`Fn.signDetBody`) with `thash4`'s slot 24 bytes above its stack pointer
+on entry, as signing does. -/
+def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 1 [signBodySlotted set, f.t4name]
+    s!"vg_slhdsa_shake_{set}_sign_deterministic_shared"
+    (slotC f.t4name 24 0 (Fn.signDetBody p (signBodyName set) (Shake.sign p f))))
+
+/-- `vg_slhdsa_shake_{set}_verify{sfx}`, as emitted: its cleanup over a
+call, with its two stack arguments and `thash4`'s address in a frame of 24
+bytes, of `vg_slhdsa_shake_{set}_verify_shared`. -/
+def verify (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll v 32 144 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
+    (slotC f.t4name 24 0 (Verify.verify p f (Verify.VFns.ofVariant set ""))))
+
+/-! ## SHA2
+
+SHA2's code calls four functions of its implementation: `thash4`, the
+compression function, and SHA-256's streaming `update` and `finalize`
+(`init` is the same for every implementation). Their slots are consecutive,
+in that order, the first where SHAKE has `thash4`'s. The functions above them
+keep the names of `Sha2.Fns.ofVariant`, without the implementation's suffix
+(`stripSfx`). -/
+
+/-- `n` without the suffix `sfx`. -/
+def stripSfx (sfx n : String) : String :=
+  if n.toList.drop (n.length - sfx.length) == sfx.toList then String.ofList (n.toList.take (n.length - sfx.length)) else n
+
+/-- The functions of SHA2's implementation and their slots, the first `j`
+bytes above the shared code's stack pointer on entry. -/
+def sha2Targets (f : Sha2.Fns) (j : Nat) : List (String × Nat) :=
+  [(f.t4name, j), (f.cName, j + 8), (f.hs.updN, j + 16), (f.hs.finN, j + 24)]
+
+/-- Their names, in the order of their slots. -/
+def sha2Names (f : Sha2.Fns) : List String := [f.t4name, f.cName, f.hs.updN, f.hs.finN]
+
+/-- `c` with the calls of SHA2's implementation made through their slots,
+the first `j` bytes above the shared code's stack pointer on entry. -/
+def slotSha2 (f : Sha2.Fns) (sfx : String) (j : Nat) : Prog isa → Prog isa :=
+  slotCL (sha2Targets f j) j (stripSfx sfx) 0
+
+/-- The name of the signing code that SHA2's signing and deterministic
+signing share. -/
+def signBodyNameSha2 (set : String) : String := s!"vg_slhdsa_sha2_{set}_sign_body"
+
+/-- The name `slotCL` gives it. -/
+def signBodySlottedSha2 (set : String) : String := signBodyNameSha2 set ++ "_s48"
+
+/-- The functions of SHA2's implementation that key generation calls,
+`thash4` and the compression function, and their slots. -/
+def sha2TargetsKG (f : Sha2.Fns) (j : Nat) : List (String × Nat) := [(f.t4name, j), (f.cName, j + 8)]
+
+/-- Their names, in the order of their slots. -/
+def sha2NamesKG (f : Sha2.Fns) : List String := [f.t4name, f.cName]
+
+/-- `vg_slhdsa_sha2_{set}_keygen{sfx}`, as emitted: as SHAKE's, with the slots
+of `thash4` and the compression function at the top of a frame of 128
+bytes. -/
+def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 0 184 (ForwardCall.X86_64.forwardAt 128 14 (sha2NamesKG f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
+    (slotCL (sha2TargetsKG f 120) 120 (stripSfx sfx) 0 (Sha2.keyGen p f)))
+
+/-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted: as SHAKE's. -/
+def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
+    (slotSha2 f sfx 24 (ForwardCall.X86_64.forward 16 2 (signBodyNameSha2 set) (Sha2.sign p f))))
+
+/-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: as SHAKE's. -/
+def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 1 (signBodySlottedSha2 set :: sha2Names f)
+    s!"vg_slhdsa_sha2_{set}_sign_deterministic_shared"
+    (slotSha2 f sfx 24 (Fn.signDetBody p (signBodyNameSha2 set) (Sha2.sign p f))))
+
+/-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted: as SHAKE's. -/
+def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 168 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_verify_shared"
+    (slotSha2 f sfx 24 (Sha2.verify p f (Sha2.vfnsOf set sfx))))
+
+end VG.Impl.SlhDsa.X86_64.Shared

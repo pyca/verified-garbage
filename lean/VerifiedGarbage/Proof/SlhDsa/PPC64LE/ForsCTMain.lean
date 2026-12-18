@@ -80,7 +80,7 @@ theorem tree_ct (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
       (Impl.SlhDsa.PPC64LE.Fors.treeBody ⟨p.n, p.len⟩ p.a p.k t4name ln T.code) fun _ _ => True := by
   have hz := M₁.hz
   unfold Impl.SlhDsa.PPC64LE.Fors.treeBody
-  refine relSeq (c₁ := .block (t0List p.n p.a)) (B₁ := TB0 p S SG pk₁ a₁ sk₁ ix₁ t₀₁ tt)
+  refine relSeq (c₁ := t0List p.n p.a) (B₁ := TB0 p S SG pk₁ a₁ sk₁ ix₁ t₀₁ tt)
     (B₂ := TB0 p S SG pk₂ a₂ sk₂ ix₂ t₀₂ tt)
     (ct_tree0 hA fun a b ⟨ha, hb⟩ => ⟨by rw [ha.sp, hb.sp, hsp], fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

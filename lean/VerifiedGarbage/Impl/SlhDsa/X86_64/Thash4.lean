@@ -23,12 +23,14 @@ registers (`permute4`, `Impl/Sha3/X86_64/X4.lean`; with `fast`, AVX-512VL's
 writes (`rcTable`) and the code only reads.
 
 It keeps the lanes' addresses in `rdi`, `r9`, `r10` and `r11`, zeroes the
-states, then XORs the messages into them a word of each at a time (a row of
-the states: the position in the messages in `rsi`, the row's offset in
-`rcx`, the bytes left in `rdx`), permuting them after the 17th row of each
-block (136 bytes, SHAKE256's rate); then XORs SHAKE's suffix `0x1f` into
-the next row and `0x80` into the last byte of row 16, permutes the states,
-and copies the first `n` bytes of each to its output. Across each
+states, then, in one loop, XORs the messages into them a word of each at a
+time (a row of the states: the position in the messages in `rsi`, the row's
+offset in `rcx`, the bytes left in `rdx`), permuting them after the 17th row
+of each block (136 bytes, SHAKE256's rate); once no bytes are left, it XORs
+SHAKE's suffix `0x1f` into the next row and `0x80` into the last byte of
+row 16, sets the bytes left to all ones, which ends the loop, and permutes
+the states, so that the code holds the permutation once (`step`). Then it
+copies the first `n` bytes of each to its output. Across each
 permutation it keeps `rdi`, the bytes left and the position in
 `work[2368..2392)`. Those slots are written after the stores of the row
 before, whose offset in `work` is a register, and read back before the next
@@ -105,10 +107,6 @@ def permuteKeep (perm : Prog isa) : Prog isa :=
       (.block [.mov .rdi (.mem (at_ .r8 oPtr)), .mov .rdx (.mem (at_ .r8 oLeft)), .mov .rsi (.mem (at_ .r8 oPos)),
         .mov32 .rcx (.imm 0)]))
 
-/-- The loop's body: a row, the permutation if it completed the block, and
-ZF set if no bytes are left. -/
-def body (perm : Prog isa) : Prog isa :=
-  .seq (.block row) (.seq (.ite .e (permuteKeep perm) (.block [])) (.block [.alu .test .rdx (.reg .rdx)]))
 
 /-- The padding: `0x1f` XORed into lane `k` of the row, and `0x80` into the
 last byte of lane `k` of row 16 (in `rsi`, shifted to the top byte). -/
@@ -129,12 +127,21 @@ def extractLane (n k : Nat) : List Instr :=
 /-- The outputs. -/
 def extract (n : Nat) : List Instr := (List.range 4).flatMap (extractLane n)
 
+/-- The padding, then the bytes left set to all ones, and ZF set. -/
+def padDone : List Instr := pad ++ [.alu .sub .rdx (.imm 1), .alu .cmp .rcx (.reg .rcx)]
+
+/-- A pass of the loop: a row if bytes are left, otherwise the padding
+(`padDone`); then the permutation if ZF says the row completed the block,
+or after the padding; and ZF set unless the padding has been done. -/
+def step (perm : Prog isa) : Prog isa :=
+  .seq (.block [.alu .test .rdx (.reg .rdx)])
+    (.seq (.ite .ne (.block row) (.block padDone))
+      (.seq (.ite .ne (.block []) (permuteKeep perm)) (.block [.alu .cmp .rdx (.imm 0xffffffff)])))
+
 /-- `thash4` for outputs of `n` bytes, with the states zeroed by `zero` and
 permuted by `perm`, and `tail` after the outputs. -/
 def thash4With (zero : List Instr) (perm : Prog isa) (n : Nat) (tail : List Instr) : Prog isa :=
-  .seq (.block (pro zero))
-    (.seq (.loop (body perm) .ne)
-      (.seq (.block pad) (.seq (permuteKeep perm) (.block (extract n ++ tail)))))
+  .seq (.block (pro zero)) (.seq (.loop (step perm) .ne) (.block (extract n ++ tail)))
 
 /-- `thash4` for outputs of `n` bytes, with AVX2 (or, with `fast`, AVX-512VL). -/
 def thash4 (n : Nat) (fast : Bool := false) : Prog isa :=

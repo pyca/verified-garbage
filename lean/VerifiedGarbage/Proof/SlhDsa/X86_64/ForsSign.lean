@@ -268,7 +268,7 @@ theorem sigLen_eq (p : Params) : p.forsSigLen = p.k * ((p.a + 1) * p.n) := by
 theorem front_ok {p : Params} (hp : FSet p) {stack : Nat} {σ : State} {S SG : Addr} {pkSeed a16 : List Byte}
     (hS : σ.gpr .rdi = S) (hG : σ.gpr .rsi = SG) (R : Regions stack σ S [] ⟨SG, p.forsSigLen⟩)
     (hE : Env p σ.mem S pkSeed a16) (hkp : (σ.gpr .rdx).toNat < 2 ^ 32) :
-    WP isa (.block (pro ++ indices p.a p.k)) σ fun t₀ => Front p stack σ S SG t₀ ∧
+    WP isa (front p.a p.k) σ fun t₀ => Front p stack σ S SG t₀ ∧
       TL p stack S SG pkSeed a16 (bytesAt σ.mem (at' S Layout.oSkSeed) p.n) (ixv σ.mem S p.a) t₀ 0 t₀ := by
   obtain ⟨hf, hn, ha6, ha14, hk1, hk35, hka, -⟩ := hp.facts
   have hn32 : p.n ≤ 32 := by omega_using [hn]
@@ -279,14 +279,15 @@ theorem front_ok {p : Params} (hp : FSet p) {stack : Nat} {σ : State} {S SG : A
   have hsc : scratchLen = 2 ^ 16 := rfl
   have hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr := by rw [R.wr_eq]; simp [scratchLen]
   have hL := sigLen_eq p
-  refine WP.block_append (WP.mono (pro_ok (by rw [hS]; exact hwS)) fun t P => ?_)
+  refine WP.seq (WP.mono (pro_ok (by rw [hS]; exact hwS)) fun t P => ?_)
   have hbx : t.gpr .rbx = S := P.bx.trans hS
   have hbp : t.gpr .rbp = at' S Layout.oDigest := by rw [P.bp, hS]
   have F₀ : Frame [⟨at' S (Layout.oSave 2 0), 48⟩] σ.mem t.mem := by rw [← hS]; exact P.frame
   have kd : ∀ q, q < 2 ^ 16 → 2704 ≤ q → t.mem (at' S q) = σ.mem (at' S q) := fun q hq h => keepS F₀ fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact dS S (.inr (by omega_using [eS, h])) (by omega_using [hq]) (by omega_using [eS])
-  refine WP.mono (indices_ok (S := S) ha14 hk35 (by omega_using [hka]) hbx hbp (by rw [P.wr]; exact hwS))
+  refine WP.mono (indices_ok (S := S) ha14 hk1 hk35
+    (by have := Nat.mul_le_mul_right p.a (Nat.sub_le p.k 1); omega_using [hka, this]) hbx hbp (by rw [P.wr]; exact hwS))
     fun u ⟨g, r, w, mx, fi, v0, v4, v1, f⟩ => ?_
   have hixv : ∀ i < p.k, ixv t.mem S p.a i = ixv σ.mem S p.a i := fun i hi => by
     have : i * p.a ≤ 315 := by have := Nat.mul_le_mul_right p.a (Nat.le_of_lt hi); omega_using [this, hka]
@@ -303,14 +304,14 @@ theorem front_ok {p : Params} (hp : FSet p) {stack : Nat} {σ : State} {S SG : A
       · exact dS S (by omega_using [eS, h]) (by omega_using [hq]) (by omega_using [eS])
       · exact dS S (.inl (by omega_using [h'])) (by omega_using [hq]) (by omega_using [eF])
       · exact dS S (by omega_using [eV, h]) (by omega_using [hq]) (by omega_using [eV])
-  have gx : ∀ g', g' ≠ .rax → g' ≠ .rcx → u.gpr g' = t.gpr g' := g
-  refine ⟨⟨⟨hf, hn, ha6, ha14, hk1, hk35, by rw [gx _ (by decide) (by decide), hbx],
-    by rw [gx _ (by decide) (by decide), P.r12]; exact hkp, by rw [w, P.wr]; exact hwS,
+  have gx : ∀ g', g' ≠ .rax → g' ≠ .rcx → g' ≠ .rdx → g' ≠ .rsi → g' ≠ .r8 → u.gpr g' = t.gpr g' := g
+  refine ⟨⟨⟨hf, hn, ha6, ha14, hk1, hk35, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx],
+    by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.r12]; exact hkp, by rw [w, P.wr]; exact hwS,
     by rw [w, P.wr, R.wr_eq, ← hL]; simp, by have := R.out_fit; rw [← hL]; exact this,
-    by rw [← hsc]; exact R.scr_fit, by rw [gx _ (by decide) (by decide), P.sp, ← hsc]; exact R.stk_scr,
-    by rw [← hL]; exact R.out_scr, by rw [gx _ (by decide) (by decide), P.sp, ← hL]; exact R.stk_out.symm⟩,
-    by rw [gx _ (by decide) (by decide), P.r15, hS], by rw [gx _ (by decide) (by decide), P.sp],
-    by rw [gx _ (by decide) (by decide), P.r12], r.trans P.rd, w.trans P.wr, mx.trans P.mx, fun i hi => ?_, F⟩,
+    by rw [← hsc]; exact R.scr_fit, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp, ← hsc]; exact R.stk_scr,
+    by rw [← hL]; exact R.out_scr, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp, ← hL]; exact R.stk_out.symm⟩,
+    by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.r15, hS], by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp],
+    by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.r12], r.trans P.rd, w.trans P.wr, mx.trans P.mx, fun i hi => ?_, F⟩,
     ⟨fun _ _ _ => rfl, rfl, rfl, rfl, ?_, ?_, by rw [v0]; rfl, ?_, ?_, fun i hi => by rw [fi i hi, hixv i hi],
       fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
       fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩⟩
@@ -588,10 +589,9 @@ theorem tree_nosp : NoSp (treeBody L a k name ln t4) := by
 /-- `forsSign` never writes `rsp` itself. -/
 theorem fors_nosp : NoSp (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4) := by
   unfold Impl.SlhDsa.X86_64.Fors.forsSign pkFors
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (nosp_loop (tree_nosp L a k name ln hT hL))
+  refine Levels.nosp_seq (front_nosp a k) (Levels.nosp_seq (nosp_loop (tree_nosp L a k name ln hT hL))
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (tc_nosp L name hT) (Levels.nosp_block ?_)))
       (Levels.nosp_block ?_)))
-  · simp [pro, indices, index, var, Impl.SlhDsa.X86_64.saveRegs, List.all_flatMap, Taint.clobbers, Taint.dstOf]
   · simp [Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, Taint.clobbers, Taint.dstOf]
   · simp [copyWords, List.all_flatMap, Taint.clobbers, Taint.dstOf]
   · simp [Impl.SlhDsa.X86_64.restoreRegs, Taint.clobbers, Taint.dstOf] <;> decide
@@ -601,8 +601,9 @@ end Nosp
 theorem fors_depth (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name ln : String) (t4 : Prog isa) :
     (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4).depth = t4.depth + 2 := by
   have h₂ := Levels.levels_depth L name t4
+  have h₃ : (Impl.SlhDsa.X86_64.Fors.front a k : Prog isa).depth = 0 := front_depth a k
   unfold Impl.SlhDsa.X86_64.Fors.forsSign treeBody subtreeBody leafBody subtreeHeights topHeights pkFors
-  split <;> simp only [Impl.SlhDsa.X86_64.thashCall, Code.depth, h₂, Nat.zero_max, Nat.max_zero, Nat.max_self,
+  split <;> simp only [Impl.SlhDsa.X86_64.thashCall, Code.depth, h₂, h₃, Nat.zero_max, Nat.max_zero, Nat.max_self,
     Nat.max_eq_right (Nat.le_succ (t4.depth + 1)), Nat.max_eq_left (Nat.le_succ (t4.depth + 1))]
 
 /-- `forsSign`, from its precondition: an execution to its postcondition that

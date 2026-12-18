@@ -15,7 +15,7 @@ The function as emitted (`Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed`)
 over any implementation of SHA-256's compression function and of the private
 CRT operation: `Front.code`, calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s
 code before its cleanup as an internal function of its own (`bodyName`), then
-the cleanup of the 3784 bytes of stack it and its callee use, at the level of
+the cleanup of the 1752 bytes of stack it and its callee use, at the level of
 the callee's cleanup. Its code is its code with a stub for the callee
 (`frontStub`), evaluated once, and the callee's code meets what the cleanup
 needs of a callee (`calleeSide`) by what `Scrub.lean` evaluates of
@@ -40,9 +40,9 @@ abbrev decCode (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : Prog isa :=
 def frontStub : Prog isa := Impl.RsaPkcs1Enc.X86_64.Front.code "body" (.block [])
 
 /-- The stack the callee needs. -/
-def frontStack : String → Nat := fun _ => 3480
+def frontStack : String → Nat := fun _ => 1448
 
-theorem front_stub : stubSide frontStub VecLevel.sse.level frontStack 3784 [] = true := by lit_decide
+theorem front_stub : stubSide frontStub VecLevel.sse.level frontStack 1752 [] = true := by lit_decide
 
 theorem stubCallee_of_side {a : Prog isa} {k : Nat} {n : String → Nat} {m : Nat}
     (h : stubSide a k n m [] = true) : stubCallee a k n m = true := by
@@ -58,7 +58,7 @@ theorem stubCallee_of_side {a : Prog isa} {k : Nat} {n : String → Nat} {m : Na
 /-- What the cleanup needs of the callee, at the level of decryption's
 cleanup. -/
 theorem dec_side (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
-    calleeSide (decCode h c) (decLevel h c).level 3480 = true := by
+    calleeSide (decCode h c) (decLevel h c).level 1448 = true := by
   have hk₁ := level_join_left h.level (c.level.join c.pubOp.level)
   have hk₂ := level_join_right h.level (c.level.join c.pubOp.level)
   have hh := calleeSide_mono hk₁ (Nat.le_refl _) h.side
@@ -71,7 +71,7 @@ theorem dec_side (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
   · exact calleeSide_of_fill (dec_fill h c e hh hi hc hp) (Nat.zero_le _) (stubCallee_of_side dec_stub112)
   · exact calleeSide_of_fill (dec_fill h c e hh hi hc hp) (Nat.zero_le _) (stubCallee_of_side dec_stub560)
 
-theorem dec_depth (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : (decCode h c).x86_64Depth ≤ 3480 := by
+theorem dec_depth (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : (decCode h c).x86_64Depth ≤ 1448 := by
   have := dec_side h c
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at this
   exact this.1.1
@@ -130,7 +130,7 @@ theorem front_fill (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
 
 /-- What the cleanup needs of `shared`'s code with direct calls. -/
 theorem direct_side (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
-    calleeSide (direct h c) (decLevel h c).level 3784 = true :=
+    calleeSide (direct h c) (decLevel h c).level 1752 = true :=
   calleeSide_of_fill (front_fill h c) (Nat.zero_le _) (stubCallee_of_side front_stub)
 
 end
@@ -206,9 +206,9 @@ residue. -/
 theorem front_scrubbed (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c))
-      (Spec.RsaPkcs1Enc.decryptPrecomputedApi.contract (X86_64.abi.withFns (fns (Dec.HH h) (Dec.privNameP c))) 3992)
+      (Spec.RsaPkcs1Enc.decryptPrecomputedApi.contract (X86_64.abi.withFns (fns (Dec.HH h) (Dec.privNameP c))) 1960)
       32 :=
-  verifiedScrubbedSlotted (sig := sig) (stack := 3784) (bytes := 200) (decLevel h c)
+  verifiedScrubbedSlotted (sig := sig) (stack := 1752) (bytes := 200) (decLevel h c)
     (front_verified (Dec.decryptPrecomputed_verified h c) (Dec.decP_spSafe h c) (dec_depth h c)) (slotted h c)
     (front_spSafe (Dec.decP_spSafe h c)) (direct_side h c) hk
     (by simp only [List.length_cons, List.length_nil]; decide) (by decide) preP_local

@@ -859,7 +859,7 @@ theorem sign_fill (v : CrtImpl) {k : Nat} (hc : calleeSide v.codeP k 16 = true)
   unfold signStub Sgn.privCodeP Sgn.pdName
   fill_calls
 
-theorem sign_stub : stubCallee signStub VecLevel.sse.level signStack 4456 = true := by lit_decide
+theorem sign_stub : stubCallee signStub VecLevel.sse.level signStack 2424 = true := by lit_decide
 
 theorem sign_slotted (v : CrtImpl) :
     Slotted (slotOffs 17 [Sgn.privNameP v]) 0 (Impl.RsaPkcs1Sig.X86_64.Sign.codeP (Sgn.privNameP v) (Sgn.privCodeP v))
@@ -872,7 +872,7 @@ theorem sign_slotted (v : CrtImpl) :
 
 /-- What the cleanup needs of it with a direct call. -/
 theorem sign_side (v : CrtImpl) :
-    calleeSide (Impl.RsaPkcs1Sig.X86_64.Sign.codeP (Sgn.privNameP v) (Sgn.privCodeP v)) (signLevel v).level 4456 =
+    calleeSide (Impl.RsaPkcs1Sig.X86_64.Sign.codeP (Sgn.privNameP v) (Sgn.privCodeP v)) (signLevel v).level 2424 =
       true :=
   calleeSide_of_fill (sign_fill v (calleeSide_mono (level_join_left _ _) (Nat.le_refl _) v.sideP)
     (calleeSide_mono (level_join_right _ _) (Nat.le_refl _) v.pubOp.side)) (Nat.zero_le _) sign_stub
@@ -920,8 +920,8 @@ abbrev sSig : Sig := Spec.RsaPkcs1Sig.signPrecomputedSig
 theorem sign_scrubbed (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Sig.X86_64.Fn.signPrecomputed (signLevel v) (Sgn.privNameP v) (Sgn.privCodeP v))
-      (Spec.RsaPkcs1Sig.signPrecomputedApi.contract (X86_64.abi.withFns [Sgn.privNameP v]) 4616) 32 := by
-  refine verifiedScrubbedSlotted (sig := sSig) (stack := 4456) (bytes := 152) (signLevel v)
+      (Spec.RsaPkcs1Sig.signPrecomputedApi.contract (X86_64.abi.withFns [Sgn.privNameP v]) 2584) 32 := by
+  refine verifiedScrubbedSlotted (sig := sSig) (stack := 2424) (bytes := 152) (signLevel v)
     (Sgn.signPrecomputed_verified v) (sign_slotted v) (Sgn.codeP_spSafe v) (sign_side v) (by decide)
     (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ Sgn.satisfiablePre160 ?_
   · intro vs m₁ m₂ hl hb _

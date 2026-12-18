@@ -252,8 +252,8 @@ theorem privDP_pre {s t : State} (hp : DPre s) (hq : PreP s) (h : DCall s (privW
   have hk2 := hp.lv.2
   have ⟨hK1, hK2⟩ := kbD_toNat hp
   have hfb : fb s = off (kbD s) (8 + privStack) := fb_eqD s
-  have e5' : decStack = 3560 := rfl
-  have e6 : privStack = 3256 := rfl
+  have e5' : decStack = 1528 := rfl
+  have e6 : privStack = 1224 := rfl
   have e7 : frameBytes = 296 := rfl
   have sA2 : Region.Sub ⟨off (fb s) 112, 16⟩ (stkD s) :=
     fun a h => frame_subD s a (Offset.sub_base (fb s) (d := 112) (n := 16) (k := frameBytes) (by decide) a h)
@@ -283,7 +283,7 @@ theorem privDP_pre {s t : State} (hp : DPre s) (hq : PreP s) (h : DCall s (privW
     exact hq.dsr.sub_left rs
   · rw [hX, a14]
     refine Region.Disjoint.sub_right (Region.Disjoint.sub_left
-      (Offset.base_disjoint_below (fb s) (n := 3264) (k := 128) (by omega_arith)).symm ?_)
+      (Offset.base_disjoint_below (fb s) (n := 1232) (k := 128) (by omega_arith)).symm ?_)
       (Offset.sub_base (fb s) (d := 112) (n := 16) (k := 128) (by decide))
     rw [show (8 : Addr) = BitVec.ofNat 64 8 from rfl, BitVec.sub_sub, ← BitVec.ofNat_add]
     exact Offset.sub_below _ (by decide) (by decide)
