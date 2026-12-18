@@ -231,56 +231,48 @@ vg_slhdsa_shake_256s_keygen_shared:
 	bswap eax
 	mov DWORD PTR [rbx+3328], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3332], eax
 	mov QWORD PTR [rbx+3336], r11
 	mov eax, r10d
 	bswap eax
 	mov DWORD PTR [rbx+3840], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3844], eax
 	mov QWORD PTR [rbx+3848], r11
 	mov eax, r10d
 	bswap eax
 	mov DWORD PTR [rbx+3456], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3460], eax
 	mov QWORD PTR [rbx+3464], r11
 	mov eax, r10d
 	bswap eax
 	mov DWORD PTR [rbx+6048], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+6052], eax
 	mov QWORD PTR [rbx+6056], r11
 	mov eax, r10d
 	bswap eax
 	mov DWORD PTR [rbx+3584], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3588], eax
 	mov QWORD PTR [rbx+3592], r11
 	mov eax, r10d
 	bswap eax
 	mov DWORD PTR [rbx+8256], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+8260], eax
 	mov QWORD PTR [rbx+8264], r11
 	mov eax, r10d
 	bswap eax
 	mov DWORD PTR [rbx+3712], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3716], eax
 	mov QWORD PTR [rbx+3720], r11
 	mov eax, r10d
 	bswap eax
 	mov DWORD PTR [rbx+10464], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+10468], eax
 	mov QWORD PTR [rbx+10472], r11
 	mov rdi, rbx

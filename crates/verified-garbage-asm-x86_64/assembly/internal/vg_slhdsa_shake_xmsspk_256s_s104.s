@@ -367,7 +367,6 @@ vg_slhdsa_shake_xmsspk_256s_s104:
 	mov r10, QWORD PTR [rbx+2608]
 	movzx r11d, BYTE PTR [rbx+r10*1+30368]
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3344], eax
 	mov eax, r12d
 	bswap eax
@@ -399,7 +398,6 @@ vg_slhdsa_shake_xmsspk_256s_s104:
 	mov r10, QWORD PTR [rbx+2616]
 	movzx r11d, BYTE PTR [rbx+r10*1+30368]
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3472], eax
 	mov eax, r12d
 	bswap eax
@@ -431,7 +429,6 @@ vg_slhdsa_shake_xmsspk_256s_s104:
 	mov r10, QWORD PTR [rbx+2624]
 	movzx r11d, BYTE PTR [rbx+r10*1+30368]
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3600], eax
 	mov eax, r12d
 	bswap eax
@@ -463,7 +460,6 @@ vg_slhdsa_shake_xmsspk_256s_s104:
 	mov r10, QWORD PTR [rbx+2632]
 	movzx r11d, BYTE PTR [rbx+r10*1+30368]
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3728], eax
 	mov eax, r12d
 	bswap eax
@@ -655,17 +651,14 @@ vg_slhdsa_shake_xmsspk_256s_s104:
 	mov QWORD PTR [rbx+2576], rax
 	cmp rax, 67
 	jb 22b
-	mov eax, 1
-	bswap eax
+	mov eax, 16777216
 	mov DWORD PTR [rbx+3856], eax
 	mov eax, r12d
 	bswap eax
 	mov DWORD PTR [rbx+3860], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3864], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3868], eax
 	mov rdi, rbx
 	add rdi, 3808
@@ -722,11 +715,9 @@ vg_slhdsa_shake_xmsspk_256s_s104:
 	mov rax, QWORD PTR [rsi+24]
 	mov QWORD PTR [rbx+3416], rax
 216:
-	mov eax, 2
-	bswap eax
+	mov eax, 33554432
 	mov DWORD PTR [rbx+3344], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3348], eax
 	mov r10, QWORD PTR [rbx+2600]
 	add r10, 1

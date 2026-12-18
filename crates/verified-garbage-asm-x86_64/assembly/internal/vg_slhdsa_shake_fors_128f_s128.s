@@ -72,14 +72,12 @@ vg_slhdsa_shake_fors_128f_s128:
 	mov r10, QWORD PTR [rbx+2736]
 	add r10, QWORD PTR [rbx+2720]
 	add r10, QWORD PTR [rbx+2728]
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [rbx+3328], eax
 	mov eax, r12d
 	bswap eax
 	mov DWORD PTR [rbx+3332], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3336], eax
 	mov r11, r10
 	add r11, 0
@@ -90,14 +88,12 @@ vg_slhdsa_shake_fors_128f_s128:
 	mov QWORD PTR [rbx+3344], rax
 	mov rax, QWORD PTR [rbx+3176]
 	mov QWORD PTR [rbx+3352], rax
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [rbx+3456], eax
 	mov eax, r12d
 	bswap eax
 	mov DWORD PTR [rbx+3460], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3464], eax
 	mov r11, r10
 	add r11, 1
@@ -108,14 +104,12 @@ vg_slhdsa_shake_fors_128f_s128:
 	mov QWORD PTR [rbx+3472], rax
 	mov rax, QWORD PTR [rbx+3176]
 	mov QWORD PTR [rbx+3480], rax
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [rbx+3584], eax
 	mov eax, r12d
 	bswap eax
 	mov DWORD PTR [rbx+3588], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3592], eax
 	mov r11, r10
 	add r11, 2
@@ -126,14 +120,12 @@ vg_slhdsa_shake_fors_128f_s128:
 	mov QWORD PTR [rbx+3600], rax
 	mov rax, QWORD PTR [rbx+3176]
 	mov QWORD PTR [rbx+3608], rax
-	mov eax, 6
-	bswap eax
+	mov eax, 100663296
 	mov DWORD PTR [rbx+3712], eax
 	mov eax, r12d
 	bswap eax
 	mov DWORD PTR [rbx+3716], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3720], eax
 	mov r11, r10
 	add r11, 3
@@ -215,17 +207,13 @@ vg_slhdsa_shake_fors_128f_s128:
 	and rax, rdi
 	xor rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rsi+8], rax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [rbx+3328], eax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [rbx+3456], eax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [rbx+3584], eax
-	mov eax, 3
-	bswap eax
+	mov eax, 50331648
 	mov DWORD PTR [rbx+3712], eax
 	mov rdi, rbx
 	add rdi, 3296
@@ -310,17 +298,14 @@ vg_slhdsa_shake_fors_128f_s128:
 	mov QWORD PTR [rbx+2704], rax
 	cmp rax, 33
 	jne 21b
-	mov eax, 4
-	bswap eax
+	mov eax, 67108864
 	mov DWORD PTR [rbx+3840], eax
 	mov eax, r12d
 	bswap eax
 	mov DWORD PTR [rbx+3844], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3848], eax
 	mov eax, 0
-	bswap eax
 	mov DWORD PTR [rbx+3852], eax
 	mov rdi, rbx
 	add rdi, 3808
