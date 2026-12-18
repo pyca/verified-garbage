@@ -148,12 +148,14 @@ omit hz in
 /-- The subtree roots to the nodes, and the parameters and arguments of
 `levels` above the subtrees. -/
 theorem ct_top (hr : Agree P [.s2, .s6, .s9]) :
-    RelCT isa P (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++
-      copyWords .t3 0 .t4 0 (2 ^ (p.a - Fors.s p.a) * (⟨p.n, p.len⟩ : Layout).n / 8) ++
-      ([.addi .t2 .s6 ((⟨p.n, p.len⟩ : Layout).n + Fors.s p.a * (⟨p.n, p.len⟩ : Layout).n)] : List Instr) ++
-      Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
-      [Thash4.mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (p.a - Fors.s p.a)) ++
-      ([.li .a3 (Fors.s p.a), Thash4.mov .a4 .t2, Thash4.mov .a5 .s4] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++
+        lea .t5 .t3 (2 ^ (p.a - Fors.s p.a) * (⟨p.n, p.len⟩ : Layout).n)))
+      (.seq Fors.copyLoopW (.block (([.addi .t2 .s6 ((⟨p.n, p.len⟩ : Layout).n +
+          Fors.s p.a * (⟨p.n, p.len⟩ : Layout).n)] : List Instr) ++
+        Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
+        [Thash4.mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (p.a - Fors.s p.a)) ++
+        ([.li .a3 (Fors.s p.a), Thash4.mov .a4 .t2, Thash4.mov .a5 .s4] : List Instr)))))
+      fun _ _ => True := by
   rcases hN with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
     simp only [hn, ha] <;> exact taintR _ hr (by taint_decide)
 

@@ -29,7 +29,11 @@ bnez t0, 22b
 call {vg_slhdsa_shake_levels_n16}
 .base64 "k9ObAJIDypMdbhsODhIeno1um44OAsqeg78OACMw/gGDv44AIzT+AZOLCyCFY4Ejs4J7QA=="
 bnez t0, 21b
-.base64 "DW4bDg4CSp6dbpuODhLKnoO/DgAjMP4Bg7+OACM0/gGDvw4BIzj+AYO/jgEjPP4Bg78OAiMw/gODv44CIzT+A4O/DgMjOP4Dg7+OAyM8/gODvw4EIzD+BYO/jgQjNP4Fg78OBSM4/gWDv44FIzz+BYO/DgYjMP4Hg7+OBiM0/geDvw4HIzj+B4O/jgcjPP4HkwMLCoFCIzxZHOaCIzBZHo1CIzRZHs6CIzhZHkqFjWWbhQUCypUhRqVGHofShw=="
+.base64 "DW4bDg4CSp6dbpuODhLKnhMPDgg="
+23:
+.base64 "g78OACMw/gGhDiEO"
+bne t3, t5, 23b
+.base64 "kwMLCoFCIzxZHOaCIzBZHo1CIzRZHs6CIzhZHkqFjWWbhQUCypUhRqVGHofShw=="
 call {vg_slhdsa_shake_levels_n16}
 .base64 "1oOSA8qTBW4bDg7dHp6NbpuODgLKnoO/DgAjMP4Bg7+OACM0/gGTAwsNHouFY4EjnpyFCpOCKv8="
 bnez t0, 20b

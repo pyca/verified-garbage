@@ -117,17 +117,22 @@ def subtreeBody : Prog isa :=
 the first subtree root if there is one subtree. -/
 def rootOff : Nat := if s a < a then Layout.oN else Layout.oRoots
 
+/-- The doublewords from `t4` on copied to `t3` on until `t3 = t5`, in a loop
+through `t6` (both 8-byte aligned). -/
+def copyLoopW : Prog isa :=
+  .loop (.block [.load .d .t6 .t4 0, .store .d .t6 .t3 0, .addi .t4 .t4 8, .addi .t3 .t3 8]) (.ne .t3 .t5)
+
 /-- The heights above the subtrees (`levels` from the `2^(a-s)` subtree
 roots, for `a > s`, copied to the nodes, where `levels` has room for the 8
 nodes past them), and the tree's root to lane 0 of the lanes `B`. -/
 def topHeights : Prog isa :=
   .seq (if s a < a then
-      .seq (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++
-          copyWords .t3 0 .t4 0 (2 ^ (a - s a) * L.n / 8) ++
-          [.addi .t2 .s6 (L.n + s a * L.n)] ++
-          Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
-          [mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (a - s a)) ++
-          [.li .a3 (s a), mov .a4 .t2, mov .a5 .s4]))
+      .seq (.seq (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++ lea .t5 .t3 (2 ^ (a - s a) * L.n)))
+          (.seq copyLoopW
+            (.block ([.addi .t2 .s6 (L.n + s a * L.n)] ++
+              Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
+              [mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (a - s a)) ++
+              [.li .a3 (s a), mov .a4 .t2, mov .a5 .s4]))))
         (.call levelsName (Tree.levels L t4name t4))
     else .block [])
     (.block ([mov .t2 .s5] ++ mulN L.n .t2 .t3 ++ [.add .t2 .t2 .s2] ++

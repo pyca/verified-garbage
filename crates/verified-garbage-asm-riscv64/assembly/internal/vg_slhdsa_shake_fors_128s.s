@@ -953,38 +953,13 @@ vg_slhdsa_shake_fors_128s:
 	lui t4, 7
 	addiw t4, t4, 288
 	add t4, s2, t4
+	addi t5, t3, 128
+23:
 	ld t6, 0(t4)
 	sd t6, 0(t3)
-	ld t6, 8(t4)
-	sd t6, 8(t3)
-	ld t6, 16(t4)
-	sd t6, 16(t3)
-	ld t6, 24(t4)
-	sd t6, 24(t3)
-	ld t6, 32(t4)
-	sd t6, 32(t3)
-	ld t6, 40(t4)
-	sd t6, 40(t3)
-	ld t6, 48(t4)
-	sd t6, 48(t3)
-	ld t6, 56(t4)
-	sd t6, 56(t3)
-	ld t6, 64(t4)
-	sd t6, 64(t3)
-	ld t6, 72(t4)
-	sd t6, 72(t3)
-	ld t6, 80(t4)
-	sd t6, 80(t3)
-	ld t6, 88(t4)
-	sd t6, 88(t3)
-	ld t6, 96(t4)
-	sd t6, 96(t3)
-	ld t6, 104(t4)
-	sd t6, 104(t3)
-	ld t6, 112(t4)
-	sd t6, 112(t3)
-	ld t6, 120(t4)
-	sd t6, 120(t3)
+	addi t4, t4, 8
+	addi t3, t3, 8
+	bne t3, t5, 23b
 	addi t2, s6, 160
 	addi t0, zero, 0
 	sd t0, 472(s2)
