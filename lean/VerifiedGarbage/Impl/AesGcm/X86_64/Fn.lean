@@ -77,11 +77,11 @@ def openW (v : VecLevel) (short : Bool) (c : Callees) : Prog isa :=
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function on the key context alone, as emitted. -/
 def streamEncryptW (v : VecLevel) (c : Callees) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 2608 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt c))
+  scrubAll v 0 2624 (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt c))
 
 /-- `Spec.Gcm.streamDecryptPreparedApi`'s function on the key context alone, as emitted. -/
 def streamDecryptW (v : VecLevel) (c : Callees) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 2608 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt c))
+  scrubAll v 0 2624 (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt c))
 
 /-- `Spec.Gcm.openPreparedApi`'s function, as `sealP`. -/
 def openP (v : VecLevel) (t : Nat) (short : Bool) (cp c : Callees) : Prog isa :=
@@ -116,7 +116,7 @@ def streamDecryptP (v : VecLevel) (t : Nat) (cp c : Callees) : Prog isa :=
 /-- `Spec.Gcm.openToPreparedApi`'s function on the key context alone, calling
 `S` (`vg_aes_gcm_open_split`), as emitted. -/
 def openToW (v : VecLevel) (S : Fn) : Prog isa :=
-  Impl.Save.X86_64.withSaveArgs 56 6 <| scrubAll v 32 2776 (withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S))
+  scrubAll v 32 2792 (Impl.Save.X86_64.withSaveArgScratch 2632 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S))
 
 /-- `vg_aes_gcm_open_to`'s code on prepared powers: in one pass from `thr`
 bytes on by `fS` if `sel`, else by a copy and `fO`. -/

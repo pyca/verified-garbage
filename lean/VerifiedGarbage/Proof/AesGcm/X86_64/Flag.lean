@@ -195,6 +195,23 @@ theorem streamEncrypt_satF : ∃ s, (Spec.Gcm.streamCryptPreparedSig.contract ab
        exact preparedPowersRepr_of_zero fun _ _ => rfl)
     | (intro _
        exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ _ => rfl)))
+theorem streamEncrypt_satF2624 : ∃ s, (Spec.Gcm.streamCryptPreparedSig.contract abi (Spec.Gcm.streamCryptPreparedPre 64)
+    (Proof.AesGcm.streamEncryptRoundsPost 64) true 2624 none).pre s := by
+  refine ⟨crSatF, ?_⟩
+  sig_pre [Spec.Gcm.streamCryptPreparedSig, Spec.Gcm.streamCryptPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.streamEncryptRoundsPost, X86_64.abi,
+    X86_64.argRegs, crSatF, crFrameSat, crSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ _ => rfl)))
 
 
 theorem streamEncrypt_satpow : ∃ s, (Spec.Gcm.streamCryptPreparedSig.contract abi (Proof.Gcm.streamCryptPowersPre 64)
@@ -242,6 +259,11 @@ theorem streamEncrypt_of_base {c : Prog isa}
     Verified target c (AesGcm.Flag.streamEncryptRoundsContract abi 2608) :=
   Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
     (fun _ _ _ _ _ _ _ _ h => h.1) streamEncrypt_satF) (fun _ _ _ _ _ _ _ _ => rfl)
+theorem streamEncrypt_of_base2624 {c : Prog isa}
+    (h : Verified target c (Proof.AesGcm.streamEncryptRoundsContract abi 2624)) :
+    Verified target c (AesGcm.Flag.streamEncryptRoundsContract abi 2624) :=
+  Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
+    (fun _ _ _ _ _ _ _ _ h => h.1) streamEncrypt_satF2624) (fun _ _ _ _ _ _ _ _ => rfl)
 
 /-- From its proof leaking only whether the count is at least `t`. -/
 theorem streamEncrypt_ofB {t : Nat} (ht : t = 16 ∨ t = 48) {c : Prog isa} {stack : Nat}
@@ -285,6 +307,23 @@ theorem streamEncrypt_onFlag16B {c₁ c₂ : Prog isa}
 
 theorem streamDecrypt_satF : ∃ s, (Spec.Gcm.streamCryptPreparedSig.contract abi (Spec.Gcm.streamCryptPreparedPre 64)
     (Proof.AesGcm.streamDecryptRoundsPost 64) true 2608 none).pre s := by
+  refine ⟨crSatF, ?_⟩
+  sig_pre [Spec.Gcm.streamCryptPreparedSig, Spec.Gcm.streamCryptPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.streamDecryptRoundsPost, X86_64.abi,
+    X86_64.argRegs, crSatF, crFrameSat, crSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ _ => rfl)))
+theorem streamDecrypt_satF2624 : ∃ s, (Spec.Gcm.streamCryptPreparedSig.contract abi (Spec.Gcm.streamCryptPreparedPre 64)
+    (Proof.AesGcm.streamDecryptRoundsPost 64) true 2624 none).pre s := by
   refine ⟨crSatF, ?_⟩
   sig_pre [Spec.Gcm.streamCryptPreparedSig, Spec.Gcm.streamCryptPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.streamDecryptRoundsPost, X86_64.abi,
     X86_64.argRegs, crSatF, crFrameSat, crSat]
@@ -347,6 +386,11 @@ theorem streamDecrypt_of_base {c : Prog isa}
     Verified target c (AesGcm.Flag.streamDecryptRoundsContract abi 2608) :=
   Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
     (fun _ _ _ _ _ _ _ _ h => h.1) streamDecrypt_satF) (fun _ _ _ _ _ _ _ _ => rfl)
+theorem streamDecrypt_of_base2624 {c : Prog isa}
+    (h : Verified target c (Proof.AesGcm.streamDecryptRoundsContract abi 2624)) :
+    Verified target c (AesGcm.Flag.streamDecryptRoundsContract abi 2624) :=
+  Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
+    (fun _ _ _ _ _ _ _ _ h => h.1) streamDecrypt_satF2624) (fun _ _ _ _ _ _ _ _ => rfl)
 
 /-- From its proof leaking only whether the count is at least `t`. -/
 theorem streamDecrypt_ofB {t : Nat} (ht : t = 16 ∨ t = 48) {c : Prog isa} {stack : Nat}
@@ -467,6 +511,23 @@ theorem openTo_satF2776 : ∃ s, (Spec.Gcm.openToPreparedSig.contract abi (Spec.
        exact Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])
     | (intro _
        exact preparedPowers8Repr_of (preparedPowers16Repr_of (Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])))
+theorem openTo_satF2792 : ∃ s, (Spec.Gcm.openToPreparedSig.contract abi (Spec.Gcm.openToPreparedPre 64)
+    (Proof.AesGcm.openToRoundsPost 64) true 2792 none).pre s := by
+  refine ⟨toSatF, ?_⟩
+  sig_pre [Spec.Gcm.openToPreparedSig, Spec.Gcm.openToPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openToRoundsPost, OpenTo.stackArgs_six, List.append_eq, stackArg, stackArgAddr, Mem.readW, Mem.read, X86_64.abi,
+    X86_64.argRegs, toSatF, OpenTo.toSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])))
 
 
 
@@ -489,6 +550,11 @@ theorem openTo_of_base2776 {c : Prog isa}
     Verified target c (AesGcm.Flag.openToRoundsContract abi 2776) :=
   Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1⟩) openTo_satF2776) (fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
+theorem openTo_of_base2792 {c : Prog isa}
+    (h : Verified target c (Proof.AesGcm.openToRoundsContract abi 2792)) :
+    Verified target c (AesGcm.Flag.openToRoundsContract abi 2792) :=
+  Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
+    (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1⟩) openTo_satF2792) (fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
 
 /-- By the flag: `c₁` on a context whose powers are present, `c₂` on the key
 context, with the stack of the code that splits. -/

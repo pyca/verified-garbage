@@ -4,6 +4,7 @@ public import Aesop.BuiltinRules
 public import VerifiedGarbage.Impl.AesGcm.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Proof.AesGcm.ScratchSplit
 public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Contract
@@ -42,6 +43,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Frame
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
 public import VerifiedGarbage.Proof.Gcm.Poly
@@ -1166,6 +1168,21 @@ that read only the key context. -/
 theorem openToCode_keyed (v : GcmVariant) :
     Verified X86_64.target (openToCode v) (VG.Proof.AesGcm.Flag.openToRoundsContract X86_64.abi (openToStack v)) :=
   Flag.openTo_of_base2776 (openToCode_verified v)
+
+/-- `openToCode` in a frame that saves `rbp` (`Impl.Save.X86_64.withSaveArgScratch`). -/
+def openToCodeS (v : GcmVariant) : Prog VG.X86_64.isa :=
+  Impl.Save.X86_64.withSaveArgScratch 2632 6
+    (Impl.AesGcm.X86_64.OpenToSplit.openToSplit (openSplitFnB v v.ctrTo).fn)
+
+theorem openToCodeS_spAll (v : GcmVariant) :
+    (openToCodeS v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  X86_64.withSaveArgScratch_spSafe (OpenToSplit.openToSplit_spAll _ (openSplitFnB v _).spAll)
+
+/-- `openToCodeS` against the prepared contract, for the implementations
+that read only the key context. -/
+theorem openToCodeS_keyed (v : GcmVariant) :
+    Verified X86_64.target (openToCodeS v) (VG.Proof.AesGcm.Flag.openToRoundsContract X86_64.abi 2792) :=
+  Flag.openTo_of_base2792 (OpenToSplit.openToSplitBase_savedFramed (openSplitFnB v v.ctrTo))
 
 /-- The stack `openToCodeF` uses. -/
 def openToStackR (v : GcmVariant) : Nat := if v.stitchToDecR.isSome then 2776 else 2728

@@ -182,9 +182,10 @@ theorem openToPreparedOut (stack : Nat) :
 context. -/
 def openToWPlain (v : GcmVariant) : Unscrubbed Spec.Gcm.openToPreparedApi X86_64.target where
   suffix := v.impl.suffix
-  code := openToCode v
-  verified := VG.Proof.AesGcm.Flag.openTo_keyed (openToCode_keyed v)
-  spSafe := openToCode_spAll v
+  code := openToCodeS v
+  stack := 2792
+  verified := VG.Proof.AesGcm.Flag.openTo_keyed (openToCodeS_keyed v)
+  spSafe := openToCodeS_spAll v
 
 /-- `vg_aes_gcm_seal_gather_prepared`'s postcondition reads the memory on
 return only within the buffers: the output and the tag. -/
@@ -514,6 +515,18 @@ theorem streamDecrypt_fill {k : Nat} (c : Callees) (h : CalleesSide k c) :
   obtain ⟨h1, h2, h3, he, hd⟩ := h
   fill_calls
 
+theorem streamEncrypt_fillS {k : Nat} (c : Callees) (h : CalleesSide k c) :
+    Fill k blkN (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt c)) := by
+  obtain ⟨h1, h2, h3, he, hd⟩ := h
+  fill_calls
+
+theorem streamDecrypt_fillS {k : Nat} (c : Callees) (h : CalleesSide k c) :
+    Fill k blkN (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt stub5))
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt c)) := by
+  obtain ⟨h1, h2, h3, he, hd⟩ := h
+  fill_calls
+
 theorem openW_of (v : GcmVariant) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lv.level)
     (ha : stubSide (Impl.Save.X86_64.withSaveArgScratch 2616 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5)) ks blkN 2648 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openW v.lv v.impl.short v.impl.callees)
@@ -525,28 +538,30 @@ theorem openW_of (v : GcmVariant) (s : Bool) (ks : Nat) (hs : v.impl.short = s) 
     (openWPlain v) v.lv (openPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
 
 theorem streamEncryptW_of (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
-    (ha : stubSide (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) ks blkN 2608 [] = true) :
+    (ha : stubSide (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) ks blkN 2624 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamEncryptW v.lv v.impl.callees)
-      (Spec.Gcm.streamEncryptPreparedApi.contract X86_64.abi 2640) 0 := by
-  have hf := streamEncrypt_fill _ (callees_side v)
-  exact verifiedScrubbedAllFillA (api := Spec.Gcm.streamEncryptPreparedApi) (ks := ks) (n := blkN) (a := withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))
+      (Spec.Gcm.streamEncryptPreparedApi.contract X86_64.abi 2624) 0 := by
+  have hf := streamEncrypt_fillS _ (callees_side v)
+  exact verifiedScrubbedAllFill (api := Spec.Gcm.streamEncryptPreparedApi) (ks := ks) (n := blkN)
+    (a := Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))
     ({ suffix := v.impl.suffix
-       code := withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt v.impl.callees)
-       stack := 2608
-       verified := VG.Proof.AesGcm.Flag.streamEncrypt_keyed (Flag.streamEncrypt_of_base (streamEncrypt_framed v.impl))
-       spSafe := X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v.impl) }) v.lv (fun _ => streamEncryptPreparedOut _) hf hks (Nat.le_refl _) SaveArgsLocal.streamEncrypt_saveFacts (ha := ha)
+       code := Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamEncrypt v.impl.callees)
+       stack := 2624
+       verified := VG.Proof.AesGcm.Flag.streamEncrypt_keyed (Flag.streamEncrypt_of_base2624 (streamEncrypt_savedFramed v.impl))
+       spSafe := X86_64.withSaveArgScratch_spSafe (streamEncrypt_spSafe v.impl) }) v.lv (streamEncryptPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
 
 theorem streamDecryptW_of (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
-    (ha : stubSide (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt stub5)) ks blkN 2608 [] = true) :
+    (ha : stubSide (Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt stub5)) ks blkN 2624 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamDecryptW v.lv v.impl.callees)
-      (Spec.Gcm.streamDecryptPreparedApi.contract X86_64.abi 2640) 0 := by
-  have hf := streamDecrypt_fill _ (callees_side v)
-  exact verifiedScrubbedAllFillA (api := Spec.Gcm.streamDecryptPreparedApi) (ks := ks) (n := blkN) (a := withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt stub5))
+      (Spec.Gcm.streamDecryptPreparedApi.contract X86_64.abi 2624) 0 := by
+  have hf := streamDecrypt_fillS _ (callees_side v)
+  exact verifiedScrubbedAllFill (api := Spec.Gcm.streamDecryptPreparedApi) (ks := ks) (n := blkN)
+    (a := Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt stub5))
     ({ suffix := v.impl.suffix
-       code := withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt v.impl.callees)
-       stack := 2608
-       verified := VG.Proof.AesGcm.Flag.streamDecrypt_keyed (Flag.streamDecrypt_of_base (streamDecrypt_framed v.impl))
-       spSafe := X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v.impl) }) v.lv (fun _ => streamDecryptPreparedOut _) hf hks (Nat.le_refl _) SaveArgsLocal.streamDecrypt_saveFacts (ha := ha)
+       code := Impl.Save.X86_64.withSaveArgScratch 2592 1 (Impl.AesGcm.X86_64.streamDecrypt v.impl.callees)
+       stack := 2624
+       verified := VG.Proof.AesGcm.Flag.streamDecrypt_keyed (Flag.streamDecrypt_of_base2624 (streamDecrypt_savedFramed v.impl))
+       spSafe := X86_64.withSaveArgScratch_spSafe (streamDecrypt_spSafe v.impl) }) v.lv (streamDecryptPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
 
 theorem openR_of (v : GcmVariant) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lvA.level)
     (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP s stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5))) ks blkN 2632 [] = true) :
@@ -664,7 +679,7 @@ constant time and returns without secret residue: `streamEncryptW_of`, its code 
 stubs evaluated for each kind of interleaved loops. -/
 theorem streamEncryptW_scrubbed (v : GcmVariant) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamEncryptW v.lv v.impl.callees)
-      (Spec.Gcm.streamEncryptPreparedApi.contract X86_64.abi 2640) 0 := by
+      (Spec.Gcm.streamEncryptPreparedApi.contract X86_64.abi 2624) 0 := by
   rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
   · exact streamEncryptW_of _ 0 (Nat.zero_le _) (by lit_decide)
   · cases name
@@ -677,7 +692,7 @@ constant time and returns without secret residue: `streamDecryptW_of`, its code 
 stubs evaluated for each kind of interleaved loops. -/
 theorem streamDecryptW_scrubbed (v : GcmVariant) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamDecryptW v.lv v.impl.callees)
-      (Spec.Gcm.streamDecryptPreparedApi.contract X86_64.abi 2640) 0 := by
+      (Spec.Gcm.streamDecryptPreparedApi.contract X86_64.abi 2624) 0 := by
   rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
   · exact streamDecryptW_of _ 0 (Nat.zero_le _) (by lit_decide)
   · cases name
@@ -832,6 +847,11 @@ theorem openSplit_fill {k : Nat} {n : String → Nat} (c : Callees) (T : Fn)
 theorem openSplit_stub : stubCallee (Impl.AesGcm.X86_64.OpenSplit.openSplit stub5 toDecStub) 0 (fun _ => 24) 56 = true := by
   lit_decide
 
+theorem openToSplit_fillS {k : Nat} {n : String → Nat} (S : Fn) (hS : calleeSide S.code k (n "S") = true) :
+    Fill k n (Impl.Save.X86_64.withSaveArgScratch 2632 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit splitStub))
+      (Impl.Save.X86_64.withSaveArgScratch 2632 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S)) := by
+  fill_calls
+
 theorem openToSplit_fill {k : Nat} {n : String → Nat} (S : Fn) (hS : calleeSide S.code k (n "S") = true) :
     Fill k n (withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit splitStub))
       (withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit S)) := by
@@ -867,11 +887,11 @@ over `v` (`Impl.AesGcm.X86_64.Fn.openToW`), meets its contract in constant
 time and returns without secret residue. -/
 theorem openToW_scrubbed (v : GcmVariant) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openToW v.lvTW (openSplitFnB v v.ctrTo).fn)
-      (Spec.Gcm.openToPreparedApi.contract X86_64.abi 2840) 32 :=
-  verifiedScrubbedAllFillA (api := Spec.Gcm.openToPreparedApi) (ks := 0) (n := fun _ => 56)
-    (a := withStackArgScratch 2624 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit splitStub))
-    (openToWPlain v) v.lvTW (fun _ => openToPreparedOut _) (openToSplit_fill _ (openSplitFnB_side v))
-    (Nat.zero_le _) (Nat.le_refl _) SaveArgsLocal.openTo_saveFacts
+      (Spec.Gcm.openToPreparedApi.contract X86_64.abi 2792) 32 :=
+  verifiedScrubbedAllFill (api := Spec.Gcm.openToPreparedApi) (ks := 0) (n := fun _ => 56)
+    (a := Impl.Save.X86_64.withSaveArgScratch 2632 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit splitStub))
+    (openToWPlain v) v.lvTW (openToPreparedOut _) (openToSplit_fillS _ (openSplitFnB_side v))
+    (Nat.zero_le _) (Nat.le_refl _)
 
 /-! ## On prepared powers -/
 
@@ -1168,19 +1188,19 @@ theorem openW_spSafeFn (v : GcmVariant) :
 and calls (the registration's `spSafe`). -/
 theorem openToW_spSafeFn (v : GcmVariant) :
     (Impl.AesGcm.X86_64.Fn.openToW v.lvTW (openSplitFnB v v.ctrTo).fn).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  withSaveArgs_spSafe <| scrubKs_spSafe ((openToWPlain v).spSafe)
+  scrubKs_spSafe ((openToWPlain v).spSafe)
 
 /-- `streamEncryptPreparedApi`'s function over `v`: its code writes the stack pointer only in its
 frames and calls (the registration's `spSafe`). -/
 theorem streamEncryptW_spSafeFn (v : GcmVariant) :
     (Impl.AesGcm.X86_64.Fn.streamEncryptW v.lv v.impl.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  withSaveArgs_spSafe <| scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v.impl))
+  scrubKs_spSafe (X86_64.withSaveArgScratch_spSafe (streamEncrypt_spSafe v.impl))
 
 /-- `streamDecryptPreparedApi`'s function over `v`: its code writes the stack pointer only in its
 frames and calls (the registration's `spSafe`). -/
 theorem streamDecryptW_spSafeFn (v : GcmVariant) :
     (Impl.AesGcm.X86_64.Fn.streamDecryptW v.lv v.impl.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  withSaveArgs_spSafe <| scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v.impl))
+  scrubKs_spSafe (X86_64.withSaveArgScratch_spSafe (streamDecrypt_spSafe v.impl))
 
 /-- `openPreparedApi`'s function over `v`: its code writes the stack pointer only in its frames and
 calls (the registration's `spSafe`). -/

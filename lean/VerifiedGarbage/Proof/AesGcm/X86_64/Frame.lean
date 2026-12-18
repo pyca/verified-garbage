@@ -1547,6 +1547,36 @@ theorem streamDecrypt_framed :
     (streamDecrypt_spSafe v) (streamDecrypt_xdepth v) (streamTextPre_local _) (streamDecryptPost_local _)
     streamDecryptFrameSat_pre
 
+theorem streamEncryptFrameSat_pre2624 : ∃ s, (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2624).pre s := by
+  implies_sat [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre,
+    Proof.AesGcm.streamEncryptRoundsPost, X86_64.abi, X86_64.argRegs] [crFrameSat, crSat] using crFrameSat
+
+theorem streamEncrypt_savedFramed :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamEncrypt v.callees))
+      (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2624) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamEncryptPostOut_local _) (sig := Spec.Gcm.streamCryptSig) (nm := "scratch") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.streamTextPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamEncryptRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (bytes := 2592) (streamEncrypt_verified v) (by decide) (by decide) (by decide)
+    (streamEncrypt_spSafe v) (streamEncrypt_xdepth v) (streamTextPre_local _) (streamEncryptPost_local _)
+    streamEncryptFrameSat_pre2624
+
+theorem streamDecryptFrameSat_pre2624 : ∃ s, (Proof.AesGcm.streamDecryptRoundsContract X86_64.abi 2624).pre s := by
+  implies_sat [Proof.AesGcm.streamDecryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre,
+    Proof.AesGcm.streamDecryptRoundsPost, X86_64.abi, X86_64.argRegs] [crFrameSat, crSat] using crFrameSat
+
+theorem streamDecrypt_savedFramed :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2592 1 (streamDecrypt v.callees))
+      (Proof.AesGcm.streamDecryptRoundsContract X86_64.abi 2624) :=
+  X86_64.Verified.saveArgScratch (hpostOut := streamDecryptPostOut_local _) (sig := Spec.Gcm.streamCryptSig) (nm := "scratch") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.streamTextPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.streamDecryptRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
+    (bytes := 2592) (streamDecrypt_verified v) (by decide) (by decide) (by decide)
+    (streamDecrypt_spSafe v) (streamDecrypt_xdepth v) (streamTextPre_local _) (streamDecryptPost_local _)
+    streamDecryptFrameSat_pre2624
+
 theorem streamFinish_xdepth : (streamFinish v.callees).x86_64Depth ≤ 8 := by
   simp only [init, streamInit, streamAad, streamEncrypt, streamDecrypt, streamFinish, streamVerify,
     ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail,
