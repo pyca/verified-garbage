@@ -76,12 +76,21 @@ def leafAdrs (ty : Nat) (k' : Nat) : List Instr :=
     setField .s2 (Layout.laneA k' + L.adrsOff + 24) 0 ++ [.addi .t3 .t2 k'] ++
     setFieldR .s2 (Layout.laneA k' + L.adrsOff + 28) .t3
 
-/-- Lane `k'`'s private key value XORed into the signature's (at `s6`)
-under the mask of `u·2^s + j + k' = index` (`t3` = `u·2^s + j`). -/
-def captureSk (k' : Nat) : List Instr :=
-  [.addi .t4 .t3 k', .logic .xor .t4 .t4 .s4] ++ maskZero .t4 .t5 ++
-  (List.range (L.n / 8)).flatMap fun w =>
-    (.load .d .t6 .s2 (Layout.laneA k' + L.msgOff + 8 * w) : Instr) :: xorMaskedU .s6 (8 * w) .t6 .t4
+/-- A lane's private key value XORed into the signature's (at `s6`) under
+the mask of `u·2^s + j + k' = index` (`t1` = `u·2^s + j + k'`), the lane at
+`t0`, its value at `t0 + msgOff`; then the next lane's, with `t5 = 0` after
+the fourth (`t3` = `u·2^s + j`). -/
+def captureSk : List Instr :=
+  [.logic .xor .t4 .t1 .s4] ++ maskZero .t4 .t5 ++
+  (List.range (L.n / 8)).flatMap (fun w =>
+    (.load .d .t6 .t0 (L.msgOff + 8 * w) : Instr) :: xorMaskedU .s6 (8 * w) .t6 .t4) ++
+  [.addi .t1 .t1 1, .addi .t0 .t0 Layout.strideA, .sub .t5 .t1 .t3, .addi .t5 .t5 (-4)]
+
+/-- The four lanes' captures, in a loop: `t3 = u·2^s + j`, lane 0's index
+`t1 = t3` and its address `t0`. -/
+def caps : Prog isa :=
+  .seq (.block [.add .t3 .s7 .s8, mov .t1 .t3, .addi .t0 .s2 (Layout.laneA 0)])
+    (.loop (.block (captureSk L)) (.nonzero .t5))
 
 /-- Four leaves `j` to `j + 3` of the subtree: the private key values, their
 capture, the leaves to the nodes; then `j + 4`, with `t0 = 0` after the
@@ -91,8 +100,8 @@ def leafBody : Prog isa :=
       (List.range 4).flatMap (fun k' => leafAdrs L 6 k' ++
         copyWords .s2 (Layout.laneA k' + L.msgOff) .s2 Layout.oSkSeed (L.n / 8))))
     (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-      (.seq (.block ([.add .t3 .s7 .s8] ++ (List.range 4).flatMap (captureSk L) ++
-          (List.range 4).flatMap (fun k' => setField .s2 (Layout.laneA k' + L.adrsOff + 16) 3)))
+      (.seq (.seq (caps L)
+          (.block ((List.range 4).flatMap (fun k' => setField .s2 (Layout.laneA k' + L.adrsOff + 16) 3))))
         (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
           (.block ([mov .t2 .s8] ++ mulN L.n .t2 .t3 ++ [.add .t2 .t2 .s2] ++ lea .t3 .t2 Layout.oN ++
             (List.range 4).flatMap (fun k' =>

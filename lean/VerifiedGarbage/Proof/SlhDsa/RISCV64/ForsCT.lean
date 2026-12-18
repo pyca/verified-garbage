@@ -407,14 +407,14 @@ theorem leaf_rel (hz : Sz p) (hN : AsN p) (hF₁ : Front p σ₁ S SIG kp₁ t�
       ha.of hb' fun r hr => hp r (by revert hr; revert r; decide)) ?_
   refine relSeq (B₁ := LS hE₁ t₀₁ V U J i₁ d) (B₂ := LS hE₂ t₀₂ V U J i₂ d)
     (ct_cap hz hN fun a b ⟨ha, hb⟩ => ha.agree hb hsp)
-    (fun a ha => caps_ok (U := U) (J := J) ha.base ha.s7 ha.s8 ha.s4 ha.s6 hidx₁ (by omega_using [hX]) hdl
-      fun t' hb' hk _ _ => WP.mono (typesB_ok hb') fun t'' ⟨hb'', hk'⟩ =>
+    (fun a ha => WP.seq (WP.mono (caps_ok (U := U) (J := J) ha.base ha.s7 ha.s8 ha.s4 ha.s6 hidx₁
+      (by omega_using [hX]) hdl) fun t' ⟨hb', hk, _, _⟩ => WP.mono (typesB_ok hb') fun t'' ⟨hb'', hk'⟩ =>
         ha.of hb'' fun r hr => by
-          rw [hk'.get r (by revert hr; revert r; decide), hk.get r (by revert hr; revert r; decide)])
-    (fun a ha => caps_ok (U := U) (J := J) ha.base ha.s7 ha.s8 ha.s4 ha.s6 hidx₂ (by omega_using [hX]) hdl
-      fun t' hb' hk _ _ => WP.mono (typesB_ok hb') fun t'' ⟨hb'', hk'⟩ =>
+          rw [hk'.get r (by revert hr; revert r; decide), hk.get r (by revert hr; revert r; decide)]))
+    (fun a ha => WP.seq (WP.mono (caps_ok (U := U) (J := J) ha.base ha.s7 ha.s8 ha.s4 ha.s6 hidx₂
+      (by omega_using [hX]) hdl) fun t' ⟨hb', hk, _, _⟩ => WP.mono (typesB_ok hb') fun t'' ⟨hb'', hk'⟩ =>
         ha.of hb'' fun r hr => by
-          rw [hk'.get r (by revert hr; revert r; decide), hk.get r (by revert hr; revert r; decide)]) ?_
+          rw [hk'.get r (by revert hr; revert r; decide), hk.get r (by revert hr; revert r; decide)])) ?_
   refine relSeq (B₁ := LS hE₁ t₀₁ V U J i₁ d) (B₂ := LS hE₂ t₀₂ V U J i₂ d) ac
     (fun a ha => acall_ok hF₁ hv hd name ha.base fun t' hb' hp _ _ =>
       ha.of hb' fun r hr => hp r (by revert hr; revert r; decide))

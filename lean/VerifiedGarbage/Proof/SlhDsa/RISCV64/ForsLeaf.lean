@@ -99,9 +99,21 @@ end
 
 /-! ## The capture of the private key values -/
 
-theorem captureSk_eq (L : Layout) (k : Nat) : Fors.captureSk L k =
-    ([.addi .t4 .t3 k, .logic .xor .t4 .t4 .s4] : List Instr) ++ maskZero .t4 .t5 ++
-      xorWordsU .s6 .s2 (Layout.laneA k + L.msgOff) .t4 (L.n / 8) := rfl
+theorem captureSk_eq (L : Layout) : Fors.captureSk L =
+    ([.logic .xor .t4 .t1 .s4] : List Instr) ++ maskZero .t4 .t5 ++ xorWordsU .s6 .t0 L.msgOff .t4 (L.n / 8) ++
+      ([.addi .t1 .t1 1, .addi .t0 .t0 Layout.strideA, .sub .t5 .t1 .t3, .addi .t5 .t5 (-4)] : List Instr) := rfl
+
+theorem ofNat_sub_ne_zero {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
+    (BitVec.ofNat 64 a - BitVec.ofNat 64 b != 0) = !decide (a = b) := by
+  by_cases h : a = b
+  · subst h; simp
+  · have : BitVec.ofNat 64 a - BitVec.ofNat 64 b ≠ 0 := fun e => h (by
+      have := congrArg (· + BitVec.ofNat 64 b) e
+      rw [BitVec.sub_add_cancel] at this
+      have h2 : BitVec.ofNat 64 a = BitVec.ofNat 64 b := this.trans (by simp)
+      have := congrArg BitVec.toNat h2
+      rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this)
+    rw [decide_eq_false h]; simpa using this
 
 /-- A range of the signature is in `allw`. -/
 theorem sig_allw (S SIG sp : Addr) {d l : Nat} (h : d + l ≤ p.forsSigLen) :
@@ -116,43 +128,46 @@ variable {σ : State} {S SIG : Addr} {kp : Nat} {pkSeed a16 skSeed : List Byte}
   {hE : Entry p σ S SIG kp pkSeed a16 skSeed} {t₀ : State}
 
 /-- The registers the captures change. -/
-abbrev CR : List Reg := [.t4, .t5, .t6, .a5, .a6, .a7]
+abbrev CR : List Reg := [.t4, .t5, .t6, .a5, .a6, .a7, .t1, .t0]
 
-/-- Lane `K`'s private key value XORed into the `n` bytes at `AU` under the
-mask of `U + J + K = idx`. -/
+/-- Lane `K`'s private key value (the lane at `t0`, its index `U + J + K` in
+`t1`) XORed into the `n` bytes at `SIG + d` under the mask of `U + J + K =
+idx`; then the next lane's. -/
 theorem capK_ok {U J idx K d : Nat} {t : State} (hb : Base hE t₀ t) (hK : K < 4)
-    (h3 : t.gpr .t3 = BitVec.ofNat 64 (U + J)) (h4 : t.gpr .s4 = BitVec.ofNat 64 idx)
+    (h3 : t.gpr .t3 = BitVec.ofNat 64 (U + J)) (h1 : t.gpr .t1 = BitVec.ofNat 64 (U + J + K))
+    (h0 : t.gpr .t0 = at' S (Layout.laneA K)) (h4 : t.gpr .s4 = BitVec.ofNat 64 idx)
     (h6 : t.gpr .s6 = SIG + BitVec.ofNat 64 d) (hidx : idx < 2 ^ 32) (hUJ : U + J + 3 < 2 ^ 32)
-    (hd : d + p.n ≤ p.forsSigLen) {is : List Instr} {Q : State → Prop}
-    (k : ∀ t', Base hE t₀ t' → Keep CR t t' →
+    (hd : d + p.n ≤ p.forsSigLen) :
+    WP isa (.block (Fors.captureSk ⟨p.n, p.len⟩)) t fun t' => Base hE t₀ t' ∧ Keep CR t t' ∧
+      t'.gpr .t1 = BitVec.ofNat 64 (U + J + (K + 1)) ∧ t'.gpr .t0 = at' S (Layout.laneA (K + 1)) ∧
+      t'.gpr .t5 = BitVec.ofNat 64 (K + 1) - BitVec.ofNat 64 4 ∧
       (∀ q < p.n, t'.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q) =
-        (if U + J + K = idx then lb p S t.mem K q else 0) ^^^ t.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q)) →
-      Frame [⟨SIG + BitVec.ofNat 64 d, p.n⟩] t.mem t'.mem → WP isa (.block is) t' Q) :
-    WP isa (.block (Fors.captureSk ⟨p.n, p.len⟩ K ++ is)) t Q := by
+        (if U + J + K = idx then lb p S t.mem K q else 0) ^^^ t.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q)) ∧
+      Frame [⟨SIG + BitVec.ofNat 64 d, p.n⟩] t.mem t'.mem := by
   have hn := hE.hz.n32
   have hn16 := hE.hz.n16
   have h8 := hE.hz.n8
   have hw8 : 8 * (p.n / 8) = p.n := by omega_using [h8]
   rw [captureSk_eq]
   simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_addi (imm := K) (by omega_using [hK]) fun t₁ u₁ => wp_xor fun t₂ u₂ => ?_
+  refine wp_xor fun t₂ u₂ => ?_
   obtain ⟨hlt, hz0⟩ := Levels.scan_key (A := U + J) (V := idx) (i := K) (by omega_using [hUJ]) (by omega_using [hidx])
     (by omega_using [hK])
   have hv : t₂.gpr .t4 = (BitVec.ofNat 64 (U + J) + BitVec.ofNat 64 K) ^^^ BitVec.ofNat 64 idx := by
-    rw [u₂.gpr, u₁.gpr, u₁.other .s4 (by decide), h3, h4]
+    rw [u₂.gpr, h1, h4, BitVec.ofNat_add]
   refine maskZero_ok (by decide) (by rw [hv]; exact hlt) fun t₃ o₃ e₃ => ?_
-  have O₃ : Only [.t4, .t5] t t₃ := ((upd_only u₁).trans ((upd_only u₂).trans o₃)).mono (by decide)
+  have O₃ : Only [.t4, .t5] t t₃ := ((upd_only u₂).trans o₃).mono (by decide)
   have hb₃ : Base hE t₀ t₃ := hb.only O₃ (by decide)
   have hm : t₃.gpr .t4 = if decide (U + J + K = idx) then BitVec.allOnes 64 else 0 := by
     rw [e₃, hv]
     by_cases e : U + J + K = idx
     · rw [ite_eq_left (hz0.mpr e), decide_eq_true e]; rfl
     · rw [ite_eq_right (fun h => e (hz0.mp h)), decide_eq_false e]; rfl
-  have hsrc : t₃.gpr .s2 + BitVec.ofNat 64 (Layout.laneA K + (⟨p.n, p.len⟩ : Layout).msgOff) =
-      at' S (Layout.laneA K + p.n + 32) := by rw [hb₃.s2]; rfl
+  have hsrc : t₃.gpr .t0 + BitVec.ofNat 64 (⟨p.n, p.len⟩ : Layout).msgOff = at' S (Layout.laneA K + p.n + 32) := by
+    rw [O₃.get _ (by decide), h0, at_add]; simp only [Layout.msgOff, Nat.add_assoc]
   have hdst : t₃.gpr .s6 = SIG + BitVec.ofNat 64 d := by rw [O₃.get _ (by decide), h6]
   refine xorWordsU_ok ⟨by decide, by decide, by decide, hm,
-    by show Layout.laneA K + (p.n + 32) + 8 * (p.n / 8) ≤ 2048; rw [laneA_eq]; omega_using [hK, hn, hw8],
+    by show p.n + 32 + 8 * (p.n / 8) ≤ 2048; omega_using [hn, hw8],
     by omega_using [hw8, hn],
     by rw [hsrc]; exact hE.al (by rw [laneA_eq]; omega_using [hK, hn]) (by rw [laneA_eq]; omega_using [h8]),
     ⟨by rw [hsrc, hw8]; exact hE.inScr' hb₃.wr (by rw [laneA_eq]; omega_using [hK, hn]),
@@ -161,31 +176,62 @@ theorem capK_ok {U J idx K d : Nat} {t : State} (hb : Base hE t₀ t) (hK : K < 
       by omega_using [hw8, hn]⟩⟩ fun t' xp => ?_
   rw [hdst, hsrc, hw8] at xp
   have hm₃ : t₃.mem = t.mem := O₃.mem
-  refine k t' (hb₃.ofFrame xp.keep (by decide) xp.frame (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact sig_allw S SIG σ.sp hd))
-    ((O₃.keep.trans xp.keep).mono (by decide)) (fun q hq => ?_) (by rw [← hm₃]; exact xp.frame)
-  rw [xp.bytes q hq, hm₃]
-  by_cases e : U + J + K = idx
-  · rw [ite_eq_left e, decide_eq_true e]; rfl
-  · rw [ite_eq_right e, decide_eq_false e]; rfl
+  have hb' : Base hE t₀ t' := hb₃.ofFrame xp.keep (by decide) xp.frame (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact sig_allw S SIG σ.sp hd)
+  have K' : Keep CR t t' := (O₃.keep.trans xp.keep).mono (by decide)
+  refine wp_addi (imm := 1) (by decide) fun t₅ u₅ => wp_addi (imm := Layout.strideA) (by decide) fun t₆ u₆ =>
+    wp_sub fun t₇ u₇ => wp_subi (imm := 4) (by decide) fun t₈ u₈ => WP.block_nil ?_
+  have O : Only [.t1, .t0, .t5] t' t₈ :=
+    ((((upd_only u₅).trans (upd_only u₆)).trans (upd_only u₇)).trans (upd_only u₈)).mono (by simp)
+  have e1 : t₆.gpr .t1 = BitVec.ofNat 64 (U + J + (K + 1)) := by
+    rw [u₆.other _ (by decide), u₅.gpr, xp.keep.gpr _ (by decide), O₃.get _ (by decide), h1, ← BitVec.ofNat_add,
+      Nat.add_assoc]
+  have e3 : t₆.gpr .t3 = BitVec.ofNat 64 (U + J) := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), K'.gpr _ (by decide), h3]
+  refine ⟨hb'.only O (by decide), (K'.trans O.keep).mono (by simp), by rw [u₈.other _ (by decide),
+      u₇.other _ (by decide), e1], ?_, ?_, fun q hq => ?_, by rw [O.mem, ← hm₃]; exact xp.frame⟩
+  · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), xp.keep.gpr _ (by decide),
+      O₃.get _ (by decide), h0, at_add, laneA_eq, laneA_eq, show Layout.strideA = 128 from rfl,
+      show 1024 + 128 * K + 128 = 1024 + 128 * (K + 1) by omega_using []]
+  · rw [u₈.gpr, u₇.gpr, e1, e3, show U + J + (K + 1) = (U + J) + (K + 1) from rfl, BitVec.ofNat_add,
+      BitVec.add_comm (BitVec.ofNat 64 (U + J)), BitVec.add_sub_cancel]
+  · rw [O.mem, xp.bytes q hq, hm₃]
+    by_cases e : U + J + K = idx
+    · rw [ite_eq_left e, decide_eq_true e]; rfl
+    · rw [ite_eq_right e, decide_eq_false e]; rfl
+
+/-- The captures' loop with `m` of the four lanes left. -/
+structure CapsI (hE : Entry p σ S SIG kp pkSeed a16 skSeed) (t₀ t t₃ : State) (U J idx d m : Nat)
+    (u : State) : Prop where
+  pos : 0 < m
+  le : m ≤ 4
+  base : Base hE t₀ u
+  keep : Keep CR t₃ u
+  t1 : u.gpr .t1 = BitVec.ofNat 64 (U + J + (4 - m))
+  t0 : u.gpr .t0 = at' S (Layout.laneA (4 - m))
+  sig : ∀ q < p.n, u.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q) =
+    (if U + J ≤ idx ∧ idx < U + J + (4 - m) then lb p S t.mem (idx - (U + J)) q else 0) ^^^
+      t.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q)
+  fr : Frame [⟨SIG + BitVec.ofNat 64 d, p.n⟩] t.mem u.mem
 
 /-- The four captures, from `t3 = U + J`. -/
 theorem caps_ok {U J idx d : Nat} {t : State} (hb : Base hE t₀ t)
     (h7 : t.gpr .s7 = BitVec.ofNat 64 U) (h8 : t.gpr .s8 = BitVec.ofNat 64 J) (h4 : t.gpr .s4 = BitVec.ofNat 64 idx)
     (h6 : t.gpr .s6 = SIG + BitVec.ofNat 64 d) (hidx : idx < 2 ^ 32) (hUJ : U + J + 3 < 2 ^ 32)
-    (hd : d + p.n ≤ p.forsSigLen) {is : List Instr} {Q : State → Prop}
-    (k : ∀ t', Base hE t₀ t' → Keep (.t3 :: CR) t t' →
+    (hd : d + p.n ≤ p.forsSigLen) :
+    WP isa (Fors.caps ⟨p.n, p.len⟩) t fun t' => Base hE t₀ t' ∧ Keep (.t3 :: CR) t t' ∧
       (∀ q < p.n, t'.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q) =
         (if U + J ≤ idx ∧ idx < U + J + 4 then lb p S t.mem (idx - (U + J)) q else 0) ^^^
-          t.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q)) →
-      Frame [⟨SIG + BitVec.ofNat 64 d, p.n⟩] t.mem t'.mem → WP isa (.block is) t' Q) :
-    WP isa (.block (([.add .t3 .s7 .s8] : List Instr) ++ (List.range 4).flatMap (Fors.captureSk ⟨p.n, p.len⟩) ++ is))
-      t Q := by
+          t.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q)) ∧
+      Frame [⟨SIG + BitVec.ofNat 64 d, p.n⟩] t.mem t'.mem := by
   have hn := hE.hz.n32
-  rw [List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_add fun t₁ u₁ => ?_
-  have hb₁ : Base hE t₀ t₁ := hb.only (upd_only u₁) (by decide)
-  have h3 : t₁.gpr .t3 = BitVec.ofNat 64 (U + J) := by rw [u₁.gpr, h7, h8, ← BitVec.ofNat_add]
+  unfold Fors.caps
+  refine WP.seq (wp_add fun t₁ u₁ => wp_mv fun t₂ u₂ =>
+    wp_addi (imm := Layout.laneA 0) (by decide) fun t₃ u₃ => WP.block_nil ?_)
+  have O₃ : Only [.t3, .t1, .t0] t t₃ := (((upd_only u₁).trans (upd_only u₂)).trans (upd_only u₃)).mono (by simp)
+  have hb₃ : Base hE t₀ t₃ := hb.only O₃ (by decide)
+  have h3 : t₃.gpr .t3 = BitVec.ofNat 64 (U + J) := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h7, h8, ← BitVec.ofNat_add]
   -- the lanes' messages are apart from the signature
   have hlb : ∀ {m : Mem}, Frame [⟨SIG + BitVec.ofNat 64 d, p.n⟩] t.mem m → ∀ k < 4, ∀ q < p.n,
       lb p S m k q = lb p S t.mem k q := fun hf k hk q hq => by
@@ -194,28 +240,41 @@ theorem caps_ok {U J idx d : Nat} {t : State} (hb : Base hE t₀ t)
         exact (hE.dSig hd (by rw [laneA_eq, oSigTmp_eq]; omega_using [hk, hn])).symm)
       (by show p.n ≤ 2 ^ 64; omega_using [hn]) (i := q) hq
     exact this
-  refine WP.block_append (WP.mono (wp_range_flatMap 4 (P := fun K u => Base hE t₀ u ∧ Keep CR t₁ u ∧
-      (∀ q < p.n, u.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q) =
-        (if U + J ≤ idx ∧ idx < U + J + K then lb p S t.mem (idx - (U + J)) q else 0) ^^^
-          t.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q)) ∧
-      Frame [⟨SIG + BitVec.ofNat 64 d, p.n⟩] t.mem u.mem)
-    ⟨hb₁, Keep.refl _ _, fun q hq => by
-      rw [ite_eq_right (by omega_using []), zero_xor8, (upd_only u₁).mem], by rw [(upd_only u₁).mem]; exact Frame.refl _ _⟩
-    fun K hK u ⟨hbu, hgu, hsu, hfu⟩ => ?_) fun u ⟨hbu, hgu, hsu, hfu⟩ =>
-      k u hbu (((upd_only u₁).keep.trans hgu).mono (by decide)) hsu hfu)
-  rw [← List.append_nil (Fors.captureSk _ _)]
-  refine capK_ok hbu hK (by rw [hgu.gpr _ (by decide), h3]) (by rw [hgu.gpr _ (by decide), (upd_only u₁).get _ (by decide), h4])
-    (by rw [hgu.gpr _ (by decide), (upd_only u₁).get _ (by decide), h6]) hidx hUJ hd fun u' hb' hg' hs' hf' =>
-      WP.block_nil ⟨hb', (hgu.trans hg').mono (by decide), fun q hq => ?_, ?_⟩
-  · rw [hs' q hq, hsu q hq, hlb hfu K hK q hq]
-    by_cases e : U + J + K = idx
+  refine wpLoop (I := CapsI hE t₀ t t₃ U J idx d) (fun m => !decide (m = 1)) (fun m => m - 1) (fun m u hu => ?_) 4
+    ⟨by decide, by decide, hb₃, Keep.refl _ _,
+      by rw [u₃.other _ (by decide), u₂.gpr, u₁.gpr, h7, h8, ← BitVec.ofNat_add]; rfl,
+      by rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), hb.s2],
+      fun q hq => by rw [ite_eq_right (by omega_using []), zero_xor8, O₃.mem],
+      by rw [O₃.mem]; exact Frame.refl _ _⟩
+  have hK : 4 - m < 4 := by omega_using [hu.pos]
+  refine WP.mono (capK_ok hu.base hK (by rw [hu.keep.gpr _ (by decide), h3]) hu.t1 hu.t0
+    (by rw [hu.keep.gpr _ (by decide), O₃.get _ (by decide), h4])
+    (by rw [hu.keep.gpr _ (by decide), O₃.get _ (by decide), h6]) hidx hUJ hd) fun u' hu' => ?_
+  obtain ⟨hb', hk', h1', h0', h5', hs', hf'⟩ := hu'
+  have hsig : ∀ q < p.n, u'.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q) =
+      (if U + J ≤ idx ∧ idx < U + J + (4 - m + 1) then lb p S t.mem (idx - (U + J)) q else 0) ^^^
+        t.mem (SIG + BitVec.ofNat 64 d + BitVec.ofNat 64 q) := fun q hq => by
+    rw [hs' q hq, hu.sig q hq, hlb hu.fr (4 - m) hK q hq]
+    by_cases e : U + J + (4 - m) = idx
     · rw [ite_eq_left e, ite_eq_right (by omega_using [e]), ite_eq_left (by omega_using [e]), zero_xor8,
-        show idx - (U + J) = K by omega_using [e]]
+        show idx - (U + J) = 4 - m by omega_using [e]]
     · rw [ite_eq_right e, zero_xor8]
-      by_cases e' : U + J ≤ idx ∧ idx < U + J + K
+      by_cases e' : U + J ≤ idx ∧ idx < U + J + (4 - m)
       · rw [ite_eq_left e', ite_eq_left (by omega_using [e'])]
       · rw [ite_eq_right e', ite_eq_right (by omega_using [e', e])]
-  · exact (Levels.frame_cat hfu hf').sub fun r hr => ⟨r, by rcases List.mem_append.mp hr with h | h <;> exact h, fun _ h => h⟩
+  have hc5 : (u'.gpr .t5 != 0) = !decide (m = 1) := by
+    rw [h5', ofNat_sub_ne_zero (by omega_using []) (by decide)]
+    by_cases e : m = 1
+    · subst e; rfl
+    · rw [decide_eq_false (show ¬ 4 - m + 1 = 4 by omega_using [hu.pos, e]), decide_eq_false e]
+  refine ⟨by rw [eval_nonzero, hc5], fun hc => ?_, fun hc => ⟨by omega_using [hu.pos], ?_⟩⟩
+  · have hm : m = 1 := by simpa using hc
+    subst hm
+    exact ⟨hb', ((O₃.keep.trans (hu.keep.trans hk'))).mono (by simp), hsig, hu.fr.trans hf'⟩
+  · have hm : m ≠ 1 := by simpa using hc
+    have e' : 4 - (m - 1) = 4 - m + 1 := by omega_using [hu.pos, hu.le, hm]
+    exact ⟨by omega_using [hu.pos, hm], by omega_using [hu.le], hb', (hu.keep.trans hk').mono (by simp),
+      by rw [e', h1'], by rw [e', h0'], by rw [e']; exact hsig, hu.fr.trans hf'⟩
 
 /-- The lanes' type set to `FORS_TREE`. -/
 theorem types_ok {t : State} (hb : Base hE t₀ t) {X : Nat} {M : Nat → List Byte}
@@ -469,8 +528,9 @@ theorem leaf_ok (hF : Front p σ S SIG kp t₀) {t4 : Prog isa}
       exact fok.tw.prf _ _ _ hpk (VG.Proof.SlhDsa.fld_length h16 _ _ _ _))
   have g₂ : ∀ r ∈ [Reg.s4, .s5, .s6, .s7, .s8, .s9], t₂.gpr r = t.gpr r := fun r hr => by
     rw [hp₂ r (by revert hr; revert r; decide), hg₁.gpr r (by revert hr; revert r; decide)]
-  refine WP.seq (caps_ok (U := U) (J := J) hb₂ (by rw [g₂ _ (by simp), h7]) (by rw [g₂ _ (by simp), h8])
-    (by rw [g₂ _ (by simp), h4]) (by rw [g₂ _ (by simp), h6]) hidx (by omega_using [hX]) hdl fun t₃ hb₃ hg₃ hs₃ hf₃ => ?_)
+  refine WP.seq (WP.seq (WP.mono (caps_ok (U := U) (J := J) hb₂ (by rw [g₂ _ (by simp), h7]) (by rw [g₂ _ (by simp), h8])
+    (by rw [g₂ _ (by simp), h4]) (by rw [g₂ _ (by simp), h6]) hidx (by omega_using [hX]) hdl)
+    fun t₃ ⟨hb₃, hg₃, hs₃, hf₃⟩ => ?_))
   have hl₃ : ∀ k < 4, LaneF p t₃.mem S k 6 kp 0 (V + U + J + k) (prf p pkSeed skSeed (fld a16 6 kp 0 (V + U + J + k))) :=
     fun k hk => (hl₂ k hk).frame hz hf₃ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
