@@ -703,7 +703,8 @@ variable {p : Params} {stack : Nat} {pre : Curry ((signDeterministicSig p).words
 
 /-- A run of the wrapper from the caller's state `s`. -/
 theorem wrap_wp {name : String} {c : Prog isa}
-    (h : Verified target c ((signSig p).contract abi pre8 post8 true stack (some leak8)))
+    (h : ∀ s, ((signSig p).contract abi pre8 post8 true stack (some leak8)).pre s → ∃ t s', Exec isa c s t s' ∧
+      abiPreserved s s' ∧ ((signSig p).contract abi pre8 post8 true stack (some leak8)).post s s')
     (hc : NoSp c) (hd : stackUse c ≤ stack)
     (hpre : ∀ vs m m', vs.length = 7 →
       (∀ b ∈ Sig.bufs (signDeterministicSig p).params vs, ∀ a, b.1.Contains a 1 → m a = m' a) →
@@ -728,7 +729,7 @@ theorem wrap_wp {name : String} {c : Prog isa}
   obtain ⟨hcv, hcw⟩ := site_covers hs
   refine WP.frameAlloc (by decide) (by decide) (by decide) (by omega_using [hst]) (main_noSp hc) ?_
   refine WP.seq (WP.block ⟨_, hrunA, ?_⟩)
-  refine WP.call (k := (signSig p).contract abi pre8 post8 true stack (some leak8)) h.1 hc
+  refine WP.call (k := (signSig p).contract abi pre8 post8 true stack (some leak8)) h hc
     (by rw [hesp, hN]; omega_using [hd, hst]) (narrowD_pre (post8 := post8) (leak8 := some leak8) hpre hs) hcv hcw
     (fun c' hrd' hwr'' hcs hfr' _ ⟨s₂, hm, hg2, hq⟩ => ?_)
   intro mm u fl
@@ -895,7 +896,7 @@ theorem verified {name : String} {c : Prog isa}
         Curry.apply ((signDeterministicSig p).words abi.ptrBits) leak7 vs m)
     (hsat : ∃ s, (detC p pre post (stack + 36) (some leak7)).pre s) :
     Verified target (signDetBody p name c) (detC p pre post (stack + 36) (some leak7)) :=
-  ⟨fun _ hs => wrap_wp h hc hd hpre hpost hpostOut hs, wrap_ct h hpre hleak, hsat⟩
+  ⟨fun _ hs => wrap_wp h.1 hc hd hpre hpost hpostOut hs, wrap_ct h hpre hleak, hsat⟩
 
 end
 

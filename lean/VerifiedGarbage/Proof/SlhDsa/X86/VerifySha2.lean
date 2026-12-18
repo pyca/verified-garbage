@@ -41,12 +41,12 @@ and `0 ‖ ctx_len`; `hashD` in `henv`, whose context is `VerifyTop.KC` and
 whose free regions are apart from everything `KC` protects.
 
 For any implementation `T` of SHA2's `thash4`, SHA-256's compression
-function and streaming functions (`verifySha2_scrubbed_of`; for one of
-SHA-256's backends, `verifySha2_scrubbed`), verification as emitted meets its
-contract in constant time and returns without secret residue: its code is
-its code over the stub `stubV`, with `T`'s, the compression function and the
-streaming `update` and `finalize` where it calls them (`Fill`), so the kernel
-evaluates what the cleanup needs of the stub once (`sideV`).
+function and streaming functions, what verification's cleanup needs of its
+code (`verify_side`) is what it needs of its code over the stub `stubV`, with
+`T`'s, the compression function and the streaming `update` and `finalize`
+where it calls them (`Fill`), so the kernel evaluates it of the stub once
+(`sideV`). The function as emitted, which calls one copy of this code for
+every implementation of SHA-256, is `SharedSha2.lean`'s.
 -/
 
 @[expose] public section
@@ -331,36 +331,6 @@ theorem body_nosp (hsp : NoSp f.cCode) (hH : Proof.Pbkdf2.Stream.X86.HashOK f.hs
   NoSp.seq (blocks hP).pro (NoSp.seq (Sha2Mid.midState_nosp rfl hsp)
     (NoSp.seq (hashD_nosp hH.initSp hH.updSp hH.finSp) (tail_nosp hP hspF hspX)))
 
-/-- `vg_slhdsa_sha2_128s_verify` as emitted, from the compression function's,
-the streaming functions', `forsPk`'s and `xmssPk`'s `Verified`. -/
-theorem verifySha2_scrubbed_of (module name : String)
-    (hv : Verified X86.target f.cCode Proof.Sha256.compressX86) (hsp : NoSp f.cCode)
-    (hst : stackUse f.cCode = 0)
-    (hH : Proof.Pbkdf2.Stream.X86.HashOK f.hs) (hS : f.hs.S = 96) (hWb : hH.Wb ≤ 160)
-    (hF : f.hs.F = 32) (hD : f.hs.D = 32) (hhash : ∀ x, hH.SH.H.hash x = Spec.Sha256.hash x)
-    {stk : Nat} (hstk : stk ≤ 72)
-    (hvF : Verified X86.target (Impl.SlhDsa.X86.Verify.forsPk P f.toFns) (forsPkContract P stk))
-    (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk P f.toFns))
-    (hsuF : stackUse (Impl.SlhDsa.X86.Verify.forsPk P f.toFns) ≤ stk)
-    (hvX : Verified X86.target (Impl.SlhDsa.X86.Verify.xmssPk P f.toFns) (xmssPkContract P stk))
-    (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk P f.toFns))
-    (hsuX : stackUse (Impl.SlhDsa.X86.Verify.xmssPk P f.toFns) ≤ stk)
-    (hs : scrubFSide (Impl.SlhDsa.X86.FnSha2.verifyCode P f g) [] 100 = true) :
-    VerifiedScrubbed X86.target (Impl.SlhDsa.X86.FnSha2.verifySha2 P f g) ((verifyApi P module name).contract X86.abi 100)
-      32 :=
-  verifiedScrubbedAll (api := verifyApi P module name)
-    { code := Impl.SlhDsa.X86.FnSha2.verifyCode P f g
-      verified := verifyWith_verified hP (body_nosp hsp hH hspF hspX)
-        (body_piece hv hsp hst hH hS hWb hF hD hhash hstk hvF hspF hsuF hvX hspX hsuX)
-      spSafe := writesSp_of_noSp (verifyWith_nosp (body_nosp hsp hH hspF hspX)) }
-    (by exact verifyOut P _) hs
-
-/-- The code as emitted never writes `esp` itself. -/
-theorem verifySha2Fn_spSafe (hsp : NoSp f.cCode) (hH : Proof.Pbkdf2.Stream.X86.HashOK f.hs)
-    (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk P f.toFns)) (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk P f.toFns)) :
-    (Impl.SlhDsa.X86.FnSha2.verifySha2 P f g).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (verifyWith_nosp (body_nosp hsp hH hspF hspX)))
-
 end Whole
 
 /-! ## Over any `thash4` and SHA-256 backend -/
@@ -387,25 +357,5 @@ theorem verify_side (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Bac
   have hu : calleeSide b.stream.upd 36 = true := calleeSide_of_le b.stream.updSU b.updScrub
   have hf : calleeSide b.stream.fin 36 = true := calleeSide_of_le b.stream.finSU b.finScrub
   exact scrubFSide_of_fill (n := 36) (m := 64) (a := stubV) (by unfold stubV; fill_calls) sideV
-
-/-- `vg_slhdsa_sha2_128s_verify` as emitted, over any implementation `T` of
-SHA2's `thash4` and SHA-256's backend `b`, meets its contract in constant time
-and returns without secret residue. -/
-theorem verifySha2_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
-    VerifiedScrubbed X86.target
-      (Impl.SlhDsa.X86.FnSha2.verifySha2 P (fnsOf T b "128s") (Impl.SlhDsa.X86.FnSha2.vfnsOf "128s" T.sfx))
-      (verifySha2_128sApi.contract X86.abi 100) 32 := by
-  have := InstSha2.stack_le T
-  exact verifySha2_scrubbed_of "slhdsa_sha2_128s" "SLH-DSA-SHA2-128s" b.cmp b.cmpSp b.cmpStack
-    (Proof.Pbkdf2.Stream.X86.sha256OK b.stream) rfl (Nat.le_refl _) rfl rfl (fun _ => rfl) (stk := T.stack + 36)
-    (by omega) (InstSha2.forsPk_verified T "128s") (InstSha2.forsPk_nosp T "128s") (InstSha2.forsPk_stackUse T "128s")
-    (InstSha2.xmssPk_verified T "128s") (InstSha2.xmssPk_nosp T "128s") (InstSha2.xmssPk_stackUse T "128s")
-    (verify_side T b "128s")
-
-theorem verifySha2_spSafe (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
-    (Impl.SlhDsa.X86.FnSha2.verifySha2 P (fnsOf T b "128s") (Impl.SlhDsa.X86.FnSha2.vfnsOf "128s" T.sfx)).all
-      (fun i => !isa.writesSp i) = true :=
-  verifySha2Fn_spSafe b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream) (InstSha2.forsPk_nosp T "128s")
-    (InstSha2.xmssPk_nosp T "128s")
 
 end VG.Proof.SlhDsa.X86.VerifySha2
