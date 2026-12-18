@@ -201,7 +201,7 @@ theorem push (h : SlotInv slots sp D off s) {i : Instr} (hi : i.dynFrame = false
   refine ⟨by rw [e, h.rsp, BitVec.ofNat_add, BitVec.sub_sub], h.load ?_ (by omega) hD (push_syms hp) ?_, ?_, h.below⟩
   · exact Frame.sub f fun r hr => ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by
       rw [List.mem_singleton.mp hr]; exact hsub⟩
-  · obtain ⟨hr, -⟩ := push_eq hp
+  · obtain ⟨hr, -⟩ := push_eqS hi hp
     rw [hr, w]
     exact fun _ _ ⟨r, hr, hc⟩ => ⟨r, by
       rcases List.mem_append.mp hr with hr | hr
@@ -622,7 +622,7 @@ theorem verifiedScrubbedSlotted {lm : Nat} {name x : String} {xs : List String} 
 open Scrub VG.Impl.Scrub.X86_64 VG.Impl.ForwardCall.X86_64 in
 /-- `verifiedScrubbedSlotted` in a frame that saves `rbp` and copies the stack
 arguments (`Impl.Save.X86_64.withSaveArgs`), `b + 8` bytes more of stack. -/
-theorem verifiedScrubbedSlottedA {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb b : Nat}
+theorem verifiedScrubbedSlottedA {lm : Nat} {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb b : Nat}
     (h : Verified target c (sig.contract abi pre post wa stack leak))
     (hc : Slotted (slotOffs (nStack sig) (x :: xs)) 0 c c')
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hside : calleeSide c v.level stack = true)
@@ -640,11 +640,11 @@ theorem verifiedScrubbedSlottedA {name x : String} {xs : List String} {c c' : Pr
     (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
     VerifiedScrubbed target
-      (Impl.Save.X86_64.withSaveArgs b (nStack sig) (scrubAll v rb (stack + bytes + 8) (forwardS bytes (nStack sig) (x :: xs) name c')))
+      (Impl.Save.X86_64.withSaveArgs b (nStack sig) (scrubAll v rb (stack + bytes + 8) (forwardS bytes (nStack sig) (x :: xs) name c') lm))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + b + 8) leak) rb := by
   have hsat₀ : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s :=
     sat_anti (by omega) hsat
-  have h₀ := verifiedScrubbedSlotted (name := name) v h hc hsp hside hk hb (by omega)
+  have h₀ := verifiedScrubbedSlotted (lm := lm) (name := name) v h hc hsp hside hk hb (by omega)
     (fun vs m₁ m₂ hl hb hls hp => hpre vs m₁ m₂ hl hb hls hp)
     hpost hpostOut hsat₀
     (fun f hf vs m₁ m₂ hl hp hb hls => by

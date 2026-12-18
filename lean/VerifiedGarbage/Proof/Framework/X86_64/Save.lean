@@ -126,7 +126,7 @@ theorem withSave_run {rs : List Reg} (h : SaveRegs rs) {c : Prog isa} (hsp : SpS
   have hpop : isa.pop (.restore rs) (saveOut rs s) (s₂.withRegions s.rd (⟨s.gpr .rsp, 0⟩ :: s.wr)) =
       some (saveRes rs s s₂) := by
     have e₁ : (saveOut rs s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) := hrs
-    have hb : ((saveOut rs s).gpr .rsp).toNat + 8 * rs.length ≤ 2 ^ 64 := by
+    have hb : ((saveOut rs s).gpr .rsp).toNat + 8 * rs.length < 2 ^ 64 := by
       rw [e₁, toNat_sub_ofNat (by omega_using [hn])]; omega_using [hn, hlt]
     have hs : (s₂.withRegions s.rd (⟨s.gpr .rsp, 0⟩ :: s.wr)).gpr .rsp = (saveOut rs s).gpr .rsp := by
       rw [State.withRegions_gpr, h₂sp]; rfl
@@ -358,11 +358,42 @@ theorem popRegs_ov {H : Region} {hv : Mem} (rs : List Reg) :
     (s.ov H hv).unknowns = s.unknowns := rfl
 @[simp] theorem State.ov_syms (H : Region) (hv : Mem) (s : State) : (s.ov H hv).syms = s.syms := rfl
 
+theorem Miss.zero {H : Region} {a : Addr} {n : Nat} (h : Miss H a n) (hn : n ≤ 2 ^ 64) {m : Nat}
+    (hm : m ≤ n) : Miss H a m := by
+  have := h.sub (k := 0) (m := m) (by omega_using [hm]) hn
+  rwa [BitVec.add_zero] at this
+
+/-- The `b` bytes below `sp` are within the `a` bytes below it. -/
+theorem Miss.below {H : Region} {sp : Addr} {a b : Nat} (h : Miss H (sp - BitVec.ofNat 64 a) a)
+    (hb : b ≤ a) (ha : a ≤ 2 ^ 64) : Miss H (sp - BitVec.ofNat 64 b) b := by
+  rw [Offset.sub_ofNat_eq sp hb]
+  exact h.sub (by omega_using [hb]) ha
+
+/-- The `d` bytes below `sp - f` are within the `d + f` bytes below `sp`. -/
+theorem Miss.inner {H : Region} {sp : Addr} {d f : Nat} (h : Miss H (sp - BitVec.ofNat 64 (d + f)) (d + f))
+    (ha : d + f ≤ 2 ^ 64) : Miss H (sp - BitVec.ofNat 64 f - BitVec.ofNat 64 d) d := by
+  rw [BitVec.sub_sub, ← BitVec.ofNat_add, Nat.add_comm f d]
+  exact h.zero ha (Nat.le_add_right _ _)
+
+theorem Miss.disjoint {H : Region} {a : Addr} {n : Nat} (h : Miss H a n) : Region.Disjoint ⟨a, n⟩ H :=
+  fun x hx => h x (by simp only [Region.Contains] at hx; omega_using [hx])
+
 /-- A frame's push stores only in the frame. -/
-theorem push_ov {H : Region} {hv : Mem} (i : Instr) (s : State)
+theorem push_ov {H : Region} {hv : Mem} (i : Instr) (s : State) (hk : i.frameBytes ≤ 2 ^ 64)
     (hm : Miss H (s.gpr .rsp - BitVec.ofNat 64 i.frameBytes) i.frameBytes) :
     isa.push i (s.ov H hv) = (isa.push i s).map (State.ov H hv) := by
   cases i <;> simp only [isa, push, Option.map_none]
+  case allocDyn r tmp max =>
+    split <;> split <;> rename_i h₁ h₂
+    · have hw : Miss H (s.gpr .rsp - BitVec.ofNat 64 ((s.gpr r).toNat + 8)) 8 :=
+        (Miss.below (b := (s.gpr r).toNat + 8) hm (by simp only [Instr.frameBytes]; omega_using [h₂.2.1]) hk).zero
+          (by omega_using [h₂.2.2.2.1, (s.gpr Reg.rsp).isLt]) (by omega_using [])
+      rw [Option.map_some]
+      simp only [State.ov_gpr, State.ov_mem, overlay_writeW (w := 64) hw]
+      rfl
+    · exact absurd h₁ h₂
+    · exact absurd h₂ h₁
+    · rfl
   case subRsp bytes =>
     split <;> split <;> rename_i h₁ h₂
     · rfl
@@ -389,33 +420,61 @@ def Instr.popBytes : Instr → Nat
   | .restore rs => 8 * rs.length
   | _ => 0
 
-/-- A frame's pop loads only from the frame, which it releases. -/
-theorem pop_ov {H : Region} {hv : Mem} (j : Instr) (s₁ s₂ : State) (hk : j.popBytes ≤ 2 ^ 64)
-    (hm : Miss H (s₂.gpr .rsp) j.popBytes) :
+/-- A frame's pop loads only from the frame, which it releases: the bytes from
+`rsp` to the end of the region at the head of the push's writable regions. -/
+theorem pop_ov {H : Region} {hv : Mem} (j : Instr) (s₁ s₂ : State)
+    (hm : ∀ f : Region, s₁.wr.head? = some f →
+      (f.base - s₁.gpr .rsp).toNat + f.len ≤ 2 ^ 64 ∧
+        Miss H (s₂.gpr .rsp) ((f.base - s₁.gpr .rsp).toNat + f.len)) :
     isa.pop j (s₁.ov H hv) (s₂.ov H hv) = (isa.pop j s₁ s₂).map (State.ov H hv) := by
-  cases j <;> simp only [isa, pop, Option.map_none] <;> simp only [Instr.popBytes] at hk hm
+  cases j <;> simp only [isa, pop, Option.map_none]
   case addRsp bytes =>
     split <;> split <;> rename_i h₁ h₂
-    · rw [Option.map_some]
-      simp only [State.ov_mem, State.ov_gpr, State.ov_unknowns, lose_ov _ hm]; rfl
+    · obtain ⟨-, hm'⟩ := hm _ h₂.2.2.2.2.2
+      simp only [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add] at hm'
+      rw [Option.map_some]
+      simp only [State.ov_mem, State.ov_gpr, State.ov_unknowns, lose_ov _ hm']; rfl
     · exact absurd h₁ h₂
     · exact absurd h₂ h₁
     · rfl
   case pop r k =>
     split <;> split <;> rename_i h₁ h₂
-    · rw [Option.map_some, popReg_ov r k s₂ hk hm]
-      simp only [State.ov_mem, State.ov_gpr, State.ov_unknowns, lose_ov _ hm]; rfl
+    · obtain ⟨hk, hm'⟩ := hm _ h₂.2.2.2.2
+      simp only [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add] at hk hm'
+      rw [Option.map_some, popReg_ov r k s₂ hk hm']
+      simp only [State.ov_mem, State.ov_gpr, State.ov_unknowns, lose_ov _ hm']; rfl
     · exact absurd h₁ h₂
     · exact absurd h₂ h₁
     · rfl
   case restore rs =>
     split <;> split <;> rename_i h₁ h₂
-    · rw [Option.map_some, popRegs_ov rs.reverse s₂ (by rw [List.length_reverse]; exact hk)
-        (by rw [List.length_reverse]; exact hm)]
-      simp only [State.ov_mem, State.ov_gpr, State.ov_unknowns, lose_ov _ hm]; rfl
+    · obtain ⟨hk, hm'⟩ := hm _ h₂.2.2.2.2.2
+      rw [BitVec.add_comm (s₁.gpr .rsp), BitVec.add_sub_cancel, BitVec.toNat_ofNat,
+        Nat.mod_eq_of_lt (by omega_using [h₂.2.2.1]), Nat.add_zero] at hk hm'
+      rw [Option.map_some, popRegs_ov rs.reverse s₂ (by rw [List.length_reverse]; exact hk)
+        (by rw [List.length_reverse]; exact hm')]
+      simp only [State.ov_mem, State.ov_gpr, State.ov_unknowns, lose_ov _ hm']; rfl
     · exact absurd h₁ h₂
     · exact absurd h₂ h₁
     · rfl
+  case freeDyn =>
+    simp only [State.ov_wr]
+    cases hd : s₁.wr.head? with
+    | none => rfl
+    | some f =>
+      obtain ⟨b, v⟩ := f
+      obtain ⟨hk, hm'⟩ := hm _ hd
+      simp only [State.ov_gpr, State.ov_mem, State.ov_unknowns, apply_ite (Option.map (State.ov H hv)),
+        Option.map_some, Option.map_none]
+      by_cases hb : b = s₁.gpr .rsp + 8
+      · simp only at hm' hk
+        rw [hb, BitVec.add_comm _ (8 : Addr), BitVec.add_sub_cancel,
+          show ((8 : Addr)).toNat = 8 from rfl, Nat.add_comm 8] at hm' hk
+        simp only [overlay_readW (w := 64) (by decide) (Miss.zero hm' hk (m := 8) (by omega_using []))]
+        split
+        · simp only [Option.some.injEq, lose_ov _ hm']; rfl
+        · rfl
+      · simp only [hb, false_and, ↓reduceIte]
 
 /-- A call stores only its return address, below the stack pointer. -/
 theorem call_ov {H : Region} {hv : Mem} (s : State) (hm : Miss H (s.gpr .rsp - 8) 8) :
@@ -437,67 +496,6 @@ theorem ret_ov {H : Region} {hv : Mem} (s₁ s₂ : State) (h₁ : Miss H (s₁.
 theorem frameWr_of_not_save {i : Instr} (hi : ∀ rs, i ≠ .save rs) (sp : Addr) :
     i.frameWr sp = ⟨sp - BitVec.ofNat 64 i.frameBytes, i.frameBytes⟩ := by
   cases i <;> first | rfl | exact absurd rfl (hi _)
-
-/-- A frame's pop releases the bytes its push took. -/
-theorem popBytes_frame {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s = some s₁)
-    (hq : isa.pop j s₁ s₂ = some s') : j.popBytes = i.frameBytes := by
-  obtain ⟨-, w₁, -, e₁, hpos, hle⟩ := push_eq hp
-  have hlt := (s.gpr .rsp).isLt
-  cases j <;> simp only [isa, pop, reduceCtorEq] at hq <;> split at hq <;> try cases hq
-  all_goals rename_i hc
-  case addRsp bytes =>
-    obtain ⟨hb, -, -, -, -, hh⟩ := hc
-    rw [w₁, List.head?_cons, Option.some.injEq] at hh
-    by_cases hs : ∃ rs, i = .save rs
-    · obtain ⟨rs, rfl⟩ := hs
-      have := congrArg Region.len hh; simp [Instr.frameWr] at this; omega_using [hb, this]
-    · rw [frameWr_of_not_save (fun rs h => hs ⟨rs, h⟩)] at hh
-      exact (congrArg Region.len hh).symm
-  case pop r k =>
-    obtain ⟨hk, -, -, -, hh⟩ := hc
-    rw [w₁, List.head?_cons, Option.some.injEq] at hh
-    by_cases hs : ∃ rs, i = .save rs
-    · obtain ⟨rs, rfl⟩ := hs
-      have := congrArg Region.len hh; simp [Instr.frameWr] at this; omega_using [hk, this]
-    · rw [frameWr_of_not_save (fun rs h => hs ⟨rs, h⟩)] at hh
-      exact (congrArg Region.len hh).symm
-  case restore rs =>
-    obtain ⟨hne, -, hbd, -, -, hh⟩ := hc
-    rw [w₁, List.head?_cons, Option.some.injEq] at hh
-    by_cases hs : ∃ rs, i = .save rs
-    · obtain ⟨rs', rfl⟩ := hs
-      simp only [Instr.frameWr, Region.mk.injEq] at hh
-      simp only [Instr.frameBytes, Instr.popBytes] at e₁ hle hpos ⊢
-      have hb := congrArg BitVec.toNat hh.1
-      rw [e₁] at hbd hb
-      rw [toNat_sub_ofNat hle] at hbd
-      rw [BitVec.toNat_add, BitVec.toNat_ofNat, toNat_sub_ofNat hle, Nat.add_mod_mod] at hb
-      by_cases hw : (s.gpr .rsp).toNat - 8 * rs'.length + 8 * rs.length < 2 ^ 64
-      · rw [Nat.mod_eq_of_lt hw] at hb; omega_using [hb, hle]
-      · have : (s.gpr .rsp).toNat - 8 * rs'.length + 8 * rs.length = 2 ^ 64 := by omega_using [hw, hbd, hle]
-        rw [this, Nat.mod_self] at hb; omega_using [hb, hle, hpos]
-    · rw [frameWr_of_not_save (fun rs h => hs ⟨rs, h⟩)] at hh
-      have := congrArg Region.len hh; simp only at this; omega_using [this, hpos]
-
-theorem Miss.zero {H : Region} {a : Addr} {n : Nat} (h : Miss H a n) (hn : n ≤ 2 ^ 64) {m : Nat}
-    (hm : m ≤ n) : Miss H a m := by
-  have := h.sub (k := 0) (m := m) (by omega_using [hm]) hn
-  rwa [BitVec.add_zero] at this
-
-/-- The `b` bytes below `sp` are within the `a` bytes below it. -/
-theorem Miss.below {H : Region} {sp : Addr} {a b : Nat} (h : Miss H (sp - BitVec.ofNat 64 a) a)
-    (hb : b ≤ a) (ha : a ≤ 2 ^ 64) : Miss H (sp - BitVec.ofNat 64 b) b := by
-  rw [Offset.sub_ofNat_eq sp hb]
-  exact h.sub (by omega_using [hb]) ha
-
-/-- The `d` bytes below `sp - f` are within the `d + f` bytes below `sp`. -/
-theorem Miss.inner {H : Region} {sp : Addr} {d f : Nat} (h : Miss H (sp - BitVec.ofNat 64 (d + f)) (d + f))
-    (ha : d + f ≤ 2 ^ 64) : Miss H (sp - BitVec.ofNat 64 f - BitVec.ofNat 64 d) d := by
-  rw [BitVec.sub_sub, ← BitVec.ofNat_add, Nat.add_comm f d]
-  exact h.zero ha (Nat.le_add_right _ _)
-
-theorem Miss.disjoint {H : Region} {a : Addr} {n : Nat} (h : Miss H a n) : Region.Disjoint ⟨a, n⟩ H :=
-  fun x hx => h x (by simp only [Region.Contains] at hx; omega_using [hx])
 
 theorem addrs_ov {H : Region} {hv : Mem} (i : Instr) (s : State) : isa.addrs i (s.ov H hv) = isa.addrs i s := by
   rw [State.ov_eq_patch]; exact addrs_patch i
@@ -545,27 +543,37 @@ theorem Exec.ov {H : Region} {hv : Mem} {c : Prog isa} {s s' : State} {t : List 
   | @frame i j b s₀ s₁ s₂ s₃ _ hp hx hq ih =>
     simp only [Code.x86_64Depth] at hd hm
     have hb : SpSafe b := fun x hx => hsp x (by simp [instrs, hx])
-    obtain ⟨r₁, w₁, -, e₁, -, -⟩ := push_eq hp
+    obtain ⟨_, r₁, -, -, -⟩ := push_eq hp
+    obtain ⟨n, k, hn, hk, hns, e₁, w₁, -⟩ := push_frameD hp
     have hpm : Miss H (s₀.gpr .rsp - BitVec.ofNat 64 i.frameBytes) i.frameBytes :=
       hm.below (Nat.le_add_left _ _) hd
+    have hnm : Miss H (s₀.gpr .rsp - BitVec.ofNat 64 n) n := hpm.below hn (by omega_using [hd])
+    have hkn : (BitVec.ofNat 64 k).toNat = k := by
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk, hns, (s₀.gpr Reg.rsp).isLt])]
     have hc₁ : Clear H s₁ := by
       intro r hr
       rw [r₁, w₁] at hr
       rcases List.mem_append.mp hr with hr | hr
       · exact hc r (List.mem_append_left _ hr)
       · rcases List.mem_cons.mp hr with rfl | hr
-        · by_cases hs : ∃ rs, i = .save rs
-          · obtain ⟨rs, rfl⟩ := hs
-            intro x hx; simp only [Instr.frameWr, Region.Contains] at hx; omega_using [hx]
-          · rw [frameWr_of_not_save (fun rs h => hs ⟨rs, h⟩)]; exact hpm.disjoint
+        · rw [e₁]; exact (hnm.sub (k := k) (m := n - k) (by omega_using [hk]) (by omega_using [hn, hd])).disjoint
         · exact hc r (List.mem_append_right _ hr)
     have hb₁ : Miss H (s₁.gpr .rsp - BitVec.ofNat 64 b.x86_64Depth) b.x86_64Depth := by
-      rw [e₁]; exact hm.inner hd
-    have hq' : Miss H (s₂.gpr .rsp) j.popBytes := by
-      rw [popBytes_frame hp hq, Exec.rsp hb hx, e₁]; exact hpm
-    have hp' : isa.push i (s₀.ov H hv) = some (s₁.ov H hv) := by rw [push_ov i s₀ hpm, hp]; rfl
+      rw [e₁]; exact (hm.below (b := b.x86_64Depth + n) (by omega_using [hn]) hd).inner (by omega_using [hn, hd])
+    have hq' : ∀ f : Region, s₁.wr.head? = some f →
+        (f.base - s₁.gpr .rsp).toNat + f.len ≤ 2 ^ 64 ∧
+          Miss H (s₂.gpr .rsp) ((f.base - s₁.gpr .rsp).toNat + f.len) := by
+      intro f hf
+      rw [w₁, List.head?_cons, Option.some.injEq] at hf
+      subst hf
+      simp only
+      rw [BitVec.add_comm (s₁.gpr .rsp), BitVec.add_sub_cancel, hkn, Nat.add_sub_cancel' hk,
+        Exec.rsp hb hx, e₁]
+      exact ⟨by omega_using [hn, hd], hnm⟩
+    have hp' : isa.push i (s₀.ov H hv) = some (s₁.ov H hv) := by
+      rw [push_ov i s₀ (by omega_using [hd]) hpm, hp]; rfl
     have hq'' : isa.pop j (s₁.ov H hv) (s₂.ov H hv) = some (s₃.ov H hv) := by
-      rw [pop_ov j s₁ s₂ (by rw [popBytes_frame hp hq]; omega_using [hd]) hq', hq]; rfl
+      rw [pop_ov j s₁ s₂ hq', hq]; rfl
     have hx' := Exec.frame hp' (ih hb (by omega_using [hd]) hc₁ hb₁) hq''
     rw [addrs_ov, addrs_ov] at hx'
     exact hx'
@@ -788,8 +796,9 @@ theorem NoResidue.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {k
   have hun : (saveIn0 rs s₁).unknowns = (saveIn0 rs s₂).unknowns := by
     rw [saveIn0_unknowns, saveIn0_unknowns]; exact hu
   obtain ⟨hor, hfl⟩ := hr _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi hin hun f₁ f₂
-  obtain ⟨-, hU⟩ := Scrub.Exec.unknowns_agree f₁ [] [] f₂
-    (by intro n hn; rw [saveIn0_syms, saveIn0_syms]; exact hsy s₁ s₂ h₁ h₂ hp n hn) hun
+  obtain ⟨-, hU⟩ := Scrub.Exec.unknowns_agree f₁ [] [] f₂ (SpSafe.of_all hsp)
+    (by intro n hn; rw [saveIn0_syms, saveIn0_syms]; exact hsy s₁ s₂ h₁ h₂ hp n hn)
+    (by simp only [saveIn0_gpr, saveIn, (pushRegs_eq _ rs).2.2.1, hsp']) hun
     (by rw [List.append_nil, List.append_nil]; exact hct _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi f₁ f₂)
   obtain ⟨hrd, hwr, hg, -⟩ := ho
   obtain ⟨-, -, hg', hax', hcf, hzf, hsf, hof, hx, hy, hz, hyH, hzH, hmx, hk, hm⟩ := hor

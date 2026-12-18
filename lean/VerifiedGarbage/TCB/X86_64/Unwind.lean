@@ -20,7 +20,7 @@ public import VerifiedGarbage.TCB.Unwind
   §3.6.2, Figure 3.36, "DWARF Register Number Mapping").
 * What an instruction may write (`clobbers`): its destination register
   (`Instr.dst`), `rax` and `rdx` of `mul`, both of `mulx`, and the registers a
-  frame's pop loads. (Every other instruction writes no general-purpose
+  frame's pop loads, and the scratch register of `allocDyn`. (Every other instruction writes no general-purpose
   register: `Proof/Framework/X86_64/Unwind.lean` proves it, as it proves the
   rest.)
 * A frame that saves registers (`save rs`, SDM Vol. 2, "PUSH": each `push
@@ -28,8 +28,9 @@ public import VerifiedGarbage.TCB.Unwind
   number), the first 8 bytes below the stack pointer before it, as
   `TCB/Unwind.lean` says.
 * The rules are for code whose instructions write `rsp` only as the push and
-  pop of a frame, and whose every frame that saves registers is popped by
-  loading the same registers back (`save rs` by `restore rs`; `codeOk`:
+  pop of a frame, whose frames have no size in a register (`allocDyn`), and
+  whose every frame that saves registers is popped by loading the same
+  registers back (`save rs` by `restore rs`; `codeOk`:
   every artifact's code, `Artifact.spSafe`), from
   an entry state whose writable regions are apart from the return address and
   from the stack below `rsp` that the code and what it calls use
@@ -81,6 +82,7 @@ def Instr.clobbersGpr (i : Instr) (r : Reg) : Bool :=
   | .mulx hi lo _ => r == hi || r == lo
   | .pop d _ => r == d
   | .restore rs => rs.contains r
+  | .allocDyn _ t _ => r == t
   | _ => i.dst == some r
 
 /-- The registers the push of a frame saves, by DWARF number, in the order it
@@ -90,13 +92,16 @@ def Instr.unwindSaves : Instr → List Nat
   | _ => []
 
 /-- Every frame of `c` (and of what it calls) that saves registers is popped by
-loading the same registers back. -/
+loading the same registers back, and none has its size in a register
+(`allocDyn`, `freeDyn`), whose bytes are not those `frameBytes` gives. -/
 def framesPaired : Prog isa → Bool
   | .block _ => true
   | .seq a b | .ite _ a b => framesPaired a && framesPaired b
   | .loop b _ | .call _ b => framesPaired b
   | .frame i b j =>
     (match i, j with
+      | .allocDyn .., _ => false
+      | _, .freeDyn => false
       | .save rs, .restore rs' => rs == rs'
       | .save _, _ => false
       | _, .restore _ => false

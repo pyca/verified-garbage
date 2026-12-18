@@ -1798,7 +1798,7 @@ theorem restoreFx {rs : List Reg} {a s s' : State} (h : isa.pop (.restore rs) a 
   obtain ⟨-, -, sp, g⟩ := popRegs_eq s rs.reverse
   have sh := popRegs_shape' s rs.reverse
   refine ⟨?_, by rw [sp, List.length_reverse], fun r h1 h2 => g r h1 fun h => h2 (List.mem_reverse.mp h), ?_, ?_, ?_,
-    rfl, rfl, by rw [hsp]; exact htop⟩
+    rfl, rfl, by rw [hsp]; exact Nat.le_of_lt htop⟩
   · show s.wr = _ :: s.wr.tail
     rw [hwr]
     cases hw : a.wr with

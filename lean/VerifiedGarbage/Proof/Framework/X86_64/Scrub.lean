@@ -1725,6 +1725,7 @@ theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁
     refine ⟨_, hc.2.2.2.2.2, funext fun n => congrArg s₂.unknowns ?_⟩
     rw [BitVec.add_comm (s₁.gpr .rsp), BitVec.add_sub_cancel, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega_using [hc.2.2.1])]
+    dsimp only
     omega
 
 /-- A frame uses the unknowns of the bytes its push moved `rsp` by. -/
@@ -1752,6 +1753,9 @@ theorem push_rsp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s =
   cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
     split at h' <;> cases h'
   case push rs _ _ =>
+    show (pushRegs s rs).gpr .rsp = (pushRegs s' rs).gpr .rsp
+    rw [(pushRegs_eq s rs).2.2.1, (pushRegs_eq s' rs).2.2.1, hs]
+  case save rs _ _ =>
     show (pushRegs s rs).gpr .rsp = (pushRegs s' rs).gpr .rsp
     rw [(pushRegs_eq s rs).2.2.1, (pushRegs_eq s' rs).2.2.1, hs]
   case subRsp =>

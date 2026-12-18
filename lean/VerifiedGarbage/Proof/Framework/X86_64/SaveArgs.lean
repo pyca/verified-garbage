@@ -768,13 +768,13 @@ theorem argsFrame_run {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptrBits).length)
   -- The frame's push and pop.
   have hpush : isa.push (.subRsp b) (saveIn0 [.rbp] s) = some (argsIn b s) := by
     simp only [isa, push, argsIn, allocState]
-    refine ite_eq_left ⟨by omega_using [hb], hb1, hb2, ?_⟩
+    refine ite_eq_left ⟨by omega_using [hb], by unfold frameMax; omega_using [hb1], hb2, ?_⟩
     rw [saveIn0_gpr, saveIn_rsp, toNat_sub_ofNat (by simp; omega_using [hsb])]
     simp; omega_using [hsb]
   have hpop : isa.pop (.addRsp b) (argsIn b s) (argsWiped sig b s s₃) =
       some (popState b (saveIn0 [.rbp] s) (argsWiped sig b s s₃)) := by
     simp only [isa, pop]
-    refine ite_eq_left ⟨by omega_using [hb], hb1, hb2, ?_, rfl, ?_⟩
+    refine ite_eq_left ⟨by omega_using [hb], by unfold frameMax; omega_using [hb1], hb2, ?_, rfl, ?_⟩
     · simp [argsWiped, State.setReg32, State.setReg, hrsp₃, argsIn_rsp]
     · rfl
   have hex := Exec.seq (Exec.frame hpush (Exec.seq (Exec.block hcop') (Exec.seq hw (Exec.block hwipe))) hpop)
@@ -1510,10 +1510,12 @@ theorem argsNoResidue {c : Prog isa} {rb : Nat} {P : State → Prop} {Q : State 
   have q₂' := hPQ.1 _ _ hS₂ q₂
   obtain ⟨hO, -⟩ := hr _ _ _ _ _ _ ⟨p₁, q₁⟩ ⟨p₂', q₂'⟩ pubQ hout hun f₁ f₂'
   have hct := h.2.1 _ _ _ _ _ _ ⟨p₁, q₁⟩ ⟨p₂', q₂'⟩ pubQ f₁ f₂'
-  obtain ⟨-, hU⟩ := Scrub.Exec.unknowns_agree f₁ [] [] f₂' (fun n hn => by
+  obtain ⟨-, hU⟩ := Scrub.Exec.unknowns_agree f₁ [] [] f₂' hsafe (fun n hn => by
       rw [State.ovs_eq]
       show (narrowA cs sig b s₁).syms n = (narrowA cs sig b s₂).syms n
-      rw [narrowA_syms, narrowA_syms]; exact hsy s₁ s₂ h₁ h₂ hpq n hn) hun
+      rw [narrowA_syms, narrowA_syms]; exact hsy s₁ s₂ h₁ h₂ hpq n hn)
+    (by rw [State.ovs_eq]; show (narrowA cs sig b s₁).gpr .rsp = (narrowA cs sig b s₂).gpr .rsp
+        rw [narrowA_rsp, narrowA_rsp, hsp']) hun
     (by rw [List.append_nil, List.append_nil]; exact hct)
   rw [State.ovs_eq] at hU hO
   obtain ⟨-, -, hOg, hOa, -, -, -, -, O₁, O₂, O₃, O₄, O₅, O₆, O₇, hOm⟩ := hO

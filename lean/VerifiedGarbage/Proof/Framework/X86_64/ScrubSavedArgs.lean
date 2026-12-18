@@ -245,7 +245,7 @@ theorem VerifiedScrubbed.savedArgsC {api : Api} {cs : List (String × List (BitV
 
 /-- `verifiedScrubbedAll` of a function with tables of constants, in a frame
 that saves `rbp` and copies the stack arguments. -/
-theorem verifiedScrubbedAllAC {api : Api} (r : Unscrubbed api target) (v : VecLevel)
+theorem verifiedScrubbedAllAC {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel)
     {cs : List (String × List (BitVec 64))} {n rb b m : Nat}
     (hpost : ∀ k, PostOut (api.contract (abiC cs) k) (retBitsOf r))
     (hsf : SaveArgsFactsC api cs r.stack b)
@@ -257,14 +257,14 @@ theorem verifiedScrubbedAllAC {api : Api} (r : Unscrubbed api target) (v : VecLe
     (htb : r.tables = [] := by rfl) (hm : nStack api.sig = m := by rfl)
     {kc : Contract isa}
     (hkc : api.contract (abiC cs) (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code)) kc rb := by
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code lm)) kc rb := by
   subst hkc hm
   have hpr : PostOut r.contract (retBitsOf r) := by rw [hA]; exact hpost _
-  have h := verifiedScrubbedAll r v hpr hs hn hb
+  have h := verifiedScrubbedAll (lm := lm) r v hpr hs hn hb
   have hic := tablesCall_of_side hs
   rw [htb] at hic
   subst hn hb
-  have hin : UpperLock.inames (scrubAll v (retBitsOf r) r.stack r.code) = UpperLock.inames r.code :=
+  have hin : UpperLock.inames (scrubAll v (retBitsOf r) r.stack r.code lm) = UpperLock.inames r.code :=
     scrubKs_inames_eq ..
   rw [hA] at h
   exact VerifiedScrubbed.savedArgsC h (scrubKs_spSafe r.spSafe) (scrubKs_depth hs)
@@ -280,7 +280,7 @@ theorem SaveArgsFacts.sat_le {api : Api} {stack b : Nat} (h : SaveArgsFacts api 
 
 /-- `verifiedScrubbedAll` in a frame that saves `rbp` and copies the stack
 arguments, of `SaveArgsFactsP`. -/
-theorem verifiedScrubbedAllAP {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
+theorem verifiedScrubbedAllAP {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
     (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r))
     (hsf : SaveArgsFactsP api r.stack b)
     (hs : scrubSideG r.code r.stack (retBitsOf r) v true (wipeKs (chunksA r.stack)) (chunksA r.stack)
@@ -291,18 +291,18 @@ theorem verifiedScrubbedAllAP {api : Api} (r : Unscrubbed api target) (v : VecLe
     (hm : nStack api.sig = m := by rfl)
     {kc : Contract isa}
     (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code)) kc rb := by
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code lm)) kc rb := by
   subst hkc hm
   have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
   have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
-  have h := verifiedScrubbedAll r v hpr hs hn hb
+  have h := verifiedScrubbedAll (lm := lm) r v hpr hs hn hb
   subst hn
   exact Unscrubbed.savedArgsP r h (scrubKs_spSafe r.spSafe) (scrubKs_depth hs) (scrubKs_inames_eq ..)
     (tablesCall_of_side hs) hpost hcs htb hsf
 
 /-- `verifiedScrubbedAll` in a frame that saves `rbp` and copies the stack
 arguments. -/
-theorem verifiedScrubbedAllA {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
+theorem verifiedScrubbedAllA {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
     (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r))
     (hsf : SaveArgsFacts api r.stack b)
     (hs : scrubSideG r.code r.stack (retBitsOf r) v true (wipeKs (chunksA r.stack)) (chunksA r.stack)
@@ -313,12 +313,12 @@ theorem verifiedScrubbedAllA {api : Api} (r : Unscrubbed api target) (v : VecLev
     (hm : nStack api.sig = m := by rfl)
     {kc : Contract isa}
     (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code)) kc rb :=
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code lm)) kc rb :=
   verifiedScrubbedAllAP r v hpost hsf.toP hs hn hb hcs htb hm hkc
 
 /-- `verifiedScrubbedAllFill` in a frame that saves `rbp` and copies the
 stack arguments. -/
-theorem verifiedScrubbedAllFillA {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedAllFillA {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb b m : Nat}
     (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r)) (hf : Fill k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level)
@@ -330,12 +330,12 @@ theorem verifiedScrubbedAllFillA {api : Api} (r : Unscrubbed api target) (v : Ve
     (hl : litSide stack rb = true := by decide)
     {kc : Contract isa}
     (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code))
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code lm))
       kc rb := by
   subst hkc hm
   have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
   have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
-  have h := verifiedScrubbedAllFill r v hpr hf hks hk [] hn hb htb ha hl
+  have h := verifiedScrubbedAllFill (lm := lm) r v hpr hf hks hk [] hn hb htb ha hl
   subst hn hb
   have ha' := ha
   simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'
@@ -349,13 +349,13 @@ theorem verifiedScrubbedAllFillA {api : Api} (r : Unscrubbed api target) (v : Ve
 /-- A cleanup's theorem, its code's depth and the functions it calls
 indirectly, in a frame that saves `rbp` and copies the stack arguments: what
 each form of `verifiedScrubbedAll…A` derives from its own checks. -/
-theorem Unscrubbed.savedArgsScrub {api : Api} (r : Unscrubbed api target) (v : VecLevel) {rb stack b : Nat}
-    (h : VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb)
+theorem Unscrubbed.savedArgsScrub {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {rb stack b : Nat}
+    (h : VerifiedScrubbed target (scrubAll v rb stack r.code lm) r.contract rb)
     (hd : r.code.x86_64Depth ≤ stack) (hic : tablesCall r.code r.tables = true)
     (hl : litSide stack rb = true) (hn : r.stack = stack)
     (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r))
     (hcs : r.consts = []) (htb : r.tables = []) (hsf : SaveArgsFacts api r.stack b) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) (scrubAll v rb stack r.code))
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) (scrubAll v rb stack r.code lm))
       (api.contract abi (r.stack + b + 8)) rb := by
   have hl' := hl
   simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
@@ -365,7 +365,7 @@ theorem Unscrubbed.savedArgsScrub {api : Api} (r : Unscrubbed api target) (v : V
 
 /-- `verifiedScrubbedAllFillM` in a frame that saves `rbp` and copies the
 stack arguments. -/
-theorem verifiedScrubbedAllFillMA {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedAllFillMA {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb b m : Nat}
     (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r)) (hf : Fill k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level)
@@ -377,12 +377,12 @@ theorem verifiedScrubbedAllFillMA {api : Api} (r : Unscrubbed api target) (v : V
     (hl : litSide stack rb = true := by decide)
     {kc : Contract isa}
     (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code))
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code lm))
       kc rb := by
   subst hkc hm
   have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
   have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
-  have h := verifiedScrubbedAllFillM r v hpr hf hks hk [] hn hb htb ha hl
+  have h := verifiedScrubbedAllFillM (lm := lm) r v hpr hf hks hk [] hn hb htb ha hl
   subst hb
   have ha' := ha
   simp only [stubSideM, lvRAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'

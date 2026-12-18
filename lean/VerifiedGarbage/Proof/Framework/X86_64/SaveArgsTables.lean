@@ -288,7 +288,7 @@ theorem upFill_depth {v : VecLevel} {a c : Prog isa}
 
 /-- `verifiedScrubbedOrUpFill` in a frame that saves `rbp` and copies the
 stack arguments, of a function with tables. -/
-theorem verifiedScrubbedOrUpFillAT {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedOrUpFillAT {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {σ : String → Option (String × Prog isa)} {n : String → Nat} {m : Nat} {N : List String}
     {stack rb b mm : Nat} {t : String × List FnTable} {ts : List (String × List FnTable)}
     (hpost : PostOut r.contract (retBitsOf r))
@@ -304,8 +304,8 @@ theorem verifiedScrubbedOrUpFillAT {api : Api} (r : Unscrubbed api target) (v : 
     (hl : litSide stack rb = true := by decide)
     {kc : Contract isa}
     (hkc : api.contract (abi.withTables api.sig (t :: ts)) (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b mm (scrubAll v rb stack r.code)) kc rb := by
-  have h := verifiedScrubbedOrUpFill r v hpost hf hN hσu hσc hn hb ha hl
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b mm (scrubAll v rb stack r.code lm)) kc rb := by
+  have h := verifiedScrubbedOrUpFill (lm := lm) r v hpost hf hN hσu hσc hn hb ha hl
   have hic : tablesCall r.code r.tables = true := by
     unfold tablesCall
     exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
@@ -318,7 +318,7 @@ theorem verifiedScrubbedOrUpFillAT {api : Api} (r : Unscrubbed api target) (v : 
 
 /-- `verifiedScrubbedAllUpFill` in the frame that saves `rbp` and copies the
 stack arguments, for a function with tables. -/
-theorem verifiedScrubbedAllUpFillAT {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
+theorem verifiedScrubbedAllUpFillAT {lm : Nat} {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
     {N : List String} {stack rb b mm : Nat} {t : String × List FnTable} {ts : List (String × List FnTable)}
     (hpost : PostOut r.contract (retBitsOf r))
     (hpost' : PostOut (api.contract (abi.withTables api.sig (t :: ts)) (r.stack + b + 8)) (retBitsOf r))
@@ -330,8 +330,8 @@ theorem verifiedScrubbedAllUpFillAT {api : Api} (r : Unscrubbed api target) {a :
     (hl : litSide stack rb = true := by decide)
     {kc : Contract isa}
     (hkc : api.contract (abi.withTables api.sig (t :: ts)) (r.stack + b + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b mm (scrubAll .sse rb stack r.code)) kc rb := by
-  have h := verifiedScrubbedAllUpFill r hpost hf hN hn hb ha hl
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b mm (scrubAll .sse rb stack r.code lm)) kc rb := by
+  have h := verifiedScrubbedAllUpFill (lm := lm) r hpost hf hN hn hb ha hl
   have hic : tablesCall r.code r.tables = true := by
     unfold tablesCall
     exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))

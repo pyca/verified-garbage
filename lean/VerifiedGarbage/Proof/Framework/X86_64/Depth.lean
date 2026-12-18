@@ -74,7 +74,7 @@ theorem exec_rsp {i : Instr} {s s' : State} (hw : isa.writesSp i = false) (h : e
     simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hw
     simp only [Taint.clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h => hw.1 h.symm, fun h => hw.2 h.symm⟩
-  case push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm =>
+  case push | pop | subRsp | addRsp | allocDyn | freeDyn | save | restore | callr | callm =>
     simp only [reduceExec, reduceCtorEq] at h
   all_goals first | exact hw | decide
 
@@ -105,7 +105,7 @@ theorem push_frameD {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) 
     rename_i hc
     obtain ⟨-, -, h₃, -⟩ := pushRegs_eq s rs
     refine ⟨_, _, Nat.le_refl _, Nat.le_refl _, hc.2.2.2, h₃, ?_, (pushRegs_mem s rs hc.2.2.1 hc.2.2.2).1⟩
-    rw [h₃, BitVec.sub_add_cancel, Nat.sub_self]; rfl
+    simp only [h₃, Instr.frameBytes, BitVec.sub_add_cancel, Nat.sub_self]
   case subRsp bytes =>
     split at h <;> cases h
     rename_i hc

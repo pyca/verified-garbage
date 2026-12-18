@@ -38,7 +38,7 @@ variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post 
   {x : String} {xs : List String}
 
 /-- `verifiedScrubbedAllFns` in a frame that saves `rbp`. -/
-theorem verifiedScrubbedAllFnsS {c : Prog isa} (v : VecLevel) {rb : Nat}
+theorem verifiedScrubbedAllFnsS {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Nat}
     (h : Verified target c (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak))
     (hpost : PostOut (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak) rb)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
@@ -48,9 +48,9 @@ theorem verifiedScrubbedAllFnsS {c : Prog isa} (v : VecLevel) {rb : Nat}
     (hk : (sig.words abi.ptrBits).length ≤ 6)
     (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide)
     (hst : stack + 16 ≤ 2 ^ 64 := by decide) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll v rb stack c))
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll v rb stack c lm))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + 8) leak) rb := by
-  have h' := verifiedScrubbedAllFns v h hpost hsp hd hlv hmx hin hb hl
+  have h' := verifiedScrubbedAllFns (lm := lm) v h hpost hsp hd hlv hmx hin hb hl
   subst hb
   have hl' := hl
   simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
@@ -62,7 +62,7 @@ end
 
 open VG.Impl.ForwardCall.X86_64 (forwardAt) in
 /-- `verifiedScrubbedSlottedR` in a frame that saves `rbp`. -/
-theorem verifiedScrubbedSlottedRS {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb : Nat}
+theorem verifiedScrubbedSlottedRS {lm : Nat} {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb : Nat}
     {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
     {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
     {j bytes : Nat}
@@ -91,9 +91,9 @@ theorem verifiedScrubbedSlottedRS {name x : String} {xs : List String} {c c' : P
     (hst' : stack + bytes + 8 + 16 ≤ 2 ^ 64)
     (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
     VerifiedScrubbed target
-      (Impl.Save.X86_64.withSave [.rbp] (scrubAll v rb (stack + bytes + 8) (forwardAt bytes j (x :: xs) name c')))
+      (Impl.Save.X86_64.withSave [.rbp] (scrubAll v rb (stack + bytes + 8) (forwardAt bytes j (x :: xs) name c') lm))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 8) leak) rb := by
-  have h' := verifiedScrubbedSlottedR (name := name) v h hc hsp hside hk hln hb hst hpre hpost hpostOut hsat hleak hrb hl
+  have h' := verifiedScrubbedSlottedR (lm := lm) (name := name) v h hc hsp hside hk hln hb hst hpre hpost hpostOut hsat hleak hrb hl
   subst hrb
   have hside' := hside
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside'
@@ -112,7 +112,7 @@ theorem verifiedScrubbedSlottedRS {name x : String} {xs : List String} {c c' : P
     simpa [slotOffs, List.mem_map, Function.comp_def] using this
 
 /-- `verifiedScrubbedAllUpFill` in a frame that saves `rbp`. -/
-theorem verifiedScrubbedAllUpFillS {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
+theorem verifiedScrubbedAllUpFillS {lm : Nat} {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
     {N : List String} {stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hf : TFill m N a r.code)
     (hN : ∀ f ∈ N, f ∈ tableFns r.tables)
@@ -122,9 +122,9 @@ theorem verifiedScrubbedAllUpFillS {api : Api} (r : Unscrubbed api target) {a : 
     (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack := by save_facts)
     {kc : Contract isa}
     (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll .sse rb stack r.code)) kc rb := by
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll .sse rb stack r.code lm)) kc rb := by
   subst hkc
-  have h := verifiedScrubbedAllUpFill r hpost hf hN hn hb ha hl
+  have h := verifiedScrubbedAllUpFill (lm := lm) r hpost hf hN hn hb ha hl
   subst hn hb
   have ha' := ha
   simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at ha'
@@ -318,15 +318,15 @@ theorem SaveFacts.of_sat {A : Abi isa} {api : Api}
   ⟨⟨_, _, _, contract_eq_of hc A⟩, hk, hr, hsat⟩
 
 /-- `SelScrub.scrubbed` in a frame that saves `rbp`. -/
-theorem SelScrub.scrubbedS {api : Api} (r : Unscrubbed api target) {n rb : Nat}
+theorem SelScrub.scrubbedS {lm : Nat} {api : Api} (r : Unscrubbed api target) {n rb : Nat}
     (a : SelScrub api.sig n rb r.code) (hpost : PostOut r.contract (retBitsOf r))
     (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) (ht : r.tables = [] := by rfl)
     (hf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack := by save_facts)
     {kc : Contract isa}
     (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubSel a.level rb n a.runs r.code)) kc rb := by
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubSel a.level rb n a.runs r.code lm)) kc rb := by
   subst hkc
-  have h' := SelScrub.scrubbed r a hpost hn hb ht
+  have h' := SelScrub.scrubbed (lm := lm) r a hpost hn hb ht
   subst hn hb
   have hs := a.side
   rw [← ht] at hs
@@ -334,7 +334,7 @@ theorem SelScrub.scrubbedS {api : Api} (r : Unscrubbed api target) {n rb : Nat}
     (tablesCall_of_side hs) hpost hf
 
 /-- `verifiedScrubbedAllFillG` in a frame that saves `rbp`. -/
-theorem verifiedScrubbedAllFillGS {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedAllFillGS {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hf : FillG k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level) (ts : List (String × List FnTable) := [])
@@ -344,9 +344,9 @@ theorem verifiedScrubbedAllFillGS {api : Api} (r : Unscrubbed api target) (v : V
     (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack := by save_facts)
     {kc : Contract isa}
     (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
-    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll v rb stack r.code)) kc rb := by
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll v rb stack r.code lm)) kc rb := by
   subst hkc
-  have h := verifiedScrubbedAllFillG r v hpost hf hks hk ts hn hb htb ha hl
+  have h := verifiedScrubbedAllFillG (lm := lm) r v hpost hf hks hk ts hn hb htb ha hl
   subst hn hb htb
   have ha' := ha
   simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'

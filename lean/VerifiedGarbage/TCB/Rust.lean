@@ -852,8 +852,8 @@ def emission {M : ISA} (F : Prog M → List Line) (P : Printer M) (c : Prog M) :
 /-- What the emitter writes of a function of the target whose code is `c`
 (`Emission`), as the code of a call is compared with it (`badCall`): with the
 lines of an internal function (`EmitTarget.WithUnwind.internalFunction`). -/
-def EmitTarget.WithUnwind.emission (T : EmitTarget.WithUnwind) (c : Prog T.isa) : Emission :=
-  VG.emission T.internalFunction T.printer c
+def _root_.VG.EmitTarget.WithUnwind.emission (T : EmitTarget.WithUnwind) (c : Prog T.isa) : Emission :=
+  Rust.emission T.internalFunction T.printer c
 
 /-- A function as emitted: its code and what is written of it, `E` it. -/
 abbrev Emitted {M : ISA} (E : Prog M → Emission) : Type :=

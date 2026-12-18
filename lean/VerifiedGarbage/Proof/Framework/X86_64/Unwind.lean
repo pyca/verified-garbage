@@ -46,9 +46,16 @@ theorem clobbers_of_clobbersGpr {i : Instr} {r : Reg} (hr : r ≠ .rsp)
     (h : i.clobbersGpr r = false) : Taint.clobbers i r = false := by
   cases i <;> simp_all [Instr.clobbersGpr, Taint.clobbers, Taint.dstOf, Instr.dst]
 
+/-- A frame of paired code has a fixed size, and its body is paired. -/
+theorem framesPaired_frame {i j : Instr} {b : Prog isa} (h : framesPaired (.frame i b j) = true) :
+    i.dynFrame = false ∧ framesPaired b = true := by
+  simp only [framesPaired, Bool.and_eq_true] at h
+  refine ⟨?_, h.2⟩
+  cases i <;> first | rfl | simp at h
+
 /-- The facts that hold at every point of a run (see the module docs). -/
 theorem Runs.inv {c : Prog isa} {s : State} {ctx : List Instr} {s' : State}
-    (h : Unwind.Runs isa c s ctx s') (hc : SpSafe c) (hd : c.x86_64Depth < 2 ^ 64) :
+    (h : Unwind.Runs isa c s ctx s') (hc : SpSafe c) (hpr : framesPaired c = true) (hd : c.x86_64Depth < 2 ^ 64) :
     s'.gpr .rsp + BitVec.ofNat 64 (ctx.map Instr.frameBytes).sum = s.gpr .rsp ∧
       (ctx.map Instr.frameBytes).sum ≤ c.x86_64Depth ∧
       Frame (s.wr ++ [below (s.gpr .rsp) c.x86_64Depth]) s.mem s'.mem ∧
@@ -73,14 +80,16 @@ theorem Runs.inv {c : Prog isa} {s : State} {ctx : List Instr} {s' : State}
   | @seqL c₁ c₂ _ _ _ _ ih =>
     have hc₁ : SpSafe c₁ := fun i hi => hc i (List.mem_append_left _ hi)
     simp only [Code.x86_64Depth] at hd ⊢
-    obtain ⟨e, hle, hf, hw, hg⟩ := ih hc₁ (by omega_using [hd])
+    simp only [framesPaired, Bool.and_eq_true] at hpr
+    obtain ⟨e, hle, hf, hw, hg⟩ := ih hc₁ hpr.1 (by omega_using [hd])
     exact ⟨e, by omega_using [hle], Frame.below_mono hf (by omega_using []) hd, hw,
       fun r hr hcl => hg r hr fun i hi => hcl i (List.mem_append_left _ hi)⟩
   | @seqR c₁ c₂ s₀ s₁ _ _ _ he _ ih =>
     have hc₁ : SpSafe c₁ := fun i hi => hc i (List.mem_append_left _ hi)
     have hc₂ : SpSafe c₂ := fun i hi => hc i (List.mem_append_right _ hi)
     simp only [Code.x86_64Depth] at hd ⊢
-    obtain ⟨e, hle, hf, hw, hg⟩ := ih hc₂ (by omega_using [hd])
+    simp only [framesPaired, Bool.and_eq_true] at hpr
+    obtain ⟨e, hle, hf, hw, hg⟩ := ih hc₂ hpr.2 (by omega_using [hd])
     have hsp := Exec.rsp hc₁ he
     have hwr := (Exec.rdwr he).2
     rw [hsp, hwr] at hf hw
@@ -92,17 +101,19 @@ theorem Runs.inv {c : Prog isa} {s : State} {ctx : List Instr} {s' : State}
     exact Exec.gpr (fun i hi => hcl i (List.mem_append_left _ hi)) he
   | iteT _ _ ih =>
     simp only [Code.x86_64Depth] at hd ⊢
-    obtain ⟨e, hle, hf, hw, hg⟩ := ih (fun i hi => hc i (List.mem_append_left _ hi)) (by omega_using [hd])
+    simp only [framesPaired, Bool.and_eq_true] at hpr
+    obtain ⟨e, hle, hf, hw, hg⟩ := ih (fun i hi => hc i (List.mem_append_left _ hi)) hpr.1 (by omega_using [hd])
     exact ⟨e, by omega_using [hle], Frame.below_mono hf (by omega_using []) hd, hw,
       fun r hr hcl => hg r hr fun i hi => hcl i (List.mem_append_left _ hi)⟩
   | iteF _ _ ih =>
     simp only [Code.x86_64Depth] at hd ⊢
-    obtain ⟨e, hle, hf, hw, hg⟩ := ih (fun i hi => hc i (List.mem_append_right _ hi)) (by omega_using [hd])
+    simp only [framesPaired, Bool.and_eq_true] at hpr
+    obtain ⟨e, hle, hf, hw, hg⟩ := ih (fun i hi => hc i (List.mem_append_right _ hi)) hpr.2 (by omega_using [hd])
     exact ⟨e, by omega_using [hle], Frame.below_mono hf (by omega_using []) hd, hw,
       fun r hr hcl => hg r hr fun i hi => hcl i (List.mem_append_right _ hi)⟩
-  | loopBody _ ih => exact ih hc hd
+  | loopBody _ ih => exact ih hc hpr hd
   | @loopNext body _ s₀ s₁ _ _ _ he _ _ ih =>
-    obtain ⟨e, hle, hf, hw, hg⟩ := ih hc hd
+    obtain ⟨e, hle, hf, hw, hg⟩ := ih hc hpr hd
     have hsp := Exec.rsp (c := body) hc he
     have hwr := (Exec.rdwr he).2
     rw [hsp, hwr] at hf hw
@@ -115,8 +126,9 @@ theorem Runs.inv {c : Prog isa} {s : State} {ctx : List Instr} {s' : State}
     simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons,
       List.sum_nil, Nat.add_zero]
     have hb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])
-    obtain ⟨e, hle, hf, hw, hg⟩ := ih hb (by omega_using [hd])
-    obtain ⟨e₁, w₁, -, f₀⟩ := push_frame hp
+    obtain ⟨hi, hpb⟩ := framesPaired_frame hpr
+    obtain ⟨e, hle, hf, hw, hg⟩ := ih hb hpb (by omega_using [hd])
+    obtain ⟨e₁, w₁, -, f₀⟩ := push_frame hi hp
     rw [w₁, e₁] at hf
     rw [e₁] at e hw
     refine ⟨?_, by omega_using [hle], ?_, ?_, ?_⟩
@@ -140,7 +152,7 @@ theorem Runs.inv {c : Prog isa} {s : State} {ctx : List Instr} {s' : State}
         · exact .inl hr
       · exact .inr fun a ha => below_below _ _ _ a (hr a ha)
     · intro r hr hcl
-      obtain ⟨-, -, g₁, -⟩ := push_eq hp
+      obtain ⟨-, -, g₁, -⟩ := push_eqS hi hp
       rw [hg r hr fun x hx => hcl x (by simp [instrs, hx]), g₁ r hr]
 
 /-- A call is entered at a point of the run, below the frames around it and
@@ -253,11 +265,7 @@ theorem framesPaired_save {rs : List Reg} {b : Prog isa} {j : Instr}
   simp only [framesPaired, Bool.and_eq_true] at h
   obtain ⟨h₁, h₂⟩ := h
   refine ⟨?_, h₂⟩
-  split at h₁
-  · rename_i heq
-    cases heq
-    simp only [beq_iff_eq] at h₁; subst h₁; rfl
-  all_goals simp_all
+  split at h₁ <;> simp_all
 
 /-- The registers a save frame pushed are the bytes below its push's `rsp`. -/
 theorem save_slot {rs : List Reg} {s s₁ : State} {m' : Mem} {D : Nat}
@@ -266,7 +274,7 @@ theorem save_slot {rs : List Reg} {s s₁ : State} {m' : Mem} {D : Nat}
     (hf : Frame (s₁.wr ++ [below (s₁.gpr .rsp) D]) s₁.mem m') {k : Nat} (hk : k < rs.length) :
     m'.readW (s.gpr .rsp - BitVec.ofNat 64 (8 * (k + 1))) 64 = s.gpr rs[k] := by
   have hlt := (s.gpr .rsp).isLt
-  obtain ⟨e₁, w₁, -, -⟩ := push_frame hp
+  obtain ⟨e₁, w₁, -, -⟩ := push_frame rfl hp
   simp only [Instr.frameBytes] at e₁
   rw [hf.readW (r := ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * (k + 1)), 8⟩) (by simp [Region.Contains])
     (fun r hr => ?_) (by decide)]
@@ -294,7 +302,7 @@ theorem save_restore {rs : List Reg} {s s₁ s₂ s' : State}
     (hp : isa.push (.save rs) s = some s₁) (hq : isa.pop (.restore rs) s₁ s₂ = some s')
     (hm : ∀ k (hk : k < rs.length), s₂.mem.readW (s.gpr .rsp - BitVec.ofNat 64 (8 * (k + 1))) 64 = s.gpr rs[k])
     {k : Nat} (hk : k < rs.length) : s'.gpr rs[k] = s.gpr rs[k] := by
-  obtain ⟨-, -, -, e₁, -, -⟩ := push_eq hp
+  obtain ⟨-, -, -, e₁, -, -⟩ := push_eqS rfl hp
   simp only [Instr.frameBytes] at e₁
   simp only [isa, push] at hp
   split at hp <;> cases hp
@@ -341,12 +349,12 @@ theorem idxOf?_map_dwarfNum {rs : List Reg} {n k : Nat} (hn : n ∈ unwindSaved)
 
 /-- Inside a frame, the writable regions are still apart from the stack the
 frame's body uses. -/
-theorem frame_inv {i : Instr} {s s₁ : State} {D : Nat} (hp : isa.push i s = some s₁)
+theorem frame_inv {i : Instr} (hi : i.dynFrame = false) {s s₁ : State} {D : Nat} (hp : isa.push i s = some s₁)
     (hd : D + i.frameBytes ≤ (s.gpr .rsp).toNat)
     (hw : ∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) (D + i.frameBytes))) :
     D ≤ (s₁.gpr .rsp).toNat ∧ ∀ r ∈ s₁.wr, r.Disjoint (below (s₁.gpr .rsp) D) := by
   have hlt := (s.gpr .rsp).isLt
-  obtain ⟨e₁, w₁, l₁, -⟩ := push_frame hp
+  obtain ⟨e₁, w₁, l₁, -⟩ := push_frame hi hp
   refine ⟨by rw [e₁, toNat_sub_ofNat l₁]; omega_using [hd], fun r hr => ?_⟩
   rw [w₁] at hr
   rw [e₁]
@@ -428,7 +436,7 @@ theorem Exec.preserves {n : Nat} (hn : n ∈ unwindSaved) {c : Prog isa} {s s' :
     have hb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])
     simp only [Unwind.Spec.preserves, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not,
       Bool.not_true] at hpres
-    obtain ⟨hs₁, hw₁⟩ := frame_inv hp hd hw
+    obtain ⟨hs₁, hw₁⟩ := frame_inv (framesPaired_frame hpr).1 hp hd hw
     rcases hpres with hs | ⟨⟨hci, hcj⟩, hpb⟩
     · obtain ⟨rs, rfl⟩ := unwindSaves_save hs
       obtain ⟨rfl, -⟩ := framesPaired_save hpr
@@ -441,7 +449,7 @@ theorem Exec.preserves {n : Nat} (hn : n ∈ unwindSaved) {c : Prog isa} {s s' :
       simp only [Instr.frameBytes] at hd hw
       exact save_slot hp (D := b.x86_64Depth) hd hw f hk
     · simp only [framesPaired, Bool.and_eq_true] at hpr
-      exact frame_gpr (clobbers_of_clobbersGpr hne hcj) hp hq (ih hb hpr.2 hs₁ hw₁ hpb)
+      exact frame_gpr (clobbers_of_clobbersGpr hne hci) (clobbers_of_clobbersGpr hne hcj) hp hq (ih hb hpr.2 hs₁ hw₁ hpb)
   | @icall i _ b _ s₀ s₁ s₂ s₃ _ _ hc₁ _ hr ih =>
     intro hc hpr hd hw hp
     simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
@@ -550,7 +558,7 @@ theorem Runs.saved {n : Nat} (hn : n ∈ unwindSaved) {c : Prog isa} {s : State}
           exact he ▸ List.getElem_mem hl)
       obtain ⟨rs, rfl⟩ := unwindSaves_save hs
       obtain ⟨hk', hr⟩ := idxOf?_map_dwarfNum hn hk
-      obtain ⟨-, -, hf, -, -⟩ := Runs.inv r hb (by omega_using [hd, hlt s₀])
+      obtain ⟨-, -, hf, -, -⟩ := Runs.inv r hb (framesPaired_frame hpr).2 (by omega_using [hd, hlt s₀])
       simp only [Instr.frameBytes] at hd hw
       show s'.mem.readW (s₀.gpr .rsp - BitVec.ofNat 64 (0 + 8 * (k + 1))) 64 = s₀.gpr (dwarfReg n)
       rw [Nat.zero_add, ← hr]
@@ -564,10 +572,10 @@ theorem Runs.saved {n : Nat} (hn : n ∈ unwindSaved) {c : Prog isa} {s : State}
         rw [hk] at hk'; cases hk'
       rcases hpres with hs' | ⟨-, hpb⟩
       · rw [hs] at hs'; cases hs'
-      simp only [framesPaired, Bool.and_eq_true] at hpr
-      obtain ⟨hs₁, hw₁⟩ := frame_inv hp hd hw
-      have ih' := ih hb hpr.2 hs₁ hw₁ hpb
-      obtain ⟨-, -, g₁, e₁, -, -⟩ := push_eq hp
+      obtain ⟨hi, hpb'⟩ := framesPaired_frame hpr
+      obtain ⟨hs₁, hw₁⟩ := frame_inv hi hp hd hw
+      have ih' := ih hb hpb' hs₁ hw₁ hpb
+      obtain ⟨-, -, g₁, e₁, -, -⟩ := push_eqS hi hp
       revert ih'
       rcases unwindSpec.savedIn n ctx with _ | ⟨d, k⟩
       · intro ih'; exact ih'.trans (g₁ _ hne)
@@ -587,7 +595,7 @@ theorem unwindSound : Unwind.Sound isa unwindSpec := by
   rw [unwindDepth_eq] at hD hD8 hwr
   have hd : c.x86_64Depth < 2 ^ 64 := by omega_using [hD8]
   refine ⟨fun ctx s' hr => ?_, fun b s₁ he => ?_⟩
-  · obtain ⟨e, -, hf, -, -⟩ := Runs.inv hr hc hd
+  · obtain ⟨e, -, hf, -, -⟩ := Runs.inv hr hc hok'.2 hd
     refine ⟨?_, ?_, fun n hn hp => ?_⟩
     · show s'.gpr .rsp + _ = s.gpr .rsp
       rw [unwindSpec_depth]; exact e
@@ -602,7 +610,7 @@ theorem unwindSound : Unwind.Sound isa unwindSpec := by
       revert h
       rcases unwindSpec.savedIn n ctx with _ | ⟨d, k⟩ <;> exact id
   · obtain ⟨ctx, s', hr, rfl, hle, -⟩ := Enters.runs he
-    obtain ⟨e, -, -, hw, -⟩ := Runs.inv hr hc hd
+    obtain ⟨e, -, -, hw, -⟩ := Runs.inv hr hc hok'.2 hd
     show unwindEntryOk b s'.callEntry
     have hsp : s'.callEntry.gpr .rsp =
         s.gpr .rsp - BitVec.ofNat 64 ((ctx.map Instr.frameBytes).sum + 8) := by
