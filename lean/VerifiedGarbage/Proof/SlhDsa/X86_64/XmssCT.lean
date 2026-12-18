@@ -42,7 +42,7 @@ variable {P : State → State → Prop}
 abbrev Hps (hp : Nat) : Prop := hp = 3 ∨ hp = 4 ∨ hp = 8 ∨ hp = 9
 
 theorem ct_b1 {L : Layout} (hL : Wots4.Lays L) (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rdi], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Xmss.pro ++ Impl.SlhDsa.X86_64.Xmss.digits L)) fun _ _ => True := by
+    RelCT isa P (.seq (.block Impl.SlhDsa.X86_64.Xmss.pro) (Impl.SlhDsa.X86_64.Xmss.digits L)) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;> exact Levels.taintR _ hr (by taint_decide)
 
 theorem ct_leaf1 (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
@@ -296,13 +296,18 @@ theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : 
 theorem xmss_nosp (hz : Wots4.Sz p) (t4name wn ln : String) {t4 : Prog isa} (hT : NoSp t4) :
     NoSp (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln t4) := by
   unfold Impl.SlhDsa.X86_64.Xmss.xmssTree Impl.SlhDsa.X86_64.Xmss.leafBody Impl.SlhDsa.X86_64.Xmss.heights
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (fun i hi => Levels.nosp_seq
+  refine Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (Levels.nosp_block ?_)
+    (Levels.nosp_seq (fun i hi => Levels.nosp_block (is := Impl.SlhDsa.X86_64.Xmss.digitByte (Wots4.L p))
+      (by simp [Impl.SlhDsa.X86_64.Xmss.digitByte, Impl.SlhDsa.X86_64.Xmss.msgByteOp,
+        Impl.SlhDsa.X86_64.Xmss.digitOp, Taint.clobbers, Taint.dstOf]) i hi)
+      (Levels.nosp_block ?_)))) (Levels.nosp_seq (fun i hi => Levels.nosp_seq
     (Levels.nosp_block (by kernel_rfl)) (Levels.nosp_seq (fun i hi => Wots4.wots4_nosp hz.lays t4name hT i hi)
       (Levels.nosp_block (by kernel_rfl))) i hi)
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (fun i hi => Levels.levels_nosp hz.nv t4name hT i hi))
       (Levels.nosp_block ?_)))
-  · simp [Impl.SlhDsa.X86_64.Xmss.pro, Impl.SlhDsa.X86_64.Xmss.digits, Impl.SlhDsa.X86_64.Xmss.digitByte, saveRegs,
-      List.all_flatMap, Taint.clobbers, Taint.dstOf]
+  · simp [Impl.SlhDsa.X86_64.Xmss.pro, saveRegs, Taint.clobbers, Taint.dstOf]
+  · simp [Taint.clobbers, Taint.dstOf]
+  · simp [Impl.SlhDsa.X86_64.Xmss.digitsTail, Impl.SlhDsa.X86_64.Xmss.var, Taint.clobbers, Taint.dstOf]
   · simp [Impl.SlhDsa.X86_64.Tree.setParams, Taint.clobbers, Taint.dstOf]
   · simp [Impl.SlhDsa.X86_64.copyWords, restoreRegs, List.all_flatMap, Taint.clobbers, Taint.dstOf]; decide
 
@@ -310,8 +315,10 @@ theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog is
     (Impl.SlhDsa.X86_64.Xmss.xmssTree L hp t4name wn ln t4).depth = t4.depth + 2 := by
   have h₁ := Wots4.wots4_depth L t4name t4
   have h₂ := Levels.levels_depth L t4name t4
+  have h₀ : (Impl.SlhDsa.X86_64.Xmss.digits L : Prog isa).depth = 0 := by
+    simp [Impl.SlhDsa.X86_64.Xmss.digits, Code.depth]
   simp only [Impl.SlhDsa.X86_64.Xmss.xmssTree, Impl.SlhDsa.X86_64.Xmss.leafBody, Impl.SlhDsa.X86_64.Xmss.heights,
-    Code.depth, h₁, h₂, Nat.zero_max, Nat.max_zero, Nat.max_self]
+    Code.depth, h₀, h₁, h₂, Nat.zero_max, Nat.max_zero, Nat.max_self]
 
 /-- A call of `xmssTree`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/

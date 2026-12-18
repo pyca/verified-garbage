@@ -467,10 +467,10 @@ theorem leaves_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : S
     ⟨0, by omega, Nat.one_le_two_pow, h0⟩
 
 theorem pro_digits_nm (L : Layout) :
-    (Code.block (Impl.SlhDsa.X86_64.Xmss.pro ++ Impl.SlhDsa.X86_64.Xmss.digits L) : Prog isa).allInstrs
+    (Code.seq (Code.block Impl.SlhDsa.X86_64.Xmss.pro) (Impl.SlhDsa.X86_64.Xmss.digits L) : Prog isa).allInstrs
       (fun i => !loadsMxcsr i) = true := by
   simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Xmss.pro, Impl.SlhDsa.X86_64.Xmss.digits,
-    Impl.SlhDsa.X86_64.Xmss.digitByte, saveRegs, List.all_flatMap, loadsMxcsr]
+    Impl.SlhDsa.X86_64.Xmss.digitByte, Impl.SlhDsa.X86_64.Xmss.digitsTail, saveRegs, loadsMxcsr]
 
 /-- The prologue and the digits, from `xmssTree`'s precondition: the leaves'
 invariant before the first group. -/
@@ -478,7 +478,7 @@ theorem entry_ok (hz : Wots4.Sz p) {stack : Nat} {σ : State} {S : Addr} (hS : �
     (hR : Regions stack σ S [] ⟨σ.gpr .rdx, p.xmssSigLen⟩) {pk a sk : List Byte} (hE : Env p σ.mem S pk a)
     (hsk : SkAt p σ.mem S sk) {Q : State → Prop}
     (k : ∀ u, LInv p stack σ S (σ.gpr .rdx) pk a sk (bytesAt σ.mem (at' S Layout.oMsg) p.n) 0 u → Q u) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Xmss.pro ++ Impl.SlhDsa.X86_64.Xmss.digits (Wots4.L p))) σ Q := by
+    WP isa (.seq (.block Impl.SlhDsa.X86_64.Xmss.pro) (Impl.SlhDsa.X86_64.Xmss.digits (Wots4.L p))) σ Q := by
   have hn32 := hz.n32
   have eD : Layout.oDigits = 30368 := rfl
   have eM : Layout.oMsg = 30496 := rfl
@@ -487,15 +487,14 @@ theorem entry_ok (hz : Wots4.Sz p) {stack : Nat} {σ : State} {S : Addr} (hS : �
   have eK : Layout.oSkSeed = 3168 := rfl
   have hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr := by rw [hR.wr_eq]; simp [scratchLen]
   refine WP.mono_mx (pro_digits_nm _) (Q := fun u => u.mxcsr = σ.mxcsr → Q u) ?_ fun _ h hm => h hm
-  refine WP.block_append (WP.mono (tpro_ok (by rw [hS]; exact hwS)) fun t ht => ?_)
+  refine WP.seq (WP.mono (tpro_ok (by rw [hS]; exact hwS)) fun t ht => ?_)
   have hsv := ht.saved
   have hf₁ := ht.frame
   rw [hS] at hsv hf₁
-  rw [← List.append_nil (Impl.SlhDsa.X86_64.Xmss.digits _)]
   have hwt : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr := by rw [ht.wr]; exact hwS
-  refine digits_ok (Wots4.L p) hn32 (S := S) (by rw [ht.bx, hS]) (by rw [ht.r15, hS])
+  refine digits_ok (Wots4.L p) (show 1 ≤ p.n by have := hz.n16; omega) hn32 (S := S) (by rw [ht.bx, hS]) (by rw [ht.r15, hS])
     (fun o ho => in_scr hwt ho) (fun o ho => in_scr hwt ho) (fun o ho => in_scr' hwt ho)
-    fun u hm hg hrd hwr => WP.block_nil fun hmx => k u ?_
+    fun u hm hg hrd hwr hmx => k u ?_
   -- the memory after the prologue and the digits
   have hf₂ := digits_frame p hn32 t.mem S (15 * 2 * p.n - dsum t.mem S p.n)
   rw [← hm] at hf₂
