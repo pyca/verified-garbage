@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 public import VerifiedGarbage.Proof.AesGcm.Flag
 public import VerifiedGarbage.Proof.AesGcm.ScratchOpenTo
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.Verified
@@ -25,6 +26,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
 meta import VerifiedGarbage.Impl.AesGcm.X86_64.OpenTo
 meta import VerifiedGarbage.Impl.AesGcm.X86_64.OpenToSplit
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.Verified
@@ -423,6 +425,31 @@ theorem openToSplitBase_framed (F : OpenSplitFn CtxMode.base) :
     (leak := some (Spec.Gcm.openToLeak X86_64.abi.ptrBits)) (bytes := 2624) (openToSplitBase_core F)
     (by decide) (by decide) (by decide) (openToSplit_spAll F.fn F.spAll) (openToSplit_xdepth F.fn F.xd)
     (Proof.AesGcm.openToPre_local _) (Proof.AesGcm.openToRoundsPostBase_local _) toSatB2776_pre
+    (hleak := Proof.AesGcm.openToLeakBase_local _)
+
+theorem toSatB2792_pre : ∃ s, (Proof.AesGcm.openToRoundsContract X86_64.abi 2792).pre s := by
+  refine ⟨OpenTo.toSat, ?_⟩
+  sig_pre [Proof.AesGcm.openToRoundsContract, Spec.Gcm.openToSig,
+    Spec.Gcm.openToPre, X86_64.abi, X86_64.argRegs, OpenTo.stackArgs_six, List.append_eq, OpenTo.toSat,
+    OpenTo.toSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false]
+
+/-- `openToSplit` in a frame that saves `rbp`, holding its working space. -/
+theorem openToSplitBase_savedFramed (F : OpenSplitFn CtxMode.base) :
+    Verified X86_64.target
+      (Impl.Save.X86_64.withSaveArgScratch 2632 6 (Impl.AesGcm.X86_64.OpenToSplit.openToSplit F.fn))
+      (Proof.AesGcm.openToRoundsContract X86_64.abi 2792) :=
+  X86_64.Verified.saveArgScratchPre (hpostOut := Proof.AesGcm.openToRoundsPostBaseOut_local _ _ (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h.2)) (sig := Spec.Gcm.openToSig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Spec.Gcm.openToPre X86_64.abi.ptrBits)
+    (post := Proof.AesGcm.openToRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 152)
+    (leak := some (Spec.Gcm.openToLeak X86_64.abi.ptrBits)) (bytes := 2632) (openToSplitBase_core F)
+    (by decide) (by decide) (by decide) (openToSplit_spAll F.fn F.spAll) (openToSplit_xdepth F.fn F.xd)
+    (Proof.AesGcm.openToPre_local _) (Proof.AesGcm.openToRoundsPostBase_local _) toSatB2792_pre
     (hleak := Proof.AesGcm.openToLeakBase_local _)
 
 /-! ## On the prepared key context whose powers are present -/

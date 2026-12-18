@@ -575,6 +575,9 @@ def emitter : Emitter isa where
     | _ => 0
   frameAccesses
     | .push _ => [0]
+    -- A frame that saves registers is printed as the same pushes (`push r64`
+    -- each, SDM Vol. 2, "PUSH"), the last storing at its bottom.
+    | .save _ => [0]
     | .subRsp bytes => stepOffsets (frameSteps probeStep bytes)
     | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 8))
     | _ => []

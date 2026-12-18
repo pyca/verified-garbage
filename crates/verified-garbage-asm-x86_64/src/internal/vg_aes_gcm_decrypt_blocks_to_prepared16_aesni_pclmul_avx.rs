@@ -77,6 +77,6 @@ jne 215b
 .base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
-        vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx,
+        vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx = sym crate::gcm::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx,
     )
 }
