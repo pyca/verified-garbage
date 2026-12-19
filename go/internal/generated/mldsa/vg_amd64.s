@@ -2647,7 +2647,6 @@ DATA VG_MLDSA_ADD_WINDOWS_AVX512<>+312(SB)/8, $0x007fe001007fe001
 GLOBL VG_MLDSA_ADD_WINDOWS_AVX512<>(SB), RODATA|NOPTR, $320
 
 TEXT vg_mcdt_enter<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	PUSHQ AX
 	MOVL $0, AX
 	MOVQ AX, (SP)
@@ -2682,7 +2681,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -2766,7 +2764,6 @@ TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -2850,7 +2847,6 @@ TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -2934,7 +2930,6 @@ TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -3001,7 +2996,6 @@ TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -3068,7 +3062,6 @@ TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -3135,7 +3128,6 @@ TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -3205,7 +3197,6 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -3275,7 +3266,6 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $88
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -3345,7 +3335,6 @@ TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3455,7 +3444,6 @@ TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3565,7 +3553,6 @@ TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3675,7 +3662,6 @@ TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3784,7 +3770,6 @@ TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3893,7 +3878,6 @@ TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4002,7 +3986,6 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4108,7 +4091,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4330,7 +4312,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4456,7 +4437,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4743,7 +4723,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4889,7 +4868,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5254,7 +5232,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5360,7 +5337,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5582,7 +5558,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5708,7 +5683,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -5995,7 +5969,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -6141,7 +6114,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -6506,7 +6478,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6567,7 +6538,6 @@ TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6628,7 +6598,6 @@ TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6689,7 +6658,6 @@ TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6750,7 +6718,6 @@ TEXT vg_mldsa44_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6811,7 +6778,6 @@ TEXT vg_mldsa65_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -6872,7 +6838,6 @@ TEXT vg_mldsa87_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6916,7 +6881,6 @@ TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6960,7 +6924,6 @@ TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -7004,7 +6967,6 @@ TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -7048,7 +7010,6 @@ TEXT vg_mldsa44_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -7092,7 +7053,6 @@ TEXT vg_mldsa65_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -7136,7 +7096,6 @@ TEXT vg_mldsa87_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7186,7 +7145,6 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7236,7 +7194,6 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7286,7 +7243,6 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7336,7 +7292,6 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7386,7 +7341,6 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7436,7 +7390,6 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7507,7 +7460,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7578,7 +7530,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7649,7 +7600,6 @@ TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7720,7 +7670,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7791,7 +7740,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7862,7 +7810,6 @@ TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7916,7 +7863,6 @@ TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -7970,7 +7916,6 @@ TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8024,7 +7969,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8078,7 +8022,6 @@ TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8132,7 +8075,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8186,7 +8128,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8241,7 +8182,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8296,7 +8236,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8351,7 +8290,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8406,7 +8344,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8461,7 +8398,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $24
 	TESTB $0, (SP)
 	MOVQ 32(SP), AX
@@ -8524,7 +8460,6 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -8612,7 +8547,6 @@ TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -8700,7 +8634,6 @@ TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -8788,7 +8721,6 @@ TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -8876,7 +8808,6 @@ TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -8964,7 +8895,6 @@ TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -9052,7 +8982,6 @@ TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -9123,7 +9052,6 @@ TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -9194,7 +9122,6 @@ TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -9265,7 +9192,6 @@ TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -9336,7 +9262,6 @@ TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -9407,7 +9332,6 @@ TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -9478,7 +9402,6 @@ TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -9556,7 +9479,6 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -9634,7 +9556,6 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -9712,7 +9633,6 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -9790,7 +9710,6 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -9868,7 +9787,6 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $184
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -9946,7 +9864,6 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10043,7 +9960,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10140,7 +10056,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10237,7 +10152,6 @@ TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10334,7 +10248,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10431,7 +10344,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10528,7 +10440,6 @@ TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10608,7 +10519,6 @@ TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10688,7 +10598,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10768,7 +10677,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10848,7 +10756,6 @@ TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -10928,7 +10835,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -11008,7 +10914,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -11087,7 +10992,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -11166,7 +11070,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -11245,7 +11148,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -11324,7 +11226,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -11403,7 +11304,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $120
 	TESTB $0, (SP)
 	MOVQ 128(SP), AX
@@ -11482,7 +11382,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_keygen_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -12223,7 +12122,6 @@ L215:
 	RET
 
 TEXT vg_keccak_absorb_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -12289,7 +12187,6 @@ L20:
 	RET
 
 TEXT vg_keccak_f1600_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ $31, AX
 	LEAQ VG_KECCAK_ZMM_TBL<>(SB), R8
 	MOVQ $-768, CX
@@ -12593,7 +12490,6 @@ L20:
 	RET
 
 TEXT vg_keccak_pad_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVBLZX (DI)(DX*1), AX
 	XORQ CX, AX
 	MOVB AL, (DI)(DX*1)
@@ -12605,7 +12501,6 @@ TEXT vg_keccak_pad_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_keccak_squeeze_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -12666,7 +12561,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_rej_ntt_poly8_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 9088(DX)
 	MOVQ R12, 9096(DX)
 	MOVQ R13, 9104(DX)
@@ -12835,7 +12729,6 @@ L215:
 	RET
 
 TEXT vg_shake128_34x8_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R11
 	MOVQ SI, R8
 	MOVQ DX, DI
@@ -13645,7 +13538,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_rej_ntt_parse_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BP, R9
 	MOVQ SI, BP
 	MOVQ DI, SI
@@ -13736,7 +13628,6 @@ L28:
 	RET
 
 TEXT vg_mldsa_rej_ntt_poly<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 2024(DX)
 	MOVQ BP, 2032(DX)
 	MOVQ R12, 2040(DX)
@@ -13878,7 +13769,6 @@ L26:
 	RET
 
 TEXT vg_keccak_absorb_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -13944,7 +13834,6 @@ L20:
 	RET
 
 TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 392(SI)
 	MOVQ BP, 400(SI)
 	MOVQ R12, 408(SI)
@@ -14438,7 +14327,6 @@ L20:
 	RET
 
 TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVBLZX (DI)(DX*1), AX
 	XORQ CX, AX
 	MOVB AL, (DI)(DX*1)
@@ -14450,7 +14338,6 @@ TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_keccak_squeeze_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -14511,7 +14398,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_mask<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	XORL DX, DX
 	SUBL AX, DX
 	MOVQ DX, X0
@@ -14526,7 +14412,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_bounded_streams4_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DX, R10
 	ADDQ $8192, R10
 	MOVQ DX, R11
@@ -14902,7 +14787,6 @@ L23:
 	RET
 
 TEXT vg_mldsa_rej_bounded_poly_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPL SI, $2
 	JEQ L20
 	CMPL R8, $0
@@ -15287,7 +15171,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_bit_pack_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	MOVQ CX, R8
 	CMPL DX, $131072
@@ -15493,7 +15376,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_ntt_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 (R9), Z15
 	VMOVDQU32 64(R9), Z9
@@ -15727,7 +15609,6 @@ L24:
 	RET
 
 TEXT vg_mldsa_dot4_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -15790,7 +15671,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_montgomery_inv_ntt_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 (R9), Z15
 	VMOVDQU32 64(R9), Z9
@@ -16040,7 +15920,6 @@ L24:
 	RET
 
 TEXT vg_mldsa_row_pack_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ CX, R9
 	MOVL $8380417, AX
 	VMOVQ AX, X15
@@ -16129,7 +16008,6 @@ L20:
 	RET
 
 TEXT vg_mldsa65_keygen_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -17110,7 +16988,6 @@ L219:
 	RET
 
 TEXT vg_mldsa_dot5_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -17181,7 +17058,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_keygen_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -18484,7 +18360,6 @@ L225:
 	RET
 
 TEXT vg_mldsa_dot7_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -18571,7 +18446,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_rej_ntt_poly8_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 9088(DX)
 	MOVQ R12, 9096(DX)
 	MOVQ R13, 9104(DX)
@@ -18747,7 +18621,6 @@ L215:
 	RET
 
 TEXT vg_shake128_34x4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R11
 	MOVQ SI, R8
 	MOVQ DX, DI
@@ -19618,7 +19491,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_rej_ntt_parse<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BP, R9
 	MOVQ SI, BP
 	MOVQ DI, SI
@@ -19706,7 +19578,6 @@ L28:
 	RET
 
 TEXT vg_mldsa_bounded_streams4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DX, R10
 	ADDQ $8192, R10
 	MOVQ DX, R11
@@ -20434,7 +20305,6 @@ L23:
 	RET
 
 TEXT vg_mldsa_ntt_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_ZETAS_AVX2<>(SB), R9
 	MOVL $8380417, AX
 	VMOVQ AX, X15
@@ -20730,7 +20600,6 @@ L212:
 	RET
 
 TEXT vg_mldsa_dot4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -20792,7 +20661,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_montgomery_inv_ntt_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_ZETAS_AVX2<>(SB), R9
 	MOVL $8380417, AX
 	VMOVQ AX, X15
@@ -21115,7 +20983,6 @@ L29:
 	RET
 
 TEXT vg_mldsa_dot5_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -21185,7 +21052,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_dot7_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -21271,7 +21137,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_rej_ntt_poly8<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 9088(DX)
 	MOVQ R12, 9096(DX)
 	MOVQ R13, 9104(DX)
@@ -21353,12 +21218,10 @@ TEXT vg_mldsa_rej_ntt_poly8<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa_bounded_streams4<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	XORL AX, AX
 	RET
 
 TEXT vg_mldsa_rej_bounded_poly<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPL SI, $2
 	JEQ L20
 	CMPL R8, $0
@@ -21767,7 +21630,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_bit_pack<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	MOVQ CX, R8
 	CMPL DX, $2
@@ -22029,7 +21891,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_ntt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_ZETAS<>(SB), R9
 	MOVOU (R9), X0
 	MOVOU X0, (SI)
@@ -22581,7 +22442,6 @@ L213:
 	RET
 
 TEXT vg_mldsa_dot4<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -22663,7 +22523,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_inv_ntt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_ZETAS<>(SB), R9
 	MOVOU (R9), X0
 	MOVOU X0, (SI)
@@ -23221,7 +23080,6 @@ L214:
 	RET
 
 TEXT vg_mldsa_row_pack<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ CX, R9
 	MOVL $8380417, AX
 	MOVQ AX, X15
@@ -23311,7 +23169,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_dot5<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -23401,7 +23258,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_dot7<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -23507,7 +23363,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_unpack_t1_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_UNPACK_TBL<>(SB), AX
 	VMOVDQU 128(AX), Y2
 	VMOVDQU 160(AX), Y3
@@ -23534,7 +23389,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_bit_unpack_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL CX, CX
 	MOVQ R8, SI
 	CMPL CX, $131072
@@ -23718,7 +23572,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_unpack_t1<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $64, CX
 L20:
 	MOVL (DI), AX
@@ -23747,7 +23600,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_bit_unpack<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL CX, CX
 	MOVQ R8, SI
 	CMPL CX, $2
@@ -24032,7 +23884,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -24076,7 +23927,6 @@ TEXT vg_mldsa44_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_with_cache_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -25334,7 +25184,6 @@ L29:
 	RET
 
 TEXT vg_mldsa_small_table2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ $17587891081215, R8
 	MOVQ $17733194119839807, R9
 	MOVQ $506381209866536711, R10
@@ -25371,7 +25220,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_expand_mask_poly4_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 5088(CX)
 	MOVQ BP, 5096(CX)
 	MOVQ R12, 5104(CX)
@@ -25418,7 +25266,6 @@ TEXT vg_mldsa_expand_mask_poly4_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_shake256_66x4_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R11
 	MOVQ SI, R8
 	MOVQ DX, DI
@@ -25937,7 +25784,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_high_pack_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	CMPL SI, $261888
 	MOVQ DI, SI
@@ -26060,7 +25906,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_sample_in_ball<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 2024(R8)
 	MOVQ BP, 2032(R8)
 	MOVQ R12, 2040(R8)
@@ -26197,7 +26042,6 @@ L23:
 	RET
 
 TEXT vg_mldsa_windows<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $-1, R8
 	MOVL $256, CX
 L20:
@@ -26217,7 +26061,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_add_windows_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLDSA_ADD_WINDOWS_AVX512<>(SB), AX
 	VMOVDQU32 (AX), Z12
 	VMOVDQU32 64(AX), Z14
@@ -26478,7 +26321,6 @@ L23:
 	RET
 
 TEXT vg_mldsa_norm_lt_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	CMPL SI, $8380417
 	JCS L20
@@ -26512,7 +26354,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_low_bits_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	CMPL SI, $261888
 	MOVQ DX, R10
@@ -26614,7 +26455,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_montgomery_multiply_ntt_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R8
 	VMOVDQU 992(DI), Y6
 	MOVL $8380417, AX
@@ -26677,7 +26517,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_add_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -26699,7 +26538,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_sub_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -26720,7 +26558,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_make_hint_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	CMPL DX, $261888
 	MOVQ CX, R10
@@ -26886,7 +26723,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_hint_bit_pack<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ CX, DX
 	ADDQ R8, DX
 	SUBQ $48, DX
@@ -26957,7 +26793,6 @@ L22:
 	RET
 
 TEXT vg_mldsa65_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -27001,7 +26836,6 @@ TEXT vg_mldsa65_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa65_sign_with_cache_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -28748,7 +28582,6 @@ L29:
 	RET
 
 TEXT vg_mldsa_small_table4<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ $281470681808895, R8
 	MOVQ $71777214294589695, R9
 	MOVQ $1085102592571150095, R10
@@ -28782,7 +28615,6 @@ L20:
 	RET
 
 TEXT vg_mldsa87_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -28826,7 +28658,6 @@ TEXT vg_mldsa87_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_with_cache_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -31027,7 +30858,6 @@ L29:
 	RET
 
 TEXT vg_mldsa_expand_mask_poly8_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 7808(CX)
 	MOVQ R12, 7816(CX)
 	MOVQ R13, 7824(CX)
@@ -31099,7 +30929,6 @@ TEXT vg_mldsa_expand_mask_poly8_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_shake256_66x8_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R11
 	MOVQ SI, R8
 	MOVQ DX, DI
@@ -31909,7 +31738,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -31953,7 +31781,6 @@ TEXT vg_mldsa44_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa_expand_mask_poly4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 5088(CX)
 	MOVQ BP, 5096(CX)
 	MOVQ R12, 5104(CX)
@@ -32000,7 +31827,6 @@ TEXT vg_mldsa_expand_mask_poly4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_shake256_66x4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R11
 	MOVQ SI, R8
 	MOVQ DX, DI
@@ -32871,7 +32697,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_add_windows_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	VMOVQ R9, X14
 	VPBROADCASTD X14, Y14
 	MOVL $8380417, AX
@@ -33151,7 +32976,6 @@ L24:
 	RET
 
 TEXT vg_mldsa65_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -33195,7 +33019,6 @@ TEXT vg_mldsa65_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
@@ -33239,7 +33062,6 @@ TEXT vg_mldsa87_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa_expand_mask_poly8_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 7808(CX)
 	MOVQ R12, 7816(CX)
 	MOVQ R13, 7824(CX)
@@ -33318,7 +33140,6 @@ TEXT vg_mldsa_expand_mask_poly8_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -33362,7 +33183,6 @@ TEXT vg_mldsa44_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa_expand_mask_poly4<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 5088(CX)
 	MOVQ BP, 5096(CX)
 	MOVQ R12, 5104(CX)
@@ -33412,7 +33232,6 @@ TEXT vg_mldsa_expand_mask_poly4<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa_expand_mask_poly<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 2024(CX)
 	MOVQ BP, 2032(CX)
 	MOVQ R12, 2040(CX)
@@ -33567,7 +33386,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_high_pack<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	CMPL SI, $261888
 	MOVQ DI, SI
@@ -33763,7 +33581,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_add_windows<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ R9, X14
 	PSHUFD $0, X14, X14
 	MOVL $8380417, AX
@@ -34090,7 +33907,6 @@ L24:
 	RET
 
 TEXT vg_mldsa_norm_lt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	MOVQ $-1, R9
 	MOVL $256, CX
@@ -34109,7 +33925,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_low_bits<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	CMPL SI, $261888
 	MOVQ DX, R10
@@ -34166,7 +33981,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_multiply_ntt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R8
 	MOVOU 1008(DI), X6
 	MOVL $8380417, AX
@@ -34260,7 +34074,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_add<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -34282,7 +34095,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_sub<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -34303,7 +34115,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_make_hint<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	CMPL DX, $261888
 	MOVQ CX, R10
@@ -34390,7 +34201,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -34434,7 +34244,6 @@ TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $152
 	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
@@ -34478,7 +34287,6 @@ TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa_expand_mask_poly8<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 7808(CX)
 	MOVQ R12, 7816(CX)
 	MOVQ R13, 7824(CX)
@@ -34559,7 +34367,6 @@ TEXT vg_mldsa_expand_mask_poly8<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mldsa44_sign_message_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34682,7 +34489,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_sign_message_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34805,7 +34611,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_sign_message_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34928,7 +34733,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35051,7 +34855,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35174,7 +34977,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35297,7 +35099,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_sign_message_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35420,7 +35221,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_sign_message_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35543,7 +35343,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_sign_message_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35666,7 +35465,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35789,7 +35587,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35912,7 +35709,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -36035,7 +35831,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_sign_message_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -36158,7 +35953,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_sign_message_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -36281,7 +36075,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_sign_message_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -36404,7 +36197,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -36527,7 +36319,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -36650,7 +36441,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -36773,13 +36563,11 @@ L21:
 	RET
 
 TEXT vg_mldsa44_verify_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R8
 	CALL vg_mldsa44_verify_with_cache_shared<>(SB)
 	RET
 
 TEXT vg_mldsa44_verify_with_cache_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -37434,7 +37222,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_hint_bit_unpack<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	MOVL $0, AX
 	MOVQ CX, R9
@@ -37526,7 +37313,6 @@ L216:
 	RET
 
 TEXT vg_mldsa_use_hint_pack_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	CMPL DX, $261888
 	MOVQ CX, R8
@@ -37716,13 +37502,11 @@ L21:
 	RET
 
 TEXT vg_mldsa65_verify_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R8
 	CALL vg_mldsa65_verify_with_cache_shared<>(SB)
 	RET
 
 TEXT vg_mldsa65_verify_with_cache_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -38606,7 +38390,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_dot6_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -38685,13 +38468,11 @@ L20:
 	RET
 
 TEXT vg_mldsa87_verify_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R8
 	CALL vg_mldsa87_verify_with_cache_shared<>(SB)
 	RET
 
 TEXT vg_mldsa87_verify_with_cache_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -39875,7 +39656,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_dot8_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -39970,25 +39750,21 @@ L20:
 	RET
 
 TEXT vg_mldsa44_verify_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R8
 	CALL vg_mldsa44_verify_with_cache_shared<>(SB)
 	RET
 
 TEXT vg_mldsa65_verify_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R8
 	CALL vg_mldsa65_verify_with_cache_shared<>(SB)
 	RET
 
 TEXT vg_mldsa87_verify_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $1, R8
 	CALL vg_mldsa87_verify_with_cache_shared<>(SB)
 	RET
 
 TEXT vg_mldsa_dot6_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -40066,7 +39842,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_dot8_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -40160,7 +39935,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_use_hint_pack<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	CMPL DX, $261888
 	MOVQ CX, R8
@@ -40489,7 +40263,6 @@ L21:
 	RET
 
 TEXT vg_mldsa_dot6<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -40587,7 +40360,6 @@ L20:
 	RET
 
 TEXT vg_mldsa_dot8<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $8380417, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -40701,7 +40473,6 @@ L20:
 	RET
 
 TEXT vg_mldsa44_verify_message_cached_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -40822,7 +40593,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_verify_message_cached_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -40943,7 +40713,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_verify_message_cached_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -41064,7 +40833,6 @@ L21:
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -41185,7 +40953,6 @@ L21:
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -41306,7 +41073,6 @@ L21:
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX

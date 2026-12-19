@@ -238,7 +238,7 @@ def printer : Printer isa where
     | .leaSym d name => some [.sym d.go .bare name]
     | _ => none
   tables := X86_64.printer.tables
-  -- Go aligns the function with `PCALIGN` at its start, which the emitter writes.
+  -- The Go emitter does not align its functions (`TCB/Go.lean`).
   funcAlign := []
   mcdt := Instr.mcdt
   mcdtGuard := Instr.mcdtGuard

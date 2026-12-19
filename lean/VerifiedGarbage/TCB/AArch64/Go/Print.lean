@@ -265,7 +265,7 @@ def printer : Printer isa where
     | .adrSym d name => some [.sym d.go .bare name]
     | _ => none
   tables := AArch64.printer.tables
-  -- Go aligns the function with `PCALIGN` at its start, which the emitter writes.
+  -- The Go emitter does not align its functions (`TCB/Go.lean`).
   funcAlign := []
   unencodable i :=
     if i.namesG then some "it names x28, which holds Go's g at every instruction" else

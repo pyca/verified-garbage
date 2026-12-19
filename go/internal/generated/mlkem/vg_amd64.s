@@ -3277,7 +3277,6 @@ DATA VG_MLKEM_NTT_ZETAS<>+5112(SB)/8, $0x399a399a399a399a
 GLOBL VG_MLKEM_NTT_ZETAS<>(SB), RODATA|NOPTR, $5120
 
 TEXT vg_mcdt_enter<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	PUSHQ AX
 	MOVL $0, AX
 	MOVQ AX, (SP)
@@ -3312,7 +3311,6 @@ L21:
 	RET
 
 TEXT vg_mlkem768_check_ek<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R8
 	MOVL $384, CX
 L20:
@@ -3364,7 +3362,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_check_ek_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_YCONSTS<>(SB), AX
 	VMOVDQU 1184(AX), Y8
 	LEAQ VG_MLKEM_YCONSTS<>(SB), AX
@@ -3425,7 +3422,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -3490,7 +3486,6 @@ TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -3555,7 +3550,6 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -3620,7 +3614,6 @@ TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -3685,7 +3678,6 @@ TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -3750,7 +3742,6 @@ TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -3815,7 +3806,6 @@ TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -3880,7 +3870,6 @@ TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -3945,7 +3934,6 @@ TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -4010,7 +3998,6 @@ TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -4075,7 +4062,6 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4140,7 +4126,6 @@ TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4205,7 +4190,6 @@ TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -4270,7 +4254,6 @@ TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -4335,7 +4318,6 @@ TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4400,7 +4382,6 @@ TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4465,7 +4446,6 @@ TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -4513,7 +4493,6 @@ TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -4561,7 +4540,6 @@ TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4609,7 +4587,6 @@ TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4657,7 +4634,6 @@ TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -4705,7 +4681,6 @@ TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -4753,7 +4728,6 @@ TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4801,7 +4775,6 @@ TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4849,7 +4822,6 @@ TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -4897,7 +4869,6 @@ TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -4945,7 +4916,6 @@ TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -4993,7 +4963,6 @@ TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -5041,7 +5010,6 @@ TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -5089,7 +5057,6 @@ TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -5137,7 +5104,6 @@ TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -5185,7 +5151,6 @@ TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -5233,7 +5198,6 @@ TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -5282,7 +5246,6 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -5331,7 +5294,6 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -5380,7 +5342,6 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -5429,7 +5390,6 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
@@ -5478,7 +5438,6 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
@@ -5527,7 +5486,6 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -5576,7 +5534,6 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	ADJSP $16
 	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
@@ -5625,7 +5582,6 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem1024_check_ek<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $0, R8
 	MOVL $512, CX
 L20:
@@ -5677,7 +5633,6 @@ L20:
 	RET
 
 TEXT vg_mlkem1024_check_ek_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_YCONSTS<>(SB), AX
 	VMOVDQU 1184(AX), Y8
 	LEAQ VG_MLKEM_YCONSTS<>(SB), AX
@@ -5738,7 +5693,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_encaps_h_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -6136,7 +6090,6 @@ L220:
 	RET
 
 TEXT vg_mlkem16_sample8_start_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -6335,7 +6288,6 @@ TEXT vg_mlkem16_sample8_start_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem16_sample8_squeeze_g_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DX, R11
 	MOVQ DI, CX
 	ADDQ $2368, CX
@@ -6506,7 +6458,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_sample8_step_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, DX
 	ADDQ $1600, DX
 	VMOVDQU64 (DI), Y0
@@ -7061,7 +7012,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_cbd2_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 10560(R9), Z1
 	VMOVDQU32 10624(R9), Z2
@@ -7081,7 +7031,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_sample8_fin3_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -7095,7 +7044,6 @@ TEXT vg_mlkem16_sample8_fin3_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem16_sample_tail_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_SAMPLE_TBL<>(SB), R11
 	MOVQ BX, SI
 	ADDQ $2368, SI
@@ -7544,7 +7492,6 @@ L216:
 	RET
 
 TEXT vg_mlkem16_squeeze4_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, DI
 	MOVQ BX, SI
 	ADDQ $800, SI
@@ -7884,7 +7831,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_sample_prf_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -8171,7 +8117,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_kpke_encrypt_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ R9, R11
 	LEAQ VG_MLKEM_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 (R9), Z15
@@ -9190,7 +9135,6 @@ L28:
 	RET
 
 TEXT vg_zeroize_avx_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	VPXOR X0, X0, X0
 	MOVQ $0, AX
 	MOVQ SI, DX
@@ -9229,7 +9173,6 @@ L24:
 	RET
 
 TEXT vg_mlkem768_encaps_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -9714,7 +9657,6 @@ L220:
 	RET
 
 TEXT vg_mlkem16_sample_hash_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -10070,7 +10012,6 @@ L20:
 	RET
 
 TEXT vg_keccak_absorb_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -10136,7 +10077,6 @@ L20:
 	RET
 
 TEXT vg_keccak_f1600_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ $31, AX
 	LEAQ VG_KECCAK_ZMM_TBL<>(SB), R8
 	MOVQ $-768, CX
@@ -10440,7 +10380,6 @@ L20:
 	RET
 
 TEXT vg_keccak_pad_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVBLZX (DI)(DX*1), AX
 	XORQ CX, AX
 	MOVB AL, (DI)(DX*1)
@@ -10452,7 +10391,6 @@ TEXT vg_keccak_pad_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_keccak_squeeze_scratch_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -10513,7 +10451,6 @@ L20:
 	RET
 
 TEXT vg_mlkem_prf8_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ $1, AX
 	VMOVQ AX, X0
 	VPBROADCASTQ X0, Y0
@@ -10952,7 +10889,6 @@ L21:
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -11978,7 +11914,6 @@ L223:
 	RET
 
 TEXT vg_mlkem768_kpke_keygen_ntt_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ SI, R11
 	LEAQ VG_MLKEM_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 (R9), Z15
@@ -12721,7 +12656,6 @@ L23:
 	RET
 
 TEXT vg_mlkem768_kpke_keygen_row_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, R11
 	MOVQ R8, DI
 	MOVQ DX, R8
@@ -12797,7 +12731,6 @@ L21:
 	RET
 
 TEXT vg_mlkem16_sample_hash2_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -13161,7 +13094,6 @@ L21:
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ 7008(DI), AX
 	CMPQ AX, $1
 	JCC L20
@@ -13977,7 +13909,6 @@ L228:
 	JMP L21
 
 TEXT vg_mlkem768_kpke_decrypt_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 (R9), Z15
 	MOVQ CX, R8
@@ -14900,7 +14831,6 @@ L23:
 	RET
 
 TEXT vg_mlkem16_sample8_squeeze_j_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DX, R11
 	MOVQ DI, CX
 	ADDQ $2368, CX
@@ -15068,7 +14998,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_prf_j_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -15449,7 +15378,6 @@ L20:
 	RET
 
 TEXT vg_mlkem1024_encaps_h_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -16048,7 +15976,6 @@ L221:
 	RET
 
 TEXT vg_mlkem16_sample8_squeeze_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, CX
 	ADDQ $2368, CX
 	MOVQ CX, R8
@@ -16062,7 +15989,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_sample8_fin_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -16076,7 +16002,6 @@ TEXT vg_mlkem16_sample8_fin_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem16_sample_fin_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_SAMPLE_TBL<>(SB), R11
 	MOVQ BX, SI
 	ADDQ $2368, SI
@@ -16665,7 +16590,6 @@ L221:
 	RET
 
 TEXT vg_keccak_absorb_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -16731,7 +16655,6 @@ L20:
 	RET
 
 TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 392(SI)
 	MOVQ BP, 400(SI)
 	MOVQ R12, 408(SI)
@@ -17225,7 +17148,6 @@ L20:
 	RET
 
 TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVBLZX (DI)(DX*1), AX
 	XORQ CX, AX
 	MOVB AL, (DI)(DX*1)
@@ -17237,7 +17159,6 @@ TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_keccak_squeeze_scratch<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 512(R9)
 	MOVQ BP, 520(R9)
 	MOVQ R12, 528(R9)
@@ -17298,7 +17219,6 @@ L20:
 	RET
 
 TEXT vg_mlkem1024_kpke_encrypt_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ R9, R11
 	LEAQ VG_MLKEM_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 (R9), Z15
@@ -18338,7 +18258,6 @@ L28:
 	RET
 
 TEXT vg_mlkem1024_encaps_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -19031,7 +18950,6 @@ L226:
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -19626,7 +19544,6 @@ L218:
 	RET
 
 TEXT vg_mlkem1024_kpke_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ DI, AX
 	MOVQ SI, DI
 	MOVQ R8, SI
@@ -20463,7 +20380,6 @@ L26:
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ 11360(DI), AX
 	CMPQ AX, $1
 	JCC L20
@@ -21533,7 +21449,6 @@ L237:
 	JMP L21
 
 TEXT vg_mlkem1024_kpke_decrypt_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_ZETAS_AVX512<>(SB), R9
 	VMOVDQU32 (R9), Z15
 	MOVQ CX, R8
@@ -22470,7 +22385,6 @@ L23:
 	RET
 
 TEXT vg_mlkem768_encaps_h_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -22868,7 +22782,6 @@ L220:
 	RET
 
 TEXT vg_mlkem16_sample8_fin3_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -22882,7 +22795,6 @@ TEXT vg_mlkem16_sample8_fin3_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem16_sample_tail_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_SAMPLE_TBL<>(SB), R11
 	MOVQ BX, SI
 	ADDQ $2368, SI
@@ -24321,7 +24233,6 @@ L291:
 	RET
 
 TEXT vg_mlkem16_sample_prf_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -24608,7 +24519,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_encaps_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -25093,7 +25003,6 @@ L220:
 	RET
 
 TEXT vg_mlkem16_sample_hash_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -25449,7 +25358,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -26475,7 +26383,6 @@ L223:
 	RET
 
 TEXT vg_mlkem16_sample_hash2_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -26839,7 +26746,6 @@ L21:
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ 7008(DI), AX
 	CMPQ AX, $1
 	JCC L20
@@ -27655,7 +27561,6 @@ L228:
 	JMP L21
 
 TEXT vg_mlkem1024_encaps_h_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -28254,7 +28159,6 @@ L221:
 	RET
 
 TEXT vg_mlkem16_sample8_fin_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -28268,7 +28172,6 @@ TEXT vg_mlkem16_sample8_fin_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem16_sample_fin_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_SAMPLE_TBL<>(SB), R11
 	MOVQ BX, SI
 	ADDQ $2368, SI
@@ -30177,7 +30080,6 @@ L2121:
 	RET
 
 TEXT vg_mlkem1024_encaps_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -30870,7 +30772,6 @@ L226:
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -31465,7 +31366,6 @@ L218:
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ 11360(DI), AX
 	CMPQ AX, $1
 	JCC L20
@@ -32535,7 +32435,6 @@ L237:
 	JMP L21
 
 TEXT vg_mlkem768_encaps_h_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -32938,7 +32837,6 @@ L222:
 	RET
 
 TEXT vg_mlkem16_sample_g_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -33317,7 +33215,6 @@ L21:
 	RET
 
 TEXT vg_mlkem16_squeeze4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, DI
 	MOVQ BX, SI
 	ADDQ $800, SI
@@ -34009,7 +33906,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_sample_tail_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	LEAQ VG_MLKEM_SAMPLE_TBL<>(SB), R11
 	MOVQ BX, SI
 	ADDQ $2368, SI
@@ -34530,7 +34426,6 @@ L231:
 	RET
 
 TEXT vg_mlkem16_cbd2_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $218172673, AX
 	VMOVQ AX, X15
 	VPBROADCASTD X15, Y15
@@ -34619,7 +34514,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_sample_prf_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -34906,7 +34800,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_kpke_encrypt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 19456(R9)
 	MOVQ BP, 19464(R9)
 	MOVQ R12, 19472(R9)
@@ -37829,7 +37722,6 @@ L224:
 	RET
 
 TEXT vg_mlkem768_encaps_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -38306,7 +38198,6 @@ L220:
 	RET
 
 TEXT vg_mlkem16_sample_hash_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -38662,7 +38553,6 @@ L20:
 	RET
 
 TEXT vg_mlkem16_prf4_0_7_20480_384_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, R8
 	ADDQ $20480, R8
 	MOVL $0, R9
@@ -40268,7 +40158,6 @@ L22:
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -40827,7 +40716,6 @@ L221:
 	RET
 
 TEXT vg_mlkem16_prf4_2_4_20736_384_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, R8
 	ADDQ $20736, R8
 	MOVL $2, R9
@@ -41651,7 +41539,6 @@ L21:
 	RET
 
 TEXT vg_mlkem768_kpke_keygen_ntt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BP, 3072(R8)
 	MOVQ R12, 3080(R8)
 	MOVQ R13, 3088(R8)
@@ -42757,7 +42644,6 @@ L210:
 	RET
 
 TEXT vg_mlkem768_kpke_keygen_row<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BP, 3072(R8)
 	MOVQ R12, 3080(R8)
 	MOVQ R13, 3088(R8)
@@ -43095,7 +42981,6 @@ L21:
 	RET
 
 TEXT vg_mlkem16_sample_hash2_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -43459,7 +43344,6 @@ L21:
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ 7008(DI), AX
 	CMPQ AX, $1
 	JCC L20
@@ -44218,7 +44102,6 @@ L225:
 	JMP L21
 
 TEXT vg_mlkem768_kpke_decrypt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 14336(CX)
 	MOVQ BP, 14344(CX)
 	MOVQ R12, 14352(CX)
@@ -46970,7 +46853,6 @@ L217:
 	RET
 
 TEXT vg_mlkem1024_encaps_h_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -47523,7 +47405,6 @@ L221:
 	RET
 
 TEXT vg_mlkem16_sample_ntt4_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -48405,7 +48286,6 @@ L242:
 	RET
 
 TEXT vg_mlkem16_prf4_1_8_25216_528_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, R8
 	ADDQ $25216, R8
 	MOVL $1, R9
@@ -49229,7 +49109,6 @@ L21:
 	RET
 
 TEXT vg_mlkem1024_kpke_encrypt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 19456(R9)
 	MOVQ BP, 19464(R9)
 	MOVQ R12, 19472(R9)
@@ -52384,7 +52263,6 @@ L227:
 	RET
 
 TEXT vg_mlkem1024_encaps_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -53096,7 +52974,6 @@ L229:
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -53645,7 +53522,6 @@ L218:
 	RET
 
 TEXT vg_mlkem16_prf4_0_8_25088_528_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, R8
 	ADDQ $25088, R8
 	MOVL $0, R9
@@ -54469,7 +54345,6 @@ L21:
 	RET
 
 TEXT vg_mlkem1024_kpke_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 19456(R8)
 	MOVQ BP, 19464(R8)
 	MOVQ R12, 19472(R8)
@@ -56149,7 +56024,6 @@ L218:
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ 11360(DI), AX
 	CMPQ AX, $1
 	JCC L20
@@ -57207,7 +57081,6 @@ L234:
 	JMP L21
 
 TEXT vg_mlkem1024_kpke_decrypt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 14336(CX)
 	MOVQ BP, 14344(CX)
 	MOVQ R12, 14352(CX)
@@ -59806,7 +59679,6 @@ L215:
 	RET
 
 TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -60698,7 +60570,6 @@ L214:
 	RET
 
 TEXT vg_mlkem_sample_ntt4<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 4384(DX)
 	MOVQ BP, 4392(DX)
 	MOVQ R12, 4400(DX)
@@ -60749,7 +60620,6 @@ TEXT vg_mlkem_sample_ntt4<>(SB), NOSPLIT|NOFRAME, $0-0
 	RET
 
 TEXT vg_mlkem_sample_ntt<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 1680(DX)
 	MOVQ BP, 1688(DX)
 	MOVQ DI, 1696(DX)
@@ -60935,7 +60805,6 @@ L26:
 	RET
 
 TEXT vg_mlkem_cbd2<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $3329, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -61077,7 +60946,6 @@ L20:
 	RET
 
 TEXT vg_mlkem_decode12<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $128, CX
 L20:
 	MOVBLZX (DI), AX
@@ -61107,7 +60975,6 @@ L20:
 	RET
 
 TEXT vg_mlkem_encrypt_mul<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BP, 3072(R8)
 	MOVQ R12, 3080(R8)
 	MOVQ R13, 3088(R8)
@@ -62439,7 +62306,6 @@ L237:
 	RET
 
 TEXT vg_mlkem_add<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $3329, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -62461,7 +62327,6 @@ L20:
 	RET
 
 TEXT vg_mlkem_compress_encode<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	MOVQ DX, R8
 	CMPL SI, $1
@@ -62613,7 +62478,6 @@ L21:
 	RET
 
 TEXT vg_mlkem_decode_decompress<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	MOVQ CX, SI
 	CMPL DX, $1
@@ -62772,7 +62636,6 @@ L21:
 	RET
 
 TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -63706,7 +63569,6 @@ L213:
 	RET
 
 TEXT vg_mlkem768_keygen_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -64525,7 +64387,6 @@ L210:
 	RET
 
 TEXT vg_mlkem_keygen_mul<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BP, 3072(R8)
 	MOVQ R12, 3080(R8)
 	MOVQ R13, 3088(R8)
@@ -65847,7 +65708,6 @@ L234:
 	RET
 
 TEXT vg_mlkem_encode12<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $128, CX
 L20:
 	MOVL (DI), AX
@@ -65866,7 +65726,6 @@ L20:
 	RET
 
 TEXT vg_mlkem768_decaps_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -66872,7 +66731,6 @@ L212:
 	RET
 
 TEXT vg_mlkem_decrypt_mul<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BP, 3072(CX)
 	MOVQ R12, 3080(CX)
 	MOVQ R13, 3088(CX)
@@ -67946,7 +67804,6 @@ L232:
 	RET
 
 TEXT vg_mlkem_sub<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL $3329, AX
 	MOVQ AX, X15
 	PSHUFD $0, X15, X15
@@ -67967,7 +67824,6 @@ L20:
 	RET
 
 TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
 	MOVQ R12, 856(R9)
@@ -69150,7 +69006,6 @@ L222:
 	RET
 
 TEXT vg_mlkem1024_compress_encode<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL SI, SI
 	MOVQ DX, R8
 	CMPL SI, $5
@@ -69330,7 +69185,6 @@ L21:
 	RET
 
 TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
 	MOVQ R12, 856(R8)
@@ -70555,7 +70409,6 @@ L221:
 	RET
 
 TEXT vg_mlkem1024_keygen_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -71658,7 +71511,6 @@ L218:
 	RET
 
 TEXT vg_mlkem1024_decaps_body<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
 	MOVQ R12, 856(CX)
@@ -72967,7 +72819,6 @@ L220:
 	RET
 
 TEXT vg_mlkem1024_decode_decompress<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVL DX, DX
 	MOVQ CX, SI
 	CMPL DX, $5
@@ -73159,7 +73010,6 @@ L21:
 	RET
 
 TEXT vg_zeroize_core<>(SB), NOSPLIT|NOFRAME, $0-0
-	PCALIGN $64
 	MOVQ $0, AX
 	MOVQ SI, DX
 	SHRQ $5, DX

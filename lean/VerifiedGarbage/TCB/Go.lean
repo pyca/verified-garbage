@@ -17,8 +17,9 @@ architecture:
     (`DATA`/`GLOBL name<>(SB), RODATA|NOPTR`);
   * every artifact and every internal function (`Rust.internalsOf`) as a
     file-local function, `TEXT name<>(SB), <Arch.textFlags>, $0-0`, its code
-    as the model runs it and as the target's printer prints it, aligned to
-    64 bytes (`PCALIGN $64`, as the other printers' `.p2align 6`), in
+    as the model runs it and as the target's printer prints it, with no
+    alignment of its own (no `PCALIGN`, where the other printers end a
+    function with `.p2align 6`), in
     Go's syntax where its assembler has the instruction, and otherwise as
     the model's machine code (see "What Go's assembler is trusted with");
   * for every function Go code calls (`Rust.Checked.callable`), an ABI0
@@ -396,9 +397,9 @@ def isLabel : Line → Bool
   | .text s => (labelLine s).endsWith ":"
   | _ => false
 
-/-- A file-local function: its `TEXT`, alignment and lines. -/
+/-- A file-local function: its `TEXT` and lines. -/
 def Arch.localFunction (name : String) (lines : List Line) : String :=
-  s!"\nTEXT {local_ name}, {A.textFlags}, $0-0\n\tPCALIGN $64\n" ++
+  s!"\nTEXT {local_ name}, {A.textFlags}, $0-0\n" ++
     String.join (lines.map fun l =>
       if isLabel l then A.goLine l ++ "\n" else "\t" ++ A.goLine l ++ "\n")
 
