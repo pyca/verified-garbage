@@ -78,7 +78,7 @@ theorem ct_entry (hr : Ag P [.a0]) :
     exact taintR _ hr (by taint_decide)
 
 theorem ct_cstart (hr : Ag P [.s2, .s4, .s5]) :
-    RelCT isa P (.block (Verify.chainStart p)) fun _ _ => True := by
+    RelCT isa P (Verify.chainStart p) fun _ _ => True := by
   simp only [Verify.chainStart]
   rcases sizes hz with ⟨hn, hl⟩ | ⟨hn, hl⟩ | ⟨hn, hl⟩ <;> simp only [layout, Layout.adrsOff, Layout.msgOff, hn, hl] <;>
     exact taintR _ hr (by taint_decide)
@@ -131,15 +131,14 @@ theorem ct_pb1 (hr : Ag P []) :
     exact taintR _ hr (by taint_decide)
 
 theorem ct_pthen (hr : Ag P [.s2, .t4]) :
-    RelCT isa P (.block (copyWordsU .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) .t4 0 (p.n / 8)))
-      fun _ _ => True := by
+    RelCT isa P (copyN .t4 .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) p.n) fun _ _ => True := by
   rcases sizes hz with ⟨hn, hl⟩ | ⟨hn, hl⟩ | ⟨hn, hl⟩ <;> simp only [layout, Layout.msgOff, hn] <;>
     exact taintR _ hr (by taint_decide)
 
 theorem ct_pelse (hr : Ag P [.s2, .t4]) :
-    RelCT isa P (.block (copyWords .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) .s2
-      (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++
-      copyWordsU .s2 (Layout.laneA 0 + (layout p).msgOff) .t4 0 (p.n / 8))) fun _ _ => True := by
+    RelCT isa P (.seq (.block (copyWords .s2 (Layout.laneA 0 + (layout p).msgOff + p.n) .s2
+      (Layout.laneA 0 + (layout p).msgOff) (p.n / 8)))
+      (copyN .t4 .s2 (Layout.laneA 0 + (layout p).msgOff) p.n)) fun _ _ => True := by
   rcases sizes hz with ⟨hn, hl⟩ | ⟨hn, hl⟩ | ⟨hn, hl⟩ <;> simp only [layout, Layout.msgOff, hn] <;>
     exact taintR _ hr (by taint_decide)
 

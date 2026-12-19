@@ -161,16 +161,6 @@ abbrev lOf (p : Params) (I : Nat → Nat) (t₀ k' : Nat) : Nat := tOf p t₀ k'
 abbrev skOf (p : Params) (m : Mem) (sig : Addr) (t₀ k' : Nat) : List Byte :=
   bytesAt m (sig + BitVec.ofNat 64 (sigOff p (tOf p t₀ k'))) p.n
 
-/-- The block of lane `k`'s leaf. -/
-abbrev leafL (p : Params) (k' : Nat) : List Instr :=
-  Verify.treeT p k' ++
-    [.shift .sll .d .t3 .t2 3, .add .t3 .t3 .s2, .load .d .t3 .t3 Layout.oFidx, .shift .sll .d .t5 .t2 p.a,
-      .add (Verify.idxReg k') .t3 .t5] ++ Verify.treeSig p ++
-    setField .s2 (Layout.laneA k' + (layout p).adrsOff + 16) 3 ++
-    setFieldR .s2 (Layout.laneA k' + (layout p).adrsOff + 20) .s3 ++
-    setField .s2 (Layout.laneA k' + (layout p).adrsOff + 24) 0 ++
-    setFieldR .s2 (Layout.laneA k' + (layout p).adrsOff + 28) (Verify.idxReg k') ++
-    copyWordsU .s2 (Layout.laneA k' + (layout p).msgOff) .t4 0 (p.n / 8)
 
 theorem shl_ofNat (x k : Nat) : BitVec.ofNat 64 x <<< k = BitVec.ofNat 64 (x * 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
@@ -181,10 +171,10 @@ variable {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat}
 
 theorem leafLane_ok (hF : FP p) (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ : Nat} (hk' : k' < 4)
     (ht₀ : t₀ < 2 ^ 32) {t : State} (hK : FK p σ S sig pk a I t) (h5 : t.gpr .s5 = BitVec.ofNat 64 t₀)
-    {is : List Instr} {Q : State → Prop}
+    {Q : State → Prop}
     (K : ∀ t', Keep (laneRegs k') t t' → Frame [tailA p S k'] t.mem t'.mem →
-      Lane p S (σ.gpr .a2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') t' k' → WP isa (.block is) t' Q) :
-    WP isa (.block (leafL p k' ++ is)) t Q := by
+      Lane p S (σ.gpr .a2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') t' k' → Q t') :
+    WP isa (Verify.leafLane p k') t Q := by
   have hn32 := hF.n32
   have hn8 := hF.n8
   have hn16 := hF.n16
@@ -196,7 +186,9 @@ theorem leafLane_ok (hF : FP p) (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ : Na
   have hT : T < p.k := by rw [eT]; exact tOf_lt hF _ _
   have hIT := hIa T hT
   have hLT := hF.leaf hT hIT
-  simp only [leafL, layout, Layout.adrsOff, Layout.msgOff, List.append_assoc, List.cons_append, List.nil_append]
+  unfold Verify.leafLane
+  refine WP.seq ?_
+  simp only [layout, Layout.adrsOff, Layout.msgOff, List.append_assoc, List.cons_append, List.nil_append]
   refine treeT_ok hF hk' ht₀ h5 fun t₁ o₁ e₁ => ?_
   rw [← eT] at e₁
   refine wp_sll (by decide) fun t₂ u₂ => wp_add fun t₃ u₃ => ?_
@@ -246,7 +238,7 @@ theorem leafLane_ok (hF : FP p) (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ : Na
   have hx₁₀ : t₁₀.gpr (Verify.idxReg k') = BitVec.ofNat 64 (lOf p I t₀ k') := by
     rw [hk₁₀.get _ (idx_nmem hk'), hx₆]
   refine setFieldR_ok (b := .s2) (r := Verify.idxReg k') (by decide) (not_idx hk').symm (by omega)
-    (by rw [hb₁₀]; exact in_scr hw₁₀ (by omega)) fun t₁₁ f₁₁ => ?_
+    (by rw [hb₁₀]; exact in_scr hw₁₀ (by omega)) fun t₁₁ f₁₁ => WP.block_nil ?_
   have hb₁₁ : t₁₁.gpr .s2 = S := by rw [f₁₁.keep.get .s2 (by decide), hb₁₀]
   have hw₁₁ : (⟨S, 65536⟩ : Region) ∈ t₁₁.wr := by rw [f₁₁.keep.wr]; exact hw₁₀
   have e₈ := f₈.frame; have e₉ := f₉.frame; have e₁₀ := f₁₀.frame; have e₁₁ := f₁₁.frame
@@ -272,16 +264,11 @@ theorem leafLane_ok (hF : FP p) (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ : Na
       f₈.keep.get .t4 (by decide), e₇]
   have hsl := forsSig_le hT (j := 0) (Nat.zero_le _)
   have hso : sigOff p T + p.n ≤ p.forsSigLen := by simp only [sigOff]; omega
-  have e8 : 8 * (p.n / 8) = p.n := by omega
-  refine copyWordsU_ok (t := .s2) (sr := .t4) (d₂ := Layout.laneA k' + (p.n + 32)) (d₁ := 0) (w := p.n / 8)
-    (by decide) (by decide) (by omega) (by omega)
-    (by rw [hb₁₁]; exact hK.al (by omega) (by omega))
-    ⟨by rw [h4₁₁, BitVec.add_zero, e8]; exact hK₁₁.inSig hso (by omega),
-      by rw [hb₁₁]; exact in_scr hw₁₁ (by omega),
-      by rw [hb₁₁, h4₁₁, BitVec.add_zero, e8]; exact hK₁₁.dsig hso (by omega), by omega⟩
-    fun t₁₂ k₁₂ f₁₂ c₁₂ => ?_
-  rw [hb₁₁, e8, show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at f₁₂ c₁₂
-  rw [h4₁₁, BitVec.add_zero, hK₁₁.sigB hF.sz hso] at c₁₂
+  refine copyN_ok (src := .t4) (dst := .s2) (o := Layout.laneA k' + (p.n + 32)) (by decide) (by omega)
+    (by omega) (by omega) h4₁₁ (by rw [hb₁₁]) (hK₁₁.inSig hso (by omega)) (in_scr hw₁₁ (by omega))
+    (hK₁₁.dsig hso (by omega)) fun t₁₂ k₁₂ f₁₂ c₁₂ => ?_
+  rw [show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at f₁₂ c₁₂
+  rw [hK₁₁.sigB hF.sz hso] at c₁₂
   have dS : Layout.laneA k' + p.n + 16 + 16 ≤ 65536 := by omega
   have fl : bytesAt t₁₁.mem (at' S (Layout.laneA k' + p.n + 16)) 16 = ufld 3 (σ.gpr .a2).toNat 0 (lOf p I t₀ k') :=
     fld4 (by omega) (by rw [show Layout.laneA k' + p.n + 16 + 4 = Layout.laneA k' + p.n + 20 by omega]; exact e₉)
@@ -469,19 +456,25 @@ end
 section
 variable {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat}
 
+/-- `leafLanes p j`, one lane at a time. -/
+theorem wp_leafLanes {P : Nat → State → Prop} :
+    ∀ (j : Nat), j ≤ 4 → ∀ {t : State}, P 0 t → (∀ i < 4, ∀ u, P i u → WP isa (Verify.leafLane p i) u (P (i + 1))) →
+      WP isa (Verify.leafLanes p j) t (P j)
+  | 0, _, _, h0, _ => WP.block_nil h0
+  | j + 1, hj, _, h0, hs => WP.seq (WP.mono (wp_leafLanes j (by omega) h0 hs) fun u hu => hs j (by omega) u hu)
+
 /-- The leaves' block: each lane's index, fields and private key value. -/
 theorem leavesBlock_ok (hF : FP p) (hIa : ∀ i < p.k, I i < 2 ^ p.a) {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {t : State}
     (hK : FK p σ S sig pk a I t) (h5 : t.gpr .s5 = BitVec.ofNat 64 t₀) (hR : RT p σ S sig pk a I t₀ t.mem) :
-    WP isa (.block ((List.range 4).flatMap (leafL p))) t fun u => FK p σ S sig pk a I u ∧
+    WP isa (Verify.leafLanes p 4) t fun u => FK p σ S sig pk a I u ∧
       u.gpr .s5 = BitVec.ofNat 64 t₀ ∧ RT p σ S sig pk a I t₀ u.mem ∧
       ∀ k' < 4, Lane p S (σ.gpr .a2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') u k' := by
   have hn32 := hF.n32
-  refine wp_range_flatMap (f := leafL p) 4 (P := fun j u => FK p σ S sig pk a I u ∧
+  refine wp_leafLanes (P := fun j u => FK p σ S sig pk a I u ∧
       u.gpr .s5 = BitVec.ofNat 64 t₀ ∧ RT p σ S sig pk a I t₀ u.mem ∧
-      ∀ k' < j, Lane p S (σ.gpr .a2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') u k')
+      ∀ k' < j, Lane p S (σ.gpr .a2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') u k') 4 (Nat.le_refl _)
     ⟨hK, h5, hR, fun _ h => absurd h (by omega)⟩ fun j hj u ⟨hu, h5u, hRu, lu⟩ => ?_
-  rw [← List.append_nil (leafL p j)]
-  refine leafLane_ok hF hIa hj ht₀ hu h5u fun u' k₁ f₁ l₁ => WP.block_nil
+  refine leafLane_ok hF hIa hj ht₀ hu h5u fun u' k₁ f₁ l₁ =>
     ⟨hu.step hF (fr_lane hj) k₁ f₁ (tailA_safe hF.sz S hj), by rw [k₁.get .s5 (not_lane hj), h5u],
       hRu.keep hF f₁ (roots_tail hF S hj), fun i hi => ?_⟩
   by_cases e : i = j
