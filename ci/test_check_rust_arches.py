@@ -184,9 +184,22 @@ class Output(unittest.TestCase):
             out = run(event)
             with self.subTest(event=event):
                 for e in out["rust"]:
-                    self.assertEqual(e["bench"], e["arch"] in bench_arches.PLATFORMS, e["name"])
-                self.assertEqual({e["arch"] for e in out["rust"] if not e["bench"]}, set())
+                    self.assertEqual(e["bench"], e["arch"] in bench_arches.PLATFORMS and "qemu" not in e,
+                                     e["name"])
                 self.assertTrue(all("bench" not in e for job in ("thumb", "cpu") for e in out[job]))
+                # Every benchmarked architecture's dependencies are cached
+                # on its benchmarks' platform: by a `rust` job there, or else
+                # by `bench-cache` (on a push only).
+                cached = {e["arch"] for e in out["rust"] if e["bench"]}
+                if event == "push":
+                    cached |= {e["arch"] for e in out["bench_cache"]}
+                    for e in out["bench_cache"]:
+                        platform = {k: v for k, v in e.items() if k not in ("arch", "asm")}
+                        self.assertEqual(platform, bench_arches.PLATFORMS[e["arch"]])
+                        self.assertEqual(e["asm"], bench_arches.ASM_DIRS.get(e["arch"], e["arch"]))
+                    self.assertEqual(cached, set(bench_arches.PLATFORMS))
+                else:
+                    self.assertEqual(out["bench_cache"], [])
 
     def test_push_builds_one_job_per_cache(self):
         push, full = run("push"), run("merge_group")

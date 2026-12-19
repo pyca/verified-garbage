@@ -28,8 +28,11 @@ It prints, for $GITHUB_OUTPUT, `arches=<JSON list>` (those tested),
 job's matrix (`rust=`, `thumb=`, `cpu=`): the JSON list of its entries,
 each with `tests`, and each CPU with shards as one entry per shard. Each
 `rust` entry also has `bench`: whether the Benchmarks workflow measures its
-architecture (ci/bench_arches.py's `PLATFORMS`), for which a push to main
-caches the benchmarks' dependencies. `lint=` is the JSON list of the targets
+architecture (ci/bench_arches.py's `PLATFORMS`) on the platform the entry
+runs on, for which a push to main caches the benchmarks' dependencies; an
+entry under QEMU (`qemu`) does not, and `bench_cache=` is the JSON list of
+the platforms of `PLATFORMS` that a push to main caches them on instead
+(the `bench-cache` job; empty unless on a push). `lint=` is the JSON list of the targets
 `rust-lint` lints (ci/rust_lint.py): those of the architectures tested, or
 every one when the benchmarks changed, or on a push to main (for its
 caches). `provider=` is whether the `rustls-provider` job runs: when
@@ -175,6 +178,18 @@ def cache_of(entry):
     return (runner.endswith("-arm"), json.dumps(entry.get("container"), sort_keys=True))
 
 
+def bench_cache(matrix):
+    """The platforms on which a push to main caches the benchmarks'
+    dependencies outside the `rust` job: those of the architectures that
+    ci/bench_arches.py measures natively but whose `rust` entries run under
+    QEMU, each with its `arch` and the `asm` of its sparse checkout."""
+    emulated = {arch_of(e) for e in matrix["rust"] if "qemu" in e}
+    native = {arch_of(e) for e in matrix["rust"] if "qemu" not in e}
+    return [dict(arch=arch, asm=bench_arches.ASM_DIRS.get(arch, arch), **platform)
+            for arch, platform in bench_arches.PLATFORMS.items()
+            if arch in emulated - native]
+
+
 def output(matrix, selected, tests=True, bench=False, go=True):
     """The outputs of a run testing the architectures `selected` (or, without
     `tests`, building one job per cache), whose changes reach the benchmarks
@@ -188,13 +203,15 @@ def output(matrix, selected, tests=True, bench=False, go=True):
         keep = [dict(e, tests=tests) for e in entries(matrix, job)
                 if not tests or arch_of(e) in selected]
         if job == "rust":
-            keep = [dict(e, bench=arch_of(e) in bench_arches.PLATFORMS) for e in keep]
+            keep = [dict(e, bench=arch_of(e) in bench_arches.PLATFORMS and "qemu" not in e)
+                    for e in keep]
         if not tests and job == "cpu":
             first = {}
             for e in keep:
                 first.setdefault(cache_of(e), e)
             keep = list(first.values())
         lines.append(f"{job}={json.dumps(keep, separators=(',', ':'))}")
+    lines.append(f"bench_cache={json.dumps([] if tests else bench_cache(matrix), separators=(',', ':'))}")
     lint = [e for e in matrix["lint"] if bench or not tests or e["arch"] in selected]
     lines.append(f"lint={json.dumps(lint, separators=(',', ':'))}")
     lines.append(f"provider={str(not tests or 'x86_64' in selected).lower()}")
