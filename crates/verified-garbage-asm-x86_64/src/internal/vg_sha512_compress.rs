@@ -13,7 +13,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha512_compress() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         r#"mov QWORD PTR [rcx+128], rbx
-mov QWORD PTR [rcx+136], rdi
+movq xmm15, rdi
 mov QWORD PTR [rcx+144], r12
 mov QWORD PTR [rcx+152], r13
 mov QWORD PTR [rcx+160], r14
@@ -21,7 +21,7 @@ mov QWORD PTR [rcx+168], r15
 test rdx, rdx
 je 20f
 21:
-mov r13, QWORD PTR [rcx+136]
+movq r13, xmm15
 mov rax, QWORD PTR [r13]
 mov rbx, QWORD PTR [r13+8]
 mov rdi, QWORD PTR [r13+16]
@@ -1369,7 +1369,7 @@ cmp rdx, 640
 jne 22b
 mov rsi, QWORD PTR [rcx+176]
 mov rdx, QWORD PTR [rcx+184]
-mov r13, QWORD PTR [rcx+136]
+movq r13, xmm15
 add rax, QWORD PTR [r13]
 add rbx, QWORD PTR [r13+8]
 add rdi, QWORD PTR [r13+16]
@@ -1391,7 +1391,7 @@ sub rdx, 1
 jne 21b
 20:
 mov rbx, QWORD PTR [rcx+128]
-mov rdi, QWORD PTR [rcx+136]
+movq rdi, xmm15
 mov r12, QWORD PTR [rcx+144]
 mov r13, QWORD PTR [rcx+152]
 mov r14, QWORD PTR [rcx+160]

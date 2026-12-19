@@ -65,7 +65,8 @@ movabs rax, 2147483649
 mov QWORD PTR [rsi+376], rax
 movabs rax, -9223372034707259384
 mov QWORD PTR [rsi+384], rax
-mov QWORD PTR [rsp-8], -192
+mov rax, -192
+movq xmm15, rax
 mov rax, QWORD PTR [rdi+8]
 xor rax, -1
 mov QWORD PTR [rdi+8], rax
@@ -137,7 +138,7 @@ ror r11, 43
 or r9, r10
 xor r9, r8
 ror r12, 50
-mov r14, QWORD PTR [rsp-8]
+movq r14, xmm15
 xor r9, QWORD PTR [rsi+r14*1+392]
 mov r14, r12
 and r12, r11
@@ -331,7 +332,7 @@ ror r11, 43
 or r9, r10
 xor r9, r8
 ror r12, 50
-mov r14, QWORD PTR [rsp-8]
+movq r14, xmm15
 xor r9, QWORD PTR [rsi+r14*1+400]
 mov r14, r12
 and r12, r11
@@ -477,7 +478,9 @@ xor rbx, r15
 mov QWORD PTR [rdi+168], rbx
 mov r15, rdx
 mov rdx, r13
-add QWORD PTR [rsp-8], 16
+movq r14, xmm15
+add r14, 16
+movq xmm15, r14
 jne 20b
 mov rax, QWORD PTR [rdi+8]
 xor rax, -1
