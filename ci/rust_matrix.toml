@@ -41,26 +41,54 @@ arch = "arm"
 rust = "stable"
 container = { image = "ghcr.io/pyca/verified-garbage-runner:armv7-cross" }
 
-# PPC64LE: natively on a ppc64le runner, in the same Dockerfile's image
-# for it. Its verified functions are in crates/verified-garbage-asm-powerpc64le/, which `asm`
-# names for the sparse checkout (`arch` is the `target_arch`).
+# PPC64LE and RISC-V: cross-compiled on an x86-64 runner and run under
+# QEMU's user-mode emulation (`qemu`, the emulator's suffix: qemu-ppc64le,
+# qemu-riscv64), with the GNU cross-compiler and libc of `cross` (Debian's
+# `gcc-<cross>`, and `libc6-dev-<libc>-cross`) as the linker and QEMU's
+# library prefix (ci.yml's "Set up cross-compilation under QEMU"): their
+# own runners (ppc64le, and RISE's riscv64) were few, often queued for a long
+# time and left jobs unfinished. Neither architecture detects CPU features
+# at run time: each runs its one implementation of every function, the same
+# under QEMU as on a core. Their benchmarks still run on that hardware
+# (ci/bench_arches.py's `PLATFORMS`), whose dependencies a push to main
+# caches there (`bench-cache` in ci.yml), not here.
+#
+# Both build in the lint image (Debian trixie), whose cross toolchains are
+# built for the Rust targets' baselines, POWER8 and RV64GC: the linker copies
+# their start files, libgcc and libc_nonshared into every test binary, and
+# QEMU loads their libc. Ubuntu's are not (ppc64el's gcc defaults to POWER9;
+# 26.04's riscv64 toolchain, libc and libgcc are built for RVA23, with the
+# vector and bit-manipulation extensions). QEMU presents the baseline CPU
+# (`qemu_cpu`), so that an instruction beyond it that the tests run stops
+# them, and ci.yml checks that RISC-V's test binaries declare no extension
+# beyond RV64GC (their ELF attributes, the union of what was linked in).
+# The PPC64LE crate of verified functions is
+# crates/verified-garbage-asm-powerpc64le/, which `asm` names for the sparse
+# checkout (`arch` is the `target_arch`).
 [[rust]]
 name = "Linux, PPC64LE"
-os = "ubuntu-24.04-ppc64le-p10"
+os = "ubuntu-26.04"
 arch = "powerpc64"
 asm = "powerpc64le"
 rust = "stable"
-container = { image = "ghcr.io/pyca/verified-garbage-runner:ppc64le" }
+container = { image = "ghcr.io/pyca/verified-garbage-runner:lint" }
+target = "powerpc64le-unknown-linux-gnu"
+cross = "powerpc64le-linux-gnu"
+libc = "ppc64el"
+qemu = "ppc64le"
+qemu_cpu = "power8"
 
-# RISC-V: natively on a riscv64 runner (RISE's, as pyca/infra's riscv64
-# images use), with the toolchain its image installs (`rust = "host"`, see
-# ci.yml): a container image of our own took the job 46 s to start, as RISE's
-# runners pull it for every job at a few MB/s and unpack it slowly.
 [[rust]]
 name = "Linux, RISC-V"
-os = "ubuntu-24.04-riscv"
+os = "ubuntu-26.04"
 arch = "riscv64"
-rust = "host"
+rust = "stable"
+container = { image = "ghcr.io/pyca/verified-garbage-runner:lint" }
+target = "riscv64gc-unknown-linux-gnu"
+cross = "riscv64-linux-gnu"
+libc = "riscv64"
+qemu = "riscv64"
+qemu_cpu = "rv64"
 
 [[rust]]
 name = "macOS, AArch64"

@@ -403,6 +403,7 @@ jobs:
       times: ${{ steps.times.outputs.times }}
       provider: ${{ steps.arches.outputs.provider }}
       go: ${{ steps.arches.outputs.go }}
+      bench_cache: ${{ steps.arches.outputs.bench_cache }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -574,57 +575,44 @@ jobs:
       - uses: ./.github/actions/runner-info
 
       - name: Install Rust
-        if: ${{ matrix.rust != 'host' }}
-        run: rustup toolchain install ${{ matrix.rust }} --profile minimal --component llvm-tools
-      # `host`: the toolchain the runner's image installs (RISE's riscv64
-      # runners', on which pulling a container image took longer than any
-      # other step but the tests), whatever its version, and what else the
-      # job runs, which the image may stop having. Its llvm-tools, which the
-      # image lacks, are a 90 MB download, of which the job needs only
-      # llvm-cov and llvm-profdata: those come from the cache, keyed by the
-      # compiler they belong to.
-      - id: host-rust
-        name: Check the runner's toolchain
-        if: ${{ matrix.rust == 'host' }}
+        run: rustup toolchain install ${{ matrix.rust }} --profile minimal --component llvm-tools ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+      # PPC64LE and RISC-V (ci/rust_matrix.toml's entries with `qemu`):
+      # cross-compiled for `target`, linked with the GNU cross-compiler of
+      # `cross`, and run by QEMU's user-mode emulation, which finds the
+      # target's dynamic loader and libc in the cross-compiler's sysroot (-L),
+      # presenting the CPU `qemu_cpu` if the entry names one. In the lint
+      # image (Debian trixie, as root, without sudo), whose cross toolchains
+      # are the targets' baselines (see ci/rust_matrix.toml).
+      # For every cargo command, as the armv7-cross image's environment does
+      # for ARMv7 (ci/export_rust_coverage.py reads CARGO_BUILD_TARGET too),
+      # and before the cache, whose key has the CARGO_* environment.
+      - name: Set up cross-compilation under QEMU
+        if: ${{ matrix.qemu }}
+        env:
+          TARGET: ${{ matrix.target }}
+          CROSS: ${{ matrix.cross }}
+          LIBC: ${{ matrix.libc }}
+          QEMU: ${{ matrix.qemu }}
+          QEMU_CPU: ${{ matrix.qemu_cpu }}
         run: |
-          for tool in python3 git zstd gcc rustc cargo; do
-            if ! command -v "$tool" > /dev/null; then
-              echo "::error::the runner has no $tool"
-              exit 1
-            fi
-          done
-          rustc -vV
-          echo "bin=$(dirname "$(rustc --print target-libdir)")/bin" >> "$GITHUB_OUTPUT"
-          echo "key=llvm-tools-$(rustc -vV | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      # The toolchain's own lld, which rustc uses on x86-64 but not on this
-      # target, links the job's nine test binaries in less CPU time than GNU
-      # ld (about 15 s of 280 s). Before the cache, whose key has RUSTFLAGS.
-      - name: Link with lld
-        if: ${{ matrix.rust == 'host' }}
-        run: |
-          lld="${{ steps.host-rust.outputs.bin }}/gcc-ld"
-          if [ ! -x "$lld/ld.lld" ]; then
-            echo "::error::the toolchain has no $lld/ld.lld"
-            exit 1
-          fi
-          echo "RUSTFLAGS=$RUSTFLAGS -Clink-arg=-B$lld -Clink-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
-      - id: llvm-tools
-        if: ${{ matrix.rust == 'host' }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ steps.host-rust.outputs.bin }}/llvm-cov
-            ${{ steps.host-rust.outputs.bin }}/llvm-profdata
-          key: ${{ steps.host-rust.outputs.key }}
-      - if: ${{ matrix.rust == 'host' && steps.llvm-tools.outputs.cache-hit != 'true' }}
-        run: rustup component add llvm-tools
+          sudo=$(command -v sudo || true)
+          $sudo apt-get -qq update
+          $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
+            qemu-user "gcc-$CROSS" "libc6-dev-$LIBC-cross"
+          "qemu-$QEMU" --version
+          var=$(echo "$TARGET" | tr a-z- A-Z_)
+          {
+            echo "CARGO_BUILD_TARGET=$TARGET"
+            echo "CARGO_TARGET_${var}_LINKER=$CROSS-gcc"
+            echo "CARGO_TARGET_${var}_RUNNER=qemu-$QEMU ${QEMU_CPU:+-cpu $QEMU_CPU }-L /usr/$CROSS"
+          } | tee -a "$GITHUB_ENV"
       # A push to main builds only to save main's cache, whose key covers
       # the toolchain, the CARGO_*/RUST_* environment and Cargo.toml and
       # Cargo.lock, not the crate's sources. An entry is never overwritten,
       # so when one with this key exists (most pushes change no dependency)
       # the build would save nothing: look the key up first, without
       # downloading or saving (the step below saves), and build only on a
-      # miss, so that the job takes its runner (RISC-V's, few and slow) for
+      # miss, so that the job takes its runner (the slowest, under QEMU) for
       # no longer than the lookup.
       - id: cached
         if: ${{ github.event_name == 'push' }}
@@ -719,6 +707,25 @@ jobs:
             wait "$clone"
             cargo test --locked $PACKAGES -- -Z unstable-options --report-time | vg_hide_zero_times
           fi
+      # That RISC-V's test binaries are RV64GC code, the target's baseline:
+      # each declares (Tag_RISCV_arch, RISC-V ELF psABI, "Attributes") every
+      # extension of what was linked into it, which an RVA23 toolchain's start
+      # files or libgcc would add to. Only G's and C's (and their parts,
+      # Zicsr to Zcd) may be there.
+      - name: Check the test binaries are RV64GC
+        if: ${{ matrix.arch == 'riscv64' && steps.cached.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: |
+          python3 -c 'import sys; sys.path.insert(0, "ci"); from export_rust_coverage import test_binaries; print(*test_binaries(sys.argv[1:]), sep="\n")' $PACKAGES |
+            xargs -r -d '\n' readelf -A |
+            awk '/^File:/ { file = $2 } /Tag_RISCV_arch/ {
+                   n++; arch = $NF; gsub(/"/, "", arch); k = split(arch, ext, "_")
+                   for (i = 1; i <= k; i++) {
+                     e = ext[i]; sub(/[0-9]+p[0-9]+$/, "", e)
+                     if (e !~ /^(rv64i|m|a|f|d|c|zicsr|zifencei|zmmul|zaamo|zalrsc|zca|zcd)$/) { print file ": " e; bad++ }
+                   }
+                 }
+                 END { print n " test binaries"; exit (n == 0 || bad > 0) }'
       - name: Export coverage
         if: ${{ env.TESTS == 'true' }}
         shell: bash
@@ -746,6 +753,75 @@ jobs:
           name: coverage-data-${{ strategy.job-index }}
           path: "*.lcov"
           if-no-files-found: error
+
+  # The Benchmarks workflow's dependencies, for the architectures it measures
+  # on their own hardware (ci/bench_arches.py's `PLATFORMS`) whose `rust`
+  # jobs run under QEMU (PPC64LE's and RISC-V's): built there, on a push to
+  # main, in the image or with the toolchain bench.yml uses, as `rust` builds
+  # the others' (see its steps, which these follow), so that bench.yml's
+  # `compare` restores them. A push only: nothing waits for it.
+  bench-cache:
+    name: "Benchmarks' dependencies (${{ matrix.arch }})"
+    needs: rust-arches
+    if: ${{ needs.rust-arches.outputs.bench_cache != '[]' && needs.rust-arches.outputs.bench_cache != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.rust-arches.outputs.bench_cache) }}
+    runs-on: ${{ matrix.os }}
+    # With an empty image the job runs directly on the runner.
+    container:
+      image: ${{ matrix.image || '' }}
+      options: ${{ matrix.options || '' }}
+    env:
+      # As bench.yml's `compare`: stable, or the runner's toolchain (`host`).
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust != 'host' && 'stable' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # As `rust`'s: only this target's verified functions, without their
+          # text.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/lean/
+            !/docs/
+            !/crates/verified-garbage-asm-*/
+            /crates/verified-garbage-asm-*/Cargo.toml
+            /crates/verified-garbage-asm-${{ matrix.asm }}/
+            !/crates/verified-garbage-asm-*/assembly/
+      - name: Install Rust
+        if: ${{ matrix.rust != 'host' }}
+        run: rustup toolchain install stable --profile minimal
+      - id: bench-cache-key
+        run: sh ci/bench_cache_key.sh bench >> "$GITHUB_OUTPUT"
+      - id: bench-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: bench-target
+          key: ${{ steps.bench-cache-key.outputs.key }}
+          lookup-only: true
+      - if: ${{ steps.bench-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: bench-target
+          key: ${{ steps.bench-cache-key.outputs.key }}
+          restore-keys: ${{ steps.bench-cache-key.outputs.prefix }}
+      - name: Build the benchmarks' dependencies
+        if: ${{ steps.bench-cache.outputs.cache-hit != 'true' }}
+        working-directory: bench
+        env:
+          RUSTFLAGS: ""
+        run: |
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/bench-target"
+          cargo bench --no-run --locked
+          cargo clean --release -p verified-garbage -p verified-garbage-bench
+      - if: ${{ steps.bench-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: bench-target
+          key: ${{ steps.bench-cache-key.outputs.key }}
 
   # The ARM code in Thumb (T32): the `rust` job's ARMv7 target assembles it
   # as A32, while thumbv7neon-*, Android, Windows and M-profile targets
@@ -847,8 +923,8 @@ jobs:
   # (ci/rust_matrix.toml's `lint`, those of the architectures `rust-arches`
   # selected, or all of them when the benchmarks changed), on one x86-64
   # runner (ci/rust_lint.py): Clippy only checks, which needs the target's
-  # standard library and no linker or runner, so the slow platforms (RISC-V's
-  # and PPC64LE's runners, x86 and ARMv7 in their containers) only build and
+  # standard library and no linker or runner, so the slow platforms (RISC-V
+  # and PPC64LE under QEMU, x86 and ARMv7 in their containers) only build and
   # test. The library with each of its sets of features, and the benchmark
   # crate, outside its workspace, for the Linux targets. In the lint image
   # (ci/runner.Dockerfile), which has every target's standard library, and
