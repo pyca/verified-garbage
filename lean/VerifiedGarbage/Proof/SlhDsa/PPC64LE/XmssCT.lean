@@ -52,8 +52,8 @@ variable {P : State → State → Prop}
 
 theorem ct_entry {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.r3], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Xmss.pro ++ Impl.SlhDsa.PPC64LE.Xmss.digits ⟨n, 2 * n + 3⟩ ++
-      ([.li .r22 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Impl.SlhDsa.PPC64LE.Xmss.pro) (.seq (Impl.SlhDsa.PPC64LE.Xmss.digits ⟨n, 2 * n + 3⟩)
+      (.block ([.li .r22 0] : List Instr)))) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_next {hp : Nat} (hh : Hps hp) (hr : ∀ x y, P x y → x.sp = y.sp) :
@@ -243,8 +243,8 @@ theorem levels_noFrames (L : Impl.SlhDsa.PPC64LE.Layout) (name : String) {t4 : P
 /-- `xmssTree` makes no frames, if its `thash4` makes none. -/
 theorem xmss_noFrames (L : Impl.SlhDsa.PPC64LE.Layout) (hp : Nat) (t4name wn ln : String) {t4 : Prog isa}
     (h : t4.noFrames = true) : (Impl.SlhDsa.PPC64LE.Xmss.xmssTree L hp t4name wn ln t4).noFrames = true := by
-  simp [Impl.SlhDsa.PPC64LE.Xmss.xmssTree, Impl.SlhDsa.PPC64LE.zeroLoop, Impl.SlhDsa.PPC64LE.Xmss.leafBody,
-    Impl.SlhDsa.PPC64LE.Xmss.heights,
+  simp [Impl.SlhDsa.PPC64LE.Xmss.xmssTree, Impl.SlhDsa.PPC64LE.Xmss.digits, Impl.SlhDsa.PPC64LE.zeroLoop,
+    Impl.SlhDsa.PPC64LE.Xmss.leafBody, Impl.SlhDsa.PPC64LE.Xmss.heights,
     Code.noFrames, Wots4.wots4_noFrames L t4name h, levels_noFrames L t4name h]
 
 /-- `Callees` from `levels`'s proof, `wotsLeaves4`'s being `wots4_verified`. -/

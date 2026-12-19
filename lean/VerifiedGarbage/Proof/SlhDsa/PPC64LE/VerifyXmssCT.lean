@@ -765,7 +765,7 @@ theorem xmssPk_correct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ 
 theorem xmssPk_noFrames (p : Params) (f : Impl.SlhDsa.PPC64LE.Shake.Fns) (h : f.t4.noFrames = true)
     (h1 : f.t1.noFrames = true) :
     (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true := by
-  simp [Impl.SlhDsa.PPC64LE.Verify.xmssPk, Impl.SlhDsa.PPC64LE.Verify.chainGroup,
+  simp [Impl.SlhDsa.PPC64LE.Verify.xmssPk, Impl.SlhDsa.PPC64LE.Xmss.digits, Impl.SlhDsa.PPC64LE.Verify.chainGroup,
     Impl.SlhDsa.PPC64LE.Verify.stepBody, Impl.SlhDsa.PPC64LE.Verify.restoreLane, Impl.SlhDsa.PPC64LE.Verify.wotsPk,
     Impl.SlhDsa.PPC64LE.Verify.pathBody, Impl.SlhDsa.PPC64LE.Verify.permTable, Impl.SlhDsa.PPC64LE.Verify.sortChains,
     Impl.SlhDsa.PPC64LE.Verify.scanStep, Impl.SlhDsa.PPC64LE.thashCall, Code.noFrames, h, h1]

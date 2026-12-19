@@ -186,7 +186,7 @@ theorem xmss_sig {p : Params} (hp : VPar p) {σ u : State} (hK : VG p σ) (hsl :
 theorem xmssPk_noFrames (p : Params) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (h : f.t4.noFrames = true)
     (h1 : f.t1.noFrames = true) :
     (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true := by
-  simp [Impl.SlhDsa.PPC64LE.Verify.xmssPk, Impl.SlhDsa.PPC64LE.Verify.chainGroup,
+  simp [Impl.SlhDsa.PPC64LE.Verify.xmssPk, Impl.SlhDsa.PPC64LE.Xmss.digits, Impl.SlhDsa.PPC64LE.Verify.chainGroup,
     Impl.SlhDsa.PPC64LE.Verify.stepBody, Impl.SlhDsa.PPC64LE.Verify.restoreLane,
     Impl.SlhDsa.PPC64LE.Verify.wotsPk, Impl.SlhDsa.PPC64LE.Verify.pathBody, Impl.SlhDsa.PPC64LE.Verify.permTable,
     Impl.SlhDsa.PPC64LE.Verify.sortChains, Impl.SlhDsa.PPC64LE.Verify.scanStep, Impl.SlhDsa.PPC64LE.thashCall,

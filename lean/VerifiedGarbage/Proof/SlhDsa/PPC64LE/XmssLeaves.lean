@@ -390,8 +390,9 @@ theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String)
 /-! ## The prologue and the digits -/
 
 /-- The first block of `xmssTree`. -/
-abbrev entryCode (p : Params) : List Instr :=
-  Impl.SlhDsa.PPC64LE.Xmss.pro ++ Impl.SlhDsa.PPC64LE.Xmss.digits ⟨p.n, p.len⟩ ++ ([.li .r22 0] : List Instr)
+abbrev entryCode (p : Params) : Prog isa :=
+  .seq (.block Impl.SlhDsa.PPC64LE.Xmss.pro)
+    (.seq (Impl.SlhDsa.PPC64LE.Xmss.digits ⟨p.n, p.len⟩) (.block ([.li .r22 0] : List Instr)))
 
 theorem pro_eq : Impl.SlhDsa.PPC64LE.Xmss.pro =
     Impl.SlhDsa.PPC64LE.saveRegsAt 1152 .r3 Impl.SlhDsa.PPC64LE.Xmss.saved ++
@@ -402,7 +403,7 @@ invariant before the first group. -/
 theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .r3 = S)
     (hR : Regions σ S [] ⟨σ.gpr .r5, p.xmssSigLen⟩) {pk a sk : List Byte} (hE : Env p σ.mem S pk a)
     (hsk : SkAt p σ.mem S sk) :
-    WP isa (.block (entryCode p)) σ
+    WP isa (entryCode p) σ
       (LInv p σ S (σ.gpr .r5) pk a sk (bytesAt σ.mem (at' S Layout.oMsg) p.n) 0) := by
   have hn32 := hz.n32
   have hl := hz.len
@@ -410,7 +411,8 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .r3 = S)
   have eM : Layout.oMsg = 1984 := rfl
   have eK : Layout.oSkSeed = 1664 := rfl
   have hwS := regions_scr hR
-  rw [entryCode, pro_eq, List.append_assoc, List.append_assoc]
+  refine WP.seq ?_
+  rw [pro_eq]
   refine saveRegsAt_ok (by decide) (by decide) (by decide) (by rw [hS]; exact in_scr hwS (by decide))
     fun s₁ k₁ hlr hrs hf₁ => ?_
   rw [hS] at hlr hrs hf₁
@@ -429,7 +431,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .r3 = S)
   have hw₃ : (⟨S, 65536⟩ : Region) ∈ t₃.wr := by rw [e₃.wr, e₂.wr, e₁.wr, k₁.wr]; exact hwS
   have hg₃ : ∀ r, r ≠ .r0 → r ≠ .r19 → r ≠ .r20 → r ≠ .r21 → t₃.gpr r = σ.gpr r := fun r h0 h19 h20 h21 => by
     rw [e₃.other _ h21, e₂.other _ h20, e₁.other _ h19, k₁.gpr _ (by simpa using h0)]
-  refine digits_ok hz h19 hw₃ fun t₄ hdig hfd hg₄ hsp₄ hrd₄ hwr₄ => ?_
+  refine WP.block_nil (WP.seq (WP.mono (digits_ok hz h19 hw₃) fun t₄ ⟨hdig, hfd, hg₄, hsp₄, hrd₄, hwr₄⟩ => ?_))
   refine wp_li (by decide) fun t₅ e₅ => WP.block_nil ?_
   rw [hm₃] at hdig hfd
   have hm₅ : t₅.mem = t₄.mem := e₅.mem

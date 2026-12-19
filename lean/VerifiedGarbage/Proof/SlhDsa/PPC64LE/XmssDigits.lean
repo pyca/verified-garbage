@@ -28,7 +28,7 @@ message (`digits_ok`, through `wotsDigits_eq`).
 namespace VG.Proof.SlhDsa.PPC64LE.Xmss
 
 open VG VG.PPC64LE
-open VG.Proof.X25519.PPC64LE (Upd Mupd wp_lbz wp_stb wp_lsr wp_and wp_add wp_sub wp_li)
+open VG.Proof.X25519.PPC64LE (Upd Mupd wp_lbz wp_stb wp_lsr wp_and wp_add wp_sub wp_li wp_addi wp_subi eval_nonzero)
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.PPC64LE (Layout)
@@ -81,13 +81,14 @@ theorem dsum_le (m : Mem) (S : Addr) : ∀ b, dsum m S b ≤ 30 * b
     simp only [dsum, msgByte]; omega
 
 /-- The registers a block of the digits writes. -/
-abbrev DRegs (r : Reg) : Prop := r ≠ .r8 ∧ r ≠ .r9 ∧ r ≠ .r10 ∧ r ≠ .r11 ∧ r ≠ .r12
+abbrev DRegs (r : Reg) : Prop := r ≠ .r7 ∧ r ≠ .r8 ∧ r ≠ .r9 ∧ r ≠ .r10 ∧ r ≠ .r11 ∧ r ≠ .r12
 
 /-- After the digits of `b` bytes, from `s₀`. -/
 structure DInv (s₀ : State) (S : Addr) (b : Nat) (s : State) : Prop where
   r19 : s.gpr .r19 = S
   r11 : s.gpr .r11 = BitVec.ofNat 64 15
   r12 : s.gpr .r12 = BitVec.ofNat 64 (dsum s₀.mem S b)
+  r8 : s.gpr .r8 = BitVec.ofNat 64 b
   other : ∀ r, DRegs r → s.gpr r = s₀.gpr r
   sp : s.sp = s₀.sp
   rd : s.rd = s₀.rd
@@ -101,11 +102,23 @@ theorem dig_region (S : Addr) {b : Nat} (hb : b ≤ 32) {o : Nat} (ho : o < 6553
   intro r hr; simp only [List.mem_singleton] at hr; subst hr
   exact disj_scr S (by omega) (by omega) (by simp only [Layout.oDigits]; omega)
 
-/-- The stores of byte `b` of the message: its halves to digits `2b` and `2b + 1`. -/
-theorem digitByte_ok {s₀ : State} {S : Addr} {b : Nat} (hb : b < 32) {is : List Instr} {s : State}
-    {Q : State → Prop} (hw : (⟨S, 65536⟩ : Region) ∈ s₀.wr) (hI : DInv s₀ S b s)
-    (k : ∀ s', DInv s₀ S (b + 1) s' → WP isa (.block is) s' Q) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Xmss.digitByte b ++ is)) s Q := by
+theorem ne_sub {a n : Nat} (ha : a < 2 ^ 64) (hn : n < 2 ^ 64) :
+    (BitVec.ofNat 64 a - BitVec.ofNat 64 n != 0) = decide (a ≠ n) := by
+  by_cases h : a = n
+  · subst h; simp
+  · have e : BitVec.ofNat 64 a - BitVec.ofNat 64 n ≠ 0 := fun e => h (by
+      have := congrArg BitVec.toNat e
+      have z : (0 : BitVec 64).toNat = 0 := rfl
+      rw [z, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hn] at this
+      omega)
+    simp only [bne_iff_ne, ne_eq, e, not_false_eq_true, h, decide_true]
+
+/-- A pass of the loop: the halves of byte `b` (`r8`) of the message to digits
+`2b` and `2b + 1`, then `b + 1`, with `r10 = 0` after the last byte. -/
+theorem digitStep_ok {s₀ : State} {S : Addr} {L : Impl.SlhDsa.PPC64LE.Layout} {b : Nat} (hn : L.n ≤ 32)
+    (hb : b < L.n) {s : State} (hw : (⟨S, 65536⟩ : Region) ∈ s₀.wr) (hI : DInv s₀ S b s) :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Xmss.digitStep L)) s fun s' =>
+      DInv s₀ S (b + 1) s' ∧ s'.gpr .r10 = BitVec.ofNat 64 (b + 1) - BitVec.ofNat 64 L.n := by
   have eD : Layout.oDigits = 1856 := rfl
   have eM : Layout.oMsg = 1984 := rfl
   have hws : (⟨S, 65536⟩ : Region) ∈ s.wr := by rw [hI.wr]; exact hw
@@ -113,69 +126,91 @@ theorem digitByte_ok {s₀ : State} {S : Addr} {b : Nat} (hb : b < 32) {is : Lis
     byte_frame hI.frame (dig_region S (by omega) (by omega) (.inr (by omega)))
   obtain ⟨x, hx⟩ : ∃ x, x = msgByte s₀.mem S b := ⟨_, rfl⟩
   have hx256 : x < 256 := by rw [hx]; exact (s₀.mem _).isLt
-  simp only [Impl.SlhDsa.PPC64LE.Xmss.digitByte, List.cons_append, List.nil_append]
-  refine wp_lbz (a := at' S (Layout.oMsg + b)) (by decide) (by omega) (by rw [hI.r19])
-    (in_scr' hws (by omega)) fun s₁ u₁ => ?_
-  have r1 : s₁.gpr .r9 = BitVec.ofNat 64 x := by rw [u₁.gpr, hmb, hx]; rfl
+  simp only [Impl.SlhDsa.PPC64LE.Xmss.digitStep]
+  refine wp_add fun s₀' u₀ => ?_
+  have a7 : s₀'.gpr .r7 = S + BitVec.ofNat 64 b := by rw [u₀.gpr, hI.r19, hI.r8]
+  refine wp_lbz (a := at' S (Layout.oMsg + b)) (by decide) (by omega)
+    (by rw [a7, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm]) (by rw [u₀.rd, u₀.wr]; exact in_scr' hws (by omega))
+    fun s₁ u₁ => ?_
+  have r1 : s₁.gpr .r9 = BitVec.ofNat 64 x := by rw [u₁.gpr, u₀.mem, hmb, hx]; rfl
+  refine wp_add fun s₁' u₁' => ?_
+  have a7' : s₁'.gpr .r7 = S + BitVec.ofNat 64 (2 * b) := by
+    rw [u₁'.gpr, u₁.other _ (by decide), a7, u₁.other _ (by decide), u₀.other _ (by decide), hI.r8,
+      BitVec.add_assoc, ← BitVec.ofNat_add, show b + b = 2 * b by omega]
   refine wp_lsr (by decide) fun s₂ u₂ => wp_and fun s₃ u₃ => ?_
   have r2 : s₃.gpr .r10 = BitVec.ofNat 64 (x / 16) := by
-    rw [u₃.other _ (by decide), u₂.gpr, r1, shr_ofNat _ _ (by omega)]
+    rw [u₃.other _ (by decide), u₂.gpr, u₁'.other _ (by decide), r1, shr_ofNat _ _ (by omega)]
   have r3 : s₃.gpr .r9 = BitVec.ofNat 64 (x % 16) := by
-    rw [u₃.gpr, u₂.other _ (by decide), r1, u₂.other _ (by decide), u₁.other _ (by decide), hI.r11,
-      and15 _ (by omega)]
-  have b3 : s₃.gpr .r19 = S := by
-    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hI.r19]
-  have w3 : s₃.wr = s₀.wr := by rw [u₃.wr, u₂.wr, u₁.wr, hI.wr]
-  refine wp_stb (a := at' S (Layout.oDigits + 2 * b)) (by decide) (by omega) (by rw [b3])
-    (in_scr (by rw [w3]; exact hw) (by omega)) fun s₄ u₄ => ?_
-  refine wp_stb (a := at' S (Layout.oDigits + 2 * b + 1)) (by decide) (by omega) (by rw [u₄.gpr, b3])
-    (in_scr (by rw [u₄.wr, w3]; exact hw) (by omega)) fun s₅ u₅ => ?_
-  refine wp_add fun s₆ u₆ => wp_add fun s₇ u₇ => k s₇ ?_
-  have hm₇ : s₇.mem = (s.mem.writeW (at' S (Layout.oDigits + 2 * b)) (BitVec.ofNat 8 (x / 16))).writeW
-      (at' S (Layout.oDigits + 2 * b + 1)) (BitVec.ofNat 8 (x % 16)) := by
-    rw [u₇.mem, u₆.mem, u₅.mem, u₄.gpr, r3, u₄.mem, r2, u₃.mem, u₂.mem, u₁.mem, setw8, setw8]
-  have hg : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r12 → s₇.gpr r = s.gpr r := fun r h9 h10 h12 => by
-    rw [u₇.other _ h12, u₆.other _ h12, u₅.gpr, u₄.gpr, u₃.other _ h9, u₂.other _ h10, u₁.other _ h9]
-  refine ⟨by rw [hg _ (by decide) (by decide) (by decide), hI.r19],
-    by rw [hg _ (by decide) (by decide) (by decide), hI.r11], ?_,
-    fun r ⟨_, h9, h10, _, h12⟩ => by rw [hg r h9 h10 h12, hI.other r (by assumption)],
-    by rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp, hI.sp],
-    by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, hI.rd],
-    by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, w3], fun j hj => ?_, ?_⟩
-  · rw [u₇.gpr, u₆.gpr, u₆.other _ (by decide), u₅.gpr, u₄.gpr, r2, r3, u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hI.r12, BitVec.add_assoc, ← BitVec.ofNat_add,
+    rw [u₃.gpr, u₂.other _ (by decide), u₁'.other _ (by decide), r1, u₂.other _ (by decide),
+      u₁'.other _ (by decide), u₁.other _ (by decide), u₀.other _ (by decide), hI.r11, and15 _ (by omega)]
+  have a3 : s₃.gpr .r7 = S + BitVec.ofNat 64 (2 * b) := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), a7']
+  have w3 : s₃.wr = s₀.wr := by rw [u₃.wr, u₂.wr, u₁'.wr, u₁.wr, u₀.wr, hI.wr]
+  refine wp_stb (a := at' S (Layout.oDigits + 2 * b)) (by decide) (by omega)
+    (by rw [a3, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm]) (in_scr (by rw [w3]; exact hw) (by omega))
+    fun s₄ u₄ => ?_
+  refine wp_stb (a := at' S (Layout.oDigits + 2 * b + 1)) (by decide) (by omega)
+    (by rw [u₄.gpr, a3, BitVec.add_assoc, ← BitVec.ofNat_add, show 2 * b + (Layout.oDigits + 1) =
+      Layout.oDigits + 2 * b + 1 by omega]) (in_scr (by rw [u₄.wr, w3]; exact hw) (by omega)) fun s₅ u₅ => ?_
+  refine wp_add fun s₆ u₆ => wp_add fun s₇ u₇ => wp_addi (by decide) (by decide) fun s₈ u₈ =>
+    wp_subi (by decide) (by omega) fun s₉ u₉ => WP.block_nil ⟨?_, ?_⟩
+  · have hm₉ : s₉.mem = (s.mem.writeW (at' S (Layout.oDigits + 2 * b)) (BitVec.ofNat 8 (x / 16))).writeW
+        (at' S (Layout.oDigits + 2 * b + 1)) (BitVec.ofNat 8 (x % 16)) := by
+      rw [u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.gpr, r3, u₄.mem, r2, u₃.mem, u₂.mem, u₁'.mem, u₁.mem, u₀.mem,
+        setw8, setw8]
+    have hg : ∀ r, DRegs r → s₉.gpr r = s.gpr r := fun r ⟨h7, h8, h9, h10, _, h12⟩ => by
+      rw [u₉.other _ h10, u₈.other _ h8, u₇.other _ h12, u₆.other _ h12, u₅.gpr, u₄.gpr, u₃.other _ h9,
+        u₂.other _ h10, u₁'.other _ h7, u₁.other _ h9, u₀.other _ h7]
+    refine ⟨by rw [hg _ ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩, hI.r19],
+      by rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide),
+        u₅.gpr, u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁'.other _ (by decide),
+        u₁.other _ (by decide), u₀.other _ (by decide), hI.r11], ?_, ?_,
+      fun r hr => by rw [hg r hr, hI.other r hr],
+      by rw [u₉.sp, u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁'.sp, u₁.sp, u₀.sp, hI.sp],
+      by rw [u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁'.rd, u₁.rd, u₀.rd, hI.rd],
+      by rw [u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, w3], fun j hj => ?_, ?_⟩
+    · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, u₆.gpr, u₆.other _ (by decide), u₅.gpr, u₄.gpr,
+        r2, r3, u₃.other _ (by decide), u₂.other _ (by decide), u₁'.other _ (by decide), u₁.other _ (by decide),
+        u₀.other _ (by decide), hI.r12, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
+      simp only [dsum, msgByte] at hx ⊢; rw [hx]
+    · rw [u₉.other _ (by decide), u₈.gpr, u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.gpr,
+        u₃.other _ (by decide), u₂.other _ (by decide), u₁'.other _ (by decide), u₁.other _ (by decide),
+        u₀.other _ (by decide), hI.r8, ← BitVec.ofNat_add]
+    · rw [hm₉, WriteBytes.writeW8_apply, WriteBytes.writeW8_apply]
+      by_cases h1 : j = 2 * b + 1
+      · subst h1; rw [← Nat.add_assoc, ite_eq_left rfl]; simp only [nibD]
+        rw [ite_eq_right (by omega), show (2 * b + 1) / 2 = b by omega, ← hx]
+      · rw [ite_eq_right (at_ne S (by omega) (by omega) (by omega))]
+        by_cases h0 : j = 2 * b
+        · subst h0; rw [ite_eq_left rfl]; simp only [nibD]
+          rw [ite_eq_left (by omega), show 2 * b / 2 = b by omega, ← hx]
+        · rw [ite_eq_right (at_ne S (by omega) (by omega) (by omega)), hI.dig j (by omega)]
+    · rw [hm₉]
+      have hc : ∀ i < 2, Region.Contains ⟨at' S Layout.oDigits, 2 * (b + 1)⟩ (at' S (Layout.oDigits + 2 * b + i)) 1 :=
+        fun i hi => Offset.contains S (by omega) (by omega) (by omega)
+      refine ((hI.frame.sub fun r hr => ?_).writeW (List.mem_singleton_self _) _ ?_).writeW
+        (List.mem_singleton_self _) _ ?_
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega)⟩
+      · have := hc 0 (by decide); rwa [Nat.add_zero] at this
+      · exact hc 1 (by decide)
+  · rw [u₉.gpr, u₈.gpr, u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.gpr, u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁'.other _ (by decide), u₁.other _ (by decide), u₀.other _ (by decide), hI.r8,
       ← BitVec.ofNat_add]
-    simp only [dsum, msgByte] at hx ⊢; rw [hx]
-  · rw [hm₇, WriteBytes.writeW8_apply, WriteBytes.writeW8_apply]
-    by_cases h1 : j = 2 * b + 1
-    · subst h1; rw [← Nat.add_assoc, ite_eq_left rfl]; simp only [nibD]
-      rw [ite_eq_right (by omega), show (2 * b + 1) / 2 = b by omega, ← hx]
-    · rw [ite_eq_right (at_ne S (by omega) (by omega) (by omega))]
-      by_cases h0 : j = 2 * b
-      · subst h0; rw [ite_eq_left rfl]; simp only [nibD]
-        rw [ite_eq_left (by omega), show 2 * b / 2 = b by omega, ← hx]
-      · rw [ite_eq_right (at_ne S (by omega) (by omega) (by omega)), hI.dig j (by omega)]
-  · rw [hm₇]
-    have hc : ∀ i < 2, Region.Contains ⟨at' S Layout.oDigits, 2 * (b + 1)⟩ (at' S (Layout.oDigits + 2 * b + i)) 1 :=
-      fun i hi => Offset.contains S (by omega) (by omega) (by omega)
-    refine ((hI.frame.sub fun r hr => ?_).writeW (List.mem_singleton_self _) _ ?_).writeW
-      (List.mem_singleton_self _) _ ?_
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega)⟩
-    · have := hc 0 (by decide); rwa [Nat.add_zero] at this
-    · exact hc 1 (by decide)
 
-/-- The stores of bytes `b` to `b + c - 1` of the message. -/
-theorem bytes_ok {s₀ : State} {S : Addr} (n : Nat) (hn : n ≤ 32) (hw : (⟨S, 65536⟩ : Region) ∈ s₀.wr) :
-    ∀ c b, b + c = n → ∀ {s : State} {is : List Instr} {Q : State → Prop}, DInv s₀ S b s →
-      (∀ s', DInv s₀ S n s' → WP isa (.block is) s' Q) →
-      WP isa (.block ((List.range' b c).flatMap Impl.SlhDsa.PPC64LE.Xmss.digitByte ++ is)) s Q
-  | 0, b, hbc, s, is, Q, hI, k => by
-    have : b = n := by omega
-    subst this; exact k s hI
-  | c + 1, b, hbc, s, is, Q, hI, k => by
-    rw [List.range'_succ, List.flatMap_cons, List.append_assoc]
-    exact digitByte_ok (by omega) hw hI fun s' hI' => bytes_ok n hn hw c (b + 1) (by omega) hI' k
+/-- The loop over the message's bytes. -/
+theorem digitsLoop_ok {s₀ : State} {S : Addr} {L : Impl.SlhDsa.PPC64LE.Layout} (hn : L.n ≤ 32) (hn1 : 1 ≤ L.n)
+    (hw : (⟨S, 65536⟩ : Region) ∈ s₀.wr) {s : State} (hI : DInv s₀ S 0 s) :
+    WP isa (.loop (.block (Impl.SlhDsa.PPC64LE.Xmss.digitStep L)) (.nonzero .d .r10)) s (DInv s₀ S L.n) := by
+  refine WP.loop (M := isa) (Q := DInv s₀ S L.n)
+    (fun (m : Nat) (t : State) => ∃ b, m = L.n - b ∧ b + 1 ≤ L.n ∧ DInv s₀ S b t) ?_ L.n s ⟨0, rfl, hn1, hI⟩
+  rintro m t ⟨b, rfl, hb, hIb⟩
+  refine WP.mono (digitStep_ok hn hb hw hIb) fun t' ⟨h1, h10⟩ => ?_
+  have ev : isa.eval (.nonzero .d .r10) t' = some (decide (b + 1 ≠ L.n)) := by
+    rw [eval_nonzero, h10, ne_sub (by omega) (by omega)]
+  by_cases e : b + 1 = L.n
+  · exact Or.inl ⟨by rw [ev]; simp [e], e ▸ h1⟩
+  · exact Or.inr ⟨by rw [ev]; simp [e], _, by omega, b + 1, rfl, by omega, h1⟩
 
 theorem sub_ofNat' {a b : Nat} (hb : b ≤ a) (ha : a < 2 ^ 64) :
     BitVec.ofNat 64 a - BitVec.ofNat 64 b = BitVec.ofNat 64 (a - b) := by
@@ -244,7 +279,7 @@ theorem tail_ok {s₀ : State} {S : Addr} {n : Nat} (hn : n ≤ 32) (hw : (⟨S,
       (at' S (Layout.oDigits + 2 * n + 2)) (BitVec.ofNat 8 (cs % 16)) := by
     rw [u₁₀.mem, a9, u₉.mem, u₈.mem, a7, u₇.mem, u₆.mem, u₅.mem, a4, u₄.mem, u₃.mem, u₂.mem, u₁.mem,
       setw8, setw8, setw8]
-  have hg : ∀ r, DRegs r → s₁₀.gpr r = s.gpr r := fun r ⟨h8, h9, h10, h11, h12⟩ => by
+  have hg : ∀ r, DRegs r → s₁₀.gpr r = s.gpr r := fun r ⟨h7, h8, h9, h10, h11, h12⟩ => by
     rw [u₁₀.gpr, u₉.other _ h10, u₈.gpr, u₇.other _ h10, u₆.other _ h10, u₅.gpr, u₄.other _ h10,
       u₃.other _ h10, g2 _ h8]
   have ne : ∀ {a c : Nat}, a < 65536 → c < 65536 → a ≠ c → at' S a ≠ at' S c := fun ha hc h => at_ne S ha hc h
@@ -328,28 +363,26 @@ theorem nibbles_csum (m : Mem) (S : Addr) {N : Nat} (hN : N ≤ 32) :
 variable {p : Params}
 
 /-- `Xmss.digits`: from the `n` bytes at `S + oMsg` (`r19 = S`), their WOTS⁺
-digits to the `len` bytes at `S + oDigits`; only `r8` to `r12` change. -/
-theorem digits_ok (hz : Sz p) {s : State} {S : Addr} {is : List Instr} {Q : State → Prop}
-    (hS : s.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ s.wr)
-    (k : ∀ s', (∀ i < p.len, digitAt s'.mem S i = (wotsDigits p (bytesAt s.mem (at' S Layout.oMsg) p.n)).getD i 0) →
-      Frame [⟨at' S Layout.oDigits, p.len⟩] s.mem s'.mem →
-      (∀ r, DRegs r → s'.gpr r = s.gpr r) →
-      s'.sp = s.sp → s'.rd = s.rd → s'.wr = s.wr → WP isa (.block is) s' Q) :
-    WP isa (.block (Impl.SlhDsa.PPC64LE.Xmss.digits ⟨p.n, p.len⟩ ++ is)) s Q := by
+digits to the `len` bytes at `S + oDigits`; only `r7` to `r12` change. -/
+theorem digits_ok (hz : Sz p) {s : State} {S : Addr} (hS : s.gpr .r19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ s.wr) :
+    WP isa (Impl.SlhDsa.PPC64LE.Xmss.digits ⟨p.n, p.len⟩) s fun s' =>
+      (∀ i < p.len, digitAt s'.mem S i = (wotsDigits p (bytesAt s.mem (at' S Layout.oMsg) p.n)).getD i 0) ∧
+      Frame [⟨at' S Layout.oDigits, p.len⟩] s.mem s'.mem ∧
+      (∀ r, DRegs r → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hn32 := hz.n32
   have hl := hz.len
-  simp only [Impl.SlhDsa.PPC64LE.Xmss.digits, List.cons_append, List.append_assoc, List.range_eq_range']
-  refine wp_li (by decide) fun s₁ u₁ => wp_li (by decide) fun s₂ u₂ => ?_
-  have h0 : DInv s S 0 s₂ := ⟨by rw [u₂.other _ (by decide), u₁.other _ (by decide), hS], u₂.gpr,
-    by rw [u₂.other _ (by decide), u₁.gpr]; rfl,
-    fun r ⟨_, _, _, h11, h12⟩ => by rw [u₂.other _ h11, u₁.other _ h12],
-    by rw [u₂.sp, u₁.sp], by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr],
-    fun j hj => absurd hj (by omega), by rw [u₂.mem, u₁.mem]; exact Frame.refl _ _⟩
-  refine bytes_ok p.n hn32 hw p.n 0 (by omega) h0 fun s₃ h₃ => ?_
-  rw [← List.cons_append, ← List.cons_append, ← List.cons_append, ← List.cons_append, ← List.cons_append,
-    ← List.cons_append, ← List.cons_append, ← List.cons_append, ← List.cons_append, ← List.cons_append]
-  refine tail_ok hn32 hw h₃ fun s' h' => k s' (fun i hi => ?_) (by rw [hl]; exact h'.frame)
-    h'.other h'.sp h'.rd h'.wr
+  unfold Impl.SlhDsa.PPC64LE.Xmss.digits
+  refine WP.seq (wp_li (by decide) fun s₁ u₁ => wp_li (by decide) fun s₂ u₂ => wp_li (by decide) fun s₃ u₃ =>
+    WP.block_nil (WP.seq (WP.mono (digitsLoop_ok (L := ⟨p.n, p.len⟩) hn32 (by show 1 ≤ p.n; have := hz.n16; omega) hw ?_)
+      fun s₄ h₄ => ?_)))
+  · exact ⟨by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hS],
+      by rw [u₃.other _ (by decide), u₂.gpr], by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]; rfl,
+      u₃.gpr, fun r ⟨_, h8, _, _, h11, h12⟩ => by rw [u₃.other _ h8, u₂.other _ h11, u₁.other _ h12],
+      by rw [u₃.sp, u₂.sp, u₁.sp], by rw [u₃.rd, u₂.rd, u₁.rd], by rw [u₃.wr, u₂.wr, u₁.wr],
+      fun j hj => absurd hj (by omega), by rw [u₃.mem, u₂.mem, u₁.mem]; exact Frame.refl _ _⟩
+  rw [← List.append_nil (Impl.SlhDsa.PPC64LE.Xmss.digitsTail _)]
+  refine tail_ok hn32 hw h₄ fun s' h' => WP.block_nil ⟨fun i hi => ?_, by rw [hl]; exact h'.frame,
+    h'.other, h'.sp, h'.rd, h'.wr⟩
   rw [Proof.SlhDsa.wotsDigits_eq p hz.lgw hz.nv]
   simp only [digitAt]
   by_cases h : i < 2 * p.n

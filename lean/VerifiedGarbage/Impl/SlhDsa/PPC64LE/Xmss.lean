@@ -41,22 +41,28 @@ def saved : List Reg := [.r19, .r20, .r21, .r22]
 
 def pro : List Instr := saveRegs 1 .r3 saved ++ [mov .r19 .r3, mov .r20 .r4, mov .r21 .r5]
 
-/-- The digits of byte `b` of `msg`, its high and its low half, to digits
-`2b` and `2b + 1`; their sum added to `r12` (`r11` = 15). -/
-def digitByte (b : Nat) : List Instr :=
-  [.lbz .r9 .r19 (Layout.oMsg + b), .lsr .d .r10 .r9 4, .logic .and .r9 .r9 .r11,
-    .stb .r10 .r19 (Layout.oDigits + 2 * b), .stb .r9 .r19 (Layout.oDigits + 2 * b + 1),
-    .add .r12 .r12 .r10, .add .r12 .r12 .r9]
+/-- The digits of byte `b` (`r8`) of `msg`, its high and its low half, to
+digits `2b` and `2b + 1`, through `r7`; their sum added to `r12` (`r11` =
+15); then `b + 1`, with `r10 = 0` after the last byte. -/
+def digitStep : List Instr :=
+  [.add .r7 .r19 .r8, .lbz .r9 .r7 Layout.oMsg, .add .r7 .r7 .r8, .lsr .d .r10 .r9 4,
+    .logic .and .r9 .r9 .r11, .stb .r10 .r7 Layout.oDigits, .stb .r9 .r7 (Layout.oDigits + 1),
+    .add .r12 .r12 .r10, .add .r12 .r12 .r9, .addi .r8 .r8 1, .subi .r10 .r8 L.n]
 
-/-- The digits: those of `msg`, then the three of the checksum
-`csum = Σ (15 - digit)`: `toByte(csum ≪ 4, 2)` in base 16, its first three
-digits, `csum ≫ 8`, `(csum ≫ 4) ∧ 15` and `csum ∧ 15`. -/
-def digits : List Instr :=
-  [.li .r12 0, .li .r11 15] ++ (List.range L.n).flatMap digitByte ++
+/-- The three digits of the checksum `csum = Σ (15 - digit)`:
+`toByte(csum ≪ 4, 2)` in base 16, its first three digits, `csum ≫ 8`,
+`(csum ≫ 4) ∧ 15` and `csum ∧ 15`. -/
+def digitsTail : List Instr :=
   [.li .r8 (15 * 2 * L.n), .sub .r8 .r8 .r12,
     .lsr .d .r10 .r8 8, .logic .and .r10 .r10 .r11, .stb .r10 .r19 (Layout.oDigits + 2 * L.n),
     .lsr .d .r10 .r8 4, .logic .and .r10 .r10 .r11, .stb .r10 .r19 (Layout.oDigits + 2 * L.n + 1),
     .logic .and .r10 .r8 .r11, .stb .r10 .r19 (Layout.oDigits + 2 * L.n + 2)]
+
+/-- The digits: those of `msg`, a byte at a time (`digitStep`), then the
+checksum's (`digitsTail`). -/
+def digits : Prog isa :=
+  .seq (.block [.li .r12 0, .li .r11 15, .li .r8 0])
+    (.seq (.loop (.block (digitStep L)) (.nonzero .d .r10)) (.block (digitsTail L)))
 
 /-- A group of four leaves: `wotsLeaves4` on the key pairs from `r22`; then
 the next, with `r9 = 0` after the last. -/
@@ -76,7 +82,7 @@ def heights : Prog isa :=
 
 /-- `xmssTree` for trees of height `h′`. -/
 def xmssTree : Prog isa :=
-  .seq (.block (pro ++ digits L ++ [.li .r22 0]))
+  .seq (.seq (.block pro) (.seq (digits L) (.block [.li .r22 0])))
     (.seq (.loop (leafBody L hp t4name wotsName t4) (.nonzero .d .r9))
       (.seq (heights L hp t4name levelsName t4)
         (.block (copyWords .r19 Layout.oMsg .r19 Layout.oN (L.n / 8) ++ restoreRegs 1 saved))))
