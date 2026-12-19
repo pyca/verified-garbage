@@ -39,7 +39,7 @@ The address in a lane is at `n` (`adrsOff`), as on AArch64.
 The buffers of the Rust code (the seeds, the keys, the message, the
 signature) may be at any address, and the model faults on a misaligned
 access, so the code reads and writes them a byte at a time
-(`copyWordsU`, `copyWordsUD`, `zeroWordsU`, and the masked XORs into the
+(`copyWordsU`, `copyWordsUD`, `zeroBytesL`, and the masked XORs into the
 signature).
 
 The code keeps every public value it addresses memory with, or branches on,
@@ -191,10 +191,11 @@ def copyWordsUD (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) : List Instr :=
 def zeroWords (t : Reg) (d w : Nat) : List Instr :=
   .li .t6 0 :: (List.range w).map fun i => .store .d .t6 t (d + 8 * i)
 
-/-- Zero the `b` bytes at `[t + d]`, at any address, a byte at a time, with
-the zeroed `a5`. -/
-def zeroBytesU (t : Reg) (d b : Nat) : List Instr :=
-  .li .a5 0 :: (List.range b).map fun i => .store .b .a5 t (d + i)
+/-- Zero the `b` bytes at `t` (at any address, `0 < b < 2048`), a byte at a
+time in a loop from the last, with the zeroed `z`, through the address `a`,
+which starts past the bytes and ends at `t`. -/
+def zeroBytesL (t z a : Reg) (b : Nat) : Prog isa :=
+  .seq (.block [.li z 0, .addi a t b]) (.loop (.block [.addi a a (-1), .store .b z a 0]) (.ne a t))
 
 /-- `r ← r·n` (`n` 16, 24 or 32), through `tmp`. -/
 def mulN (n : Nat) (r tmp : Reg) : List Instr :=

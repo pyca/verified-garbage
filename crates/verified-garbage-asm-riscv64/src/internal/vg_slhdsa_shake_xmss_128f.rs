@@ -23,7 +23,11 @@ bne t1, t5, 20b
 call {vg_slhdsa_shake_wots4_n16}
 .base64 "kQqTgor/"
 bnez t0, 21b
-.base64 "kwMKI4FHI4DzAKOA8wAjgfMAo4HzACOC8wCjgvMAI4PzAKOD8wAjhPMAo4TzACOF8wCjhfMAI4bzAKOG8wAjh/MAo4fzACOI8wCjiPMAI4nzAKOJ8wAjivMAo4rzACOL8wCji/MAI4zzAKOM8wAjjfMAo43zACOO8wCjjvMAI4/zAKOP8wAjgPMCo4DzAiOB8wKjgfMCI4LzAqOC8wIjg/MCo4PzAiOE8wKjhPMCI4XzAqOF8wIjhvMCo4bzAiOH8wKjh/MCgUIjPFkcgUIjMFkeiUIjNFkegUIjOFkeSoWNZZuFBQLKlSFGgUYeh86H"
+.base64 "kwMKI4FHk4IDAw=="
+22:
+.base64 "/RIjgPIA"
+bne t0, t2, 22b
+.base64 "gUIjPFkcgUIjMFkeiUIjNFkegUIjOFkeSoWNZZuFBQLKlSFGgUYeh86H"
 call {vg_slhdsa_shake_levels_n16}
 .base64 "jWObgwMCypODvwMAIzD5PYO/gwAjNPk9gzmJCAM6CQmDOokJgzAJCgM5CQiCgA=="
 .p2align 6
