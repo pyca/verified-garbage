@@ -258,8 +258,7 @@ theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   have hlen : p.len ≤ 2048 := by have := hz.len; omega_using [this, hn]
   refine chainHead_ok hE hz hv hd name hi h.base h.s4 (fun k hk => (h.lanes k hk).a20) fun t ht => ?_
   refine WP.seq (WP.mono (steps_ok hE hz hv hd name hi ht) fun u hu => ?_)
-  rw [List.append_assoc]
-  refine WP.block_append (WP.mono (capture_ok hE hz hi (by decide) hu.base hu.s4 hu.s5 fun k hk => by
+  refine WP.seq (WP.mono (capture_ok hE hz hi (by decide) hu.base hu.s4 hu.s5 fun k hk => by
       obtain ⟨_, l⟩ := hu.lanes k hk; exact l.msg) fun u₁ ⟨hb₁, hg₁, hs₁, hf₁⟩ => ?_)
   have hr₁ : u₁.gpr .s4 = BitVec.ofNat 64 i := by rw [hg₁ _ (by decide), hu.s4]
   refine toB_ok hE hz hi hb₁ hr₁ fun u₂ hb₂ hg₂ he₂ hf₂ => ?_
@@ -615,7 +614,7 @@ theorem wots4_correct (hz : Sz p) {t4 : Prog isa} (hv : T4Ok p t4) (hd : sdepth 
 /-- The stack `wotsLeaves4` takes: its callee's. -/
 theorem wots4_sdepth (L : Layout) (name : String) (t4 : Prog isa) :
     sdepth (Wots.wotsLeaves4 L name t4) = sdepth t4 := by
-  simp only [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.leaves, thashCall, sdepth]
+  simp only [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.capture, Wots.leaves, thashCall, sdepth]
   omega_using []
 
 end VG.Proof.SlhDsa.RISCV64.Wots4
