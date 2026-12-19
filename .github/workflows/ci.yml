@@ -580,7 +580,9 @@ jobs:
       # cross-compiled for `target`, linked with the GNU cross-compiler of
       # `cross`, and run by QEMU's user-mode emulation, which finds the
       # target's dynamic loader and libc in the cross-compiler's sysroot (-L),
-      # presenting the CPU `qemu_cpu` if the entry names one.
+      # presenting the CPU `qemu_cpu` if the entry names one. In the lint
+      # image (Debian trixie, as root, without sudo), whose cross toolchains
+      # are the targets' baselines (see ci/rust_matrix.toml).
       # For every cargo command, as the armv7-cross image's environment does
       # for ARMv7 (ci/export_rust_coverage.py reads CARGO_BUILD_TARGET too),
       # and before the cache, whose key has the CARGO_* environment.
@@ -593,8 +595,9 @@ jobs:
           QEMU: ${{ matrix.qemu }}
           QEMU_CPU: ${{ matrix.qemu_cpu }}
         run: |
-          sudo apt-get -qq update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
+          sudo=$(command -v sudo || true)
+          $sudo apt-get -qq update
+          $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
             qemu-user "gcc-$CROSS" "libc6-dev-$LIBC-cross"
           "qemu-$QEMU" --version
           var=$(echo "$TARGET" | tr a-z- A-Z_)
@@ -704,6 +707,25 @@ jobs:
             wait "$clone"
             cargo test --locked $PACKAGES -- -Z unstable-options --report-time | vg_hide_zero_times
           fi
+      # That RISC-V's test binaries are RV64GC code, the target's baseline:
+      # each declares (Tag_RISCV_arch, RISC-V ELF psABI, "Attributes") every
+      # extension of what was linked into it, which an RVA23 toolchain's start
+      # files or libgcc would add to. Only G's and C's (and their parts,
+      # Zicsr to Zcd) may be there.
+      - name: Check the test binaries are RV64GC
+        if: ${{ matrix.arch == 'riscv64' && steps.cached.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: |
+          python3 -c 'import sys; sys.path.insert(0, "ci"); from export_rust_coverage import test_binaries; print(*test_binaries(sys.argv[1:]), sep="\n")' $PACKAGES |
+            xargs -r -d '\n' readelf -A |
+            awk '/^File:/ { file = $2 } /Tag_RISCV_arch/ {
+                   n++; arch = $NF; gsub(/"/, "", arch); k = split(arch, ext, "_")
+                   for (i = 1; i <= k; i++) {
+                     e = ext[i]; sub(/[0-9]+p[0-9]+$/, "", e)
+                     if (e !~ /^(rv64i|m|a|f|d|c|zicsr|zifencei|zmmul|zaamo|zalrsc|zca|zcd)$/) { print file ": " e; bad++ }
+                   }
+                 }
+                 END { print n " test binaries"; exit (n == 0 || bad > 0) }'
       - name: Export coverage
         if: ${{ env.TESTS == 'true' }}
         shell: bash
