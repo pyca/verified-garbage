@@ -229,6 +229,15 @@ class Workflow(unittest.TestCase):
                 self.assertTrue(used <= rust_arches.RUST_CI, used - rust_arches.RUST_CI)
                 self.assertNotIn(".github/actions/lean-", text)
 
+    def test_every_emulated_entry_has_a_pinned_emulator(self):
+        matrix = tomllib.loads((CI / "rust_matrix.toml").read_text())
+        pins = tomllib.loads((CI / "qemu.toml").read_text())
+        guests = {e["qemu"] for e in matrix["rust"] if "qemu" in e}
+        self.assertTrue(guests)
+        self.assertEqual(set(pins["sha256"]), guests)
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", h) for h in pins["sha256"].values()))
+        self.assertIn("python3 ci/qemu_fetch.py \"$QEMU\"", job("rust"))
+
     def test_matrix_arches(self):
         matrix = tomllib.loads((CI / "rust_matrix.toml").read_text())
         for job in ("rust", "thumb"):

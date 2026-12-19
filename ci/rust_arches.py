@@ -107,6 +107,8 @@ RUST_CI = {
     "ci/cpu_tests.py",
     "ci/export_rust_coverage.py",
     "ci/merge_rust_coverage.py",
+    "ci/qemu.toml",
+    "ci/qemu_fetch.py",
     "ci/requirements-coverage.txt",
     "ci/runner.Dockerfile",
     "ci/rust_arches.py",

@@ -1,0 +1,13 @@
+# The QEMU user-mode emulators that ci.yml's `rust` job runs the PPC64LE and
+# RISC-V tests under (ci/rust_matrix.toml's entries with `qemu`, the guest
+# named here): static x86-64-v3 builds of a QEMU fork, faster than the
+# distributions' QEMU at running these tests, from one immutable release.
+# ci/qemu_fetch.py downloads the guest's binary and checks it against its
+# SHA-256 here before the job runs it. The runners are x86-64-v3 (the
+# ubuntu-26.04 userspace already needs AVX2: see `p4p` in rust_matrix.toml).
+tag = "vg-20261219.1"
+url = "https://github.com/reaperhulk/qemu/releases/download/{tag}/qemu-{guest}"
+
+[sha256]
+ppc64le = "7a9edbd5e9c0de262abc23f2bba45886a538700fc4517922f6e0ea2e91340eba"
+riscv64 = "776ccef2660f4145efc8ff2537e4e6180817f0c0516650d6fe69685d83b26e49"

@@ -42,7 +42,7 @@ rust = "stable"
 container = { image = "ghcr.io/pyca/verified-garbage-runner:armv7-cross" }
 
 # PPC64LE and RISC-V: cross-compiled on an x86-64 runner and run under
-# QEMU's user-mode emulation (`qemu`, the emulator's suffix: qemu-ppc64le,
+# QEMU's user-mode emulation (`qemu`, the guest of the emulator ci/qemu.toml pins: qemu-ppc64le,
 # qemu-riscv64), with the GNU cross-compiler and libc of `cross` (Debian's
 # `gcc-<cross>`, and `libc6-dev-<libc>-cross`) as the linker and QEMU's
 # library prefix (ci.yml's "Set up cross-compilation under QEMU"): their
