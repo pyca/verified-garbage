@@ -325,7 +325,6 @@ vg_slhdsa_shake_xmsspk_n16:
 	cmpldi %cr0, %r9, 0
 	bne %cr0, 24b
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 3760(%r19)
 	li %r9, 3764
 	stwbrx %r20, %r19, %r9
@@ -370,7 +369,6 @@ vg_slhdsa_shake_xmsspk_n16:
 	std %r7, 3288(%r19)
 213:
 	lis %r9, 512
-	ori %r9, %r9, 0
 	stw %r9, 3248(%r19)
 	li %r9, 0
 	stw %r9, 3252(%r19)

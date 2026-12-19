@@ -244,6 +244,13 @@ theorem ext16_lo (u : Nat) : BitVec.ofNat 16 u = (BitVec.ofNat 32 u).extractLsb'
   simp only [BitVec.toNat_ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   omega_using []
 
+/-- `lis` alone sets the low word to a value whose low 16 bits are 0. -/
+theorem lis_only (x : BitVec 32) (h : x.extractLsb' 0 16 = 0) :
+    ((x.extractLsb' 16 16 ++ (0 : BitVec 16)).signExtend 64).setWidth 32 = x := by
+  have e := lis_ori x
+  rw [h] at e
+  simpa using e
+
 /-- `movW9 u`: the low word of `r9` set to `u`. -/
 theorem movW9_ok {u : Nat} (hu : u < 2 ^ 32)
     (k : ∀ s' x, Upd s s' .r9 x → x.setWidth 32 = BitVec.ofNat 32 u → WP isa (.block is) s' Q) :
@@ -256,7 +263,18 @@ theorem movW9_ok {u : Nat} (hu : u < 2 ^ 32)
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     omega_using [hu]
-  · simp only [List.cons_append, List.nil_append]
+  · rename_i h
+    split
+    · rename_i h0
+      simp only [List.cons_append, List.nil_append]
+      refine wp_lis fun s₁ u₁ => k s₁ _ u₁ ?_
+      rw [ext16_hi hu]
+      refine lis_only _ ?_
+      rw [← ext16_lo]
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat, BitVec.toNat_ofNat]
+      omega_using [h0]
+    simp only [List.cons_append, List.nil_append]
     refine wp_lis fun s₁ u₁ => wp_ori fun s₂ u₂ => k s₂ _ ⟨u₂.gpr, fun r h => by rw [u₂.other _ h, u₁.other _ h],
       by rw [u₂.mem, u₁.mem], by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr], by rw [u₂.sp, u₁.sp]⟩ ?_
     rw [u₁.gpr, ext16_hi hu, ext16_lo]

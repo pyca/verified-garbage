@@ -23,7 +23,6 @@ vg_slhdsa_sha2_wots4_n16:
 	li %r9, 3764
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 3760(%r19)
 	li %r9, 0
 	stw %r9, 3768(%r19)
@@ -35,7 +34,6 @@ vg_slhdsa_sha2_wots4_n16:
 	li %r9, 5972
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 5968(%r19)
 	li %r9, 0
 	stw %r9, 5976(%r19)
@@ -47,7 +45,6 @@ vg_slhdsa_sha2_wots4_n16:
 	li %r9, 8180
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 8176(%r19)
 	li %r9, 0
 	stw %r9, 8184(%r19)
@@ -59,7 +56,6 @@ vg_slhdsa_sha2_wots4_n16:
 	li %r9, 10388
 	stwbrx %r10, %r19, %r9
 	lis %r9, 256
-	ori %r9, %r9, 0
 	stw %r9, 10384(%r19)
 	li %r9, 0
 	stw %r9, 10392(%r19)
@@ -68,7 +64,6 @@ vg_slhdsa_sha2_wots4_n16:
 	li %r21, 0
 20:
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3248(%r19)
 	li %r9, 3256
 	stwbrx %r21, %r19, %r9
@@ -79,7 +74,6 @@ vg_slhdsa_sha2_wots4_n16:
 	ld %r7, 1672(%r19)
 	std %r7, 3272(%r19)
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3376(%r19)
 	li %r9, 3384
 	stwbrx %r21, %r19, %r9
@@ -90,7 +84,6 @@ vg_slhdsa_sha2_wots4_n16:
 	ld %r7, 1672(%r19)
 	std %r7, 3400(%r19)
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3504(%r19)
 	li %r9, 3512
 	stwbrx %r21, %r19, %r9
@@ -101,7 +94,6 @@ vg_slhdsa_sha2_wots4_n16:
 	ld %r7, 1672(%r19)
 	std %r7, 3528(%r19)
 	lis %r9, 1280
-	ori %r9, %r9, 0
 	stw %r9, 3632(%r19)
 	li %r9, 3640
 	stwbrx %r21, %r19, %r9
