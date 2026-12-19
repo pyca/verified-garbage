@@ -164,6 +164,8 @@ however deep they go: the emitter checks every frame against the guard
 page's size (`Rust.checkProbes`), assuming only that the caller has
 accessed its stack down to the stack pointer when it calls an artifact
 (which on x86 and x86-64 the call's push of the return address does).
+The Go packages have no probes: a goroutine's stack has no guard page, but is
+checked, and grown, before it is used (`TCB/Go.lean`, "The stack").
 
 Instructions outside a target's baseline ISA (e.g. SHA-NI) name the CPU
 features they need (`ISA.requires`, transcribed from the vendor manual). An
@@ -216,7 +218,7 @@ only proven against a spec and TCB that were reviewed and merged beforehand.
 | Terminates, never faults, accesses only the memory it may | `TCB/` (`Verified`) |
 | Keeps callee-saved registers, the stack pointer and the return address | `TCB/` (`Verified`, `Artifact.spSafe`) |
 | Takes no more stack than its contract and documentation say | `TCB/` (the emitter, `Rust.checkStack`) |
-| Reaches no further down the stack than a guard page without accessing it | `TCB/` (the emitter, `Rust.checkProbes`) |
+| Reaches no further down the stack than a guard page without accessing it | `TCB/` (the emitter, `Rust.checkProbes`; for Go, `Go.Arch.checkStackBudget`) |
 | Branches and addresses depend only on public data and the contract's `leak` | `TCB/` (`ConstantTime`) |
 | Leaves no secrets in registers, flags or its stack | `TCB/` (`NoResidue`) |
 | Outputs its `Api` declares public reveal nothing else (`Api.publicOut`) | `TCB/` (`Artifact.publicOutOk`) |

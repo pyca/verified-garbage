@@ -3303,7 +3303,6 @@ L21:
 	PXOR X0, X0
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	MOVL AX, AX
@@ -3427,7 +3426,6 @@ L20:
 TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem768_encaps_h_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3470,10 +3468,8 @@ TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3492,7 +3488,6 @@ TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem768_encaps_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3535,10 +3530,8 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3557,7 +3550,6 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_keygen_matrix_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3600,10 +3592,8 @@ TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3622,7 +3612,6 @@ TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_decaps_matrix_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3665,10 +3654,8 @@ TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3687,7 +3674,6 @@ TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem1024_encaps_h_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3730,10 +3716,8 @@ TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3752,7 +3736,6 @@ TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem1024_encaps_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3795,10 +3778,8 @@ TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3817,7 +3798,6 @@ TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3860,10 +3840,8 @@ TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3882,7 +3860,6 @@ TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_decaps_matrix_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
@@ -3925,10 +3902,8 @@ TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -3947,7 +3922,6 @@ TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem768_encaps_h_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -3990,10 +3964,8 @@ TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4012,7 +3984,6 @@ TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem768_encaps_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -4055,10 +4026,8 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4077,7 +4046,6 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_keygen_matrix_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -4120,10 +4088,8 @@ TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4142,7 +4108,6 @@ TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_decaps_matrix_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -4185,10 +4150,8 @@ TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4207,7 +4170,6 @@ TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem1024_encaps_h_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -4250,10 +4212,8 @@ TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4272,7 +4232,6 @@ TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem1024_encaps_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -4315,10 +4274,8 @@ TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4337,7 +4294,6 @@ TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_keygen_matrix_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -4380,10 +4336,8 @@ TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4402,7 +4356,6 @@ TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_decaps_matrix_body_avx512<>(SB)
 	MOVQ AX, (SP)
@@ -4445,10 +4398,8 @@ TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4467,7 +4418,6 @@ TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem768_encaps_h_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4494,10 +4444,8 @@ TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4515,7 +4463,6 @@ TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem768_encaps_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4542,10 +4489,8 @@ TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4563,7 +4508,6 @@ TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_keygen_matrix_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4590,10 +4534,8 @@ TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4611,7 +4553,6 @@ TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_decaps_matrix_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4638,10 +4579,8 @@ TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4659,7 +4598,6 @@ TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem1024_encaps_h_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4686,10 +4624,8 @@ TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4707,7 +4643,6 @@ TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem1024_encaps_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4734,10 +4669,8 @@ TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4755,7 +4688,6 @@ TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_keygen_matrix_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4782,10 +4714,8 @@ TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4803,7 +4733,6 @@ TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_decaps_matrix_body_avx2<>(SB)
 	MOVQ AX, (SP)
@@ -4830,10 +4759,8 @@ TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4851,7 +4778,6 @@ TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem768_encaps_h_body<>(SB)
 	MOVQ AX, (SP)
@@ -4878,10 +4804,8 @@ TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4899,7 +4823,6 @@ TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem768_encaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -4926,10 +4849,8 @@ TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4947,7 +4868,6 @@ TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_keygen_body<>(SB)
 	MOVQ AX, (SP)
@@ -4974,10 +4894,8 @@ TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -4995,7 +4913,6 @@ TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_decaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -5022,10 +4939,8 @@ TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -5043,7 +4958,6 @@ TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem1024_encaps_h_body<>(SB)
 	MOVQ AX, (SP)
@@ -5070,10 +4984,8 @@ TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -5091,7 +5003,6 @@ TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem1024_encaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -5118,10 +5029,8 @@ TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -5139,7 +5048,6 @@ TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_keygen_body<>(SB)
 	MOVQ AX, (SP)
@@ -5166,10 +5074,8 @@ TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -5187,7 +5093,6 @@ TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_decaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -5214,10 +5119,8 @@ TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
 	ADJSP $-48
@@ -5235,7 +5138,6 @@ TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem768_encaps_h_body<>(SB)
 	MOVQ AX, (SP)
@@ -5262,10 +5164,8 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -5284,7 +5184,6 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem768_encaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -5311,10 +5210,8 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -5333,7 +5230,6 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_keygen_body<>(SB)
 	MOVQ AX, (SP)
@@ -5360,10 +5256,8 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -5382,7 +5276,6 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem768_decaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -5409,10 +5302,8 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -5431,7 +5322,6 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R9, 8(SP)
 	CALL vg_mlkem1024_encaps_h_body<>(SB)
 	MOVQ AX, (SP)
@@ -5458,10 +5348,8 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -5480,7 +5368,6 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ R8, 8(SP)
 	CALL vg_mlkem1024_encaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -5507,10 +5394,8 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -5529,7 +5414,6 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_keygen_body<>(SB)
 	MOVQ AX, (SP)
@@ -5556,10 +5440,8 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -5578,7 +5460,6 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVQ CX, 8(SP)
 	CALL vg_mlkem1024_decaps_body<>(SB)
 	MOVQ AX, (SP)
@@ -5605,10 +5486,8 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $48
-	TESTB $0, (SP)
 	MOVOU X0, 32(SP)
 	MOVOU X0, 16(SP)
 	MOVOU X0, (SP)
@@ -73198,7 +73077,7 @@ L24:
 	RET
 
 // func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32, ok bool)
-TEXT ·vgMLKEM768CheckEk(SB), NOSPLIT, $8-13
+TEXT ·vgMLKEM768CheckEk(SB), $8-13
 	STMXCSR 0(SP)
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem768_check_ek<>(SB)
@@ -73210,7 +73089,7 @@ TEXT ·vgMLKEM768CheckEk(SB), NOSPLIT, $8-13
 
 // func vgMLKEM768CheckEkAVX2(ek *[1184]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM768CheckEkAVX2(SB), NOSPLIT, $8-13
+TEXT ·vgMLKEM768CheckEkAVX2(SB), $8-13
 	STMXCSR 0(SP)
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem768_check_ek_avx2<>(SB)
@@ -73222,7 +73101,7 @@ TEXT ·vgMLKEM768CheckEkAVX2(SB), NOSPLIT, $8-13
 
 // func vgMLKEM768EncapsHVBMI2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768EncapsHVBMI2(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM768EncapsHVBMI2(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73247,7 +73126,7 @@ mode_failed:
 
 // func vgMLKEM768EncapsVBMI2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768EncapsVBMI2(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM768EncapsVBMI2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73271,7 +73150,7 @@ mode_failed:
 
 // func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768KeygenMatrixVBMI2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768KeygenMatrixVBMI2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73294,7 +73173,7 @@ mode_failed:
 
 // func vgMLKEM768DecapsMatrixVBMI2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX512BW, AVX2, AVX512VL, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768DecapsMatrixVBMI2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768DecapsMatrixVBMI2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73317,7 +73196,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsHVBMI2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024EncapsHVBMI2(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM1024EncapsHVBMI2(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73342,7 +73221,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsVBMI2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024EncapsVBMI2(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM1024EncapsVBMI2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73366,7 +73245,7 @@ mode_failed:
 
 // func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024KeygenMatrixVBMI2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024KeygenMatrixVBMI2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73389,7 +73268,7 @@ mode_failed:
 
 // func vgMLKEM1024DecapsMatrixVBMI2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX512BW, AVX2, AVX512VL, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024DecapsMatrixVBMI2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024DecapsMatrixVBMI2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73412,7 +73291,7 @@ mode_failed:
 
 // func vgMLKEM768EncapsHAVX512(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM768EncapsHAVX512(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM768EncapsHAVX512(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73437,7 +73316,7 @@ mode_failed:
 
 // func vgMLKEM768EncapsAVX512(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM768EncapsAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM768EncapsAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73461,7 +73340,7 @@ mode_failed:
 
 // func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM768KeygenMatrixAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768KeygenMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73484,7 +73363,7 @@ mode_failed:
 
 // func vgMLKEM768DecapsMatrixAVX512(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX512BW, AVX2, AVX512VL
-TEXT ·vgMLKEM768DecapsMatrixAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768DecapsMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73507,7 +73386,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsHAVX512(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM1024EncapsHAVX512(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM1024EncapsHAVX512(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73532,7 +73411,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsAVX512(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM1024EncapsAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM1024EncapsAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73556,7 +73435,7 @@ mode_failed:
 
 // func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM1024KeygenMatrixAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024KeygenMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73579,7 +73458,7 @@ mode_failed:
 
 // func vgMLKEM1024DecapsMatrixAVX512(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX512BW, AVX2, AVX512VL
-TEXT ·vgMLKEM1024DecapsMatrixAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024DecapsMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73602,7 +73481,7 @@ mode_failed:
 
 // func vgMLKEM768EncapsHAVX2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM768EncapsHAVX2(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM768EncapsHAVX2(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73627,7 +73506,7 @@ mode_failed:
 
 // func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM768EncapsAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM768EncapsAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73651,7 +73530,7 @@ mode_failed:
 
 // func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM768KeygenMatrixAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768KeygenMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73674,7 +73553,7 @@ mode_failed:
 
 // func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM768DecapsMatrixAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768DecapsMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73697,7 +73576,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM1024EncapsHAVX2(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM1024EncapsHAVX2(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73722,7 +73601,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM1024EncapsAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM1024EncapsAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73746,7 +73625,7 @@ mode_failed:
 
 // func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM1024KeygenMatrixAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024KeygenMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73769,7 +73648,7 @@ mode_failed:
 
 // func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM1024DecapsMatrixAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024DecapsMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73792,7 +73671,7 @@ mode_failed:
 
 // func vgMLKEM768EncapsHAVX(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM768EncapsHAVX(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM768EncapsHAVX(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73817,7 +73696,7 @@ mode_failed:
 
 // func vgMLKEM768EncapsAVX(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM768EncapsAVX(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM768EncapsAVX(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73841,7 +73720,7 @@ mode_failed:
 
 // func vgMLKEM768KeygenMatrixAVX(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM768KeygenMatrixAVX(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768KeygenMatrixAVX(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73864,7 +73743,7 @@ mode_failed:
 
 // func vgMLKEM768DecapsMatrixAVX(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM768DecapsMatrixAVX(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768DecapsMatrixAVX(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73887,7 +73766,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsHAVX(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM1024EncapsHAVX(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM1024EncapsHAVX(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73912,7 +73791,7 @@ mode_failed:
 
 // func vgMLKEM1024EncapsAVX(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM1024EncapsAVX(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM1024EncapsAVX(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73936,7 +73815,7 @@ mode_failed:
 
 // func vgMLKEM1024KeygenMatrixAVX(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM1024KeygenMatrixAVX(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024KeygenMatrixAVX(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73959,7 +73838,7 @@ mode_failed:
 
 // func vgMLKEM1024DecapsMatrixAVX(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX
-TEXT ·vgMLKEM1024DecapsMatrixAVX(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024DecapsMatrixAVX(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -73981,7 +73860,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768EncapsH(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM768EncapsH(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74005,7 +73884,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768Encaps(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM768Encaps(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74028,7 +73907,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768KeygenMatrix(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768KeygenMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74050,7 +73929,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768DecapsMatrix(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM768DecapsMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74072,7 +73951,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024EncapsH(SB), NOSPLIT, $8-53
+TEXT ·vgMLKEM1024EncapsH(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74096,7 +73975,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024Encaps(SB), NOSPLIT, $8-45
+TEXT ·vgMLKEM1024Encaps(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74119,7 +73998,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024KeygenMatrix(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024KeygenMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74141,7 +74020,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024DecapsMatrix(SB), NOSPLIT, $8-37
+TEXT ·vgMLKEM1024DecapsMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -74163,7 +74042,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024CheckEk(SB), NOSPLIT, $8-13
+TEXT ·vgMLKEM1024CheckEk(SB), $8-13
 	STMXCSR 0(SP)
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem1024_check_ek<>(SB)
@@ -74175,7 +74054,7 @@ TEXT ·vgMLKEM1024CheckEk(SB), NOSPLIT, $8-13
 
 // func vgMLKEM1024CheckEkAVX2(ek *[1568]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM1024CheckEkAVX2(SB), NOSPLIT, $8-13
+TEXT ·vgMLKEM1024CheckEkAVX2(SB), $8-13
 	STMXCSR 0(SP)
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem1024_check_ek_avx2<>(SB)

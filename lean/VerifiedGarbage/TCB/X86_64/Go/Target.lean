@@ -94,9 +94,9 @@ No red zone: as on System V, no contract grants a region below `rsp`. A Go
 signal handler runs on the signal stack (`sigaltstack`), not below `rsp`.
 
 How much stack the code may use below `rsp` is the toolchain's business:
-the stub and every function are `NOSPLIT`, and the emitter refuses a function
-whose stack, with its stub's, is over what Go guarantees below the stack
-pointer of any function it calls (`TCB/Go.lean`, "The callers of the stubs").
+the stub's prologue grows the goroutine's stack if it must, every function is
+`NOSPLIT`, and the emitter refuses one whose stack is over what that prologue
+leaves below the stub's frame (`TCB/Go.lean`, "The stack").
 The contract's `stack` is what the code's calls and frames take
 (`Rust.checkStack`).
 -/

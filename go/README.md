@@ -26,6 +26,17 @@ What is generated and what is written by hand are told apart by directory:
 * Everywhere else, every file is written by hand: `internal/deps`, which the
   generated packages import, and the tests, `tests/`.
 
+## The stack
+
+The functions Go code calls are declared as Go's own assembly declares them,
+with a frame size and without `NOSPLIT`, so that Go's assembler writes the
+prologue that grows the goroutine's stack. The functions they call are
+`NOSPLIT`: they take their arguments in registers, which growing the stack
+would lose. Go's linker and the emitter check that those use no more than the
+800 bytes a prologue leaves below its frame ("The stack" in
+`lean/VerifiedGarbage/TCB/Go.lean`). There are no stack probes: a goroutine's
+stack has no guard page.
+
 ## Indirect calls and `-spectre=ret`
 
 Some functions call others through a register (`CALL R11` on amd64,

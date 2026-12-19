@@ -49,9 +49,11 @@ followed by a comment with the instruction's text (`Instr.asm`). Among Go's
 instructions is what the assembler and linker must see:
 
 * the frames, `alloc n` and `free n`, as `SUB $b, RSP` for each step `b` of
-  the frame (each then its probe, `MOVD (RSP), ZR`: "Probes" in
-  `TCB/AArch64/Print.lean`) and `ADD $b, RSP` for each part of its release
-  (`freeParts`), each one instruction, which the assembler records in the function's `pcsp` table (Go 1.27 and
+  the frame and `ADD $b, RSP` for each part of its release
+  (`freeParts`), without the probe the AAPCS64 printer writes after each step
+  of `alloc` ("Probes" in `TCB/AArch64/Print.lean`), which a goroutine's stack
+  has no use for ("The stack" in `TCB/Go.lean`) and which changes nothing the
+  model has (it loads into the zero register); each is one instruction, which the assembler records in the function's `pcsp` table (Go 1.27 and
   later; `cmd/internal/obj/arm64/obj7.go`, `preprocess`), so that the
   linker's `NOSPLIT` check adds up the stack of every chain of calls from a
   stub (`TCB/AArch64/Go/Emit.lean`, "Stack");
@@ -210,7 +212,7 @@ def Ins.go (i : Ins) : Option String := do
       else return line (m.toUpper ++ w) gs.reverse
 
 /-- The lines of an instruction: `SUB`/`ADD` of the stack pointer for a
-frame (`alloc`, each step then its probe, and `free`), `CALL (Rn)` for an
+frame (`alloc`, each step without its probe, and `free`), `CALL (Rn)` for an
 indirect call (`blr`, see the module docs), `PCALIGN` for `align`, and
 otherwise each instruction of its text as Go's (`Ins.go`), or, if Go's
 assembler does not have it, as the word of its encoding, `WORD`, with its
@@ -221,11 +223,10 @@ An instruction with no encoding is its text, which the emitter refuses
 def Instr.goCode (i : Instr) : List Line :=
   match i, i.encode with
   | .align k, _ => [.text s!"PCALIGN ${2 ^ k}"]
-  | .alloc n, some _ => (frameSteps probeStep n).flatMap fun b =>
+  | .alloc n, some _ => (frameSteps probeStep n).map fun b =>
     match spImm 0x51000000 b with
-    | some w => [.code s!"SUB ${b}, RSP" (wordBytes w),
-        .code (probeIns.go.getD s!"WORD ${hex32 probeWord}\t// {probeIns.text}") (wordBytes probeWord)]
-    | none => [.text s!"SUB ${b}, RSP"]
+    | some w => .code s!"SUB ${b}, RSP" (wordBytes w)
+    | none => .text s!"SUB ${b}, RSP"
   | .free n, some _ => (freeParts n).map fun b =>
     match spImm 0x11000000 b with
     | some w => .code s!"ADD ${b}, RSP" (wordBytes w)
@@ -294,6 +295,9 @@ def emitter : Emitter isa where
     | .push _ => 16
     | .pushPair _ _ bytes | .alloc bytes => bytes
     | _ => 0
-  frameAccesses := AArch64.emitter.frameAccesses
+  -- An `alloc`, printed without its probes, accesses none of the stack.
+  frameAccesses
+    | .push _ | .pushPair .. => [0]
+    | _ => []
 
 end VG.AArch64Go

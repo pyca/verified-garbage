@@ -729,8 +729,6 @@ func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32)
 //
 //   - ek must be valid for reads of 1184 bytes.
 //   - ek must not wrap around the end of the address space (no Go object does).
-//
-//go:noinline
 func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
 	return vgMLKEM768CheckEk(ek)
 }
@@ -772,8 +770,6 @@ func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
 //   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-//
-//go:noinline
 func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768EncapsX2Sha3(ek, m, key, ct, scratch)
@@ -821,8 +817,6 @@ func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]by
 //   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-//
-//go:noinline
 func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768EncapsHX2Sha3(ek, h, m, key, ct, scratch)
@@ -872,8 +866,6 @@ func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte
 //   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-//
-//go:noinline
 func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768KeygenMatrixX2Sha3(seed, ek, dk, scratch)
@@ -924,8 +916,6 @@ func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, sc
 //   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-//
-//go:noinline
 func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768DecapsMatrixX2Sha3(dk, ct, key, scratch)
@@ -970,8 +960,6 @@ func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scr
 //   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-//
-//go:noinline
 func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024EncapsX2Sha3(ek, m, key, ct, scratch)
@@ -1019,8 +1007,6 @@ func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]b
 //   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-//
-//go:noinline
 func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024EncapsHX2Sha3(ek, h, m, key, ct, scratch)
@@ -1070,8 +1056,6 @@ func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byt
 //   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-//
-//go:noinline
 func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024KeygenMatrixX2Sha3(seed, ek, dk, scratch)
@@ -1122,8 +1106,6 @@ func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, 
 //   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-//
-//go:noinline
 func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024DecapsMatrixX2Sha3(dk, ct, key, scratch)
@@ -1149,8 +1131,6 @@ func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, s
 //
 //   - ek must be valid for reads of 1568 bytes.
 //   - ek must not wrap around the end of the address space (no Go object does).
-//
-//go:noinline
 func MLKEM1024CheckEkAuto(ek *[1568]byte) uint32 {
 	return vgMLKEM1024CheckEk(ek)
 }

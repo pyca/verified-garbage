@@ -16,9 +16,11 @@ reads as Go's own assembly does, and the two printers print the operands of
 one table. Among them is what the assembler and linker must see:
 
 * the frames: `push` and `pop` as `PUSHQ` and `POPQ`, and `subRsp` and
-  `addRsp` as `ADJSP` (`subRsp`'s probe after it: "Probes" in
-  `TCB/X86_64/Print.lean`), which the assembler records in the function's
-  stack-pointer table (`pcsp`), so that Go's tracebacks unwind through the
+  `addRsp` as `ADJSP`, without the probe the System V printer writes after
+  `subRsp` ("Probes" in `TCB/X86_64/Print.lean`), which a goroutine's stack
+  has no use for ("The stack" in `TCB/Go.lean`) and which changes nothing the
+  model has (the flags `subRsp` leaves are undefined); the assembler records
+  each in the function's stack-pointer table (`pcsp`), so that Go's tracebacks unwind through the
   function and the linker's `NOSPLIT` check adds up the stack of every chain
   of calls from a stub (`TCB/X86_64/Go/Target.lean`);
 * the branches (`JEQ`, `JNE`, `JCS`, `JCC`, `JMP`) to Go labels, local to
@@ -186,23 +188,19 @@ copies them: `BYTE $0x48; BYTE $0x89; BYTE $0xd8 // mov rax, rbx`. -/
 def bytesLine (t : String) (bs : List Nat) : String :=
   "; ".intercalate (bs.map fun b => s!"BYTE ${hexByte b}") ++ s!"\t// {t}"
 
-/-- The probe after `ADJSP` (`probeAsm`, "Probes" in `TCB/X86_64/Print.lean`). -/
-def probeGo : String := "TESTB $0, (SP)"
-
-/-- The Go instructions of a frame's `sub` or `add` of the stack pointer, as
-`ADJSP`, which the assembler must see (see the module docs), one for each
-instruction of its text (`Instr.asm`); `none` for every other instruction. -/
-def frameGo : Instr → Option (List String)
-  | .subRsp bytes => some <| (frameSteps probeStep bytes).flatMap fun b =>
-    [s!"ADJSP ${b}", probeGo]
-  | .addRsp bytes => some [s!"ADJSP $-{bytes}"]
+/-- The Go instruction of a frame's `sub` or `add` of the stack pointer, as
+`ADJSP`, which the assembler must see (see the module docs); `none` for every
+other instruction. -/
+def frameGo : Instr → Option String
+  | .subRsp bytes => some s!"ADJSP ${bytes}"
+  | .addRsp bytes => some s!"ADJSP $-{bytes}"
   | _ => none
 
 /-- The lines of an instruction: a frame's as `ADJSP` (`frameGo`), and
 otherwise each instruction of its text as Go's (`Ins.go`), or, if Go's
 assembler does not have it, as its bytes (`bytesLine`); each a `Line.code`
-with the bytes of the model's encoding (`Instr.encode`), which the emitter
-writes only in a `BYTE` line. An instruction with no encoding is its text,
+with the bytes of the model's encoding (`Instr.encode`; a `subRsp`'s have
+its probe's), which the emitter writes only in a `BYTE` line. An instruction with no encoding is its text,
 which the emitter refuses (`unencodable`), but `leaSym`, which `symLines`
 prints. -/
 def Instr.goCode (i : Instr) : List Line :=
@@ -210,9 +208,7 @@ def Instr.goCode (i : Instr) : List Line :=
   | none => i.asm.map .text
   | some bs =>
     match frameGo i with
-    | some gs => if gs.length == bs.length then
-        (gs.zip bs).map fun (g, b) => .code g b
-      else i.asm.map .text
+    | some g => [.code g bs.flatten]
     | none => if i.ins.length == bs.length then
         (i.ins.zip bs).map fun (g, b) => .code (g.go.getD (bytesLine g.intel b)) b
       else i.asm.map .text
@@ -256,8 +252,13 @@ def printer : Printer isa where
       | _ => none
 
 /-- What the emitter needs of the target (`Emitter`): the System V one's, but
-its printer. The Rust `cfg` and ABI string are not used: the Go emitter
+its printer, and that a `subRsp`, printed without its probe, accesses none of
+the stack. The Rust `cfg` and ABI string are not used: the Go emitter
 (`TCB/Go.lean`) writes Go. -/
-def emitter : Emitter isa := { X86_64.emitter with printer := printer }
+def emitter : Emitter isa := { X86_64.emitter with
+  printer := printer
+  frameAccesses
+    | .push _ => [0]
+    | _ => [] }
 
 end VG.X86_64Go

@@ -717,8 +717,6 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //   - None of out, d and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-//
-//go:noinline
 func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -763,8 +761,6 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //   - None of out, d and scratch may overlap the return address on the stack or
 //     the 16 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-//
-//go:noinline
 func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -814,8 +810,6 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uin
 //   - None of out, d, peer and scratch may overlap the return address on the
 //     stack or the 24 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//
-//go:noinline
 func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -865,8 +859,6 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //   - None of out, d, peer and scratch may overlap the return address on the
 //     stack or the 16 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//
-//go:noinline
 func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -917,8 +909,6 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]ui
 //   - None of public, digest, sig and scratch may overlap the return address on
 //     the stack or the 128 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-//
-//go:noinline
 func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -969,8 +959,6 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //   - None of public, digest, sig and scratch may overlap the return address on
 //     the stack or the 120 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-//
-//go:noinline
 func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) uint32 {
 	var r uint32
 	var ok bool

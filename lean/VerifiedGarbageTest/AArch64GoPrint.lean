@@ -57,12 +57,12 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 -- a pair of one register twice.
 #guard go (.movz .x .x9 0 0) = ["WORD $0xd2800009\t// movz x9, #0, lsl #0"]
 #guard (go (.ldp .x1 .x1 .x0 16)).all (·.startsWith "WORD ")
-#guard go (.alloc 64) = ["SUB $64, RSP", "MOVD (RSP), ZR"]
+-- Without the AAPCS64 printer's probe, which a goroutine's stack has no use for.
+#guard go (.alloc 64) = ["SUB $64, RSP"]
 #guard go (.free 64) = ["ADD $64, RSP"]
--- A frame of more than a page: a `SUB` and a probe for each of its steps, and an
+-- A frame of more than a page: a `SUB` for each of its steps, and an
 -- `ADD` of its pages and one of the rest, each one instruction.
-#guard go (.alloc 4112) = ["SUB $16, RSP", "MOVD (RSP), ZR",
-  "SUB $4096, RSP", "MOVD (RSP), ZR"]
+#guard go (.alloc 4112) = ["SUB $16, RSP", "SUB $4096, RSP"]
 #guard go (.free 4112) = ["ADD $4096, RSP", "ADD $16, RSP"]
 #guard go (.align 6) = ["PCALIGN $64"]
 
@@ -95,7 +95,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
     true ["avx2", "sse4.1"] none =
   "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32)\n\
    // Requires: AVX2, SSE41\n\
-   TEXT ·vgF(SB), NOSPLIT, $16-44\n\
+   TEXT ·vgF(SB), $16-44\n\
    \tMOVD out+0(FP), R0\n\
    \tMOVWU n+8(FP), R1\n\
    \tMOVD p_base+16(FP), R2\n\
@@ -111,7 +111,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard AArch64Go.arch.stubAsm "vg_g" "a *[66]byte, n uint32" [⟨"a", 8, true⟩, ⟨"n", 4, true⟩]
     false [] none =
   "\n// func vgG(a *[66]byte, n uint32)\n\
-   TEXT ·vgG(SB), NOSPLIT, $16-12\n\
+   TEXT ·vgG(SB), $16-12\n\
    \tMOVD a+0(FP), R0\n\
    \tMOVWU n+8(FP), R1\n\
    \tSUB $16, RSP\n\
@@ -128,7 +128,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
     ([⟨"a", 8, true⟩, ⟨"b", 8, true⟩, ⟨"c", 8, true⟩, ⟨"d", 8, true⟩, ⟨"e", 8, true⟩,
       ⟨"f", 8, true⟩, ⟨"g2", 8, true⟩, ⟨"h", 8, true⟩, ⟨"i", 4, true⟩, ⟨"j", 8, true⟩]) false [] none =
   "\n// func vgS(a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint64, h uint64, i uint32, j uint64)\n\
-   TEXT ·vgS(SB), NOSPLIT, $16-80\n\
+   TEXT ·vgS(SB), $16-80\n\
    \tMOVD a+0(FP), R0\n\
    \tMOVD b+8(FP), R1\n\
    \tMOVD c+16(FP), R2\n\
@@ -145,9 +145,9 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tBL vg_s<>(SB)\n\
    \tADD $32, RSP\n\
    \tRET\n"
--- The stub's stack grows with its stack arguments: 48 bytes with none.
-#guard AArch64Go.stubStack 0 = 48 && AArch64Go.stubStack 1 = 48 &&
-  AArch64Go.stubStack 2 = 64 && AArch64Go.stubStack 7 = 96
+-- What the stub adds below its frame grows with its stack arguments: 16 bytes with none.
+#guard AArch64Go.stubStack 0 = 16 && AArch64Go.stubStack 1 = 16 &&
+  AArch64Go.stubStack 2 = 32 && AArch64Go.stubStack 7 = 64
 
 -- No parameter is named `g`, which the assembler reads as the register.
 #guard !Go.goIdent "g" && Go.goIdent "g2"

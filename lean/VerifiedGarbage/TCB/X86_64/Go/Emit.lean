@@ -20,10 +20,12 @@ function.
 
 ## Stack
 
-The emitter checks each function's stack with its stub's (`TCB/Go.lean`,
-"The callers of the stubs") against 792 bytes: `StackNosplit` less the call
-into the chain (`cmd/link/internal/ld/stackcheck.go`, `doStackCheck`:
-800 − 8 on amd64).
+The stub's prologue, which Go's assembler writes, checks that the stack has
+room for its frame and `StackNosplit` (800) bytes below it ("The stack" in
+`TCB/Go.lean`). The emitter checks each function's stack, with the 8 bytes a
+retpoline thunk takes (`stubStack`), against 792 bytes: those 800 less the
+return address of the stub's call, as Go's linker counts them
+(`cmd/link/internal/ld/stackcheck.go`, `doStackCheck`).
 
 ## Stubs
 
@@ -102,9 +104,11 @@ namespace VG.X86_64Go
 
 open VG.Go VG.X86_64
 
-/-- The stub's frame (`8 n + 8`), saved `BP`, return address, and the 8 bytes
-`-spectre=ret`'s retpoline thunk pushes (`RETPOLINE`, `runtime/asm_amd64.s`). -/
-def stubStack (n : Nat) : Nat := (8 * n + 8) + 8 + 8 + 8
+/-- The 8 bytes `-spectre=ret`'s retpoline thunk pushes (`RETPOLINE`,
+`runtime/asm_amd64.s`). The stub's frame and saved `BP` are above what its
+prologue leaves (see "Stack"), and `nosplitLimit` is without the return
+address of its call. -/
+def stubStack (_ : Nat) : Nat := 8
 
 /-- See "Stack". -/
 def nosplitLimit : Nat := 792

@@ -2673,7 +2673,6 @@ L21:
 	PXOR X0, X0
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	MOVL AX, AX
@@ -2684,7 +2683,6 @@ L21:
 TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot4_avx512<>(SB), AX
@@ -2743,10 +2741,8 @@ TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	VMOVDQU Y0, 88(SP)
 	VMOVDQU Y0, 56(SP)
 	VMOVDQU Y0, 24(SP)
@@ -2768,7 +2764,6 @@ TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot5_avx512<>(SB), AX
@@ -2827,10 +2822,8 @@ TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	VMOVDQU Y0, 88(SP)
 	VMOVDQU Y0, 56(SP)
 	VMOVDQU Y0, 24(SP)
@@ -2852,7 +2845,6 @@ TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot7_avx512<>(SB), AX
@@ -2911,10 +2903,8 @@ TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	VMOVDQU Y0, 88(SP)
 	VMOVDQU Y0, 56(SP)
 	VMOVDQU Y0, 24(SP)
@@ -2936,7 +2926,6 @@ TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot4_avx2<>(SB), AX
@@ -2979,10 +2968,8 @@ TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	VMOVDQU Y0, 88(SP)
 	VMOVDQU Y0, 56(SP)
 	VMOVDQU Y0, 24(SP)
@@ -3003,7 +2990,6 @@ TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot5_avx2<>(SB), AX
@@ -3046,10 +3032,8 @@ TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	VMOVDQU Y0, 88(SP)
 	VMOVDQU Y0, 56(SP)
 	VMOVDQU Y0, 24(SP)
@@ -3070,7 +3054,6 @@ TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot7_avx2<>(SB), AX
@@ -3113,10 +3096,8 @@ TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	VMOVDQU Y0, 88(SP)
 	VMOVDQU Y0, 56(SP)
 	VMOVDQU Y0, 24(SP)
@@ -3137,7 +3118,6 @@ TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot4<>(SB), AX
@@ -3180,10 +3160,8 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVOU X0, 104(SP)
 	MOVOU X0, 88(SP)
 	MOVOU X0, 72(SP)
@@ -3207,7 +3185,6 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot5<>(SB), AX
@@ -3250,10 +3227,8 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVOU X0, 104(SP)
 	MOVOU X0, 88(SP)
 	MOVOU X0, 72(SP)
@@ -3277,7 +3252,6 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_dot7<>(SB), AX
@@ -3320,10 +3294,8 @@ TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVOU X0, 104(SP)
 	MOVOU X0, 88(SP)
 	MOVOU X0, 72(SP)
@@ -3435,10 +3407,8 @@ TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -3545,10 +3515,8 @@ TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -3655,10 +3623,8 @@ TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -3765,10 +3731,8 @@ TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -3874,10 +3838,8 @@ TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -3983,10 +3945,8 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -4089,10 +4049,8 @@ L20:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -4311,10 +4269,8 @@ L20:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -4437,10 +4393,8 @@ L20:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -4724,10 +4678,8 @@ L20:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -4870,10 +4822,8 @@ L20:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -5235,10 +5185,8 @@ L20:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -5341,10 +5289,8 @@ L20:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -5563,10 +5509,8 @@ L20:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -5689,10 +5633,8 @@ L20:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -5976,10 +5918,8 @@ L20:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -6122,10 +6062,8 @@ L20:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -6487,10 +6425,8 @@ L20:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -6543,10 +6479,8 @@ TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6604,10 +6538,8 @@ TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6665,10 +6597,8 @@ TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6726,10 +6656,8 @@ TEXT vg_mldsa44_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6787,10 +6715,8 @@ TEXT vg_mldsa65_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6848,10 +6774,8 @@ TEXT vg_mldsa87_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6893,10 +6817,8 @@ TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6937,10 +6859,8 @@ TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -6981,10 +6901,8 @@ TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -7025,10 +6943,8 @@ TEXT vg_mldsa44_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -7069,10 +6985,8 @@ TEXT vg_mldsa65_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -7113,10 +7027,8 @@ TEXT vg_mldsa87_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
 	VMOVDQU Y0, 96(SP)
@@ -7157,10 +7069,8 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	MOVOU X0, 176(SP)
 	MOVOU X0, 160(SP)
 	MOVOU X0, 144(SP)
@@ -7207,10 +7117,8 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	MOVOU X0, 176(SP)
 	MOVOU X0, 160(SP)
 	MOVOU X0, 144(SP)
@@ -7257,10 +7165,8 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	MOVOU X0, 176(SP)
 	MOVOU X0, 160(SP)
 	MOVOU X0, 144(SP)
@@ -7307,10 +7213,8 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	MOVOU X0, 176(SP)
 	MOVOU X0, 160(SP)
 	MOVOU X0, 144(SP)
@@ -7357,10 +7261,8 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	MOVOU X0, 176(SP)
 	MOVOU X0, 160(SP)
 	MOVOU X0, 144(SP)
@@ -7407,10 +7309,8 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $192
-	TESTB $0, (SP)
 	MOVOU X0, 176(SP)
 	MOVOU X0, 160(SP)
 	MOVOU X0, 144(SP)
@@ -7438,7 +7338,6 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7479,10 +7378,8 @@ TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 8(SP)(CX*1)
@@ -7509,7 +7406,6 @@ L20:
 TEXT vg_mldsa65_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7550,10 +7446,8 @@ TEXT vg_mldsa65_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 8(SP)(CX*1)
@@ -7580,7 +7474,6 @@ L20:
 TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7621,10 +7514,8 @@ TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	VMOVDQU Y0, 264(SP)
 	VMOVDQU Y0, 232(SP)
 	VMOVDQU Y0, 200(SP)
@@ -7651,7 +7542,6 @@ TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7692,10 +7582,8 @@ TEXT vg_mldsa44_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 8(SP)(CX*1)
@@ -7722,7 +7610,6 @@ L20:
 TEXT vg_mldsa65_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7763,10 +7650,8 @@ TEXT vg_mldsa65_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 8(SP)(CX*1)
@@ -7793,7 +7678,6 @@ L20:
 TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7834,10 +7718,8 @@ TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	VMOVDQU Y0, 264(SP)
 	VMOVDQU Y0, 232(SP)
 	VMOVDQU Y0, 200(SP)
@@ -7864,7 +7746,6 @@ TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7889,10 +7770,8 @@ TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	VMOVDQU Y0, 264(SP)
 	VMOVDQU Y0, 232(SP)
 	VMOVDQU Y0, 200(SP)
@@ -7918,7 +7797,6 @@ TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7943,10 +7821,8 @@ TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	VMOVDQU Y0, 264(SP)
 	VMOVDQU Y0, 232(SP)
 	VMOVDQU Y0, 200(SP)
@@ -7972,7 +7848,6 @@ TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -7997,10 +7872,8 @@ TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 8(SP)(CX*1)
@@ -8026,7 +7899,6 @@ L20:
 TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8051,10 +7923,8 @@ TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	VMOVDQU Y0, 264(SP)
 	VMOVDQU Y0, 232(SP)
 	VMOVDQU Y0, 200(SP)
@@ -8080,7 +7950,6 @@ TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8105,10 +7974,8 @@ TEXT vg_mldsa65_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 8(SP)(CX*1)
@@ -8134,7 +8001,6 @@ L20:
 TEXT vg_mldsa87_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8159,10 +8025,8 @@ TEXT vg_mldsa87_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 8(SP)(CX*1)
@@ -8188,7 +8052,6 @@ L20:
 TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8213,10 +8076,8 @@ TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -8243,7 +8104,6 @@ L20:
 TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8268,10 +8128,8 @@ TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -8298,7 +8156,6 @@ L20:
 TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8323,10 +8180,8 @@ TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -8353,7 +8208,6 @@ L20:
 TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8378,10 +8232,8 @@ TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -8408,7 +8260,6 @@ L20:
 TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8433,10 +8284,8 @@ TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -8463,7 +8312,6 @@ L20:
 TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
@@ -8488,10 +8336,8 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $296
-	TESTB $0, (SP)
 	MOVOU X0, 280(SP)
 	MOVOU X0, 264(SP)
 	MOVOU X0, 248(SP)
@@ -8526,7 +8372,6 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -8587,10 +8432,8 @@ TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -8614,7 +8457,6 @@ TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -8675,10 +8517,8 @@ TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -8702,7 +8542,6 @@ TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -8763,10 +8602,8 @@ TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -8790,7 +8627,6 @@ TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -8851,10 +8687,8 @@ TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -8878,7 +8712,6 @@ TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -8939,10 +8772,8 @@ TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -8966,7 +8797,6 @@ TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -9027,10 +8857,8 @@ TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -9054,7 +8882,6 @@ TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -9099,10 +8926,8 @@ TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -9125,7 +8950,6 @@ TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -9170,10 +8994,8 @@ TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -9196,7 +9018,6 @@ TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -9241,10 +9062,8 @@ TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -9267,7 +9086,6 @@ TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -9312,10 +9130,8 @@ TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -9338,7 +9154,6 @@ TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -9383,10 +9198,8 @@ TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -9409,7 +9222,6 @@ TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -9454,10 +9266,8 @@ TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	VMOVDQU Y0, 192(SP)
 	VMOVDQU Y0, 160(SP)
 	VMOVDQU Y0, 128(SP)
@@ -9480,7 +9290,6 @@ TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -9525,10 +9334,8 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	MOVOU X0, 208(SP)
 	MOVOU X0, 192(SP)
 	MOVOU X0, 176(SP)
@@ -9558,7 +9365,6 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -9603,10 +9409,8 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	MOVOU X0, 208(SP)
 	MOVOU X0, 192(SP)
 	MOVOU X0, 176(SP)
@@ -9636,7 +9440,6 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -9681,10 +9484,8 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	MOVOU X0, 208(SP)
 	MOVOU X0, 192(SP)
 	MOVOU X0, 176(SP)
@@ -9714,7 +9515,6 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -9759,10 +9559,8 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	MOVOU X0, 208(SP)
 	MOVOU X0, 192(SP)
 	MOVOU X0, 176(SP)
@@ -9792,7 +9590,6 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -9837,10 +9634,8 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	MOVOU X0, 208(SP)
 	MOVOU X0, 192(SP)
 	MOVOU X0, 176(SP)
@@ -9870,7 +9665,6 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $184
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -9915,10 +9709,8 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $224
-	TESTB $0, (SP)
 	MOVOU X0, 208(SP)
 	MOVOU X0, 192(SP)
 	MOVOU X0, 176(SP)
@@ -9948,7 +9740,6 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10013,10 +9804,8 @@ TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -10045,7 +9834,6 @@ L20:
 TEXT vg_mldsa65_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10110,10 +9898,8 @@ TEXT vg_mldsa65_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -10142,7 +9928,6 @@ L20:
 TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10207,10 +9992,8 @@ TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	VMOVDQU Y0, 328(SP)
 	VMOVDQU Y0, 296(SP)
 	VMOVDQU Y0, 264(SP)
@@ -10239,7 +10022,6 @@ TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10304,10 +10086,8 @@ TEXT vg_mldsa44_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -10336,7 +10116,6 @@ L20:
 TEXT vg_mldsa65_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10401,10 +10180,8 @@ TEXT vg_mldsa65_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -10433,7 +10210,6 @@ L20:
 TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10498,10 +10274,8 @@ TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	VMOVDQU Y0, 328(SP)
 	VMOVDQU Y0, 296(SP)
 	VMOVDQU Y0, 264(SP)
@@ -10530,7 +10304,6 @@ TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10579,10 +10352,8 @@ TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	VMOVDQU Y0, 328(SP)
 	VMOVDQU Y0, 296(SP)
 	VMOVDQU Y0, 264(SP)
@@ -10610,7 +10381,6 @@ TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10659,10 +10429,8 @@ TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -10690,7 +10458,6 @@ L20:
 TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10739,10 +10506,8 @@ TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -10770,7 +10535,6 @@ L20:
 TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10819,10 +10583,8 @@ TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	VMOVDQU Y0, 328(SP)
 	VMOVDQU Y0, 296(SP)
 	VMOVDQU Y0, 264(SP)
@@ -10850,7 +10612,6 @@ TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa65_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10899,10 +10660,8 @@ TEXT vg_mldsa65_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -10930,7 +10689,6 @@ L20:
 TEXT vg_mldsa87_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -10979,10 +10737,8 @@ TEXT vg_mldsa87_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $256, CX
 L20:
 	VMOVDQU Y0, 72(SP)(CX*1)
@@ -11010,7 +10766,6 @@ L20:
 TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -11059,10 +10814,8 @@ TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $320, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -11089,7 +10842,6 @@ L20:
 TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -11138,10 +10890,8 @@ TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $320, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -11168,7 +10918,6 @@ L20:
 TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -11217,10 +10966,8 @@ TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $320, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -11247,7 +10994,6 @@ L20:
 TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -11296,10 +11042,8 @@ TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $320, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -11326,7 +11070,6 @@ L20:
 TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -11375,10 +11118,8 @@ TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $320, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -11405,7 +11146,6 @@ L20:
 TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $120
-	TESTB $0, (SP)
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 136(SP), AX
@@ -11454,10 +11194,8 @@ TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $360
-	TESTB $0, (SP)
 	MOVL $320, CX
 L20:
 	MOVOU X0, 24(SP)(CX*1)
@@ -24034,7 +23772,6 @@ L21:
 TEXT vg_mldsa44_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -26959,7 +26696,6 @@ L22:
 TEXT vg_mldsa65_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -28784,7 +28520,6 @@ L20:
 TEXT vg_mldsa87_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx512<>(SB), AX
@@ -31911,7 +31646,6 @@ L21:
 TEXT vg_mldsa44_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -33153,7 +32887,6 @@ L24:
 TEXT vg_mldsa65_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -33197,7 +32930,6 @@ TEXT vg_mldsa65_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_montgomery_inv_ntt_avx2<>(SB), AX
@@ -33320,7 +33052,6 @@ TEXT vg_mldsa_expand_mask_poly8_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa44_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -34392,7 +34123,6 @@ L21:
 TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -34436,7 +34166,6 @@ TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $152
-	TESTB $0, (SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
 	LEAQ vg_mldsa_inv_ntt<>(SB), AX
@@ -41428,7 +41157,7 @@ L21:
 
 // func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44KeygenAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44KeygenAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41451,7 +41180,7 @@ mode_failed:
 
 // func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65KeygenAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65KeygenAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41474,7 +41203,7 @@ mode_failed:
 
 // func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87KeygenAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87KeygenAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41497,7 +41226,7 @@ mode_failed:
 
 // func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44KeygenAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44KeygenAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41520,7 +41249,7 @@ mode_failed:
 
 // func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65KeygenAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65KeygenAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41543,7 +41272,7 @@ mode_failed:
 
 // func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87KeygenAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87KeygenAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41565,7 +41294,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44Keygen(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44Keygen(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41587,7 +41316,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65Keygen(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65Keygen(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41609,7 +41338,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87Keygen(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87Keygen(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41632,7 +41361,7 @@ mode_failed:
 
 // func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (ok bool)
 // Requires: AVX, AVX512F
-TEXT ·vgMLDSA44PkTrAVX512(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA44PkTrAVX512(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
@@ -41645,7 +41374,7 @@ TEXT ·vgMLDSA44PkTrAVX512(SB), NOSPLIT, $8-25
 
 // func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok bool)
 // Requires: AVX, AVX512F
-TEXT ·vgMLDSA65PkTrAVX512(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA65PkTrAVX512(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
@@ -41658,7 +41387,7 @@ TEXT ·vgMLDSA65PkTrAVX512(SB), NOSPLIT, $8-25
 
 // func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok bool)
 // Requires: AVX, AVX512F
-TEXT ·vgMLDSA87PkTrAVX512(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA87PkTrAVX512(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
@@ -41670,7 +41399,7 @@ TEXT ·vgMLDSA87PkTrAVX512(SB), NOSPLIT, $8-25
 	RET
 
 // func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (ok bool)
-TEXT ·vgMLDSA44PkTr(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA44PkTr(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
@@ -41682,7 +41411,7 @@ TEXT ·vgMLDSA44PkTr(SB), NOSPLIT, $8-25
 	RET
 
 // func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok bool)
-TEXT ·vgMLDSA65PkTr(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA65PkTr(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
@@ -41694,7 +41423,7 @@ TEXT ·vgMLDSA65PkTr(SB), NOSPLIT, $8-25
 	RET
 
 // func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok bool)
-TEXT ·vgMLDSA87PkTr(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA87PkTr(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
@@ -41707,7 +41436,7 @@ TEXT ·vgMLDSA87PkTr(SB), NOSPLIT, $8-25
 
 // func vgMLDSA44PrepareVerifyingKeyAVX2(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44PrepareVerifyingKeyAVX2(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA44PrepareVerifyingKeyAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41727,7 +41456,7 @@ mode_failed:
 
 // func vgMLDSA44PrepareSigningKeyAVX2(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44PrepareSigningKeyAVX2(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA44PrepareSigningKeyAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41747,7 +41476,7 @@ mode_failed:
 
 // func vgMLDSA65PrepareVerifyingKeyAVX2(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65PrepareVerifyingKeyAVX2(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA65PrepareVerifyingKeyAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41767,7 +41496,7 @@ mode_failed:
 
 // func vgMLDSA65PrepareSigningKeyAVX2(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65PrepareSigningKeyAVX2(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA65PrepareSigningKeyAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41787,7 +41516,7 @@ mode_failed:
 
 // func vgMLDSA87PrepareVerifyingKeyAVX2(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87PrepareVerifyingKeyAVX2(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA87PrepareVerifyingKeyAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41807,7 +41536,7 @@ mode_failed:
 
 // func vgMLDSA87PrepareSigningKeyAVX2(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87PrepareSigningKeyAVX2(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA87PrepareSigningKeyAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41826,7 +41555,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44PrepareVerifyingKey(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA44PrepareVerifyingKey(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA44PrepareVerifyingKey(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41845,7 +41574,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44PrepareSigningKey(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA44PrepareSigningKey(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA44PrepareSigningKey(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41864,7 +41593,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65PrepareVerifyingKey(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA65PrepareVerifyingKey(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA65PrepareVerifyingKey(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41883,7 +41612,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65PrepareSigningKey(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA65PrepareSigningKey(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA65PrepareSigningKey(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41902,7 +41631,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87PrepareVerifyingKey(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA87PrepareVerifyingKey(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA87PrepareVerifyingKey(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41921,7 +41650,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87PrepareSigningKey(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA87PrepareSigningKey(SB), NOSPLIT, $8-25
+TEXT ·vgMLDSA87PrepareSigningKey(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41941,7 +41670,7 @@ mode_failed:
 
 // func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA44SignAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41965,7 +41694,7 @@ mode_failed:
 
 // func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA65SignAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41989,7 +41718,7 @@ mode_failed:
 
 // func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA87SignAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42013,7 +41742,7 @@ mode_failed:
 
 // func vgMLDSA44SignPreparedAVX512(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignPreparedAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA44SignPreparedAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42037,7 +41766,7 @@ mode_failed:
 
 // func vgMLDSA65SignPreparedAVX512(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignPreparedAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA65SignPreparedAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42061,7 +41790,7 @@ mode_failed:
 
 // func vgMLDSA87SignPreparedAVX512(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignPreparedAVX512(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA87SignPreparedAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42085,7 +41814,7 @@ mode_failed:
 
 // func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44SignAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA44SignAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42109,7 +41838,7 @@ mode_failed:
 
 // func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65SignAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA65SignAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42133,7 +41862,7 @@ mode_failed:
 
 // func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87SignAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA87SignAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42157,7 +41886,7 @@ mode_failed:
 
 // func vgMLDSA44SignPreparedAVX2(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44SignPreparedAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA44SignPreparedAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42181,7 +41910,7 @@ mode_failed:
 
 // func vgMLDSA65SignPreparedAVX2(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65SignPreparedAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA65SignPreparedAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42205,7 +41934,7 @@ mode_failed:
 
 // func vgMLDSA87SignPreparedAVX2(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87SignPreparedAVX2(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA87SignPreparedAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42228,7 +41957,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44Sign(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA44Sign(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42251,7 +41980,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65Sign(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA65Sign(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42274,7 +42003,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87Sign(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA87Sign(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42297,7 +42026,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44SignPrepared(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignPrepared(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA44SignPrepared(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42320,7 +42049,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65SignPrepared(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignPrepared(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA65SignPrepared(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42343,7 +42072,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87SignPrepared(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignPrepared(SB), NOSPLIT, $8-45
+TEXT ·vgMLDSA87SignPrepared(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42367,7 +42096,7 @@ mode_failed:
 
 // func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignMessageAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44SignMessageAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42396,7 +42125,7 @@ mode_failed:
 
 // func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignMessageAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65SignMessageAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42425,7 +42154,7 @@ mode_failed:
 
 // func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignMessageAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87SignMessageAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42454,7 +42183,7 @@ mode_failed:
 
 // func vgMLDSA44SignMessagePreparedAVX512(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignMessagePreparedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44SignMessagePreparedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42483,7 +42212,7 @@ mode_failed:
 
 // func vgMLDSA65SignMessagePreparedAVX512(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignMessagePreparedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65SignMessagePreparedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42512,7 +42241,7 @@ mode_failed:
 
 // func vgMLDSA87SignMessagePreparedAVX512(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignMessagePreparedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87SignMessagePreparedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42541,7 +42270,7 @@ mode_failed:
 
 // func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44SignMessageAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44SignMessageAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42570,7 +42299,7 @@ mode_failed:
 
 // func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65SignMessageAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65SignMessageAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42599,7 +42328,7 @@ mode_failed:
 
 // func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87SignMessageAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87SignMessageAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42628,7 +42357,7 @@ mode_failed:
 
 // func vgMLDSA44SignMessagePreparedAVX2(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44SignMessagePreparedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44SignMessagePreparedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42657,7 +42386,7 @@ mode_failed:
 
 // func vgMLDSA65SignMessagePreparedAVX2(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65SignMessagePreparedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65SignMessagePreparedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42686,7 +42415,7 @@ mode_failed:
 
 // func vgMLDSA87SignMessagePreparedAVX2(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87SignMessagePreparedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87SignMessagePreparedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42714,7 +42443,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignMessage(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44SignMessage(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42742,7 +42471,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignMessage(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65SignMessage(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42770,7 +42499,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignMessage(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87SignMessage(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42798,7 +42527,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44SignMessagePrepared(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignMessagePrepared(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44SignMessagePrepared(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42826,7 +42555,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65SignMessagePrepared(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignMessagePrepared(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65SignMessagePrepared(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42854,7 +42583,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87SignMessagePrepared(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignMessagePrepared(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87SignMessagePrepared(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42883,7 +42612,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44VerifyAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44VerifyAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42906,7 +42635,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65VerifyAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65VerifyAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42929,7 +42658,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87VerifyAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87VerifyAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42952,7 +42681,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyPreparedAVX512(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44VerifyPreparedAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44VerifyPreparedAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42975,7 +42704,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyPreparedAVX512(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65VerifyPreparedAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65VerifyPreparedAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42998,7 +42727,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyPreparedAVX512(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87VerifyPreparedAVX512(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87VerifyPreparedAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43021,7 +42750,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44VerifyAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44VerifyAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43044,7 +42773,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65VerifyAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65VerifyAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43067,7 +42796,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87VerifyAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87VerifyAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43090,7 +42819,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyPreparedAVX2(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44VerifyPreparedAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44VerifyPreparedAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43113,7 +42842,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyPreparedAVX2(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65VerifyPreparedAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65VerifyPreparedAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43136,7 +42865,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyPreparedAVX2(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87VerifyPreparedAVX2(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87VerifyPreparedAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43158,7 +42887,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44Verify(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44Verify(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43180,7 +42909,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65Verify(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65Verify(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43202,7 +42931,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87Verify(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87Verify(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43224,7 +42953,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44VerifyPrepared(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyPrepared(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA44VerifyPrepared(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43246,7 +42975,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65VerifyPrepared(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyPrepared(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA65VerifyPrepared(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43268,7 +42997,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87VerifyPrepared(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyPrepared(SB), NOSPLIT, $8-37
+TEXT ·vgMLDSA87VerifyPrepared(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43291,7 +43020,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43320,7 +43049,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43349,7 +43078,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43378,7 +43107,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyMessagePreparedAVX512(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44VerifyMessagePreparedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44VerifyMessagePreparedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43407,7 +43136,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyMessagePreparedAVX512(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65VerifyMessagePreparedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65VerifyMessagePreparedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43436,7 +43165,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyMessagePreparedAVX512(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87VerifyMessagePreparedAVX512(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87VerifyMessagePreparedAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43465,7 +43194,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43494,7 +43223,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43523,7 +43252,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43552,7 +43281,7 @@ mode_failed:
 
 // func vgMLDSA44VerifyMessagePreparedAVX2(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44VerifyMessagePreparedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44VerifyMessagePreparedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43581,7 +43310,7 @@ mode_failed:
 
 // func vgMLDSA65VerifyMessagePreparedAVX2(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65VerifyMessagePreparedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65VerifyMessagePreparedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43610,7 +43339,7 @@ mode_failed:
 
 // func vgMLDSA87VerifyMessagePreparedAVX2(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87VerifyMessagePreparedAVX2(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87VerifyMessagePreparedAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43638,7 +43367,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyMessageCached(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44VerifyMessageCached(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43666,7 +43395,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyMessageCached(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65VerifyMessageCached(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43694,7 +43423,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyMessageCached(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87VerifyMessageCached(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43722,7 +43451,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA44VerifyMessagePrepared(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyMessagePrepared(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA44VerifyMessagePrepared(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43750,7 +43479,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA65VerifyMessagePrepared(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyMessagePrepared(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA65VerifyMessagePrepared(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -43778,7 +43507,7 @@ mode_failed:
 	RET
 
 // func vgMLDSA87VerifyMessagePrepared(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyMessagePrepared(SB), NOSPLIT, $24-85
+TEXT ·vgMLDSA87VerifyMessagePrepared(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
