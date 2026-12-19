@@ -47,7 +47,7 @@ pub unsafe fn vg_slhdsa_shake_128f_keygen_auto(_dit: verified_garbage_cpu::Dit<'
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `addrnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_shake_128f_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 17088], scratch: *mut [u64; 8192]) -> u32 {

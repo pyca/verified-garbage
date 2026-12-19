@@ -19,7 +19,7 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     code := Impl.SlhDsa.PPC64LE.Fn.keyGen Spec.SlhDsa.shake_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128s "128s")
     verified := Proof.SlhDsa.PPC64LE.Scrub.keyGen128s_scrubbed },
   Spec.SlhDsa.signShake_128sApi.artifact PPC64LE.target {
-    code := Impl.SlhDsa.PPC64LE.Fn.sign Spec.SlhDsa.shake_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128s "128s")
+    code := Impl.SlhDsa.PPC64LE.Fn.sign Spec.SlhDsa.shake_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128s "128s") "128s"
     verified := Proof.SlhDsa.PPC64LE.Scrub.sign128s_scrubbed },
   Spec.SlhDsa.signDeterministicShake_128sApi.artifact PPC64LE.target {
     code := Impl.SlhDsa.PPC64LE.Fn.signDeterministic Spec.SlhDsa.shake_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128s "128s") "128s"
@@ -34,7 +34,7 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     code := Impl.SlhDsa.PPC64LE.Fn.keyGen Spec.SlhDsa.shake_128f (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128f "128f")
     verified := Proof.SlhDsa.PPC64LE.Scrub.keyGen128f_scrubbed },
   Spec.SlhDsa.signShake_128fApi.artifact PPC64LE.target {
-    code := Impl.SlhDsa.PPC64LE.Fn.sign Spec.SlhDsa.shake_128f (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128f "128f")
+    code := Impl.SlhDsa.PPC64LE.Fn.sign Spec.SlhDsa.shake_128f (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128f "128f") "128f"
     verified := Proof.SlhDsa.PPC64LE.Scrub.sign128f_scrubbed },
   Spec.SlhDsa.signDeterministicShake_128fApi.artifact PPC64LE.target {
     code := Impl.SlhDsa.PPC64LE.Fn.signDeterministic Spec.SlhDsa.shake_128f (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_128f "128f") "128f"
@@ -49,7 +49,7 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     code := Impl.SlhDsa.PPC64LE.Fn.keyGen Spec.SlhDsa.shake_256s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_256s "256s")
     verified := Proof.SlhDsa.PPC64LE.Scrub.keyGen256s_scrubbed },
   Spec.SlhDsa.signShake_256sApi.artifact PPC64LE.target {
-    code := Impl.SlhDsa.PPC64LE.Fn.sign Spec.SlhDsa.shake_256s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_256s "256s")
+    code := Impl.SlhDsa.PPC64LE.Fn.sign Spec.SlhDsa.shake_256s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_256s "256s") "256s"
     verified := Proof.SlhDsa.PPC64LE.Scrub.sign256s_scrubbed },
   Spec.SlhDsa.signDeterministicShake_256sApi.artifact PPC64LE.target {
     code := Impl.SlhDsa.PPC64LE.Fn.signDeterministic Spec.SlhDsa.shake_256s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofShake Spec.SlhDsa.shake_256s "256s") "256s"

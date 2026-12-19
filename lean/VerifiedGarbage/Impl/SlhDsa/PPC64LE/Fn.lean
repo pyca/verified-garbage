@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Verify
 public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Sha2
 public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Thash4Sha2
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.CallLr.PPC64LE
 
 /-! # SLH-DSA on PPC64LE: the functions as emitted
 
@@ -12,9 +13,14 @@ public import VerifiedGarbage.Impl.Scrub.PPC64LE
 it calls, then its cleanup (`Impl.Scrub.PPC64LE.scrubAll`): every volatile
 register cleared (`Clear.all`), `r3` with them as it returns nothing; it
 uses no stack (the two-way permutation `thash4` calls makes no frame).
-`vg_slhdsa_shake_*_sign` and `vg_slhdsa_shake_*_verify` likewise, but for
-the 32 bits of their result, with the 48 bytes below the stack pointer, the
-frame of the sponge functions they call, zeroed.
+`vg_slhdsa_shake_*_verify` likewise, but for the 32 bits of its result, with
+the 48 bytes below the stack pointer, the frame of the sponge functions it
+calls, zeroed. `vg_slhdsa_shake_*_sign` calls signing's body
+(`vg_slhdsa_shake_*_sign_body`, signing without its cleanup, which
+deterministic signing calls too) in a frame of 48 bytes that keeps the return
+address (`Impl.CallLr.PPC64LE.callLr`), so that the body's code is emitted
+once; its cleanup zeroes the 96 bytes below the stack pointer, the frame and
+signing's.
 
 `vg_slhdsa_shake_*_sign_deterministic(sk = r3, msg = r4, msg_len = r5,
 ctx = r6, ctx_len = r7, sig = r8, scratch = r9)` (`signDetBody`) saves its
@@ -32,14 +38,16 @@ namespace VG.Impl.SlhDsa.PPC64LE.Fn
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll Clear)
+open VG.Impl.CallLr.PPC64LE (callLr)
 
 /-- `vg_slhdsa_*_keygen`, as emitted. -/
 def keyGen (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
   scrubAll 0 0 Clear.all (Shake.keyGen p f)
 
-/-- `vg_slhdsa_shake_*_sign`, as emitted. -/
-def sign (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
-  scrubAll 32 48 Clear.all (Shake.sign p f)
+/-- `vg_slhdsa_shake_*_sign`, as emitted: a call of signing's body,
+`vg_slhdsa_shake_{set}_sign_body`. -/
+def sign (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll 32 96 Clear.all (callLr s!"vg_slhdsa_shake_{set}_sign_body" (Shake.sign p f))
 
 /-- `vg_slhdsa_shake_*_verify`, as emitted. -/
 def verify (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=
@@ -63,11 +71,11 @@ signing's body, `vg_slhdsa_shake_{set}_sign_body`, an internal function
 def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
   scrubAll 32 96 Clear.all (signDetBody p s!"vg_slhdsa_shake_{set}_sign_body" (Shake.sign p f))
 
-/-- `vg_slhdsa_sha2_*_sign`, as emitted: the SHAKE code's cleanup, over SHA2's
-hashes of the message (`Sha2.lean`), whose streaming functions' frames are
-within the 48 bytes. -/
-def signSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
-  scrubAll 32 48 Clear.all (Sha2.sign p f)
+/-- `vg_slhdsa_sha2_*_sign`, as emitted: a call of signing's body,
+`vg_slhdsa_sha2_{set}_sign_body` (SHA2's hashes of the message, `Sha2.lean`,
+whose streaming functions' frames are within the body's 48 bytes). -/
+def signSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll 32 96 Clear.all (callLr s!"vg_slhdsa_sha2_{set}_sign_body" (Sha2.sign p f))
 
 /-- `vg_slhdsa_sha2_*_verify`, as emitted. -/
 def verifySha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=

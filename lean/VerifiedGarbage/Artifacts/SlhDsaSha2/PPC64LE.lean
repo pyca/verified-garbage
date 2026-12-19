@@ -19,7 +19,7 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     code := Impl.SlhDsa.PPC64LE.Fn.keyGen Spec.SlhDsa.sha2_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofSha2 Spec.SlhDsa.sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1 (Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed) "128s")
     verified := Proof.SlhDsa.PPC64LE.Scrub.keyGenSha2_128s_scrubbed },
   Spec.SlhDsa.signSha2_128sApi.artifact PPC64LE.target {
-    code := Impl.SlhDsa.PPC64LE.Fn.signSha2 Spec.SlhDsa.sha2_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofSha2 Spec.SlhDsa.sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1 (Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed) "128s")
+    code := Impl.SlhDsa.PPC64LE.Fn.signSha2 Spec.SlhDsa.sha2_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofSha2 Spec.SlhDsa.sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1 (Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed) "128s") "128s"
     verified := Proof.SlhDsa.PPC64LE.Scrub.signSha2_128s_scrubbed },
   Spec.SlhDsa.signDeterministicSha2_128sApi.artifact PPC64LE.target {
     code := Impl.SlhDsa.PPC64LE.Fn.signDeterministicSha2 Spec.SlhDsa.sha2_128s (Impl.SlhDsa.PPC64LE.Shake.Fns.ofSha2 Spec.SlhDsa.sha2_128s Impl.SlhDsa.PPC64LE.Thash4Sha2.thash4 Impl.SlhDsa.PPC64LE.Thash4Sha2.thash1 (Impl.SlhDsa.PPC64LE.Thash4Sha2.prep Impl.SlhDsa.PPC64LE.Layout.oPkSeed) "128s") "128s"
