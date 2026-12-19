@@ -118,17 +118,22 @@ def seedLanes : List Instr :=
     copyWords .s2 (Layout.laneA k) .s2 Layout.oPkSeed (p.n / 8) ++
       lea .t2 .s2 (Layout.laneB k) ++ copyWords .t2 0 .s2 Layout.oPkSeed (p.n / 8)
 
+/-- The 16 bytes in `t0` and `t1` (doublewords) stored at `b + d` (8-byte
+aligned). -/
+def store16 (b : Reg) (d : Nat) : List Instr := [.store .d .t0 b d, .store .d .t1 b (d + 8)]
+
 /-- Every lane's layer address `layer` (a register) and tree address
 `tree` (a register, a 64-bit integer: bytes 4–7 are 0 and 8–15 its
-big-endian bytes), big-endian a byte at a time through `t0`, with the
-zeroed `t1` and the lane `B`'s address in `t2` (`layer` and `tree` are
-neither). -/
+big-endian bytes): written to lane `A` 0 big-endian a byte at a time through
+`t0`, with the zeroed `t1`, then loaded to `t0` and `t1` as two doublewords
+and stored to the other lanes (lane `B`'s address in `t2`). `layer` and
+`tree` are neither. -/
 def treeLanes (layer tree : Reg) : List Instr :=
-  .li .t1 0 :: (List.range 4).flatMap fun k =>
-    let oa := Layout.laneA k + (layout p).adrsOff
-    storeBE 4 layer .t0 .s2 oa ++ [.store .w .t1 .s2 (oa + 4)] ++ storeBE 8 tree .t0 .s2 (oa + 8) ++
-      lea .t2 .s2 (Layout.laneB k + (layout p).adrsOff) ++
-      storeBE 4 layer .t0 .t2 0 ++ [.store .w .t1 .t2 4] ++ storeBE 8 tree .t0 .t2 8
+  let o := Layout.laneA 0 + (layout p).adrsOff
+  .li .t1 0 :: storeBE 4 layer .t0 .s2 o ++ [.store .w .t1 .s2 (o + 4)] ++ storeBE 8 tree .t0 .s2 (o + 8) ++
+    [.load .d .t0 .s2 o, .load .d .t1 .s2 (o + 8)] ++
+    (List.range 3).flatMap (fun k => store16 .s2 (Layout.laneA (k + 1) + (layout p).adrsOff)) ++
+    (List.range 4).flatMap fun k => lea .t2 .s2 (Layout.laneB k + (layout p).adrsOff) ++ store16 .t2 0
 
 /-- The Keccak state of the sponge, zeroed five doublewords at a time (through
 `t1`, `t2` and `t6`). -/
