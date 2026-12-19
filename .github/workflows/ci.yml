@@ -579,7 +579,8 @@ jobs:
       # PPC64LE and RISC-V (ci/rust_matrix.toml's entries with `qemu`):
       # cross-compiled for `target`, linked with the GNU cross-compiler of
       # `cross`, and run by QEMU's user-mode emulation, which finds the
-      # target's dynamic loader and libc in the cross-compiler's sysroot (-L).
+      # target's dynamic loader and libc in the cross-compiler's sysroot (-L),
+      # presenting the CPU `qemu_cpu` if the entry names one.
       # For every cargo command, as the armv7-cross image's environment does
       # for ARMv7 (ci/export_rust_coverage.py reads CARGO_BUILD_TARGET too),
       # and before the cache, whose key has the CARGO_* environment.
@@ -590,6 +591,7 @@ jobs:
           CROSS: ${{ matrix.cross }}
           LIBC: ${{ matrix.libc }}
           QEMU: ${{ matrix.qemu }}
+          QEMU_CPU: ${{ matrix.qemu_cpu }}
         run: |
           sudo apt-get -qq update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
@@ -599,7 +601,7 @@ jobs:
           {
             echo "CARGO_BUILD_TARGET=$TARGET"
             echo "CARGO_TARGET_${var}_LINKER=$CROSS-gcc"
-            echo "CARGO_TARGET_${var}_RUNNER=qemu-$QEMU -L /usr/$CROSS"
+            echo "CARGO_TARGET_${var}_RUNNER=qemu-$QEMU ${QEMU_CPU:+-cpu $QEMU_CPU }-L /usr/$CROSS"
           } | tee -a "$GITHUB_ENV"
       # A push to main builds only to save main's cache, whose key covers
       # the toolchain, the CARGO_*/RUST_* environment and Cargo.toml and

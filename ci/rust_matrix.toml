@@ -74,6 +74,11 @@ target = "riscv64gc-unknown-linux-gnu"
 cross = "riscv64-linux-gnu"
 libc = "riscv64"
 qemu = "riscv64"
+# The target's baseline, RV64GC, rather than QEMU's default `max`: QEMU 10's
+# `max` has the vector extension, which glibc's string functions then use,
+# and which QEMU emulates slowly (SLH-DSA-SHAKE-128s's signing tests took
+# 875 s, against 32 s here). The library has no code for any extension.
+qemu_cpu = "rv64"
 
 [[rust]]
 name = "macOS, AArch64"
