@@ -68,14 +68,20 @@ def leafBody : Prog isa :=
     (.seq (.call wotsName (Wots.wotsLeaves4 L t4name t4))
       (.block [.addi .s5 .s5 4, .addi .t0 .s5 (-((2 ^ hp : Nat) : Int))]))
 
+/-- Before the heights: the authentication path at `sig + len·n` (`t2`)
+zeroed (a byte at a time in a loop, through `a5` and `t0`), then `levels`'s
+parameters and arguments. -/
+def heightsPre : Prog isa :=
+  .seq (.block (lea .t2 .s4 (L.len * L.n)))
+    (.seq (zeroBytesL .t2 .a5 .t0 (hp * L.n))
+      (.block (Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
+        [mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ hp) ++
+        [.li .a3 0, mov .a4 .t2, mov .a5 .s3])))
+
 /-- The heights: `levels` from the `2^h′` leaves, the authentication path at
 `sig + len·n`, zeroed first. -/
 def heights : Prog isa :=
-  .seq (.block (lea .t2 .s4 (L.len * L.n) ++ zeroBytesU .t2 0 (hp * L.n) ++
-      Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
-      [mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ hp) ++
-      [.li .a3 0, mov .a4 .t2, mov .a5 .s3]))
-    (.call levelsName (Tree.levels L t4name t4))
+  .seq (heightsPre L hp) (.call levelsName (Tree.levels L t4name t4))
 
 /-- `xmssTree` for trees of height `h′`. -/
 def xmssTree : Prog isa :=

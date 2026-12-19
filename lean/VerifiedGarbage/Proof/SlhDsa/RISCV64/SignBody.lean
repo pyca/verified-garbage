@@ -318,7 +318,7 @@ theorem init_wp (hp : VPar p) (hn : p.n ≤ 32) {σ t : State} {R D : List Byte}
 
 theorem signBodyWith_eq (p : Params) (f : Shake.Fns) (hR hD : Prog isa) :
     Shake.signBodyWith p f hR hD =
-      .seq (.block (proCode p)) (.seq hR (.seq hD (.seq (Shake.prepCall f)
+      .seq (proCode p) (.seq hR (.seq hD (.seq (Shake.prepCall f)
           (.seq (.block (fblock p))
             (.seq (.call f.forsName (Shake.forsCode p f))
               (.seq (.block (([.li .s4 0] : List Instr) ++ lea .s3 .s8 (p.n + p.forsSigLen)))

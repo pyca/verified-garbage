@@ -61,10 +61,7 @@ theorem ct_final (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s2], x.
 
 theorem ct_hb {hp : Nat} (hH : 2 ≤ hp) (hH9 : hp ≤ 9)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s2, .s4], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (lea .t2 .s4 (L.len * L.n) ++ zeroBytesU .t2 0 (hp * L.n) ++
-      Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
-      ([Thash4.mov .a0 .s2] : List Instr) ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ hp) ++
-      ([.li .a3 0, Thash4.mov .a4 .t2, Thash4.mov .a5 .s3] : List Instr))) fun _ _ => True := by
+    RelCT isa P (Xmss.heightsPre L hp) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;>
     rcases (show hp = 2 ∨ hp = 3 ∨ hp = 4 ∨ hp = 5 ∨ hp = 6 ∨ hp = 7 ∨ hp = 8 ∨ hp = 9 by omega) with
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
@@ -178,9 +175,9 @@ theorem heights_rel (hz : Sz p) (hV : Verified RISCV64.target t4 (thash4Contract
       rcases hr with rfl | rfl
       · rw [ha.s2, hb.s2]
       · rw [ha.s4, hb.s4]⟩)
-    (fun u hu => hblock_ok hz hhp9 hu.s2 hu.s4 (by rw [hu.wr]; exact regions_scr hR₁)
+    (fun u hu => hblock_ok hz hhp9 (by omega) hu.s2 hu.s4 (by rw [hu.wr]; exact regions_scr hR₁)
       (by rw [hu.wr]; exact regions_out hR₁) hfS hR₁.scr_al hR₁.out_scr fun v hv => ⟨u, hu, by rw [hAU]; exact hv⟩)
-    (fun u hu => hblock_ok hz hhp9 hu.s2 hu.s4 (by rw [hu.wr]; exact regions_scr hR₂)
+    (fun u hu => hblock_ok hz hhp9 (by omega) hu.s2 hu.s4 (by rw [hu.wr]; exact regions_scr hR₂)
       (by rw [hu.wr]; exact regions_out hR₂) hfS hR₂.scr_al hR₂.out_scr fun v hv => ⟨u, hu, by rw [hAU]; exact hv⟩)
     (RelCT.call (Levels.levels_correct hz hV hd t4name) (Levels.levels_ct hz hV hd t4name) []
       [⟨S, scratchLen⟩, ⟨AU, p.hp * p.n⟩]

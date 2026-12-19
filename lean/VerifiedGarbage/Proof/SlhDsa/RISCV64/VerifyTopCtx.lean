@@ -117,75 +117,18 @@ theorem writeB_self (m : Mem) (a : Addr) (v : BitVec 8) : (m.writeW a v) a = v :
   simp only [Mem.writeW, Mem.write, BitVec.sub_self, BitVec.toNat_zero]
   simp
 
-/-- The public key's two strings of `n` bytes at `X` (readable, at any
-address) copied to `scratch + oPkSeed + 32c`, through `a5`–`a7`. -/
-theorem copyPk_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {s : State}
-    {S X : Addr} (hS : s.gpr .s2 = S) (hX : s.gpr .a0 = X) (hw : (⟨S, 65536⟩ : Region) ∈ s.wr)
-    (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hal : S.toNat % 8 = 0) (hXr : (⟨X, 2 * p.n⟩ : Region) ∈ s.rd)
-    (hdis : Region.Disjoint ⟨S, 65536⟩ ⟨X, 2 * p.n⟩) {is : List Instr} {Q : State → Prop}
-    (k : ∀ s', Keep tmpU s s' → Frame [⟨at' S Layout.oPkSeed, 64⟩] s.mem s'.mem →
-      (∀ c < 2, bytesAt s'.mem (at' S (Layout.oPkSeed + 32 * c)) p.n =
-        bytesAt s.mem (X + BitVec.ofNat 64 (p.n * c)) p.n) → WP isa (.block is) s' Q) :
-    WP isa (.block ((List.range 2).flatMap (fun c => copyWordsU .s2 (Layout.oPkSeed + 32 * c) .a0 (p.n * c) (p.n / 8)) ++
-      is)) s Q := by
-  have hn32 : p.n ≤ 32 := by omega_using [hn]
-  have e8 : 8 * (p.n / 8) = p.n := by omega_using [hn]
-  have eK : Layout.oPkSeed = 704 := rfl
-  have hKn : 2 * p.n ≤ 2 * 32 := Nat.mul_le_mul (Nat.le_refl 2) hn32
-  rw [WP.block_append_iff]
-  refine WP.mono (wp_range_flatMap (P := fun c t => Keep tmpU s t ∧ Frame [⟨at' S Layout.oPkSeed, 64⟩] s.mem t.mem ∧
-      ∀ c' < c, bytesAt t.mem (at' S (Layout.oPkSeed + 32 * c')) p.n = bytesAt s.mem (X + BitVec.ofNat 64 (p.n * c')) p.n)
-    2 ⟨Keep.refl _ _, Frame.refl _ _, fun _ h => absurd h (by omega_using [])⟩ fun c hc t ⟨kt, ft, bt⟩ => ?_)
-    fun t ⟨kt, ft, bt⟩ => k t kt ft bt
-  show WP isa (.block (copyWordsU .s2 (Layout.oPkSeed + 32 * c) .a0 (p.n * c) (p.n / 8))) t _
-  rw [← List.append_nil (copyWordsU _ _ _ _ _)]
-  have gS : t.gpr .s2 = S := by rw [kt.get _ (by decide), hS]
-  have gA : t.gpr .a0 = X := by rw [kt.get _ (by decide), hX]
-  have hwt : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [kt.wr]; exact hw
-  have hrt : (⟨X, 2 * p.n⟩ : Region) ∈ t.rd := by rw [kt.rd]; exact hXr
-  have hnc : p.n * c + p.n ≤ 2 * p.n :=
-    calc p.n * c + p.n = p.n * (c + 1) := (Nat.mul_succ _ _).symm
-      _ ≤ p.n * 2 := Nat.mul_le_mul_left _ hc
-      _ = 2 * p.n := Nat.mul_comm _ _
-  have hsrc : bytesAt t.mem (X + BitVec.ofNat 64 (p.n * c)) p.n = bytesAt s.mem (X + BitVec.ofNat 64 (p.n * c)) p.n :=
-    bytesAt_frame ft (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact (hdis.symm.sub_left (Offset.sub_base X hnc)).sub_right (Offset.sub_base S (by rw [eK]; decide)))
-      (by omega_using [hn32])
-  refine copyWordsU_ok (t := .s2) (sr := .a0) (by decide) (by decide) (by omega_using [hnc, hKn, e8])
-    (by rw [eK]; omega_using [hc, hn32, e8])
-    (by rw [gS]; exact al_at hal (by omega_using [hfit, eK, hc]) (by rw [eK]; omega_using []))
-    (by rw [gA, gS]; exact ⟨⟨_, List.mem_append_left _ hrt, Offset.contains_base X (by omega_using [hnc, e8])
-        (by omega_using [hnc, hKn])⟩, in_scr hwt (by rw [eK]; omega_using [hc, hn32, e8]),
-      (hdis.sub_left (Offset.sub_base S (by rw [eK]; omega_using [hc, hn32, e8]))).sub_right
-        (Offset.sub_base X (by omega_using [hnc, e8])), by omega_using [hn32, e8]⟩)
-    fun t' k' f' v' => WP.block_nil ⟨(kt.trans k').mono (by simp), ft.trans ?_, fun c' hc' => ?_⟩
-  · rw [gS, e8] at f'
-    exact f'.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.sub S (by omega_using []) (by rw [eK]; omega_using [hc, hn32])⟩
-  · rw [gS, gA, e8] at v'
-    rw [gS, e8] at f'
-    by_cases e : c' = c
-    · subst e; rw [v', hsrc]
-    · rw [bytesAt_frame f' (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact Offset.disjoint S (by omega_using [hc', e, hn32]) (by omega_using [hc', hc, hn32, hfit, eK])
-          (by omega_using [hc, hn32, hfit, eK])) (by omega_using [hn32])]
-      exact bt c' (by omega_using [hc', e])
-
 /-- The prologue's code. -/
-abbrev proCode (p : Params) : List Instr :=
-  saveRegsAt Layout.oTop .a7 topSaved ++
+abbrev proCode (p : Params) : Prog isa :=
+  .seq (.block (saveRegsAt Layout.oTop .a7 topSaved ++
     ([Thash4.mov .s2 .a7, Thash4.mov .s3 .a1, Thash4.mov .s4 .a2, Thash4.mov .s5 .a3, Thash4.mov .s6 .a4,
       Thash4.mov .s7 .a5, .li .t0 0, .store .b .t0 .s2 Layout.oHdr, .store .b .s6 .s2 (Layout.oHdr + 1)] :
-      List Instr) ++
-    (List.range 2).flatMap (fun c => copyWordsU .s2 (Layout.oPkSeed + 32 * c) .a0 (p.n * c) (p.n / 8))
+      List Instr)))
+    (Shake.keysIn p Layout.oPkSeed 2)
 
 /-- The prologue: the caller's registers to `oTop`, the arguments to
 `s2`–`s7`, the header, the public key to `oPkSeed`. -/
 theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ : State} (hK : VG p W σ) :
-    WP isa (.block (proCode p)) σ (Ctx p W σ (σ.gpr .a7)) := by
+    WP isa (proCode p) σ (Ctx p W σ (σ.gpr .a7)) := by
   have hn32 := hz.n32
   obtain ⟨S, hS⟩ : ∃ S, σ.gpr .a7 = S := ⟨_, rfl⟩
   obtain ⟨X, hX⟩ : ∃ X, σ.gpr .a0 = X := ⟨_, rfl⟩
@@ -200,11 +143,10 @@ theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ : State} (hK : VG p W σ) 
   have eP : Layout.oPkSeed = 704 := rfl
   have hlen : topSaved.length = 8 := rfl
   unfold proCode
-  rw [List.append_assoc]
+  refine WP.seq ?_
   refine saveRegsAt_ok (by rw [eT, hlen]; decide) (by rw [hS]; exact al_at hal (by omega_using [hfit, eT]) (by decide))
     (by rw [hS, hlen]; exact in_scr hw (by rw [eT]; decide)) fun s₀ k₀ v₀ f₀ => ?_
   rw [hS] at v₀ f₀
-  simp only [List.cons_append, List.nil_append]
   refine wp_mv fun s₁ u₁ => wp_mv fun s₂ u₂ => wp_mv fun s₃ u₃ => wp_mv fun s₄ u₄ => wp_mv fun s₅ u₅ =>
     wp_mv fun s₆ u₆ => wp_li (imm := 0) (by decide) fun s₇ u₇ => ?_
   have o₇ : Only [.s2, .s3, .s4, .s5, .s6, .s7, .t0] s₀ s₇ :=
@@ -219,7 +161,7 @@ theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ : State} (hK : VG p W σ) 
   have hw₇ : (⟨S, 65536⟩ : Region) ∈ s₇.wr := by rw [o₇.wr, k₀.wr]; exact hw
   refine wp_sb (a := at' S Layout.oHdr) (by decide) (by rw [g2]) (in_scr hw₇ (by rw [eH]; decide)) fun s₈ u₈ => ?_
   refine wp_sb (a := at' S (Layout.oHdr + 1)) (by decide) (by rw [u₈.gpr, g2])
-    (by rw [u₈.wr]; exact in_scr hw₇ (by rw [eH]; decide)) fun s₉ u₉ => ?_
+    (by rw [u₈.wr]; exact in_scr hw₇ (by rw [eH]; decide)) fun s₉ u₉ => WP.block_nil ?_
   have k₉ : Keep [.s2, .s3, .s4, .s5, .s6, .s7, .t0] σ s₉ :=
     ((k₀.trans o₇.keep).trans (mupd_keep u₈)).trans (mupd_keep u₉) |>.mono (by simp)
   have f₉ : Frame [⟨at' S Layout.oHdr, 2⟩] s₇.mem s₉.mem := by
@@ -238,11 +180,12 @@ theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ : State} (hK : VG p W σ) 
       u₈.mem, writeB_self, u₇.gpr]
     simp only [List.cons.injEq, and_true]
     exact ⟨rfl, BitVec.eq_of_toNat_eq (by simp)⟩
-  rw [← List.append_nil ((List.range 2).flatMap _)]
   have hXr : (⟨X, 2 * p.n⟩ : Region) ∈ s₉.rd := by rw [k₉.rd, hK.rd, hX]; simp [Params.pkLen]
-  refine copyPk_ok hz.nv (by rw [u₉.gpr, u₈.gpr, g2])
-    (by rw [u₉.gpr, u₈.gpr, o₇.get .a0 (by decide), k₀.get _ (by simp), hX]) (by rw [k₉.wr]; exact hw) hfit hal hXr dXS fun t kt ft bt => WP.block_nil ?_
-  have g : ∀ r, r ∉ tmpU → t.gpr r = s₇.gpr r := fun r hr => by rw [kt.get r hr, u₉.gpr, u₈.gpr]
+  refine WP.mono (copyIn_post (o := Layout.oPkSeed) (by have := hz.n16; omega_using [this]) hn32
+    (by rw [u₉.gpr, u₈.gpr, g2]) (by rw [u₉.gpr, u₈.gpr, o₇.get .a0 (by decide), k₀.get _ (by simp), hX])
+    (by rw [k₉.wr]; exact hw) hfit 2 (by decide) ⟨_, List.mem_append_left _ hXr, Region.contains_self _ _⟩ dXS)
+    fun t ⟨kt, _, ft, bt⟩ => ?_
+  have g : ∀ r, r ∉ [Reg.a5, .a0, .a6, .a7] → t.gpr r = s₇.gpr r := fun r hr => by rw [kt.get r hr, u₉.gpr, u₈.gpr]
   have hsrc : ∀ c < 2, bytesAt s₉.mem (X + BitVec.ofNat 64 (p.n * c)) p.n =
       bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n := fun c hc => by
     have hnc : p.n * c + p.n ≤ 2 * p.n :=

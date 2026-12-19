@@ -32,7 +32,9 @@ memory), the bytes it writes (`bytesAt`) and the ranges it writes in
   bytes, big-endian, `toByte`), both through `t0`;
 * copies and zeroing: `copyWords_ok` (8-byte aligned, through `t6`),
   `copyWordsU_ok` (from any address, a byte at a time), `copyWordsUD_ok` (to
-  any address), `zeroWords_ok`, `zeroBytesU_ok`;
+  any address), `zeroWords_ok`, `zeroBytesL_ok`;
+* strings copied in and out a byte at a time in loops: `copyLoop_ok`,
+  `copyIn_post` (to `scratch + o + 32c`), `copyOut_post` (from there);
 * masked XORs and selections into a buffer at any address:
   `ldXorMaskedU_ok`, `ldSelMaskedU_ok` (a word), `xorWordsU_ok`,
   `selWordsU_ok` (the `n / 8` words of a node), with their posts `XorPost`
@@ -966,6 +968,88 @@ theorem copyWordsUD_ok {t sr : Reg} (ht : t ∉ tmpU) (hs : sr ∉ tmpU) {d₁ d
   rw [e₁, byte_readW64 _ _ hr, addr_add (s.gpr sr + BitVec.ofNat 64 d₁) (8 * j) r,
     src_byte f₁ c.hdis c.hw (by omega_using [hr, hj])]
 
+/-- `bne`'s condition. -/
+theorem evalNeK (s : State) (x y : Reg) : isa.eval (.ne x y) s = some (s.gpr x != s.gpr y) := rfl
+
+/-- The loop of `copyLoop`, with `m` of the `n` bytes left. -/
+structure CopyL (s : State) (src dst tmp : Reg) (A D : Addr) (n m : Nat) (st : State) : Prop where
+  pos : 0 < m
+  le : m ≤ n
+  keep : Keep [tmp, src, dst] s st
+  src : st.gpr src = A + BitVec.ofNat 64 (n - m)
+  dst : st.gpr dst = D + BitVec.ofNat 64 (n - m)
+  frame : Frame [⟨D, n⟩] s.mem st.mem
+  done : ∀ q < n - m, st.mem (D + BitVec.ofNat 64 q) = s.mem (A + BitVec.ofNat 64 q)
+
+/-- `copyLoop src dst e tmp`: the `n` bytes at `A` (in `src`) copied to the
+`n` bytes at `D` (in `dst`, with `e = D + n`), each at any address and apart,
+`0 < n < 2048`; only `tmp`, `src` and `dst` change, the pointers to past the
+bytes. -/
+theorem copyLoop_ok {src dst e tmp : Reg} (h₁ : tmp ≠ src) (h₂ : tmp ≠ dst) (h₃ : src ≠ dst)
+    (h₄ : e ∉ [tmp, src, dst]) {A D : Addr} {n : Nat} (hn0 : 0 < n) (hn : n < 2048)
+    (hA : s.gpr src = A) (hD : s.gpr dst = D) (hE : s.gpr e = D + BitVec.ofNat 64 n)
+    (hin : InRegions (s.rd ++ s.wr) A n) (hout : InRegions s.wr D n) (hdis : Region.Disjoint ⟨D, n⟩ ⟨A, n⟩)
+    {Q' : State → Prop}
+    (k : ∀ s', Keep [tmp, src, dst] s s' → s'.gpr src = A + BitVec.ofNat 64 n →
+      s'.gpr dst = D + BitVec.ofNat 64 n → Frame [⟨D, n⟩] s.mem s'.mem →
+      bytesAt s'.mem D n = bytesAt s.mem A n → Q' s') :
+    WP isa (copyLoop src dst e tmp) s Q' := by
+  refine wpLoop (I := fun m st => CopyL s src dst tmp A D n m st) (fun m => !decide (m = 1)) (fun m => m - 1)
+    (fun m st hI => ?_) n ⟨hn0, Nat.le_refl _, Keep.refl _ _, by rw [Nat.sub_self, BitVec.add_zero, hA],
+      by rw [Nat.sub_self, BitVec.add_zero, hD], Frame.refl _ _, fun q hq => absurd hq (by omega_using [])⟩
+  have hj : n - m < n := by omega_using [hI.pos, hI.le]
+  refine wp_lbu (a := A + BitVec.ofNat 64 (n - m)) (by decide) (by rw [hI.src, BitVec.add_zero])
+    (by rw [hI.keep.rd, hI.keep.wr]; exact InRegions.sub hin (by omega_using [hj])) fun s₁ u₁ => ?_
+  refine wp_sb (a := D + BitVec.ofNat 64 (n - m)) (by decide)
+    (by rw [u₁.other dst h₂.symm, hI.dst, BitVec.add_zero])
+    (by rw [u₁.wr, hI.keep.wr]; exact InRegions.sub hout (by omega_using [hj])) fun s₂ u₂ => ?_
+  refine wp_addi (imm := 1) (by decide) fun s₃ u₃ => wp_addi (imm := 1) (by decide) fun s₄ u₄ =>
+    WP.block_nil ?_
+  have hsrc : st.mem (A + BitVec.ofNat 64 (n - m)) = s.mem (A + BitVec.ofNat 64 (n - m)) :=
+    byte_frame hI.frame fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact (hdis.symm.sub_left (Offset.sub_base A (by omega_using [hj])))
+  have hv : (s₁.gpr tmp).setWidth 8 = s.mem (A + BitVec.ofNat 64 (n - m)) := by
+    rw [u₁.gpr, hsrc]; simp
+  have m₄ : s₄.mem = st.mem.writeW (D + BitVec.ofNat 64 (n - m)) (s.mem (A + BitVec.ofNat 64 (n - m))) := by
+    rw [u₄.mem, u₃.mem, u₂.mem, hv, u₁.mem]
+  have K : Keep [tmp, src, dst] s s₄ :=
+    ((((hI.keep.trans (upd_only u₁).keep).trans (mupd_keep u₂)).trans (upd_only u₃).keep).trans
+      (upd_only u₄).keep).mono (by simp)
+  have g₄s : s₄.gpr src = A + BitVec.ofNat 64 (n - m + 1) := by
+    rw [u₄.other src h₃, u₃.gpr, u₂.gpr, u₁.other src h₁.symm, hI.src, addr_add]
+  have g₄d : s₄.gpr dst = D + BitVec.ofNat 64 (n - m + 1) := by
+    rw [u₄.gpr, u₃.other dst h₃.symm, u₂.gpr, u₁.other dst h₂.symm, hI.dst, addr_add]
+  have g₄e : s₄.gpr e = D + BitVec.ofNat 64 n := by
+    rw [K.get e h₄, hE]
+  have hF : Frame [⟨D, n⟩] s.mem s₄.mem := by
+    rw [m₄]
+    exact hI.frame.writeW (List.mem_singleton_self _) _ (Offset.contains_base (n := 1) _ (by omega_using [hj])
+      (by omega_using [hj, hn]))
+  have hdone : ∀ q < n - m + 1, s₄.mem (D + BitVec.ofNat 64 q) = s.mem (A + BitVec.ofNat 64 q) := fun q hq => by
+    rw [m₄]
+    by_cases e : q = n - m
+    · subst e; simp only [WriteBytes.writeW8_apply, ite_true]
+    · rw [WriteBytes.writeW8_apply]
+      simp only [Offset.add_ofNat_ne D (by omega_using [hq, hj, hn]) (by omega_using [hj, hn]) e, ite_false]
+      exact hI.done q (by omega_using [hq, e])
+  have hc : (s₄.gpr dst != s₄.gpr e) = !decide (m = 1) := by
+    rw [g₄d, g₄e]
+    by_cases e1 : m = 1
+    · subst e1; rw [Nat.sub_add_cancel (by omega_using [hn0])]; simp
+    · have := Offset.add_ofNat_ne D (a := n - m + 1) (b := n) (by omega_using [hn]) (by omega_using [hn])
+        (by omega_using [hI.pos, hI.le, e1])
+      simp [this, e1]
+  refine ⟨by rw [evalNeK]; exact congrArg some hc, fun hc' => ?_, fun hc' => ⟨by omega_using [hI.pos], ?_⟩⟩
+  · have hm : m = 1 := by simpa using hc'
+    subst hm
+    rw [Nat.sub_add_cancel (by omega_using [hn0])] at g₄s g₄d hdone
+    exact k s₄ K g₄s g₄d hF (bytesAt_ext fun q hq => hdone q hq)
+  · have hm : m ≠ 1 := by simpa using hc'
+    have e' : n - (m - 1) = n - m + 1 := by omega_using [hI.pos, hI.le, hm]
+    exact ⟨by omega_using [hI.pos, hm], by omega_using [hI.le], K, by rw [e', g₄s], by rw [e', g₄d], hF,
+      by rw [e']; exact hdone⟩
+
 /-- `zeroWords t d w`: the `8w` bytes at `t + d`, 8-byte aligned, zeroed;
 only `t6` changes. -/
 theorem zeroWords_ok {t : Reg} (ht : t ≠ .t6) {d w : Nat} (hd : d + 8 * w ≤ 2048)
@@ -993,42 +1077,215 @@ theorem zeroWords_ok {t : Reg} (ht : t ≠ .t6) {d w : Nat} (hd : d + 8 * w ≤ 
     exact bytesAt_eq_of (by simp) fun q hq => by
       rw [b₁ q hq, List.getD_eq_getElem?_getD, List.getElem?_replicate]; simp [hq]
 
-/-- `zeroBytesU t d b`: the `b` bytes at `t + d`, at any address, zeroed;
-only `a5` changes. -/
-theorem zeroBytesU_ok {t : Reg} (ht : t ≠ .a5) {d b : Nat} (hd : d + b ≤ 2048) (hb : b < 2 ^ 64)
-    (hout : InRegions s.wr (s.gpr t + BitVec.ofNat 64 d) b)
-    (k : ∀ s', Keep [.a5] s s' → Frame [⟨s.gpr t + BitVec.ofNat 64 d, b⟩] s.mem s'.mem →
-      bytesAt s'.mem (s.gpr t + BitVec.ofNat 64 d) b = List.replicate b 0 → WP isa (.block is) s' Q) :
-    WP isa (.block (zeroBytesU t d b ++ is)) s Q := by
-  simp only [zeroBytesU, List.cons_append]
-  refine wp_li (imm := 0) (by decide) fun s₀ u₀ => ?_
-  have g₀ : s₀.gpr t = s.gpr t := u₀.other t ht
-  rw [List.map_eq_flatMap, WP.block_append_iff]
-  let D := s.gpr t + BitVec.ofNat 64 d
-  refine WP.mono (wp_range_flatMap (P := fun j st => j ≤ b → Keep [] s₀ st ∧ Frame [⟨D, b⟩] s₀.mem st.mem ∧
-      ∀ q < j, st.mem (D + BitVec.ofNat 64 q) = 0) b
-    (fun _ => ⟨Keep.refl _ _, Frame.refl _ _, fun q hq => absurd hq (by omega_using [])⟩)
-    fun j hj st hP => ?_) fun s' h => ?_
-  · obtain ⟨k₁, f₁, b₁⟩ := hP (by omega_using [hj])
-    refine wp_sb (a := D + BitVec.ofNat 64 j) (by omega_using [hd, hj])
-      (by rw [k₁.get t (by simp), g₀, addr_add]) (by rw [k₁.wr, u₀.wr]; exact InRegions.sub hout (by omega_using [hj]))
-      fun s₂ u₂ => WP.block_nil fun _ => ⟨(k₁.trans (mupd_keep u₂)).mono (by simp), ?_, fun q hq => ?_⟩
-    · rw [u₂.mem]
-      exact f₁.writeW (List.mem_singleton_self _) _ (Offset.contains_base (n := 1) _ (by omega_using [hj])
-        (by omega_using [hj, hb]))
-    · rw [u₂.mem, WriteBytes.writeW8_apply, k₁.get .a5 (by simp), u₀.gpr]
-      by_cases e : q = j
-      · subst e; simp only [ite_true]; decide
-      · rw [ite_eq_right_of_eq_false _ _ (eq_false (Offset.add_ofNat_ne D (by omega_using [hq, hj, hb]) (by omega_using [hj, hb]) e))]
-        exact b₁ q (by omega_using [hq, e])
-  · obtain ⟨k₁, f₁, b₁⟩ := h (Nat.le_refl _)
-    rw [u₀.mem] at f₁
-    refine k s' ⟨fun r hr => by rw [k₁.get r (by simp), u₀.other r (by simpa using hr)], by rw [k₁.rd, u₀.rd],
-      by rw [k₁.wr, u₀.wr], by rw [k₁.sp, u₀.sp]⟩ f₁ ?_
-    exact bytesAt_eq_of (by simp) fun q hq => by
-      rw [b₁ q hq, List.getD_eq_getElem?_getD, List.getElem?_replicate]; simp [hq]
-
 end
+
+/-- `bne`'s condition. -/
+theorem evalNe (s : State) (x y : Reg) : isa.eval (.ne x y) s = some (s.gpr x != s.gpr y) := rfl
+
+/-- `T + x` is `T` exactly when `x` is 0, for `x < 2⁶⁴`. -/
+theorem add_ofNat_bne (T : Addr) {x : Nat} (hx : x < 2 ^ 64) :
+    (T + BitVec.ofNat 64 x != T) = decide (x ≠ 0) := by
+  by_cases h : x = 0
+  · subst h; simp
+  · have e : T + BitVec.ofNat 64 x ≠ T + BitVec.ofNat 64 0 := Offset.add_ofNat_ne T hx (by decide) h
+    rw [BitVec.add_zero] at e
+    simp [h, e]
+
+/-- The loop of `zeroBytesL`, with `m` bytes left. -/
+structure ZeroL (s : State) (t z a : Reg) (T : Addr) (b m : Nat) (st : State) : Prop where
+  pos : 0 < m
+  le : m ≤ b
+  keep : Keep [z, a] s st
+  z0 : st.gpr z = 0
+  a : st.gpr a = T + BitVec.ofNat 64 m
+  frame : Frame [⟨T, b⟩] s.mem st.mem
+  done : ∀ q, m ≤ q → q < b → st.mem (T + BitVec.ofNat 64 q) = 0
+
+/-- `zeroBytesL t z a b`: the `b` bytes at `t`, at any address, zeroed; only
+`z` and `a` change. -/
+theorem zeroBytesL_ok {s : State} {t z a : Reg} (hzt : z ≠ t) (hat : a ≠ t) (hza : z ≠ a) {b : Nat}
+    (hb0 : 0 < b) (hb : b < 2048) {T : Addr} (hT : s.gpr t = T) (hout : InRegions s.wr T b)
+    {Q : State → Prop} (k : ∀ s', Keep [z, a] s s' → Frame [⟨T, b⟩] s.mem s'.mem →
+      bytesAt s'.mem T b = List.replicate b 0 → Q s') :
+    WP isa (zeroBytesL t z a b) s Q := by
+  unfold zeroBytesL
+  refine WP.seq (wp_li (imm := 0) (by decide) fun s₀ u₀ => wp_addi hb fun s₁ u₁ => WP.block_nil ?_)
+  have h₁ : ZeroL s t z a T b b s₁ :=
+    ⟨hb0, Nat.le_refl _, ((upd_only u₀).keep.trans (upd_only u₁).keep).mono (by simp),
+      by rw [u₁.other z hza, u₀.gpr]; rfl, by rw [u₁.gpr, u₀.other t hzt.symm, hT],
+      by rw [u₁.mem, u₀.mem]; exact Frame.refl _ _, fun q h₁ h₂ => absurd h₂ (by omega_using [h₁])⟩
+  refine wpLoop (I := fun m st => ZeroL s t z a T b m st) (fun m => !decide (m = 1)) (fun m => m - 1)
+    (fun m st hI => ?_) b h₁
+  have gt : st.gpr t = T := by rw [hI.keep.get t (by simp [hzt.symm, hat.symm]), hT]
+  refine wp_subi (imm := 1) (by decide) fun s₂ u₂ => ?_
+  have e₂ : s₂.gpr a = T + BitVec.ofNat 64 (m - 1) := by
+    rw [u₂.gpr, hI.a, show T + BitVec.ofNat 64 m = T + BitVec.ofNat 64 (m - 1) + BitVec.ofNat 64 1 by
+      rw [addr_add, Nat.sub_add_cancel hI.pos], BitVec.add_sub_cancel]
+  refine wp_sb (a := T + BitVec.ofNat 64 (m - 1)) (by decide) (by rw [e₂, BitVec.add_zero])
+    (by rw [u₂.wr, hI.keep.wr]; exact InRegions.sub hout (by omega_using [hI.pos, hI.le])) fun s₃ u₃ => WP.block_nil ?_
+  have g₃ : ∀ r, s₃.gpr r = s₂.gpr r := fun r => by rw [u₃.gpr]
+  have m₃ : s₃.mem = st.mem.writeW (T + BitVec.ofNat 64 (m - 1)) ((s₂.gpr z).setWidth 8) := by
+    rw [u₃.mem, u₂.mem]
+  have z₂ : s₂.gpr z = 0 := by rw [u₂.other z hza, hI.z0]
+  have hdone : ∀ q, m - 1 ≤ q → q < b → s₃.mem (T + BitVec.ofNat 64 q) = 0 := fun q h₁ h₂ => by
+    rw [m₃, WriteBytes.writeW8_apply, z₂]
+    by_cases e : q = m - 1
+    · subst e; simp only [ite_true]; decide
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false (Offset.add_ofNat_ne T (by omega_using [h₂, hb])
+        (by omega_using [hI.le, hb]) e))]
+      exact hI.done q (by omega_using [h₁, e]) h₂
+  have hF : Frame [⟨T, b⟩] s.mem s₃.mem := by
+    rw [m₃]
+    exact hI.frame.writeW (List.mem_singleton_self _) _ (Offset.contains_base (n := 1) _ (by omega_using [hI.pos, hI.le])
+      (by omega_using [hI.le, hb]))
+  have K : Keep [z, a] s s₃ := ((hI.keep.trans (upd_only u₂).keep).trans (mupd_keep u₃)).mono (by simp)
+  have hc : decide (m - 1 ≠ 0) = !decide (m = 1) := by
+    by_cases e : m = 1
+    · subst e; rfl
+    · simp only [e, decide_false, Bool.not_false, decide_eq_true_eq]; omega_using [hI.pos, e]
+  refine ⟨by rw [evalNe, g₃, g₃, e₂, u₂.other t hat.symm, gt, add_ofNat_bne T (by omega_using [hI.le, hb]), hc],
+    fun hc => ?_, fun hc => ⟨by omega_using [hI.pos], ?_⟩⟩
+  · have hm : m = 1 := by simpa using hc
+    refine k s₃ K hF (bytesAt_eq_of (by simp) fun q hq => ?_)
+    rw [hdone q (by omega_using [hm]) hq, List.getD_eq_getElem?_getD, List.getElem?_replicate]; simp [hq]
+  · have hm : m ≠ 1 := by simpa using hc
+    exact ⟨by omega_using [hI.pos, hm], by omega_using [hI.le], K, by rw [g₃, z₂],
+      by rw [g₃, e₂], hF, hdone⟩
+/-! ## Strings copied in and out of `scratch` in loops -/
+
+/-- After `copyIn` of `K` strings of `n` bytes from `X` to `scratch + o + 32c`. -/
+structure InPost (s : State) (S X : Addr) (o n K : Nat) (t : State) : Prop where
+  keep : Keep [.a5, .a0, .a6, .a7] s t
+  a0 : t.gpr .a0 = X + BitVec.ofNat 64 (n * K)
+  frame : Frame [⟨at' S o, 32 * K⟩] s.mem t.mem
+  keys : ∀ c < K, bytesAt t.mem (at' S (o + 32 * c)) n = bytesAt s.mem (X + BitVec.ofNat 64 (n * c)) n
+
+/-- `copyIn a0 a6 a7 a5 s2 o n K`: the `K` strings of `n` bytes at `X` (in
+`a0`, readable, at any address, apart from `scratch`) copied to
+`scratch + o + 32c`, through `a5`–`a7`. -/
+theorem copyIn_post {o n : Nat} (hn0 : 0 < n) (hn : n ≤ 32) {s : State} {S X : Addr} (hS : s.gpr .s2 = S)
+    (hX : s.gpr .a0 = X) (hw : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64) :
+    ∀ K, o + 32 * K ≤ 2048 → InRegions (s.rd ++ s.wr) X (K * n) → Region.Disjoint ⟨S, 65536⟩ ⟨X, K * n⟩ →
+      WP isa (copyIn .a0 .a6 .a7 .a5 .s2 o n K) s (InPost s S X o n K)
+  | 0, _, _, _ => WP.block_nil ⟨Keep.refl _ _, by rw [Nat.mul_zero, BitVec.add_zero, hX], fun _ _ => rfl,
+      fun c hc => absurd hc (by omega_using [])⟩
+  | K + 1, ho, hin, hdis => by
+    have hK : o + 32 * K ≤ 2048 := by omega_using [ho]
+    have hKn : K * n + n = (K + 1) * n := (Nat.succ_mul _ _).symm
+    have hinK : InRegions (s.rd ++ s.wr) X (K * n) := by
+      have := InRegions.sub hin (k := 0) (m := K * n) (by omega_using [hKn]); rwa [BitVec.add_zero] at this
+    have hdisK : Region.Disjoint ⟨S, 65536⟩ ⟨X, K * n⟩ := hdis.sub_right (by
+      have := Offset.sub_base X (d := 0) (n := K * n) (k := (K + 1) * n) (by omega_using [hKn])
+      rwa [BitVec.add_zero] at this)
+    refine WP.seq (WP.mono (copyIn_post hn0 hn hS hX hw hfit K hK hinK hdisK) fun t ht => ?_)
+    have gS : t.gpr .s2 = S := by rw [ht.keep.get .s2 (by decide), hS]
+    refine WP.seq (wp_addi (imm := o + 32 * K) (by omega_using [ho]) fun t₁ u₁ =>
+      wp_addi (imm := n) (by omega_using [hn]) fun t₂ u₂ => WP.block_nil ?_)
+    have hD : t₂.gpr .a6 = at' S (o + 32 * K) := by rw [u₂.other .a6 (by decide), u₁.gpr, gS]
+    have hE : t₂.gpr .a7 = at' S (o + 32 * K) + BitVec.ofNat 64 n := by
+      rw [u₂.gpr, u₁.gpr, gS]
+    have hA : t₂.gpr .a0 = X + BitVec.ofNat 64 (n * K) := by
+      rw [u₂.other .a0 (by decide), u₁.other .a0 (by decide), ht.a0]
+    have hnK : n * K + n ≤ (K + 1) * n := by rw [Nat.mul_comm n K]; omega_using [hKn]
+    have hwt : (⟨S, 65536⟩ : Region) ∈ t₂.wr := by rw [u₂.wr, u₁.wr, ht.keep.wr]; exact hw
+    have hsrc : ∀ {m : Mem}, Frame [⟨at' S o, 32 * K⟩] s.mem m →
+        bytesAt m (X + BitVec.ofNat 64 (n * K)) n = bytesAt s.mem (X + BitVec.ofNat 64 (n * K)) n :=
+      fun hf => bytesAt_frame hf (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact (hdis.symm.sub_left (Offset.sub_base X hnK)).sub_right (Offset.sub_base S (by omega_using [hK])))
+        (by omega_using [hn])
+    refine copyLoop_ok (by decide) (by decide) (by decide) (by decide) hn0 (by omega_using [hn]) hA hD hE
+      (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr, ht.keep.rd, ht.keep.wr]; exact InRegions.sub hin hnK)
+      (in_scr hwt (by omega_using [hK, hn]))
+      ((hdis.symm.sub_left (Offset.sub_base X hnK)).sub_right (Offset.sub_base S (by omega_using [hK, hn]))).symm
+      fun t' k' g₀ _ f' v' => ⟨((ht.keep.trans ((upd_only u₁).keep.trans (upd_only u₂).keep)).trans k').mono
+        (by simp), by rw [g₀, addr_add, Nat.mul_succ], ?_, fun c hc => ?_⟩
+    · rw [u₂.mem, u₁.mem] at f'
+      refine (ht.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans
+        (f'.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact Offset.sub S (by omega_using []) (by omega_using [])
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact Offset.sub S (by omega_using []) (by omega_using [hn])
+    · rw [u₂.mem, u₁.mem] at f' v'
+      by_cases e : c = K
+      · subst e; rw [v', hsrc ht.frame]
+      · rw [bytesAt_frame f' (fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr
+          exact Offset.disjoint S (by omega_using [hc, e, hn]) (by omega_using [hc, hK, hn, hfit])
+            (by omega_using [hK, hn, hfit])) (by omega_using [hn])]
+        exact ht.keys c (by omega_using [hc, e])
+
+/-- After `copyOut` of `K` strings of `n` bytes from `scratch + o + 32c` to `D`. -/
+structure OutPost (s : State) (S D : Addr) (o n K : Nat) (t : State) : Prop where
+  keep : Keep [.a5, .a0, .a6, .a7] s t
+  a0 : t.gpr .a0 = D + BitVec.ofNat 64 (n * K)
+  frame : Frame [⟨D, K * n⟩] s.mem t.mem
+  out : ∀ c < K, bytesAt t.mem (D + BitVec.ofNat 64 (n * c)) n = bytesAt s.mem (at' S (o + 32 * c)) n
+
+/-- `copyOut a6 a0 a7 a5 s2 o n K`: the `K` strings of `n` bytes at
+`scratch + o + 32c` copied to `D` (in `a0`, writable, at any address, apart
+from `scratch`), `n` apart, through `a5`–`a7`. -/
+theorem copyOut_post {o n : Nat} (hn0 : 0 < n) (hn : n ≤ 32) {s : State} {S D : Addr} (hS : s.gpr .s2 = S)
+    (hD : s.gpr .a0 = D) (hw : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64) :
+    ∀ K, o + 32 * K ≤ 2048 → InRegions s.wr D (K * n) → D.toNat + K * n ≤ 2 ^ 64 →
+      Region.Disjoint ⟨D, K * n⟩ ⟨S, 65536⟩ →
+      WP isa (copyOut .a6 .a0 .a7 .a5 .s2 o n K) s (OutPost s S D o n K)
+  | 0, _, _, _, _ => WP.block_nil ⟨Keep.refl _ _, by rw [Nat.mul_zero, BitVec.add_zero, hD], fun _ _ => rfl,
+      fun c hc => absurd hc (by omega_using [])⟩
+  | K + 1, ho, hout, hDf, hdis => by
+    have hK : o + 32 * K ≤ 2048 := by omega_using [ho]
+    have hKn : n * K + n = n * (K + 1) := (Nat.mul_succ _ _).symm
+    have hKn' : K * n + n = (K + 1) * n := (Nat.succ_mul _ _).symm
+    have hcm : n * K = K * n := Nat.mul_comm _ _
+    have houtK : InRegions s.wr D (K * n) := by
+      have := InRegions.sub hout (k := 0) (m := K * n) (by omega_using [hKn']); rwa [BitVec.add_zero] at this
+    have hdisK : Region.Disjoint ⟨D, K * n⟩ ⟨S, 65536⟩ := hdis.sub_left (by
+      have := Offset.sub_base D (d := 0) (n := K * n) (k := (K + 1) * n) (by omega_using [hKn'])
+      rwa [BitVec.add_zero] at this)
+    refine WP.seq (WP.mono (copyOut_post hn0 hn hS hD hw hfit K hK houtK (by omega_using [hDf, hKn']) hdisK)
+      fun t ht => ?_)
+    have gS : t.gpr .s2 = S := by rw [ht.keep.get .s2 (by decide), hS]
+    refine WP.seq (wp_addi (imm := o + 32 * K) (by omega_using [ho]) fun t₁ u₁ =>
+      wp_addi (imm := n) (by omega_using [hn]) fun t₂ u₂ => WP.block_nil ?_)
+    have hA : t₂.gpr .a6 = at' S (o + 32 * K) := by rw [u₂.other .a6 (by decide), u₁.gpr, gS]
+    have hD' : t₂.gpr .a0 = D + BitVec.ofNat 64 (n * K) := by
+      rw [u₂.other .a0 (by decide), u₁.other .a0 (by decide), ht.a0]
+    have hE : t₂.gpr .a7 = D + BitVec.ofNat 64 (n * K) + BitVec.ofNat 64 n := by
+      rw [u₂.gpr, u₁.other .a0 (by decide), ht.a0]
+    have hwt : (⟨S, 65536⟩ : Region) ∈ t₂.wr := by rw [u₂.wr, u₁.wr, ht.keep.wr]; exact hw
+    have hsrc : ∀ {m : Mem} {c : Nat}, o + 32 * c + n ≤ 65536 → Frame [⟨D, K * n⟩] s.mem m →
+        bytesAt m (at' S (o + 32 * c)) n = bytesAt s.mem (at' S (o + 32 * c)) n :=
+      fun hc hf => bytesAt_frame hf (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact (hdisK.symm.sub_left (Offset.sub_base S hc))) (by omega_using [hn])
+    refine copyLoop_ok (by decide) (by decide) (by decide) (by decide) hn0 (by omega_using [hn]) hA hD' hE
+      (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr, ht.keep.rd, ht.keep.wr]; exact in_scr' hw (by omega_using [hK, hn]))
+      (by rw [u₂.wr, u₁.wr, ht.keep.wr]; exact InRegions.sub hout (by omega_using [hKn', hcm]))
+      ((hdis.sub_left (Offset.sub_base D (by omega_using [hKn', hcm]))).sub_right
+        (Offset.sub_base S (by omega_using [hK, hn])))
+      fun t' k' _ g₀ f' v' => ⟨((ht.keep.trans ((upd_only u₁).keep.trans (upd_only u₂).keep)).trans k').mono
+        (by simp), by rw [g₀, addr_add, hKn], ?_, fun c hc => ?_⟩
+    · rw [u₂.mem, u₁.mem] at f'
+      refine (ht.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans
+        (f'.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
+      · simp only [List.mem_singleton] at hr; subst hr
+        have := Offset.sub_base D (d := 0) (n := K * n) (k := (K + 1) * n) (by omega_using [hKn'])
+        rwa [BitVec.add_zero] at this
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact Offset.sub_base D (by omega_using [hKn', hcm])
+    · rw [u₂.mem, u₁.mem] at f' v'
+      by_cases e : c = K
+      · subst e; rw [v', hsrc (by omega_using [hK, hn]) ht.frame]
+      · have hc' : c < K := by omega_using [hc, e]
+        have hnc : n * c + n ≤ n * K :=
+          calc n * c + n = n * (c + 1) := (Nat.mul_succ _ _).symm
+            _ ≤ n * K := Nat.mul_le_mul_left _ hc'
+        rw [bytesAt_frame f' (fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr
+          exact Offset.disjoint D (.inl hnc) (by omega_using [hnc, hKn', hcm, hDf]) (by omega_using [hKn', hcm, hDf]))
+          (by omega_using [hn])]
+        exact ht.out c hc'
 
 /-! ## Masked XORs and selections into a buffer at any address -/
 

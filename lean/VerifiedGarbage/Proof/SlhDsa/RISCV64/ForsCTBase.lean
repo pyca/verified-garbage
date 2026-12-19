@@ -140,8 +140,7 @@ theorem ct_subTail (hr : Agree P [.s7]) :
 omit hz in
 /-- The tree's index, its signature zeroed, the first subtree. -/
 theorem ct_tree0 (hr : Agree P [.s2, .s5, .s6]) :
-    RelCT isa P (.block (([.shift .sll .d .t0 .s5 3, .add .t0 .t0 .s2, .load .d .s4 .t0 Layout.oFidx] : List Instr) ++
-      zeroBytesU .s6 0 ((p.a + 1) * (⟨p.n, p.len⟩ : Layout).n) ++ ([.li .s7 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (Fors.treeStart p.a p.n) fun _ _ => True := by
   rcases hN with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
     simp only [hn, ha] <;> exact taintR _ hr (by taint_decide)
 

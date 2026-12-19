@@ -39,7 +39,7 @@ The address in a lane is at `n` (`adrsOff`), as on AArch64.
 The buffers of the Rust code (the seeds, the keys, the message, the
 signature) may be at any address, and the model faults on a misaligned
 access, so the code reads and writes them a byte at a time
-(`copyWordsU`, `copyWordsUD`, `zeroWordsU`, and the masked XORs into the
+(`copyWordsU`, `copyWordsUD`, `zeroBytesL`, and the masked XORs into the
 signature).
 
 The code keeps every public value it addresses memory with, or branches on,
@@ -191,10 +191,11 @@ def copyWordsUD (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) : List Instr :=
 def zeroWords (t : Reg) (d w : Nat) : List Instr :=
   .li .t6 0 :: (List.range w).map fun i => .store .d .t6 t (d + 8 * i)
 
-/-- Zero the `b` bytes at `[t + d]`, at any address, a byte at a time, with
-the zeroed `a5`. -/
-def zeroBytesU (t : Reg) (d b : Nat) : List Instr :=
-  .li .a5 0 :: (List.range b).map fun i => .store .b .a5 t (d + i)
+/-- Zero the `b` bytes at `t` (at any address, `0 < b < 2048`), a byte at a
+time in a loop from the last, with the zeroed `z`, through the address `a`,
+which starts past the bytes and ends at `t`. -/
+def zeroBytesL (t z a : Reg) (b : Nat) : Prog isa :=
+  .seq (.block [.li z 0, .addi a t b]) (.loop (.block [.addi a a (-1), .store .b z a 0]) (.ne a t))
 
 /-- `r ← r·n` (`n` 16, 24 or 32), through `tmp`. -/
 def mulN (n : Nat) (r tmp : Reg) : List Instr :=
@@ -205,6 +206,27 @@ def mulN (n : Nat) (r tmp : Reg) : List Instr :=
 it was positive and below `2⁶³`. -/
 def maskZero (r tmp : Reg) : List Instr :=
   [.addi r r (-1), .shift .srl .d r r 63, .li tmp 0, .sub r tmp r]
+
+/-- Copy bytes from `src` to `dst` (each at any address), a byte at a time
+through `tmp`, both advanced, until `dst` reaches `e`. -/
+def copyLoop (src dst e tmp : Reg) : Prog isa :=
+  .loop (.block [.load .b tmp src 0, .store .b tmp dst 0, .addi src src 1, .addi dst dst 1]) (.ne dst e)
+
+/-- The `K` strings of `n` bytes (`0 < n < 2048`) from `src` on (at any
+address) copied to `base + o + 32c` for `c < K`, each by `copyLoop`, with
+`dst` and `e` set for it; `src` ends past them. -/
+def copyIn (src dst e tmp base : Reg) (o n : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | K + 1 => .seq (copyIn src dst e tmp base o n K)
+      (.seq (.block [.addi dst base (o + 32 * K), .addi e dst n]) (copyLoop src dst e tmp))
+
+/-- The `K` strings of `n` bytes at `base + o + 32c` for `c < K` copied to
+`dst` on (at any address), each by `copyLoop`, with `src` and `e` set for
+it; `dst` ends past them. -/
+def copyOut (src dst e tmp base : Reg) (o n : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | K + 1 => .seq (copyOut src dst e tmp base o n K)
+      (.seq (.block [.addi src base (o + 32 * K), .addi e dst n]) (copyLoop src dst e tmp))
 
 /-- The doubleword at `[b + d]`, at any address, XORed with `v` under the
 mask `m` (all ones or zero): `[b + d] ⊕= v ∧ m`, a byte at a time, through

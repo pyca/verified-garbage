@@ -1354,8 +1354,7 @@ theorem tree0_ok (hF : Front p σ S SIG kp t₀) {tt : Nat} (htt : tt < p.k) {w 
     {Q : State → Prop}
     (k : ∀ v₀, ST hE t₀ v₀ tt (ixv σ.mem S p.a tt) (tt * tsl p) 0 v₀ →
       Frame [⟨SIG + BitVec.ofNat 64 (tt * tsl p), tsl p⟩] w.mem v₀.mem → Q v₀) :
-    WP isa (.block (([.shift .sll .d .t0 .s5 3, .add .t0 .t0 .s2, .load .d .s4 .t0 Layout.oFidx] : List Instr) ++
-      zeroBytesU .s6 0 ((p.a + 1) * p.n) ++ ([.li .s7 0] : List Instr))) w Q := by
+    WP isa (Fors.treeStart p.a p.n) w Q := by
   have hz := hE.hz
   have hn16 := hz.n16
   obtain ⟨-, -, -, hk35, -, -⟩ := hE.as.facts
@@ -1366,22 +1365,22 @@ theorem tree0_ok (hF : Front p σ S SIG kp t₀) {tt : Nat} (htt : tt < p.k) {w 
   have hT1 : p.n ≤ tsl p := Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
   have hb := hI.base
   have hT' : (p.a + 1) * p.n ≤ 480 := hT
-  simp only [List.cons_append, List.nil_append]
-  refine wp_sll (by decide) fun w₁ u₁ => wp_add fun w₂ u₂ => ?_
+  unfold Fors.treeStart
+  refine WP.seq (wp_sll (by decide) fun w₁ u₁ => wp_add fun w₂ u₂ => ?_)
   have hfi : w₂.gpr .t0 + BitVec.ofNat 64 Layout.oFidx = at' S (Layout.oFidx + 8 * tt) := by
     rw [u₂.gpr, u₁.gpr, u₁.other _ (by decide), hI.s5, hb.s2, shl3, BitVec.add_comm (BitVec.ofNat 64 (tt * 8)) S,
       addr_add, show tt * 8 + Layout.oFidx = Layout.oFidx + 8 * tt by omega_using []]
   refine wp_ld (a := at' S (Layout.oFidx + 8 * tt)) (by decide) hfi
     (hE.al (by rw [oFidx_eq]; omega_using [htt, hk35]) (by rw [oFidx_eq]; omega_using []))
-    (hE.inScr' (by rw [u₂.wr, u₁.wr, hb.wr]) (by rw [oFidx_eq]; omega_using [htt, hk35])) fun w₃ u₃ => ?_
+    (hE.inScr' (by rw [u₂.wr, u₁.wr, hb.wr]) (by rw [oFidx_eq]; omega_using [htt, hk35])) fun w₃ u₃ =>
+      WP.block_nil ?_
   have O₃ : Only [.t0, .s4] w w₃ := (((upd_only u₁).trans (upd_only u₂)).trans (upd_only u₃)).mono (by simp)
-  have h6 : w₃.gpr .s6 + BitVec.ofNat 64 0 = SIG + BitVec.ofNat 64 (tt * tsl p) := by
-    rw [BitVec.add_zero, O₃.get _ (by decide), hI.s6]
+  have h6 : w₃.gpr .s6 = SIG + BitVec.ofNat 64 (tt * tsl p) := by
+    rw [O₃.get _ (by decide), hI.s6]
   have hin : InRegions w₃.wr (SIG + BitVec.ofNat 64 (tt * tsl p)) (tsl p) :=
     hE.inSig (by rw [O₃.wr, hb.wr]) (by rw [hL]; exact hkt) (by omega_using [hT1, hn16])
-  refine zeroBytesU_ok (t := .s6) (d := 0) (b := (p.a + 1) * p.n) (by decide) (by omega_using [hT'])
-    (by omega_using [hT']) (by rw [h6]; exact hin) fun w₄ k₄ f₄ z₄ => ?_
-  rw [h6] at f₄ z₄
+  refine WP.seq (zeroBytesL_ok (t := .s6) (b := (p.a + 1) * p.n) (by decide) (by decide) (by decide)
+    (Nat.mul_pos (Nat.succ_pos _) (by omega_using [hn16])) (by omega_using [hT']) h6 hin fun w₄ k₄ f₄ z₄ => ?_)
   refine wp_li (imm := 0) (by decide) fun w₅ u₅ => WP.block_nil ?_
   have K : Keep [.t0, .s4, .a5, .s7] w w₅ := ((O₃.keep.trans k₄).trans (upd_only u₅).keep).mono (by simp)
   have hm : w₅.mem = w₄.mem := u₅.mem
