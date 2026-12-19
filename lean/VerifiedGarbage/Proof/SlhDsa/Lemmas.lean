@@ -435,13 +435,14 @@ theorem xmssPkFromSig_xmssSign (hn : p.n ≤ 32) (M skSeed : List Byte) {idx : N
   have hsig := wotsSign_length hn M skSeed pkSeed (setKeyPairAddress (setTypeAndClear adrs WOTS_HASH) idx)
   have hauth : ∀ j < p.hp, (xmssNode p skSeed (idx / 2 ^ j ^^^ 1) j pkSeed adrs).length = p.n :=
     fun j _ => xmssNode_length hn _ _ _ _ _
-  rw [xmssPkFromSig, xmssSign_eq, List.take_left' hsig, List.drop_left' hsig, wotsPkFromSig_wotsSign hn,
+  rw [xmssPkFromSig]
+  dsimp only
+  rw [xmssSign_eq, List.take_left' hsig, List.drop_left' hsig, wotsPkFromSig_wotsSign hn,
     setTypeAndClear_setKeyPairAddress_setTypeAndClear ha, ← xmssNode_zero]
   have e0 : (xmssNode p skSeed idx 0 pkSeed adrs, setTreeIndex (setTypeAndClear adrs TREE) idx) =
       (xmssNode p skSeed (idx / 2 ^ 0) 0 pkSeed adrs,
         setTreeIndex (setTreeHeight (setTypeAndClear adrs TREE) 0) (idx / 2 ^ 0)) := by
     simp only [Nat.pow_zero, Nat.div_one, setTreeHeight_setTypeAndClear_zero ha]
-  dsimp only
   rw [e0]
   refine (congrArg Prod.fst (foldl_range_inv (K := p.hp) (S := fun k => (xmssNode p skSeed (idx / 2 ^ k) k pkSeed adrs,
     setTreeIndex (setTreeHeight (setTypeAndClear adrs TREE) k) (idx / 2 ^ k))) ?_)).trans ?_

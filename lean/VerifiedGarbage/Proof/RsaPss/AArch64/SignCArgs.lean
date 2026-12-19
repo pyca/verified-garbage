@@ -599,7 +599,7 @@ theorem clz_table : ∀ x < 256, x ≠ 0 →
     have h8 : x < 2 ^ i :=
       Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (n := 2) (i := 8) (by decide) hi)
     rw [BitVec.getLsbD_ofNat, Nat.testBit_lt_two_pow h8, Bool.and_false]
-  rw [← he]
+  rw [← he, BitVec.clz_eq_clzAuxRec]
   exact (BitVec.clzAuxRec_eq_clzAuxRec_of_getLsbD_false (n := 7) (k := 56) hb).symm
 
 theorem clz_val {x : Nat} (hx : x < 256) (h0 : x ≠ 0) :

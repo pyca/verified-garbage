@@ -955,7 +955,9 @@ theorem iter_partRev (K : Schedule) {m : Nat} (hm : m ≤ 16) (st : Word × Word
   | zero => simp only [iter, List.range_zero, List.foldl_nil]
   | succ m ih =>
     rw [iter_succ, iter_succ, ih (by omega_using [hm]), roundStep, roundStep, id_eq,
-      pEntry_partRev K (show m < 18 by omega_using [hm]), f_partRev]
+      pEntry_partRev K (show m < 18 by omega_using [hm])]
+    dsimp only
+    rw [f_partRev]
 
 /-- Encryption under `keyFor up K` is encryption (`up`) or decryption under `K`. -/
 theorem feistel_keyFor (up : Bool) (K : Schedule) (xL xR : Word) :

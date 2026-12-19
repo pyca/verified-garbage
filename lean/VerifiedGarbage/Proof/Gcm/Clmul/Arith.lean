@@ -131,14 +131,13 @@ theorem ψ_poly : ψ poly = 1 + x + x ^ 6 := by
       · decide
       · decide
       · decide
-      · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, Bool.false_eq_true, ↓reduceIte,
-          show (1 : Nat) ≠ d from fun h => h1 h.symm, add_zero]
+      · simp only [bit, h0, decide_false, h1, Bool.or_self, h6, Bool.false_eq_true, ↓reduceIte, add_zero]
     · have e : poly.getMsbD d = false := by
         simp only [BitVec.getMsbD, Nat.add_one_sub_one, Bool.and_eq_false_imp, decide_eq_true_eq]
         omega_using [hd]
       rw [e]
       simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 0 by omega_using [hd],
-        show (1 : Nat) ≠ d by omega_using [hd], add_zero, show d ≠ 6 by omega_using [hd]]
+        show d ≠ 1 by omega_using [hd], add_zero, show d ≠ 6 by omega_using [hd]]
   simp only [ψ, h, map_add, map_one, AdjoinRoot.mk_X, map_pow]
 
 theorem φ_ext8_self (v : BitVec 128) : φ (ext8 v v) = ρ v := by rw [φ_ext8, ρ]
@@ -181,12 +180,12 @@ theorem gp_xInv2 : gp xInv2 = X + X ^ 5 + X ^ 6 + X ^ 126 + X ^ 127 := by
     · decide
     · decide
     · simp only [bit, h1, decide_false, h5, Bool.or_self, h6, h126, h127, Bool.false_eq_true,
-        ↓reduceIte, show (1 : Nat) ≠ d from fun h => h1 h.symm, add_zero]
+        ↓reduceIte, add_zero]
   · have e : xInv2.getMsbD d = false := by
       simp only [BitVec.getMsbD, Nat.add_one_sub_one, Bool.and_eq_false_imp, decide_eq_true_eq]
       omega_using [hd]
     rw [e]
-    simp only [bit, Bool.false_eq_true, ↓reduceIte, show (1 : Nat) ≠ d by omega_using [hd], add_zero,
+    simp only [bit, Bool.false_eq_true, ↓reduceIte, show d ≠ 1 by omega_using [hd], add_zero,
       show d ≠ 5 by omega_using [hd], show d ≠ 6 by omega_using [hd], show d ≠ 126 by omega_using [hd], show d ≠ 127 by omega_using [hd]]
 
 theorem x2_φ_xInv2 : x ^ 2 * φ xInv2 = 1 := by

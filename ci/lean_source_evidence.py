@@ -21,28 +21,31 @@ def read(lean: pathlib.Path, mod: str, imports: list[tuple[str, bool, bool, bool
         data = json.loads(path.read_text())
     except (OSError, ValueError) as error:
         raise StaleIndex(f"{mod}: cannot read elaboration index; build the module first: {error}") from error
-    if data.get("version") != 5 or data.get("module") != mod:
+    if data.get("version") != 6 or data.get("module") != mod:
         raise StaleIndex(f"{mod}: unsupported elaboration index version/module")
     expected = sorted((m, not public, all_, meta) for m, public, meta, all_ in imports)
     actual = sorted(tuple(row) for row in data.get("directImports", []))
     if expected != actual:
         raise StaleIndex(f"{mod}: index import header differs from source; build the module first")
-    if not isinstance(data.get("references"), dict) or not isinstance(data.get("decls"), dict):
+    refs = data.get("references")
+    if not isinstance(refs, list) or len(refs) % 2 or not isinstance(data.get("decls"), dict):
         raise StaleIndex(f"{mod}: incomplete elaboration index")
     return data
 
 
 def references(data: dict) -> set[str]:
+    """The modules whose constants the module uses. `references` is a flat list
+    of identifiers, each followed by its uses; an identifier is `[kind, module,
+    name]`, of kind 0 for a constant and 1 for a local variable
+    (`Lean.Lsp.RefIdent.toJson`)."""
     modules = set()
-    for key, info in data["references"].items():
-        if not info.get("usages"):
-            continue
-        try:
-            constant = json.loads(key).get("c")
-        except (ValueError, AttributeError) as error:
-            raise StaleIndex("unrecognized identifier reference in elaboration index") from error
-        if constant and constant.get("m") != data["module"]:
-            modules.add(constant["m"])
+    refs = data["references"]
+    for ident, info in zip(refs[::2], refs[1::2]):
+        if not isinstance(ident, list) or len(ident) != 3 or ident[0] not in (0, 1) or not isinstance(info, dict):
+            raise StaleIndex("unrecognized identifier reference in elaboration index")
+        kind, module, _ = ident
+        if info.get("usages") and kind == 0 and module != data["module"]:
+            modules.add(module)
     return modules
 
 

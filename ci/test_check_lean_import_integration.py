@@ -310,7 +310,7 @@ class LeanImports(unittest.TestCase):
         self.assertFalse(self.uses(["VerifiedGarbage.A"], "meta_private")["VerifiedGarbage.A"])
         self.assertFalse(self.meta_plan().edits)
 
-    def temporary_registry_case(self, attribute, tactic, extension):
+    def temporary_registry_case(self, attribute, tactic, *extensions):
         self.write("C", "@[expose] public def foo (n : Nat) : Nat := 0 + n\n")
         self.compile("C")
         self.write("B", "public import VerifiedGarbage.C\n"
@@ -324,10 +324,12 @@ class LeanImports(unittest.TestCase):
         self.assertFalse(plan.edits)
         decision = next(d for d in plan.decisions if d["dependency"] == "VerifiedGarbage.B")
         self.assertEqual(decision["reason"], "opaque_module_effects")
-        self.assertEqual(decision["evidence"]["extensions"], [extension])
+        self.assertEqual(decision["evidence"]["extensions"], list(extensions))
 
     def test_simp_registry_used_only_by_a_temporary_check_is_retained(self):
-        self.temporary_registry_case("simp", "simp", "Lean.Meta.simpExtension")
+        # Lean exports a summary of a module's `simp` entries next to them.
+        self.temporary_registry_case("simp", "simp", "Lean.Meta.simpExtension",
+                                     "Lean.Meta.simpExtension.moduleSummary")
 
     def test_grind_registry_used_only_by_a_temporary_check_is_retained(self):
         self.temporary_registry_case("grind =", "grind", "Lean.Meta.Grind.grindExt")

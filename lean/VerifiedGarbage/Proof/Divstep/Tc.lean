@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Divstep.State
 public import VerifiedGarbage.Proof.Divstep.BatchBasic
 public import VerifiedGarbage.Proof.Divstep.BatchS
 import VerifiedGarbage.Proof.Divstep.Batch
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Ring.Int.Defs
 
 /-! ### `Divstep.Alg`, which this module and modules that import it used -/

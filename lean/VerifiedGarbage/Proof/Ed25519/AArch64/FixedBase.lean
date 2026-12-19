@@ -1000,9 +1000,7 @@ def mixed (x y z t q₀ q₁ q₂ : Spec.X25519.Fe) : Spec.Ed25519.Point :=
 theorem mixed_eq (p q : Spec.Ed25519.Point) (hz : q.Z = 1) :
     mixed p.X p.Y p.Z p.T (q.Y - q.X) (q.Y + q.X) (q.T * 2 * Spec.Ed25519.d) = Spec.Ed25519.pointAdd p q := by
   simp only [mixed, Spec.Ed25519.pointAdd, hz]
-  -- `-lia`: Lean 4.36's `grind` builds a proof the kernel rejects from `lia`
-  -- over `Fin` of a non-literal modulus (lean4#15857, fixed in 4.37).
-  congr 1 <;> grind -lia
+  congr 1 <;> grind
 
 /-- The accumulator's coordinates are below `2²⁵⁵ + 2¹³⁶`. -/
 abbrev AccSm (m : Mem) (base : Addr) : Prop := ∀ i : Slot, i.val < 4 → Sm m base i
