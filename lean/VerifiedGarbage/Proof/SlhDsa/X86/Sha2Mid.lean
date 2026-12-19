@@ -29,6 +29,10 @@ meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Sha2
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHA2) on x86 (32-bit): the hash value after `PK.seed`'s block
@@ -140,7 +144,7 @@ theorem midPrep_eq {p : Spec.SlhDsa.Params} (h16 : p.n = 16) : midPrep p = midPr
   unfold midPrep; rw [h16]; rfl
 
 /-- The prologue's taint check. -/
-theorem midPrep_taint : ∃ ht, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (midPrep Spec.SlhDsa.sha2_128s)) ht).isSome = true :=
+theorem midPrep_taint : ∃ ht, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (midPrep Spec.SlhDsa.sha2_128s)) ht).isSome = true :=
   ⟨_, by taint_decide⟩
 
 /-- `midState` writes `esp` only in its call's frame. -/
@@ -253,49 +257,50 @@ theorem copy_wp {pk : List Byte} (hl : pk.length = 16)
       (fun u => M.C s₀ u ∧ Cont u.mem (M.sat s₀ oBlk) (blkByte pk) 16 ∧ Frame [M.blkR s₀] t.mem u.mem) := by
   have o : oBlk = 30560 := rfl
   have eP : Layout.oPkSeed = 3232 := rfl
-  refine wp_range_flatMap (M := isa) (fun k u => M.C s₀ u ∧ Cont u.mem (M.sat s₀ oBlk) (blkByte pk) (4 * k) ∧
-      Frame [M.blkR s₀] t.mem u.mem) (fun k u hk ⟨c, ct, fr⟩ => ?_) 4 (Nat.le_refl _) t
-    ⟨hc, fun j hj => absurd hj (Nat.not_lt_zero j), Frame.refl _ _⟩
-  refine wp_ldm (B := M.S s₀) (o := Layout.oPkSeed + 4 * k) (M.ebx h₀ c)
-    (by rw [M.addr_sat h₀ (by omega_arith)]; exact M.inScr' h₀ c (by omega_arith)) fun u₁ v₁ => ?_
-  have c₁ := M.ctx_upd h₀ c (by decide) (by decide) v₁
-  refine wp_stm (B := M.S s₀) (o := oBlk + 4 * k) (by rw [v₁.other _ (by decide), M.ebx h₀ c])
-    (by rw [v₁.wr, M.addr_sat h₀ (by omega_arith)]; exact M.inScr h₀ c (by omega_arith)) fun u₂ m₂ => WP.block_nil ?_
-  obtain ⟨c₂, f₂, ea⟩ := M.store_ok h₀ c₁ (M.blkFree h₀) (Nat.le_add_right _ _) (by omega_arith) (by omega_arith) m₂
-  refine ⟨c₂, ?_, fr.trans (by rw [v₁.mem] at f₂; exact f₂)⟩
-  rw [m₂.mem, ea, v₁.mem, v₁.gpr, Nat.add_sub_cancel_left, show 4 * (k + 1) = 4 * k + 4 by omega_arith]
-  refine cont_writeW32 ct (by omega_arith) fun i hi => ?_
-  rw [M.addr_sat h₀ (by omega_arith), ← Mem.readW_byte _ _ hi, blkByte, List.getD_eq_getElem?_getD,
-    List.getElem?_append_left (by rw [hl]; omega_arith)]
-  have hk' := congrArg (fun l => l.getD (4 * k + i) 0) (hkey u c)
+  refine (Copy.copyWords_wp (D := M.sat s₀ oBlk) (S := M.sat s₀ Layout.oPkSeed) (by decide) (by decide)
+    (fun j hj => by rw [M.ebx h₀ hc, M.addr_sat h₀ (by omega_arith), M.sat_add])
+    (fun j hj => by rw [M.ebx h₀ hc, M.addr_sat h₀ (by omega_arith), M.sat_add])
+    (M.inScr h₀ hc (by omega_arith)) (M.inScr' h₀ hc (by omega_arith))
+    (Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide)).mono fun u c => ?_
+  have fr : Frame [M.blkR s₀] t.mem u.mem := c.frame.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
+  refine ⟨M.keep h₀ hc c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) fr (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact M.blkFree h₀), fun i hi => ?_, fr⟩
+  rw [c.bytes i hi, blkByte, List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [hl]; omega_arith)]
+  have hk' := congrArg (fun l => l.getD i 0) (hkey t hc)
   simp only [Spec.Sha256.bytesAt, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range (show 4 * k + i < 16 by omega_arith), Option.map_some, Option.getD_some] at hk'
-  rw [← hk', M.sat_add, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    List.getElem?_range (show i < 16 by omega_arith), Option.map_some, Option.getD_some] at hk'
+  rw [← hk']
 
-/-- The block's zeros, from `eax = 0`. -/
-theorem zeros_wp {pk : List Byte} (hl : pk.length = 16) (h0 : t.gpr .eax = 0)
+/-- The block's zeros (`zeroWords`). -/
+theorem zeros_wp {pk : List Byte} (hl : pk.length = 16)
     (hct : Cont t.mem (M.sat s₀ oBlk) (blkByte pk) 16) :
-    WP isa (.block ((List.range 12).map fun i => .store (Impl.SlhDsa.X86.at_ .ebx (oBlk + 16 + 4 * i)) .eax)) t
-      (fun u => M.C s₀ u ∧ u.gpr = t.gpr ∧ Cont u.mem (M.sat s₀ oBlk) (blkByte pk) 64 ∧
-        Frame [M.blkR s₀] t.mem u.mem) := by
+    WP isa (.block (Impl.SlhDsa.X86.zeroWords .ebx (oBlk + 16) 12)) t
+      (fun u => M.C s₀ u ∧ Cont u.mem (M.sat s₀ oBlk) (blkByte pk) 64 ∧ Frame [M.blkR s₀] t.mem u.mem) := by
   have o : oBlk = 30560 := rfl
-  rw [List.map_eq_flatMap]
-  refine wp_range_flatMap (M := isa) (fun k u => M.C s₀ u ∧ u.gpr = t.gpr ∧
-      Cont u.mem (M.sat s₀ oBlk) (blkByte pk) (16 + 4 * k) ∧ Frame [M.blkR s₀] t.mem u.mem)
-    (fun k u hk ⟨c, g, ct, fr⟩ => ?_) 12 (Nat.le_refl _) t ⟨hc, rfl, hct, Frame.refl _ _⟩
-  refine wp_stm (B := M.S s₀) (o := oBlk + 16 + 4 * k) (M.ebx h₀ c)
-    (by rw [M.addr_sat h₀ (by omega_arith)]; exact M.inScr h₀ c (by omega_arith)) fun u₂ m₂ => WP.block_nil ?_
-  obtain ⟨c₂, f₂, ea⟩ := M.store_ok h₀ c (M.blkFree h₀) (by omega_arith) (by omega_arith) (by omega_arith) m₂
-  refine ⟨c₂, by rw [m₂.gpr, g], ?_, fr.trans f₂⟩
-  rw [m₂.mem, ea, show oBlk + 16 + 4 * k - oBlk = 16 + 4 * k by omega_arith,
-    show 16 + 4 * (k + 1) = 16 + 4 * k + 4 by omega_arith]
-  refine cont_writeW32 ct (by omega_arith) fun i hi => ?_
-  rw [g, h0]
-  simp only [blkByte, List.getD_eq_getElem?_getD]
-  rw [List.getElem?_append_right (by omega_arith), hl]
-  simp only [Spec.SlhDsa.toByte, List.getElem?_map,
-    List.getElem?_range (show 16 + 4 * k + i - 16 < 48 by omega_arith)]
-  simp
+  refine (Copy.zeroWords_wp (D := M.sat s₀ (oBlk + 16)) (by decide)
+    (fun j hj => by rw [M.ebx h₀ hc, M.addr_sat h₀ (by omega_arith), M.sat_add])
+    (M.inScr h₀ hc (by omega_arith)) (by decide)).mono fun u c => ?_
+  have fr : Frame [M.blkR s₀] t.mem u.mem := c.frame.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, by rw [M.sat_add]; exact Offset.sub_base _ (by decide)⟩
+  refine ⟨M.keep h₀ hc c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) fr (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact M.blkFree h₀), fun i hi => ?_, fr⟩
+  by_cases h16 : i < 16
+  · rw [← hct i h16]
+    have e := c.frame.bytes (R := ⟨M.sat s₀ oBlk + BitVec.ofNat 64 i, 1⟩) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [M.sat_add]; exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by omega_arith))
+      (show 1 ≤ 2 ^ 64 by decide) (show 0 < 1 by decide)
+    simpa using e
+  · have e := c.bytes (i - 16) (by omega_arith)
+    rw [M.sat_add, BitVec.add_assoc, BitVec.ofNat_add_ofNat, show 16 + (i - 16) = i by omega_arith] at e
+    rw [e]
+    simp only [blkByte, List.getD_eq_getElem?_getD]
+    rw [List.getElem?_append_right (by omega_arith), hl]
+    simp only [Spec.SlhDsa.toByte, List.getElem?_map, List.getElem?_range (show i - 16 < 48 by omega_arith)]
+    simp
 
 end
 
@@ -326,10 +331,8 @@ theorem prep_wp {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {K : State → State �
   refine WP.mono (h0_wp h₀ hc) fun t₁ ⟨c₁, ct₁, f₁⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (copy_wp h₀ c₁ (hPl s₀ h₀) (hkey s₀ · h₀)) fun t₂ ⟨c₂, ct₂, f₂⟩ => ?_
-  refine wp_movi fun t₃ u₃ => ?_
-  have c₃ := M.ctx_upd h₀ c₂ (by decide) (by decide) u₃
-  rw [List.append_eq, WP.block_append_iff]
-  refine WP.mono (zeros_wp h₀ c₃ (hPl s₀ h₀) u₃.gpr (by rw [u₃.mem]; exact ct₂)) fun t₄ ⟨c₄, g₄, ct₄, f₄⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (zeros_wp h₀ c₂ (hPl s₀ h₀) ct₂) fun t₄ ⟨c₄, ct₄, f₄⟩ => ?_
   have hb₄ : t₄.gpr .ebx = M.S s₀ := M.ebx h₀ c₄
   refine wp_mov fun t₅ u₅ => wp_addi fun t₆ u₆ => wp_mov fun t₇ u₇ => wp_addi fun t₈ u₈ => wp_movi fun t₉ u₉ =>
     wp_mov fun t₁₀ u₁₀ => wp_addi fun t₁₁ u₁₁ => WP.block_nil ?_
@@ -347,12 +350,11 @@ theorem prep_wp {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {K : State → State �
     simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
   have F : Frame (M.MF s₀) t.mem t₁₁.mem := by
     rw [hm]
-    have e₃ : t₃.mem = t₂.mem := u₃.mem
     exact (f₁.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self ..).trans
-      ((f₂.mono mB).trans (by rw [← e₃]; exact f₄.mono mB))
+      ((f₂.mono mB).trans (f₄.mono mB))
   refine ⟨c₁₁, hK s₀ t t₁₁ h₀ hk c₁₁ F, ?_, by rw [hm]; exact ct₄, ?_, ?_, ?_, ?_⟩
   · rw [hm]
-    exact cont_frame (cont_frame ct₁ f₂ dmb) (by rw [← u₃.mem]; exact f₄) dmb
+    exact cont_frame (cont_frame ct₁ f₂ dmb) f₄ dmb
   · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
       u₇.other _ (by decide), u₆.gpr, u₅.gpr, hb₄]
   · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr, u₇.gpr,
@@ -553,9 +555,9 @@ theorem midState_piece {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {f : Impl.SlhDs
     {PK : State → List Byte} (hPl : ∀ s₀, M.Pre s₀ → (PK s₀).length = 16)
     (hkey : ∀ s₀ s, M.Pre s₀ → M.C s₀ s → bytesAt s.mem (M.sat s₀ Layout.oPkSeed) 16 = PK s₀)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (midPrep p)) ht).isSome = true) :
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (midPrep p)) ht).isSome = true) :
     Piece M.Pre M.Pub (fun s₀ s => M.C s₀ s ∧ K s₀ s) (M.MB K PK) (Impl.SlhDsa.X86.Sha2.midState p f) := by
-  refine Piece.seq (B := M.PA K PK) (Piece.taint [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk⟩ =>
+  refine Piece.seq (B := M.PA K PK) (pieceSse [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk⟩ =>
       M.prep_wp h16 hK hPl hkey h₀ hc hk) (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => ?_) tt) ?_
   · obtain ⟨eS, eE⟩ := M.pub h₀ h₀' hq
     intro r hr

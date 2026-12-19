@@ -126,10 +126,10 @@ def hashD (r : Reg) : Prog isa :=
 def sign : Prog isa := Shake.signWith (Shake.signBodyWith p f.toFns (hashR p f) (hashD p f .x25))
 
 /-- The names of the functions verification calls besides `Fns`'s, for the
-parameter set named `set` and the variant whose suffix is `sfx`. -/
-def vfnsOf (set sfx : String) : Verify.VFns where
-  forsPkName := s!"vg_slhdsa_sha2_forspk_{set}{sfx}"
-  xmssPkName := s!"vg_slhdsa_sha2_xmsspk_{set}{sfx}"
+parameter set named `set`: the same for every variant, as `Fns.ofSha2`'s. -/
+def vfnsOf (set : String) : Verify.VFns where
+  forsPkName := s!"vg_slhdsa_sha2_forspk_{set}_shared"
+  xmssPkName := s!"vg_slhdsa_sha2_xmsspk_{set}_shared"
 
 /-- `verify` for `p`: SHAKE's, with the digest `hashD`, `R` the signature's first bytes. -/
 def verify (g : Verify.VFns) : Prog isa :=

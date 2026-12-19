@@ -1,0 +1,359 @@
+// The functions of `src/internal/vg_slhdsa_shake_128s_verify_shared.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_slhdsa_shake_128s_verify_shared:
+	mov r10, QWORD PTR [rsp+8]
+	mov r11, QWORD PTR [rsp+16]
+	mov eax, 0
+	cmp r8, 256
+	jb 20f
+	jmp 21f
+20:
+	cmp r10, 7856
+	je 22f
+	jmp 23f
+22:
+	push rdi
+	push rsi
+	push rdx
+	push rcx
+	push r8
+	push r10
+	push r9
+	push r11
+	push rax
+	mov BYTE PTR [rsp+1], r8b
+	mov rdi, QWORD PTR [rsp+8]
+	mov rsi, QWORD PTR [rsp+64]
+	mov QWORD PTR [rdi+34080], rbx
+	mov QWORD PTR [rdi+34088], rbp
+	mov QWORD PTR [rdi+34096], r12
+	mov QWORD PTR [rdi+34104], r13
+	mov QWORD PTR [rdi+34112], r14
+	mov QWORD PTR [rdi+34120], r15
+	mov rbx, rdi
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rbx+3232], rax
+	mov rax, QWORD PTR [rsi+8]
+	mov QWORD PTR [rbx+3240], rax
+	mov rax, QWORD PTR [rsi+16]
+	mov QWORD PTR [rbx+3264], rax
+	mov rax, QWORD PTR [rsi+24]
+	mov QWORD PTR [rbx+3272], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+3296], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+3304], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+3808], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+3816], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+3424], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+3432], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+6016], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+6024], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+3552], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+3560], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+8224], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+8232], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+3680], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+3688], rax
+	mov rax, QWORD PTR [rbx+3232]
+	mov QWORD PTR [rbx+10432], rax
+	mov rax, QWORD PTR [rbx+3240]
+	mov QWORD PTR [rbx+10440], rax
+	call {vg_slhdsa_shake_rc_table}
+	mov eax, 0
+	mov QWORD PTR [rbx+30560], rax
+	mov QWORD PTR [rbx+30568], rax
+	mov QWORD PTR [rbx+30576], rax
+	mov QWORD PTR [rbx+30584], rax
+	mov QWORD PTR [rbx+30592], rax
+	mov QWORD PTR [rbx+30600], rax
+	mov QWORD PTR [rbx+30608], rax
+	mov QWORD PTR [rbx+30616], rax
+	mov QWORD PTR [rbx+30624], rax
+	mov QWORD PTR [rbx+30632], rax
+	mov QWORD PTR [rbx+30640], rax
+	mov QWORD PTR [rbx+30648], rax
+	mov QWORD PTR [rbx+30656], rax
+	mov QWORD PTR [rbx+30664], rax
+	mov QWORD PTR [rbx+30672], rax
+	mov QWORD PTR [rbx+30680], rax
+	mov QWORD PTR [rbx+30688], rax
+	mov QWORD PTR [rbx+30696], rax
+	mov QWORD PTR [rbx+30704], rax
+	mov QWORD PTR [rbx+30712], rax
+	mov QWORD PTR [rbx+30720], rax
+	mov QWORD PTR [rbx+30728], rax
+	mov QWORD PTR [rbx+30736], rax
+	mov QWORD PTR [rbx+30744], rax
+	mov QWORD PTR [rbx+30752], rax
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov edx, 0
+	mov rcx, QWORD PTR [rsp+16]
+	mov r8d, 16
+	mov r9, rbx
+	add r9, 30760
+	call {vg_keccak_absorb_scratch}
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov edx, 16
+	mov rcx, rbx
+	add rcx, 3232
+	mov r8d, 16
+	mov r9, rbx
+	add r9, 30760
+	call {vg_keccak_absorb_scratch}
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov edx, 32
+	mov rcx, rbx
+	add rcx, 3264
+	mov r8d, 16
+	mov r9, rbx
+	add r9, 30760
+	call {vg_keccak_absorb_scratch}
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov edx, 48
+	mov rcx, rsp
+	mov r8d, 2
+	mov r9, rbx
+	add r9, 30760
+	call {vg_keccak_absorb_scratch}
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov rdx, rax
+	mov rcx, QWORD PTR [rsp+40]
+	mov r8, QWORD PTR [rsp+32]
+	mov r9, rbx
+	add r9, 30760
+	call {vg_keccak_absorb_scratch}
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov rdx, rax
+	mov rcx, QWORD PTR [rsp+56]
+	mov r8, QWORD PTR [rsp+48]
+	mov r9, rbx
+	add r9, 30760
+	call {vg_keccak_absorb_scratch}
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov rdx, rax
+	mov ecx, 31
+	mov r8, rbx
+	add r8, 30760
+	call {vg_keccak_pad_scratch}
+	mov rdi, rbx
+	add rdi, 30560
+	mov esi, 136
+	mov edx, 0
+	mov rcx, rbx
+	add rcx, 30304
+	mov r8d, 30
+	mov r9, rbx
+	add r9, 30760
+	call {vg_keccak_squeeze_scratch}
+	mov rax, QWORD PTR [rbx+30325]
+	bswap rax
+	shr rax, 8
+	shl rax, 10
+	shr rax, 10
+	mov QWORD PTR [rbx+34128], rax
+	mov rax, QWORD PTR [rbx+30332]
+	bswap rax
+	shr rax, 48
+	and rax, 511
+	mov QWORD PTR [rbx+34136], rax
+	mov r10d, 0
+	mov r9, QWORD PTR [rbx+34128]
+	mov rax, r9
+	bswap rax
+	mov r11, rax
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3312], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3316], eax
+	mov QWORD PTR [rbx+3320], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3824], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3828], eax
+	mov QWORD PTR [rbx+3832], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3440], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3444], eax
+	mov QWORD PTR [rbx+3448], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+6032], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+6036], eax
+	mov QWORD PTR [rbx+6040], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3568], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3572], eax
+	mov QWORD PTR [rbx+3576], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+8240], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+8244], eax
+	mov QWORD PTR [rbx+8248], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3696], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3700], eax
+	mov QWORD PTR [rbx+3704], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+10448], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+10452], eax
+	mov QWORD PTR [rbx+10456], r11
+	mov rdi, rbx
+	mov rsi, QWORD PTR [rsp+16]
+	add rsi, 16
+	mov rdx, QWORD PTR [rbx+34136]
+	call {vg_slhdsa_shake_forspk_128s_s104}
+	mov eax, 0
+	mov QWORD PTR [rbx+34144], rax
+	mov rax, QWORD PTR [rsp+16]
+	add rax, 2928
+	mov QWORD PTR [rbx+34152], rax
+24:
+	mov r10, QWORD PTR [rbx+34144]
+	mov r9, QWORD PTR [rbx+34128]
+	mov rax, r9
+	bswap rax
+	mov r11, rax
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3312], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3316], eax
+	mov QWORD PTR [rbx+3320], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3824], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3828], eax
+	mov QWORD PTR [rbx+3832], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3440], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3444], eax
+	mov QWORD PTR [rbx+3448], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+6032], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+6036], eax
+	mov QWORD PTR [rbx+6040], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3568], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3572], eax
+	mov QWORD PTR [rbx+3576], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+8240], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+8244], eax
+	mov QWORD PTR [rbx+8248], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+3696], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+3700], eax
+	mov QWORD PTR [rbx+3704], r11
+	mov eax, r10d
+	bswap eax
+	mov DWORD PTR [rbx+10448], eax
+	mov eax, 0
+	mov DWORD PTR [rbx+10452], eax
+	mov QWORD PTR [rbx+10456], r11
+	mov rdi, rbx
+	mov rsi, QWORD PTR [rbx+34136]
+	mov rdx, QWORD PTR [rbx+34152]
+	call {vg_slhdsa_shake_xmsspk_128s_s104}
+	mov rax, QWORD PTR [rbx+34152]
+	add rax, 704
+	mov QWORD PTR [rbx+34152], rax
+	mov rax, QWORD PTR [rbx+34128]
+	mov rcx, rax
+	and rcx, 511
+	mov QWORD PTR [rbx+34136], rcx
+	shr rax, 9
+	mov QWORD PTR [rbx+34128], rax
+	mov rax, QWORD PTR [rbx+34144]
+	add rax, 1
+	mov QWORD PTR [rbx+34144], rax
+	cmp rax, 7
+	jne 24b
+	mov eax, 0
+	mov rcx, QWORD PTR [rbx+30496]
+	xor rcx, QWORD PTR [rbx+3264]
+	or rax, rcx
+	mov rcx, QWORD PTR [rbx+30504]
+	xor rcx, QWORD PTR [rbx+3272]
+	or rax, rcx
+	test rax, rax
+	je 25f
+	mov eax, 0
+	jmp 26f
+25:
+	mov eax, 1
+26:
+	mov r10, rax
+	mov r15, QWORD PTR [rbx+34120]
+	mov r14, QWORD PTR [rbx+34112]
+	mov r13, QWORD PTR [rbx+34104]
+	mov r12, QWORD PTR [rbx+34096]
+	mov rbp, QWORD PTR [rbx+34088]
+	mov rbx, QWORD PTR [rbx+34080]
+	mov rax, r10
+	pop r11
+	pop r11
+	pop r11
+	pop r11
+	pop r11
+	pop r11
+	pop r11
+	pop r11
+	pop r11
+23:
+21:
+	ret
+	.p2align 6

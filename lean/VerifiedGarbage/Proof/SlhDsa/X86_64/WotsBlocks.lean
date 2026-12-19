@@ -233,15 +233,14 @@ theorem setField_ok {b : Reg} (hb : b ≠ .rax) {d v : Nat} (hv : v < 2 ^ 31)
     (k : ∀ s', FieldPost s s' (s.gpr b + BitVec.ofNat 64 d) v → WP isa (.block is) s' Q) :
     WP isa (.block (setField b d v ++ is)) s Q := by
   simp only [setField, List.cons_append, List.nil_append]
-  refine wp_mov32i fun s₁ u₁ => wp_bswap32 fun s₂ u₂ => ?_
-  refine wp_store32 (a := s.gpr b + BitVec.ofNat 64 d) (by rw [ea_at, u₂.other _ hb, u₁.other _ hb])
-    (by rw [u₂.wr, u₁.wr]; exact hin) fun s₃ u₃ => k s₃ ?_
-  have hx : (s₂.gpr .rax).setWidth 32 = bswap32 (BitVec.ofNat 32 v) := by
-    rw [u₂.gpr, u₁.gpr, setWidth_32_64_32, setWidth_32_64_32]
-  refine ⟨fun r h => by rw [u₃.gpr, u₂.other _ h, u₁.other _ h], by rw [u₃.rd, u₂.rd, u₁.rd],
-    by rw [u₃.wr, u₂.wr, u₁.wr], ?_, ?_⟩
-  · rw [u₃.mem, hx, u₂.mem, u₁.mem, bytesAt_writeW _ (by decide) (by decide), bswap_bytes v (by omega_using [hv])]
-  · rw [u₃.mem, u₂.mem, u₁.mem]; exact frame_writeW (w := 32) _ _ _
+  refine wp_mov32i fun s₁ u₁ => ?_
+  refine wp_store32 (a := s.gpr b + BitVec.ofNat 64 d) (by rw [ea_at, u₁.other _ hb])
+    (by rw [u₁.wr]; exact hin) fun s₃ u₃ => k s₃ ?_
+  have hx : (s₁.gpr .rax).setWidth 32 = bswap32 (BitVec.ofNat 32 v) := by
+    rw [u₁.gpr, setWidth_32_64_32]
+  refine ⟨fun r h => by rw [u₃.gpr, u₁.other _ h], by rw [u₃.rd, u₁.rd], by rw [u₃.wr, u₁.wr], ?_, ?_⟩
+  · rw [u₃.mem, hx, u₁.mem, bytesAt_writeW _ (by decide) (by decide), bswap_bytes v (by omega_using [hv])]
+  · rw [u₃.mem, u₁.mem]; exact frame_writeW (w := 32) _ _ _
 
 /-- `setFieldR b d r`: the field at `b + d` set to the register `r`, whose
 value is below `2³²`. -/

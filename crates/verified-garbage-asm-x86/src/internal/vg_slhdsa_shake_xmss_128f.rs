@@ -17,9 +17,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_xmss_128f() {
 call {vg_slhdsa_shake_wots4_n16}
 .base64 "WFhYg8YEg/4I"
 jne 20b
-.base64 "i3QkFIHGMAIAALgAAAAAiQaJRgSJRgiJRgyJRhCJRhSJRhiJRhyJRiCJRiSJRiiJRiyLRCQYiYNgCwAAuAAAAACJg4gLAAC4AAAAAImDkAsAALgCAAAAiYOYCwAAuAAAAACJg6ALAACJ2AVgMQAAuQgAAAC6AAAAAFZSUVA="
+.base64 "i3QkFIHGMAIAALgAAAAAZg/vwPMPfwbzD39GEPMPf0Ygi0QkGImDYAsAALgAAAAAiYOICwAAuAAAAACJg5ALAAC4AgAAAImDmAsAALgAAAAAiYOgCwAAidgFYDEAALkIAAAAugAAAABWUlFQ"
 call {vg_slhdsa_shake_levels_n16}
-.base64 "WFhYWIuDYDEAAImDIHcAAIuDZDEAAImDJHcAAIuDaDEAAImDKHcAAIuDbDEAAImDLHcAAIt0JAiLfCQEiywkW1tbW8M="
+.base64 "WFhYWPMPb4tgMQAA8w9/iyB3AACLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,
         vg_slhdsa_shake_wots4_n16 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_wots4_n16::vg_slhdsa_shake_wots4_n16,
         vg_slhdsa_shake_levels_n16 = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_levels_n16::vg_slhdsa_shake_levels_n16,

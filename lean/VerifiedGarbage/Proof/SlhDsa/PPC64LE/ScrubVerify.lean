@@ -41,10 +41,10 @@ theorem verifyPostOut (p : Params) : PostOut (verifyContract p PPC64LE.abi 48) 3
 theorem sz_sha2' : Sz sha2_128s := ⟨by decide, by decide, by decide, .inr rfl⟩
 
 theorem verify128s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.verify shake_128s fns128s (Verify.VFns.ofShake "128s"))
+    VerifiedScrubbed PPC64LE.target (Fn.verify shake_128s fns128s (Verify.VFns.ofShake shake_128s "128s"))
       (verifyShake_128sApi.contract PPC64LE.abi 48) 32 :=
   verifiedScrubbedAll (api := verifyShake_128sApi)
-    { code := Verify.verify shake_128s fns128s (Verify.VFns.ofShake "128s")
+    { code := Verify.verify shake_128s fns128s (Verify.VFns.ofShake shake_128s "128s")
       contract := verifyContract shake_128s PPC64LE.abi 48
       verified := VerifyTop.verify_verified (.inl rfl)
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inl rfl)) (by unfold X86_64.ForsCT.P6; decide) T16 rfl)
@@ -54,10 +54,10 @@ theorem verify128s_scrubbed :
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verify128f_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.verify shake_128f fns128f (Verify.VFns.ofShake "128f"))
+    VerifiedScrubbed PPC64LE.target (Fn.verify shake_128f fns128f (Verify.VFns.ofShake shake_128f "128f"))
       (verifyShake_128fApi.contract PPC64LE.abi 48) 32 :=
   verifiedScrubbedAll (api := verifyShake_128fApi)
-    { code := Verify.verify shake_128f fns128f (Verify.VFns.ofShake "128f")
+    { code := Verify.verify shake_128f fns128f (Verify.VFns.ofShake shake_128f "128f")
       contract := verifyContract shake_128f PPC64LE.abi 48
       verified := VerifyTop.verify_verified (.inr (.inl rfl))
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by unfold X86_64.ForsCT.P6; decide) T16 rfl)
@@ -67,10 +67,10 @@ theorem verify128f_scrubbed :
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verify256s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.verify shake_256s fns256s (Verify.VFns.ofShake "256s"))
+    VerifiedScrubbed PPC64LE.target (Fn.verify shake_256s fns256s (Verify.VFns.ofShake shake_256s "256s"))
       (verifyShake_256sApi.contract PPC64LE.abi 48) 32 :=
   verifiedScrubbedAll (api := verifyShake_256sApi)
-    { code := Verify.verify shake_256s fns256s (Verify.VFns.ofShake "256s")
+    { code := Verify.verify shake_256s fns256s (Verify.VFns.ofShake shake_256s "256s")
       contract := verifyContract shake_256s PPC64LE.abi 48
       verified := VerifyTop.verify_verified (.inr (.inr (.inr (.inr (.inl rfl)))))
         (ForsPk.forsPk_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by unfold X86_64.ForsCT.P6; decide) T32 rfl)
@@ -80,10 +80,10 @@ theorem verify256s_scrubbed :
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
 
 theorem verifySha2_128s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.verifySha2 sha2_128s fnsSha2 (Verify.VFns.ofSha2 "128s"))
+    VerifiedScrubbed PPC64LE.target (Fn.verifySha2 sha2_128s fnsSha2 (Verify.VFns.ofSha2 sha2_128s "128s"))
       (verifySha2_128sApi.contract PPC64LE.abi 48) 32 :=
   verifiedScrubbedAll (api := verifySha2_128sApi)
-    { code := Sha2.verify sha2_128s fnsSha2 (Verify.VFns.ofSha2 "128s")
+    { code := Sha2.verify sha2_128s fnsSha2 (Verify.VFns.ofSha2 sha2_128s "128s")
       contract := verifyContract sha2_128s PPC64LE.abi 48
       verified := VerifyTop.verifySha2_verified _ _ rfl
         (ForsPk.forsPk_verified sz_sha2' (by unfold X86_64.ForsCT.P6; decide) Tsha2 rfl)

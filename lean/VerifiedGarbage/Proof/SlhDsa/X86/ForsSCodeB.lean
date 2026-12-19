@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.SlhDsa.X86.ForsSCode
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.ForsSCode
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): `forsSign`, the blocks around the leaves
@@ -100,8 +101,7 @@ def bR1 : List Instr :=
 
 /-- The tree's signature zeroed, and subtree 0. -/
 def bR2 : List Instr :=
-  [.mov .eax (.imm 0)] ++ (List.range ((p.a + 1) * (LL p).n / 4)).map (fun w => .store (at_ .edx (4 * w)) .eax) ++
-    [.mov .edi (.imm 0)]
+  Impl.SlhDsa.X86.zeroWords .edx 0 ((p.a + 1) * (LL p).n / 4) ++ [.mov .edi (.imm 0)]
 
 /-- The next tree. -/
 def bRE : List Instr := [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm (BitVec.ofNat 32 p.k))]
@@ -134,62 +134,62 @@ section
 variable {p}
 
 theorem t_bS0 :
-    (taint.check (τr [.esp, .ebx, .esi, .edi]) (.block [.mov .ebp (.imm 0)]) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block [.mov .ebp (.imm 0)]) (.block [] 1024)).isSome = true := by
   rfl
 
 theorem t_bH1 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bH1 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bH1 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bH2 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi, .edi, .edx]) (.block (bH2 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi, .edx]) (.block (bH2 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bH3 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bH3 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bH3 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bSE (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bSE p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bSE p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bT1 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi]) (.block (bT1 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi]) (.block (bT1 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bT2 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi, .edx]) (.block (bT2 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edx]) (.block (bT2 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bT3 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi]) (.block (bT3 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi]) (.block (bT3 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
-theorem t_nil : (taint.check (τr [.esp, .ebx, .esi]) (.block []) (.block [] 1024)).isSome = true := by
+theorem t_nil : (sseTaint.check (τr [.esp, .ebx, .esi]) (.block []) (.block [] 1024)).isSome = true := by
   rfl
 
 theorem t_bR1 :
-    (taint.check (τr [.esp, .ebx, .esi]) (.block bR1) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi]) (.block bR1) (.block [] 1024)).isSome = true := by
   rfl
 
 theorem t_bR2 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi, .edx]) (.block (bR2 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edx]) (.block (bR2 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bRE (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx, .esi]) (.block (bRE p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi]) (.block (bRE p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_indices (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx]) (.block (indices p.a p.k)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx]) (.block (indices p.a p.k)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bP1 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx]) (.block (bP1 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx]) (.block (bP1 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bP2 (hp : PSet p) :
-    (taint.check (τr [.esp, .ebx]) (.block (bP2 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx]) (.block (bP2 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 end

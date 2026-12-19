@@ -156,8 +156,8 @@ def topHeights : Prog isa :=
 above them; then `t + 1`, setting ZF after the last. -/
 def treeBody : Prog isa :=
   .seq (.block ([.mov .eax (.reg .esi), .imul3 .eax .eax 8, .alu .add .eax (.reg .ebx),
-      .mov .eax (.mem (at_ .eax Layout.oFidx)), .store (var 0) .eax] +++ treeSig L a +++ [.mov .eax (.imm 0)] +++
-      (List.range ((a + 1) * L.n / 4)).map (fun w => .store (at_ .edx (4 * w)) .eax) +++ [.mov .edi (.imm 0)]))
+      .mov .eax (.mem (at_ .eax Layout.oFidx)), .store (var 0) .eax] +++ treeSig L a +++ zeroWords .edx 0 ((a + 1) * L.n / 4) +++
+      [.mov .edi (.imm 0)]))
     (.seq (.loop (subtreeBody L a t4name levelsName t4) .ne)
       (.seq (topHeights L a t4name levelsName t4)
         (.block [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm (BitVec.ofNat 32 k))])))

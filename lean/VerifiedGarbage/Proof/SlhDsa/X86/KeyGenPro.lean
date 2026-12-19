@@ -70,9 +70,9 @@ theorem keys_ok {n : Nat} (hn : n ≤ 32) (h4 : 4 * (n / 4) = n) {s : State} {S 
     (A := X.setWidth 64 + BitVec.ofNat 64 (n * c))
     (fun j hj => by rw [addr_scr fit (by rw [eK, eL]; omega), Offset.add_add])
     (fun j hj => by rw [addr, Proof.MlKem.X86.ea_off (by omega), Offset.add_add])
-    (fun j hj => by rw [w, Offset.add_add]; exact in_scr hw (by rw [eK, eL]; omega))
-    (fun j hj => by
-      rw [rd, Offset.add_add]
+    (by rw [w]; exact in_scr hw (by rw [eK, eL]; omega))
+    (by
+      rw [rd]
       exact ⟨_, List.mem_append_left _ hr, Offset.contains_base _ (by omega) (by omega)⟩)
     (by
       rw [h4]

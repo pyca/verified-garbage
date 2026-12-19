@@ -68,10 +68,10 @@ def leafBody : Prog isa :=
 /-- The heights: `levels` from the `2^h′` leaves, the authentication path at
 `sig + len·n`, zeroed first. -/
 def heights : Prog isa :=
-  .seq (.block ([.addi .r10 .r21 (L.len * L.n)] ++ zeroWords .r10 0 (hp * L.n / 8) ++
+  .seq (.seq (.block [.addi .r10 .r21 (L.len * L.n)]) (.seq (zeroLoop .r10 (hp * L.n / 8)) (.block (
       Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
       [mov .r3 .r19] ++ lea .r4 .r19 Layout.oN ++ movV .r5 (2 ^ hp) ++
-      [.li .r6 0, mov .r7 .r10, mov .r8 .r20]))
+      [.li .r6 0, mov .r7 .r10, mov .r8 .r20]))))
     (.call levelsName (Tree.levels L t4name t4))
 
 /-- `xmssTree` for trees of height `h′`. -/

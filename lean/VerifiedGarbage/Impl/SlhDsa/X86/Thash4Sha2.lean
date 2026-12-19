@@ -22,12 +22,13 @@ does not use `ks`.
 outputs are not written).
 
 The lanes are hashed one after the other. For each, the code
-* zeroes the `nb` blocks at `work[BUF]`, a doubleword at a time;
-* copies the hash value after the key's block to `work[ST]`;
+* zeroes the `nb` blocks at `work[BUF]`, 16 bytes at a time from `xmm0`;
+* copies the hash value after the key's block to `work[ST]`, 16 bytes at a
+  time through `xmm1`;
 * forms `ADRSᶜ = ADRS[3] ‖ ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 : 32]` at the
   start of the blocks, with two byte and five doubleword moves;
-* copies `M` after it, a doubleword at a time (`|M|` is a positive multiple
-  of 8);
+* copies `M` after it, 16 bytes at a time through `xmm1` (`|M|` is a
+  positive multiple of 16);
 * stores the padding's byte `0x80` after `M`, and the low doubleword of the
   bit length `8·(len + 38)`, big-endian, in the last four bytes of the
   blocks (its high doubleword, and the bytes between, are the zeros);
@@ -37,8 +38,9 @@ The lanes are hashed one after the other. For each, the code
   lane's output.
 
 Registers: `ebx` = `work`, `esi` = the lane, `ebp` = `len`, all three kept
-by the compression function; `edi` the message's next doubleword, and the
-fourth argument of the call; `eax`, `ecx`, `edx` temporaries. Every address
+by the compression function; `edi` the message's next 16 bytes, and the
+fourth argument of the call; `eax`, `ecx`, `edx`, `xmm0` (zero) and `xmm1`
+temporaries. Every address
 and branch depends only on the pointers, `stride` and `len`.
 -/
 
@@ -70,29 +72,32 @@ def start : List Instr := [.mov .esi (.mem aLanes), .mov .ebp (.mem aLen)]
 /-- `r ← nb = (len + 46) / 64`. -/
 def nbOf (r : Reg) : List Instr := [.mov r (.reg .ebp), .alu .add r (.imm 46), .shift .shr r 6]
 
-/-- `ecx` = the doublewords of the blocks, `edx` = the blocks, `eax` = 0. -/
-def zeroInit : List Instr := nbOf .ecx +++ [.imul3 .ecx .ecx 16, .mov .edx (.reg .ebx), .mov .eax (.imm 0)]
+/-- `ecx` = the 16-byte rows of the blocks, `edx` = the blocks, `xmm0` = 0. -/
+def zeroInit : List Instr :=
+  nbOf .ecx +++ [.imul3 .ecx .ecx 4, .mov .edx (.reg .ebx), .xop (.bin .pxor .xmm0 .xmm0)]
 
-/-- A doubleword of the blocks zeroed. -/
-def zeroBody : List Instr := [.store (at_ .edx 0) .eax, .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 1)]
+/-- A row of the blocks zeroed. -/
+def zeroBody : List Instr := [.movdquStore (at_ .edx 0) .xmm0, .alu .add .edx (.imm 16), .alu .sub .ecx (.imm 1)]
 
-/-- The hash value after the key's block to `work[ST]`. -/
-def midCopy : List Instr := copyWords .ebx oSt .ebx oMid 8
+/-- The hash value after the key's block to `work[ST]`, through `xmm1`. -/
+def midCopy : List Instr :=
+  [.movdquLoad .xmm1 (at_ .ebx oMid), .movdquStore (at_ .ebx oSt) .xmm1,
+    .movdquLoad .xmm1 (at_ .ebx (oMid + 16)), .movdquStore (at_ .ebx (oSt + 16)) .xmm1]
 
 /-- `ADRSᶜ` of the lane (its address at `esi + 16`) to the start of the blocks. -/
 def adrsC : List Instr :=
   [.movzx8 .eax (at_ .esi 19), .store8 (at_ .ebx 0) .al] +++ copyWords .ebx 1 .esi 24 2 +++
     [.movzx8 .eax (at_ .esi 35), .store8 (at_ .ebx 9) .al] +++ copyWords .ebx 10 .esi 36 3
 
-/-- `ecx` = the doublewords of `M`, `edi` = `M`, `edx` = where it goes. -/
+/-- `ecx` = the 16-byte rows of `M`, `edi` = `M`, `edx` = where it goes. -/
 def msgInit : List Instr :=
-  [.mov .ecx (.reg .ebp), .alu .sub .ecx (.imm 48), .shift .shr .ecx 2, .mov .edi (.reg .esi),
+  [.mov .ecx (.reg .ebp), .alu .sub .ecx (.imm 48), .shift .shr .ecx 4, .mov .edi (.reg .esi),
     .alu .add .edi (.imm 48), .mov .edx (.reg .ebx), .alu .add .edx (.imm 22)]
 
-/-- A doubleword of `M` copied. -/
+/-- A row of `M` copied, through `xmm1`. -/
 def msgBody : List Instr :=
-  [.mov .eax (.mem (at_ .edi 0)), .store (at_ .edx 0) .eax, .alu .add .edi (.imm 4), .alu .add .edx (.imm 4),
-    .alu .sub .ecx (.imm 1)]
+  [.movdquLoad .xmm1 (at_ .edi 0), .movdquStore (at_ .edx 0) .xmm1, .alu .add .edi (.imm 16),
+    .alu .add .edx (.imm 16), .alu .sub .ecx (.imm 1)]
 
 /-- The padding's `0x80` after `M` (at `edx`), and the low doubleword of the
 bit length, big-endian, at the end of the blocks. -/

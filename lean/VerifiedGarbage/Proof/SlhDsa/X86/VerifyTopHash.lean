@@ -19,6 +19,10 @@ import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.SlhDsa.X86.VerifyTopPro
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Shake
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the digest's pieces, whose sponge calls' taint checks the kernel evaluates for each parameter set; apart so that editing a later piece does not re-check them
 
@@ -627,10 +631,10 @@ variable {p : Params} {A B : State → State → Prop}
 
 /-- The moves of a call's arguments. -/
 theorem setArgs_piece (as : List (Reg × Arg)) {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
     (hA : ∀ s₀ s, BPre p s₀ → A s₀ s → KC p s₀ s) (hok : argsOk as = true) :
     Piece (BPre p) (VPub p) A (fun s₀ s₁ => ∃ s, A s₀ s ∧ SetPost as s s₁) (.block (setArgs as)) :=
-  Piece.taint [.esp, .ebx] (fun s₀ s h₀ ha => by
+  pieceSse [.esp, .ebx] (fun s₀ s h₀ ha => by
       have h := hA s₀ s h₀ ha
       exact (setArgs_ok as hok s (h.ctx.aok h₀.1)).mono fun s₁ h₁ => ⟨s, ha, h₁⟩)
     (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
@@ -646,7 +650,7 @@ theorem argsRet_piece {as : List (Reg × Arg)} {rs : List Reg} {n : String} {c :
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hne : rs ≠ []) (hrs : Reg.esp ∉ rs)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
     (hA : ∀ s₀ s, BPre p s₀ → A s₀ s → KC p s₀ s) (hok : argsOk as = true)
     (rd wr : State → List Region)
     (hrw : ∀ s₀ s₀', BPre p s₀ → BPre p s₀' → VPub p s₀ s₀' → rd s₀ = rd s₀' ∧ wr s₀ = wr s₀')
@@ -680,7 +684,7 @@ theorem argsWith_piece {as : List (Reg × Arg)} {rs : List Reg} {n : String} {c 
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hne : rs ≠ []) (hrs : Reg.esp ∉ rs)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
     (hA : ∀ s₀ s, BPre p s₀ → A s₀ s → KC p s₀ s) (hok : argsOk as = true)
     (rd wr : State → List Region)
     (hrw : ∀ s₀ s₀', BPre p s₀ → BPre p s₀' → VPub p s₀ s₀' → rd s₀ = rd s₀' ∧ wr s₀ = wr s₀')
@@ -769,7 +773,7 @@ theorem kabs_eq (src len pos : Arg) : Impl.SlhDsa.X86.Shake.kabs src len pos =
 position `q s₀` with the `nb s₀` bytes at `dp s₀`. -/
 theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (nb q : State → Nat)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs src len pos))) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs src len pos))) ht).isSome = true)
     (hA : ∀ s₀ s, BPre p s₀ → A s₀ s → KC p s₀ s) (hok : argsOk (absArgs src len pos) = true)
     (hv : ∀ s₀ s, BPre p s₀ → A s₀ s → aval s src = dp s₀ ∧ aval s len = BitVec.ofNat 32 (nb s₀) ∧
       aval s pos = BitVec.ofNat 32 (q s₀))
@@ -880,7 +884,7 @@ theorem kpad_eq (pos : Arg) : Impl.SlhDsa.X86.Shake.kpad pos =
 
 /-- A call of `vg_keccak_pad_scratch` at the position `q s₀`, with SHAKE's suffix. -/
 theorem kpad_piece (pos : Arg) (q : State → Nat) {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (padArgs pos))) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (padArgs pos))) ht).isSome = true)
     (hA : ∀ s₀ s, BPre p s₀ → A s₀ s → KC p s₀ s) (hok : argsOk (padArgs pos) = true)
     (hv : ∀ s₀ s, BPre p s₀ → A s₀ s → aval s pos = BitVec.ofNat 32 (q s₀))
     (hdn : ∀ s₀ s₀', BPre p s₀ → BPre p s₀' → VPub p s₀ s₀' → q s₀ = q s₀')
@@ -966,7 +970,7 @@ theorem ksqz_eq (dst : Arg) (len : Nat) : Impl.SlhDsa.X86.Shake.ksqz dst len =
 
 /-- A call of `vg_keccak_squeeze_scratch` of `len` bytes to `scratch + o`. -/
 theorem ksqz_piece (o len : Nat) (ho : 30304 ≤ o ∧ o + len ≤ 30368) {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (sqzArgs (.scr o) len))) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (sqzArgs (.scr o) len))) ht).isSome = true)
     (hA : ∀ s₀ s, BPre p s₀ → A s₀ s → KC p s₀ s)
     (hQ : ∀ s₀ s s', BPre p s₀ → A s₀ s → KC p s₀ s' →
       Frame [⟨at' (SA s₀) Layout.oStream, 200⟩, ⟨at' (SA s₀) o, len⟩, ⟨at' (SA s₀) oKs, 640⟩, cStk p s₀] s.mem s'.mem →
@@ -1075,46 +1079,18 @@ theorem zero_wp (he : Ent p s₀) {s : State} (hk : KC p s₀ s) :
     WP isa (.block Impl.SlhDsa.X86.Shake.zeroState) s fun s' => KC p s₀ s' ∧
       Frame [⟨at' (SA s₀) Layout.oStream, 200⟩] s.mem s'.mem ∧
       stateAt s'.mem (at' (SA s₀) Layout.oStream) = Spec.Sha3.zero := by
-  rw [Impl.SlhDsa.X86.Shake.zeroState, map_flatMap]
-  refine wp_movi fun t1 u1 => ?_
-  have hb : t1.gpr .ebx = arg s₀ 7 := by rw [u1.other _ (by decide), hk.bx]
-  let Inv : Nat → State → Prop := fun k t => t.gpr = t1.gpr ∧ t.rd = t1.rd ∧ t.wr = t1.wr ∧
-    Frame [⟨at' (SA s₀) Layout.oStream, 200⟩] t1.mem t.mem ∧
-    ∀ j < k, t.mem.readW (at' (SA s₀) Layout.oStream + BitVec.ofNat 64 (4 * j)) 32 = 0
-  have hc1 : Ctx p s₀ t1 := hk.ctx.regs (u1.other _ (by decide)) u1.rd u1.wr u1.mem
-  refine WP.mono (wp_range_flatMap (M := isa) Inv (fun k t hk' h => ?_) 50 (Nat.le_refl _) t1
-    ⟨rfl, rfl, rfl, Frame.refl _ _, fun j hj => absurd hj (Nat.not_lt_zero j)⟩) fun t' ⟨g, rd, wr, fr, z⟩ => ?_
-  · have ea : addr (t.gpr .ebx) (Layout.oStream + 4 * k) = at' (SA s₀) Layout.oStream + BitVec.ofNat 64 (4 * k) := by
-      rw [h.1, hb]; exact scr_off he (by rw [eSt]; omega)
-    have hin : InRegions t.wr (addr (t.gpr .ebx) (Layout.oStream + 4 * k)) 4 := by
-      rw [ea, h.2.2.1, ← scr_off he (by rw [eSt]; omega), addr_scr he (by rw [eSt]; omega)]
-      exact in_scr he hc1 (by rw [eSt]; omega)
-    refine wp_stm (B := t.gpr .ebx) rfl hin fun s' m => WP.block_nil
-      ⟨by rw [m.gpr, h.1], by rw [m.rd, h.2.1], by rw [m.wr, h.2.2.1], ?_, fun j hj => ?_⟩
-    · rw [m.mem, ea]
-      exact h.2.2.2.1.writeW (List.mem_singleton_self _) _ (by
-        have := Offset.contains_base (at' (SA s₀) Layout.oStream) (d := 4 * k) (n := 4) (k := 200) (by omega) (by omega)
-        simpa only [BitVec.add_zero] using this)
-    · rw [m.mem, ea, h.1, u1.gpr]
-      by_cases e : j = k
-      · subst e; exact Mem.readW_writeW_self32 _ _ _
-      · rw [Mem.readW_writeW_sep (Offset.sep _ (by omega) (by omega) (by omega)) (by decide)]
-        exact h.2.2.2.2 j (by omega)
-  · have fr' : Frame [⟨at' (SA s₀) Layout.oStream, 200⟩] s.mem t'.mem := by rw [← u1.mem]; exact fr
-    refine ⟨hk.step he.ps.n32 (by rw [g, u1.other _ (by decide)]) (by rw [g, u1.other _ (by decide)])
-      (by rw [rd, u1.rd]) (by rw [wr, u1.wr]) fr' (fun r hr => ?_) fun r hr o l h => ?_, fr',
-      Proof.MlKem.X86.Sample.stateAt_zero fun j hj => ?_⟩
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨scR s₀, by simp [W], scr_part _ (by rw [eSt]; omega)⟩
-    · simp only [List.mem_singleton] at hr; subst hr; exact kp_st he.ps.n32 h _
-    · have e := Mem.readW_byte t'.mem (at' (SA s₀) Layout.oStream + BitVec.ofNat 64 (4 * (j / 4))) (i := j % 4) (by omega)
-      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, show 4 * (j / 4) + j % 4 = j by omega, z (j / 4) (by omega)] at e
-      rw [e]
-      apply BitVec.eq_of_toNat_eq
-      simp
+  refine (Copy.zeroWords_wp (D := at' (SA s₀) Layout.oStream) (by decide)
+    (fun j hj => by rw [hk.bx]; exact scr_off he (by rw [eSt]; omega))
+    (in_scr he hk.ctx (by rw [eSt]; omega)) (by omega)).mono fun t' c => ?_
+  refine ⟨hk.step he.ps.n32 (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.rd c.wr c.frame (fun r hr => ?_)
+      fun r hr o l h => ?_, c.frame, Proof.MlKem.X86.Sample.stateAt_zero fun j hj => ?_⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨scR s₀, by simp [W], scr_part _ (by rw [eSt]; omega)⟩
+  · simp only [List.mem_singleton] at hr; subst hr; exact kp_st he.ps.n32 h _
+  · rw [c.bytes j (by omega)]
 
 theorem zero_taint :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block Impl.SlhDsa.X86.Shake.zeroState) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block Impl.SlhDsa.X86.Shake.zeroState) (.block [] 1024)).isSome = true := by
   taint_decide
 
 end Zero
@@ -1193,20 +1169,20 @@ theorem hash_eq (p : Params) :
 
 /-- The taint checks of the moves of the calls' arguments. -/
 structure HashTaints (p : Params) : Prop where
-  t1 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.mem Impl.SlhDsa.X86.Verify.vSig)
+  t1 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.mem Impl.SlhDsa.X86.Verify.vSig)
     (.imm p.n) (.imm (p.n * 0))))) (.block [] 1024)).isSome = true
-  t2 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.scr Layout.oPkSeed)
+  t2 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.scr Layout.oPkSeed)
     (.imm p.n) (.imm (p.n * 1))))) (.block [] 1024)).isSome = true
-  t3 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.scr Layout.oPkRoot)
+  t3 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.scr Layout.oPkRoot)
     (.imm p.n) (.imm (p.n * 2))))) (.block [] 1024)).isSome = true
-  t4 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.scr oHdr)
+  t4 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.scr oHdr)
     (.imm 2) (.imm (p.n * 3))))) (.block [] 1024)).isSome = true
-  t5 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.mem Impl.SlhDsa.X86.Shake.aCtx)
+  t5 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.mem Impl.SlhDsa.X86.Shake.aCtx)
     (.mem Impl.SlhDsa.X86.Shake.aCtxLen) .ret))) (.block [] 1024)).isSome = true
-  t6 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.mem Impl.SlhDsa.X86.Shake.aMsg)
+  t6 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (absArgs (.mem Impl.SlhDsa.X86.Shake.aMsg)
     (.mem Impl.SlhDsa.X86.Shake.aLen) .ret))) (.block [] 1024)).isSome = true
-  t7 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (padArgs .ret))) (.block [] 1024)).isSome = true
-  t8 : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs (sqzArgs (.scr Layout.oDigest) p.m)))
+  t7 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (padArgs .ret))) (.block [] 1024)).isSome = true
+  t8 : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs (sqzArgs (.scr Layout.oDigest) p.m)))
     (.block [] 1024)).isSome = true
 
 theorem hashTaints {p : Params} (hP : PS3 p) : HashTaints p := by
@@ -1244,7 +1220,7 @@ theorem hash_piece (hP : PS3 p) :
   rw [hash_eq]
   -- Zero the state.
   refine Piece.seq (B := fun s₀ s => KC p s₀ s ∧ stateAt s.mem (at' (SA s₀) Layout.oStream) = Spec.Sha3.zero)
-    (Piece.taint [.esp, .ebx] (fun s₀ s h₀ hk => (zero_wp h₀.1 hk).mono fun s' ⟨k', _, z⟩ => ⟨k', z⟩)
+    (pieceSse [.esp, .ebx] (fun s₀ s h₀ hk => (zero_wp h₀.1 hk).mono fun s' ⟨k', _, z⟩ => ⟨k', z⟩)
       (fun s₀ s₀' s s' _ _ hq h h' r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl

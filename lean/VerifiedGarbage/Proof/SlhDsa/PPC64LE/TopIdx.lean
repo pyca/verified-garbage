@@ -118,6 +118,34 @@ theorem bytesAt_drop_take (m : Mem) (a : Addr) {d k L : Nat} (h : d + k ≤ L) :
   rw [Nat.add_sub_cancel' (by omega_using [h])] at e
   rw [e, List.drop_left' (by simp [bytesAt]), bytesAt_take' _ _ (by omega_using [h])]
 
+theorem os2ip_three (x₀ x₁ x₂ : Byte) :
+    Spec.Rsa.os2ip [x₀, x₁, x₂] = x₀.toNat * 65536 + x₁.toNat * 256 + x₂.toNat := by
+  simp only [Spec.Rsa.os2ip, List.foldl_cons, List.foldl_nil]; omega
+
+/-- Bits `r` to `r + a - 1` of the eight bytes at `at' S o`, read
+big-endian (`ldbrx`), are those of its first three bytes. -/
+theorem idx_be (m : Mem) (S : Addr) (o : Nat) {r a : Nat} (hra : r + a ≤ 24) (ha : 1 ≤ a) :
+    (rev64 (m.readW (at' S o) 64) >>> (64 - r - a)) &&& BitVec.ofNat 64 (2 ^ a - 1) =
+      BitVec.ofNat 64 (((m (at' S o)).toNat * 65536 + (m (at' S (o + 1))).toNat * 256 +
+        (m (at' S (o + 2))).toNat) / 2 ^ (24 - r - a) % 2 ^ a) := by
+  have hm : 2 ^ a - 1 < 2 ^ 64 := by
+    have := Nat.pow_le_pow_right (show 0 < 2 by decide) (show a ≤ 24 by omega); omega
+  have hlt : ∀ x, x % 2 ^ a < 2 ^ 64 := fun x => Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos a))
+    (Nat.pow_le_pow_right (by decide) (by omega))
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, rev_read_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm,
+    Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hlt _)]
+  have e3 : Spec.Rsa.os2ip (bytesAt m (at' S o) 8) / 256 ^ 5 = (m (at' S o)).toNat * 65536 +
+      (m (at' S (o + 1))).toNat * 256 + (m (at' S (o + 2))).toNat := by
+    have := os2ip_take (bytesAt m (at' S o) 8) 3
+    rw [show (bytesAt m (at' S o) 8).length = 8 by simp [bytesAt], bytesAt_take' _ _ (by decide)] at this
+    rw [this, ← os2ip_three]
+    congr 1
+    simp only [bytesAt, List.range, List.range.loop, List.map_cons, List.map_nil, Blocks.ofNat_add',
+      Nat.add_zero]
+  rw [← e3, Nat.div_div_eq_div_mul, show 256 ^ 5 * 2 ^ (24 - r - a) = 2 ^ (64 - r - a) by
+    rw [show (256 : Nat) ^ 5 = 2 ^ 40 by decide, ← Nat.pow_add]; congr 1; omega]
+
 theorem oDigest_eq : Layout.oDigest = 1792 := rfl
 
 theorem ofNat_of_toNat {x : BitVec 64} {n : Nat} (h : x.toNat = n) : x = BitVec.ofNat 64 n := by

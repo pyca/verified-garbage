@@ -813,7 +813,7 @@ theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.
     Impl.SlhDsa.AArch64.Verify.stepBody, Impl.SlhDsa.AArch64.Verify.restoreLane, Impl.SlhDsa.AArch64.Verify.wotsPk,
     Impl.SlhDsa.AArch64.Verify.pathBody, Impl.SlhDsa.AArch64.Verify.permTable,
     Impl.SlhDsa.AArch64.Verify.sortChains, Impl.SlhDsa.AArch64.Verify.scanStep,
-    Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, hs,
+    Impl.SlhDsa.AArch64.thashCall, Impl.SlhDsa.AArch64.Xmss.digits, Code.aarch64Depth, Nat.max_le, hs,
     Nat.zero_le, and_self, h1]
 
 def xS : Addr := BitVec.ofNat 64 0x100000

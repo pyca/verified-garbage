@@ -73,13 +73,13 @@ theorem bT3_wp {tt : Nat} (htt : tt < p.k) {s : State} (h : TS p stack s₀ tt s
   refine copy_wp (t := .edx) (sr := .ebx) (d₂ := Layout.laneB 0 + (p.n + 32))
     (d₁ := Impl.SlhDsa.X86.Fors.rootOff p.a) (w := p.n / 4) (by decide) (by decide) d₃ (by rw [g₃ _ (by decide), h.ebx])
     (by rw [hT, laneB_eq]; omega_using [fit, htn, hkn, e4, hn32]) (by rw [oDigest_eq] at ro2; omega_using [fit, e4, hn32, ro2])
-    (fun i hi => by
+    (by
       rw [r₃, w₃]
-      exact inR_app (in_scr hscr fit (by rw [oDigest_eq] at ro2; omega_using [hi, e4, hn32, ro2]) (by decide)))
-    (fun i hi => by
-      rw [w₃, eT _ (by omega_using [hi, e4])]
-      exact ⟨_, hscr, Offset.contains_base _ (by simp only [scratchLen]; rw [laneB_eq]; omega_using [htn, hkn, hi, e4, hn32])
-        (by rw [laneB_eq]; omega_using [htn, hkn, hi, e4, hn32])⟩)
+      exact inR_app (in_scr hscr fit (by rw [oDigest_eq] at ro2; omega_using [e4, hn32, ro2]) (by rw [e4]; rcases hp.n with h | h <;> omega_using [h])))
+    (by
+      rw [w₃, eT0]
+      exact ⟨_, hscr, Offset.contains_base _ (by simp only [scratchLen]; rw [laneB_eq]; omega_using [htn, hkn, e4, hn32])
+        (by rw [laneB_eq]; omega_using [htn, hkn, e4, hn32])⟩)
     (by
       rw [eT0, eS0, e4]
       exact Offset.disjoint _ (.inl (by rw [laneB_eq]; rw [oN_eq] at ro1; omega_using [htn, hkn, hn32, ro1]))

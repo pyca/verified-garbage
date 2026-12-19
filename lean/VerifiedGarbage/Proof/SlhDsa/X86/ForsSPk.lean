@@ -218,8 +218,8 @@ theorem bP2_wp {s : State} (h : PK2 p stack s₀ s) : WP isa (.block (bP2 p)) s 
   rw [← List.append_nil (Impl.SlhDsa.X86.copyWords _ _ _ _ _)]
   refine copy_wp (t := .ebx) (sr := .ebx) (d₂ := Layout.oMsg) (d₁ := Layout.laneB 0 + (p.n + 32)) (w := p.n / 4)
     (by decide) (by decide) h.ebx h.ebx (by rw [oMsg_eq]; omega_using [fit, e4, hn32]) (by omega_using [fit, e4, hB])
-    (fun i hi => inR_app (in_scr hscr fit (by omega_using [hi, e4, hB]) (by decide)))
-    (fun i hi => in_scr hscr fit (by rw [oMsg_eq]; omega_using [hi, e4, hn32]) (by decide))
+    (inR_app (in_scr hscr fit (by omega_using [e4, hB]) (by rw [e4]; rcases hp.n with h | h <;> omega_using [h])))
+    (in_scr hscr fit (by rw [oMsg_eq]; omega_using [e4, hn32]) (by rw [e4]; rcases hp.n with h | h <;> omega_using [h]))
     (by
       rw [eM, eL, e4]
       exact Offset.disjoint _ (.inr (by rw [oMsg_eq]; omega_using [hB])) (by rw [oMsg_eq]; omega_using [hn32])

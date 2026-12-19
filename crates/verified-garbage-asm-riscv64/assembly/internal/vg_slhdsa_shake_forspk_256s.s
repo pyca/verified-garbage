@@ -20,272 +20,33 @@ vg_slhdsa_shake_forspk_256s:
 	addi s2, a0, 0
 	addi s4, a1, 0
 	addi s3, a2, 0
-	lbu t0, 768(s2)
-	slli t0, t0, 16
-	lbu t2, 769(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 770(s2)
-	or t0, t0, t2
-	srli t0, t0, 10
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1536(s2)
-	lbu t0, 769(s2)
-	slli t0, t0, 16
-	lbu t2, 770(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 771(s2)
-	or t0, t0, t2
-	srli t0, t0, 4
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1544(s2)
-	lbu t0, 771(s2)
-	slli t0, t0, 16
-	lbu t2, 772(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 773(s2)
-	or t0, t0, t2
-	srli t0, t0, 6
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1552(s2)
-	lbu t0, 773(s2)
-	slli t0, t0, 16
-	lbu t2, 774(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 775(s2)
-	or t0, t0, t2
-	srli t0, t0, 8
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1560(s2)
-	lbu t0, 775(s2)
-	slli t0, t0, 16
-	lbu t2, 776(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 777(s2)
-	or t0, t0, t2
-	srli t0, t0, 10
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1568(s2)
-	lbu t0, 776(s2)
-	slli t0, t0, 16
-	lbu t2, 777(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 778(s2)
-	or t0, t0, t2
-	srli t0, t0, 4
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1576(s2)
-	lbu t0, 778(s2)
-	slli t0, t0, 16
-	lbu t2, 779(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 780(s2)
-	or t0, t0, t2
-	srli t0, t0, 6
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1584(s2)
-	lbu t0, 780(s2)
-	slli t0, t0, 16
-	lbu t2, 781(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 782(s2)
-	or t0, t0, t2
-	srli t0, t0, 8
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1592(s2)
-	lbu t0, 782(s2)
-	slli t0, t0, 16
-	lbu t2, 783(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 784(s2)
-	or t0, t0, t2
-	srli t0, t0, 10
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1600(s2)
-	lbu t0, 783(s2)
-	slli t0, t0, 16
-	lbu t2, 784(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 785(s2)
-	or t0, t0, t2
-	srli t0, t0, 4
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1608(s2)
-	lbu t0, 785(s2)
-	slli t0, t0, 16
-	lbu t2, 786(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 787(s2)
-	or t0, t0, t2
-	srli t0, t0, 6
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1616(s2)
-	lbu t0, 787(s2)
-	slli t0, t0, 16
-	lbu t2, 788(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 789(s2)
-	or t0, t0, t2
-	srli t0, t0, 8
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1624(s2)
-	lbu t0, 789(s2)
-	slli t0, t0, 16
-	lbu t2, 790(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 791(s2)
-	or t0, t0, t2
-	srli t0, t0, 10
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1632(s2)
-	lbu t0, 790(s2)
-	slli t0, t0, 16
-	lbu t2, 791(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 792(s2)
-	or t0, t0, t2
-	srli t0, t0, 4
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1640(s2)
-	lbu t0, 792(s2)
-	slli t0, t0, 16
-	lbu t2, 793(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 794(s2)
-	or t0, t0, t2
-	srli t0, t0, 6
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1648(s2)
-	lbu t0, 794(s2)
-	slli t0, t0, 16
-	lbu t2, 795(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 796(s2)
-	or t0, t0, t2
-	srli t0, t0, 8
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1656(s2)
-	lbu t0, 796(s2)
-	slli t0, t0, 16
-	lbu t2, 797(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 798(s2)
-	or t0, t0, t2
-	srli t0, t0, 10
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1664(s2)
-	lbu t0, 797(s2)
-	slli t0, t0, 16
-	lbu t2, 798(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 799(s2)
-	or t0, t0, t2
-	srli t0, t0, 4
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1672(s2)
-	lbu t0, 799(s2)
-	slli t0, t0, 16
-	lbu t2, 800(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 801(s2)
-	or t0, t0, t2
-	srli t0, t0, 6
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1680(s2)
-	lbu t0, 801(s2)
-	slli t0, t0, 16
-	lbu t2, 802(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 803(s2)
-	or t0, t0, t2
-	srli t0, t0, 8
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1688(s2)
-	lbu t0, 803(s2)
-	slli t0, t0, 16
-	lbu t2, 804(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 805(s2)
-	or t0, t0, t2
-	srli t0, t0, 10
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1696(s2)
-	lbu t0, 804(s2)
-	slli t0, t0, 16
-	lbu t2, 805(s2)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 806(s2)
-	or t0, t0, t2
-	srli t0, t0, 4
-	lui t2, 4
-	addiw t2, t2, -1
-	and t0, t0, t2
-	sd t0, 1704(s2)
-	addi s5, zero, 0
+	addi t1, zero, 0
+	addi t3, s2, 1536
+	addi t5, zero, 22
 20:
+	srli t4, t1, 3
+	add t4, t4, s2
+	lbu t0, 768(t4)
+	slli t0, t0, 16
+	lbu t2, 769(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 770(t4)
+	or t0, t0, t2
+	andi t4, t1, 7
+	addi t2, zero, 10
+	sub t4, t2, t4
+	srl t0, t0, t4
+	lui t2, 4
+	addiw t2, t2, -1
+	and t0, t0, t2
+	sd t0, 0(t3)
+	addi t3, t3, 8
+	addi t1, t1, 14
+	addi t5, t5, -1
+	bnez t5, 20b
+	addi s5, zero, 0
+21:
 	addi t2, s5, 0
 	addi t5, zero, 21
 	sub t5, t5, t2
@@ -815,7 +576,7 @@ vg_slhdsa_shake_forspk_256s:
 	add a4, s2, a4
 	call {vg_slhdsa_shake_thash4_n32}
 	addi s6, zero, 0
-21:
+22:
 	addi t2, s5, 0
 	addi t5, zero, 21
 	sub t5, t5, t2
@@ -834,7 +595,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s7, t0
-	beqz t0, 22f
+	beqz t0, 23f
 	ld t6, 1088(s2)
 	sd t6, 1120(s2)
 	ld t6, 1096(s2)
@@ -935,8 +696,8 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1112(s2)
-	j 23f
-22:
+	j 24f
+23:
 	lbu a5, 0(t4)
 	lbu a6, 1(t4)
 	slli a6, a6, 8
@@ -1029,7 +790,7 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1144(s2)
-23:
+24:
 	srli s7, s7, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -1066,7 +827,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s8, t0
-	beqz t0, 24f
+	beqz t0, 25f
 	ld t6, 1216(s2)
 	sd t6, 1248(s2)
 	ld t6, 1224(s2)
@@ -1167,8 +928,8 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1240(s2)
-	j 25f
-24:
+	j 26f
+25:
 	lbu a5, 0(t4)
 	lbu a6, 1(t4)
 	slli a6, a6, 8
@@ -1261,7 +1022,7 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1272(s2)
-25:
+26:
 	srli s8, s8, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -1298,7 +1059,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s9, t0
-	beqz t0, 26f
+	beqz t0, 27f
 	ld t6, 1344(s2)
 	sd t6, 1376(s2)
 	ld t6, 1352(s2)
@@ -1399,8 +1160,8 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1368(s2)
-	j 27f
-26:
+	j 28f
+27:
 	lbu a5, 0(t4)
 	lbu a6, 1(t4)
 	slli a6, a6, 8
@@ -1493,7 +1254,7 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1400(s2)
-27:
+28:
 	srli s9, s9, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -1530,7 +1291,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s10, t0
-	beqz t0, 28f
+	beqz t0, 29f
 	ld t6, 1472(s2)
 	sd t6, 1504(s2)
 	ld t6, 1480(s2)
@@ -1631,8 +1392,8 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1496(s2)
-	j 29f
-28:
+	j 210f
+29:
 	lbu a5, 0(t4)
 	lbu a6, 1(t4)
 	slli a6, a6, 8
@@ -1725,7 +1486,7 @@ vg_slhdsa_shake_forspk_256s:
 	slli a7, a7, 32
 	or a5, a5, a7
 	sd a5, 1528(s2)
-29:
+210:
 	srli s10, s10, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -1754,7 +1515,7 @@ vg_slhdsa_shake_forspk_256s:
 	call {vg_slhdsa_shake_thash4_n32}
 	addi s6, s6, 1
 	addi t0, s6, -14
-	bnez t0, 21b
+	bnez t0, 22b
 	addi t2, s5, 0
 	addi t5, zero, 21
 	sub t5, t5, t2
@@ -1850,7 +1611,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi s5, s5, 4
 	addi t0, s5, -22
 	srli t0, t0, 63
-	bnez t0, 20b
+	bnez t0, 21b
 	lui t2, 1
 	addiw t2, t2, -576
 	add t2, s2, t2

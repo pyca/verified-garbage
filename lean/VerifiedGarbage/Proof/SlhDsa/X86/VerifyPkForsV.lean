@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `forsPk`: `Verified`
@@ -48,18 +50,23 @@ theorem pkFors_eq (p : Params) (name : String) (t : Prog isa) :
         (p.n + 32 + p.k * p.n)) (.block (pkCopy p))) := rfl
 
 theorem pkFields_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx, .esp]) (.block (pkFields p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx, .esp]) (.block (pkFields p)) (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem copy_ebx_ebx1 (d₁ d₂ : Nat) :
-    VG.X86.taint.checkBlock (τr [.ebx])
+    VG.X86.sseTaint.checkBlock (τr [.ebx])
       [.mov .eax (.mem (Impl.MlKem.X86.at_ .ebx d₁)), .store (Impl.MlKem.X86.at_ .ebx d₂) .eax] = some (τr [.ebx]) := by
   kernel_rfl
 
+theorem copy_ebx_ebx1_x (d₁ d₂ : Nat) :
+    VG.X86.sseTaint.checkBlock (τr [.ebx])
+      [.movdquLoad .xmm1 (Impl.MlKem.X86.at_ .ebx d₁), .movdquStore (Impl.MlKem.X86.at_ .ebx d₂) .xmm1] = some (τr [.ebx]) := by
+  kernel_rfl
+
 theorem pkCopy_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block (pkCopy p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block (pkCopy p)) (.block [] 1)).isSome = true := by
   rw [check_block, pkCopy, ← List.append_nil (copyWords _ _ _ _ _)]
-  exact congrArg Option.isSome (checkBlock_copy copy_ebx_ebx1 _ _ _ [])
+  exact congrArg Option.isSome (checkBlock_copy copy_ebx_ebx1 copy_ebx_ebx1_x _ _ _ [])
 
 /-- The fields of lane 0 of `B`: `FORS_ROOTS`, the key pair, two zero words. -/
 theorem pkFields_ok {p : Params} {stk4 SL : Nat} (hp : FP p) {s₀ s : State} (h : Base p stk4 SL s₀)
@@ -155,7 +162,7 @@ theorem pkFors_piece {p : Params} {stk4 : Nat} (hp : FP p) {f : Impl.SlhDsa.X86.
   refine Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ (RootsOk p s₀ s.mem p.k ∧
       bytesAt s.mem (at' (scrA s₀) (Layout.laneB 0 + p.n + 16)) 16 =
         toByte 4 4 ++ toByte (kpN s₀) 4 ++ toByte 0 4 ++ toByte 0 4))
-    (Piece.taint [.ebx, .esp] (fun s₀ s h₀ ⟨hb, _, _, hro⟩ => ?_)
+    (pieceSse [.ebx, .esp] (fun s₀ s h₀ ⟨hb, _, _, hro⟩ => ?_)
       (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -173,7 +180,7 @@ theorem pkFors_piece {p : Params} {stk4 : Nat} (hp : FP p) {f : Impl.SlhDsa.X86.
     (fun _ _ h₀ h₀' hpb => fpub_regs h₀ h₀' hpb) (fun s₀ m => RootsOk p s₀ m p.k ∧
       bytesAt m (at' (scrA s₀) (Layout.laneB 0 + p.n + 16)) 16 =
         toByte 4 4 ++ toByte (kpN s₀) 4 ++ toByte 0 4 ++ toByte 0 4)) ?_
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, m, ⟨hro, hf⟩, he, _, ho⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, m, ⟨hro, hf⟩, he, _, ho⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact ag_ebx hpb hb hb') (pkCopy_taint p)
   have h := h₀.base
@@ -181,8 +188,8 @@ theorem pkFors_piece {p : Params} {stk4 : Nat} (hp : FP p) {f : Impl.SlhDsa.X86.
     (D := at' (scrA s₀) Layout.oMsg) (S := at' (scrA s₀) (Layout.laneB 0 + (p.n + 32)))
     (fun j hj => by rw [addr_ebx h hb (by lo), at', at', ofNat_add'])
     (fun j hj => by rw [addr_ebx h hb (by lo), at', at', ofNat_add'])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h hb (by lo))
-    (fun j hj => by rw [at', ofNat_add']; exact inS' h hb (by lo))
+    (by exact inS h hb (by lo))
+    (by exact inS' h hb (by lo))
     (Offset.disjoint _ (by lo) (by lo) (by lo)) (by omega)) fun s' c => ?_
   rw [n4 hp] at c
   refine ⟨hb.write c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.frame fun r hr => by
@@ -239,8 +246,8 @@ theorem nosp_all {l : List Instr} (h : l.all (fun i => !Taint.clobbers i .esp) =
 
 theorem all_copy (t : Reg) (d₂ : Nat) (sr : Reg) (d₁ w : Nat) :
     (copyWords t d₂ sr d₁ w).all (fun i => !Taint.clobbers i .esp) = true := by
-  rw [copyWords, List.all_flatMap]
-  exact List.all_eq_true.mpr fun _ _ => rfl
+  rw [Copy.copyWords_split, List.all_append, List.all_flatMap, List.all_flatMap]
+  exact Bool.and_eq_true_iff.mpr ⟨List.all_eq_true.mpr fun _ _ => rfl, List.all_eq_true.mpr fun _ _ => rfl⟩
 
 theorem treeOf_nosp (p : Params) (k' : Nat) : NoSp (Impl.SlhDsa.X86.Verify.treeOf p k') :=
   NoSp.seq (nosp_all (by kernel_rfl)) (NoSp.seq (NoSp.ite (nosp_all (by kernel_rfl)) (nosp_all (by kernel_rfl)))

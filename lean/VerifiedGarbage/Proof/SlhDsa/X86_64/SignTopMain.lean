@@ -39,15 +39,16 @@ open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
 variable {L : SL} {g : Reg → BitVec 64} {m₀ : Mem}
 
 theorem pro_nm (p : Params) :
-    (Code.block (([.store8 (Impl.SlhDsa.X86_64.Shake.stk (Impl.SlhDsa.X86_64.Shake.fHdr + 1)) .r8,
+    (Code.seq (Code.block (([.store8 (Impl.SlhDsa.X86_64.Shake.stk (Impl.SlhDsa.X86_64.Shake.fHdr + 1)) .r8,
       .mov .rdi (.mem (Impl.SlhDsa.X86_64.Shake.stk Impl.SlhDsa.X86_64.Shake.fScr))] : List Instr) ++
       Impl.SlhDsa.X86_64.Shake.kgSave .rdi ++
       ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (Impl.SlhDsa.X86_64.Shake.stk Impl.SlhDsa.X86_64.Shake.fKey))] :
         List Instr) ++
-      Impl.SlhDsa.X86_64.Shake.rcTable ++
       (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      Impl.SlhDsa.X86_64.Shake.seedLanes p) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
+      Impl.SlhDsa.X86_64.Shake.seedLanes p)) Impl.SlhDsa.X86_64.Shake.rcCall : Prog isa).allInstrs
+        (fun i => !loadsMxcsr i) = true := by
   simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.Shake.rcTable,
+    Impl.SlhDsa.X86_64.Shake.rcCall,
     Impl.SlhDsa.X86_64.Shake.seedLanes, copyWords, List.all_flatMap, List.all_map, loadsMxcsr]
 
 theorem tail_nm : (Code.block (kgRestore ++ ([.mov32 .rax (.imm 1)] : List Instr)) : Prog isa).allInstrs

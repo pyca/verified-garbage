@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit), `levels`: a height's scan
@@ -330,7 +331,7 @@ theorem scanInit_piece {L : Layout} (hL : L.n = p.n) (hn : p.n = 16 ∨ p.n = 32
     (hk : k < H) :
     Piece (PreH p stack H) (Pub p stack) (HI p stack k) (SI p stack k 0) (.block (scanInit L)) := by
   obtain ⟨_, hct⟩ := scanInit_ct (L := L) (by rw [hL]; exact hn)
-  refine Piece.taint [.ebx] (fun s₀ t ⟨hp, hH⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
+  refine pieceSse [.ebx] (fun s₀ t ⟨hp, hH⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [a.core.ebx, a'.core.ebx, pub_ebx hpub]) hct
   have hc := ht.core
   have hfit := hp.scr_fit

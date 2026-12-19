@@ -1059,7 +1059,8 @@ vg_slhdsa_sha2_128s_verify:
 	addi %r3, %r19, 0
 	addi %r4, %r23, 0
 	addi %r5, %r20, 0
-	bl {vg_slhdsa_sha2_xmsspk_128s}
+	li %r6, 9
+	bl {vg_slhdsa_sha2_xmsspk_n16}
 	addi %r20, %r20, 704
 	li %r11, 511
 	and %r23, %r22, %r11

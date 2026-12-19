@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Sha3.X86.Stream.Absorb
 import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `sign`: calls in the body
@@ -113,10 +115,10 @@ variable {p : Params} {stack : Nat} {A B : State → State → Prop}
 
 /-- The moves of a call's arguments. -/
 theorem setArgs_piece (as : List (Reg × Arg)) {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
     (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s) (hok : argsOk as = true) :
     Piece (Ent p stack) (SPub p) A (fun s₀ s₁ => ∃ s, A s₀ s ∧ SetPost as s s₁) (.block (setArgs as)) :=
-  Piece.taint [.esp, .ebx] (fun s₀ s h₀ ha => by
+  pieceSse [.esp, .ebx] (fun s₀ s h₀ ha => by
       have h := hA s₀ s h₀ ha
       exact (setArgs_ok as hok s (h.aOk h₀)).mono fun s₁ h₁ => ⟨s, ha, h₁⟩)
     (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
@@ -132,7 +134,7 @@ theorem argsRet_piece {as : List (Reg × Arg)} {rs : List Reg} {n : String} {c :
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hne : rs ≠ []) (hrs : Reg.esp ∉ rs)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
     (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s) (hok : argsOk as = true)
     (rd wr : State → List Region)
     (hrw : ∀ s₀ s₀', Ent p stack s₀ → Ent p stack s₀' → SPub p s₀ s₀' → rd s₀ = rd s₀' ∧ wr s₀ = wr s₀')
@@ -166,7 +168,7 @@ theorem argsWith_piece {as : List (Reg × Arg)} {rs : List Reg} {n : String} {c 
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hne : rs ≠ []) (hrs : Reg.esp ∉ rs)
     {ht : Taint.Hint VG.X86.Taint.T}
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs as)) ht).isSome = true)
     (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s) (hok : argsOk as = true)
     (rd wr : State → List Region)
     (hrw : ∀ s₀ s₀', Ent p stack s₀ → Ent p stack s₀' → SPub p s₀ s₀' → rd s₀ = rd s₀' ∧ wr s₀ = wr s₀')

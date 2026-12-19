@@ -24,6 +24,11 @@ meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Sha3.X86.Shared
 meta import VerifiedGarbage.Proof.Framework.SigEval
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
+import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `sign`: the whole function
@@ -78,9 +83,7 @@ theorem kpad_nosp (pos : Arg) : NoSp (kpad pos) :=
 theorem ksqz_nosp (dst : Arg) (len : Nat) : NoSp (ksqz dst len) :=
   NoSp.seq (setArgs_nosp _ rfl) (NoSp.callWith Proof.MlKem.X86.squeeze_nosp)
 
-theorem zero_nosp : NoSp (.block zeroState) := fun i hi => by
-  simp only [zeroState, VG.instrs, List.mem_cons, List.mem_map, List.mem_range] at hi
-  rcases hi with rfl | ⟨j, -, rfl⟩ <;> rfl
+theorem zero_nosp : NoSp (.block zeroState) := NoSp.of_all (by kernel_rfl)
 
 theorem hashR_nosp (p : Params) : NoSp (hashM' p [.scr Layout.oSkPrf, .mem Impl.SlhDsa.X86.Shake.aRnd]
     (.mem Impl.SlhDsa.X86.Shake.aSig) p.n) := by
@@ -252,23 +255,23 @@ theorem Piece.cond {Pre : State → Prop} {Pub : State → State → Prop} {A B 
 
 /-- The taint checks of the moves of the sponge's arguments. -/
 structure TH (p : Params) : Prop where
-  r₁ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  r₁ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (absArgs (.scr Layout.oSkPrf) (.imm p.n) (.imm (p.n * 0))))) (.block [] 1024)).isSome = true
-  r₂ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  r₂ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (absArgs (.mem Impl.SlhDsa.X86.Shake.aRnd) (.imm p.n) (.imm (p.n * 1))))) (.block [] 1024)).isSome = true
-  r₃ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  r₃ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (absArgs (.scr Impl.SlhDsa.X86.Shake.oHdr) (.imm 2) (.imm (p.n * 2))))) (.block [] 1024)).isSome = true
-  r₄ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  r₄ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (sqzArgs (.mem Impl.SlhDsa.X86.Shake.aSig) p.n))) (.block [] 1024)).isSome = true
-  d₁ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  d₁ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (absArgs (.mem Impl.SlhDsa.X86.Shake.aSig) (.imm p.n) (.imm (p.n * 0))))) (.block [] 1024)).isSome = true
-  d₂ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  d₂ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (absArgs (.scr Layout.oPkSeed) (.imm p.n) (.imm (p.n * 1))))) (.block [] 1024)).isSome = true
-  d₃ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  d₃ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (absArgs (.scr Layout.oPkRoot) (.imm p.n) (.imm (p.n * 2))))) (.block [] 1024)).isSome = true
-  d₄ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  d₄ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (absArgs (.scr Impl.SlhDsa.X86.Shake.oHdr) (.imm 2) (.imm (p.n * 3))))) (.block [] 1024)).isSome = true
-  d₅ : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (setArgs
+  d₅ : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (setArgs
     (sqzArgs (.scr Layout.oDigest) p.m))) (.block [] 1024)).isSome = true
 
 /-- What the body leaves, from what the tail leaves. -/
@@ -319,14 +322,14 @@ theorem signWith_piece {p : Params} {stack : Nat} {body : Prog isa}
     (fun s₀ h => ⟨by show 16 ≤ (s₀.gpr .esp).toNat; have := h.1.sp; have := h.2.1; omega_arith,
       by show (s₀.gpr .esp).toNat + 4 ≤ 2 ^ 32; have := h.1.spA; omega_arith⟩)
     (fun s₀ h => h.W) (fun _ _ _ _ hq => hq.esp) ?_
-  refine Piece.seq (B := C0) (Piece.taint [.esp] (fun s₀ s h e => by subst e; exact cmp_wp h)
+  refine Piece.seq (B := C0) (pieceSse [.esp] (fun s₀ s h e => by subst e; exact cmp_wp h)
     (fun s₀ s₀' s s' _ _ hq e e' r hr => by
       simp only [List.mem_singleton] at hr; subst hr; subst e; subst e'
       rw [P0_esp, P0_esp, E0, E0, hq.esp]) (by taint_decide)) ?_
   refine Piece.ite (fun s₀ => decide ((arg s₀ 4).toNat < 256)) (fun _ _ _ c => c.2)
     (fun _ _ _ _ hq => by rw [hq.args 4 (by decide)])
     (hb.mono (fun _ _ _ ⟨c, e⟩ => ⟨c.1, of_decide_eq_true e⟩) fun _ _ _ h => h)
-    (Piece.taint [.esp] (fun s₀ s h ⟨c, e⟩ => else_wp h c (of_decide_eq_false e))
+    (pieceSse [.esp] (fun s₀ s h ⟨c, e⟩ => else_wp h c (of_decide_eq_false e))
       (fun s₀ s₀' s s' _ _ hq c c' r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         rw [c.1.1.gpr _ (by decide), c'.1.1.gpr _ (by decide), P0_esp, P0_esp, E0, E0, hq.esp])

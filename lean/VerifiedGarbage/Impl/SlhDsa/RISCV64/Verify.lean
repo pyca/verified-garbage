@@ -129,7 +129,7 @@ def forsGroup : Prog isa :=
 
 /-- `forsPk` for `p`. -/
 def forsPk : Prog isa :=
-  .seq (.block (fpro ++ Fors.indices p.a p.k ++ [.li .s5 0]))
+  .seq (.seq (.block fpro) (.seq (Fors.indices p.a p.k) (.block [.li .s5 0])))
     (.seq (.loop (forsGroup p f) (.nonzero .t0))
       (.seq (Fors.pkFors (layout p) p.k f.t1name f.t1) (.block (restoreRegs 2 fsaved))))
 
@@ -202,7 +202,7 @@ def pathBody : Prog isa :=
 
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
-  .seq (.block (xpro ++ Xmss.digits (layout p) ++ [.li .s5 0]))
+  .seq (.seq (.block xpro) (.seq (Xmss.digits (layout p)) (.block [.li .s5 0])))
     (.seq (.loop (chainBody p f) (.nonzero .t0))
       (.seq (wotsPk p f)
         (.seq (.block [.li .s8 0, mov .s9 .s3])

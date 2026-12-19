@@ -32,6 +32,10 @@ meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.MlKem.X86.Common
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit): key generation, `Verified`
@@ -600,19 +604,19 @@ end Call
 
 /-! ## The blocks the taint analysis checks -/
 
-theorem b0_taint : ∃ hc, (VG.X86.taint.check (τr [.esp]) (.block b0) hc).isSome = true := ⟨_, by taint_decide⟩
-theorem ldSk_taint : ∃ hc, (VG.X86.taint.check (τr [.esp]) (.block ldSk) hc).isSome = true := ⟨_, by taint_decide⟩
-theorem ldPk_taint : ∃ hc, (VG.X86.taint.check (τr [.esp]) (.block ldPk) hc).isSome = true := ⟨_, by taint_decide⟩
+theorem b0_taint : ∃ hc, (VG.X86.sseTaint.check (τr [.esp]) (.block b0) hc).isSome = true := ⟨_, by taint_decide⟩
+theorem ldSk_taint : ∃ hc, (VG.X86.sseTaint.check (τr [.esp]) (.block ldSk) hc).isSome = true := ⟨_, by taint_decide⟩
+theorem ldPk_taint : ∃ hc, (VG.X86.sseTaint.check (τr [.esp]) (.block ldPk) hc).isSome = true := ⟨_, by taint_decide⟩
 
 theorem b1_taint {p : Params} (hps : Sets p) :
-    ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block (b1 p)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block (b1 p)) hc).isSome = true := by
   rcases hps with rfl | rfl | rfl
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
 
 theorem t0_taint {p : Params} (hps : Sets p ∨ p = sha2_128s) :
-    ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (t0 p)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (t0 p)) hc).isSome = true := by
   rcases hps with (rfl | rfl | rfl) | rfl
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
@@ -620,7 +624,7 @@ theorem t0_taint {p : Params} (hps : Sets p ∨ p = sha2_128s) :
   · exact ⟨_, by taint_decide⟩
 
 theorem skC_taint {p : Params} (hps : Sets p ∨ p = sha2_128s) :
-    ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block (skC p)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block (skC p)) hc).isSome = true := by
   rcases hps with (rfl | rfl | rfl) | rfl
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
@@ -628,7 +632,7 @@ theorem skC_taint {p : Params} (hps : Sets p ∨ p = sha2_128s) :
   · exact ⟨_, by taint_decide⟩
 
 theorem pkC_taint {p : Params} (hps : Sets p ∨ p = sha2_128s) :
-    ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block (pkC p)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block (pkC p)) hc).isSome = true := by
   rcases hps with (rfl | rfl | rfl) | rfl
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
@@ -667,7 +671,7 @@ theorem regs1 {s₀ s₀' s s' : State} (hq : TPub (Y p) lk s₀ s₀') (h : KC 
 
 theorem p0_piece : Piece (TPre (Y p)) (TPub (Y p) lk) (fun s₀ s => s = P0 s₀) (A1 p) (.block b0) := by
   obtain ⟨hc, ht⟩ := b0_taint
-  refine Piece.taint [.esp] (fun s₀ s hp e => ?_) (fun s₀ s₀' s s' _ _ hq e e' r hr => ?_) ht
+  refine pieceSse [.esp] (fun s₀ s hp e => ?_) (fun s₀ s₀' s s' _ _ hq e e' r hr => ?_) ht
   · subst e
     have ea3 : addr (E1 s₀) (20 + 4 * 3) = argAddr s₀ 3 := Proof.MlKem.X86.P0_argAddr s₀ 3
     have ea0 : addr (E1 s₀) (20 + 4 * 0) = argAddr s₀ 0 := Proof.MlKem.X86.P0_argAddr s₀ 0
@@ -688,7 +692,7 @@ theorem p0_piece : Piece (TPre (Y p)) (TPub (Y p) lk) (fun s₀ s => s = P0 s₀
 
 theorem p1_piece (hps : Sets p) : Piece (TPre (Y p)) (TPub (Y p) lk) (A1 p) (Pro p) (.block (b1 p)) := by
   obtain ⟨hc, ht⟩ := b1_taint hps
-  exact Piece.taint [.esp, .ebx, .esi] (fun s₀ s hp h => pro_wp (Ok.of hps) hps.fam hp h)
+  exact pieceSse [.esp, .ebx, .esi] (fun s₀ s hp h => pro_wp (Ok.of hps) hps.fam hp h)
     (fun _ _ _ _ _ _ hq h h' => regs3 hq h.kc h'.kc (i := 0) (by decide) h.esi h'.esi) ht
 
 theorem call_piece {f : Impl.SlhDsa.X86.Shake.Fns} {stkX : Nat} (hk : Ok p) (hst : stkX + 28 ≤ kgStk p)
@@ -733,7 +737,7 @@ theorem call_piece {f : Impl.SlhDsa.X86.Shake.Fns} {stkX : Nat} (hk : Ok p) (hst
 theorem q0_piece (hps : Sets p ∨ p = sha2_128s) :
     Piece (TPre (Y p)) (TPub (Y p) lk) (Aft p) (T1 p) (.block (t0 p)) := by
   obtain ⟨hc, ht⟩ := t0_taint hps
-  refine Piece.taint [.esp, .ebx] (fun s₀ s hp h => t0_wp (Ok.ofK hps) hp h)
+  refine pieceSse [.esp, .ebx] (fun s₀ s hp h => t0_wp (Ok.ofK hps) hp h)
     (fun _ _ _ _ _ _ hq h h' r hr => ?_) ht
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
@@ -742,26 +746,26 @@ theorem q0_piece (hps : Sets p ∨ p = sha2_128s) :
 
 theorem q1_piece : Piece (TPre (Y p)) (TPub (Y p) lk) (T1 p) (WithEsi (T1 p) 1) (.block ldSk) := by
   obtain ⟨hc, ht⟩ := ldSk_taint
-  refine Piece.taint [.esp] (fun s₀ s hp h => (ld_ok hp h.kc (i := 1) (by decide)).mono fun t ⟨kc, e, m⟩ =>
+  refine pieceSse [.esp] (fun s₀ s hp h => (ld_ok hp h.kc (i := 1) (by decide)).mono fun t ⟨kc, e, m⟩ =>
     ⟨⟨kc, by rw [Keys, m]; exact h.keys, by rw [m]; exact h.root⟩, e⟩)
     (fun _ _ _ _ _ _ hq h h' => regs1 hq h.kc h'.kc) ht
 
 theorem q2_piece (hps : Sets p ∨ p = sha2_128s) :
     Piece (TPre (Y p)) (TPub (Y p) lk) (WithEsi (T1 p) 1) (T3 p) (.block (skC p)) := by
   obtain ⟨hc, ht⟩ := skC_taint hps
-  exact Piece.taint [.esp, .ebx, .esi] (fun s₀ s hp h => sk_wp (Ok.ofK hps) hp h)
+  exact pieceSse [.esp, .ebx, .esi] (fun s₀ s hp h => sk_wp (Ok.ofK hps) hp h)
     (fun _ _ _ _ _ _ hq h h' => regs3 hq h.base.kc h'.base.kc (i := 1) (by decide) h.esi h'.esi) ht
 
 theorem q3_piece : Piece (TPre (Y p)) (TPub (Y p) lk) (T3 p) (WithEsi (T3 p) 2) (.block ldPk) := by
   obtain ⟨hc, ht⟩ := ldPk_taint
-  refine Piece.taint [.esp] (fun s₀ s hp h => (ld_ok hp h.t1.kc (i := 2) (by decide)).mono fun t ⟨kc, e, m⟩ =>
+  refine pieceSse [.esp] (fun s₀ s hp h => (ld_ok hp h.t1.kc (i := 2) (by decide)).mono fun t ⟨kc, e, m⟩ =>
     ⟨⟨⟨kc, by rw [Keys, m]; exact h.t1.keys, by rw [m]; exact h.t1.root⟩, by rw [SkDone, m]; exact h.sk⟩, e⟩)
     (fun _ _ _ _ _ _ hq h h' => regs1 hq h.t1.kc h'.t1.kc) ht
 
 theorem q4_piece (hps : Sets p ∨ p = sha2_128s) :
     Piece (TPre (Y p)) (TPub (Y p) lk) (WithEsi (T3 p) 2) (Done p) (.block (pkC p)) := by
   obtain ⟨hc, ht⟩ := pkC_taint hps
-  exact Piece.taint [.esp, .ebx, .esi] (fun s₀ s hp h => pk_wp (Ok.ofK hps) hp h)
+  exact pieceSse [.esp, .ebx, .esi] (fun s₀ s hp h => pk_wp (Ok.ofK hps) hp h)
     (fun _ _ _ _ _ _ hq h h' => regs3 hq h.base.t1.kc h'.base.t1.kc (i := 2) (by decide) h.esi h'.esi) ht
 
 /-- The keys out, after the call: `PK.root`, then `sk` and `pk`. -/

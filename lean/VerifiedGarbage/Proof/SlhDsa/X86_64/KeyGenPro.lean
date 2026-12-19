@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsMain
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCorrect
 import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsBlocks
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 
 /-!
 # SLH-DSA (SHAKE) on x86-64: the prologue of key generation
@@ -119,6 +120,40 @@ theorem rc_ok {s : State} {S : Addr} (hb : s.gpr .rbx = S) (hw : (⟨S, 2 ^ 16�
     by_cases e : r' = r
     · subst e; exact cur k hk
     · exact rc' r' (by omega) k hk
+
+/-- The call of `rcTable` (`rcCall`), with the working space at `rbx`: the
+table, and memory changed only there and in the 8 bytes below the stack
+pointer, which the call takes; it writes only `rax` of the registers. -/
+theorem rcCall_ok {s : State} {S : Addr} (hb : s.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
+    (hd : Region.Disjoint (below (s.gpr .rsp) 8) ⟨S, 2 ^ 16⟩) :
+    WP isa Impl.SlhDsa.X86_64.Shake.rcCall s fun t =>
+      (∀ g, g ≠ .rax → t.gpr g = s.gpr g) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      (∀ r < 24, ∀ k < 4, t.mem.readW (S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 64 = Spec.Sha3.RC r) ∧
+      Frame [⟨at' S 1600, 768⟩, below (s.gpr .rsp) 8] s.mem t.mem := by
+  have hT : Region.Sub ⟨at' S 1600, 768⟩ ⟨S, 2 ^ 16⟩ := Levels.sub_scr S (by omega)
+  have hsp : s.gpr .rsp - 8 = s.gpr .rsp - BitVec.ofNat 64 8 := rfl
+  have fe : Frame [⟨at' S 1600, 768⟩, below (s.gpr .rsp) 8] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem, hsp]
+    exact Frame.writeW (Frame.refl _ _) (by simp) _ (Region.contains_self _ _)
+  refine WP.callBody (WP.mono (rc_ok (s := s.callEntry) (S := S) (by rw [State.callEntry_gpr _ (by decide), hb])
+    (by rw [State.callEntry_wr]; exact hw)) fun u ⟨g, rd, w, rc, f⟩ => ⟨?_, ?_, ?_⟩)
+  · rw [g _ (by decide), State.callEntry_rsp]
+  · rw [Thash4Avx.readW_frame f fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [hsp]; exact (hd.sub_right hT),
+      State.callEntry_mem, hsp, Mem.readW_writeW_self64]
+  · refine ⟨fun r h => ?_, ?_, ?_, fun r hr k hk => ?_, ?_⟩
+    · by_cases e : r = .rsp
+      · subst e; simp [State.setReg]
+      · simp only [State.setReg, e, ite_false]; rw [g _ h, State.callEntry_gpr _ e]
+    · simp only [State.setReg]; rw [rd, State.callEntry_rd]
+    · simp only [State.setReg]; rw [w, State.callEntry_wr]
+    · simp only [State.setReg]; exact rc r hr k hk
+    · simp only [State.setReg]
+      exact fe.trans (f.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])
+
+/-- The table's call never writes `rsp` itself. -/
+theorem rcCall_nosp : NoSp Impl.SlhDsa.X86_64.Shake.rcCall := fun i hi =>
+  Levels.nosp_block (is := rcTable) (by simp [rcTable, List.all_flatMap, List.all_map, Taint.clobbers, Taint.dstOf]) i hi
 
 /-! ## Copies -/
 
@@ -404,13 +439,8 @@ theorem tree_ok {p : Params} (hn : p.n ≤ 32) {L : Nat} (hL : L < 2 ^ 32) {s : 
 
 /-! ## The prologue -/
 
-/-- The first block of `keyGen`. -/
-abbrev proCode (p : Params) : List Instr :=
-  kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
-    rcTable ++ (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)] ++ treeLanes p .r10 .r9 ++
-    [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
-      .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]
+/-- The prologue of `keyGen`, up to its call of `xmssTree`. -/
+abbrev proCode (p : Params) : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGenPro p
 
 /-- After the prologue, from the entry `σ` with `scratch = S` and `seeds = X`. -/
 structure KPro (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
@@ -434,14 +464,17 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
     {σ : State} {S X : Addr}
     (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr)
     (hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd) (hXf : X.toNat + 3 * p.n ≤ 2 ^ 64)
-    (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩) :
-    WP isa (.block (proCode p)) σ (KPro p σ S X) := by
+    (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩)
+    (hsS : Region.Disjoint (below (σ.gpr .rsp) 8) ⟨S, 2 ^ 16⟩) :
+    WP isa (proCode p) σ (KPro p σ S X) := by
   have eK : Layout.oKeys = 3168 := rfl
   have eA : Layout.oA = 3296 := rfl
   have eP : Layout.oPkSeed = 3232 := rfl
   have eT : Layout.oSigTmp = 31648 := rfl
   have e2 : oKgSave = 34080 := rfl
-  simp only [proCode, List.append_assoc, List.cons_append, List.nil_append]
+  unfold proCode Impl.SlhDsa.X86_64.Shake.keyGenPro
+  refine WP.seq ?_
+  rw [List.append_assoc]
   refine WP.block_append (WP.mono (save_ok (s := σ) (by rw [hS]; exact hw)) fun t₁ h₁ => ?_)
   have sv₁ : ∀ i < 6, t₁.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := by
     rw [← hS]; exact h₁.saved
@@ -451,15 +484,21 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, h₁.gpr, hS]
   have hw₄ : (⟨S, 2 ^ 16⟩ : Region) ∈ t₄.wr := by rw [u₄.wr, u₃.wr, u₂.wr, h₁.wr]; exact hw
   have hm₄ : t₄.mem = t₁.mem := by rw [u₄.mem, u₃.mem, u₂.mem]
-  refine WP.block_append (WP.mono (rc_ok hb₄ hw₄) fun t₅ ⟨g₅, rd₅, w₅, rc₅, f₅⟩ => ?_)
+  have hsp₄ : t₄.gpr .rsp = σ.gpr .rsp := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h₁.gpr]
+  have hx₄ : t₄.gpr .rdi = X := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h₁.gpr, hX]
+  have hr₄ : (⟨X, 3 * p.n⟩ : Region) ∈ t₄.rd := by rw [u₄.rd, u₃.rd, u₂.rd, h₁.rd]; exact hr
+  refine WP.mono (keys_ok hn h8 hb₄ hx₄ hw₄ hr₄ hXf hdis) fun t₅ ⟨g₅, rd₅, w₅, k₅, f₅⟩ => ?_
   have hb₅ : t₅.gpr .rbx = S := by rw [g₅ _ (by decide), hb₄]
-  have hx₅ : t₅.gpr .rdi = X := by
-    rw [g₅ _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h₁.gpr, hX]
   have hw₅ : (⟨S, 2 ^ 16⟩ : Region) ∈ t₅.wr := by rw [w₅]; exact hw₄
-  have hr₅ : (⟨X, 3 * p.n⟩ : Region) ∈ t₅.rd := by rw [rd₅, u₄.rd, u₃.rd, u₂.rd, h₁.rd]; exact hr
-  refine WP.block_append (WP.mono (keys_ok hn h8 hb₅ hx₅ hw₅ hr₅ hXf hdis) fun t₆ ⟨g₆, rd₆, w₆, k₆, f₆⟩ => ?_)
+  have hsp₅ : t₅.gpr .rsp = σ.gpr .rsp := by rw [g₅ _ (by decide), hsp₄]
+  -- the table, after the seeds are read
+  refine WP.seq (WP.mono (rcCall_ok hb₅ hw₅ (by rw [hsp₅]; exact hsS)) fun t₆ ⟨g₆, rd₆, w₆, rc₆, f₆⟩ => ?_)
+  rw [hsp₅] at f₆
   have hb₆ : t₆.gpr .rbx = S := by rw [g₆ _ (by decide), hb₅]
   have hw₆ : (⟨S, 2 ^ 16⟩ : Region) ∈ t₆.wr := by rw [w₆]; exact hw₅
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (seed_ok hn h8 hb₆ hw₆) fun t₇ ⟨g₇, rd₇, w₇, s₇, f₇⟩ => ?_)
   refine wp_mov32i fun t₈ u₈ => wp_mov32i fun t₉ u₉ => ?_
   have hb₉ : t₉.gpr .rbx = S := by rw [u₉.other _ (by decide), u₈.other _ (by decide), g₇ _ (by decide), hb₆]
@@ -487,29 +526,36 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
     have d₁ : ∀ r ∈ [lanesR S], Region.Disjoint ⟨at' S o, 8⟩ r := fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S (by omega) hl (by omega)
     rw [Thash4Avx.readW_frame f₁₀ d₁, hm₁₀, hm₉, Thash4Avx.readW_frame f₇ d₁]
-  have hW₅ : ∀ {o : Nat}, o + 8 ≤ 2 ^ 16 → (o + 8 ≤ Layout.oKeys ∨
-      (Layout.oKeys + 96 ≤ o ∧ o + 8 ≤ Layout.oA) ∨ 12640 ≤ o) →
-      t₆.mem.readW (at' S o) 64 = t₅.mem.readW (at' S o) 64 := fun {o} hl ho =>
-    Thash4Avx.readW_frame f₆ fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S (by omega) hl (by omega)
+  -- the table's call, apart from what it keeps
+  have d₆ : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → (o + l ≤ 1600 ∨ 2368 ≤ o) →
+      ∀ r ∈ [(⟨at' S 1600, 768⟩ : Region), below (σ.gpr .rsp) 8], Region.Disjoint ⟨at' S o, l⟩ r :=
+    fun {o l} hl ho r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact Offset.disjoint S ho (by omega) (by omega)
+      · exact (hsS.sub_right (Levels.sub_scr S hl)).symm
+  have hW₅ : ∀ {o : Nat}, o + 8 ≤ 2 ^ 16 → 2368 ≤ o → (o + 8 ≤ Layout.oKeys ∨ Layout.oKeys + 96 ≤ o) →
+      t₆.mem.readW (at' S o) 64 = t₄.mem.readW (at' S o) 64 := fun {o} hl h₁ ho => by
+    rw [Thash4Avx.readW_frame f₆ (d₆ hl (.inr h₁)), Thash4Avx.readW_frame f₅ fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S (by omega) hl (by omega)]
   -- the seeds, outside `scratch`
-  have hXs : ∀ c < 3, bytesAt t₅.mem (X + BitVec.ofNat 64 (p.n * c)) p.n =
+  have hXs : ∀ c < 3, bytesAt t₄.mem (X + BitVec.ofNat 64 (p.n * c)) p.n =
       bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n := fun c hc => by
     have := Nat.mul_le_mul_left p.n (show c ≤ 2 by omega)
     have hd' : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 →
         Region.Disjoint ⟨X + BitVec.ofNat 64 (p.n * c), p.n⟩ ⟨at' S o, l⟩ := fun {o l} h =>
       (hdis.sub_left (Offset.sub_base X (by omega))).sub_right (Offset.sub_base S h)
-    rw [bytesAt_frame f₅ (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact hd' (by omega)) (by omega), hm₄,
-      bytesAt_frame f₁ (fun r hr => by
+    rw [hm₄, bytesAt_frame f₁ (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact hd' (by omega)) (by omega)]
   have hkeys : ∀ c < 3, bytesAt u.mem (at' S (Layout.oKeys + 32 * c)) p.n =
       bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n := fun c hc => by
     have d₁ : ∀ r ∈ [lanesR S], Region.Disjoint ⟨at' S (Layout.oKeys + 32 * c), p.n⟩ r := fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S (by omega) (by omega) (by omega)
-    rw [bytesAt_frame f₁₀ d₁ (by omega), hm₁₀, hm₉, bytesAt_frame f₇ d₁ (by omega), k₆ c hc, hXs c hc]
+    rw [bytesAt_frame f₁₀ d₁ (by omega), hm₁₀, hm₉, bytesAt_frame f₇ d₁ (by omega),
+      bytesAt_frame f₆ (d₆ (by omega) (.inr (by omega))) (by omega), k₅ c hc, hXs c hc]
   have hpk : bytesAt t₆.mem (at' S Layout.oPkSeed) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n := by
-    rw [← hXs 2 (by decide), ← k₆ 2 (by decide)]; rfl
+    rw [bytesAt_frame f₆ (d₆ (by omega) (.inr (by omega))) (by omega), ← hXs 2 (by decide), ← k₅ 2 (by decide)]
+    rfl
   have hseed : ∀ k < 4, ∀ b < 2, bytesAt u.mem (at' S (lane k b)) p.n =
       bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n := fun k hk b hb => by
     rw [sd₁₀ k hk b hb, hm₁₀, hm₉, ← hpk]
@@ -537,10 +583,7 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
   · rw [e₄.rd, e₃.rd, e₂.rd, e₁.rd, rd₁₀, hr₁₀, u₉.rd, u₈.rd, rd₇, rd₆, rd₅, u₄.rd, u₃.rd, u₂.rd, h₁.rd]
   · rw [e₄.wr, e₃.wr, e₂.wr, e₁.wr, w₁₀, hw₁₀, u₉.wr, u₈.wr, w₇, w₆, w₅, u₄.wr, u₃.wr, u₂.wr, h₁.wr]
   · intro i hi
-    rw [hmv, hW (by omega) (by omega), hW₅ (by omega) (by omega),
-      Thash4Avx.readW_frame f₅ fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S (by omega) (by omega) (by omega),
-      hm₄]
+    rw [hmv, hW (by omega) (by omega), hW₅ (by omega) (by omega) (by omega), hm₄]
     exact sv₁ i hi
   · intro c hc; rw [hmv]; exact hkeys c hc
   · refine ⟨?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
@@ -548,21 +591,26 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
       show RcTable _ _
       intro r hr k hk
       rw [hmv, show S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) = at' S (1600 + 32 * r + 8 * k) from rfl,
-        hW (by omega) (by omega), hW₅ (by omega) (by omega)]
-      exact rc₅ r hr k hk
+        hW (by omega) (by omega)]
+      exact rc₆ r hr k hk
     · rw [hmv]; exact hseed k hk 0 (by decide)
     · rw [hmv]; exact hseed k hk 1 (by decide)
     · rw [hmv]; exact ad₁₀ k hk 0 (by decide) (by omega)
     · rw [hmv]; exact ad₁₀ k hk 1 (by decide) (by omega)
   · have hsub : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → ∀ r ∈ [(⟨at' S o, l⟩ : Region)],
-        ∃ r' ∈ [(⟨S, 2 ^ 16⟩ : Region)], Region.Sub r r' := fun {o l} h r hr => by
+        ∃ r' ∈ [(⟨S, 2 ^ 16⟩ : Region), below (σ.gpr .rsp) 8], Region.Sub r r' := fun {o l} h r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Levels.sub_scr S h⟩
-    have r₄ : Frame [⟨S, 2 ^ 16⟩] t₁.mem t₄.mem := by rw [hm₄]; exact Frame.refl _ _
-    have r₁₀ : Frame [⟨S, 2 ^ 16⟩] t₇.mem t₁₀.mem := by rw [hm₁₀, hm₉]; exact Frame.refl _ _
+      exact ⟨_, List.mem_cons_self .., Levels.sub_scr S h⟩
+    have hsub₅ : ∀ r ∈ [(⟨at' S 1600, 768⟩ : Region), below (σ.gpr .rsp) 8],
+        ∃ r' ∈ [(⟨S, 2 ^ 16⟩ : Region), below (σ.gpr .rsp) 8], Region.Sub r r' := fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, List.mem_cons_self .., Levels.sub_scr S (by omega)⟩
+      · exact ⟨_, by simp, fun _ h => h⟩
+    have r₄ : Frame [⟨S, 2 ^ 16⟩, below (σ.gpr .rsp) 8] t₁.mem t₄.mem := by rw [hm₄]; exact Frame.refl _ _
+    have r₁₀ : Frame [⟨S, 2 ^ 16⟩, below (σ.gpr .rsp) 8] t₇.mem t₁₀.mem := by rw [hm₁₀, hm₉]; exact Frame.refl _ _
     rw [hmv]
-    exact ((f₁.sub (hsub (by omega))).trans (r₄.trans ((f₅.sub (hsub (by omega))).trans
-      ((f₆.sub (hsub (by omega))).trans ((f₇.sub (hsub (by omega))).trans (r₁₀.trans (f₁₀.sub (hsub (by omega))))))))).mono
-      fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]
+    exact (f₁.sub (hsub (by omega))).trans (r₄.trans ((f₅.sub (hsub (by omega))).trans
+      ((f₆.sub hsub₅).trans ((f₇.sub (hsub (by omega))).trans (r₁₀.trans (f₁₀.sub (hsub (by omega))))))))
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

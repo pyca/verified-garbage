@@ -38,8 +38,8 @@ variable {P : State → State → Prop}
 
 theorem ct_entry {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x0], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Xmss.pro ++ Impl.SlhDsa.AArch64.Xmss.digits ⟨n, 2 * n + 3⟩ ++
-      ([.movz .x .x22 0 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Impl.SlhDsa.AArch64.Xmss.pro) (.seq (Impl.SlhDsa.AArch64.Xmss.digits ⟨n, 2 * n + 3⟩)
+      (.block ([.movz .x .x22 0 0] : List Instr)))) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 end
@@ -227,7 +227,8 @@ theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog is
     (hL : (Impl.SlhDsa.AArch64.Tree.levels L t4name t4).aarch64Depth ≤ 2) :
     (Impl.SlhDsa.AArch64.Xmss.xmssTree L hp t4name wn ln t4).aarch64Depth ≤ 2 := by
   simp only [Impl.SlhDsa.AArch64.Xmss.xmssTree, Impl.SlhDsa.AArch64.Xmss.leafBody,
-    Impl.SlhDsa.AArch64.Xmss.heights, Code.aarch64Depth, Nat.max_le, hW, hL, Nat.zero_le, and_self]
+    Impl.SlhDsa.AArch64.Xmss.heights, Impl.SlhDsa.AArch64.Xmss.digits, Code.aarch64Depth, Nat.max_le, hW, hL,
+    Nat.zero_le, and_self]
 
 /-- A call of `xmssTree`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
@@ -252,7 +253,8 @@ theorem xmss_side (hz : Sz p) (hh : Hps p.hp) (t4name wn ln : String) (t4 : Prog
     Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln t4) =
       true := by
   simp only [Impl.SlhDsa.AArch64.Xmss.xmssTree, Impl.SlhDsa.AArch64.Xmss.leafBody,
-    Impl.SlhDsa.AArch64.Xmss.heights, Scrub.sideAll, hW, hL, Bool.and_true, Bool.true_and]
+    Impl.SlhDsa.AArch64.Xmss.heights, Impl.SlhDsa.AArch64.Xmss.digits, Scrub.sideAll, hW, hL, Bool.and_true,
+    Bool.true_and]
   have hl := hz.len
   generalize p.len = len at hl ⊢
   subst hl

@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `forsPk`: the leaves of a group
@@ -155,8 +157,8 @@ theorem leafBlk_ok {p : Params} {stk4 : Nat} (hp : FP p) {s₀ s : State} (h : B
     (S := (arg s₀ 0).setWidth 64 + BitVec.ofNat 64 (p.n * (t * (p.a + 1))))
     (fun j hj => by rw [addr_ebx h b₁₂ (by omega), at', at', ofNat_add'])
     (fun j hj => by rw [addr_sig h esi₁₂ (by omega), ofNat_add', Nat.zero_add])
-    (fun j hj => by rw [at', ofNat_add']; exact inS h b₁₂ (by omega))
-    (fun j hj => by rw [ofNat_add']; exact inSig h b₁₂ (by omega))
+    (by exact inS h b₁₂ (by omega))
+    (by exact inSig h b₁₂ (by omega))
     ((h.R.rd_scr _ (List.mem_singleton_self _)).symm.sub_left (Offset.sub_base _ (by simp only [scratchLen]; omega))
       |>.sub_right (Offset.sub_base _ (by omega)))
     (by omega)) fun s₁₃ c₁₃ => ?_
@@ -200,7 +202,7 @@ theorem leafBlk_ok {p : Params} {stk4 : Nat} (hp : FP p) {s₀ s : State} (h : B
 
 /-- The leaf's block, but the copy, keeps `τr [ebx, ecx, esi, esp]`. -/
 theorem leafHead_taint (p : Params) (k' : Nat) :
-    VG.X86.taint.checkBlock (τr [.ebx, .ecx, .esi, .esp])
+    VG.X86.sseTaint.checkBlock (τr [.ebx, .ecx, .esi, .esp])
       (([.mov .eax (.reg .ecx), .imul3 .eax .eax 8, .alu .add .eax (.reg .ebx),
         .mov .edx (.mem (Impl.MlKem.X86.at_ .eax Layout.oFidx)), .mov .eax (.reg .ecx),
         .imul3 .eax .eax (BitVec.ofNat 32 (2 ^ p.a)), .alu .add .edx (.reg .eax),
@@ -212,13 +214,19 @@ theorem leafHead_taint (p : Params) (k' : Nat) :
   kernel_rfl
 
 theorem copy_esi_ebx (d₁ d₂ : Nat) :
-    VG.X86.taint.checkBlock (τr [.ebx, .ecx, .esi, .esp])
+    VG.X86.sseTaint.checkBlock (τr [.ebx, .ecx, .esi, .esp])
       [.mov .eax (.mem (Impl.MlKem.X86.at_ .esi d₁)), .store (Impl.MlKem.X86.at_ .ebx d₂) .eax] =
       some (τr [.ebx, .ecx, .esi, .esp]) := by
   kernel_rfl
 
+theorem copy_esi_ebx_x (d₁ d₂ : Nat) :
+    VG.X86.sseTaint.checkBlock (τr [.ebx, .ecx, .esi, .esp])
+      [.movdquLoad .xmm1 (Impl.MlKem.X86.at_ .esi d₁), .movdquStore (Impl.MlKem.X86.at_ .ebx d₂) .xmm1] =
+      some (τr [.ebx, .ecx, .esi, .esp]) := by
+  kernel_rfl
+
 theorem leafBody_taint (p : Params) (k' : Nat) :
-    (VG.X86.taint.check (τr [.ebx, .ecx, .esi, .esp]) (.block (leafBody p k')) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx, .ecx, .esi, .esp]) (.block (leafBody p k')) (.block [] 1)).isSome = true := by
   rw [check_block]
   have e : leafBody p k' = ([.mov .eax (.reg .ecx), .imul3 .eax .eax 8, .alu .add .eax (.reg .ebx),
         .mov .edx (.mem (Impl.MlKem.X86.at_ .eax Layout.oFidx)), .mov .eax (.reg .ecx),
@@ -231,8 +239,8 @@ theorem leafBody_taint (p : Params) (k' : Nat) :
       (copyWords .ebx (Layout.laneA k' + (p.n + 32)) .esi 0 (p.n / 4) ++ []) := by
     simp only [leafBody, List.append_assoc, List.append_nil]
   rw [e]
-  exact congrArg Option.isSome ((checkBlock_app (A := VG.X86.taint) (leafHead_taint p k') _).trans
-    (checkBlock_copy copy_esi_ebx _ _ _ []))
+  exact congrArg Option.isSome ((checkBlock_app (A := VG.X86.sseTaint) (leafHead_taint p k') _).trans
+    (checkBlock_copy copy_esi_ebx copy_esi_ebx_x _ _ _ []))
 
 /-! ## A lane's leaf, and the leaves of a group -/
 
@@ -250,7 +258,7 @@ theorem leafLane_piece {p : Params} {stk4 : Nat} (hp : FP p) (g k' : Nat) (hk' :
   rw [leafLane_eq]
   refine Piece.seq (treeOf_piece hp k' hk' (4 * g) hg
     (fun s₀ m => GOk p s₀ m g ∧ ∀ j < k', LeafReady p s₀ m j (tk p (4 * g) j)) (fun s₀ m _ hm => hm.1.1)) ?_
-  refine Piece.taint [.ebx, .ecx, .esi, .esp] (fun s₀ s h₀ ⟨hb, ⟨hg', hl⟩, he, hs⟩ => ?_)
+  refine pieceSse [.ebx, .ecx, .esi, .esp] (fun s₀ s h₀ ⟨hb, ⟨hg', hl⟩, he, hs⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _, he, hs⟩ ⟨hb', _, he', hs'⟩ r hr => ?_) (leafBody_taint p k')
   · have hn := hp.n32; have hk := hp.k
     have hR := rootsN hp g

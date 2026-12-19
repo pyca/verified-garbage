@@ -57,8 +57,8 @@ include hA
 
 /-- The prologue and the indices. -/
 theorem ct_fentry (hr : Agree P [.r3]) :
-    RelCT isa P (.block (Impl.SlhDsa.PPC64LE.Verify.fpro ++ Impl.SlhDsa.PPC64LE.Fors.indices p.a p.k ++
-      ([.li .r22 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Impl.SlhDsa.PPC64LE.Verify.fpro) (.seq (Impl.SlhDsa.PPC64LE.Fors.indices p.a p.k)
+      (.block ([.li .r22 0] : List Instr)))) fun _ _ => True := by
   rcases hA with ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ <;>
     simp only [ha, hk] <;> exact taintR _ hr (by taint_decide)
 

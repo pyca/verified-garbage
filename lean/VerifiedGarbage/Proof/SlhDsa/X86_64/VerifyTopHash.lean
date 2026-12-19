@@ -108,17 +108,6 @@ theorem movs_ok : ∀ (ps : List (Reg × Arg)) (t : State),
 
 /-! ## Regions -/
 
-/-- The stack below `SP`. -/
-theorem below_SP {L : VL} {k : Nat} (hk : k ≤ L.st + 8) :
-    below L.SP k = ⟨L.B + BitVec.ofNat 64 (L.st + 8 - k), k⟩ := by
-  show (⟨L.SP - BitVec.ofNat 64 k, k⟩ : Region) = _
-  congr 1
-  rw [VL.SP, Offset.sub_ofNat_eq _ (a := k) (b := L.st + 8) hk, BitVec.add_sub_cancel]
-
-theorem free_below {L : VL} (_hL : L.Ok) {k : Nat} (hk : k ≤ L.st + 8) : Free L (below L.SP k) := by
-  rw [below_SP hk]
-  exact .inr (Offset.sub_base _ (by omega))
-
 /-- Parts of `scratch` from the nodes up to the saved registers. -/
 theorem free_hi {L : VL} (hL : L.Ok) {o l : Nat} (h₁ : 12640 ≤ o) (h₂ : o + l ≤ 34080) : Free L ⟨at' L.S o, l⟩ := by
   have hn := hL.n32

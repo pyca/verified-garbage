@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Sha2
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHA2) on x86 (32-bit): the digest `H_msg(R, PK.seed, PK.root, M′)`
@@ -65,47 +67,17 @@ theorem copy_ok {s₀ t : State} (h₀ : E.Pre s₀) (hc : E.C s₀ t) {sr : Reg
     (k : ∀ t', E.C s₀ t' → (∀ r, r ≠ .eax → t'.gpr r = t.gpr r) →
       (∀ j < 4 * w, t'.mem (E.sat s₀ d₂ + BitVec.ofNat 64 j) = f j) → Frame [⟨E.sat s₀ d₂, 4 * w⟩] t.mem t'.mem → Q t') :
     WP isa (.block (Impl.SlhDsa.X86.copyWords .ebx d₂ sr d₁ w)) t Q := by
-  have hn := E.nS h₀
   have hb := E.ebx h₀ hc
-  let D : Region := ⟨E.sat s₀ d₂, 4 * w⟩
-  let Inv : Nat → State → Prop := fun i u => E.C s₀ u ∧ (∀ r, r ≠ .eax → u.gpr r = t.gpr r) ∧
-    Thash4Sha2.Cont u.mem (E.sat s₀ d₂) f (4 * i) ∧ Frame [D] t.mem u.mem
-  refine WP.mono (wp_range_flatMap (M := isa) Inv (fun i u hi ⟨c, g, ct, fr⟩ => ?_) w (Nat.le_refl _) t
-    ⟨hc, fun _ _ => rfl, fun j hj => absurd hj (Nat.not_lt_zero j), Frame.refl _ _⟩)
-    fun u ⟨c, g, ct, fr⟩ => k u c g ct fr
-  have ea₁ : addr SB (d₁ + 4 * i) = SB.setWidth 64 + BitVec.ofNat 64 (d₁ + 4 * i) :=
-    Proof.MlKem.X86.ea_off (by omega_arith)
-  have ea₂ : addr (E.S s₀) (d₂ + 4 * i) = E.sat s₀ d₂ + BitVec.ofNat 64 (4 * i) := by
-    rw [E.addr_sat h₀ (by omega_arith), E.sat_add]
-  refine wp_ldm (B := SB) (o := d₁ + 4 * i) (by rw [g sr hsr, hs]) (by
-    rw [ea₁]
-    exact hin u c _ _ ⟨_, List.mem_singleton_self _, by
-      simp only [Region.Contains]
-      rw [show SB.setWidth 64 + BitVec.ofNat 64 (d₁ + 4 * i) = SB.setWidth 64 + BitVec.ofNat 64 d₁ +
-        BitVec.ofNat 64 (4 * i) by rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat], Offset.add_sub_cancel_left,
-        BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
-      omega_arith⟩) fun u₂ v₂ => ?_
-  refine wp_stm (B := E.S s₀) (o := d₂ + 4 * i) (by rw [v₂.other _ (by decide), g _ (by decide), hb])
-    (by rw [v₂.wr, ea₂, ← E.sat_add]; exact E.inScr h₀ c (by omega_arith)) fun u₃ m₃ => WP.block_nil ?_
-  have fr₃ : Frame [D] u.mem u₃.mem := by
-    rw [m₃.mem, v₂.mem, ea₂]
-    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
-  refine ⟨E.keep h₀ c (by rw [m₃.rd, v₂.rd]) (by rw [m₃.wr, v₂.wr]) (by rw [m₃.gpr, v₂.other _ (by decide)])
-      (by rw [m₃.gpr, v₂.other _ (by decide)]) fr₃ fun r hr => ?_,
-    fun r hr => by rw [m₃.gpr, v₂.other _ hr, g r hr], ?_, fr.trans fr₃⟩
-  · simp only [List.mem_singleton] at hr; subst hr; exact hfree
-  · rw [m₃.mem, v₂.mem, ea₂, v₂.gpr, show 4 * (i + 1) = 4 * i + 4 by omega_arith]
-    refine Thash4Sha2.cont_writeW32 ct (by omega_arith) fun j hj => ?_
-    rw [ea₁, ← Mem.readW_byte _ _ hj, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-    rw [fr _ fun r hr hcon => ?_]
-    · rw [Nat.add_assoc]; exact hsrc _ (by omega_arith)
-    · simp only [List.mem_singleton] at hr; subst hr
-      refine hd _ ?_ hcon
-      simp only [Region.Contains]
-      rw [show SB.setWidth 64 + BitVec.ofNat 64 (d₁ + 4 * i + j) = SB.setWidth 64 + BitVec.ofNat 64 d₁ +
-        BitVec.ofNat 64 (4 * i + j) by rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_assoc],
-        Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
-      omega_arith
+  refine (Copy.copyWords_wp (D := E.sat s₀ d₂) (S := SB.setWidth 64 + BitVec.ofNat 64 d₁) (by decide) hsr
+    (fun j hj => by rw [hb, E.addr_sat h₀ (by omega_arith), E.sat_add])
+    (fun j hj => by
+      rw [hs]
+      exact (Proof.MlKem.X86.ea_off (by omega_arith)).trans (by rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]))
+    (E.inScr h₀ hc (by omega_arith))
+    (hin t hc _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩) hd.symm (by omega_arith)).mono
+    fun u c => k u (E.keep h₀ hc c.rd c.wr (c.gpr _ (by decide)) (c.gpr _ (by decide)) c.frame fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact hfree) c.gpr (fun j hj => by
+        rw [c.bytes j hj, ← hsrc j hj, BitVec.add_assoc, BitVec.ofNat_add_ofNat]) c.frame
 
 end HEnv
 
@@ -134,7 +106,7 @@ theorem mgfPrep_eq {p : Spec.SlhDsa.Params} (h16 : p.n = 16) : mgfPrep p = mgfPr
   unfold mgfPrep; rw [h16]; rfl
 
 theorem tt_mgf {p : Spec.SlhDsa.Params} (h16 : p.n = 16) :
-    (VG.X86.taint.check (τr [.esp, .ebx, .esi]) (.block (mgfPrep p)) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi]) (.block (mgfPrep p)) (.block [] 1024)).isSome = true := by
   rw [mgfPrep_eq h16]; rfl
 
 namespace HEnv
@@ -157,7 +129,7 @@ theorem mgf_piece {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {K : State → State
       (.block (mgfPrep p)) := by
   have o5 : oMb = 37216 := rfl
   have os : Layout.oPkSeed = 3232 := rfl
-  refine Piece.taint [.esp, .ebx, .esi] (fun s₀ t h₀ ⟨hc, hk, hin, hesi⟩ => ?_)
+  refine pieceSse [.esp, .ebx, .esi] (fun s₀ t h₀ ⟨hc, hk, hin, hesi⟩ => ?_)
     (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _, _, he⟩ ⟨hc', _, _, he'⟩ r hr => ?_) (tt_mgf h16)
   swap
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -242,7 +214,7 @@ theorem mgf_piece {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {K : State → State
 
 end HEnv
 
-theorem tt_finDig : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Sha2.finBlk
+theorem tt_finDig : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Sha2.finBlk
     [.mov .eax (.imm (BitVec.ofNat 32 (2 * 16 + 36)))] (Impl.SlhDsa.X86.scr .edx Layout.oDigest))) (.block [] 1024)).isSome =
     true := rfl
 
@@ -273,7 +245,7 @@ theorem hashD_piece {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {f : Impl.SlhDsa.X
     (hK : ∀ s₀ s s', E.Pre s₀ → K s₀ s → E.C s₀ s' → Frame (E.DF s₀) s.mem s'.mem → K s₀ s')
     {i : Nat} (hi : i < 8) {Rv Seed Root Hdr Ctx Msg : State → List Byte}
     (hr : E.PieceOk (.mem (Impl.SlhDsa.X86.argAt i)) 16 (fun s₀ => E.A s₀ i) Rv)
-    (ttR : (VG.X86.taint.check (τr [.esp, .ebx]) (.block [.mov .esi (.mem (Impl.SlhDsa.X86.argAt i))])
+    (ttR : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block [.mov .esi (.mem (Impl.SlhDsa.X86.argAt i))])
       (.block [] 1024)).isSome = true)
     (hRd : ∀ s₀, E.Pre s₀ → Region.Disjoint ⟨(E.A s₀ i).setWidth 64, 16⟩ (E.mbR s₀))
     (hSl : ∀ s₀, E.Pre s₀ → (Seed s₀).length = 16) (hRl : ∀ s₀, E.Pre s₀ → (Root s₀).length = 16)
@@ -333,7 +305,7 @@ theorem hashD_piece {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {f : Impl.SlhDsa.X
       (fun s₀ h₀ => hbuf s₀ h₀ _ _ (by omega_arith) (by omega_arith)) (fun _ => rfl))) ?_
   -- `R`'s address
   refine Piece.seq (B := fun s₀ s => E.C s₀ s ∧ K s₀ s ∧ bytesAt s.mem (E.sat s₀ (oMb + 32)) 32 = inner s₀ ∧
-      s.gpr .esi = E.A s₀ i) (Piece.taint [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk, hb⟩ => ?_)
+      s.gpr .esi = E.A s₀ i) (pieceSse [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk, hb⟩ => ?_)
     (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') ttR) ?_
   · rw [← List.append_nil [Instr.mov .esi (.mem (Impl.SlhDsa.X86.argAt i))]]
     exact (E.mv_arg (d := .esi) (by decide) (by decide) hi).2.2 s₀ t h₀ hc [] _ fun t' u => WP.block_nil

@@ -51,7 +51,7 @@ variable {L : Layout} (hL : Lays L) {P : State → State → Prop}
 include hL
 
 theorem ct_entry (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.a0, .a2], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Xmss.pro ++ Xmss.digits L ++ ([.li .s5 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Xmss.pro) (.seq (Xmss.digits L) (.block [.li .s5 0]))) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_final (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s2], x.gpr r = y.gpr r) :

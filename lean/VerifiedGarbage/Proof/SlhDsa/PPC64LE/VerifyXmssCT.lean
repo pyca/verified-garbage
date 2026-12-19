@@ -549,11 +549,12 @@ theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {nod
       (fun b h => ⟨h.r19, by rw [h.wr]; exact regions_scr hR₂⟩) (fun a b ha hb => (ag_xk hsp hx4 ha hb).1)
       (fun a h => ⟨h.spLe, h.stkS⟩) (fun b h => ⟨h.spLe, h.stkS⟩))
     (tP hR₁) (tP hR₂) ?_
-  exact ct_ptail hh fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hsp], fun _ h => absurd h List.not_mem_nil⟩
+  exact ct_ptail fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hsp], fun _ h => absurd h List.not_mem_nil⟩
 
 include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx4 ht1 in
 /-- The path's loop in two runs. -/
-theorem path_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {node₁ node₂ : List Byte} :
+theorem path_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (h6₁ : σ₁.gpr .r6 = BitVec.ofNat 64 p.hp)
+    (h6₂ : σ₂.gpr .r6 = BitVec.ofNat 64 p.hp) {node₁ node₂ : List Byte} :
     RelCT isa (fun a b => (1 ≤ p.hp ∧ p.hp ≤ p.hp ∧ PI p σ₁ S sig pk₁ a₁ D node₁ (p.hp - p.hp) a) ∧
       (1 ≤ p.hp ∧ p.hp ≤ p.hp ∧ PI p σ₂ S sig pk₂ a₂ D node₂ (p.hp - p.hp) b))
       (.loop (Impl.SlhDsa.PPC64LE.Verify.pathBody p f) (.nonzero .d .r9)) fun _ _ => True := by
@@ -563,7 +564,7 @@ theorem path_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {node₁
       · exact RelCT.mono (pathBody_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx4 T ht1 hh (z := p.hp - m) (by omega))
           (fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => ⟨ha, hb⟩) fun _ _ h => h
       · exact RelCT.of_false fun a b ⟨⟨h1, h2, _⟩, _⟩ => hm ⟨h1, h2⟩)
-    (path_step hz T ht1 hR₁ hidx₁ hh9) (path_step hz T ht1 hR₂ hidx₂ hh9) p.hp) (fun _ _ h => h) fun _ _ _ => trivial
+    (path_step hz T ht1 hR₁ hidx₁ hh9 h6₁) (path_step hz T ht1 hR₂ hidx₂ hh9 h6₂) p.hp) (fun _ _ h => h) fun _ _ _ => trivial
 
 end
 
@@ -685,8 +686,8 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
   have hh1 : 1 ≤ p.hp := by omega
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
   obtain ⟨hp0, hp1, hp2, hsp, -, hmsg⟩ := hpub
-  obtain ⟨R₁, ⟨pk₁, a₁, E₁⟩, i₁⟩ := h₁
-  obtain ⟨R₂, ⟨pk₂, a₂, E₂⟩, i₂⟩ := h₂
+  obtain ⟨R₁, ⟨pk₁, a₁, E₁⟩, i₁, h6₁⟩ := h₁
+  obtain ⟨R₂, ⟨pk₂, a₂, E₂⟩, i₂, h6₂⟩ := h₂
   obtain ⟨S, eS⟩ : ∃ S, s₁.gpr .r3 = S := ⟨_, rfl⟩
   have eS₂ : s₂.gpr .r3 = S := by rw [← hp0, eS]
   have hR₁ : Regions s₁ S [⟨s₁.gpr .r5, p.xmssSigLen⟩] ⟨S, 0⟩ := by rw [← eS]; exact R₁
@@ -742,10 +743,10 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
     refine relSeq (ct_pinit fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx4 hx.1 hy.1).1, fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact (ag_xk hsp hx4 hx.1 hy.1).2.2.1⟩)
       (fun a ⟨h, hn⟩ => pinit_ok hz h hn) (fun b ⟨h, hn⟩ => pinit_ok hz h hn) ?_
-    refine relSeq (RelCT.mono (path_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx4 T ht1 hh) (fun a b ⟨ha, hb⟩ =>
+    refine relSeq (RelCT.mono (path_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx4 T ht1 hh h6₁ h6₂) (fun a b ⟨ha, hb⟩ =>
         ⟨⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact ha⟩, ⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact hb⟩⟩)
         fun _ _ h => h)
-      (fun a h => path_ok hz T ht1 hR₁ hidx₁ hh1 hh9 h) (fun b h => path_ok hz T ht1 hR₂' hidx₂ hh1 hh9 h) ?_
+      (fun a h => path_ok hz T ht1 hR₁ hidx₁ hh1 hh9 h6₁ h) (fun b h => path_ok hz T ht1 hR₂' hidx₂ hh1 hh9 h6₂ h) ?_
     exact ct_xepi hz fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx4 hx.xk hy.xk).1, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (ag_xk hsp hx4 hx.xk hy.xk).2.1⟩
   exact (hct _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
@@ -775,7 +776,7 @@ def xSig : Addr := BitVec.ofNat 64 0x200000
 /-- A state of the precondition: `scratch` and the signature apart, memory zero. -/
 def xmssPkSat (p : Params) : State where
   gpr r := match r with
-    | .r3 => xS | .r5 => xSig | _ => 0
+    | .r3 => xS | .r5 => xSig | .r6 => BitVec.ofNat 64 p.hp | _ => 0
   lr := 0
   sp := 0x400000
   mem := tabMem ((famOf p).sat p.n) xS
@@ -796,7 +797,7 @@ theorem xmssPkSat_pre (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
     fun r hr => ?_, fun r hr => ?_, by show 0 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
     fun x _ h => by simp [Region.Contains] at h, fun r hr => ?_⟩,
     ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hz.n32 xS⟩, by
-      show (0 : BitVec 64).toNat < 2 ^ p.hp; exact Nat.two_pow_pos _⟩
+      show (0 : BitVec 64).toNat < 2 ^ p.hp; exact Nat.two_pow_pos _, rfl⟩
   · simp only [List.mem_singleton] at hr; subst hr
     show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega
   · simp only [List.mem_singleton] at hr; subst hr

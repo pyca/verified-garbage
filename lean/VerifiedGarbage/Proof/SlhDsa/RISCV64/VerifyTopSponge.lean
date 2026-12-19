@@ -359,27 +359,76 @@ theorem readW_zero {m : Mem} {a : Addr} (h : ∀ i < 8, m (a + BitVec.ofNat 64 i
 
 /-- `zeroState`: the Keccak state zeroed. -/
 theorem zeroState_ok {s : State} {S : Addr} (H : SS s S) :
-    WP isa (.block Shake.zeroState) s fun s' => Kp (hashR s S) s s' ∧
+    WP isa Shake.zeroState s fun s' => Kp (hashR s S) s s' ∧
       stateAt s'.mem (at' S Layout.oStream) = Spec.Sha3.zero := by
   have hin : InRegions s.wr (at' S Layout.oStream) 200 :=
     H.cov _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  rw [Shake.zeroState, ← List.append_nil (zeroWords .s2 Layout.oStream 25)]
-  have e2 : s.gpr .s2 + BitVec.ofNat 64 Layout.oStream = at' S Layout.oStream := by rw [H.s2]
-  refine zeroWords_ok (t := .s2) (d := Layout.oStream) (w := 25) (by decide) (by decide)
-    (by rw [e2]; exact al_at H.al8 (by have := H.fit; simp only [Layout.oStream]; omega_using [this]) (by decide))
-    (by decide) (by rw [e2]; exact hin) fun s₂ k₂ f₂ b₂ => WP.block_nil ⟨?_, ?_⟩
-  · rw [e2] at f₂
-    exact ⟨k₂.rd, k₂.wr, k₂.sp, fun r hr => k₂.gpr r (by revert hr; revert r; decide),
-      f₂.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp⟩
-  · rw [e2] at b₂
+  have hfit := H.fit
+  have eS : Layout.oStream = 1824 := rfl
+  refine WP.seq (wp_addi (imm := Layout.oStream) (by decide) fun s₁ u₁ =>
+    wp_addi (imm := Layout.oStream + 200) (by decide) fun s₂ u₂ => WP.block_nil ?_)
+  have O₂ : Only [.t1, .t2] s s₂ := ((upd_only u₁).trans (upd_only u₂)).mono (by decide)
+  refine wpLoop (I := fun m u => 0 < m ∧ m ≤ 5 ∧ Keep [.t1, .t2, .t6] s u ∧
+      Frame [stR S] s.mem u.mem ∧ u.gpr .t1 = at' S (Layout.oStream + 40 * (5 - m)) ∧
+      u.gpr .t2 = at' S (Layout.oStream + 200) ∧
+      ∀ q < 40 * (5 - m), u.mem (at' S Layout.oStream + BitVec.ofNat 64 q) = 0)
+    (fun m => !decide (m = 1)) (fun m => m - 1) (fun m u ⟨hm0, hm5, K, F, h1, h2, hz⟩ => ?_) 5
+    ⟨by decide, by decide, O₂.keep.mono (by decide), by rw [O₂.mem]; exact Frame.refl _ _,
+      by rw [u₂.other _ (by decide), u₁.gpr, H.s2]; rfl, by rw [u₂.gpr, u₁.other _ (by decide), H.s2],
+      fun q hq => absurd hq (by omega_using [])⟩
+  obtain ⟨j, hj⟩ : ∃ j, j = 5 - m := ⟨_, rfl⟩
+  have hj5 : j < 5 := by omega_using [hj, hm0, hm5]
+  have hT : u.gpr .t1 + BitVec.ofNat 64 0 = at' S (Layout.oStream + 40 * j) := by rw [h1, BitVec.add_zero, hj]
+  refine zeroWords_ok (t := .t1) (d := 0) (w := 5) (by decide) (by decide)
+    (by rw [hT]; exact al_at H.al8 (by rw [eS]; omega_using [hfit, hj5]) (by rw [eS]; omega_using []))
+    (by decide) (by rw [hT, K.wr, ← at_add]; exact InRegions.sub hin (by omega_using [hj5])) fun u₁ k₁ f₁ b₁ => ?_
+  refine wp_addi (imm := 40) (by decide) fun u₂ e₂ => WP.block_nil ?_
+  rw [hT] at f₁ b₁
+  have K' : Keep [.t1, .t2, .t6] s u₂ := ((K.trans k₁).trans (upd_only e₂).keep).mono (by decide)
+  have g1 : u₂.gpr .t1 = at' S (Layout.oStream + 40 * (j + 1)) := by
+    rw [e₂.gpr, k₁.gpr _ (by decide), h1, ← hj, at_add, Nat.mul_succ, Nat.add_assoc]
+  have g2 : u₂.gpr .t2 = at' S (Layout.oStream + 200) := by
+    rw [e₂.other _ (by decide), k₁.gpr _ (by decide), h2]
+  have F' : Frame [stR S] s.mem u₂.mem := by
+    rw [e₂.mem]
+    exact F.trans (f₁.sub fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega_using []) (by omega_using [hj5])⟩)
+  have hz' : ∀ q < 40 * (j + 1), u₂.mem (at' S Layout.oStream + BitVec.ofNat 64 q) = 0 := fun q hq => by
+    rw [e₂.mem]
+    by_cases c : q < 40 * j
+    · rw [at_add, byte_frame f₁ fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact disj_scr S (.inl (by omega_using [c])) (by rw [eS]; omega_using [hq, hj5])
+          (by rw [eS]; omega_using [hj5]), ← at_add]
+      exact hz q (by omega_using [c, hj])
+    · have := congrArg (fun l => l.getD (q - 40 * j) 0) b₁
+      simp only [bytesAt_getD _ _ (show q - 40 * j < 8 * 5 by omega_using [hq, c])] at this
+      rw [at_add, show Layout.oStream + 40 * j + (q - 40 * j) = Layout.oStream + q by omega_using [c],
+        ← at_add] at this
+      rw [this, List.getD_eq_getElem?_getD, List.getElem?_replicate,
+        ite_eq_left (show q - 40 * j < 8 * 5 by omega_using [hq, c])]; rfl
+  have hc : (u₂.gpr .t1 != u₂.gpr .t2) = !decide (m = 1) := by
+    rw [g1, g2]
+    by_cases e : m = 1
+    · subst e; rw [show j + 1 = 5 by omega_using [hj]]; simp
+    · have := Offset.add_ofNat_ne S (a := Layout.oStream + 40 * (j + 1)) (b := Layout.oStream + 200)
+        (by rw [eS]; omega_using [hj5]) (by rw [eS]; decide) (by omega_using [hj, hm0, e])
+      simp [at', this, e]
+  refine ⟨congrArg some hc, fun hc' => ⟨⟨K'.rd, K'.wr, K'.sp, fun r hr => K'.gpr r (by revert hr; revert r; decide),
+      F'.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp⟩, ?_⟩,
+    fun hc' => ⟨by omega_using [hm0], ?_⟩⟩
+  · have hm : m = 1 := by simpa using hc'
+    have e1 : j + 1 = 5 := by omega_using [hj, hm]
+    rw [e1] at hz'
     refine Vector.ext fun i hi => ?_
     simp only [stateAt, Spec.Sha3.zero, Vector.getElem_ofFn, Vector.getElem_replicate]
-    refine readW_zero fun j hj => ?_
-    have := congrArg (fun l => l.getD (8 * i + j) 0) b₂
-    simp only [bytesAt_getD _ _ (show 8 * i + j < 8 * 25 by omega_using [hi, hj])] at this
-    rw [addr_add, this]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_replicate_of_lt (show 8 * i + j < 8 * 25 by omega_using [hi, hj])]
-    rfl
+    refine readW_zero fun j' hj' => ?_
+    rw [addr_add]
+    exact hz' _ (by omega_using [hi, hj'])
+  · have hm : m ≠ 1 := by simpa using hc'
+    have e' : 5 - (m - 1) = j + 1 := by omega_using [hj, hm0, hm5, hm]
+    exact ⟨by omega_using [hm0, hm], by omega_using [hm5], K', F', by rw [e', g1], g2, by rw [e']; exact hz'⟩
 
 /-- The message `hashM'` hashes: the strings `xs` (`n` bytes each), then
 `M′ = 0 ‖ ctx_len ‖ ctx ‖ M`. -/
@@ -667,7 +716,7 @@ def HI (σ : State) (S : Addr) (L : Nat) (c : Bool) (a : State) : Prop :=
     (c = true → (a.gpr .a0).toNat = L % 136)
 
 theorem zeroState_ct {P : State → State → Prop} (hP : ∀ a b, P a b → a.sp = b.sp ∧ a.gpr .s2 = b.gpr .s2) :
-    RelCT isa P (.block Shake.zeroState) fun _ _ => True :=
+    RelCT isa P Shake.zeroState fun _ _ => True :=
   taintR [.s2] (fun a b h => ⟨(hP a b h).1, fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact (hP a b h).2⟩) (by taint_decide)
 

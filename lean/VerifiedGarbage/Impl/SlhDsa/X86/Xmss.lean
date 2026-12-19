@@ -70,8 +70,8 @@ def leafBody : Prog isa :=
 /-- The heights: `levels` from the `2^h′` leaves, the authentication path at
 `sig + len·n`, zeroed first. -/
 def heights : Prog isa :=
-  .seq (.block ([.mov .esi (.mem aSig), .alu .add .esi (.imm (BitVec.ofNat 32 (L.len * L.n))), .mov .eax (.imm 0)] +++
-      (List.range (hp * L.n / 4)).map (fun w => .store (at_ .esi (4 * w)) .eax) +++
+  .seq (.block ([.mov .esi (.mem aSig), .alu .add .esi (.imm (BitVec.ofNat 32 (L.len * L.n)))] +++
+      zeroWords .esi 0 (hp * L.n / 4) +++
       Tree.setParams (.mem aIdx) (.imm 0) (.imm 0) (.imm 2) (.imm 0) +++
       scr .eax Layout.oN +++ [.mov .ecx (.imm (BitVec.ofNat 32 (2 ^ hp))), .mov .edx (.imm 0)]))
     (callWith [.esi, .edx, .ecx, .eax] levelsName (Tree.levels L t4name t4))

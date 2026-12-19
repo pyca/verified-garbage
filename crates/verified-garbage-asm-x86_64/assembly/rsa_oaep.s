@@ -506,20 +506,21 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma512:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3552
+	sub rsp, 1520
 	test byte ptr [rsp], 0
-	mov ecx, 3456
+	mov ecx, 1408
 218:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
 	add ecx, -128
 	jne 218b
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 3552
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 1520
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -1035,20 +1036,21 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3552
+	sub rsp, 1520
 	test byte ptr [rsp], 0
-	mov ecx, 3456
+	mov ecx, 1408
 218:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
 	add ecx, -128
 	jne 218b
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 3552
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 1520
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -1548,20 +1550,21 @@ vg_rsa_oaep_decrypt_precomputed_crt_adx:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3552
+	sub rsp, 1520
 	test byte ptr [rsp], 0
-	mov ecx, 3456
+	mov ecx, 1408
 218:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
 	add ecx, -128
 	jne 218b
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 3552
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 1520
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2060,19 +2063,20 @@ vg_rsa_oaep_decrypt_precomputed:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3552
+	sub rsp, 1520
 	test byte ptr [rsp], 0
-	mov ecx, 3520
+	mov ecx, 1472
 218:
+	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
 	sub ecx, 64
 	jne 218b
+	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3552
+	add rsp, 1520
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

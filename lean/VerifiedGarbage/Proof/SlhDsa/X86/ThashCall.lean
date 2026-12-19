@@ -14,6 +14,10 @@ import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.MlKem.X86.Piece
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Layout
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit): a call of `thash4`
@@ -572,7 +576,7 @@ theorem after_args {F : Thash4Fam} {stack o stride len : Nat} {s s₁ s₃ : Sta
 /-- The arguments' block, for any lanes, `stride` and `len`: the analysis
 does not look at immediates. -/
 theorem args_taint (o stride len : Nat) :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (thashArgs o stride len)) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (thashArgs o stride len)) (.block [] 1024)).isSome = true := by
   rfl
 
 /-- A call of `thash4`, as a piece of its caller: from states where the call
@@ -600,7 +604,7 @@ theorem thashCall_piece {Pre : State → Prop} {Pub : State → State → Prop} 
   -- the first block
   let B₁ : State → State → Prop := fun s₀ s₁ => ∃ s, A s₀ s ∧ Blk1 s s₁
   have p₁ : Piece Pre Pub A B₁ (.block (scr .eax Layout.oKeccak)) :=
-    Piece.taint [.esp, .ebx] (fun s₀ s _ ha => (blk1_wp s).mono fun s₁ h => ⟨s, ha, h⟩)
+    pieceSse [.esp, .ebx] (fun s₀ s _ ha => (blk1_wp s).mono fun s₁ h => ⟨s, ha, h⟩)
       (hR fun s₀ s h₀ ha => ⟨(hA _ _ h₀ ha).2.1, (hA _ _ h₀ ha).2.2⟩) (by taint_decide)
   have hB₁ : ∀ s₀ s₁, Pre s₀ → B₁ s₀ s₁ → s₁.gpr .ebx = Sf s₀ ∧ s₁.gpr .esp = Ef s₀ := fun s₀ s₁ h₀ ⟨s, ha, b⟩ =>
     ⟨by rw [b.other _ (by decide)]; exact (hA _ _ h₀ ha).2.1, by rw [b.other _ (by decide)]; exact (hA _ _ h₀ ha).2.2⟩
@@ -614,7 +618,7 @@ theorem thashCall_piece {Pre : State → Prop} {Pub : State → State → Prop} 
       refine ⟨by rw [b₃.other _ (by decide) (by decide) (by decide), pushed_gpr _ _ (by decide), x₁],
         by rw [b₃.other _ (by decide) (by decide) (by decide), pushed_esp, x₂]; rfl⟩
   have p₃ : Piece Pre Pub A₂ B₃ (.block (thashArgs o stride len)) :=
-    Piece.taint [.esp, .ebx] (fun s₀ s₂ _ h => (blk3_wp o stride len s₂).mono fun s₃ b => ⟨s₂, h, b⟩)
+    pieceSse [.esp, .ebx] (fun s₀ s₂ _ h => (blk3_wp o stride len s₂).mono fun s₃ b => ⟨s₂, h, b⟩)
       (fun s₀ s₀' s s' h₀ h₀' hp ⟨s₁, b₁, e₁⟩ ⟨s₁', b₁', e₁'⟩ r hr => by
         obtain ⟨e₃, e₄⟩ := hpub _ _ h₀ h₀' hp
         obtain ⟨x₁, x₂⟩ := hB₁ _ _ h₀ b₁

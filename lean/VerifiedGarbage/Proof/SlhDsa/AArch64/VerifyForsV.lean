@@ -147,7 +147,7 @@ theorem forsPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.
   simp only [Impl.SlhDsa.AArch64.Verify.forsPk, Impl.SlhDsa.AArch64.Verify.forsGroup,
     Impl.SlhDsa.AArch64.Verify.forsLeaves, Impl.SlhDsa.AArch64.Verify.forsUp,
     Impl.SlhDsa.AArch64.Verify.forsUpLane, Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall,
-    Code.aarch64Depth, Nat.max_le, h,
+    Impl.SlhDsa.AArch64.Fors.indices, Code.aarch64Depth, Nat.max_le, h,
     Nat.zero_le, and_self]
 
 /-- What the cleanup of `forsPk`'s callers needs of its code (`Scrub.sideAll`). -/
@@ -157,7 +157,8 @@ theorem forsPk_side (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (f : Impl.SlhDsa.AArch
   simp only [Impl.SlhDsa.AArch64.Verify.forsPk, Impl.SlhDsa.AArch64.Verify.forsGroup,
     Impl.SlhDsa.AArch64.Verify.forsLeaves, Impl.SlhDsa.AArch64.Verify.forsUp,
     Impl.SlhDsa.AArch64.Verify.forsUpLane, Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall,
-    Impl.SlhDsa.AArch64.Shake.layout, Impl.SlhDsa.AArch64.Verify.treeT, Impl.SlhDsa.AArch64.Verify.treeSig]
+    Impl.SlhDsa.AArch64.Shake.layout, Impl.SlhDsa.AArch64.Verify.treeT, Impl.SlhDsa.AArch64.Verify.treeSig,
+    Impl.SlhDsa.AArch64.Fors.indices]
   generalize f.t4 = t4 at hT ⊢
   have hl := hz.len
   generalize p.len = len at hl ⊢

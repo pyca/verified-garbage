@@ -181,9 +181,8 @@ def ksqz (dst : Arg) (len : Nat) : Prog isa :=
       (.ebp, .scr oKs)]))
     (callWith rs6 "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)
 
-/-- The Keccak state of the sponge, zeroed. -/
-def zeroState : List Instr :=
-  .mov .eax (.imm 0) :: (List.range 50).map fun i => .store (at_ .ebx (Layout.oStream + 4 * i)) .eax
+/-- The Keccak state of the sponge, zeroed (`eax` too). -/
+def zeroState : List Instr := zeroWords .ebx Layout.oStream 50
 
 /-- `SHAKE256(x₁ ‖ … ‖ xᵢ ‖ M′, len)` to `dst`, for the strings `x` of `n`
 bytes each at the arguments `xs`, `M′` the two bytes at `oHdr`, the context

@@ -108,14 +108,15 @@ theorem SHB.larg {V U idx d : Nat} {u v : State} (H : SHB hE t₀ u V U idx d v)
 /-- The first block of `topHeights` for `s < a`: `levels`'s parameters and arguments. -/
 theorem tb_wp {tt idx d : Nat} (C : TC p tt idx d) {v₀ w : State}
     (hI : ST hE t₀ v₀ tt idx d (2 ^ (p.a - Fors.s p.a)) w) :
-    WP isa (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++
-      copyWords .t3 0 .t4 0 (2 ^ (p.a - Fors.s p.a) * (⟨p.n, p.len⟩ : Layout).n / 8) ++
-      ([.addi .t2 .s6 ((⟨p.n, p.len⟩ : Layout).n + Fors.s p.a * (⟨p.n, p.len⟩ : Layout).n)] : List Instr) ++
-      Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
-      [Thash4.mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (p.a - Fors.s p.a)) ++
-      ([.li .a3 (Fors.s p.a), Thash4.mov .a4 .t2, Thash4.mov .a5 .s4] : List Instr))) w
+    WP isa (.seq (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++
+        lea .t5 .t3 (2 ^ (p.a - Fors.s p.a) * (⟨p.n, p.len⟩ : Layout).n)))
+      (.seq Fors.copyLoopW (.block (([.addi .t2 .s6 ((⟨p.n, p.len⟩ : Layout).n +
+          Fors.s p.a * (⟨p.n, p.len⟩ : Layout).n)] : List Instr) ++
+        Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
+        [Thash4.mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (p.a - Fors.s p.a)) ++
+        ([.li .a3 (Fors.s p.a), Thash4.mov .a4 .t2, Thash4.mov .a5 .s4] : List Instr))))) w
       fun v => LArg hE t₀ (p.a - Fors.s p.a) (Fors.s p.a) idx (d + p.n + Fors.s p.a * p.n) v ∧
-        Keep [.t3, .t4, .t6, .t2, .t0, .a0, .a1, .a2, .a3, .a4, .a5] w v := by
+        Keep [.t3, .t4, .t5, .t6, .t2, .t0, .a0, .a1, .a2, .a3, .a4, .a5] w v := by
   have hz := hE.hz
   have hn32 := hz.n32
   have hn16 := hz.n16
@@ -144,8 +145,11 @@ theorem tb_wp {tt idx d : Nat} (C : TC p tt idx d) {v₀ w : State}
     rw [show Layout.nodeSlots = 520 from rfl]
     have := Nat.mul_le_mul (show 2 ^ (p.a - Fors.s p.a) + 8 ≤ 520 by omega_using [hU]) hn32; omega_using [this]
   have hsn : Fors.s p.a * p.n ≤ 288 := by have := Nat.mul_le_mul hs9 hn32; omega_using [this]
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  refine WP.seq ?_
+  rw [List.append_assoc, ← List.append_nil (lea .t5 .t3 _)]
   refine lea_ok (.inr (by decide)) (by decide) fun t₁ o₁ e₁ => lea_ok (.inr (by decide)) (by decide) fun t₂ o₂ e₂ => ?_
+  refine lea_ok (off := 2 ^ (p.a - Fors.s p.a) * p.n) (.inl (by omega_using [hUn])) (by omega_using [hUn])
+    fun t₂' o₂' e₂' => WP.block_nil (WP.seq ?_)
   have hdst : t₂.gpr .t3 + BitVec.ofNat 64 0 = at' S Layout.oN := by
     rw [BitVec.add_zero, o₂.get _ (by decide), e₁, hb.s2]
   have hsrc : t₂.gpr .t4 + BitVec.ofNat 64 0 = at' S Layout.oRoots := by
@@ -155,28 +159,35 @@ theorem tb_wp {tt idx d : Nat} (C : TC p tt idx d) {v₀ w : State}
       ⟨at' S Layout.oRoots, 2 ^ (p.a - Fors.s p.a) * p.n⟩ :=
     disj_scr S (.inl (by rw [oN_eq, oRoots_eq]; omega_using [hUn])) (by rw [oN_eq]; omega_using [hUn])
       (by rw [oRoots_eq]; omega_using [hUn])
-  refine copyWords_ok (d₁ := 0) (d₂ := 0) (w := 2 ^ (p.a - Fors.s p.a) * p.n / 8) (by decide) (by decide)
-    (by omega_using [e8W, hUn]) (by omega_using [e8W, hUn])
-    (by rw [hsrc]; exact hE.al (by rw [oRoots_eq]; decide) (by rw [oRoots_eq]))
-    (by rw [hdst]; exact hE.al (by rw [oN_eq]; decide) (by rw [oN_eq]))
-    ⟨by rw [hsrc, e8W]; exact in_scr' hw₂ (by rw [oRoots_eq]; omega_using [hUn]),
-      by rw [hdst, e8W]; exact in_scr hw₂ (by rw [oN_eq]; omega_using [hUn]),
-      by rw [hdst, hsrc, e8W]; exact hdisNR, by omega_using [e8W, hUn]⟩ fun t₃ k₃ f₃ c₃ => ?_
-  rw [hdst, e8W] at f₃ c₃
-  rw [hsrc] at c₃
-  have O₂ : Only [.t3, .t4] w t₂ := (o₁.trans o₂).mono (by simp)
+  have hd0 : t₂.gpr .t3 = at' S Layout.oN := by rw [← hdst, BitVec.add_zero]
+  have hs0 : t₂.gpr .t4 = at' S Layout.oRoots := by rw [← hsrc, BitVec.add_zero]
+  have hpos : 0 < 2 ^ (p.a - Fors.s p.a) * p.n := Nat.mul_pos (Nat.two_pow_pos _) (by omega_using [hn16])
+  refine WP.mono (copyLoopW_ok (A := at' S Layout.oRoots) (D := at' S Layout.oN)
+    (w := 2 ^ (p.a - Fors.s p.a) * p.n / 8) (Q' := fun t₃ => Keep [.t6, .t4, .t3] t₂' t₃ ∧
+      Frame [⟨at' S Layout.oN, 8 * (2 ^ (p.a - Fors.s p.a) * p.n / 8)⟩] t₂'.mem t₃.mem ∧
+      bytesAt t₃.mem (at' S Layout.oN) (8 * (2 ^ (p.a - Fors.s p.a) * p.n / 8)) =
+        bytesAt t₂'.mem (at' S Layout.oRoots) (8 * (2 ^ (p.a - Fors.s p.a) * p.n / 8)))
+    (by omega_using [e8W, hpos]) (by omega_using [e8W, hUn]) (by rw [o₂'.get _ (by decide), hs0])
+    (by rw [o₂'.get _ (by decide), hd0]) (by rw [e₂', hd0, e8W])
+    (hE.al (by rw [oRoots_eq]; decide) (by rw [oRoots_eq])) (hE.al (by rw [oN_eq]; decide) (by rw [oN_eq]))
+    (by rw [o₂'.rd, o₂'.wr, e8W]; exact in_scr' hw₂ (by rw [oRoots_eq]; omega_using [hUn]))
+    (by rw [o₂'.wr, e8W]; exact in_scr hw₂ (by rw [oN_eq]; omega_using [hUn]))
+    (by rw [e8W]; exact hdisNR) fun t₃ k₃ f₃ c₃ => ⟨k₃, f₃, c₃⟩) fun t₃ ⟨k₃, f₃, c₃⟩ => ?_
+  rw [e8W] at f₃ c₃
+  have O₂ : Only [.t3, .t4, .t5] w t₂' := ((o₁.trans o₂).trans o₂').mono (by simp)
   rw [O₂.mem] at f₃ c₃
   -- the parameters and arguments
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
   rw [cast_ns]
   refine wp_addi (imm := p.n + Fors.s p.a * p.n) (by omega_using [hn32, hsn]) fun t₄ u₄ => ?_
-  have K₄ : Keep [.t3, .t4, .t6, .t2] w t₄ := ((O₂.keep.trans k₃).trans (upd_only u₄).keep).mono (by simp)
+  have K₄ : Keep [.t3, .t4, .t5, .t6, .t2] w t₄ := ((O₂.keep.trans k₃).trans (upd_only u₄).keep).mono (by simp)
   refine setParams_ok (by rw [K₄.get _ (by decide), hb.s2]) hE.reg.scr_al hfit (hE.scr_mem (by rw [K₄.wr, hb.wr]))
     (by unfold SrcOk; decide) (by unfold SrcOk; decide) (by unfold SrcOk; decide) (by unfold SrcOk; decide)
     fun t₅ K₅ v₀' v₁ v₂ v₃ f₅ => ?_
   simp only [srcv] at v₀' v₁ v₂ v₃
   refine largs_ok (C := 2 ^ (p.a - Fors.s p.a)) (z := Fors.s p.a) (is := []) (by omega_using [hU])
     (by omega_using [hs9]) fun t₆ O₆ a₀ a₁ a₂ a₃ a₄ a₅ => WP.block_nil ?_
-  have K₆ : Keep [.t3, .t4, .t6, .t2, .t0, .a0, .a1, .a2, .a3, .a4, .a5] w t₆ :=
+  have K₆ : Keep [.t3, .t4, .t5, .t6, .t2, .t0, .a0, .a1, .a2, .a3, .a4, .a5] w t₆ :=
     ((K₄.trans K₅).trans O₆.keep).mono (by simp)
   have hm₆ : t₆.mem = t₅.mem := O₆.mem
   have hm₄ : t₄.mem = t₃.mem := u₄.mem

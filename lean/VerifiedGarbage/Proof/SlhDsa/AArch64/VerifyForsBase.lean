@@ -51,11 +51,12 @@ structure FP (p : Params) : Prop where
   k : p.k ≤ 35
   md : p.mdLen = (p.k * p.a + 7) / 8
   ka : p.k * p.a ≤ 8 * 61
+  k8 : 8 ≤ p.k
 
 theorem fp_of (hz : Sz p) (hp : X86_64.ForsCT.P6 p) : FP p := by
   have hmd : p.mdLen = (p.k * p.a + 7) / 8 := rfl
   rcases hp with ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ <;>
-    exact ⟨hz, by omega, by omega, by omega, by omega, hmd, by rw [ha, hk]; decide⟩
+    exact ⟨hz, by omega, by omega, by omega, by omega, hmd, by rw [ha, hk]; decide, by omega⟩
 
 theorem FP.n32 (h : FP p) : p.n ≤ 32 := h.sz.n32
 theorem FP.n16 (h : FP p) : 16 ≤ p.n := h.sz.n16
@@ -291,13 +292,14 @@ theorem ix_lt (m : Mem) (S : Addr) (t : Nat) : Ix p m S t < 2 ^ p.a := Nat.mod_l
 
 theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
     (hE : Env p σ.mem S pk a) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.fpro ++ Impl.SlhDsa.AArch64.Fors.indices p.a p.k ++
-      ([.movz .x .x22 0 0] : List Instr))) σ fun t =>
+    WP isa (.seq (.block Impl.SlhDsa.AArch64.Verify.fpro) (.seq (Impl.SlhDsa.AArch64.Fors.indices p.a p.k)
+      (.block ([.movz .x .x22 0 0] : List Instr)))) σ fun t =>
       FK p σ S sig pk a (Ix p σ.mem S) t ∧ t.gpr .x22 = BitVec.ofNat 64 0 := by
   have hn32 := hF.n32
   have hwS := c.scr
   have hS := c.x0
-  rw [fpro_eq, List.append_assoc, List.append_assoc]
+  refine WP.seq ?_
+  rw [fpro_eq]
   refine Spill.save_ok slotsF_ok (fun q hq => by
     rw [hS]; have := slotsF_in q hq; exact in_scr hwS (by omega)) ?_
   have hsv : Spill.Saved S σ.gpr slotsF (Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slotsF) := by
@@ -305,13 +307,12 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
   have hf₁ : Frame [⟨at' S 1280, 80⟩] σ.mem (Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slotsF) := by
     rw [← hS]; exact Spill.saveMem_frame slotsF_in (by decide) _ _ _
   generalize Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slotsF = m₁ at hsv hf₁
-  simp only [List.cons_append, List.nil_append]
   refine MlKem.AArch64.wp_addImm (by decide) fun t₁ o₁ e₁ => MlKem.AArch64.wp_addImm (by decide) fun t₂ o₂ e₂ =>
-    MlKem.AArch64.wp_addImm (by decide) fun t₃ o₃ e₃ => ?_
+    MlKem.AArch64.wp_addImm (by decide) fun t₃ o₃ e₃ => WP.block_nil ?_
   have h19 : t₃.gpr .x19 = S := by rw [o₃.get .x19, o₂.get .x19, e₁, BitVec.add_zero]; exact hS
   have hw₃ : (⟨S, 65536⟩ : Region) ∈ t₃.wr := by rw [o₃.wr, o₂.wr, o₁.wr]; exact hwS
   have hm₃ : t₃.mem = m₁ := by rw [o₃.mem, o₂.mem, o₁.mem]
-  refine Fors.indices_ok hF.a (by have := hF.k; omega) hF.ka h19 hw₃ fun t₄ ix => ?_
+  refine Fors.indices_ok hF.a hF.k8 (by have := hF.k; omega) hF.ka h19 hw₃ fun t₄ ix => ?_
   refine MlKem.AArch64.wp_movz fun t₅ o₅ e₅ => WP.block_nil ?_
   have hfi : Frame [⟨at' S Layout.oFidx, 8 * p.k⟩] m₁ t₅.mem := by rw [o₅.mem, ← hm₃]; exact ix.frame
   have hd₁ : ∀ {o l : Nat}, (o + l ≤ 1280 ∨ 1360 ≤ o) → o + l ≤ 65536 →
@@ -342,10 +343,10 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
     · exact hd₁ (by omega) (by omega) r hr
     · exact hd₂ (by rw [oFidx_eq]; omega) (by omega) r hr
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r _ => ?_, ?_, ?_, fun i hi => ?_, ?_, c.R.sp_le, c.R.stk_scr⟩, ?_⟩
-  · rw [o₅.get .x19, ix.gpr _ (by decide) (by decide), h19]
-  · rw [o₅.get .x20, ix.gpr _ (by decide) (by decide), e₃, o₂.get .x2, o₁.get .x2, BitVec.add_zero]
-  · rw [o₅.get .x21, ix.gpr _ (by decide) (by decide), o₃.get .x21, e₂, o₁.get .x1, BitVec.add_zero]; exact c.x1
-  · rw [o₅.get .x28, ix.gpr _ (by decide) (by decide), o₃.get .x28, o₂.get .x28, o₁.get .x28]
+  · rw [o₅.get .x19, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), h19]
+  · rw [o₅.get .x20, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), e₃, o₂.get .x2, o₁.get .x2, BitVec.add_zero]
+  · rw [o₅.get .x21, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), o₃.get .x21, e₂, o₁.get .x1, BitVec.add_zero]; exact c.x1
+  · rw [o₅.get .x28, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), o₃.get .x28, o₂.get .x28, o₁.get .x28]
   · rw [o₅.sp, ix.sp, o₃.sp, o₂.sp, o₁.sp]
   · rw [o₅.rd, ix.rd, o₃.rd, o₂.rd, o₁.rd]
   · rw [o₅.wr, ix.wr, o₃.wr, o₂.wr, o₁.wr]

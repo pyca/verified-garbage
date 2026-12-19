@@ -263,38 +263,14 @@ vg_slhdsa_shake_xmss_256s:
 	bne %cr0, 20b
 	addi %r10, %r21, 2144
 	li %r7, 0
-	std %r7, 0(%r10)
-	std %r7, 8(%r10)
-	std %r7, 16(%r10)
-	std %r7, 24(%r10)
-	std %r7, 32(%r10)
-	std %r7, 40(%r10)
-	std %r7, 48(%r10)
-	std %r7, 56(%r10)
-	std %r7, 64(%r10)
-	std %r7, 72(%r10)
-	std %r7, 80(%r10)
-	std %r7, 88(%r10)
-	std %r7, 96(%r10)
-	std %r7, 104(%r10)
-	std %r7, 112(%r10)
-	std %r7, 120(%r10)
-	std %r7, 128(%r10)
-	std %r7, 136(%r10)
-	std %r7, 144(%r10)
-	std %r7, 152(%r10)
-	std %r7, 160(%r10)
-	std %r7, 168(%r10)
-	std %r7, 176(%r10)
-	std %r7, 184(%r10)
-	std %r7, 192(%r10)
-	std %r7, 200(%r10)
-	std %r7, 208(%r10)
-	std %r7, 216(%r10)
-	std %r7, 224(%r10)
-	std %r7, 232(%r10)
-	std %r7, 240(%r10)
-	std %r7, 248(%r10)
+	li %r8, 32
+	addi %r9, %r10, 0
+21:
+	std %r7, 0(%r9)
+	addi %r9, %r9, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 21b
 	li %r9, 0
 	std %r9, 1496(%r19)
 	li %r9, 0

@@ -78,6 +78,8 @@ theorem lane1_wp {n len : Nat} (hn : n = 16 ∨ n = 32) {k' X : Nat} (hk : k' < 
   have ea : ∀ d, d < 65536 → addr S d = at' S64 d := fun d hd => by rw [← hS64]; exact addr_scr fit hd
   have inS : ∀ d, d + 4 ≤ 65536 → InRegions u.wr (addr S d) 4 := fun d hd => by
     rw [← hS64] at hw; exact in_scr hw fit hd (by decide)
+  have inSn : ∀ d m, d + m ≤ 65536 → 0 < m → InRegions u.wr (addr S d) m := fun d m hd hm => by
+    rw [← hS64] at hw; exact in_scr hw fit hd hm
   simp only [leafAdrs, Layout.adrsOff, Layout.msgOff, List.append_assoc, List.cons_append, List.nil_append]
   generalize hA16 : Layout.laneA k' + n = a0 at hA hA' k ⊢
   have hm : Layout.laneA k' + (n + 32) = a0 + 32 := by omega_using [hA16]
@@ -115,9 +117,9 @@ theorem lane1_wp {n len : Nat} (hn : n = 16 ∨ n = 32) {k' X : Nat} (hk : k' < 
   have fS : S.toNat + 65536 ≤ 2 ^ 32 := fit
   refine copy_wp (t := .ebx) (sr := .ebx) (by decide) (by decide) hb₆ hb₆ (by omega_using [fS, hA, hm, e4])
     (by rw [oSkSeed_eq]; omega_using [fS, e4, hn32])
-    (fun i hi => by
-      rw [w₆']; exact inR_app (inS _ (by rw [oSkSeed_eq]; omega_using [hi, e4, hn32])))
-    (fun i hi => by rw [w₆']; exact inS _ (by omega_using [hi, e4, hA, hm]))
+    (by
+      rw [w₆']; exact inR_app (inSn _ _ (by rw [oSkSeed_eq]; omega_using [e4, hn32]) (by omega_using [e4, hn])))
+    (by rw [w₆']; exact inSn _ _ (by omega_using [e4, hA, hm]) (by omega_using [e4, hn]))
     (by rw [ea _ (by omega_using [hA, hm]), ea _ (by rw [oSkSeed_eq]; omega_using []), e4]
         exact Offset.disjoint _ (.inr (by rw [oSkSeed_eq]; omega_using [hA', hm])) (by omega_using [hA, hm, h64])
           (by rw [oSkSeed_eq]; omega_using [hn32, h64])) fun u₇ g₇ r₇ w₇ f₇ c₇ => k u₇ ?_ ?_ ?_ ?_ ?_ ?_

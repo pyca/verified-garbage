@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.X86.Wp
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit), `thash4`: correct
@@ -42,9 +43,9 @@ theorem tail_nosp (n : Nat) : NoSp (.block (extract n ++
       .imul3 .eax .eax 4, .alu .add .eax (.mem Impl.SlhDsa.X86.Thash4.aLanes), .alu .cmp .esi (.reg .eax)] :
       List Instr))) :=
   fun i hi => by
-    simp only [VG.instrs, extract, Impl.SlhDsa.X86.copyWords, List.mem_append, List.mem_flatMap,
+    simp only [VG.instrs, extract, Copy.copyWords_split, List.mem_append, List.mem_flatMap,
       List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with ⟨_, _, rfl | rfl⟩ | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rcases hi with (⟨_, _, rfl | rfl⟩ | ⟨_, _, rfl | rfl⟩) | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 theorem lane_nosp (n : Nat) : NoSp (lane n) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.loop block_nosp)

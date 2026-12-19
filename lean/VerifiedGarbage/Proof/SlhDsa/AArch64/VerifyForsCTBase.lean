@@ -44,8 +44,8 @@ include hA
 
 /-- The prologue and the indices. -/
 theorem ct_fentry (hr : Agree P [.x0]) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.fpro ++ Impl.SlhDsa.AArch64.Fors.indices p.a p.k ++
-      ([.movz .x .x22 0 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block Impl.SlhDsa.AArch64.Verify.fpro) (.seq (Impl.SlhDsa.AArch64.Fors.indices p.a p.k)
+      (.block ([.movz .x .x22 0 0] : List Instr)))) fun _ _ => True := by
   rcases hA with ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ <;>
     simp only [ha, hk] <;> exact taintR _ hr (by taint_decide)
 

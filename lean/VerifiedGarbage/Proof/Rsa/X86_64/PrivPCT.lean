@@ -230,9 +230,9 @@ theorem crtP_pre {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env s 
     hE 2 (by decide), hE 3 (by decide), hE 4 (by decide), hE 5 (by decide), hE 6 (by decide), hE 7 (by decide),
     hE 8 (by decide), hE 9 (by decide), hE 10 (by decide), hE 11 (by decide), hE12, hE13, Nat.reduceAdd, fb_sub8]
   have ⟨hK1, hK2, _⟩ := kb_toNat hp
-  have e1 : stackBytes = 3256 := rfl
+  have e1 : stackBytes = 1224 := rfl
   have e2 : oM = 168 := rfl
-  have e3 : frameBytes = 3224 := rfl
+  have e3 : frameBytes = 1192 := rfl
   have hk1 := hp.k1
   have hk2 := hp.k2
   obtain sM : Region.Sub ⟨off (fb s) oM, (s.gpr .rcx).toNat⟩ (stkR s) := frame_sub s (by unfold oM frameBytes; omega_arith)
@@ -295,7 +295,7 @@ theorem crtP_covers {s t : State} (hp : PreF (xP s) s) (he : Env s t) :
   have hk2 := hp.k2
   have hil := hp.hil
   have e2 : oM = 168 := rfl
-  have e3 : frameBytes = 3224 := rfl
+  have e3 : frameBytes = 1192 := rfl
   obtain hfr : (⟨fb s, frameBytes⟩ : Region) ∈ t.wr := by rw [he.wr]; exact List.mem_cons_self ..
   obtain hscr : (⟨stackArg s 12, (stackArg s 13).toNat * 8⟩ : Region) ∈ t.wr := by
     rw [he.wr, hp.hwr]; simp

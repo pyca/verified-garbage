@@ -72,7 +72,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC
   have eA : Layout.laneA 0 = 3216 := rfl
   have eM : Layout.oMsg = 1984 := rfl
   have h8n : 8 * (p.n / 8) = p.n := by omega
-  obtain ⟨hR, ⟨pk, a, hE⟩, hidx⟩ := hpre
+  obtain ⟨hR, ⟨pk, a, hE⟩, hidx, h6⟩ := hpre
   generalize hS : s.gpr .r3 = S at hR hE
   have hidx32 : (s.gpr .r4).toNat < 2 ^ 32 :=
     Nat.lt_of_lt_of_le hidx (Nat.pow_le_pow_right (by decide) (by omega))
@@ -96,7 +96,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC
     ⟨XK.regs hz X₂ (by decide) O4.keep O4.mem, by rw [o₄.vg .r25, e₃],
       by rw [e₄, o₃.vg .r20, X₂.r20, Nat.pow_zero, Nat.div_one, BitVec.ofNat_toNat, BitVec.setWidth_eq],
       by rw [O4.mem, hW, path]⟩
-  refine WP.seq (WP.mono (path_ok hz T ht1 hR hidx32 hh1 hh P₀) fun w hw => ?_)
+  refine WP.seq (WP.mono (path_ok hz T ht1 hR hidx32 hh1 hh h6 P₀) fun w hw => ?_)
   have hw' : (⟨S, 65536⟩ : Region) ∈ w.wr := by rw [hw.xk.wr]; exact hwS
   refine copyW (t := .r19) (sr := .r19) (d₂ := Layout.oMsg) (d₁ := Layout.laneA 0 + (p.n + 32)) (w := p.n / 8)
     ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ (by rw [eA]; omega) (by decide)
@@ -118,10 +118,10 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC
   refine ⟨⟨fun r hr => ?_, by rw [o'.sp, X₅.sp], ?_⟩, fun pk' a' hE' => ?_⟩
   · rcases xpres_split r hr with hr' | ⟨hk, hn⟩
     · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hr'
-      rw [v' i hi, X₅.saved i (by have : i < 8 := hi; omega), svX, ite_eq_left (show i < 8 from hi), xsaved_get i hi]
+      rw [v' i hi, X₅.saved i (by have : i < 9 := hi; omega), svX, ite_eq_left (show i < 9 from hi), xsaved_get i hi]
     · rw [o'.gpr r hn, X₅.kept r hk]
   · rw [l']
-    have := X₅.saved 8 (by decide)
+    have := X₅.saved 9 (by decide)
     rw [svX, ite_eq_right (by decide)] at this
     exact this
   simp only [hS] at hE' ⊢

@@ -21,19 +21,22 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES: verified_garbage_cpu::Featu
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_shani(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "SImZIIUAAEiJqSiFAABMiaEwhQAATImpOIUAAEyJsUCFAABMiblIhQAASInLSYn0SYnVSIsHSImDYAwAAEiLRwhIiYNoDAAASItHEEiJg4AMAABIi0cYSImDiAwAAEiLRyBIiYOgDAAASItHKEiJg6gMAABIi4OgDAAASImD4AwAAEiLg6gMAABIiYPoDAAASIuDoAwAAEiJg+AOAABIi4OoDAAASImD6A4AAEiLg6AMAABIiYNgDQAASIuDqAwAAEiJg2gNAABIi4OgDAAASImDgBcAAEiLg6gMAABIiYOIFwAASIuDoAwAAEiJg+ANAABIi4OoDAAASImD6A0AAEiLg6AMAABIiYMgIAAASIuDqAwAAEiJgyggAABIi4OgDAAASImDYA4AAEiLg6gMAABIiYNoDgAASIuDoAwAAEiJg8AoAABIi4OoDAAASImDyCgAAEi4Z+YJaoWuZ7tIiYNABgAASLhy8248OvVPpUiJg0gGAABIuH9SDlGMaAWbSImDUAYAAEi4q9mDHxnN4FtIiYNYBgAASIuDoAwAAEiJg2B3AABIi4OoDAAASImDaHcAALgAAAAASImDcHcAAEiJg3h3AABIiYOAdwAASImDiHcAAEiJg5B3AABIiYOYdwAASInfSIHHQAYAAEiJ3kiBxmB3AAC6AQAAAEiJ2UiBwaB3AAA="
-call {vg_sha256_compress_shani}
-.base64 "QboGAAAAQbkAAAAATInISA/ISYnDRInQD8iJg/AMAAC4AAAAAA/IiYP0DAAATImb+AwAAESJ0A/IiYPwDgAAuAAAAAAPyImD9A4AAEyJm/gOAABEidAPyImDcA0AALgAAAAAD8iJg3QNAABMiZt4DQAARInQD8iJg5AXAAC4AAAAAA/IiYOUFwAATImbmBcAAESJ0A/IiYPwDQAAuAAAAAAPyImD9A0AAEyJm/gNAABEidAPyImDMCAAALgAAAAAD8iJgzQgAABMiZs4IAAARInQD8iJg3AOAAC4AAAAAA/IiYN0DgAATImbeA4AAESJ0A/IiYPQKAAAuAAAAAAPyImD1CgAAEyJm9goAABIid++/////0iJ2kiBwqB7AAA="
-call {vg_slhdsa_sha2_xmss_128s_shani}
-.base64 "SIuDIHcAAEiJg8AMAABIi4ModwAASImDyAwAAEiLg2AMAABJiQQkSIuDaAwAAEmJRCQISIuDgAwAAEmJRCQQSIuDiAwAAEmJRCQYSIuDoAwAAEmJRCQgSIuDqAwAAEmJRCQoSIuDwAwAAEmJRCQwSIuDyAwAAEmJRCQ4SIuDoAwAAEmJRQBIi4OoDAAASYlFCEiLg8AMAABJiUUQSIuDyAwAAEmJRRhMi7tIhQAATIuzQIUAAEyLqziFAABMi6MwhQAASIurKIUAAEiLmyCFAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wo9gQkAPMPf0QkGPMPf0QkCEyJHCRIg8QoSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "SIPEgPYEJAA="
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
+.base64 "SIlEJHA="
+lea rax, [rip + {vg_sha256_compress_shani}]
+.base64 "SIlEJHg="
+call {vg_slhdsa_sha2_128s_keygen_shared}
+.base64 "SIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LAAAAD2BCQA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
+        vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
+        vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
-        vg_slhdsa_sha2_xmss_128s_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s_shani::vg_slhdsa_sha2_xmss_128s_shani,
     )
 }
 
@@ -58,80 +61,28 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_SHANI_FEATURES: verified_garbage_cpu::Feature
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_shani(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SYH4AAEAAA=="
-jb 20f
-.base64 "uAIAAAA="
-jmp 21f
-20:
-.base64 "TItUJAhMi1wkELgAAAAAV1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIiZ8ghQAASImvKIUAAEyJpzCFAABMia84hQAATIm3QIUAAEyJv0iFAABIiftIi3QkQEiLBkiJg2AMAABIi0YISImDaAwAAEiLRhBIiYOADAAASItGGEiJg4gMAABIi0YgSImDoAwAAEiLRihIiYOoDAAASItGMEiJg8AMAABIi0Y4SImDyAwAAEiLg6AMAABIiYPgDAAASIuDqAwAAEiJg+gMAABIi4OgDAAASImD4A4AAEiLg6gMAABIiYPoDgAASIuDoAwAAEiJg2ANAABIi4OoDAAASImDaA0AAEiLg6AMAABIiYOAFwAASIuDqAwAAEiJg4gXAABIi4OgDAAASImD4A0AAEiLg6gMAABIiYPoDQAASIuDoAwAAEiJgyAgAABIi4OoDAAASImDKCAAAEiLg6AMAABIiYNgDgAASIuDqAwAAEiJg2gOAABIi4OgDAAASImDwCgAAEiLg6gMAABIiYPIKAAASLhn5glqha5nu0iJg0AGAABIuHLzbjw69U+lSImDSAYAAEi4f1IOUYxoBZtIiYNQBgAASLir2YMfGc3gW0iJg1gGAABIi4OgDAAASImDYHcAAEiLg6gMAABIiYNodwAAuAAAAABIiYNwdwAASImDeHcAAEiJg4B3AABIiYOIdwAASImDkHcAAEiJg5h3AABIid9IgcdABgAASIneSIHGYHcAALoBAAAASInZSIHBoHcAAA=="
-call {vg_sha256_compress_shani}
-.base64 "SLk2NjY2NjY2NkiLg4AMAABIMchIiYOAlAAASIuDiAwAAEgxyEiJg4iUAABIiYuQlAAASImLmJQAAEiJi6CUAABIiYuolAAASImLsJQAAEiJi7iUAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHCgJQAALlAAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL5AAAAASItUJBC5EAAAAEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL5QAAAASIniuQIAAABJidhJgcCAkAAA"
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL5SAAAASItUJChIi0wkIEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAEiLdCQgSIPGUkiLVCQ4SItMJDBJidhJgcCAkAAA"
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAEiLdCQgSAN0JDBIg8ZSSInaSIHCwJQAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch_shani}
-.base64 "SLlcXFxcXFxcXEiLg4AMAABIMchIiYOAlAAASIuDiAwAAEgxyEiJg4iUAABIiYuQlAAASImLmJQAAEiJi6CUAABIiYuolAAASImLsJQAAEiJi7iUAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHCgJQAALlAAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL5AAAAASInaSIHCwJQAALkgAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL5gAAAASItUJBhIidlIgcGAkAAA"
-call {vg_sha256_finalize_scratch_shani}
-.base64 "SInfSIHHAJAAAA=="
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASItUJBi5EAAAAEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4QAAAASInaSIHCoAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4gAAAASInaSIHCwAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4wAAAASIniuQIAAABJidhJgcCAkAAA"
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4yAAAASItUJChIi0wkIEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAEiLdCQgSIPGMkiLVCQ4SItMJDBJidhJgcCAkAAA"
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAEiLdCQgSAN0JDBIg8YySInaSIHCAJUAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch_shani}
-.base64 "SIt0JBhIiwZIiYPglAAASItGCEiJg+iUAABIi4OgDAAASImD8JQAAEiLg6gMAABIiYP4lAAAuAAAAACJgyCVAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHC4JQAALlEAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL5EAAAASInaSIHCYHYAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch_shani}
-.base64 "SIuDdXYAAEgPyEjB6AhIweAKSMHoCkiJg1CFAABIi4N8dgAASA/ISMHoMEgl/wEAAEiJg1iFAABBugAAAABMi4tQhQAATInISA/ISYnDRInQD8iJg/AMAAC4AAAAAA/IiYP0DAAATImb+AwAAESJ0A/IiYPwDgAAuAAAAAAPyImD9A4AAEyJm/gOAABEidAPyImDcA0AALgAAAAAD8iJg3QNAABMiZt4DQAARInQD8iJg5AXAAC4AAAAAA/IiYOUFwAATImbmBcAAESJ0A/IiYPwDQAAuAAAAAAPyImD9A0AAEyJm/gNAABEidAPyImDMCAAALgAAAAAD8iJgzQgAABMiZs4IAAARInQD8iJg3AOAAC4AAAAAA/IiYN0DgAATImbeA4AAESJ0A/IiYPQKAAAuAAAAAAPyImD1CgAAEyJm9goAABIid9Ii3QkGEiDxhBIi5NYhQAA"
-call {vg_slhdsa_sha2_fors_128s_shani}
-.base64 "uAAAAABIiYNghQAASItEJBhIBXALAABIiYNohQAA"
-22:
-.base64 "TIuTYIUAAEyLi1CFAABMichID8hJicNEidAPyImD8AwAALgAAAAAD8iJg/QMAABMiZv4DAAARInQD8iJg/AOAAC4AAAAAA/IiYP0DgAATImb+A4AAESJ0A/IiYNwDQAAuAAAAAAPyImDdA0AAEyJm3gNAABEidAPyImDkBcAALgAAAAAD8iJg5QXAABMiZuYFwAARInQD8iJg/ANAAC4AAAAAA/IiYP0DQAATImb+A0AAESJ0A/IiYMwIAAAuAAAAAAPyImDNCAAAEyJmzggAABEidAPyImDcA4AALgAAAAAD8iJg3QOAABMiZt4DgAARInQD8iJg9AoAAC4AAAAAA/IiYPUKAAATImb2CgAAEiJ30iLs1iFAABIi5NohQAA"
-call {vg_slhdsa_sha2_xmss_128s_shani}
-.base64 "SIuDaIUAAEgFwAIAAEiJg2iFAABIi4NQhQAASInBSIHh/wEAAEiJi1iFAABIwegJSImDUIUAAEiLg2CFAABIg8ABSImDYIUAAEiD+Ac="
-jne 22b
-.base64 "TIu7SIUAAEyLs0CFAABMi6s4hQAATIujMIUAAEiLqyiFAABIi5sghQAAuAEAAABBW0FbQVtBW0FbQVtBW0FbQVs="
-21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPscPYEJADzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIPsMPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_sha256_compress_shani}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_sha256_update_scratch_shani}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
+.base64 "SIlEJCg="
+call {vg_slhdsa_sha2_128s_sign_shared}
+.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MAAAAD2BCQA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTAAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
+        vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
+        vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_slhdsa_sha2_fors_128s_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_fors_128s_shani::vg_slhdsa_sha2_fors_128s_shani,
-        vg_slhdsa_sha2_xmss_128s_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s_shani::vg_slhdsa_sha2_xmss_128s_shani,
     )
 }
 
@@ -154,16 +105,31 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_SHANI_FEATURES: verified_garbag
 /// * `sk` must have been written by `vg_slhdsa_sha2_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_deterministic_shani(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsEPYEJABIi0QkGEiJRCQITIkMJEmJ+UmDwSA="
-call {vg_slhdsa_sha2_128s_sign_shani}
-.base64 "SIPEEGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7IgAAAD2BCQA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxIgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIPsMPYEJABIi0QkOEiJBCQ="
+lea rax, [rip + {vg_slhdsa_sha2_128s_sign_body_s48}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_sha256_compress_shani}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_sha256_update_scratch_shani}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
+.base64 "SIlEJCg="
+call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
+.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MAAAAD2BCQA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTAAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_slhdsa_sha2_128s_sign_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shani,
+        vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
+        vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
+        vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
+        vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
+        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
     )
 }
 
@@ -185,69 +151,28 @@ pub const VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES: verified_garbage_cpu::Featu
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify_shani(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "TItUJAhMi1wkELgAAAAASYH4AAEAAA=="
-jb 20f
-jmp 21f
-20:
-.base64 "SYH6sB4AAA=="
-je 22f
-jmp 23f
-22:
-.base64 "V1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIi3QkQEiJnyCFAABIia8ohQAATImnMIUAAEyJrziFAABMibdAhQAATIm/SIUAAEiJ+0iLBkiJg6AMAABIi0YISImDqAwAAEiLRhBIiYPADAAASItGGEiJg8gMAABIi4OgDAAASImD4AwAAEiLg6gMAABIiYPoDAAASIuDoAwAAEiJg+AOAABIi4OoDAAASImD6A4AAEiLg6AMAABIiYNgDQAASIuDqAwAAEiJg2gNAABIi4OgDAAASImDgBcAAEiLg6gMAABIiYOIFwAASIuDoAwAAEiJg+ANAABIi4OoDAAASImD6A0AAEiLg6AMAABIiYMgIAAASIuDqAwAAEiJgyggAABIi4OgDAAASImDYA4AAEiLg6gMAABIiYNoDgAASIuDoAwAAEiJg8AoAABIi4OoDAAASImDyCgAAEi4Z+YJaoWuZ7tIiYNABgAASLhy8248OvVPpUiJg0gGAABIuH9SDlGMaAWbSImDUAYAAEi4q9mDHxnN4FtIiYNYBgAASIuDoAwAAEiJg2B3AABIi4OoDAAASImDaHcAALgAAAAASImDcHcAAEiJg3h3AABIiYOAdwAASImDiHcAAEiJg5B3AABIiYOYdwAASInfSIHHQAYAAEiJ3kiBxmB3AAC6AQAAAEiJ2UiBwaB3AAA="
-call {vg_sha256_compress_shani}
-.base64 "SInfSIHHAJAAAA=="
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASItUJBC5EAAAAEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4QAAAASInaSIHCoAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4gAAAASInaSIHCwAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4wAAAASIniuQIAAABJidhJgcCAkAAA"
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL4yAAAASItUJChIi0wkIEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAEiLdCQgSIPGMkiLVCQ4SItMJDBJidhJgcCAkAAA"
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAEiLdCQgSAN0JDBIg8YySInaSIHCAJUAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch_shani}
-.base64 "SIt0JBBIiwZIiYPglAAASItGCEiJg+iUAABIi4OgDAAASImD8JQAAEiLg6gMAABIiYP4lAAAuAAAAACJgyCVAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHC4JQAALlEAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch_shani}
-.base64 "SInfSIHHAJAAAL5EAAAASInaSIHCYHYAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch_shani}
-.base64 "SIuDdXYAAEgPyEjB6AhIweAKSMHoCkiJg1CFAABIi4N8dgAASA/ISMHoMEgl/wEAAEiJg1iFAABBugAAAABMi4tQhQAATInISA/ISYnDRInQD8iJg/AMAAC4AAAAAA/IiYP0DAAATImb+AwAAESJ0A/IiYPwDgAAuAAAAAAPyImD9A4AAEyJm/gOAABEidAPyImDcA0AALgAAAAAD8iJg3QNAABMiZt4DQAARInQD8iJg5AXAAC4AAAAAA/IiYOUFwAATImbmBcAAESJ0A/IiYPwDQAAuAAAAAAPyImD9A0AAEyJm/gNAABEidAPyImDMCAAALgAAAAAD8iJgzQgAABMiZs4IAAARInQD8iJg3AOAAC4AAAAAA/IiYN0DgAATImbeA4AAESJ0A/IiYPQKAAAuAAAAAAPyImD1CgAAEyJm9goAABIid9Ii3QkEEiDxhBIi5NYhQAA"
-call {vg_slhdsa_sha2_forspk_128s_shani}
-.base64 "uAAAAABIiYNghQAASItEJBBIBXALAABIiYNohQAA"
-24:
-.base64 "TIuTYIUAAEyLi1CFAABMichID8hJicNEidAPyImD8AwAALgAAAAAD8iJg/QMAABMiZv4DAAARInQD8iJg/AOAAC4AAAAAA/IiYP0DgAATImb+A4AAESJ0A/IiYNwDQAAuAAAAAAPyImDdA0AAEyJm3gNAABEidAPyImDkBcAALgAAAAAD8iJg5QXAABMiZuYFwAARInQD8iJg/ANAAC4AAAAAA/IiYP0DQAATImb+A0AAESJ0A/IiYMwIAAAuAAAAAAPyImDNCAAAEyJmzggAABEidAPyImDcA4AALgAAAAAD8iJg3QOAABMiZt4DgAARInQD8iJg9AoAAC4AAAAAA/IiYPUKAAATImb2CgAAEiJ30iLs1iFAABIi5NohQAA"
-call {vg_slhdsa_sha2_xmsspk_128s_shani}
-.base64 "SIuDaIUAAEgFwAIAAEiJg2iFAABIi4NQhQAASInBSIHh/wEAAEiJi1iFAABIwegJSImDUIUAAEiLg2CFAABIg8ABSImDYIUAAEiD+Ac="
-jne 24b
-.base64 "uAAAAABIi4sgdwAASDOLwAwAAEgJyEiLiyh3AABIM4vIDAAASAnISIXA"
-je 25f
-.base64 "uAAAAAA="
-jmp 26f
-25:
-.base64 "uAEAAAA="
-26:
-.base64 "SYnCTIu7SIUAAEyLs0CFAABMi6s4hQAATIujMIUAAEiLqyiFAABIi5sghQAATInQQVtBW0FbQVtBW0FbQVtBW0Fb"
-23:
-21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsaPYEJADzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEaEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "SIPsMPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_sha256_compress_shani}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_sha256_update_scratch_shani}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
+.base64 "SIlEJCg="
+call {vg_slhdsa_sha2_128s_verify_shared}
+.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7KAAAAD2BCQA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
+        vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
+        vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_slhdsa_sha2_forspk_128s_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s_shani::vg_slhdsa_sha2_forspk_128s_shani,
-        vg_slhdsa_sha2_xmsspk_128s_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s_shani::vg_slhdsa_sha2_xmsspk_128s_shani,
     )
 }
 
@@ -266,18 +191,21 @@ jmp 26f
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "SImZIIUAAEiJqSiFAABMiaEwhQAATImpOIUAAEyJsUCFAABMiblIhQAASInLSYn0SYnVSIsHSImDYAwAAEiLRwhIiYNoDAAASItHEEiJg4AMAABIi0cYSImDiAwAAEiLRyBIiYOgDAAASItHKEiJg6gMAABIi4OgDAAASImD4AwAAEiLg6gMAABIiYPoDAAASIuDoAwAAEiJg+AOAABIi4OoDAAASImD6A4AAEiLg6AMAABIiYNgDQAASIuDqAwAAEiJg2gNAABIi4OgDAAASImDgBcAAEiLg6gMAABIiYOIFwAASIuDoAwAAEiJg+ANAABIi4OoDAAASImD6A0AAEiLg6AMAABIiYMgIAAASIuDqAwAAEiJgyggAABIi4OgDAAASImDYA4AAEiLg6gMAABIiYNoDgAASIuDoAwAAEiJg8AoAABIi4OoDAAASImDyCgAAEi4Z+YJaoWuZ7tIiYNABgAASLhy8248OvVPpUiJg0gGAABIuH9SDlGMaAWbSImDUAYAAEi4q9mDHxnN4FtIiYNYBgAASIuDoAwAAEiJg2B3AABIi4OoDAAASImDaHcAALgAAAAASImDcHcAAEiJg3h3AABIiYOAdwAASImDiHcAAEiJg5B3AABIiYOYdwAASInfSIHHQAYAAEiJ3kiBxmB3AAC6AQAAAEiJ2UiBwaB3AAA="
-call {vg_sha256_compress}
-.base64 "QboGAAAAQbkAAAAATInISA/ISYnDRInQD8iJg/AMAAC4AAAAAA/IiYP0DAAATImb+AwAAESJ0A/IiYPwDgAAuAAAAAAPyImD9A4AAEyJm/gOAABEidAPyImDcA0AALgAAAAAD8iJg3QNAABMiZt4DQAARInQD8iJg5AXAAC4AAAAAA/IiYOUFwAATImbmBcAAESJ0A/IiYPwDQAAuAAAAAAPyImD9A0AAEyJm/gNAABEidAPyImDMCAAALgAAAAAD8iJgzQgAABMiZs4IAAARInQD8iJg3AOAAC4AAAAAA/IiYN0DgAATImbeA4AAESJ0A/IiYPQKAAAuAAAAAAPyImD1CgAAEyJm9goAABIid++/////0iJ2kiBwqB7AAA="
-call {vg_slhdsa_sha2_xmss_128s}
-.base64 "SIuDIHcAAEiJg8AMAABIi4ModwAASImDyAwAAEiLg2AMAABJiQQkSIuDaAwAAEmJRCQISIuDgAwAAEmJRCQQSIuDiAwAAEmJRCQYSIuDoAwAAEmJRCQgSIuDqAwAAEmJRCQoSIuDwAwAAEmJRCQwSIuDyAwAAEmJRCQ4SIuDoAwAAEmJRQBIi4OoDAAASYlFCEiLg8AMAABJiUUQSIuDyAwAAEmJRRhMi7tIhQAATIuzQIUAAEyLqziFAABMi6MwhQAASIurKIUAAEiLmyCFAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wo9gQkAPMPf0QkGPMPf0QkCEyJHCRIg8QoSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "SIPEgPYEJAA="
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
+.base64 "SIlEJHA="
+lea rax, [rip + {vg_sha256_compress}]
+.base64 "SIlEJHg="
+call {vg_slhdsa_sha2_128s_keygen_shared}
+.base64 "SIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LAAAAD2BCQA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
+        vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
+        vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_slhdsa_sha2_xmss_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s::vg_slhdsa_sha2_xmss_128s,
     )
 }
 
@@ -299,79 +227,27 @@ call {vg_slhdsa_sha2_xmss_128s}
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SYH4AAEAAA=="
-jb 20f
-.base64 "uAIAAAA="
-jmp 21f
-20:
-.base64 "TItUJAhMi1wkELgAAAAAV1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIiZ8ghQAASImvKIUAAEyJpzCFAABMia84hQAATIm3QIUAAEyJv0iFAABIiftIi3QkQEiLBkiJg2AMAABIi0YISImDaAwAAEiLRhBIiYOADAAASItGGEiJg4gMAABIi0YgSImDoAwAAEiLRihIiYOoDAAASItGMEiJg8AMAABIi0Y4SImDyAwAAEiLg6AMAABIiYPgDAAASIuDqAwAAEiJg+gMAABIi4OgDAAASImD4A4AAEiLg6gMAABIiYPoDgAASIuDoAwAAEiJg2ANAABIi4OoDAAASImDaA0AAEiLg6AMAABIiYOAFwAASIuDqAwAAEiJg4gXAABIi4OgDAAASImD4A0AAEiLg6gMAABIiYPoDQAASIuDoAwAAEiJgyAgAABIi4OoDAAASImDKCAAAEiLg6AMAABIiYNgDgAASIuDqAwAAEiJg2gOAABIi4OgDAAASImDwCgAAEiLg6gMAABIiYPIKAAASLhn5glqha5nu0iJg0AGAABIuHLzbjw69U+lSImDSAYAAEi4f1IOUYxoBZtIiYNQBgAASLir2YMfGc3gW0iJg1gGAABIi4OgDAAASImDYHcAAEiLg6gMAABIiYNodwAAuAAAAABIiYNwdwAASImDeHcAAEiJg4B3AABIiYOIdwAASImDkHcAAEiJg5h3AABIid9IgcdABgAASIneSIHGYHcAALoBAAAASInZSIHBoHcAAA=="
-call {vg_sha256_compress}
-.base64 "SLk2NjY2NjY2NkiLg4AMAABIMchIiYOAlAAASIuDiAwAAEgxyEiJg4iUAABIiYuQlAAASImLmJQAAEiJi6CUAABIiYuolAAASImLsJQAAEiJi7iUAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHCgJQAALlAAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL5AAAAASItUJBC5EAAAAEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL5QAAAASIniuQIAAABJidhJgcCAkAAA"
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL5SAAAASItUJChIi0wkIEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAEiLdCQgSIPGUkiLVCQ4SItMJDBJidhJgcCAkAAA"
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAEiLdCQgSAN0JDBIg8ZSSInaSIHCwJQAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch}
-.base64 "SLlcXFxcXFxcXEiLg4AMAABIMchIiYOAlAAASIuDiAwAAEgxyEiJg4iUAABIiYuQlAAASImLmJQAAEiJi6CUAABIiYuolAAASImLsJQAAEiJi7iUAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHCgJQAALlAAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL5AAAAASInaSIHCwJQAALkgAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL5gAAAASItUJBhIidlIgcGAkAAA"
-call {vg_sha256_finalize_scratch}
-.base64 "SInfSIHHAJAAAA=="
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASItUJBi5EAAAAEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4QAAAASInaSIHCoAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4gAAAASInaSIHCwAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4wAAAASIniuQIAAABJidhJgcCAkAAA"
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4yAAAASItUJChIi0wkIEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAEiLdCQgSIPGMkiLVCQ4SItMJDBJidhJgcCAkAAA"
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAEiLdCQgSAN0JDBIg8YySInaSIHCAJUAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch}
-.base64 "SIt0JBhIiwZIiYPglAAASItGCEiJg+iUAABIi4OgDAAASImD8JQAAEiLg6gMAABIiYP4lAAAuAAAAACJgyCVAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHC4JQAALlEAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL5EAAAASInaSIHCYHYAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch}
-.base64 "SIuDdXYAAEgPyEjB6AhIweAKSMHoCkiJg1CFAABIi4N8dgAASA/ISMHoMEgl/wEAAEiJg1iFAABBugAAAABMi4tQhQAATInISA/ISYnDRInQD8iJg/AMAAC4AAAAAA/IiYP0DAAATImb+AwAAESJ0A/IiYPwDgAAuAAAAAAPyImD9A4AAEyJm/gOAABEidAPyImDcA0AALgAAAAAD8iJg3QNAABMiZt4DQAARInQD8iJg5AXAAC4AAAAAA/IiYOUFwAATImbmBcAAESJ0A/IiYPwDQAAuAAAAAAPyImD9A0AAEyJm/gNAABEidAPyImDMCAAALgAAAAAD8iJgzQgAABMiZs4IAAARInQD8iJg3AOAAC4AAAAAA/IiYN0DgAATImbeA4AAESJ0A/IiYPQKAAAuAAAAAAPyImD1CgAAEyJm9goAABIid9Ii3QkGEiDxhBIi5NYhQAA"
-call {vg_slhdsa_sha2_fors_128s}
-.base64 "uAAAAABIiYNghQAASItEJBhIBXALAABIiYNohQAA"
-22:
-.base64 "TIuTYIUAAEyLi1CFAABMichID8hJicNEidAPyImD8AwAALgAAAAAD8iJg/QMAABMiZv4DAAARInQD8iJg/AOAAC4AAAAAA/IiYP0DgAATImb+A4AAESJ0A/IiYNwDQAAuAAAAAAPyImDdA0AAEyJm3gNAABEidAPyImDkBcAALgAAAAAD8iJg5QXAABMiZuYFwAARInQD8iJg/ANAAC4AAAAAA/IiYP0DQAATImb+A0AAESJ0A/IiYMwIAAAuAAAAAAPyImDNCAAAEyJmzggAABEidAPyImDcA4AALgAAAAAD8iJg3QOAABMiZt4DgAARInQD8iJg9AoAAC4AAAAAA/IiYPUKAAATImb2CgAAEiJ30iLs1iFAABIi5NohQAA"
-call {vg_slhdsa_sha2_xmss_128s}
-.base64 "SIuDaIUAAEgFwAIAAEiJg2iFAABIi4NQhQAASInBSIHh/wEAAEiJi1iFAABIwegJSImDUIUAAEiLg2CFAABIg8ABSImDYIUAAEiD+Ac="
-jne 22b
-.base64 "TIu7SIUAAEyLs0CFAABMi6s4hQAATIujMIUAAEiLqyiFAABIi5sghQAAuAEAAABBW0FbQVtBW0FbQVtBW0FbQVs="
-21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPscPYEJADzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIPsMPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_sha256_compress}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_sha256_update_scratch}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_sha256_finalize_scratch}]
+.base64 "SIlEJCg="
+call {vg_slhdsa_sha2_128s_sign_shared}
+.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MAAAAD2BCQA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTAAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
+        vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
+        vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_slhdsa_sha2_fors_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_fors_128s::vg_slhdsa_sha2_fors_128s,
-        vg_slhdsa_sha2_xmss_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmss_128s::vg_slhdsa_sha2_xmss_128s,
     )
 }
 
@@ -391,15 +267,30 @@ jne 22b
 /// * `sk` must have been written by `vg_slhdsa_sha2_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_deterministic(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsEPYEJABIi0QkGEiJRCQITIkMJEmJ+UmDwSA="
-call {vg_slhdsa_sha2_128s_sign}
-.base64 "SIPEEGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7IgAAAD2BCQA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxIgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIPsMPYEJABIi0QkOEiJBCQ="
+lea rax, [rip + {vg_slhdsa_sha2_128s_sign_body_s48}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_sha256_compress}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_sha256_update_scratch}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_sha256_finalize_scratch}]
+.base64 "SIlEJCg="
+call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
+.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MAAAAD2BCQA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTAAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_slhdsa_sha2_128s_sign = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign,
+        vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
+        vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
+        vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
+        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
     )
 }
 
@@ -418,68 +309,27 @@ call {vg_slhdsa_sha2_128s_sign}
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "TItUJAhMi1wkELgAAAAASYH4AAEAAA=="
-jb 20f
-jmp 21f
-20:
-.base64 "SYH6sB4AAA=="
-je 22f
-jmp 23f
-22:
-.base64 "V1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIi3QkQEiJnyCFAABIia8ohQAATImnMIUAAEyJrziFAABMibdAhQAATIm/SIUAAEiJ+0iLBkiJg6AMAABIi0YISImDqAwAAEiLRhBIiYPADAAASItGGEiJg8gMAABIi4OgDAAASImD4AwAAEiLg6gMAABIiYPoDAAASIuDoAwAAEiJg+AOAABIi4OoDAAASImD6A4AAEiLg6AMAABIiYNgDQAASIuDqAwAAEiJg2gNAABIi4OgDAAASImDgBcAAEiLg6gMAABIiYOIFwAASIuDoAwAAEiJg+ANAABIi4OoDAAASImD6A0AAEiLg6AMAABIiYMgIAAASIuDqAwAAEiJgyggAABIi4OgDAAASImDYA4AAEiLg6gMAABIiYNoDgAASIuDoAwAAEiJg8AoAABIi4OoDAAASImDyCgAAEi4Z+YJaoWuZ7tIiYNABgAASLhy8248OvVPpUiJg0gGAABIuH9SDlGMaAWbSImDUAYAAEi4q9mDHxnN4FtIiYNYBgAASIuDoAwAAEiJg2B3AABIi4OoDAAASImDaHcAALgAAAAASImDcHcAAEiJg3h3AABIiYOAdwAASImDiHcAAEiJg5B3AABIiYOYdwAASInfSIHHQAYAAEiJ3kiBxmB3AAC6AQAAAEiJ2UiBwaB3AAA="
-call {vg_sha256_compress}
-.base64 "SInfSIHHAJAAAA=="
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASItUJBC5EAAAAEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4QAAAASInaSIHCoAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4gAAAASInaSIHCwAwAALkQAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4wAAAASIniuQIAAABJidhJgcCAkAAA"
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL4yAAAASItUJChIi0wkIEmJ2EmBwICQAAA="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAEiLdCQgSIPGMkiLVCQ4SItMJDBJidhJgcCAkAAA"
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAEiLdCQgSAN0JDBIg8YySInaSIHCAJUAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch}
-.base64 "SIt0JBBIiwZIiYPglAAASItGCEiJg+iUAABIi4OgDAAASImD8JQAAEiLg6gMAABIiYP4lAAAuAAAAACJgyCVAABIid9IgccAkAAA"
-call {vg_sha256_init_core}
-.base64 "SInfSIHHAJAAAL4AAAAASInaSIHC4JQAALlEAAAASYnYSYHAgJAAAA=="
-call {vg_sha256_update_scratch}
-.base64 "SInfSIHHAJAAAL5EAAAASInaSIHCYHYAAEiJ2UiBwYCQAAA="
-call {vg_sha256_finalize_scratch}
-.base64 "SIuDdXYAAEgPyEjB6AhIweAKSMHoCkiJg1CFAABIi4N8dgAASA/ISMHoMEgl/wEAAEiJg1iFAABBugAAAABMi4tQhQAATInISA/ISYnDRInQD8iJg/AMAAC4AAAAAA/IiYP0DAAATImb+AwAAESJ0A/IiYPwDgAAuAAAAAAPyImD9A4AAEyJm/gOAABEidAPyImDcA0AALgAAAAAD8iJg3QNAABMiZt4DQAARInQD8iJg5AXAAC4AAAAAA/IiYOUFwAATImbmBcAAESJ0A/IiYPwDQAAuAAAAAAPyImD9A0AAEyJm/gNAABEidAPyImDMCAAALgAAAAAD8iJgzQgAABMiZs4IAAARInQD8iJg3AOAAC4AAAAAA/IiYN0DgAATImbeA4AAESJ0A/IiYPQKAAAuAAAAAAPyImD1CgAAEyJm9goAABIid9Ii3QkEEiDxhBIi5NYhQAA"
-call {vg_slhdsa_sha2_forspk_128s}
-.base64 "uAAAAABIiYNghQAASItEJBBIBXALAABIiYNohQAA"
-24:
-.base64 "TIuTYIUAAEyLi1CFAABMichID8hJicNEidAPyImD8AwAALgAAAAAD8iJg/QMAABMiZv4DAAARInQD8iJg/AOAAC4AAAAAA/IiYP0DgAATImb+A4AAESJ0A/IiYNwDQAAuAAAAAAPyImDdA0AAEyJm3gNAABEidAPyImDkBcAALgAAAAAD8iJg5QXAABMiZuYFwAARInQD8iJg/ANAAC4AAAAAA/IiYP0DQAATImb+A0AAESJ0A/IiYMwIAAAuAAAAAAPyImDNCAAAEyJmzggAABEidAPyImDcA4AALgAAAAAD8iJg3QOAABMiZt4DgAARInQD8iJg9AoAAC4AAAAAA/IiYPUKAAATImb2CgAAEiJ30iLs1iFAABIi5NohQAA"
-call {vg_slhdsa_sha2_xmsspk_128s}
-.base64 "SIuDaIUAAEgFwAIAAEiJg2iFAABIi4NQhQAASInBSIHh/wEAAEiJi1iFAABIwegJSImDUIUAAEiLg2CFAABIg8ABSImDYIUAAEiD+Ac="
-jne 24b
-.base64 "uAAAAABIi4sgdwAASDOLwAwAAEgJyEiLiyh3AABIM4vIDAAASAnISIXA"
-je 25f
-.base64 "uAAAAAA="
-jmp 26f
-25:
-.base64 "uAEAAAA="
-26:
-.base64 "SYnCTIu7SIUAAEyLs0CFAABMi6s4hQAATIujMIUAAEiLqyiFAABIi5sghQAATInQQVtBW0FbQVtBW0FbQVtBW0Fb"
-23:
-21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsaPYEJADzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEaEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "SIPsMPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
+lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_sha256_compress}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_sha256_update_scratch}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_sha256_finalize_scratch}]
+.base64 "SIlEJCg="
+call {vg_slhdsa_sha2_128s_verify_shared}
+.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7KAAAAD2BCQA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
+        vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
+        vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_slhdsa_sha2_forspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s::vg_slhdsa_sha2_forspk_128s,
-        vg_slhdsa_sha2_xmsspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s::vg_slhdsa_sha2_xmsspk_128s,
     )
 }
 
@@ -504,28 +354,36 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_public_key(sk: *const [
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_fors_128s.rs"]
-pub(crate) mod vg_slhdsa_sha2_fors_128s;
+#[path = "internal/vg_slhdsa_sha2_128s_keygen_shared.rs"]
+pub(crate) mod vg_slhdsa_sha2_128s_keygen_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_fors_128s_shani.rs"]
-pub(crate) mod vg_slhdsa_sha2_fors_128s_shani;
+#[path = "internal/vg_slhdsa_sha2_128s_sign_body_s48.rs"]
+pub(crate) mod vg_slhdsa_sha2_128s_sign_body_s48;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_forspk_128s.rs"]
-pub(crate) mod vg_slhdsa_sha2_forspk_128s;
+#[path = "internal/vg_slhdsa_sha2_128s_sign_deterministic_shared.rs"]
+pub(crate) mod vg_slhdsa_sha2_128s_sign_deterministic_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_forspk_128s_shani.rs"]
-pub(crate) mod vg_slhdsa_sha2_forspk_128s_shani;
+#[path = "internal/vg_slhdsa_sha2_128s_sign_shared.rs"]
+pub(crate) mod vg_slhdsa_sha2_128s_sign_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_levels_n16.rs"]
-pub(crate) mod vg_slhdsa_sha2_levels_n16;
+#[path = "internal/vg_slhdsa_sha2_128s_verify_shared.rs"]
+pub(crate) mod vg_slhdsa_sha2_128s_verify_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_levels_n16_shani.rs"]
-pub(crate) mod vg_slhdsa_sha2_levels_n16_shani;
+#[path = "internal/vg_slhdsa_sha2_fors_128s_s128.rs"]
+pub(crate) mod vg_slhdsa_sha2_fors_128s_s128;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_sha2_forspk_128s_s104.rs"]
+pub(crate) mod vg_slhdsa_sha2_forspk_128s_s104;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_sha2_levels_n16_s136.rs"]
+pub(crate) mod vg_slhdsa_sha2_levels_n16_s136;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_thash4_n16.rs"]
@@ -536,25 +394,13 @@ pub(crate) mod vg_slhdsa_sha2_thash4_n16;
 pub(crate) mod vg_slhdsa_sha2_thash4_n16_shani;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_wots4_n16.rs"]
-pub(crate) mod vg_slhdsa_sha2_wots4_n16;
+#[path = "internal/vg_slhdsa_sha2_wots4_n16_s136.rs"]
+pub(crate) mod vg_slhdsa_sha2_wots4_n16_s136;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_wots4_n16_shani.rs"]
-pub(crate) mod vg_slhdsa_sha2_wots4_n16_shani;
+#[path = "internal/vg_slhdsa_sha2_xmss_128s_s128.rs"]
+pub(crate) mod vg_slhdsa_sha2_xmss_128s_s128;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmss_128s.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmss_128s;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmss_128s_shani.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmss_128s_shani;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmsspk_128s.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmsspk_128s;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmsspk_128s_shani.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmsspk_128s_shani;
+#[path = "internal/vg_slhdsa_sha2_xmsspk_128s_s104.rs"]
+pub(crate) mod vg_slhdsa_sha2_xmsspk_128s_s104;

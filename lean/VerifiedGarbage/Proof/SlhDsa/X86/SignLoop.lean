@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHAKE) on x86 (32-bit), `sign`: the hypertree
@@ -248,11 +250,11 @@ abbrev preC (p : Params) : List Instr :=
 
 /-- The taint checks of the tail's blocks. -/
 structure TT (p : Params) : Prop where
-  a : ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (blkA p)) hc).isSome = true
-  pre : ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (preC p)) hc).isSome = true
-  la : ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (laC p)) hc).isSome = true
-  lc : ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (lcC p)) hc).isSome = true
-  fin : ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx]) (.block [.mov .eax (.imm 1)]) hc).isSome = true
+  a : ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (blkA p)) hc).isSome = true
+  pre : ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (preC p)) hc).isSome = true
+  la : ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (laC p)) hc).isSome = true
+  lc : ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (lcC p)) hc).isSome = true
+  fin : ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block [.mov .eax (.imm 1)]) hc).isSome = true
 
 /-- The end of the tail. -/
 structure Fin (p : Params) (stack : Nat) (s₀ s : State) : Prop where
@@ -301,10 +303,10 @@ theorem loop_piece (hP : PF p) (tt : TT p) {f : Impl.SlhDsa.X86.Shake.Fns} {stkX
   obtain ⟨_, ta⟩ := tt.la
   obtain ⟨_, tc⟩ := tt.lc
   refine Piece.loop (fun k => LI p stack k) hP.d22.1 fun k hk => ?_
-  exact Piece.seq (Piece.taint [.esp, .ebx] (fun s₀ s he h => la_wp hP he hk h)
+  exact Piece.seq (pieceSse [.esp, .ebx] (fun s₀ s he h => la_wp hP he hk h)
       (fun _ _ _ _ _ _ hq h h' => ctx_regs hq h.ctx h'.ctx) ta)
     (Piece.seq (xmss_piece hP hvX hspX hsuX hst hk)
-      (Piece.taint [.esp, .ebx] (fun s₀ s he h => lc_wp hP he hk h)
+      (pieceSse [.esp, .ebx] (fun s₀ s he h => lc_wp hP he hk h)
         (fun _ _ _ _ _ _ hq h h' => ctx_regs hq h.ctx h'.ctx) tc))
 
 /-- Everything after the digest. -/
@@ -319,13 +321,13 @@ theorem signTail_piece (hP : PF p) (tt : TT p) {f : Impl.SlhDsa.X86.Shake.Fns} {
   obtain ⟨_, ta⟩ := tt.a
   obtain ⟨_, tp⟩ := tt.pre
   obtain ⟨_, tf⟩ := tt.fin
-  exact Piece.seq (Piece.taint [.esp, .ebx] (fun s₀ s he h => blkA_wp hP he h)
+  exact Piece.seq (pieceSse [.esp, .ebx] (fun s₀ s he h => blkA_wp hP he h)
       (fun _ _ _ _ _ _ hq h h' => ctx_regs hq h.1 h'.1) ta)
     (Piece.seq (fors_piece hP hvF hspF hsuF hstF)
-      (Piece.seq (Piece.taint [.esp, .ebx] (fun s₀ s he h => pre_wp he h)
+      (Piece.seq (pieceSse [.esp, .ebx] (fun s₀ s he h => pre_wp he h)
           (fun _ _ _ _ _ _ hq h h' => ctx_regs hq h.ctx h'.ctx) tp)
         (Piece.seq (loop_piece hP tt hvX hspX hsuX hstX)
-          (Piece.taint [.esp, .ebx] (fun s₀ s _ h => fin_wp h)
+          (pieceSse [.esp, .ebx] (fun s₀ s _ h => fin_wp h)
             (fun _ _ _ _ _ _ hq h h' => ctx_regs hq h.ctx h'.ctx) tf))))
 
 end

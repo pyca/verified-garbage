@@ -103,9 +103,10 @@ def restoreRegs (f : Nat) : List Instr :=
   ((List.range 6).reverse.map fun i => .mov (savedRegs.getD i .rbx) (.mem (at_ .rbx (Layout.oSave f i))))
 
 /-- `mov dword [b + d], bswap(v)`: the 32-bit field at `b + d` set to `v`
-(an immediate below `2³¹`), big-endian, through `eax`. -/
+(an immediate below `2³¹`), big-endian, through `eax`, which holds it
+byte-swapped already. -/
 def setField (b : Reg) (d v : Nat) : List Instr :=
-  [.mov32 .rax (.imm (BitVec.ofNat 32 v)), .bswap32 .rax, .store32 (at_ b d) .rax]
+  [.mov32 .rax (.imm (bswap32 (BitVec.ofNat 32 v))), .store32 (at_ b d) .rax]
 
 /-- The 32-bit field at `b + d` set to the register `r` (below `2³²`), big-endian, through `eax`. -/
 def setFieldR (b : Reg) (d : Nat) (r : Reg) : List Instr :=

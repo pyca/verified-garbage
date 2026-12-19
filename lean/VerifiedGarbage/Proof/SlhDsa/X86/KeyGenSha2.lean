@@ -30,6 +30,10 @@ meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.MlKem.X86.Common
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA (SHA2) on x86 (32-bit): key generation
@@ -143,10 +147,10 @@ end
 
 /-! ## The pieces -/
 
-theorem pA_taint : ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx, .esi])
+theorem pA_taint : ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx, .esi])
     (.block (keysC sha2_128s ++ seedLanes sha2_128s)) hc).isSome = true := ⟨_, by taint_decide⟩
 
-theorem pB_taint : ∃ hc, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (bB sha2_128s)) hc).isSome = true :=
+theorem pB_taint : ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (bB sha2_128s)) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 section Pieces
@@ -156,7 +160,7 @@ variable {f : Impl.SlhDsa.X86.Sha2.Fns}
 theorem a_piece : Piece (TPre (Y sha2_128s)) (TPub (Y sha2_128s) lk) (fun s₀ s => s = P0 s₀) (PA sha2_128s)
     (.block (bA sha2_128s)) := by
   obtain ⟨hc, ht⟩ := pA_taint
-  exact Piece.append p0_piece (Piece.taint [.esp, .ebx, .esi] (fun s₀ s hp h => proA_wp Ok.sha2 hp h)
+  exact Piece.append p0_piece (pieceSse [.esp, .ebx, .esi] (fun s₀ s hp h => proA_wp Ok.sha2 hp h)
     (fun _ _ _ _ _ _ hq h h' => regs3 hq h.kc h'.kc (i := 0) (by decide) h.esi h'.esi) ht)
 
 /-- What `midState` keeps of `PA`: the keys and the lanes' `PK.seed`. -/
@@ -198,7 +202,7 @@ theorem mid_piece (hv : Verified X86.target f.cCode Proof.Sha256.compressX86) (h
 theorem b_piece : Piece (TPre (Y sha2_128s)) (TPub (Y sha2_128s) lk) (PT sha2_128s) (Pro sha2_128s)
     (.block (bB sha2_128s)) := by
   obtain ⟨hc, ht⟩ := pB_taint
-  refine Piece.taint [.esp, .ebx] (fun s₀ s hp h => proB_wp Ok.sha2 hp h) (fun _ _ _ _ _ _ hq h h' r hr => ?_) ht
+  refine pieceSse [.esp, .ebx] (fun s₀ s hp h => proB_wp Ok.sha2 hp h) (fun _ _ _ _ _ _ hq h h' r hr => ?_) ht
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact esp_eq hq h.pa.kc h'.pa.kc

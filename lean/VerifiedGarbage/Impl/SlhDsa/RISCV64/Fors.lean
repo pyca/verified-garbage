@@ -53,16 +53,21 @@ def saved : List Reg := [.s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .ra]
 
 def pro : List Instr := saveRegs 2 .a0 saved ++ [mov .s2 .a0, mov .s6 .a1, mov .s3 .a2]
 
-/-- Index `t`: bits `t·a` to `t·a + a - 1` of `md`. -/
-def index (t : Nat) : List Instr :=
-  let o := Layout.oDigest + t * a / 8
-  [.load .b .t0 .s2 o, .shift .sll .d .t0 .t0 16, .load .b .t2 .s2 (o + 1), .shift .sll .d .t2 .t2 8,
-    .logic .or .t0 .t0 .t2, .load .b .t2 .s2 (o + 2), .logic .or .t0 .t0 .t2,
-    .shift .srl .d .t0 .t0 (24 - t * a % 8 - a)] ++ movV .t2 (2 ^ a - 1) ++
-    [.logic .and .t0 .t0 .t2, .store .d .t0 .s2 (Layout.oFidx + 8 * t)]
+/-- Index `t` (`t1` = `t·a`, the address of its slot of the indices in `t3`):
+bits `t·a` to `t·a + a - 1` of `md`, the three bytes from bit `t·a` read
+big-endian and shifted right by `24 - t·a mod 8 - a` (in `t4`); then the
+next, with `t5` counting the indices left. -/
+def index : List Instr :=
+  [.shift .srl .d .t4 .t1 3, .add .t4 .t4 .s2, .load .b .t0 .t4 Layout.oDigest, .shift .sll .d .t0 .t0 16,
+    .load .b .t2 .t4 (Layout.oDigest + 1), .shift .sll .d .t2 .t2 8, .logic .or .t0 .t0 .t2,
+    .load .b .t2 .t4 (Layout.oDigest + 2), .logic .or .t0 .t0 .t2,
+    .logicImm .and .t4 .t1 7, .li .t2 ((24 - a : Nat) : Int), .sub .t4 .t2 .t4, .shiftReg .srl .d .t0 .t0 .t4] ++
+  movV .t2 (2 ^ a - 1) ++
+  [.logic .and .t0 .t0 .t2, .store .d .t0 .t3 0, .addi .t3 .t3 8, .addi .t1 .t1 a, .addi .t5 .t5 (-1)]
 
-/-- The indices. -/
-def indices : List Instr := (List.range k).flatMap (index a)
+/-- The `k` indices, in a loop (through `t0`–`t5`). -/
+def indices : Prog isa :=
+  .seq (.block [.li .t1 0, .addi .t3 .s2 Layout.oFidx, .li .t5 k]) (.loop (.block (index a)) (.nonzero .t5))
 
 /-- Lane `k'`'s address for leaf `j + k'` of the subtree (`t2` its index in
 the sequence of all trees' leaves) with the type `ty`. -/
@@ -117,17 +122,22 @@ def subtreeBody : Prog isa :=
 the first subtree root if there is one subtree. -/
 def rootOff : Nat := if s a < a then Layout.oN else Layout.oRoots
 
+/-- The doublewords from `t4` on copied to `t3` on until `t3 = t5`, in a loop
+through `t6` (both 8-byte aligned). -/
+def copyLoopW : Prog isa :=
+  .loop (.block [.load .d .t6 .t4 0, .store .d .t6 .t3 0, .addi .t4 .t4 8, .addi .t3 .t3 8]) (.ne .t3 .t5)
+
 /-- The heights above the subtrees (`levels` from the `2^(a-s)` subtree
 roots, for `a > s`, copied to the nodes, where `levels` has room for the 8
 nodes past them), and the tree's root to lane 0 of the lanes `B`. -/
 def topHeights : Prog isa :=
   .seq (if s a < a then
-      .seq (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++
-          copyWords .t3 0 .t4 0 (2 ^ (a - s a) * L.n / 8) ++
-          [.addi .t2 .s6 (L.n + s a * L.n)] ++
-          Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
-          [mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (a - s a)) ++
-          [.li .a3 (s a), mov .a4 .t2, mov .a5 .s4]))
+      .seq (.seq (.block (lea .t3 .s2 Layout.oN ++ lea .t4 .s2 Layout.oRoots ++ lea .t5 .t3 (2 ^ (a - s a) * L.n)))
+          (.seq copyLoopW
+            (.block ([.addi .t2 .s6 (L.n + s a * L.n)] ++
+              Tree.setParams (.imm 0) (.reg .s9) (.imm 3) (.reg .s3) ++
+              [mov .a0 .s2] ++ lea .a1 .s2 Layout.oN ++ movV .a2 (2 ^ (a - s a)) ++
+              [.li .a3 (s a), mov .a4 .t2, mov .a5 .s4]))))
         (.call levelsName (Tree.levels L t4name t4))
     else .block [])
     (.block ([mov .t2 .s5] ++ mulN L.n .t2 .t3 ++ [.add .t2 .t2 .s2] ++
@@ -153,7 +163,7 @@ def pkFors : Prog isa :=
 
 /-- `forsSign` for the FORS parameters `a` and `k`. -/
 def forsSign : Prog isa :=
-  .seq (.block (pro ++ indices a k ++ [.li .s5 0, .li .s9 0]))
+  .seq (.seq (.block pro) (.seq (indices a k) (.block [.li .s5 0, .li .s9 0])))
     (.seq (.loop (treeBody L a k t4name levelsName t4) (.nonzero .t0))
       (.seq (pkFors L k t1name t1) (.block (restoreRegs 2 saved))))
 

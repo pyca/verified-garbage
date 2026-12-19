@@ -130,8 +130,11 @@ def treeLanes (layer tree : Reg) : List Instr :=
       lea .t2 .s2 (Layout.laneB k + (layout p).adrsOff) ++
       storeBE 4 layer .t0 .t2 0 ++ [.store .w .t1 .t2 4] ++ storeBE 8 tree .t0 .t2 8
 
-/-- The Keccak state of the sponge, zeroed. -/
-def zeroState : List Instr := zeroWords .s2 Layout.oStream 25
+/-- The Keccak state of the sponge, zeroed five doublewords at a time (through
+`t1`, `t2` and `t6`). -/
+def zeroState : Prog isa :=
+  .seq (.block [.addi .t1 .s2 Layout.oStream, .addi .t2 .s2 (Layout.oStream + 200)])
+    (.loop (.block (zeroWords .t1 0 5 ++ [.addi .t1 .t1 40])) (.ne .t1 .t2))
 
 /-- The registers the functions the Rust code calls save at `oTop`. -/
 def topSaved : List Reg := [.s2, .s3, .s4, .s5, .s6, .s7, .s8, .ra]
@@ -204,7 +207,7 @@ def hashM' (xs : List Arg) (dst : Arg) (len : Nat) : Prog isa :=
     (.seq (kabs (.scr Layout.oHdr) (.imm 2) (.imm (p.n * xs.length)))
       (.seq (kabs (.reg .s5) (.reg .s6) .ret)
         (.seq (kabs (.reg .s3) (.reg .s4) .ret) (.seq (kpad .ret) (ksqz dst len)))))
-  .seq (.block zeroState) pre
+  .seq zeroState pre
 
 /-- The `w` bytes at `scratch + o`, big-endian, to `d` (through `t0`). -/
 def loadBE (d : Reg) (o w : Nat) : List Instr :=

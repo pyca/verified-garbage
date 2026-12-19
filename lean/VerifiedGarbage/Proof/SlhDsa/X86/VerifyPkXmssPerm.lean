@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `xmssPk`: the table of chains
@@ -168,7 +170,7 @@ def PI (p : Params) (stk4 : Nat) (d c : Nat) (s₀ s : State) : Prop :=
     s.gpr .edx = BitVec.ofNat 32 c ∧ s.gpr .esi = BitVec.ofNat 32 (permPre p s₀ d c).length
 
 theorem permStep_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx, .ecx, .edx, .esi]) (.block (Impl.SlhDsa.X86.Verify.permStep p))
+    (VG.X86.sseTaint.check (τr [.ebx, .ecx, .edx, .esi]) (.block (Impl.SlhDsa.X86.Verify.permStep p))
       (.block [] 1)).isSome = true := by
   kernel_rfl
 
@@ -177,7 +179,7 @@ theorem permStep_piece {p : Params} {stk4 : Nat} (hx : XP p) {d c : Nat} (hd : d
       (fun s₀ s => PI p stk4 d (c + 1) s₀ s ∧ isa.eval .ne s = some (decide (c + 1 < p.len)))
       (.block (Impl.SlhDsa.X86.Verify.permStep p)) := by
   have hl := hx.len67
-  refine Piece.taint [.ebx, .ecx, .edx, .esi] (fun s₀ s h₀ ⟨hb, hm, ht, he, hd', hs⟩ => ?_)
+  refine pieceSse [.ebx, .ecx, .edx, .esi] (fun s₀ s h₀ ⟨hb, hm, ht, he, hd', hs⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _, _, he, hd', hs⟩ ⟨hb', _, _, he', hd'', hs'⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -208,7 +210,7 @@ def OI (p : Params) (stk4 : Nat) (d : Nat) (s₀ s : State) : Prop :=
     s.gpr .esi = BitVec.ofNat 32 (permPre p s₀ d 0).length
 
 theorem passEnd_taint :
-    (VG.X86.taint.check (τr [.ecx]) (.block [.alu .add .ecx (.imm 1), .alu .cmp .ecx (.imm 16)])
+    (VG.X86.sseTaint.check (τr [.ecx]) (.block [.alu .add .ecx (.imm 1), .alu .cmp .ecx (.imm 16)])
       (.block [] 1)).isSome = true := by
   kernel_rfl
 
@@ -218,13 +220,13 @@ theorem permDigit_piece {p : Params} {stk4 : Nat} (hx : XP p) {d : Nat} (hd : d 
       (Impl.SlhDsa.X86.Verify.permDigit p) := by
   have hl := hx.len67; have hl1 : 0 < p.len := by have := hx.len; omega
   refine Piece.seq (B := PI p stk4 d 0)
-    (Piece.taint [] (fun s₀ s _ ⟨hb, hm, ht, he, hs⟩ => wp_movi fun s₁ u₁ => WP.block_nil
+    (pieceSse [] (fun s₀ s _ ⟨hb, hm, ht, he, hs⟩ => wp_movi fun s₁ u₁ => WP.block_nil
       ⟨hb.regs u₁.rd u₁.wr u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide)), by rw [u₁.mem]; exact hm,
         by rw [u₁.mem]; exact ht, by rw [u₁.other _ (by decide)]; exact he, u₁.gpr,
         by rw [u₁.other _ (by decide)]; exact hs⟩)
       (fun _ _ _ _ _ _ _ _ _ _ hr => nomatch hr) (hc := .block [] 1) (by kernel_rfl)) ?_
   refine Piece.seq (Piece.loop (PI p stk4 d) hl1 fun c hc => permStep_piece hx hd hc) ?_
-  refine Piece.taint [.ecx] (fun s₀ s _ ⟨hb, hm, ht, he, _, hs⟩ => ?_)
+  refine pieceSse [.ecx] (fun s₀ s _ ⟨hb, hm, ht, he, _, hs⟩ => ?_)
     (fun s₀ s₀' s s' _ _ _ ⟨_, _, _, he, _⟩ ⟨_, _, _, he', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; rw [he, he']) passEnd_taint
   refine wp_addi fun s₁ u₁ => wp_cmpi fun s₂ u₂ _ z₂ => WP.block_nil ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
@@ -246,7 +248,7 @@ theorem permTable_piece {p : Params} {stk4 : Nat} (hx : XP p) :
     Piece (XPre p stk4) (XPub p stk4) (fun s₀ s => Body p stk4 s₀ s ∧ XM p s₀ s.mem)
       (fun s₀ s => Body p stk4 s₀ s ∧ XM p s₀ s.mem ∧ TabOk s₀ s.mem (permL p s₀))
       (Impl.SlhDsa.X86.Verify.permTable p) := by
-  refine Piece.seq (B := OI p stk4 0) (Piece.taint [] (fun s₀ s _ ⟨hb, hm⟩ => wp_movi fun s₁ u₁ =>
+  refine Piece.seq (B := OI p stk4 0) (pieceSse [] (fun s₀ s _ ⟨hb, hm⟩ => wp_movi fun s₁ u₁ =>
       wp_movi fun s₂ u₂ => WP.block_nil ⟨hb.regs (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr])
         (by rw [u₂.mem, u₁.mem]) (by rw [u₂.other _ (by decide), u₁.other _ (by decide)])
         (by rw [u₂.other _ (by decide), u₁.other _ (by decide)]), by rw [u₂.mem, u₁.mem]; exact hm,

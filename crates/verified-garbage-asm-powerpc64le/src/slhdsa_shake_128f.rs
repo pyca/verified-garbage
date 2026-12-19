@@ -173,8 +173,8 @@ bl {vg_keccak_squeeze_scratch}
 bl {vg_slhdsa_shake_forspk_128f}
 .base64 "AACgOoAOmDo="
 22:
-.base64 "AADgOKAMIDksTbN+pAzzkKgMIDkoTdN+oA4gOSxNs36kDvOQqA4gOShN034gDSA5LE2zfiQN85AoDSA5KE3TfkAXIDksTbN+RBfzkEgXIDkoTdN+oA0gOSxNs36kDfOQqA0gOShN037gHyA5LE2zfuQf85DoHyA5KE3TfiAOIDksTbN+JA7zkCgOIDkoTdN+gCggOSxNs36EKPOQiCggOShN034AAHM4AACXOAAAtDg="
-bl {vg_slhdsa_shake_xmsspk_128f}
+.base64 "AADgOKAMIDksTbN+pAzzkKgMIDkoTdN+oA4gOSxNs36kDvOQqA4gOShN034gDSA5LE2zfiQN85AoDSA5KE3TfkAXIDksTbN+RBfzkEgXIDkoTdN+oA0gOSxNs36kDfOQqA0gOShN037gHyA5LE2zfuQf85DoHyA5KE3TfiAOIDksTbN+JA7zkCgOIDkoTdN+gCggOSxNs36EKPOQiCggOShN034AAHM4AACXOAAAtDgDAMA4"
+bl {vg_slhdsa_shake_xmsspk_n16}
 .base64 "YAKUOgcAYDk4WNd+wujWegEAtTrq/zU5AAApKA=="
 bne %cr0, 22b
 .base64 "AAAgOcAHU+ngBnPpeFpKfXhTKX3IB1Pp6AZz6XhaSn14Uyl9AABAOVBQSX14S0p94A9KeQEAYDlQWCp9QAYT6KYDCHwIBpPqEAaz6hgG0+ogBvPqKAYT6zAGM+s4BpPrAAZz6gAAaTg="
@@ -187,7 +187,7 @@ b 21f
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_slhdsa_shake_forspk_128f = sym super::slhdsa_shake_128f::vg_slhdsa_shake_forspk_128f::vg_slhdsa_shake_forspk_128f,
-        vg_slhdsa_shake_xmsspk_128f = sym super::slhdsa_shake_128f::vg_slhdsa_shake_xmsspk_128f::vg_slhdsa_shake_xmsspk_128f,
+        vg_slhdsa_shake_xmsspk_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_xmsspk_n16::vg_slhdsa_shake_xmsspk_n16,
     )
 }
 
@@ -239,5 +239,5 @@ pub(crate) mod vg_slhdsa_shake_wots4_n16;
 pub(crate) mod vg_slhdsa_shake_xmss_128f;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_xmsspk_128f.rs"]
-pub(crate) mod vg_slhdsa_shake_xmsspk_128f;
+#[path = "internal/vg_slhdsa_shake_xmsspk_n16.rs"]
+pub(crate) mod vg_slhdsa_shake_xmsspk_n16;

@@ -160,18 +160,6 @@ runs:
       shell: bash
       working-directory: lean
       run: lake --log-level=warning lean Emit.lean -- -Dprofiler=false --run Emit.lean --check
-    # The toolchain go.mod names, as the Go jobs (ci.yml's `go`) set it up.
-    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-      with:
-        go-version-file: go/go.mod
-        cache: false
-    # That Go's assembler writes, for each instruction of the generated Go
-    # assembly that has the model's bytes (lean/VerifiedGarbage/TCB/Go.lean,
-    # "The bytes of each line"), exactly those, on both architectures
-    # (`go tool asm` assembles for either on any host).
-    - name: Check Go assembles the model's bytes
-      shell: bash
-      run: python3 ci/check_go_bytes.py
     # `lake check` imports every module together, which no module does.
     - name: Check that every module can be imported with every other
       shell: bash

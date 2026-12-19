@@ -98,8 +98,11 @@ def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
 
 /-- The functions of the SHA2 parameter set `p`, named `set`, over the
 `thash4` `t4` and `thash1` `t1` whose names end with `sfx`:
-`vg_slhdsa_sha2_thash4_n16{sfx}`, `vg_slhdsa_sha2_thash1_n16{sfx}`,
-… as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
+`vg_slhdsa_sha2_thash4_n16{sfx}`, `vg_slhdsa_sha2_thash1_n16{sfx}`; the
+tree functions call them, and the functions the Rust code calls the
+variant's SHA-256 functions, through the entry frame in the emitted code
+(`Fn.lean`), so the tree functions' names are independent of the variant,
+as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
 Keccak, so `keccak` is the general registers' (which nothing calls); `prep`
 computes `thash4`'s table. -/
 def Fns.ofSha2 (t4 t1 prep : Prog isa) (sfx : String) (set : String) : Fns where
@@ -107,10 +110,10 @@ def Fns.ofSha2 (t4 t1 prep : Prog isa) (sfx : String) (set : String) : Fns where
   t4 := t4
   t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}{sfx}"
   t1 := t1
-  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
-  levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}{sfx}"
-  xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"
-  forsName := s!"vg_slhdsa_sha2_fors_{set}{sfx}"
+  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}_shared"
+  levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}_shared"
+  xmssName := s!"vg_slhdsa_sha2_xmss_{set}_shared"
+  forsName := s!"vg_slhdsa_sha2_fors_{set}_shared"
   keccak := keccakOf false
   prep := prep
 

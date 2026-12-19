@@ -33,7 +33,7 @@ theorem fors_depth (L : Layout) (a k : Nat) (t4name ln : String) {t4 : Prog isa}
   simp only [Impl.SlhDsa.AArch64.Fors.forsSign, Impl.SlhDsa.AArch64.Fors.treeBody,
     Impl.SlhDsa.AArch64.Fors.subtreeBody, Impl.SlhDsa.AArch64.Fors.leafBody,
     Impl.SlhDsa.AArch64.Fors.subtreeHeights, Impl.SlhDsa.AArch64.Fors.topHeights,
-    Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall]
+    Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall, Impl.SlhDsa.AArch64.Fors.indices]
   split <;> simp only [Code.aarch64Depth, Nat.max_le, hT, hL, Nat.zero_le, and_self]
 
 /-- What the cleanup of `forsSign`'s callers needs of its code (`Scrub.sideAll`). -/
@@ -45,7 +45,7 @@ theorem fors_side (hz : Sz p) (hA : As p) (t4name ln : String) (t4 : Prog isa)
   simp only [Impl.SlhDsa.AArch64.Fors.forsSign, Impl.SlhDsa.AArch64.Fors.treeBody,
     Impl.SlhDsa.AArch64.Fors.subtreeBody, Impl.SlhDsa.AArch64.Fors.leafBody,
     Impl.SlhDsa.AArch64.Fors.subtreeHeights, Impl.SlhDsa.AArch64.Fors.topHeights,
-    Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall]
+    Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall, Impl.SlhDsa.AArch64.Fors.indices]
   generalize Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4 = lv at hL ⊢
   have hl := hz.len
   generalize p.len = len at hl ⊢

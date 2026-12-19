@@ -482,13 +482,14 @@ theorem pathIte_ok (hz : Sz p)
 theorem pathTail_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (ht1 : f.t1 = T.t1)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} {node0 : List Byte}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .r4).toNat < 2 ^ 32) {z : Nat}
-    (hzh : z < p.hp) (hh : p.hp < 4096) {u : State} (hP : P2 p σ S sig pk a D node0 z u) :
+    (hzh : z < p.hp) (hh : p.hp < 4096) (h6 : σ.gpr .r6 = BitVec.ofNat 64 p.hp) {u : State}
+    (hP : P2 p σ S sig pk a D node0 z u) :
     WP isa (.seq (.block (Impl.SlhDsa.PPC64LE.setField .r19 (Layout.laneA 0 + p.n + 16) 2 ++
       Impl.SlhDsa.PPC64LE.setField .r19 (Layout.laneA 0 + p.n + 20) 0 ++
       ([.addi .r10 .r25 1] : List Instr) ++ Impl.SlhDsa.PPC64LE.setFieldR .r19 (Layout.laneA 0 + p.n + 24) .r10 ++
       ([.lsr .d .r26 .r26 1] : List Instr) ++ Impl.SlhDsa.PPC64LE.setFieldR .r19 (Layout.laneA 0 + p.n + 28) .r26))
       (.seq (Impl.SlhDsa.PPC64LE.thashCall ⟨p.n, p.len⟩ f.t1name f.t1 Layout.oA Layout.strideA (3 * p.n + 32))
-        (.block [.addi .r25 .r25 1, .subi .r9 .r25 p.hp]))) u fun t' =>
+        (.block [.addi .r25 .r25 1, .sub .r9 .r25 .r27]))) u fun t' =>
       PI p σ S sig pk a D node0 (z + 1) t' ∧ t'.gpr .r9 = BitVec.ofNat 64 (z + 1) - BitVec.ofNat 64 p.hp := by
   have hn32 := hz.n32
   have hn8 := hz.n8
@@ -520,15 +521,16 @@ theorem pathTail_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.P
   refine acall1_ok hz T f.t1name (len := 3 * p.n + 32) (by omega) (by omega) (by omega) hz.fok.lenH X₈.r19
     (by rw [X₈.wr]; exact regions_scr hR) hfit X₈.spLe X₈.stkS fun t₉ hc => ?_
   have X₉ : XK p σ S sig pk a D t₉ := XK.call hz X₈ hc.rd hc.wr hc.sp hc.cs hc.frame (t4ch_safe hz)
-  refine wo_addi (by decide) (by decide) fun t₁₀ o₁₀ e₁₀ => wo_subi (by decide) (by omega) fun t₁₁ o₁₁ e₁₁ =>
+  refine wo_addi (by decide) (by decide) fun t₁₀ o₁₀ e₁₀ => wo_sub fun t₁₁ o₁₁ e₁₁ =>
     WP.block_nil ?_
   have x25₉ : t₉.gpr .r25 = BitVec.ofNat 64 z := by rw [hc.cs _ (by decide), k₈.vg .r25, h25]
+  have x27₉ : t₉.gpr .r27 = BitVec.ofNat 64 p.hp := by rw [hc.cs _ (by decide), k₈.vg .r27, X.r27, h6]
   have x26₉ : t₉.gpr .r26 = BitVec.ofNat 64 ((σ.gpr .r4).toNat / 2 ^ (z + 1)) := by
     rw [hc.cs _ (by decide), x26₈, hq2]
   refine ⟨⟨XK.regs hz X₉ (by decide) ((o₁₀.vcat o₁₁).keep) (by rw [o₁₁.mem, o₁₀.mem]),
     by rw [o₁₁.vg .r25, e₁₀, x25₉, BitVec.ofNat_add],
     by rw [o₁₁.vg .r26, o₁₀.vg .r26, x26₉], ?_⟩,
-    by rw [e₁₁, e₁₀, x25₉, BitVec.ofNat_add]⟩
+    by rw [e₁₁, e₁₀, o₁₀.vg .r27, x25₉, x27₉, BitVec.ofNat_add]⟩
   rw [o₁₁.mem, o₁₀.mem, ForsPk.ACall1.outA hc (X₈.env.tabAt (o := Layout.oA) (.inl rfl)), X₈.env.seedA 0 (by decide)]
   simp only [path]
   rw [end_, ← hz.fok.tw.H _ _ _ (TreeBase.env_pk X₈.env)
@@ -545,13 +547,14 @@ theorem pathTail_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.P
 theorem pathBody_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (ht1 : f.t1 = T.t1)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} {node0 : List Byte}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .r4).toNat < 2 ^ 32) {z : Nat}
-    (hzh : z < p.hp) (hh : p.hp < 4096) {t : State} (hI : PI p σ S sig pk a D node0 z t) :
+    (hzh : z < p.hp) (hh : p.hp < 4096) (h6 : σ.gpr .r6 = BitVec.ofNat 64 p.hp) {t : State}
+    (hI : PI p σ S sig pk a D node0 z t) :
     WP isa (Impl.SlhDsa.PPC64LE.Verify.pathBody p f) t fun t' =>
       PI p σ S sig pk a D node0 (z + 1) t' ∧ t'.gpr .r9 = BitVec.ofNat 64 (z + 1) - BitVec.ofNat 64 p.hp := by
   unfold Impl.SlhDsa.PPC64LE.Verify.pathBody
   simp only [Impl.SlhDsa.PPC64LE.Shake.layout, Layout.adrsOff, Layout.msgOff]
   exact WP.seq (WP.mono (pathB1_ok hz hI) fun _ h₁ => WP.seq (WP.mono (pathIte_ok hz hR hidx hzh h₁)
-    fun _ h₂ => pathTail_ok hz T ht1 hR hidx hzh hh h₂))
+    fun _ h₂ => pathTail_ok hz T ht1 hR hidx hzh hh h6 h₂))
 
 theorem sub_tab : ∀ a < 11, ∀ b < 11, (BitVec.ofNat 64 a - BitVec.ofNat 64 b != 0) = decide (a ≠ b) := by decide
 
@@ -559,13 +562,13 @@ theorem sub_tab : ∀ a < 11, ∀ b < 11, (BitVec.ofNat 64 a - BitVec.ofNat 64 b
 theorem path_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (ht1 : f.t1 = T.t1)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} {node0 : List Byte}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .r4).toNat < 2 ^ 32) (hh : p.hp ≤ 9)
-    (m : Nat) (u : State) (hI : 1 ≤ m ∧ m ≤ p.hp ∧ PI p σ S sig pk a D node0 (p.hp - m) u) :
+    (h6 : σ.gpr .r6 = BitVec.ofNat 64 p.hp) (m : Nat) (u : State) (hI : 1 ≤ m ∧ m ≤ p.hp ∧ PI p σ S sig pk a D node0 (p.hp - m) u) :
     WP isa (Impl.SlhDsa.PPC64LE.Verify.pathBody p f) u fun u' =>
       isa.eval (.nonzero .d .r9) u' = some (decide (m ≠ 1)) ∧
       (decide (m ≠ 1) = false → PI p σ S sig pk a D node0 p.hp u') ∧
       (decide (m ≠ 1) = true → m - 1 < m ∧ (1 ≤ m - 1 ∧ m - 1 ≤ p.hp ∧ PI p σ S sig pk a D node0 (p.hp - (m - 1)) u')) := by
   obtain ⟨h1, h2, hu⟩ := hI
-  refine WP.mono (pathBody_ok hz T ht1 hR hidx (by omega : p.hp - m < p.hp) (by omega) hu) fun u' ⟨hs, h9⟩ =>
+  refine WP.mono (pathBody_ok hz T ht1 hR hidx (by omega : p.hp - m < p.hp) (by omega) h6 hu) fun u' ⟨hs, h9⟩ =>
     ⟨?_, fun hc => ?_, fun hc => ?_⟩
   · rw [eval_nonzero, h9, sub_tab _ (by omega) _ (by omega)]
     exact congrArg some (decide_eq_decide.mpr (by omega))
@@ -579,8 +582,8 @@ theorem path_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC
 theorem path_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (ht1 : f.t1 = T.t1)
     {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} {node0 : List Byte}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .r4).toNat < 2 ^ 32)
-    (hh1 : 1 ≤ p.hp) (hh : p.hp ≤ 9) (hI : PI p σ S sig pk a D node0 0 t) :
+    (hh1 : 1 ≤ p.hp) (hh : p.hp ≤ 9) (h6 : σ.gpr .r6 = BitVec.ofNat 64 p.hp) (hI : PI p σ S sig pk a D node0 0 t) :
     WP isa (.loop (Impl.SlhDsa.PPC64LE.Verify.pathBody p f) (.nonzero .d .r9)) t (PI p σ S sig pk a D node0 p.hp) :=
-  TreeBase.wpLoop _ _ (path_step hz T ht1 hR hidx hh) p.hp ⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact hI⟩
+  TreeBase.wpLoop _ _ (path_step hz T ht1 hR hidx hh h6) p.hp ⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact hI⟩
 
 end VG.Proof.SlhDsa.PPC64LE.XmssPk

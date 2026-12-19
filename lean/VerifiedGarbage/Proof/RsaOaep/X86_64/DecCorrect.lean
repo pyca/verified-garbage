@@ -114,8 +114,8 @@ theorem privD_pre {s t : State} {W : Nat → BitVec 64} (hp : DPre s) (h : DCall
   have ⟨r1, r2⟩ := rsaD_toNat hp
   have hk1 := hp.lv.1; have hk2 := hp.lv.2
   have hsl := hp.hsl; have wS := hp.wS
-  have e5 : decStack = 3560 := rfl
-  have e6 : privStack = 3256 := rfl
+  have e5 : decStack = 1528 := rfl
+  have e6 : privStack = 1224 := rfl
   have e7 : frameBytes = 296 := rfl
   have hfb : fb s = off (kbD s) (8 + privStack) := fb_eqD s
   have sK : Region.Sub ⟨kbD s, privStack⟩ (stkD s) := Region.sub_prefix (by omega_arith)
@@ -227,7 +227,7 @@ theorem privDW_call {name : String} {code : Prog isa} {k : Contract isa} (hk : �
       Rep t'.mem (fb s) (stackArg s 15) (fun o => t'.mem (off (stackArg s 15) o)) W ∧
       Spec.Rsa.writtenOutcome t'.mem (off (stackArg s 15) oEm) (s.gpr .r8).toNat ((t'.gpr .rax).setWidth 32)
         (privOutD s) := by
-  have e2 : privStack = 3256 := rfl
+  have e2 : privStack = 1224 := rfl
   have hF := fb_toNatD hp
   refine WP.call_sp_mx (k := k) hv (SpSafe.of_all hspC) (by omega_arith) hpre hc hw ?_
   intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx

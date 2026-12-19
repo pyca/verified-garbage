@@ -102,8 +102,8 @@ theorem bT1_wp {tt : Nat} (htt : tt < p.k) (hlt : sA p < p.a) {s : State}
   have eR : addr (Sb s₀) Layout.oRoots = at' (Sa s₀) Layout.oRoots := addr_scr fit (by rw [oRoots_eq]; omega_using [])
   refine copy_wp (t := .ebx) (sr := .ebx) (d₂ := Layout.oN) (d₁ := Layout.oRoots) (w := 2 ^ (p.a - sA p) * p.n / 4)
     (by decide) (by decide) h.ebx h.ebx (by rw [oN_eq]; omega_using [fit, rf, e4]) (by rw [oRoots_eq]; omega_using [fit, rf, e4])
-    (fun i hi => inR_app (in_scr hscr fit (by rw [oRoots_eq]; omega_using [hi, rf, e4]) (by decide)))
-    (fun i hi => in_scr hscr fit (by rw [oN_eq]; omega_using [hi, rf, e4]) (by decide))
+    (inR_app (in_scr hscr fit (by rw [oRoots_eq]; omega_using [rf, e4]) (by rw [e4]; exact Nat.mul_pos (Nat.two_pow_pos _) (by rcases hp.n with h | h <;> omega_using [h]))))
+    (in_scr hscr fit (by rw [oN_eq]; omega_using [rf, e4]) (by rw [e4]; exact Nat.mul_pos (Nat.two_pow_pos _) (by rcases hp.n with h | h <;> omega_using [h])))
     (by
       rw [eN, eR, e4]
       exact Offset.disjoint _ (.inl (by rw [oN_eq, oRoots_eq]; omega_using [rf]))

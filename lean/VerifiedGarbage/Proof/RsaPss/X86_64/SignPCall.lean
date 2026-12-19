@@ -229,7 +229,7 @@ theorem privP_pre {s t : State} (hp : SPre tsH tsG s) (hq : PreP s) (hsp : t.gpr
   have := hp.sp1; have := hp.sp2
   have hk2 := hp.k2
   obtain hsl := hp.hsl; have wS := hp.wS
-  have hsb : Rsa.X86_64.stackBytes = 3256 := rfl
+  have hsb : Rsa.X86_64.stackBytes = 1224 := rfl
   have h392 : frameBytes = 392 := rfl
   have c2 : oRsa = 8192 := rfl
   obtain hf8 := fb_sub8' hp
@@ -264,7 +264,7 @@ theorem privP_pre {s t : State} (hp : SPre tsH tsG s) (hq : PreP s) (hsp : t.gpr
     exact hq.dsr.sub_left sR
   · rw [hX, a14]
     refine Region.Disjoint.sub_right (Region.Disjoint.sub_left
-      (Offset.base_disjoint_below (fb s) (n := 3264) (k := 128) (by omega_using [])).symm ?_)
+      (Offset.base_disjoint_below (fb s) (n := 1232) (k := 128) (by omega_using [])).symm ?_)
       (Offset.sub_base (fb s) (d := 112) (n := 16) (k := 128) (by decide))
     simp only [show (8 : Addr) = BitVec.ofNat 64 8 from rfl, sub_sub']
     exact Offset.sub_below _ (by decide) (by decide)

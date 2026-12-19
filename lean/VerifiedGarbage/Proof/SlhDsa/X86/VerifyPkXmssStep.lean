@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 /-!
 # SLH-DSA on x86 (32-bit), `xmssPk`: the steps of a group
@@ -64,7 +66,7 @@ theorem stepBody_eq (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) : Impl.SlhDsa.X
               .store (Impl.SlhDsa.X86.Verify.xv 1) .eax, .alu .cmp .eax (.imm 15)])))))) := rfl
 
 theorem stepHead_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx]) (.block (stepHead p)) (.block [] 1)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block (stepHead p)) (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem stepHead_ok {p : Params} {stk4 : Nat} (hx : XP p) {s₀ s : State} (h : Base p stk4 p.xmssSigLen s₀)
@@ -214,22 +216,22 @@ theorem restoreLane_eq (p : Params) (k' : Nat) : Impl.SlhDsa.X86.Verify.restoreL
   rfl
 
 theorem rlDig_taint :
-    (VG.X86.taint.check (τr [.ebx, .ecx]) (.block (([.mov .edx (.reg .ecx), .alu .add .edx (.reg .ebx),
+    (VG.X86.sseTaint.check (τr [.ebx, .ecx]) (.block (([.mov .edx (.reg .ecx), .alu .add .edx (.reg .ebx),
       .movzx8 .edx (Impl.MlKem.X86.at_ .edx Layout.oDigits)] : List Instr) ++
         ([.alu .cmp .edx (.mem (Impl.SlhDsa.X86.Verify.xv 1))] : List Instr)))
       (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem chainSig_taint (p : Params) :
-    (VG.X86.taint.check (τr [.ebx, .ecx, .esp]) (.block (Impl.SlhDsa.X86.Verify.chainSig p))
+    (VG.X86.sseTaint.check (τr [.ebx, .ecx, .esp]) (.block (Impl.SlhDsa.X86.Verify.chainSig p))
       (.block [] 1)).isSome = true := by
   kernel_rfl
 
 theorem copyLane_taint (p : Params) (k' : Nat) :
-    (VG.X86.taint.check (τr [.ebx, .esi]) (.block (copyWords .ebx (Layout.laneA k' + (p.n + 32)) .esi 0 (p.n / 4)))
+    (VG.X86.sseTaint.check (τr [.ebx, .esi]) (.block (copyWords .ebx (Layout.laneA k' + (p.n + 32)) .esi 0 (p.n / 4)))
       (.block [] 1)).isSome = true := by
   rw [check_block, ← List.append_nil (copyWords _ _ _ _ _)]
-  exact congrArg Option.isSome (checkBlock_copy copy_esi_ebxX _ _ _ [])
+  exact congrArg Option.isSome (checkBlock_copy copy_esi_ebxX copy_esi_ebxX_x _ _ _ [])
 
 theorem rs_lane {p : Params} (hn : p.n ≤ 32) {s₀ : State} {m m' : Mem} {g t j q : Nat} (hq : q < 4)
     (h : RS p s₀ m g t j q) (ha : SAgree (scrA s₀) m m' (fun x => x < 2 ^ 32 ∧
@@ -260,13 +262,13 @@ theorem restoreLane_piece {p : Params} {stk4 : Nat} (hx : XP p) (g t j k' : Nat)
       s.zf = some (decide (Dg p s₀ (grpC p s₀ g k') = j)) ∧ s.cf = some (decide (Dg p s₀ (grpC p s₀ g k') < j)))
     (Piece.blockApp (Piece.seq (B := fun s₀ s => Body p stk4 s₀ s ∧ RS p s₀ s.mem g t j k' ∧
       s.gpr .ecx = BitVec.ofNat 32 (grpC p s₀ g k')) ?_ ?_)) ?_
-  · refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, hr⟩ => ?_) (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
+  · refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, hr⟩ => ?_) (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (ldv_taint (4 + k'))
     have h := h₀.base
     refine wp_ldm rfl (by rw [addr_ebx h hb (by lo)]; exact inS' h hb (by lo)) fun s₁ u₁ => WP.block_nil
       ⟨hb.regs u₁.rd u₁.wr u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide)), by rw [u₁.mem]; exact hr, ?_⟩
     rw [u₁.gpr, addr_ebx h hb (by lo)]; exact hr.1.2.1 k' hk'
-  · refine Piece.taint [.ebx, .ecx] (fun s₀ s h₀ ⟨hb, hr, he⟩ => ?_)
+  · refine pieceSse [.ebx, .ecx] (fun s₀ s h₀ ⟨hb, hr, he⟩ => ?_)
       (fun s₀ s₀' s s' _ _ hpb ⟨hb, _, he⟩ ⟨hb', _, he'⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -298,7 +300,7 @@ theorem restoreLane_piece {p : Params} {stk4 : Nat} (hx : XP p) (g t j k' : Nat)
       have := of_decide_eq_true hb'; omega)⟩
   refine Piece.blockApp (Piece.seq (B := fun s₀ s => (Body p stk4 s₀ s ∧ RS p s₀ s.mem g t j k' ∧
       j < Dg p s₀ (grpC p s₀ g k')) ∧ s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (grpC p s₀ g k' * p.n)) ?_ ?_)
-  · refine Piece.taint [.ebx, .ecx, .esp] (fun s₀ s h₀ ⟨⟨⟨hb, hr, he, _⟩, hne⟩, hnb⟩ => ?_)
+  · refine pieceSse [.ebx, .ecx, .esp] (fun s₀ s h₀ ⟨⟨⟨hb, hr, he, _⟩, hne⟩, hnb⟩ => ?_)
       (fun s₀ s₀' s s' _ _ hpb ⟨⟨⟨hb, _, he, _⟩, _⟩, _⟩ ⟨⟨⟨hb', _, he', _⟩, _⟩, _⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl
@@ -309,7 +311,7 @@ theorem restoreLane_piece {p : Params} {stk4 : Nat} (hx : XP p) (g t j k' : Nat)
     refine chainSig_ok hx h₀.base hb he fun s₁ u₁ => WP.block_nil ⟨⟨hb.regs u₁.rd u₁.wr u₁.mem
       (u₁.other _ (by decide)) (u₁.other _ (by decide)), by rw [u₁.mem]; exact hr, ?_⟩, u₁.gpr⟩
     have := of_decide_eq_false hne; have := of_decide_eq_false hnb; omega
-  · refine Piece.taint [.ebx, .esi] (fun s₀ s h₀ ⟨⟨hb, hr, hlt⟩, hs⟩ => ?_)
+  · refine pieceSse [.ebx, .esi] (fun s₀ s h₀ ⟨⟨hb, hr, hlt⟩, hs⟩ => ?_)
       (fun s₀ s₀' s s' _ _ hpb ⟨⟨hb, _⟩, hs⟩ ⟨⟨hb', _⟩, hs'⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -321,7 +323,7 @@ theorem restoreLane_piece {p : Params} {stk4 : Nat} (hx : XP p) (g t j k' : Nat)
 /-! ## A step, and the steps of a group -/
 
 theorem stepEnd_taint :
-    (VG.X86.taint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 1)), .alu .add .eax (.imm 1),
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 1)), .alu .add .eax (.imm 1),
       .store (Impl.SlhDsa.X86.Verify.xv 1) .eax, .alu .cmp .eax (.imm 15)]) (.block [] 1)).isSome = true := by
   kernel_rfl
 
@@ -332,13 +334,13 @@ theorem stepBody_piece {p : Params} {stk4 : Nat} (hx : XP p) {f : Impl.SlhDsa.X8
       (Impl.SlhDsa.X86.Verify.stepBody p f) := by
   have hn := hx.n32
   rw [stepBody_eq]
-  refine Piece.seq (Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, hs⟩ => stepHead_ok hx h₀.base hb hj hs)
+  refine Piece.seq (pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, hs⟩ => stepHead_ok hx h₀.base hb hj hs)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') (stepHead_taint p)) ?_
   refine Piece.seq (stepThash_piece hx ht4 g t j) ?_
   refine Piece.seq (restoreLane_piece hx g t j 0 (by decide) htj hj) (Piece.seq (restoreLane_piece hx g t j 1 (by decide) htj hj)
     (Piece.seq (restoreLane_piece hx g t j 2 (by decide) htj hj) (Piece.seq (restoreLane_piece hx g t j 3 (by decide) htj hj) ?_)))
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, hr⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, hr⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') stepEnd_taint
   obtain ⟨⟨hg, hv, h1, hl⟩, hm⟩ := hr
@@ -357,7 +359,7 @@ theorem piece_none {Pre : State → Prop} {Pub : State → State → Prop} {A B 
   ⟨fun s₀ s h₀ ha => (h s₀ s h₀ ha).elim, fun s₀ _ h₀ _ _ _ _ _ _ _ _ hr _ _ => (h s₀ _ h₀ hr.1).elim⟩
 
 theorem stepsHead_taint :
-    (VG.X86.taint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 2)),
+    (VG.X86.sseTaint.check (τr [.ebx]) (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 2)),
       .store (Impl.SlhDsa.X86.Verify.xv 1) .eax, .alu .cmp .eax (.imm 15)]) (.block [] 1)).isSome = true := by
   kernel_rfl
 
@@ -369,7 +371,7 @@ theorem stepsHead_piece {p : Params} {stk4 : Nat} (hx : XP p) (g : Nat) :
       (.block [.mov .eax (.mem (Impl.SlhDsa.X86.Verify.xv 2)), .store (Impl.SlhDsa.X86.Verify.xv 1) .eax,
         .alu .cmp .eax (.imm 15)]) := by
   have hn := hx.n32
-  refine Piece.taint [.ebx] (fun s₀ s h₀ ⟨hb, ⟨hg, hv, hl⟩, h2⟩ => ?_)
+  refine pieceSse [.ebx] (fun s₀ s h₀ ⟨hb, ⟨hg, hv, hl⟩, h2⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hpb ⟨hb, _⟩ ⟨hb', _⟩ r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact xg_ebx hpb hb hb') stepsHead_taint
   have h := h₀.base

@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Sha2
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: `R`, which only `sign` computes; `verify` needs only the digest (`Sha2HashD`)
 
@@ -109,12 +111,12 @@ theorem padKey_piece {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {pad : BitVec 32}
     (Kp : State → List Byte)
     (hKey : ∀ s₀ s, E.Pre s₀ → E.C s₀ s → bytesAt s.mem (E.sat s₀ Layout.oSkPrf) 16 = Kp s₀)
     (hfree : ∀ s₀, E.Pre s₀ → E.Free s₀ (E.kpR s₀))
-    (tt : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (padKey p pad)) (.block [] 1024)).isSome = true) :
+    (tt : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (padKey p pad)) (.block [] 1024)).isSome = true) :
     Piece E.Pre E.Pub (fun s₀ s => E.C s₀ s ∧ K s₀ s)
       (fun s₀ s => E.C s₀ s ∧ K s₀ s ∧
         bytesAt s.mem (E.sat s₀ oKp) 64 = Spec.Hmac.xorPad (Kp s₀ ++ List.replicate 48 0) pb)
       (.block (padKey p pad)) := by
-  refine Piece.taint [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk⟩ => ?_)
+  refine pieceSse [.esp, .ebx] (fun s₀ t h₀ ⟨hc, hk⟩ => ?_)
     (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') tt
   have ok : oKp = 37120 := rfl
   have os : Layout.oSkPrf = 3200 := rfl
@@ -186,14 +188,14 @@ theorem padKey_eq {p : Spec.SlhDsa.Params} (h16 : p.n = 16) (pad : BitVec 32) :
   unfold padKey; rw [h16]; rfl
 
 theorem tt_ipad {p : Spec.SlhDsa.Params} (h16 : p.n = 16) :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (padKey p 0x36363636)) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (padKey p 0x36363636)) (.block [] 1024)).isSome = true := by
   rw [padKey_eq h16]; rfl
 
 theorem tt_opad {p : Spec.SlhDsa.Params} (h16 : p.n = 16) :
-    (VG.X86.taint.check (τr [.esp, .ebx]) (.block (padKey p 0x5c5c5c5c)) (.block [] 1024)).isSome = true := by
+    (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (padKey p 0x5c5c5c5c)) (.block [] 1024)).isSome = true := by
   rw [padKey_eq h16]; rfl
 
-theorem tt_scrPiece (o l c : Nat) : (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Sha2.updBlk
+theorem tt_scrPiece (o l c : Nat) : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Sha2.updBlk
     [.mov .edi (.imm (BitVec.ofNat 32 c))] (Impl.SlhDsa.X86.Shake.Arg.set .edx (.scr o))
     [.mov .ecx (.imm (BitVec.ofNat 32 l))])) (.block [] 1024)).isSome = true := rfl
 
@@ -235,7 +237,7 @@ theorem pieceOk_scr {o l : Nat} (h₁ : o + l ≤ oHs ∨ oHs + hashLen ≤ o) (
 /-- The output of a `finalize` in `scratch`, from `oKp` on, in free bytes. -/
 theorem outOk_scr {o : Nat} (h₁ : oHs + hashLen ≤ o) (h₂ : o + 32 < 65536)
     (hf : ∀ s₀, E.Pre s₀ → E.Free s₀ ⟨E.sat s₀ o, 32⟩)
-    (tt : ∀ c, (VG.X86.taint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Sha2.finBlk
+    (tt : ∀ c, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (Impl.SlhDsa.X86.Sha2.finBlk
       [.mov .eax (.mem (Impl.SlhDsa.X86.argAt 4)), .alu .add .eax (.mem (Impl.SlhDsa.X86.argAt 2)),
         .alu .add .eax (.imm (BitVec.ofNat 32 c))] (Impl.SlhDsa.X86.Shake.Arg.set .edx (.scr o)))) (.block [] 1024)).isSome =
       true) :

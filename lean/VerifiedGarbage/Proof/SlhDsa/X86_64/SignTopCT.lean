@@ -838,12 +838,18 @@ theorem body_ct {p : Params} (hS : VerifyTop.S6 p) {f : Impl.SlhDsa.X86_64.Shake
   have hn32 := hL.n32
   have hst8 : 8 ≤ L.st := by have := hB.st; omega
   unfold Impl.SlhDsa.X86_64.Shake.signBody
-  rw [proCode_eq p]
   -- the prologue
   refine Levels.relSeq (B₁ := Ctx L g₁ m₁) (B₂ := Ctx L g₂ m₂) ?_
-    (fun a ha => by rw [← proCode_eq p]; exact pro_ok hL hn (hP.fam.trans hS.shake) ha)
-    (fun b hb => by rw [← proCode_eq p]; exact pro_ok hL hn (hP.fam.trans hS.shake) hb) ?_
-  · have pa : ∀ {g m₀ u}, Pushed L g m₀ u → WP isa (.block proA) u fun v => v.gpr .rdi = L.S ∧ v.gpr .rsp = L.SP ∧
+    (fun a ha => pro_ok hL hn (hP.fam.trans hS.shake) ha)
+    (fun b hb => pro_ok hL hn (hP.fam.trans hS.shake) hb) ?_
+  · refine Levels.relSeq (B₁ := Ctx0 L g₁ m₁) (B₂ := Ctx0 L g₂ m₂) ?_ (fun a ha => pro0_ok hL hn ha)
+      (fun b hb => pro0_ok hL hn hb) (Levels.taintR [.rbx, .rsp] (fun x y ⟨hx, hy⟩ r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · rw [hx.rbx, hy.rbx]
+        · rw [hx.rsp, hy.rsp]) (by taint_decide))
+    rw [proCode_eq p]
+    have pa : ∀ {g m₀ u}, Pushed L g m₀ u → WP isa (.block proA) u fun v => v.gpr .rdi = L.S ∧ v.gpr .rsp = L.SP ∧
         v.rd = L.rd ∧ v.wr = L.FR :: [L.SIG, L.SCR] ∧ v.mem.readW (L.SP + BitVec.ofNat 64 64) 64 = L.sk :=
       fun hu => WP.mono (proA_ok hL hu) fun v ⟨h1, h2, h3, h4, h5⟩ => ⟨h1, h2, h3.trans hu.rd, h4.trans hu.wr, h5⟩
     have pb : ∀ {v : State}, (v.gpr .rdi = L.S ∧ v.gpr .rsp = L.SP ∧ v.rd = L.rd ∧ v.wr = L.FR :: [L.SIG, L.SCR] ∧

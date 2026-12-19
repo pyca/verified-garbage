@@ -1090,7 +1090,8 @@ vg_slhdsa_shake_256s_verify:
 	addi %r3, %r19, 0
 	addi %r4, %r23, 0
 	addi %r5, %r20, 0
-	bl {vg_slhdsa_shake_xmsspk_256s}
+	li %r6, 8
+	bl {vg_slhdsa_shake_xmsspk_n32}
 	addi %r20, %r20, 2400
 	li %r11, 255
 	and %r23, %r22, %r11

@@ -117,9 +117,10 @@ local infixr:65 " +++ " => HAppend.hAppend
 def argAt (i : Nat) : MemOp := at_ .esp (20 + 4 * i)
 
 /-- `mov dword [b + d], bswap(v)`: the 32-bit field at `b + d` set to `v`,
-big-endian, through `eax`. -/
+big-endian, through `eax`, whose bytes the code builds (`bswap` of the
+constant, an immediate). -/
 def setField (b : Reg) (d v : Nat) : List Instr :=
-  [.mov .eax (.imm (BitVec.ofNat 32 v)), .bswap .eax, .store (at_ b d) .eax]
+  [.mov .eax (.imm (bswap (BitVec.ofNat 32 v))), .store (at_ b d) .eax]
 
 /-- The 32-bit field at `b + d` set to the register `r`, big-endian, through
 `eax`. -/
@@ -131,9 +132,21 @@ through `eax`. -/
 def setFieldM (b : Reg) (d : Nat) (s : Reg) (e : Nat) : List Instr :=
   [.mov .eax (.mem (at_ s e)), .bswap .eax, .store (at_ b d) .eax]
 
-/-- Copy `w` 4-byte words from `[s + d₁]` to `[t + d₂]`, through `eax`. -/
+/-- Copy `w` 4-byte words from `[s + d₁]` to `[t + d₂]`: 16 bytes at a time
+through `xmm1` (SSE2 `movdqu`), then the last `w % 4` words through `eax`. -/
 def copyWords (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) : List Instr :=
-  (List.range w).flatMap fun i => [.mov .eax (.mem (at_ s (d₁ + 4 * i))), .store (at_ t (d₂ + 4 * i)) .eax]
+  (List.range (w / 4)).flatMap (fun i =>
+    [.movdquLoad .xmm1 (at_ s (d₁ + 16 * i)), .movdquStore (at_ t (d₂ + 16 * i)) .xmm1]) +++
+  (List.range (w % 4)).flatMap fun i =>
+    [.mov .eax (.mem (at_ s (d₁ + 16 * (w / 4) + 4 * i))), .store (at_ t (d₂ + 16 * (w / 4) + 4 * i)) .eax]
+
+/-- Zero `w` 4-byte words at `[t + d]`: `eax` and `xmm0` zeroed, then 16
+bytes at a time from `xmm0` (SSE2 `movdqu`), then the last `w % 4` words from
+`eax`, which is left zero. -/
+def zeroWords (t : Reg) (d w : Nat) : List Instr :=
+  [.mov .eax (.imm 0), .xop (.bin .pxor .xmm0 .xmm0)] +++
+  (List.range (w / 4)).map (fun i => .movdquStore (at_ t (d + 16 * i)) .xmm0) +++
+  (List.range (w % 4)).map fun i => .store (at_ t (d + 16 * (w / 4) + 4 * i)) .eax
 
 /-- `r ← r·n`. -/
 def mulN (n : Nat) (r : Reg) : List Instr := [.imul3 r r (BitVec.ofNat 32 n)]

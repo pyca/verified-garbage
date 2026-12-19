@@ -299,7 +299,8 @@ theorem forsPk_noFrames (p : Params) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (h : f.
     (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true := by
   simp [Impl.SlhDsa.PPC64LE.Verify.forsPk, Impl.SlhDsa.PPC64LE.Verify.forsGroup,
     Impl.SlhDsa.PPC64LE.Verify.forsLeaves, Impl.SlhDsa.PPC64LE.Verify.forsUp,
-    Impl.SlhDsa.PPC64LE.Verify.forsUpLane, Impl.SlhDsa.PPC64LE.Fors.pkFors, Impl.SlhDsa.PPC64LE.thashCall,
+    Impl.SlhDsa.PPC64LE.Verify.forsUpLane, Impl.SlhDsa.PPC64LE.Fors.pkFors, Impl.SlhDsa.PPC64LE.Fors.indices,
+    Impl.SlhDsa.PPC64LE.thashCall,
     Code.noFrames, h]
 
 /-- The call of `forsPk`, from its correctness. -/

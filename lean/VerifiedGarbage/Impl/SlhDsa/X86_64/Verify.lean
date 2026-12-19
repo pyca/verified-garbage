@@ -45,7 +45,7 @@ namespace VG.Impl.SlhDsa.X86_64.Verify
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Spec.SlhDsa (Params)
-open VG.Impl.SlhDsa.X86_64.Shake (Fns stk Arg callA hashM' parseIdx treeLanes seedLanes rcTable xmssCode layout)
+open VG.Impl.SlhDsa.X86_64.Shake (Fns stk Arg callA hashM' parseIdx treeLanes seedLanes rcCall xmssCode layout)
 
 variable (p : Params) (f : Fns)
 
@@ -115,7 +115,7 @@ def forsGroup : Prog isa :=
 
 /-- `forsPk` for `p`. -/
 def forsPk : Prog isa :=
-  .seq (.block (Fors.pro ++ Fors.indices p.a p.k))
+  .seq (Fors.front p.a p.k)
     (.seq (.loop (forsGroup p f) .b)
       (.seq (Fors.pkFors (layout p) p.k f.t4name f.t4) (.block (restoreRegs 2))))
 
@@ -331,10 +331,10 @@ def verifyTail : Prog isa :=
 
 /-- The body of the frame. -/
 def verifyBody : Prog isa :=
-  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
-      kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++ rcTable ++
+  .seq (.seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
+      kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++
       (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p))
+      seedLanes p)) rcCall)
     (.seq (hashM' p [.slot fVSig, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
       (verifyTail p f g))
 

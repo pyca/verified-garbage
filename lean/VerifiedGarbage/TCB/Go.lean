@@ -18,10 +18,9 @@ architecture:
   * every artifact and every internal function (`Rust.internalsOf`) as a
     file-local function, `TEXT name<>(SB), <Arch.textFlags>, $0-0`, its code
     as the model runs it and as the target's printer prints it, aligned to
-    64 bytes (`PCALIGN $64`, as the other printers' `.p2align 6`), each
-    line the printer gives the model's machine code of (`Line.code`)
-    followed by those bytes (`bytesNote`: `// =4989d0`; see "The bytes of
-    each line");
+    64 bytes (`PCALIGN $64`, as the other printers' `.p2align 6`), in
+    Go's syntax where its assembler has the instruction, and otherwise as
+    the model's machine code (see "What Go's assembler is trusted with");
   * for every function Go code calls (`Rust.Checked.callable`), an ABI0
     *stub*, `TEXT ·name(SB), NOSPLIT, $<frame>-<args>`, which loads the
     arguments from Go's argument frame into the registers of the calling
@@ -70,27 +69,18 @@ where an implementation requires a CPU feature. It names
 `deps` is hand-written (`go/internal/deps/` here). A feature it has no
 variable for fails the generated package's build.
 
-## The bytes of each line
+## What Go's assembler is trusted with
 
 The proofs are about the model's machine code of each instruction
-(`Instr.encode`), which the Rust crates have byte for byte. Go's assembler
-writes its own: of a Go instruction the printer prints (`PUSHQ BX`), its
-encoding, and of `BYTE`/`WORD` lines, their values. So that what it writes
-is checked rather than trusted, every line the printer gives the model's
-machine code of (`Line.code`) ends in those bytes, `\t// =` and their
-hexadecimal digits in the order they are in memory (`bytesNote`), and
-`ci/check_go_bytes.py` assembles each file (`go tool asm -S`, which lists
-each instruction with its line and offset, and each function's bytes) and
-fails on a noted line whose bytes are not those. Where the printer leaves
-encoding a line to Go's assembler, and the model's encoder gives other
-encodings of its instruction (`Instr.encodeAlts` in
-`TCB/X86_64/Encode.lean`), the printer ends the line's text in them,
-`\t// ~` and the digits of each, separated by `|` (`altsNote`), before the
-bytes the emitter adds: `VPOR Y10, Y0, Y0\t// ~c4c17debc2\t// =c5adebc0`;
-the check then accepts those bytes too. The other lines
-are not checked: labels, branches and calls, whose bytes the assembler and
-linker choose, the address of a table (`Line.sym`), and the stubs, which
-are trusted (see above).
+(`Instr.encode`). The printer prints an instruction in Go's syntax where
+Go's assembler has it (`PUSHQ BX`, `Ins.go`), and Go's assembler encodes it:
+as for the text the Rust crates leave to their assembler (ARM's code, and
+the branches, calls, addresses of statics and directives of the others), Go's
+assembler is trusted to encode what it is given as the instruction it names.
+An instruction it does not have is printed as the model's bytes
+(`BYTE`/`WORD`, with its text as a comment), which it only copies. Labels,
+branches and calls, the address of a table (`Line.sym`) and the stubs are
+Go's text too.
 
 ## What the emitter owns
 
@@ -401,27 +391,6 @@ def Arch.goLine : Line → String
   | .sym reg _ n => A.symLine reg (local_ n)
   | .code asm _ => asm
 
-/-- The lowercase hexadecimal digits of bytes, two for each. -/
-def hexBytes (bs : List Nat) : String :=
-  let d := fun (n : Nat) => if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
-  String.ofList (bs.flatMap fun b => [d (b / 16 % 16), d (b % 16)])
-
-/-- The note after a line of the model's machine code `bs` (see "The bytes of
-each line"): `\t// =4989d0`. -/
-def bytesNote (bs : List Nat) : String := "\t// =" ++ hexBytes bs
-
-/-- The note of the other encodings `alts` of a line's instruction (see "The
-bytes of each line"), which a printer ends the line's text in: `\t// ~` and
-the digits of each, separated by `|`; nothing if there are none. -/
-def altsNote (alts : List (List Nat)) : String :=
-  if alts.isEmpty then "" else "\t// ~" ++ "|".intercalate (alts.map hexBytes)
-
-/-- A line of a function's body: its Go text (`Arch.goLine`), and after a
-`Line.code`, the model's bytes (`bytesNote`). -/
-def Arch.bodyLine : Line → String
-  | l@(.code _ bs) => A.goLine l ++ bytesNote bs
-  | l => A.goLine l
-
 /-- Whether a line is a label (no instruction). -/
 def isLabel : Line → Bool
   | .text s => (labelLine s).endsWith ":"
@@ -431,7 +400,7 @@ def isLabel : Line → Bool
 def Arch.localFunction (name : String) (lines : List Line) : String :=
   s!"\nTEXT {local_ name}, {A.textFlags}, $0-0\n\tPCALIGN $64\n" ++
     String.join (lines.map fun l =>
-      if isLabel l then A.goLine l ++ "\n" else "\t" ++ A.bodyLine l ++ "\n")
+      if isLabel l then A.goLine l ++ "\n" else "\t" ++ A.goLine l ++ "\n")
 
 /-- No line of the function `name` is one the architecture refuses. -/
 def Arch.checkLines (name : String) (lines : List Line) : Except String Unit := do

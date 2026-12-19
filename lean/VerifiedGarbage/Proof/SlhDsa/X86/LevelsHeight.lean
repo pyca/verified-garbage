@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 /-!
 # SLH-DSA on x86 (32-bit), `levels`: a height, and the heights
@@ -40,7 +41,7 @@ once a single node is left. -/
 theorem next_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H k : Nat} (hk : k < H) :
     Piece (PreH p stack H) (Pub p stack) (LI p stack k ((2 ^ (H - k) / 2 + 3) / 4))
       (fun s₀ s => HI p stack (k + 1) s₀ s ∧ isa.eval .ne s = some (decide (k + 1 < H))) (.block nextHeight) := by
-  refine Piece.taint [.ebx] (fun s₀ t ⟨hp, hH⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
+  refine pieceSse [.ebx] (fun s₀ t ⟨hp, hH⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [a.core.ebx, a'.core.ebx, pub_ebx hpub]) next_ct
   have hc := ht.core
   have hfit := hp.scr_fit

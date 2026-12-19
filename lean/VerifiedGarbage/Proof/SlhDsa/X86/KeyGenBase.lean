@@ -321,8 +321,8 @@ theorem copyS_ok {s : State} {S : BitVec 32} (fit : S.toNat + scratchLen ≤ 2 ^
     (A := at' (S.setWidth 64) d₁) (by decide) (by decide) hb hb
     (fun j hj => by rw [addr_scr fit (by omega), Offset.add_add])
     (fun j hj => by rw [addr_scr fit (by omega), Offset.add_add])
-    (fun j hj => by rw [Offset.add_add]; exact in_scr hw (by omega))
-    (fun j hj => by rw [Offset.add_add]; exact inRW (in_scr hw (by omega)))
+    (by exact in_scr hw (by omega))
+    (by exact inRW (in_scr hw (by omega)))
     (disj_scr _ (by omega) h₂ h₁) (by omega)).mono fun t c => ⟨c.gpr, c.rd, c.wr, ?_, c.frame⟩
   exact bytesAt_eq_of fun i hi => c.bytes i hi
 
@@ -385,10 +385,10 @@ theorem out_ok {n : Nat} (hn : n ≤ 32) (h4 : 4 * (n / 4) = n) {s : State} {S D
     (A := at' (S.setWidth 64) (o + 32 * c))
     (fun j hj => by rw [addr, Proof.MlKem.X86.ea_off (by omega), Offset.add_add])
     (fun j hj => by rw [addr_scr fit (by omega), Offset.add_add])
-    (fun j hj => by
-      rw [w, Offset.add_add]
+    (by
+      rw [w]
       exact ⟨_, hwD, Offset.contains_base _ (by omega) (by omega)⟩)
-    (fun j hj => by rw [rd, w, Offset.add_add]; exact inRW (in_scr hw (by omega)))
+    (by rw [rd, w]; exact inRW (in_scr hw (by omega)))
     (by
       rw [h4]
       exact (hD (o' := n * c) (l := n) (by omega)).sub_right (Offset.sub_base _ (by omega)))
