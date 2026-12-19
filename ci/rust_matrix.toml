@@ -65,19 +65,21 @@ cross = "powerpc64le-linux-gnu"
 libc = "ppc64el"
 qemu = "ppc64le"
 
+# On ubuntu-24.04, whose riscv64 cross libc is built for RV64GC, the Rust
+# target's baseline: Ubuntu 25.10 and later build their riscv64 port for
+# RVA23, so 26.04's libc needs the vector extension, which QEMU emulates
+# slowly (the job took 24 minutes under its default `max` CPU, and stopped on
+# an illegal instruction under `rv64`). `qemu_cpu`: the CPU QEMU presents,
+# the baseline, as the library has no code for any extension.
 [[rust]]
 name = "Linux, RISC-V"
-os = "ubuntu-26.04"
+os = "ubuntu-24.04"
 arch = "riscv64"
 rust = "stable"
 target = "riscv64gc-unknown-linux-gnu"
 cross = "riscv64-linux-gnu"
 libc = "riscv64"
 qemu = "riscv64"
-# The target's baseline, RV64GC, rather than QEMU's default `max`: QEMU 10's
-# `max` has the vector extension, which glibc's string functions then use,
-# and which QEMU emulates slowly (SLH-DSA-SHAKE-128s's signing tests took
-# 875 s, against 32 s here). The library has no code for any extension.
 qemu_cpu = "rv64"
 
 [[rust]]
