@@ -1586,7 +1586,6 @@ GLOBL VG_MLDSA_ETA4_PACK<>(SB), RODATA|NOPTR, $32
 TEXT vg_mldsa44_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_mask3_sha3<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -1608,7 +1607,6 @@ TEXT vg_mldsa44_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $112, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1621,7 +1619,6 @@ TEXT vg_mldsa44_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_mask3_sha3<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -1641,7 +1638,6 @@ TEXT vg_mldsa65_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $112, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1654,7 +1650,6 @@ TEXT vg_mldsa65_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_mask3_sha3<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -1676,7 +1671,6 @@ TEXT vg_mldsa87_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $112, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1689,7 +1683,6 @@ TEXT vg_mldsa87_keygen_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_mask3<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -1711,7 +1704,6 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $112, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1724,7 +1716,6 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_mask3<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -1744,7 +1735,6 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $112, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1757,7 +1747,6 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_mask3<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -1779,7 +1768,6 @@ TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $112, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1848,7 +1836,6 @@ TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1915,7 +1902,6 @@ TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1982,7 +1968,6 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -1993,16 +1978,12 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R25, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R26, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R27, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R25
 	ADD $0, R1, R26
@@ -2056,7 +2037,6 @@ L20:
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -2068,16 +2048,12 @@ L20:
 TEXT vg_mldsa44_prepare_signing_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R25, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R26, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R27, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R25
 	ADD $0, R1, R26
@@ -2233,7 +2209,6 @@ L20:
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -2245,16 +2220,12 @@ L20:
 TEXT vg_mldsa65_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R25, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R26, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R27, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R25
 	ADD $0, R1, R26
@@ -2324,7 +2295,6 @@ L20:
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -2336,16 +2306,12 @@ L20:
 TEXT vg_mldsa65_prepare_signing_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R25, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R26, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R27, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R25
 	ADD $0, R1, R26
@@ -2558,7 +2524,6 @@ L20:
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -2570,16 +2535,12 @@ L20:
 TEXT vg_mldsa87_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R25, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R26, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R27, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R25
 	ADD $0, R1, R26
@@ -2667,7 +2628,6 @@ L20:
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -2679,16 +2639,12 @@ L20:
 TEXT vg_mldsa87_prepare_signing_key<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R25, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R26, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R27, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R25
 	ADD $0, R1, R26
@@ -2970,7 +2926,6 @@ L20:
 	ADD $0, R9, R30
 	WORD $0xd2800000	// movz x0, #0, lsl #0
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -2982,7 +2937,6 @@ L20:
 TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R5
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -2994,7 +2948,6 @@ TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3006,7 +2959,6 @@ TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $2560, R0, R5
 	MOVZ $(12288<<0), R6
@@ -3018,7 +2970,6 @@ TEXT vg_mldsa44_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3030,7 +2981,6 @@ TEXT vg_mldsa44_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R5
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3042,7 +2992,6 @@ TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3054,7 +3003,6 @@ TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $4032, R0, R5
 	MOVZ $(17408<<0), R6
@@ -3066,7 +3014,6 @@ TEXT vg_mldsa65_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3078,7 +3025,6 @@ TEXT vg_mldsa65_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R5
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3090,7 +3036,6 @@ TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3102,7 +3047,6 @@ TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVZ $(4896<<0), R5
 	ADD R5, R0, R5
@@ -3115,7 +3059,6 @@ TEXT vg_mldsa87_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3127,7 +3070,6 @@ TEXT vg_mldsa87_sign_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R5
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3139,7 +3081,6 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3151,7 +3092,6 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $2560, R0, R5
 	MOVZ $(12288<<0), R6
@@ -3163,7 +3103,6 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3175,7 +3114,6 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R5
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3187,7 +3125,6 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3199,7 +3136,6 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $4032, R0, R5
 	MOVZ $(17408<<0), R6
@@ -3211,7 +3147,6 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3223,7 +3158,6 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R5
 	WORD $0xd2800006	// movz x6, #0, lsl #0
@@ -3235,7 +3169,6 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3247,7 +3180,6 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVZ $(4896<<0), R5
 	ADD R5, R0, R5
@@ -3260,7 +3192,6 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $96, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FSTPQ (F31, F31), 0(R9)
@@ -3272,7 +3203,6 @@ TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3290,7 +3220,6 @@ TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3308,7 +3237,6 @@ TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3326,7 +3254,6 @@ TEXT vg_mldsa44_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3344,7 +3271,6 @@ TEXT vg_mldsa44_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3362,7 +3288,6 @@ TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3380,7 +3305,6 @@ TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3398,7 +3322,6 @@ TEXT vg_mldsa65_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3416,7 +3339,6 @@ TEXT vg_mldsa65_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3434,7 +3356,6 @@ TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3452,7 +3373,6 @@ TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3470,7 +3390,6 @@ TEXT vg_mldsa87_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3488,7 +3407,6 @@ TEXT vg_mldsa87_sign_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3506,7 +3424,6 @@ TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3524,7 +3441,6 @@ TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3542,7 +3458,6 @@ TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3560,7 +3475,6 @@ TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3578,7 +3492,6 @@ TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3596,7 +3509,6 @@ TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3614,7 +3526,6 @@ TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3632,7 +3543,6 @@ TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3650,7 +3560,6 @@ TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3668,7 +3577,6 @@ TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $48, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 32(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3686,7 +3594,6 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $144, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3704,7 +3611,6 @@ TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3726,7 +3632,6 @@ TEXT vg_mldsa44_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3745,7 +3650,6 @@ TEXT vg_mldsa44_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3767,7 +3671,6 @@ TEXT vg_mldsa44_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3786,7 +3689,6 @@ TEXT vg_mldsa44_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3806,7 +3708,6 @@ TEXT vg_mldsa65_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3825,7 +3726,6 @@ TEXT vg_mldsa65_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3845,7 +3745,6 @@ TEXT vg_mldsa65_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3864,7 +3763,6 @@ TEXT vg_mldsa65_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3886,7 +3784,6 @@ TEXT vg_mldsa87_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3905,7 +3802,6 @@ TEXT vg_mldsa87_verify_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3927,7 +3823,6 @@ TEXT vg_mldsa87_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3946,7 +3841,6 @@ TEXT vg_mldsa87_verify_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -3968,7 +3862,6 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -3987,7 +3880,6 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4009,7 +3901,6 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4028,7 +3919,6 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4048,7 +3938,6 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4067,7 +3956,6 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4087,7 +3975,6 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4106,7 +3993,6 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4128,7 +4014,6 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4147,7 +4032,6 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_mldsa_sample_in_ball<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4169,7 +4053,6 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $160, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4188,7 +4071,6 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4212,7 +4094,6 @@ TEXT vg_mldsa44_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4236,7 +4117,6 @@ TEXT vg_mldsa44_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa44_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4260,7 +4140,6 @@ TEXT vg_mldsa44_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4284,7 +4163,6 @@ TEXT vg_mldsa44_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 TEXT vg_mldsa65_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4306,7 +4184,6 @@ TEXT vg_mldsa65_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $224, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4329,7 +4206,6 @@ TEXT vg_mldsa65_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa65_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4351,7 +4227,6 @@ TEXT vg_mldsa65_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $224, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4374,7 +4249,6 @@ TEXT vg_mldsa65_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 TEXT vg_mldsa87_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4398,7 +4272,6 @@ TEXT vg_mldsa87_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4422,7 +4295,6 @@ TEXT vg_mldsa87_verify_message_cached_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $
 TEXT vg_mldsa87_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4446,7 +4318,6 @@ TEXT vg_mldsa87_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4470,7 +4341,6 @@ TEXT vg_mldsa87_verify_message_prepared_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME,
 TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4494,7 +4364,6 @@ TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4518,7 +4387,6 @@ TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4542,7 +4410,6 @@ TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4566,7 +4433,6 @@ TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4588,7 +4454,6 @@ TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $224, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4611,7 +4476,6 @@ TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $64, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 48(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4633,7 +4497,6 @@ TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $224, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4656,7 +4519,6 @@ TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4680,7 +4542,6 @@ TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -4704,7 +4565,6 @@ TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $80, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 64(RSP)
 	MOVD $vg_keccak_absorb_scratch<>(SB), R16
 	MOVD R16, 0(RSP)
@@ -4728,7 +4588,6 @@ TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $240, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -5369,7 +5228,6 @@ L210:
 TEXT vg_keccak_absorb_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R19, 512(R5)
 	MOVD R20, 520(R5)
@@ -5663,7 +5521,6 @@ L21:
 TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	VDUP R30, V27.D2
 	MOVD $VG_KECCAK_RC<>(SB), R16
 	VDUP R16, V28.D2
@@ -8412,7 +8269,6 @@ TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD R2, R0, R9
 	MOVBU 0(R9), R10
@@ -8433,7 +8289,6 @@ TEXT vg_keccak_pad_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_keccak_squeeze_scratch<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R19, 512(R5)
 	MOVD R20, 520(R5)
@@ -17103,10 +16958,8 @@ L21:
 TEXT vg_mldsa44_sign_with_cache_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R5, R21
 	ADD $0, R6, R22
@@ -20915,10 +20768,8 @@ L22:
 TEXT vg_mldsa65_sign_with_cache_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R5, R21
 	ADD $0, R6, R22
@@ -22341,10 +22192,8 @@ L20:
 TEXT vg_mldsa87_sign_with_cache_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R5, R21
 	ADD $0, R6, R22
@@ -24187,10 +24036,8 @@ L21:
 TEXT vg_mldsa44_sign_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R5, R21
 	ADD $0, R6, R22
@@ -25151,10 +24998,8 @@ L21:
 TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R5, R21
 	ADD $0, R6, R22
@@ -26250,10 +26095,8 @@ L21:
 TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R5, R21
 	ADD $0, R6, R22
@@ -28044,7 +27887,6 @@ L21:
 TEXT vg_mldsa44_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R4
 	WORD $0xd2800005	// movz x5, #0, lsl #0
@@ -28056,10 +27898,8 @@ TEXT vg_mldsa44_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa44_verify_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R4, R21
 	ADD $0, R5, R22
@@ -29366,7 +29206,6 @@ L21:
 TEXT vg_mldsa44_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $1312, R0, R4
 	MOVZ $(4096<<0), R5
@@ -29378,7 +29217,6 @@ TEXT vg_mldsa44_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R4
 	WORD $0xd2800005	// movz x5, #0, lsl #0
@@ -29390,10 +29228,8 @@ TEXT vg_mldsa65_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa65_verify_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R4, R21
 	ADD $0, R5, R22
@@ -30150,7 +29986,6 @@ L20:
 TEXT vg_mldsa65_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $1952, R0, R4
 	MOVZ $(6144<<0), R5
@@ -30162,7 +29997,6 @@ TEXT vg_mldsa65_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $0, R0, R4
 	WORD $0xd2800005	// movz x5, #0, lsl #0
@@ -30174,10 +30008,8 @@ TEXT vg_mldsa87_verify_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mldsa87_verify_with_cache<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R21, 0(RSP)
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R22, 0(RSP)
 	ADD $0, R4, R21
 	ADD $0, R5, R22
@@ -31327,7 +31159,6 @@ L20:
 TEXT vg_mldsa87_verify_prepared_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $16, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	ADD $2592, R0, R4
 	MOVZ $(8192<<0), R5
@@ -31629,7 +31460,7 @@ L21:
 
 // func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44KeygenX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA44KeygenX2Sha3(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
 	MOVD sk+16(FP), R2
@@ -31642,7 +31473,7 @@ TEXT ·vgMLDSA44KeygenX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65KeygenX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA65KeygenX2Sha3(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
 	MOVD sk+16(FP), R2
@@ -31655,7 +31486,7 @@ TEXT ·vgMLDSA65KeygenX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87KeygenX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA87KeygenX2Sha3(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
 	MOVD sk+16(FP), R2
@@ -31667,7 +31498,7 @@ TEXT ·vgMLDSA87KeygenX2Sha3(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
-TEXT ·vgMLDSA44Keygen(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA44Keygen(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
 	MOVD sk+16(FP), R2
@@ -31679,7 +31510,7 @@ TEXT ·vgMLDSA44Keygen(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
-TEXT ·vgMLDSA65Keygen(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA65Keygen(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
 	MOVD sk+16(FP), R2
@@ -31691,7 +31522,7 @@ TEXT ·vgMLDSA65Keygen(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
-TEXT ·vgMLDSA87Keygen(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA87Keygen(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
 	MOVD sk+16(FP), R2
@@ -31703,7 +31534,7 @@ TEXT ·vgMLDSA87Keygen(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64)
-TEXT ·vgMLDSA44PkTr(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA44PkTr(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD tr+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31713,7 +31544,7 @@ TEXT ·vgMLDSA44PkTr(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64)
-TEXT ·vgMLDSA65PkTr(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA65PkTr(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD tr+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31723,7 +31554,7 @@ TEXT ·vgMLDSA65PkTr(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64)
-TEXT ·vgMLDSA87PkTr(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA87PkTr(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD tr+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31733,7 +31564,7 @@ TEXT ·vgMLDSA87PkTr(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA44PrepareVerifyingKey(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64)
-TEXT ·vgMLDSA44PrepareVerifyingKey(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA44PrepareVerifyingKey(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31743,7 +31574,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKey(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA44PrepareSigningKey(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64)
-TEXT ·vgMLDSA44PrepareSigningKey(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA44PrepareSigningKey(SB), $16-24
 	MOVD sk+0(FP), R0
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31753,7 +31584,7 @@ TEXT ·vgMLDSA44PrepareSigningKey(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA65PrepareVerifyingKey(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64)
-TEXT ·vgMLDSA65PrepareVerifyingKey(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA65PrepareVerifyingKey(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31763,7 +31594,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKey(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA65PrepareSigningKey(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64)
-TEXT ·vgMLDSA65PrepareSigningKey(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA65PrepareSigningKey(SB), $16-24
 	MOVD sk+0(FP), R0
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31773,7 +31604,7 @@ TEXT ·vgMLDSA65PrepareSigningKey(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA87PrepareVerifyingKey(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64)
-TEXT ·vgMLDSA87PrepareVerifyingKey(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA87PrepareVerifyingKey(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31783,7 +31614,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKey(SB), NOSPLIT, $16-24
 	RET
 
 // func vgMLDSA87PrepareSigningKey(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64)
-TEXT ·vgMLDSA87PrepareSigningKey(SB), NOSPLIT, $16-24
+TEXT ·vgMLDSA87PrepareSigningKey(SB), $16-24
 	MOVD sk+0(FP), R0
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -31794,7 +31625,7 @@ TEXT ·vgMLDSA87PrepareSigningKey(SB), NOSPLIT, $16-24
 
 // func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44SignX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA44SignX2Sha3(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31808,7 +31639,7 @@ TEXT ·vgMLDSA44SignX2Sha3(SB), NOSPLIT, $16-44
 
 // func vgMLDSA44SignPreparedX2Sha3(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44SignPreparedX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA44SignPreparedX2Sha3(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31822,7 +31653,7 @@ TEXT ·vgMLDSA44SignPreparedX2Sha3(SB), NOSPLIT, $16-44
 
 // func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65SignX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA65SignX2Sha3(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31836,7 +31667,7 @@ TEXT ·vgMLDSA65SignX2Sha3(SB), NOSPLIT, $16-44
 
 // func vgMLDSA65SignPreparedX2Sha3(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65SignPreparedX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA65SignPreparedX2Sha3(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31850,7 +31681,7 @@ TEXT ·vgMLDSA65SignPreparedX2Sha3(SB), NOSPLIT, $16-44
 
 // func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87SignX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA87SignX2Sha3(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31864,7 +31695,7 @@ TEXT ·vgMLDSA87SignX2Sha3(SB), NOSPLIT, $16-44
 
 // func vgMLDSA87SignPreparedX2Sha3(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87SignPreparedX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA87SignPreparedX2Sha3(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31877,7 +31708,7 @@ TEXT ·vgMLDSA87SignPreparedX2Sha3(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
-TEXT ·vgMLDSA44Sign(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA44Sign(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31890,7 +31721,7 @@ TEXT ·vgMLDSA44Sign(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLDSA44SignPrepared(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
-TEXT ·vgMLDSA44SignPrepared(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA44SignPrepared(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31903,7 +31734,7 @@ TEXT ·vgMLDSA44SignPrepared(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
-TEXT ·vgMLDSA65Sign(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA65Sign(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31916,7 +31747,7 @@ TEXT ·vgMLDSA65Sign(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLDSA65SignPrepared(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
-TEXT ·vgMLDSA65SignPrepared(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA65SignPrepared(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31929,7 +31760,7 @@ TEXT ·vgMLDSA65SignPrepared(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
-TEXT ·vgMLDSA87Sign(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA87Sign(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31942,7 +31773,7 @@ TEXT ·vgMLDSA87Sign(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLDSA87SignPrepared(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
-TEXT ·vgMLDSA87SignPrepared(SB), NOSPLIT, $16-44
+TEXT ·vgMLDSA87SignPrepared(SB), $16-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD rnd+16(FP), R2
@@ -31956,7 +31787,7 @@ TEXT ·vgMLDSA87SignPrepared(SB), NOSPLIT, $16-44
 
 // func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44SignMessageX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44SignMessageX2Sha3(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -31973,7 +31804,7 @@ TEXT ·vgMLDSA44SignMessageX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA44SignMessagePreparedX2Sha3(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44SignMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44SignMessagePreparedX2Sha3(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -31990,7 +31821,7 @@ TEXT ·vgMLDSA44SignMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65SignMessageX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65SignMessageX2Sha3(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32007,7 +31838,7 @@ TEXT ·vgMLDSA65SignMessageX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA65SignMessagePreparedX2Sha3(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65SignMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65SignMessagePreparedX2Sha3(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32024,7 +31855,7 @@ TEXT ·vgMLDSA65SignMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87SignMessageX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87SignMessageX2Sha3(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32041,7 +31872,7 @@ TEXT ·vgMLDSA87SignMessageX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA87SignMessagePreparedX2Sha3(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87SignMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87SignMessagePreparedX2Sha3(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32057,7 +31888,7 @@ TEXT ·vgMLDSA87SignMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32)
-TEXT ·vgMLDSA44SignMessage(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44SignMessage(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32073,7 +31904,7 @@ TEXT ·vgMLDSA44SignMessage(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA44SignMessagePrepared(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32)
-TEXT ·vgMLDSA44SignMessagePrepared(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44SignMessagePrepared(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32089,7 +31920,7 @@ TEXT ·vgMLDSA44SignMessagePrepared(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32)
-TEXT ·vgMLDSA65SignMessage(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65SignMessage(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32105,7 +31936,7 @@ TEXT ·vgMLDSA65SignMessage(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA65SignMessagePrepared(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32)
-TEXT ·vgMLDSA65SignMessagePrepared(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65SignMessagePrepared(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32121,7 +31952,7 @@ TEXT ·vgMLDSA65SignMessagePrepared(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32)
-TEXT ·vgMLDSA87SignMessage(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87SignMessage(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32137,7 +31968,7 @@ TEXT ·vgMLDSA87SignMessage(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA87SignMessagePrepared(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32)
-TEXT ·vgMLDSA87SignMessagePrepared(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87SignMessagePrepared(SB), $16-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32154,7 +31985,7 @@ TEXT ·vgMLDSA87SignMessagePrepared(SB), NOSPLIT, $16-84
 
 // func vgMLDSA44VerifyX2Sha3(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44VerifyX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA44VerifyX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32167,7 +31998,7 @@ TEXT ·vgMLDSA44VerifyX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLDSA44VerifyPreparedX2Sha3(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44VerifyPreparedX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA44VerifyPreparedX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32180,7 +32011,7 @@ TEXT ·vgMLDSA44VerifyPreparedX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLDSA65VerifyX2Sha3(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65VerifyX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA65VerifyX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32193,7 +32024,7 @@ TEXT ·vgMLDSA65VerifyX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLDSA65VerifyPreparedX2Sha3(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65VerifyPreparedX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA65VerifyPreparedX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32206,7 +32037,7 @@ TEXT ·vgMLDSA65VerifyPreparedX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLDSA87VerifyX2Sha3(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87VerifyX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA87VerifyX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32219,7 +32050,7 @@ TEXT ·vgMLDSA87VerifyX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLDSA87VerifyPreparedX2Sha3(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87VerifyPreparedX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA87VerifyPreparedX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32231,7 +32062,7 @@ TEXT ·vgMLDSA87VerifyPreparedX2Sha3(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
-TEXT ·vgMLDSA44Verify(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA44Verify(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32243,7 +32074,7 @@ TEXT ·vgMLDSA44Verify(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA44VerifyPrepared(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
-TEXT ·vgMLDSA44VerifyPrepared(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA44VerifyPrepared(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32255,7 +32086,7 @@ TEXT ·vgMLDSA44VerifyPrepared(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
-TEXT ·vgMLDSA65Verify(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA65Verify(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32267,7 +32098,7 @@ TEXT ·vgMLDSA65Verify(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA65VerifyPrepared(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
-TEXT ·vgMLDSA65VerifyPrepared(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA65VerifyPrepared(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32279,7 +32110,7 @@ TEXT ·vgMLDSA65VerifyPrepared(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
-TEXT ·vgMLDSA87Verify(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA87Verify(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32291,7 +32122,7 @@ TEXT ·vgMLDSA87Verify(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLDSA87VerifyPrepared(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
-TEXT ·vgMLDSA87VerifyPrepared(SB), NOSPLIT, $16-36
+TEXT ·vgMLDSA87VerifyPrepared(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
 	MOVD sig+16(FP), R2
@@ -32304,7 +32135,7 @@ TEXT ·vgMLDSA87VerifyPrepared(SB), NOSPLIT, $16-36
 
 // func vgMLDSA44VerifyMessageCachedX2Sha3(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44VerifyMessageCachedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32321,7 +32152,7 @@ TEXT ·vgMLDSA44VerifyMessageCachedX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA44VerifyMessagePreparedX2Sha3(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA44VerifyMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44VerifyMessagePreparedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32338,7 +32169,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA65VerifyMessageCachedX2Sha3(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65VerifyMessageCachedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32355,7 +32186,7 @@ TEXT ·vgMLDSA65VerifyMessageCachedX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA65VerifyMessagePreparedX2Sha3(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA65VerifyMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65VerifyMessagePreparedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32372,7 +32203,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA87VerifyMessageCachedX2Sha3(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87VerifyMessageCachedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32389,7 +32220,7 @@ TEXT ·vgMLDSA87VerifyMessageCachedX2Sha3(SB), NOSPLIT, $16-84
 
 // func vgMLDSA87VerifyMessagePreparedX2Sha3(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLDSA87VerifyMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87VerifyMessagePreparedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32405,7 +32236,7 @@ TEXT ·vgMLDSA87VerifyMessagePreparedX2Sha3(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
-TEXT ·vgMLDSA44VerifyMessageCached(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44VerifyMessageCached(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32421,7 +32252,7 @@ TEXT ·vgMLDSA44VerifyMessageCached(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA44VerifyMessagePrepared(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
-TEXT ·vgMLDSA44VerifyMessagePrepared(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA44VerifyMessagePrepared(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32437,7 +32268,7 @@ TEXT ·vgMLDSA44VerifyMessagePrepared(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
-TEXT ·vgMLDSA65VerifyMessageCached(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65VerifyMessageCached(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32453,7 +32284,7 @@ TEXT ·vgMLDSA65VerifyMessageCached(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA65VerifyMessagePrepared(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
-TEXT ·vgMLDSA65VerifyMessagePrepared(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA65VerifyMessagePrepared(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32469,7 +32300,7 @@ TEXT ·vgMLDSA65VerifyMessagePrepared(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
-TEXT ·vgMLDSA87VerifyMessageCached(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87VerifyMessageCached(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2
@@ -32485,7 +32316,7 @@ TEXT ·vgMLDSA87VerifyMessageCached(SB), NOSPLIT, $16-84
 	RET
 
 // func vgMLDSA87VerifyMessagePrepared(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
-TEXT ·vgMLDSA87VerifyMessagePrepared(SB), NOSPLIT, $16-84
+TEXT ·vgMLDSA87VerifyMessagePrepared(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
 	MOVD msg_len+16(FP), R2

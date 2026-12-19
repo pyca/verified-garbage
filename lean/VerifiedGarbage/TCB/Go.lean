@@ -22,10 +22,12 @@ architecture:
     Go's syntax where its assembler has the instruction, and otherwise as
     the model's machine code (see "What Go's assembler is trusted with");
   * for every function Go code calls (`Rust.Checked.callable`), an ABI0
-    *stub*, `TEXT ·name(SB), NOSPLIT, $<frame>-<args>`, which loads the
-    arguments from Go's argument frame into the registers of the calling
-    convention the code is proven on, and those that convention passes on
-    the stack into the stub's own frame, where the callee finds them
+    *stub*, `TEXT ·name(SB), $<frame>-<args>`, whose prologue, which Go's
+    assembler writes, grows the goroutine's stack if it must ("The stack"),
+    and which loads the arguments from Go's argument frame into the
+    registers of the calling convention the code is proven on, and those
+    that convention passes on the stack into the stub's own frame, where the
+    callee finds them
     (`Arch.stubFrame`), and calls it. The stub is trusted,
     not proven: its text is the architecture's (`Arch.stub`).
 * `vg_<goarch>.go`: the stubs' declarations (`//go:noescape`), and each
@@ -102,25 +104,47 @@ stub cannot call (`checkStub`): tables of functions (not `Artifact.fns`,
 which the code takes the addresses of itself), a parameter that is not an integer, an array or a slice (a Go
 slice, `paramOf`), a result other than a `u32`, an
 implementation chosen by vendor, `extra` features or microarchitecture, a
-stack over the budget ("The callers of the stubs"), and what the
+stack over the budget ("The stack"), and what the
 architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
 
-## The callers of the stubs
+It does not check how far apart the code accesses the stack
+(`Rust.checkProbes`), and the printers write no probes: a goroutine's stack
+has no guard page to run into, but is checked before it is used ("The
+stack").
 
-Go's linker checks the stack of every chain of `NOSPLIT` functions, but takes
-an indirect call's target to check its own stack and does not count it
-(`cmd/link/internal/ld/stackcheck.go`, `stackCheckEdges`). So the emitter
-checks it instead, on every architecture (`Arch.checkStackBudget`): a
-function's stack (`Artifact.stack`, which covers each candidate of each
-indirect call: `Rust.stackSeen`), with its stub's (`Arch.stubStack`), must be
-at most `Arch.nosplitLimit`. That counts from the stub, so the stub's caller
-must check its own stack:
+## The stack
 
-* the stubs are unexported (`goName`: `vg…`), in a package whose every file
-  is the emitter's (`Emit.syncGo`), so only its dispatchers call them;
-* that package has no `//go:nosplit` function (`Arch.files` refuses one);
-* each dispatcher is `//go:noinline`, so that it is never inlined into a
-  `//go:nosplit` caller in another package.
+A goroutine's stack is small, and grows: a function's prologue, which Go's
+assembler writes from the frame size its `TEXT` declares, compares the stack
+pointer less the frame with the goroutine's limit, and where too little is
+left calls `runtime·morestack`, which moves the stack to a larger one and
+starts the function again (`runtime/stack.go`, "Stack layout parameters";
+`stacksplit` in `cmd/internal/obj/x86/obj6.go` and `arm64/obj7.go`). A
+`NOSPLIT` function has no such check, and uses the `StackNosplitBase` (800)
+bytes (`internal/abi/stack.go`) that every check leaves below the frame.
+
+* **The stubs check** (they are not `NOSPLIT`), as Go's own P-256 point
+  addition, which Go code calls, does (`p256PointAddAsm`). When a stub's prologue moves the stack, nothing has run
+  yet: the stub's arguments are in its caller's argument frame, where the
+  runtime adjusts those that point into the stack that moved, which it knows
+  from the stub's Go declaration, and the stub loads them after.
+* **The verified functions are `NOSPLIT`**, as Go's own assembly that only
+  assembly calls is (`p256MulInternal`): they take their arguments in
+  registers, which `runtime·morestack` does not keep in ABI0, and keep
+  pointers in registers and in their frames, which the runtime could not
+  adjust. So the stack does not move while one runs.
+* **What they use is at most what the stub's check leaves.** Go's linker
+  checks it for every chain of `NOSPLIT` functions, but takes an indirect
+  call's target to check its own stack and does not count it
+  (`cmd/link/internal/ld/stackcheck.go`, `computeHeight`), nor how far a
+  function that checks its stack moves the stack pointer in its body. So the
+  emitter checks it too, on every architecture (`Arch.checkStackBudget`): a
+  function's stack (`Artifact.stack`, which covers each candidate of each
+  indirect call: `Rust.stackSeen`), with what its stub adds to it below the
+  frame it declares (`Arch.stubStack`), must be at most `Arch.nosplitLimit`.
+
+So a stub may be called at any depth of a goroutine's stack, and by any Go
+function.
 
 ## Who sets the mode
 
@@ -355,9 +379,11 @@ structure Arch where
   /-- What `Arch.dispatchers`' `modeCheck` says the mode is, in a panic and
   in documentation, where a stub sets it (`ModeOwner.stub`). -/
   modeDoc : String := ""
-  /-- The stack a stub with `n` arguments on the stack adds to its function's. -/
+  /-- The stack a stub with `n` arguments on the stack adds to its function's,
+  below the frame it declares, which its prologue checks ("The stack"). -/
   stubStack : (n : Nat) → Nat
-  /-- The most stack a `NOSPLIT` chain from a stub may use. -/
+  /-- The most stack a chain of `NOSPLIT` functions from a stub may use, below
+  the return address of the stub's call. -/
   nosplitLimit : Nat
   /-- Why Go cannot call `a` on this architecture (beyond its stack), or `none`. -/
   refuse : EmitArtifact → Option String := fun _ => none
@@ -369,11 +395,11 @@ variable (A : Arch)
 /-- The number of `a`'s arguments passed on the stack. -/
 def Arch.stackArgs (a : EmitArtifact) : Nat := (a.sig.words 64).length - A.argRegs
 
-/-- Why `a`'s stack and its stub's are over the budget ("The callers of the stubs"), or `none`. -/
+/-- Why `a`'s stack and its stub's are over the budget ("The stack"), or `none`. -/
 def Arch.checkStackBudget (a : EmitArtifact) : Option String :=
   let n := A.stackArgs a
   if a.stack + A.stubStack n ≤ A.nosplitLimit then none else
-    some s!"uses {a.stack} bytes of stack, which with its stub's {A.stubStack n} is over the \
+    some s!"uses {a.stack} bytes of stack, which with the {A.stubStack n} its stub adds is over the \
       {A.nosplitLimit} bytes the Go linker allows a NOSPLIT chain"
 
 /-- The variable of `deps` that says whether the CPU has the feature `f`
@@ -479,7 +505,7 @@ def Arch.stubAsm (name decl : String) (ws : List Word) (ret : Bool) (needs : Lis
   let features := ", ".intercalate (needs.map featureName)
   s!"\n// func {goName name}{withResults decl (A.results ret)}\n" ++
   (if needs.isEmpty then "" else s!"// Requires: {features}\n") ++
-  s!"TEXT ·{goName name}(SB), NOSPLIT, ${A.stubFrame (frame.args.length - A.argRegs)}-\
+  s!"TEXT ·{goName name}(SB), ${A.stubFrame (frame.args.length - A.argRegs)}-\
     {frame.size}\n" ++
   A.stub name frame enter
 
@@ -610,7 +636,6 @@ def Arch.useVars (pkg : String) (dispatched : List (Stub × List Stub)) : String
   "}\n"
 
 /-- The dispatcher of a function whose implementations are `ss`, in order,
-`//go:noinline` (see "The callers of the stubs"),
 and then `base`, which needs no feature, documented as the Rust emitter
 documents its dispatcher: the base's documentation, for the largest stack of
 its implementations and without CPU features. -/
@@ -646,7 +671,7 @@ def Arch.dispatcher (base : Stub) (ss : List Stub) : String :=
       String.join (ss.map fun s =>
         s!"\tif {useVar base.art s.art} \{\n\t\t{goName s.art.name}({args})\n\t\treturn\n\t}\n") ++
       s!"\t{goName b.name}({args})\n"
-  s!"\n{goDoc (autoName b) doc}//\n//go:noinline\n" ++
+  s!"\n{goDoc (autoName b) doc}" ++
   s!"func {autoName b}({base.decl}) {if ret then "uint32 " else ""}\{\n" ++ body ++ "}\n"
 
 /-! ## A package's files -/
@@ -716,8 +741,6 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     (if useVars.isEmpty then "" else s!"\nimport \"{depsImport}\"\n") ++ useVars ++
     String.join (stubs.map A.stubDecl) ++ String.join dispatchers ++
     (if A.hasOk && !dispatchers.isEmpty then "\n" ++ A.modeCheck pkg else "")
-  if (go.splitOn "go:nosplit").length > 1 then
-    throw s!"{t}: the Go code of the package {pkg} has a //go:nosplit function"
   return [(s!"{packageDir pkg}/vg_{A.goarch}.s", asm),
     (s!"{packageDir pkg}/vg_{A.goarch}.go", go)]
 

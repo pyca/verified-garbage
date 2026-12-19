@@ -1006,7 +1006,6 @@ L20:
 TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R4, 8(RSP)
 	BL vg_mlkem768_encaps_body_x2_sha3<>(SB)
@@ -1022,7 +1021,6 @@ TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1043,7 +1041,6 @@ TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R5, 8(RSP)
 	BL vg_mlkem768_encaps_h_body_x2_sha3<>(SB)
@@ -1059,7 +1056,6 @@ TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1080,7 +1076,6 @@ TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB)
@@ -1096,7 +1091,6 @@ TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1117,7 +1111,6 @@ TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB)
@@ -1133,7 +1126,6 @@ TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1154,7 +1146,6 @@ TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R4, 8(RSP)
 	BL vg_mlkem1024_encaps_body_x2_sha3<>(SB)
@@ -1170,7 +1161,6 @@ TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1191,7 +1181,6 @@ TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R5, 8(RSP)
 	BL vg_mlkem1024_encaps_h_body_x2_sha3<>(SB)
@@ -1207,7 +1196,6 @@ TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1228,7 +1216,6 @@ TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB)
@@ -1244,7 +1231,6 @@ TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1265,7 +1251,6 @@ TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB)
@@ -1281,7 +1266,6 @@ TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R9, R30
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1302,7 +1286,6 @@ TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R4, 8(RSP)
 	BL vg_mlkem768_encaps_body<>(SB)
@@ -1319,7 +1302,6 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1340,7 +1322,6 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R5, 8(RSP)
 	BL vg_mlkem768_encaps_h_body<>(SB)
@@ -1357,7 +1338,6 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1378,7 +1358,6 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem768_keygen_matrix_body<>(SB)
@@ -1395,7 +1374,6 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1416,7 +1394,6 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem768_decaps_matrix_body<>(SB)
@@ -1433,7 +1410,6 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1454,7 +1430,6 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R4, 8(RSP)
 	BL vg_mlkem1024_encaps_body<>(SB)
@@ -1471,7 +1446,6 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1492,7 +1466,6 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R5, 8(RSP)
 	BL vg_mlkem1024_encaps_h_body<>(SB)
@@ -1509,7 +1482,6 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1530,7 +1502,6 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem1024_keygen_matrix_body<>(SB)
@@ -1547,7 +1518,6 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1568,7 +1538,6 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 0(RSP)
 	MOVD R3, 8(RSP)
 	BL vg_mlkem1024_decaps_matrix_body<>(SB)
@@ -1585,7 +1554,6 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], V8.D[1]
 	ADDW $0, R0, R0
 	SUB $192, RSP
-	MOVD (RSP), ZR
 	WORD $0x6f00e41f	// movi v31.2d, #0
 	ADD $0, RSP, R9
 	FMOVQ F31, 0(R9)
@@ -1654,7 +1622,6 @@ L20:
 TEXT vg_mlkem768_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -8475,7 +8442,6 @@ TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R4, R3
 	ADD $0, R5, R4
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -8495,7 +8461,6 @@ TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -10846,7 +10811,6 @@ TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	VDUP R30, V27.D2
 	MOVD $VG_KECCAK_RC<>(SB), R16
 	VDUP R16, V28.D2
@@ -13473,7 +13437,6 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -17636,7 +17599,6 @@ L214:
 TEXT vg_mlkem1024_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -19573,7 +19535,6 @@ TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R4, R3
 	ADD $0, R5, R4
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -19593,7 +19554,6 @@ TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -21523,7 +21483,6 @@ L232:
 TEXT vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -23892,7 +23851,6 @@ L20:
 TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24495,7 +24453,6 @@ TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R4, R3
 	ADD $0, R5, R4
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24515,7 +24472,6 @@ TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24535,7 +24491,6 @@ TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24555,7 +24510,6 @@ TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24579,7 +24533,6 @@ TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $0, R4, R3
 	ADD $0, R5, R4
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24599,7 +24552,6 @@ TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24619,7 +24571,6 @@ TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	SUB $32, RSP
-	MOVD (RSP), ZR
 	MOVD R30, 16(RSP)
 	VMOV V8.D[0], R16
 	MOVD R16, 24(RSP)
@@ -24637,7 +24588,7 @@ TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	RET
 
 // func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32)
-TEXT ·vgMLKEM768CheckEk(SB), NOSPLIT, $16-12
+TEXT ·vgMLKEM768CheckEk(SB), $16-12
 	MOVD ek+0(FP), R0
 	SUB $16, RSP
 	BL vg_mlkem768_check_ek<>(SB)
@@ -24647,7 +24598,7 @@ TEXT ·vgMLKEM768CheckEk(SB), NOSPLIT, $16-12
 
 // func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM768EncapsX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLKEM768EncapsX2Sha3(SB), $16-44
 	MOVD ek+0(FP), R0
 	MOVD m+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24661,7 +24612,7 @@ TEXT ·vgMLKEM768EncapsX2Sha3(SB), NOSPLIT, $16-44
 
 // func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM768EncapsHX2Sha3(SB), NOSPLIT, $16-52
+TEXT ·vgMLKEM768EncapsHX2Sha3(SB), $16-52
 	MOVD ek+0(FP), R0
 	MOVD h+8(FP), R1
 	MOVD m+16(FP), R2
@@ -24676,7 +24627,7 @@ TEXT ·vgMLKEM768EncapsHX2Sha3(SB), NOSPLIT, $16-52
 
 // func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM768KeygenMatrixX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM768KeygenMatrixX2Sha3(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD ek+8(FP), R1
 	MOVD dk+16(FP), R2
@@ -24689,7 +24640,7 @@ TEXT ·vgMLKEM768KeygenMatrixX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM768DecapsMatrixX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM768DecapsMatrixX2Sha3(SB), $16-36
 	MOVD dk+0(FP), R0
 	MOVD ct+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24702,7 +24653,7 @@ TEXT ·vgMLKEM768DecapsMatrixX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM1024EncapsX2Sha3(SB), NOSPLIT, $16-44
+TEXT ·vgMLKEM1024EncapsX2Sha3(SB), $16-44
 	MOVD ek+0(FP), R0
 	MOVD m+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24716,7 +24667,7 @@ TEXT ·vgMLKEM1024EncapsX2Sha3(SB), NOSPLIT, $16-44
 
 // func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM1024EncapsHX2Sha3(SB), NOSPLIT, $16-52
+TEXT ·vgMLKEM1024EncapsHX2Sha3(SB), $16-52
 	MOVD ek+0(FP), R0
 	MOVD h+8(FP), R1
 	MOVD m+16(FP), R2
@@ -24731,7 +24682,7 @@ TEXT ·vgMLKEM1024EncapsHX2Sha3(SB), NOSPLIT, $16-52
 
 // func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM1024KeygenMatrixX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM1024KeygenMatrixX2Sha3(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD ek+8(FP), R1
 	MOVD dk+16(FP), R2
@@ -24744,7 +24695,7 @@ TEXT ·vgMLKEM1024KeygenMatrixX2Sha3(SB), NOSPLIT, $16-36
 
 // func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: SHA3
-TEXT ·vgMLKEM1024DecapsMatrixX2Sha3(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM1024DecapsMatrixX2Sha3(SB), $16-36
 	MOVD dk+0(FP), R0
 	MOVD ct+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24756,7 +24707,7 @@ TEXT ·vgMLKEM1024DecapsMatrixX2Sha3(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
-TEXT ·vgMLKEM768Encaps(SB), NOSPLIT, $16-44
+TEXT ·vgMLKEM768Encaps(SB), $16-44
 	MOVD ek+0(FP), R0
 	MOVD m+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24769,7 +24720,7 @@ TEXT ·vgMLKEM768Encaps(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
-TEXT ·vgMLKEM768EncapsH(SB), NOSPLIT, $16-52
+TEXT ·vgMLKEM768EncapsH(SB), $16-52
 	MOVD ek+0(FP), R0
 	MOVD h+8(FP), R1
 	MOVD m+16(FP), R2
@@ -24783,7 +24734,7 @@ TEXT ·vgMLKEM768EncapsH(SB), NOSPLIT, $16-52
 	RET
 
 // func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
-TEXT ·vgMLKEM768KeygenMatrix(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM768KeygenMatrix(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD ek+8(FP), R1
 	MOVD dk+16(FP), R2
@@ -24795,7 +24746,7 @@ TEXT ·vgMLKEM768KeygenMatrix(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
-TEXT ·vgMLKEM768DecapsMatrix(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM768DecapsMatrix(SB), $16-36
 	MOVD dk+0(FP), R0
 	MOVD ct+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24807,7 +24758,7 @@ TEXT ·vgMLKEM768DecapsMatrix(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
-TEXT ·vgMLKEM1024Encaps(SB), NOSPLIT, $16-44
+TEXT ·vgMLKEM1024Encaps(SB), $16-44
 	MOVD ek+0(FP), R0
 	MOVD m+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24820,7 +24771,7 @@ TEXT ·vgMLKEM1024Encaps(SB), NOSPLIT, $16-44
 	RET
 
 // func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
-TEXT ·vgMLKEM1024EncapsH(SB), NOSPLIT, $16-52
+TEXT ·vgMLKEM1024EncapsH(SB), $16-52
 	MOVD ek+0(FP), R0
 	MOVD h+8(FP), R1
 	MOVD m+16(FP), R2
@@ -24834,7 +24785,7 @@ TEXT ·vgMLKEM1024EncapsH(SB), NOSPLIT, $16-52
 	RET
 
 // func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
-TEXT ·vgMLKEM1024KeygenMatrix(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM1024KeygenMatrix(SB), $16-36
 	MOVD seed+0(FP), R0
 	MOVD ek+8(FP), R1
 	MOVD dk+16(FP), R2
@@ -24846,7 +24797,7 @@ TEXT ·vgMLKEM1024KeygenMatrix(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
-TEXT ·vgMLKEM1024DecapsMatrix(SB), NOSPLIT, $16-36
+TEXT ·vgMLKEM1024DecapsMatrix(SB), $16-36
 	MOVD dk+0(FP), R0
 	MOVD ct+8(FP), R1
 	MOVD key+16(FP), R2
@@ -24858,7 +24809,7 @@ TEXT ·vgMLKEM1024DecapsMatrix(SB), NOSPLIT, $16-36
 	RET
 
 // func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32)
-TEXT ·vgMLKEM1024CheckEk(SB), NOSPLIT, $16-12
+TEXT ·vgMLKEM1024CheckEk(SB), $16-12
 	MOVD ek+0(FP), R0
 	SUB $16, RSP
 	BL vg_mlkem1024_check_ek<>(SB)

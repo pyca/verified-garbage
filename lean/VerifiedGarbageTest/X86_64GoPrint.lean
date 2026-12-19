@@ -68,13 +68,10 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard (go (.store8 { base := .rdi } .rsp)).all (·.startsWith "BYTE ")
 #guard (X86_64Go.printer.unencodable (.vop (.vsha512msg1 .xmm0 .xmm1))).isNone
 -- The frames, which Go's assembler must see to track the stack pointer.
-#guard go (.subRsp 64) = ["ADJSP $64",
-  "TESTB $0, (SP)"]
+-- Without the System V printer's probe, which a goroutine's stack has no use for.
+#guard go (.subRsp 64) = ["ADJSP $64"]
 #guard go (.addRsp 64) = ["ADJSP $-64"]
--- A frame of more than a page: an `ADJSP` and a probe for each of its steps.
-#guard go (.subRsp 4160) = ["ADJSP $64",
-  "TESTB $0, (SP)", "ADJSP $4096",
-  "TESTB $0, (SP)"]
+#guard go (.subRsp 4160) = ["ADJSP $4160"]
 #guard go (.addRsp 4160) = ["ADJSP $-4160"]
 #guard go (.push [.rbx, .r12]) = ["PUSHQ BX", "PUSHQ R12"]
 #guard go (.pop .rbx 2) = ["POPQ BX", "POPQ BX"]
@@ -90,10 +87,10 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard (X86_64Go.printer.unencodable (.allocDyn .rdi .rax 65536)).isSome
 #guard (X86_64Go.printer.unencodable .freeDyn).isSome
 
--- The stack a function with `n` arguments on the stack may use, with its stub
--- (its frame, the saved frame pointer, the return address and a retpoline
--- thunk's call): 792 bytes in all, Go's linker's limit for a NOSPLIT chain.
-#guard X86_64Go.stubStack 0 = 32 && X86_64Go.stubStack 2 = 48
+-- What a stub adds to its function's stack below the frame its prologue checks:
+-- a retpoline thunk's call, however many arguments its frame holds. 792 bytes
+-- in all, Go's linker's limit for a chain of NOSPLIT functions.
+#guard X86_64Go.stubStack 0 = 8 && X86_64Go.stubStack 2 = 8
 
 /-- MD5's x86-64 artifact, as one of the Go target. -/
 def md5 : Option EmitArtifact :=
@@ -128,7 +125,7 @@ def refusedForStack (limit : Nat) : Bool :=
     (some "vg_mcdt_enter") =
   "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32, ok bool)\n\
    // Requires: AVX2, SSE41\n\
-   TEXT ·vgF(SB), NOSPLIT, $8-45\n\
+   TEXT ·vgF(SB), $8-45\n\
    \tSTMXCSR 0(SP)\n\
    \tCALL vg_mcdt_enter<>(SB)\n\
    \tCMPL AX, $1\n\
@@ -153,7 +150,7 @@ def refusedForStack (limit : Nat) : Bool :=
 -- function's own code may have changed its status flags.
 #guard X86_64Go.arch.stubAsm "vg_g" "a *[66]byte" [⟨"a", 8, true⟩] true [] none =
   "\n// func vgG(a *[66]byte) (ret uint32, ok bool)\n\
-   TEXT ·vgG(SB), NOSPLIT, $8-13\n\
+   TEXT ·vgG(SB), $8-13\n\
    \tSTMXCSR 0(SP)\n\
    \tMOVQ a+0(FP), DI\n\
    \tCALL vg_g<>(SB)\n\
@@ -168,7 +165,7 @@ def refusedForStack (limit : Nat) : Bool :=
 #guard X86_64Go.arch.stubAsm "vg_h" "a *[66]byte, n uint32" [⟨"a", 8, true⟩, ⟨"n", 4, true⟩]
     false [] (some "vg_mcdt_enter") =
   "\n// func vgH(a *[66]byte, n uint32) (ok bool)\n\
-   TEXT ·vgH(SB), NOSPLIT, $8-17\n\
+   TEXT ·vgH(SB), $8-17\n\
    \tSTMXCSR 0(SP)\n\
    \tCALL vg_mcdt_enter<>(SB)\n\
    \tCMPL AX, $1\n\
@@ -192,7 +189,7 @@ def refusedForStack (limit : Nat) : Bool :=
     ([⟨"a", 8, true⟩, ⟨"b", 8, true⟩, ⟨"c", 8, true⟩, ⟨"d", 8, true⟩, ⟨"e", 8, true⟩,
       ⟨"f", 8, true⟩, ⟨"g2", 4, true⟩, ⟨"h", 8, true⟩]) true [] none =
   "\n// func vgS(a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint32, h uint64) (ret uint32, ok bool)\n\
-   TEXT ·vgS(SB), NOSPLIT, $24-69\n\
+   TEXT ·vgS(SB), $24-69\n\
    \tSTMXCSR 16(SP)\n\
    \tMOVL g2+48(FP), AX\n\
    \tMOVQ AX, 0(SP)\n\

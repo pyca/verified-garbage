@@ -35540,10 +35540,8 @@ TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -35744,10 +35742,8 @@ TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $24
-	TESTB $0, (SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
 	ADJSP $-24
@@ -35949,10 +35945,8 @@ TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -36065,10 +36059,8 @@ TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -36329,10 +36321,8 @@ TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -36593,10 +36583,8 @@ TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -38033,10 +38021,8 @@ L25:
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -39456,10 +39442,8 @@ L25:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $16
-	TESTB $0, (SP)
 	MOVOU X0, (SP)
 	ADJSP $-16
 	ADJSP $-8
@@ -42891,10 +42875,8 @@ L25:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -44721,10 +44703,8 @@ L24:
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -46356,10 +46336,8 @@ L24:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -49569,10 +49547,8 @@ L25:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	ADJSP $-8
@@ -49589,7 +49565,6 @@ L25:
 TEXT vg_ecdsa_p384_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	MOVQ SP, R9
 	ADDQ $8, R9
 	CMPQ DX, $48
@@ -50801,10 +50776,8 @@ L220:
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $112
-	TESTB $0, (SP)
 	VMOVDQU Y0, 80(SP)
 	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
@@ -50824,7 +50797,6 @@ L220:
 TEXT vg_ecdsa_p384_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	MOVQ SP, R9
 	ADDQ $8, R9
 	CMPQ DX, $48
@@ -52050,10 +52022,8 @@ L220:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $120
-	TESTB $0, (SP)
 	VMOVDQU Y0, 88(SP)
 	VMOVDQU Y0, 56(SP)
 	VMOVDQU Y0, 24(SP)
@@ -52074,7 +52044,6 @@ L220:
 TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	MOVQ SP, R9
 	ADDQ $8, R9
 	CMPQ DX, $48
@@ -52527,10 +52496,8 @@ L212:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $112
-	TESTB $0, (SP)
 	MOVOU X0, 96(SP)
 	MOVOU X0, 80(SP)
 	MOVOU X0, 64(SP)
@@ -52553,7 +52520,6 @@ L212:
 TEXT vg_ecdsa_p521_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	MOVQ SP, R9
 	ADDQ $8, R9
 	CMPQ DX, $66
@@ -54092,10 +54058,8 @@ L221:
 	VPXORQ Z31, Z31, Z31
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $112
-	TESTB $0, (SP)
 	VMOVDQU Y0, 80(SP)
 	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
@@ -54115,7 +54079,6 @@ L221:
 TEXT vg_ecdsa_p521_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	MOVQ SP, R9
 	ADDQ $8, R9
 	CMPQ DX, $66
@@ -55550,10 +55513,8 @@ L221:
 	VPXOR X15, X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $112
-	TESTB $0, (SP)
 	VMOVDQU Y0, 80(SP)
 	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
@@ -55573,7 +55534,6 @@ L221:
 TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
 	ADJSP $88
-	TESTB $0, (SP)
 	MOVQ SP, R9
 	ADDQ $8, R9
 	CMPQ DX, $66
@@ -55742,10 +55702,8 @@ L21:
 	PXOR X15, X15
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $112
-	TESTB $0, (SP)
 	MOVOU X0, 96(SP)
 	MOVOU X0, 80(SP)
 	MOVOU X0, 64(SP)
@@ -55792,7 +55750,6 @@ L21:
 	PXOR X0, X0
 	XORL R11, R11
 	ADJSP $8
-	TESTB $0, (SP)
 	MOVQ R11, (SP)
 	ADJSP $-8
 	MOVL AX, AX
@@ -121699,7 +121656,7 @@ TEXT vg_ecdsa_p521_verify_tail<>(SB), NOSPLIT|NOFRAME, $0-0
 
 // func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX512VL, AVX512IFMA, AVX512BW, BMI2, ADX
-TEXT ·vgECP384PublicKeyIFMA(SB), NOSPLIT, $8-29
+TEXT ·vgECP384PublicKeyIFMA(SB), $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121721,7 +121678,7 @@ mode_failed:
 
 // func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgECP384PublicKeyAVX2(SB), NOSPLIT, $8-29
+TEXT ·vgECP384PublicKeyAVX2(SB), $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121742,7 +121699,7 @@ mode_failed:
 	RET
 
 // func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECP384PublicKey(SB), NOSPLIT, $8-29
+TEXT ·vgECP384PublicKey(SB), $8-29
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -121756,7 +121713,7 @@ TEXT ·vgECP384PublicKey(SB), NOSPLIT, $8-29
 
 // func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX512VL, AVX512IFMA, BMI2, ADX
-TEXT ·vgECP521PublicKeyIFMA(SB), NOSPLIT, $8-29
+TEXT ·vgECP521PublicKeyIFMA(SB), $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121778,7 +121735,7 @@ mode_failed:
 
 // func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgECP521PublicKeyAVX2(SB), NOSPLIT, $8-29
+TEXT ·vgECP521PublicKeyAVX2(SB), $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121799,7 +121756,7 @@ mode_failed:
 	RET
 
 // func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECP521PublicKey(SB), NOSPLIT, $8-29
+TEXT ·vgECP521PublicKey(SB), $8-29
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -121813,7 +121770,7 @@ TEXT ·vgECP521PublicKey(SB), NOSPLIT, $8-29
 
 // func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX512F, AVX512VL, AVX, AVX2, BMI2, ADX, AVX512IFMA, AVX512BW
-TEXT ·vgECDHP384IFMA(SB), NOSPLIT, $8-37
+TEXT ·vgECDHP384IFMA(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121836,7 +121793,7 @@ mode_failed:
 
 // func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX2, AVX
-TEXT ·vgECDHP384AVX2(SB), NOSPLIT, $8-37
+TEXT ·vgECDHP384AVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121858,7 +121815,7 @@ mode_failed:
 	RET
 
 // func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECDHP384(SB), NOSPLIT, $8-37
+TEXT ·vgECDHP384(SB), $8-37
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -121873,7 +121830,7 @@ TEXT ·vgECDHP384(SB), NOSPLIT, $8-37
 
 // func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 // Requires: AVX512F, AVX512VL, BMI2, AVX, AVX2, ADX, AVX512IFMA
-TEXT ·vgECDHP521IFMA(SB), NOSPLIT, $8-37
+TEXT ·vgECDHP521IFMA(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121896,7 +121853,7 @@ mode_failed:
 
 // func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2, BMI2
-TEXT ·vgECDHP521AVX2(SB), NOSPLIT, $8-37
+TEXT ·vgECDHP521AVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121918,7 +121875,7 @@ mode_failed:
 	RET
 
 // func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vgECDHP521(SB), NOSPLIT, $8-37
+TEXT ·vgECDHP521(SB), $8-37
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -121933,7 +121890,7 @@ TEXT ·vgECDHP521(SB), NOSPLIT, $8-37
 
 // func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX512F, AVX512VL, AVX, AVX2, BMI2, ADX, AVX512IFMA, AVX512BW
-TEXT ·vgECDSAP384VerifyIFMA(SB), NOSPLIT, $8-53
+TEXT ·vgECDSAP384VerifyIFMA(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121957,7 +121914,7 @@ mode_failed:
 
 // func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 // Requires: AVX2, AVX
-TEXT ·vgECDSAP384VerifyAVX2(SB), NOSPLIT, $8-53
+TEXT ·vgECDSAP384VerifyAVX2(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -121980,7 +121937,7 @@ mode_failed:
 	RET
 
 // func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECDSAP384Verify(SB), NOSPLIT, $8-53
+TEXT ·vgECDSAP384Verify(SB), $8-53
 	STMXCSR 0(SP)
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI
@@ -121996,7 +121953,7 @@ TEXT ·vgECDSAP384Verify(SB), NOSPLIT, $8-53
 
 // func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 // Requires: AVX512F, AVX512VL, AVX, AVX2, BMI2, ADX, AVX512IFMA
-TEXT ·vgECDSAP521VerifyIFMA(SB), NOSPLIT, $8-53
+TEXT ·vgECDSAP521VerifyIFMA(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -122020,7 +121977,7 @@ mode_failed:
 
 // func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgECDSAP521VerifyAVX2(SB), NOSPLIT, $8-53
+TEXT ·vgECDSAP521VerifyAVX2(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -122043,7 +122000,7 @@ mode_failed:
 	RET
 
 // func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vgECDSAP521Verify(SB), NOSPLIT, $8-53
+TEXT ·vgECDSAP521Verify(SB), $8-53
 	STMXCSR 0(SP)
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI

@@ -2671,7 +2671,8 @@ def Checked.inModule {T : EmitTarget} (c : Checked T) (m : String) : List EmitAr
 
 /-- What every emitter of a target's code checks of its artifacts, as
 `files` says, but its tables of functions' dispatchers (`tableDispatchers`),
-which only the Rust crate has. -/
+which only the Rust crate has, and how far apart its frames access the stack
+(`checkProbes`), which only a stack that ends in a guard page asks for. -/
 def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   let t := T.name
   let ps := c.ps
@@ -2693,7 +2694,6 @@ def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   forMPar ps checkEncodable
   forMPar l.hs checkEncodableInternal
   checkStack as
-  checkProbes as
   forMPar as checkLayout
   forMPar as checkWritten
   forMPar as checkChoice
@@ -2708,6 +2708,7 @@ def targetFiles (T : EmitTarget) (as : List (Artifact T.toTarget)) :
     Except String (List (String × String)) := do
   let c := Checked.of T as
   c.check
+  checkProbes c.arts
   let l := c.l
   let fns := c.modules.map fun m => (m, dispatchers c.needs (c.inModule m))
   let tabs ← tableDispatchers T.name (c.arts.map (·.name)) (fnTables c.arts) (fnTableFeatures l)

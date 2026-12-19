@@ -46,13 +46,17 @@ which the contracts exclude.
 
 ## Stack
 
-The linker's `NOSPLIT` check adds up the heights of the `pcsp` tables of
-every chain of `NOSPLIT` functions from a stub, which are exact: the
-printer prints every write of the stack pointer as an instruction the
-assembler tracks. The emitter checks each function's stack with its stub's
-(`stubStack`, which grows with the number of stack arguments; `TCB/Go.lean`,
-"The callers of the stubs") against 792 bytes: `StackNosplitBase` (800), less
-the call into the stub, as `doStackCheck` counts it on arm64 (`limit -= 8`).
+The stub's prologue, which Go's assembler writes, checks that the stack has
+room for its frame and `StackNosplitBase` (800) bytes below it ("The stack" in
+`TCB/Go.lean`). The linker's `NOSPLIT` check adds up the heights of the `pcsp`
+tables of every chain of `NOSPLIT` functions a stub calls, which are exact:
+the printer prints every write of the stack pointer as an instruction the
+assembler tracks. It does not add what the stub moves the stack pointer down
+by in its body (step 2 below). So the emitter checks each function's stack
+with that (`stubStack`, which grows with the number of stack arguments)
+against 792 bytes: those 800, less 8 for the frame pointer Go's functions
+save below their stack pointer, as `doStackCheck` counts them on arm64
+(`limit -= 8`).
 
 ## Stubs
 
@@ -125,11 +129,9 @@ saved below the stub's stack pointer, rounded up to 16 (see "Stubs"). -/
 def stackBelow (n : Nat) : Nat := roundUp (8 * n + 8) 16
 
 /-- The stack the stub of a function with `n` arguments on the stack uses
-below its caller's stack pointer: its frame, of 16 bytes of locals, 8 for
-the link register and 8 more for the frame pointer (`preprocess`'s
-`extrasize`), and what it moves the stack pointer down by below it
-(`stackBelow`: 16 with no stack argument). -/
-def stubStack (n : Nat) : Nat := 32 + stackBelow n
+below the frame it declares, which its prologue checks: what it moves the
+stack pointer down by (`stackBelow`: 16 with no stack argument). -/
+def stubStack (n : Nat) : Nat := stackBelow n
 
 /-- See "Stack". -/
 def nosplitLimit : Nat := 792
