@@ -44,67 +44,39 @@ vg_slhdsa_shake_256s_keygen:
 	std %r7, 1752(%r19)
 	ld %r7, 1728(%r19)
 	std %r7, 3216(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3224(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3232(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3240(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3728(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3736(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3744(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3752(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3344(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3352(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3360(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3368(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 5936(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 5944(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 5952(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 5960(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3472(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3480(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3488(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3496(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 8144(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 8152(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 8160(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 8168(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3600(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3608(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3616(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3624(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 10352(%r19)
 	ld %r7, 1736(%r19)
+	std %r7, 3224(%r19)
+	std %r7, 3736(%r19)
+	std %r7, 3352(%r19)
+	std %r7, 5944(%r19)
+	std %r7, 3480(%r19)
+	std %r7, 8152(%r19)
+	std %r7, 3608(%r19)
 	std %r7, 10360(%r19)
 	ld %r7, 1744(%r19)
+	std %r7, 3232(%r19)
+	std %r7, 3744(%r19)
+	std %r7, 3360(%r19)
+	std %r7, 5952(%r19)
+	std %r7, 3488(%r19)
+	std %r7, 8160(%r19)
+	std %r7, 3616(%r19)
 	std %r7, 10368(%r19)
 	ld %r7, 1752(%r19)
+	std %r7, 3240(%r19)
+	std %r7, 3752(%r19)
+	std %r7, 3368(%r19)
+	std %r7, 5960(%r19)
+	std %r7, 3496(%r19)
+	std %r7, 8168(%r19)
+	std %r7, 3624(%r19)
 	std %r7, 10376(%r19)
 	li %r10, 7
 	li %r11, 0
@@ -114,41 +86,22 @@ vg_slhdsa_shake_256s_keygen:
 	stw %r7, 3252(%r19)
 	li %r9, 3256
 	stdbrx %r11, %r19, %r9
-	li %r9, 3760
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3764(%r19)
-	li %r9, 3768
-	stdbrx %r11, %r19, %r9
-	li %r9, 3376
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3380(%r19)
-	li %r9, 3384
-	stdbrx %r11, %r19, %r9
-	li %r9, 5968
-	stwbrx %r10, %r19, %r9
-	stw %r7, 5972(%r19)
-	li %r9, 5976
-	stdbrx %r11, %r19, %r9
-	li %r9, 3504
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3508(%r19)
-	li %r9, 3512
-	stdbrx %r11, %r19, %r9
-	li %r9, 8176
-	stwbrx %r10, %r19, %r9
-	stw %r7, 8180(%r19)
-	li %r9, 8184
-	stdbrx %r11, %r19, %r9
-	li %r9, 3632
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3636(%r19)
-	li %r9, 3640
-	stdbrx %r11, %r19, %r9
-	li %r9, 10384
-	stwbrx %r10, %r19, %r9
-	stw %r7, 10388(%r19)
-	li %r9, 10392
-	stdbrx %r11, %r19, %r9
+	ld %r7, 3248(%r19)
+	ld %r9, 3256(%r19)
+	std %r7, 3760(%r19)
+	std %r9, 3768(%r19)
+	std %r7, 3376(%r19)
+	std %r9, 3384(%r19)
+	std %r7, 5968(%r19)
+	std %r9, 5976(%r19)
+	std %r7, 3504(%r19)
+	std %r9, 3512(%r19)
+	std %r7, 8176(%r19)
+	std %r9, 8184(%r19)
+	std %r7, 3632(%r19)
+	std %r9, 3640(%r19)
+	std %r7, 10384(%r19)
+	std %r9, 10392(%r19)
 	addi %r3, %r19, 0
 	li %r4, 0
 	oris %r4, %r4, 65535
@@ -534,67 +487,39 @@ vg_slhdsa_shake_256s_verify:
 	bl {vg_keccak_squeeze_scratch}
 	ld %r7, 1728(%r19)
 	std %r7, 3216(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3224(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3232(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3240(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3728(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3736(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3744(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3752(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3344(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3352(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3360(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3368(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 5936(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 5944(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 5952(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 5960(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3472(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3480(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3488(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3496(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 8144(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 8152(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 8160(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 8168(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 3600(%r19)
-	ld %r7, 1736(%r19)
-	std %r7, 3608(%r19)
-	ld %r7, 1744(%r19)
-	std %r7, 3616(%r19)
-	ld %r7, 1752(%r19)
-	std %r7, 3624(%r19)
-	ld %r7, 1728(%r19)
 	std %r7, 10352(%r19)
 	ld %r7, 1736(%r19)
+	std %r7, 3224(%r19)
+	std %r7, 3736(%r19)
+	std %r7, 3352(%r19)
+	std %r7, 5944(%r19)
+	std %r7, 3480(%r19)
+	std %r7, 8152(%r19)
+	std %r7, 3608(%r19)
 	std %r7, 10360(%r19)
 	ld %r7, 1744(%r19)
+	std %r7, 3232(%r19)
+	std %r7, 3744(%r19)
+	std %r7, 3360(%r19)
+	std %r7, 5952(%r19)
+	std %r7, 3488(%r19)
+	std %r7, 8160(%r19)
+	std %r7, 3616(%r19)
 	std %r7, 10368(%r19)
 	ld %r7, 1752(%r19)
+	std %r7, 3240(%r19)
+	std %r7, 3752(%r19)
+	std %r7, 3368(%r19)
+	std %r7, 5960(%r19)
+	std %r7, 3496(%r19)
+	std %r7, 8168(%r19)
+	std %r7, 3624(%r19)
 	std %r7, 10376(%r19)
 	li %r9, 1831
 	ldbrx %r10, %r19, %r9
@@ -614,41 +539,22 @@ vg_slhdsa_shake_256s_verify:
 	stw %r7, 3252(%r19)
 	li %r9, 3256
 	stdbrx %r22, %r19, %r9
-	li %r9, 3760
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3764(%r19)
-	li %r9, 3768
-	stdbrx %r22, %r19, %r9
-	li %r9, 3376
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3380(%r19)
-	li %r9, 3384
-	stdbrx %r22, %r19, %r9
-	li %r9, 5968
-	stwbrx %r10, %r19, %r9
-	stw %r7, 5972(%r19)
-	li %r9, 5976
-	stdbrx %r22, %r19, %r9
-	li %r9, 3504
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3508(%r19)
-	li %r9, 3512
-	stdbrx %r22, %r19, %r9
-	li %r9, 8176
-	stwbrx %r10, %r19, %r9
-	stw %r7, 8180(%r19)
-	li %r9, 8184
-	stdbrx %r22, %r19, %r9
-	li %r9, 3632
-	stwbrx %r10, %r19, %r9
-	stw %r7, 3636(%r19)
-	li %r9, 3640
-	stdbrx %r22, %r19, %r9
-	li %r9, 10384
-	stwbrx %r10, %r19, %r9
-	stw %r7, 10388(%r19)
-	li %r9, 10392
-	stdbrx %r22, %r19, %r9
+	ld %r7, 3248(%r19)
+	ld %r9, 3256(%r19)
+	std %r7, 3760(%r19)
+	std %r9, 3768(%r19)
+	std %r7, 3376(%r19)
+	std %r9, 3384(%r19)
+	std %r7, 5968(%r19)
+	std %r9, 5976(%r19)
+	std %r7, 3504(%r19)
+	std %r9, 3512(%r19)
+	std %r7, 8176(%r19)
+	std %r9, 8184(%r19)
+	std %r7, 3632(%r19)
+	std %r9, 3640(%r19)
+	std %r7, 10384(%r19)
+	std %r9, 10392(%r19)
 	addi %r3, %r19, 0
 	addi %r4, %r24, 32
 	addi %r5, %r23, 0
@@ -662,41 +568,22 @@ vg_slhdsa_shake_256s_verify:
 	stw %r7, 3252(%r19)
 	li %r9, 3256
 	stdbrx %r22, %r19, %r9
-	li %r9, 3760
-	stwbrx %r21, %r19, %r9
-	stw %r7, 3764(%r19)
-	li %r9, 3768
-	stdbrx %r22, %r19, %r9
-	li %r9, 3376
-	stwbrx %r21, %r19, %r9
-	stw %r7, 3380(%r19)
-	li %r9, 3384
-	stdbrx %r22, %r19, %r9
-	li %r9, 5968
-	stwbrx %r21, %r19, %r9
-	stw %r7, 5972(%r19)
-	li %r9, 5976
-	stdbrx %r22, %r19, %r9
-	li %r9, 3504
-	stwbrx %r21, %r19, %r9
-	stw %r7, 3508(%r19)
-	li %r9, 3512
-	stdbrx %r22, %r19, %r9
-	li %r9, 8176
-	stwbrx %r21, %r19, %r9
-	stw %r7, 8180(%r19)
-	li %r9, 8184
-	stdbrx %r22, %r19, %r9
-	li %r9, 3632
-	stwbrx %r21, %r19, %r9
-	stw %r7, 3636(%r19)
-	li %r9, 3640
-	stdbrx %r22, %r19, %r9
-	li %r9, 10384
-	stwbrx %r21, %r19, %r9
-	stw %r7, 10388(%r19)
-	li %r9, 10392
-	stdbrx %r22, %r19, %r9
+	ld %r7, 3248(%r19)
+	ld %r9, 3256(%r19)
+	std %r7, 3760(%r19)
+	std %r9, 3768(%r19)
+	std %r7, 3376(%r19)
+	std %r9, 3384(%r19)
+	std %r7, 5968(%r19)
+	std %r9, 5976(%r19)
+	std %r7, 3504(%r19)
+	std %r9, 3512(%r19)
+	std %r7, 8176(%r19)
+	std %r9, 8184(%r19)
+	std %r7, 3632(%r19)
+	std %r9, 3640(%r19)
+	std %r7, 10384(%r19)
+	std %r9, 10392(%r19)
 	addi %r3, %r19, 0
 	addi %r4, %r23, 0
 	addi %r5, %r20, 0

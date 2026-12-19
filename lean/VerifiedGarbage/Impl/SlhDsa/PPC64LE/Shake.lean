@@ -111,20 +111,29 @@ def levelsCode : Prog isa := Tree.levels (layout p) f.t4name f.t4
 def xmssCode : Prog isa := Xmss.xmssTree (layout p) p.hp f.t4name f.wotsName f.levelsName f.t4
 def forsCode : Prog isa := Fors.forsSign (layout p) p.a p.k f.t4name f.levelsName f.t4
 
-/-- `PK.seed` (at `oPkSeed`) to every lane of `A` and `B`. -/
+/-- Lane `c` in `scratch`: lanes `A` and `B` of key pair `c / 2`, `A` first. -/
+def laneOff (c : Nat) : Nat := if c % 2 = 0 then Layout.laneA (c / 2) else Layout.laneB (c / 2)
+
+/-- `PK.seed` (at `oPkSeed`) to every lane of `A` and `B`: each doubleword
+loaded once to `r7`, then stored to the eight lanes. -/
 def seedLanes : List Instr :=
-  (List.range 4).flatMap fun k =>
-    copyWords .r19 (Layout.laneA k) .r19 Layout.oPkSeed (p.n / 8) ++
-      copyWords .r19 (Layout.laneB k) .r19 Layout.oPkSeed (p.n / 8)
+  (List.range (p.n / 8)).flatMap fun w =>
+    .load .d .r7 .r19 (Layout.oPkSeed + 8 * w) :: (List.range 8).flatMap fun c => [.store .d .r7 .r19 (laneOff c + 8 * w)]
+
+/-- Where lane `c`'s address is in `scratch`: lanes `A` and `B` of key
+pair `c / 2`, `A` first. -/
+def adrsAt (c : Nat) : Nat :=
+  (if c % 2 = 0 then Layout.laneA (c / 2) else Layout.laneB (c / 2)) + (layout p).adrsOff
 
 /-- Every lane's layer address `layer` (a register) and tree address
 `tree` (a register, a 64-bit integer: bytes 4–7 are 0 and 8–15 its
-big-endian bytes), through `r7` and `r9`. -/
+big-endian bytes), through `r7` and `r9`: stored byte-reversed in the first
+lane, whose two doublewords are then copied to the other seven. -/
 def treeLanes (layer tree : Reg) : List Instr :=
-  .li .r7 0 :: (List.range 4).flatMap fun k => (List.range 2).flatMap fun b =>
-    let o := (if b = 0 then Layout.laneA k else Layout.laneB k) + (layout p).adrsOff
-    [.li .r9 o, .storeRev .w layer .r19 .r9, .store .w .r7 .r19 (o + 4), .li .r9 (o + 8),
-      .storeRev .d tree .r19 .r9]
+  [.li .r7 0, .li .r9 (adrsAt p 0), .storeRev .w layer .r19 .r9, .store .w .r7 .r19 (adrsAt p 0 + 4),
+    .li .r9 (adrsAt p 0 + 8), .storeRev .d tree .r19 .r9,
+    .load .d .r7 .r19 (adrsAt p 0), .load .d .r9 .r19 (adrsAt p 0 + 8)] ++
+  (List.range 7).flatMap fun c => [.store .d .r7 .r19 (adrsAt p (c + 1)), .store .d .r9 .r19 (adrsAt p (c + 1) + 8)]
 
 /-- The registers the functions the Rust code calls save at `oTop`. -/
 def topSaved : List Reg := [.r19, .r20, .r21, .r22, .r23, .r24, .r25, .r28]
