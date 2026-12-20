@@ -10,11 +10,11 @@
 # it against its SHA-256 here. The x86-64 builds need x86-64-v3, which every
 # x86-64 runner has (the ubuntu-26.04 userspace already needs AVX2: see `p4p`
 # in rust_matrix.toml); the ARM64 one needs only Armv8.0-A.
-tag = "vg-20261220.3"
+tag = "vg-20261220.4"
 url = "https://github.com/reaperhulk/qemu/releases/download/{tag}/{asset}"
 
 [sha256]
-qemu-arm = "71b9337c64b7584cf21d337c2a600b8cb0cb6ddc72be4adf6a9f06a70b9a5413"
-qemu-arm-aarch64 = "b8e705928ecb0b7c96f5e08d7da81a9b9ef92f8ffaa24e334a6904795cb8faf6"
-qemu-ppc64le = "d5bebb9da982cf430d077df2338b45357ecc41322053b8d95ad9d5a7da0be818"
-qemu-riscv64 = "3ba5f7e720d160422b2cb5134d5c79e8f2b242b513a75c1a17e4ed73da152476"
+qemu-arm = "573715530ec24b1352a1734c7cdb921843feb8c37430d1d88a183891f48d1f95"
+qemu-arm-aarch64 = "4d93fac785017d06eda2cca4db44c1b06d3e56715dd21a9641dd6ff4f03ee037"
+qemu-ppc64le = "83c473bb9140ff290b150bb8a96da25a9bb5bd9b5fdd75d8b6c84436c29439f6"
+qemu-riscv64 = "48249fe7cf7e1875c1cceb814c75c513d3577e123809822160d9de03d5f894c1"
