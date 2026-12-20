@@ -7,12 +7,14 @@ import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 
 /-!
 # SLH-DSA on ARMv7: `forsSign`, the heights of a tree above its subtrees
 
 `topHeights` (`Impl/SlhDsa/Arm/Fors.lean`) for tree `t`, once its
-`2^(a-s)` subtrees are done: if `s < a`, the subtree roots to the nodes and
+`2^(a-s)` subtrees are done: if `s < a`, the subtree roots to the nodes (by
+`copyLoop`, a word a step: `copyLoop_ok`, with the invariant `CL`) and
 `levels`' parameters (`topA_ok`: the path at `sig + t·tsl + n + s·n`, from
 height `s`, the first node 0, its number `t·2^a`), `levels` (`topC_ok`: the
 tree's root at `oN`, the path's nodes from height `s`, which the subtrees
@@ -51,6 +53,111 @@ theorem TR.of {hE : Entry p σ S SG KP pk a16 sk} {t : Nat} {x x' : State} (h : 
   ⟨hb, by rw [hg _ (by decide), h.r6], by rw [hg _ (by decide), h.r7], by rw [hg _ (by decide), h.r8],
     by rw [hg _ (by decide), h.r11]⟩
 
+/-! ## A copy of words in a loop -/
+
+/-- After `i` steps of `copyLoop w` entered in `s`, from `P` to `Q`. -/
+structure CL (s : State) (P Q : BitVec 32) (w i : Nat) (u : State) : Prop where
+  r0 : u.gpr .r0 = P + BitVec.ofNat 32 (4 * i)
+  r1 : u.gpr .r1 = Q + BitVec.ofNat 32 (4 * i)
+  r3 : u.gpr .r3 = BitVec.ofNat 32 (w - i)
+  gpr : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r3 → r ≠ .r12 → u.gpr r = s.gpr r
+  sp : u.sp = s.sp
+  rd : u.rd = s.rd
+  wr : u.wr = s.wr
+  syms : u.syms = s.syms
+  bytes : ∀ q < 4 * i, u.mem (State.addr Q + BitVec.ofNat 64 q) = s.mem (State.addr P + BitVec.ofNat 64 q)
+  frame : Frame [⟨State.addr Q, 4 * w⟩] s.mem u.mem
+
+/-- What `copyLoop w` entered in `s` leaves, from `P` to `Q`. -/
+structure CLPost (s : State) (P Q : BitVec 32) (w : Nat) (u : State) : Prop where
+  gpr : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r3 → r ≠ .r12 → u.gpr r = s.gpr r
+  sp : u.sp = s.sp
+  rd : u.rd = s.rd
+  wr : u.wr = s.wr
+  syms : u.syms = s.syms
+  bytes : ∀ q < 4 * w, u.mem (State.addr Q + BitVec.ofNat 64 q) = s.mem (State.addr P + BitVec.ofNat 64 q)
+  frame : Frame [⟨State.addr Q, 4 * w⟩] s.mem u.mem
+
+section
+variable {s : State} {P Q : BitVec 32} {w : Nat} (hP : P.toNat + 4 * w ≤ 2 ^ 32) (hQ : Q.toNat + 4 * w ≤ 2 ^ 32)
+  (hsrc : InRegions (s.rd ++ s.wr) (State.addr P) (4 * w)) (hdst : InRegions s.wr (State.addr Q) (4 * w))
+  (hdis : Region.Disjoint ⟨State.addr Q, 4 * w⟩ ⟨State.addr P, 4 * w⟩)
+include hP hQ hsrc hdst hdis
+
+theorem copyStep_ok {i : Nat} (hi : i < w) {u : State} (h : CL s P Q w i u) :
+    WP isa (.block Impl.SlhDsa.Arm.Fors.copyStep) u (fun u' => CL s P Q w (i + 1) u' ∧ u'.z = decide (i + 1 = w)) := by
+  have hw : w < 2 ^ 32 := by omega
+  have eP : at' (u.gpr .r0) 0 = State.addr P + BitVec.ofNat 64 (4 * i) := by
+    rw [h.r0, at0, addr_add (by omega)]
+  have eQ : at' (u.gpr .r1) 0 = State.addr Q + BitVec.ofNat 64 (4 * i) := by
+    rw [h.r1, at0, addr_add (by omega)]
+  rw [Impl.SlhDsa.Arm.Fors.copyStep, WP.block_append_iff]
+  refine WP.mono (copy4_ok (s := u) (t := .r1) (sr := .r0) (e₁ := 0) (e₂ := 0) (by decide) (by decide) (by decide)
+    (by rw [h.r0, VerifyFors.toNat_add32 (by omega)]; omega) (by rw [h.r1, VerifyFors.toNat_add32 (by omega)]; omega)
+    (by rw [eP, h.rd, h.wr]; exact inRegions_off hsrc (by omega))
+    (by rw [eQ, h.wr]; exact inRegions_off hdst (by omega))) fun u₁ c => ?_
+  rw [eP, eQ] at c
+  refine wp_dp (op := .add) (eval_imm (by decide)) fun u₂ v₂ => wp_dp (op := .add) (eval_imm (by decide))
+    fun u₃ v₃ => wp_subs (eval_imm (by decide)) fun u₄ v₄ => WP.block_nil ?_
+  have m4 : u₄.mem = u₁.mem := by rw [v₄.fl.mem, v₃.mem, v₂.mem]
+  have g4 : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r3 → u₄.gpr r = u₁.gpr r := fun r h0 h1 h3 => by
+    rw [v₄.other _ h3, v₃.other _ h1, v₂.other _ h0]
+  refine ⟨⟨?_, ?_, ?_, fun r h0 h1 h3 h12 => ?_, ?_, ?_, ?_, ?_, fun q hq => ?_, ?_⟩, ?_⟩
+  · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, c.gpr _ (by decide) (by decide), h.r0]
+    simp only [dpAp]
+    rw [BitVec.add_assoc, show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, ← BitVec.ofNat_add, Nat.mul_succ]
+  · rw [v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), c.gpr _ (by decide) (by decide), h.r1]
+    simp only [dpAp]
+    rw [BitVec.add_assoc, show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, ← BitVec.ofNat_add, Nat.mul_succ]
+  · rw [v₄.gpr, v₃.other _ (by decide), v₂.other _ (by decide), c.gpr _ (by decide) (by decide), h.r3]
+    exact VG.Arm.ZeroLoop.count_pred hi
+  · rw [g4 r h0 h1 h3, c.gpr r h12 h12, h.gpr r h0 h1 h3 h12]
+  · rw [v₄.fl.sp, v₃.sp, v₂.sp, c.keep.sp, h.sp]
+  · rw [v₄.fl.rd, v₃.rd, v₂.rd, c.keep.rd, h.rd]
+  · rw [v₄.fl.wr, v₃.wr, v₂.wr, c.keep.wr, h.wr]
+  · rw [v₄.fl.syms, v₃.syms, v₂.syms, c.keep.syms, h.syms]
+  · rw [m4]
+    by_cases cq : q < 4 * i
+    · rw [c.frame.bytes (R := ⟨State.addr Q, 4 * i⟩) (fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr
+          exact Offset.base_disjoint _ (Nat.le_refl _) (by omega)) (by show 4 * i ≤ 2 ^ 64; omega) cq, h.bytes q cq]
+    · have := c.bytes (q - 4 * i) (by omega)
+      rw [ofNat_add', ofNat_add', Nat.add_sub_cancel' (by omega)] at this
+      rw [this]
+      exact h.frame.bytes (R := ⟨State.addr P, 4 * w⟩) (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact hdis.symm) (by show 4 * w ≤ 2 ^ 64; omega) (show q < 4 * w by omega)
+  · rw [m4]
+    exact h.frame.trans (c.frame.sub fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by omega)⟩)
+  · rw [v₄.fl.z, v₃.other _ (by decide), v₂.other _ (by decide), c.gpr _ (by decide) (by decide), h.r3,
+      VG.Arm.ZeroLoop.count_pred hi]
+    exact VG.Arm.ZeroLoop.count_z hw hi
+
+/-- `copyLoop w`, from `r0 = P` to `r1 = Q`. -/
+theorem copyLoop_ok (hw0 : 0 < w) (h0 : s.gpr .r0 = P) (h1 : s.gpr .r1 = Q) :
+    WP isa (Impl.SlhDsa.Arm.Fors.copyLoop w) s (CLPost s P Q w) := by
+  have hw : w < 2 ^ 32 := by omega
+  refine WP.seq ?_
+  rw [← List.append_nil (Impl.SlhDsa.Arm.movI .r3 w)]
+  refine movI_ok fun y u => WP.block_nil ?_
+  refine WP.loop (M := isa) (fun m t => ∃ i, i < w ∧ m = w - i ∧ CL s P Q w i t) ?_ w y
+    ⟨0, hw0, (Nat.sub_zero _).symm, ?_⟩
+  · rintro m t ⟨i, hi, rfl, ht⟩
+    refine WP.mono (copyStep_ok hP hQ hsrc hdst hdis hi ht) fun t' ⟨ht', hz⟩ => ?_
+    by_cases e : i + 1 = w
+    · refine .inl ⟨by show some (!t'.z) = some false; rw [hz, decide_eq_true e]; rfl, ?_⟩
+      rw [e] at ht'
+      exact ⟨ht'.gpr, ht'.sp, ht'.rd, ht'.wr, ht'.syms, ht'.bytes, ht'.frame⟩
+    · exact .inr ⟨by show some (!t'.z) = some true; rw [hz, decide_eq_false e]; rfl, w - (i + 1), by omega,
+        i + 1, by omega, rfl, ht'⟩
+  · refine ⟨by rw [u.other _ (by decide), h0, Nat.mul_zero, BitVec.add_zero],
+      by rw [u.other _ (by decide), h1, Nat.mul_zero, BitVec.add_zero], by rw [u.gpr, Nat.sub_zero],
+      fun r _ _ h3 _ => u.other _ h3, u.sp, u.rd, u.wr, u.syms, fun q hq => absurd hq (by omega), ?_⟩
+    rw [u.mem]; exact Frame.refl _ _
+
+end
+
 /-! ## `levels`' arguments above the subtrees -/
 
 /-- After the arguments of `levels` above the subtrees, from `x`. -/
@@ -72,12 +179,7 @@ structure TA (hE : Entry p σ S SG KP pk a16 sk) (t : Nat) (x y : State) : Prop 
 
 theorem topA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : t < p.k) {x : State}
     (hx : TR hE t x) :
-    WP isa (.block (Impl.SlhDsa.Arm.lea .r0 .r4 Layout.oRoots ++ Impl.SlhDsa.Arm.lea .r1 .r4 Layout.oN ++
-      Impl.SlhDsa.Arm.copyWords .r1 0 .r0 0 (2 ^ (p.a - sh p.a) * p.n / 4) ++
-      [Impl.SlhDsa.Arm.mov .r3 .r8] ++ Impl.SlhDsa.Arm.addI .r3 (p.n + sh p.a * p.n) .r12 ++
-      Impl.SlhDsa.Arm.Tree.setParams (.imm 0) (.reg .r11) (.imm 3) (.reg .r5) (.reg .r6) ++
-      [Impl.SlhDsa.Arm.mov .r0 .r4] ++ Impl.SlhDsa.Arm.movI .r1 (2 ^ (p.a - sh p.a)) ++
-      Impl.SlhDsa.Arm.movI .r2 (sh p.a))) x (TA hE t x) := by
+    WP isa (Impl.SlhDsa.Arm.Fors.topA ⟨p.n, p.len⟩ p.a) x (TA hE t x) := by
   have hn := hP.n32
   have hf := hE.scr_fit
   have hpas := hP.pow_as
@@ -85,24 +187,36 @@ theorem topA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : 
     Nat.mul_div_cancel' (Nat.dvd_trans (Nat.dvd_of_mod_eq_zero hP.vp.n4) (Nat.dvd_mul_left _ _))
   have hX : 2 ^ (p.a - sh p.a) * p.n ≤ 1024 := Nat.mul_le_mul hpas hn
   have hps := part_s hP ht
-  rw [← List.append_nil (Impl.SlhDsa.Arm.movI .r2 (sh p.a))]
-  simp only [List.append_assoc, List.singleton_append, Impl.SlhDsa.Arm.mov]
-  refine lea_ok (.inl (by decide)) fun y₁ u₁ => lea_ok (.inl (by decide)) fun y₂ u₂ => ?_
+  unfold Impl.SlhDsa.Arm.Fors.topA
+  refine WP.seq ?_
+  rw [← List.append_nil (Impl.SlhDsa.Arm.lea .r1 .r4 Layout.oN)]
+  refine lea_ok (d := .r0) (b := .r4) (.inl (by decide)) fun y₁ u₁ =>
+    lea_ok (d := .r1) (b := .r4) (.inl (by decide)) fun y₂ u₂ => WP.block_nil ?_
   have hb₂ := (hx.base.upd u₁ (by decide) (by decide)).upd u₂ (by decide) (by decide)
   have e0 : y₂.gpr .r0 = S + BitVec.ofNat 32 Layout.oRoots := by rw [u₂.other _ (by decide), u₁.gpr, hx.base.r4]
   have e1 : y₂.gpr .r1 = S + BitVec.ofNat 32 Layout.oN := by rw [u₂.gpr, u₁.other _ (by decide), hx.base.r4]
   have a0 : at' (y₂.gpr .r0) 0 = at' S Layout.oRoots := by rw [e0, hE.scr_at (by flay), Nat.add_zero]
   have a1 : at' (y₂.gpr .r1) 0 = at' S Layout.oN := by rw [e1, hE.scr_at (by flay), Nat.add_zero]
   have m2 : y₂.mem = x.mem := by rw [u₂.mem, u₁.mem]
-  refine WP.block_append (WP.mono (copyWords_ok (s := y₂) (t := .r1) (sr := .r0) (d₁ := 0) (d₂ := 0)
-    (w := 2 ^ (p.a - sh p.a) * p.n / 4) (by decide) (by decide) (by omega_using [hw, hX]) (by omega_using [hw, hX])
-    (by rw [e0, hE.scr_toNat (by flay)]; rw [hw]; flay) (by rw [e1, hE.scr_toNat (by flay)]; rw [hw]; flay)
-    (by rw [a0, hw]; exact in_scr' (hE.scr_mem hb₂.wr) (by flay))
-    (by rw [a1, hw]; exact in_scr (hE.scr_mem hb₂.wr) (by flay))
-    (by rw [a0, a1, hw]; exact disj_scr S (.inl (by flay)) (by flay) (by flay))) fun y₃ c => ?_)
-  rw [a0, a1, hw] at c
-  have hb₃ := hb₂.mono hP c.keep.rd c.keep.wr c.keep.sp (c.gpr _ (by decide) (by decide))
-    (c.gpr _ (by decide) (by decide)) c.frame (fun r hr => by
+  have eR : State.addr (S + BitVec.ofNat 32 Layout.oRoots) = at' S Layout.oRoots := addr_at' (by flay)
+  have eN : State.addr (S + BitVec.ofNat 32 Layout.oN) = at' S Layout.oN := addr_at' (by flay)
+  have hw0 : 0 < 2 ^ (p.a - sh p.a) * p.n / 4 := by
+    have := Nat.mul_le_mul (Nat.one_le_two_pow (n := p.a - sh p.a)) hP.n16; omega_using [this]
+  refine WP.seq (WP.mono (copyLoop_ok (s := y₂) (P := S + BitVec.ofNat 32 Layout.oRoots)
+    (Q := S + BitVec.ofNat 32 Layout.oN) (w := 2 ^ (p.a - sh p.a) * p.n / 4)
+    (by rw [hE.scr_toNat (by flay), hw]; flay) (by rw [hE.scr_toNat (by flay), hw]; flay)
+    (by rw [eR, hw]; exact in_scr' (hE.scr_mem hb₂.wr) (by flay))
+    (by rw [eN, hw]; exact in_scr (hE.scr_mem hb₂.wr) (by flay))
+    (by rw [eR, eN, hw]; exact disj_scr S (.inl (by flay)) (by flay) (by flay)) hw0 e0 e1) fun y₃ c => ?_)
+  have cb := c.bytes
+  have cf := c.frame
+  rw [eR, eN, hw] at cb
+  rw [eN, hw] at cf
+  unfold Impl.SlhDsa.Arm.Fors.topArgs
+  rw [← List.append_nil (Impl.SlhDsa.Arm.movI .r2 (sh p.a))]
+  simp only [List.append_assoc, List.singleton_append, Impl.SlhDsa.Arm.mov]
+  have hb₃ := hb₂.mono hP c.rd c.wr c.sp (c.gpr _ (by decide) (by decide) (by decide) (by decide))
+    (c.gpr _ (by decide) (by decide) (by decide) (by decide)) cf (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact wok_nodes S SG (by flay) (by flay))
   refine wp_movr fun y₄ u₄ => addI_ok (by decide) fun y₅ u₅ => ?_
   have hb₅ := (hb₃.upd u₄ (by decide) (by decide)).same u₅.keep.rd u₅.keep.wr u₅.keep.sp u₅.mem
@@ -114,7 +228,7 @@ theorem topA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : 
   have m9 : y₉.mem = y₆.mem := by rw [u₉.mem, u₈.mem, u₇.mem]
   have m5 : y₅.mem = y₃.mem := by rw [u₅.mem, u₄.mem]
   have g5 : ∀ g, g ≠ .r0 → g ≠ .r1 → g ≠ .r3 → g ≠ .r12 → y₅.gpr g = x.gpr g := fun g h0 h1 h3 h12 => by
-    rw [u₅.other _ h3 h12, u₄.other _ h3, c.gpr _ h12 h12, u₂.other _ h1, u₁.other _ h0]
+    rw [u₅.other _ h3 h12, u₄.other _ h3, c.gpr _ h0 h1 h3 h12, u₂.other _ h1, u₁.other _ h0]
   have g9 : ∀ g, g ≠ .r0 → g ≠ .r1 → g ≠ .r2 → g ≠ .r3 → g ≠ .r12 → y₉.gpr g = x.gpr g :=
     fun g h0 h1 h2 h3 h12 => by rw [u₉.other _ h2, u₈.other _ h1, u₇.other _ h0, g₆ _ h12, g5 _ h0 h1 h3 h12]
   have rg : ∀ g ∈ trRegs, y₉.gpr g = x.gpr g := fun g hg => g9 g (by revert hg; revert g; decide)
@@ -123,11 +237,11 @@ theorem topA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : 
   have hk := hP.k33
   refine ⟨hx.of hb₉ rg, rg, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, ?_⟩
   · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, g₆ _ (by decide), u₅.other _ (by decide) (by decide),
-      u₄.other _ (by decide), c.gpr _ (by decide) (by decide), hb₂.r4]
+      u₄.other _ (by decide), c.gpr _ (by decide) (by decide) (by decide) (by decide), hb₂.r4]
   · rw [u₉.other _ (by decide), u₈.gpr]
   · rw [u₉.gpr]
   · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), g₆ _ (by decide), u₅.gpr, u₄.gpr,
-      c.gpr _ (by decide) (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hx.r8, BitVec.add_assoc,
+      c.gpr _ (by decide) (by decide) (by decide) (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hx.r8, BitVec.add_assoc,
       ← BitVec.ofNat_add, Nat.add_assoc]
   · rw [m9, e₀]; rfl
   · rw [m9, e₁]; simp only [srcVal]; rw [g5 _ (by decide) (by decide) (by decide) (by decide), hx.r11]
@@ -140,11 +254,11 @@ theorem topA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : 
       rw [List.mem_singleton.mp hr]; exact disj_scr S (.inr (by flay)) (by flay) (by decide)) (by omega_using [hn]),
       m5, ← m2, at'_add, at'_add]
     refine bytesAt_ext fun q hq => ?_
-    have := c.bytes (i * p.n + q) (by omega_using [hq, hi'])
+    have := cb (i * p.n + q) (by omega_using [hq, hi'])
     rwa [← ofNat_add' (at' S Layout.oN) (i * p.n) q, ← ofNat_add' (at' S Layout.oRoots) (i * p.n) q] at this
   · have f₆' : Frame [⟨at' S 1256, 20⟩] y₃.mem y₆.mem := by rw [← m5]; exact f₆
     rw [m9, ← m2]
-    exact (c.frame.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_self).trans
+    exact (cf.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_self).trans
       (f₆'.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_of_mem _ List.mem_cons_self)
 
 

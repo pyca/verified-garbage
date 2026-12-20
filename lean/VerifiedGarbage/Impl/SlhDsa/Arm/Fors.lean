@@ -138,18 +138,33 @@ def subtreeBody : Prog isa :=
 the first subtree root if there is one subtree. -/
 def rootOff : Nat := if s a < a then Layout.oN else Layout.oRoots
 
+/-- A word copied from `r0` to `r1` through `r12`, the pointers moved past
+it, and the count `r3` less one, with Z set after the last. -/
+def copyStep : List Instr :=
+  [.ldr .r12 .r0 0, .str .r12 .r1 0] ++
+    [.dp .add .r0 .r0 (.imm 4), .dp .add .r1 .r1 (.imm 4), .subs .r3 .r3 (.imm 1)]
+
+/-- `w > 0` words copied from `r0` to `r1`, a word a step. -/
+def copyLoop (w : Nat) : Prog isa :=
+  .seq (.block (movI .r3 w)) (.loop (.block copyStep) .ne)
+
+/-- The arguments of `levels` above the subtrees, once their roots are at the
+nodes. -/
+def topArgs : List Instr :=
+  [mov .r3 .r8] ++ addI .r3 (L.n + s a * L.n) .r12 ++
+    Tree.setParams (.imm 0) (.reg .r11) (.imm 3) (.reg .r5) (.reg .r6) ++
+    [mov .r0 .r4] ++ movI .r1 (2 ^ (a - s a)) ++ movI .r2 (s a)
+
+/-- The subtree roots copied to the nodes (by `copyLoop`, where `levels`
+has room for the 8 nodes past them), and `levels`' arguments. -/
+def topA : Prog isa :=
+  .seq (.block (lea .r0 .r4 Layout.oRoots ++ lea .r1 .r4 Layout.oN))
+    (.seq (copyLoop (2 ^ (a - s a) * L.n / 4)) (.block (topArgs L a)))
+
 /-- The heights above the subtrees (`levels` from the `2^(a-s)` subtree
-roots, for `a > s`, copied to the nodes, where `levels` has room for the 8
-nodes past them), and the tree's root to lane 0 of the lanes `B`. -/
+roots, for `a > s`), and the tree's root to lane 0 of the lanes `B`. -/
 def topHeights : Prog isa :=
-  .seq (if s a < a then
-      .seq (.block (lea .r0 .r4 Layout.oRoots ++ lea .r1 .r4 Layout.oN ++
-          copyWords .r1 0 .r0 0 (2 ^ (a - s a) * L.n / 4) ++
-          [mov .r3 .r8] ++ addI .r3 (L.n + s a * L.n) .r12 ++
-          Tree.setParams (.imm 0) (.reg .r11) (.imm 3) (.reg .r5) (.reg .r6) ++
-          [mov .r0 .r4] ++ movI .r1 (2 ^ (a - s a)) ++ movI .r2 (s a)))
-        (.call levelsName (Tree.levels L t4name t4))
-    else .block [])
+  .seq (if s a < a then .seq (topA L a) (.call levelsName (Tree.levels L t4name t4)) else .block [])
     (.block ([mov .r0 .r7] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++
       addI .r0 (Layout.laneB 0 + L.msgOff) .r1 ++ lea .r1 .r4 (rootOff a) ++ copyWords .r0 0 .r1 0 (L.n / 4)))
 

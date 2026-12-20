@@ -198,7 +198,8 @@ theorem fors_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
     unfold Impl.SlhDsa.Arm.Fors.topHeights
     refine CodeOk.seq ?_ (CodeOk.block _)
     split
-    · exact CodeOk.seq (CodeOk.block _) hl
+    · exact CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _)
+        (CodeOk.loop (CodeOk.block _))) (CodeOk.block _))) hl
     · exact CodeOk.block _
   have tree : CodeOk (Impl.SlhDsa.Arm.Fors.treeBody (Impl.SlhDsa.Arm.Shake.layout p) p.a p.k f.t4name
       f.levelsName f.t4) 0 :=

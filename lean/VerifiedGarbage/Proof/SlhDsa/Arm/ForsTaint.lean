@@ -78,10 +78,7 @@ theorem ck_subR : Ck [.r4, .r9] (.block (([.mov .r0 (.shifted .r9 .lsr (Fors.s p
 theorem ck_nextSub : Ck [.r9] (.block (addI .r9 (2 ^ Fors.s p.a) .r0 ++ subsI .r0 .r9 (2 ^ p.a) .r1)) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_topA : Ck [.r4, .r8, .r11] (.block (lea .r0 .r4 Layout.oRoots ++ lea .r1 .r4 Layout.oN ++
-    copyWords .r1 0 .r0 0 (2 ^ (p.a - Fors.s p.a) * p.n / 4) ++ [mov .r3 .r8] ++
-    addI .r3 (p.n + Fors.s p.a * p.n) .r12 ++ Tree.setParams (.imm 0) (.reg .r11) (.imm 3) (.reg .r5) (.reg .r6) ++
-    [mov .r0 .r4] ++ movI .r1 (2 ^ (p.a - Fors.s p.a)) ++ movI .r2 (Fors.s p.a))) := by
+theorem ck_topA : Ck [.r4, .r8, .r11] (Fors.topA ⟨p.n, p.len⟩ p.a) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_topR : Ck [.r4, .r7] (.block (([mov .r0 .r7] : List Instr) ++ mulN p.n .r0 ++ ([.dp .add .r0 .r0 (.reg .r4)] : List Instr) ++
