@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.TCB.Registration
@@ -2508,6 +2509,17 @@ theorem allocatedVerifyHash_verified (hL : Law Spec.P256.curve) (hO : PrimeOrder
       simp only [satStateG, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
+/-- `allocatedVerifyHash_scrubbed`, before the function is put in its frame. -/
+theorem allocatedVerifyHash_scrubbed.body (hL : Law Spec.P256.curve) (hO : PrimeOrder Spec.P256.curve) (hI : InvSounds)
+    (hN : InvToM p256.C.n)
+    (hT : CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start) :
+    VerifiedScrubbed AArch64.target P256Allocated.Fn.verifyHash.body
+      (Spec.Ecdsa.P256.inst.verifyHashContract (AArch64.abi.withConsts P256Joint.p256v.combConsts) 80) 32 :=
+  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
+    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false P256Allocated.verify
+      verified := allocatedVerifyHash_verified hL hO hI hN hT } _
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by dsimp only; lit_decide)
+
 /-- `vg_ecdsa_p256_verify` as emitted, cleanup included
 (`P256Allocated.Fn.verifyHash`): it meets its contract in constant time and
 returns without secret residue. What the cleanup needs of the code
@@ -2516,11 +2528,10 @@ theorem allocatedVerifyHash_scrubbed (hL : Law Spec.P256.curve) (hO : PrimeOrder
     (hN : InvToM p256.C.n)
     (hT : CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start) :
     VerifiedScrubbed AArch64.target P256Allocated.Fn.verifyHash
-      (Spec.Ecdsa.P256.inst.verifyHashContract (AArch64.abi.withConsts P256Joint.p256v.combConsts) 80) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
-    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false P256Allocated.verify
-      verified := allocatedVerifyHash_verified hL hO hI hN hT } _
-    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by dsimp only; lit_decide)
+      (Spec.Ecdsa.P256.inst.verifyHashContract (AArch64.abi.withConsts P256Joint.p256v.combConsts) (80 + 16)) 32 :=
+  AArch64.framed_ok (.withConsts .abi _) (allocatedVerifyHash_scrubbed.body hL hO hI hN hT) (by lit_decide) (by decide)
+    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Verify.AArch64
 

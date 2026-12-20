@@ -108,6 +108,8 @@ vg_aes_ctr_aes:
 	.p2align 6
 
 vg_aes_ctr_final_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x6, sp, #0
@@ -216,6 +218,7 @@ vg_aes_ctr_final_aes:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -323,6 +326,8 @@ vg_aes_ctr:
 	.p2align 6
 
 vg_aes_ctr_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x6, sp, #0
@@ -431,5 +436,6 @@ vg_aes_ctr_final:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

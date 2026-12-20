@@ -276,15 +276,16 @@ bl {vg_clear_regs}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p384_sign(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf94010a6,0xf94014a7,0xf81f0ffe,0xd10983ff,0xf94003ff,0x910003ef,0xf90069e0,0xf90065e1
-.inst 0xf90061e2,0xf9005de4,0xf9006de6,0xf90071e7,0xf9012de5,0x910003ef,0xd280000e,0xf900a1ee
-.inst 0xf900a5ee,0xf900a9ee,0xf900adee,0xf900b1ee,0xf900b5ee,0xf900b9ee,0xf900bdee,0xf900c1ee
-.inst 0xf9406fed,0xd2800609,0xeb0901aa,0x9a8d212d,0x9105c3ec,0xcb0d018c,0xf94063eb
+        r".inst 0xa9bf7bfd,0x910003fd,0xf94010a6,0xf94014a7,0xf81f0ffe,0xd10983ff,0xf94003ff,0x910003ef
+.inst 0xf90069e0,0xf90065e1,0xf90061e2,0xf9005de4,0xf9006de6,0xf90071e7,0xf9012de5,0x910003ef
+.inst 0xd280000e,0xf900a1ee,0xf900a5ee,0xf900a9ee,0xf900adee,0xf900b1ee,0xf900b5ee,0xf900b9ee
+.inst 0xf900bdee,0xf900c1ee,0xf9406fed,0xd2800609,0xeb0901aa,0x9a8d212d,0x9105c3ec,0xcb0d018c
+.inst 0xf94063eb
 20:
 .inst 0x3940016a,0x3900018a,0x9100056b,0x9100058c,0xd10005ad
 cbnz x13, 20b
@@ -384,7 +385,7 @@ bl {vg_clear_regs}
 213:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 213b
-.inst 0x910a03ff,0xd65f03c0
+.inst 0x910a03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k::vg_ecdsa_p384_sign_k,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,

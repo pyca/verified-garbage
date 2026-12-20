@@ -55,8 +55,13 @@ def tblCleared (c : Prog isa) : Prog isa :=
   withClears [.x6, .x8, .x9] [.v0, .v1, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22,
     .v23, .v24, .v25, .v26, .v27] (some .x6) c
 
-def cbcDecryptChained : Prog isa :=
+/-- The code of `cbcDecryptChained`, cleanup included, before its frame. -/
+def cbcDecryptChained.body : Prog isa :=
   tblCleared (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x5 28 Impl.Cast5.AArch64.Tbl.cbcDecryptChained)
+
+/-- `cbcDecryptChained`, in its frame. -/
+def cbcDecryptChained : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcDecryptChained.body
 
 def cbcEncryptChainedBase : Prog isa :=
   ofbCleared (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x5 13 Impl.Cast5.AArch64.cbcEncryptChained)
@@ -68,8 +73,13 @@ def cbcEncryptChained.body : Prog isa := scrubSel 112 [6] cbcEncryptChainedBase
 def cbcEncryptChained : Prog AArch64.isa :=
   Frame.AArch64.framed cbcEncryptChained.body
 
-def cfbDecrypt : Prog isa :=
+/-- The code of `cfbDecrypt`, cleanup included, before its frame. -/
+def cfbDecrypt.body : Prog isa :=
   tblCleared (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x5 28 Impl.Cast5.AArch64.Tbl.cfbDecrypt)
+
+/-- `cfbDecrypt`, in its frame. -/
+def cfbDecrypt : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecrypt.body
 
 def cfbDecryptFinalBase : Prog isa :=
   ofbCleared (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x5 13 Impl.Cast5.AArch64.cfbDecryptFinal)

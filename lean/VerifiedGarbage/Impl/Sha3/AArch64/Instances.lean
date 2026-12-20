@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sha3.AArch64
 public import VerifiedGarbage.Impl.Sha3.AArch64.Callee
 public import VerifiedGarbage.Impl.Sha3.AArch64.Stream
@@ -127,25 +128,41 @@ def xofFinalizeOwn : Clear :=
    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v24, .v25, .v30, .v31],
    []⟩
 
+/-- The code of `update`, cleanup included, before its frame. -/
+def update.body (c : Callee) (rate : Nat) : Prog isa :=
+  scrubAll 688 64 (updateOwn.union c.clear) (Instances.absorb c rate)
+
 /-- `vg_sha3_*_update` and `vg_shake*_update`: `Instances.absorb`, its
 registers cleared but the position it returns, and its 688 bytes of stack
 zeroed. -/
-def update (c : Callee) (rate : Nat) : Prog isa :=
-  scrubAll 688 64 (updateOwn.union c.clear) (Instances.absorb c rate)
+def update (c : VG.Impl.Sha3.AArch64.Callee) (rate : Nat) : Prog AArch64.isa :=
+  Frame.AArch64.framed (update.body c rate)
+
+/-- The code of `finalize`, cleanup included, before its frame. -/
+def finalize.body (c : Callee) (rate len : Nat) : Prog isa :=
+  scrubAll 720 0 (finalizeOwn.union c.clear) (Instances.finalize c rate len)
 
 /-- `vg_sha3_*_finalize`: `Instances.finalize`, its registers cleared and its
 720 bytes of stack zeroed. -/
-def finalize (c : Callee) (rate len : Nat) : Prog isa :=
-  scrubAll 720 0 (finalizeOwn.union c.clear) (Instances.finalize c rate len)
+def finalize (c : VG.Impl.Sha3.AArch64.Callee) (rate : Nat) (len : Nat) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize.body c rate len)
+
+/-- The code of `xofFinalize`, cleanup included, before its frame. -/
+def xofFinalize.body (c : Callee) (rate : Nat) : Prog isa :=
+  scrubAll 688 0 (xofFinalizeOwn.union c.clear) (Instances.xofFinalize c rate)
 
 /-- `vg_shake*_finalize`: `Instances.xofFinalize`, its registers cleared and
 its 688 bytes of stack zeroed. -/
-def xofFinalize (c : Callee) (rate : Nat) : Prog isa :=
-  scrubAll 688 0 (xofFinalizeOwn.union c.clear) (Instances.xofFinalize c rate)
+def xofFinalize (c : VG.Impl.Sha3.AArch64.Callee) (rate : Nat) : Prog AArch64.isa :=
+  Frame.AArch64.framed (xofFinalize.body c rate)
+
+/-- The code of `xofSqueeze`, cleanup included, before its frame. -/
+def xofSqueeze.body (c : Callee) (rate : Nat) : Prog isa :=
+  scrubAll 688 64 (finalizeOwn.union c.clear) (Instances.xofSqueeze c rate)
 
 /-- `vg_shake*_squeeze`: `Instances.xofSqueeze`, its registers cleared but
 the position it returns, and its 688 bytes of stack zeroed. -/
-def xofSqueeze (c : Callee) (rate : Nat) : Prog isa :=
-  scrubAll 688 64 (finalizeOwn.union c.clear) (Instances.xofSqueeze c rate)
+def xofSqueeze (c : VG.Impl.Sha3.AArch64.Callee) (rate : Nat) : Prog AArch64.isa :=
+  Frame.AArch64.framed (xofSqueeze.body c rate)
 
 end VG.Impl.Sha3.AArch64.Fn

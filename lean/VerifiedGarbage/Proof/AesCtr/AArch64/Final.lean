@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Spec.Ctr.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
 import VerifiedGarbage.Proof.AesCbc.AArch64.Verified
 import VerifiedGarbage.Proof.AesCbc.Spec
@@ -1009,13 +1010,21 @@ theorem crypt_scrubbed (v : Ctr32Impl) :
     { code := crypt v.callee, verified := Proof.AesCtr.keyed (crypt_verified v) } _
     Proof.Aes.AArch64.ModesScrub.ctrOk (crypt_side v)
 
-/-- `vg_aes_ctr_final` as emitted, cleanup included. -/
-theorem cryptFinal_scrubbed (v : Ctr32Impl) :
-    VerifiedScrubbed AArch64.target (Impl.AesCtr.AArch64.Fn.cryptFinal v.callee v.suffix)
+/-- `cryptFinal_scrubbed`, before the function is put in its frame. -/
+theorem cryptFinal_scrubbed.body (v : Ctr32Impl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCtr.AArch64.Fn.cryptFinal.body v.callee v.suffix)
       (Spec.Ctr.aesFinalContract AArch64.abi 80) 0 :=
   verifiedScrubbedAll (api := Spec.Ctr.aesFinalApi)
     { code := Impl.StackScratch.AArch64.withStackScratchWiped 80 .x6 10 (cryptFinal v.callee v.suffix)
       verified := Proof.AesCtr.final_keyed (cryptFinal_framed v) } _
     Proof.Aes.AArch64.ModesScrub.ctrFinalOk (cryptFinal_side v)
+
+/-- `vg_aes_ctr_final` as emitted, cleanup included. -/
+theorem cryptFinal_scrubbed (v : Ctr32Impl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCtr.AArch64.Fn.cryptFinal v.callee v.suffix)
+      (Spec.Ctr.aesFinalContract AArch64.abi (80 + 16)) 0 :=
+  AArch64.framed_ok .abi (cryptFinal_scrubbed.body v) (by unfold Impl.AesCtr.AArch64.Fn.cryptFinal.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (cryptFinal_side v))) (by decide)
+    (by decide) Proof.Aes.AArch64.ModesScrub.ctrFinalOk
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 end VG.Proof.AesCtr.AArch64.Final

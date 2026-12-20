@@ -75,13 +75,19 @@ def p256 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.AArch64.InvSou
   coreKeepsV := by lit_decide
   blk := p256_blk
 
+/-- A state meets the contract of `vg_ecdsa_p256_sign` in its frame. -/
+theorem p256_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
+    (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.AArch64.names vs) :
+    ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.p256 Impl.P256.HCombW.combCfg.combConsts vs).pre s :=
+  sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.AArch64.satMem h.2
+    (by rw [Proof.Ecdsa.AArch64.p256_combWords_length]; decide) Proof.Ecdsa.AArch64.satMem_held (by decide) rfl
+
 /-- `vg_ecdsa_p256_sign`, with the tables of `vs`. -/
 theorem p256T_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.AArch64.names vs) :
     Verified AArch64.target (signCodeT (p256 hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.P256.HCombW.combCfg.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.AArch64.satMem h.2
-    (by rw [Proof.Ecdsa.AArch64.p256_combWords_length]; decide) Proof.Ecdsa.AArch64.satMem_held (by decide) rfl
+  have hsat := (p256_sat vs h).imp fun _ => specF_pre
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl rfl h.1 hsat
 
 /-! ## The function, as emitted -/
@@ -102,11 +108,12 @@ apart. -/
 theorem p256Sign_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.p256 Proof.Variants.MdHash.AArch64.hashes)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.P256.HCombW.combCfg.combConsts
+      (specF Spec.Ecdsa.Rfc6979.Curves.p256 Impl.P256.HCombW.combCfg.combConsts
         Proof.Variants.MdHash.AArch64.variants)
       32 :=
   Scrub.sign_scrubbed (R := p256 hL hI)
     (p256T_verified hL hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
+    (p256_sat _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
     rfl p256_core_side
     (by kernel_rfl) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
 

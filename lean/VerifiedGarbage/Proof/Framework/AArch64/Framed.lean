@@ -698,6 +698,29 @@ theorem noIcall_scrubAllLC {W rb : Nat} {cl : Clear} {c : Prog isa} (h : noIcall
     noIcall (scrubAllLC W rb cl c) = true := by
   rw [scrubAllLC, noIcall, noIcall_withRet (by simp only [noIcall, h, noIcall_clearCode, Bool.and_self])]; rfl
 
+/-! ### The functions the code with its cleanup calls indirectly -/
+
+theorem inames_withRet {rb : Nat} {c : Prog isa} : inames (withRet rb c) = inames c := by
+  simp only [withRet, inames, List.append_nil]
+
+theorem inames_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa} : inames (scrubAll W rb cl c) = inames c := by
+  unfold scrubAll
+  split <;> simp only [inames, inames_withRet, inames_of_noIcall (noIcall_scrubTail W), List.append_nil]
+
+theorem inames_scrubAllC {W rb : Nat} {cl : Clear} {c : Prog isa} : inames (scrubAllC W rb cl c) = inames c := by
+  unfold scrubAllC
+  split <;> simp only [inames, inames_withRet, inames_of_noIcall (noIcall_clearCode true cl),
+    inames_of_noIcall (noIcall_scrubTail W), List.append_nil]
+
+/-- The cleanup calls nothing indirectly. -/
+theorem tablesCall_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa} {ts : List (String × List FnTable)}
+    (h : tablesCall c ts = true) : tablesCall (scrubAll W rb cl c) ts = true := by
+  rwa [tablesCall, inames_scrubAll]
+
+theorem tablesCall_scrubAllC {W rb : Nat} {cl : Clear} {c : Prog isa} {ts : List (String × List FnTable)}
+    (h : tablesCall c ts = true) : tablesCall (scrubAllC W rb cl c) ts = true := by
+  rwa [tablesCall, inames_scrubAllC]
+
 end
 
 /-- Code verified for a function, whose arguments are all in registers and
@@ -705,9 +728,10 @@ whose postcondition does not read the frame record's bytes, is verified in a
 frame that holds its frame record, with 16 more bytes of stack:
 it meets its contract in constant time, returns without secret residue, and
 uses the frame pointer so that a profiler can follow it. -/
-theorem framed_kept {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
+theorem framed_keptS {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
     (h : VerifiedScrubbed target c (sig.contract A pre post wa stack leak) rb)
-    (hc : noIcall c = true) (hk : (sig.words A.ptrBits).length ≤ 8) 
+    (hc : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
+    (hk : (sig.words A.ptrBits).length ≤ 8)
     (hpost : PostKept (sig.contract A pre post wa stack leak) (sig.contract A pre post wa (stack + 16) leak))
     (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s) :
     VerifiedScrubbed target (framed c) (sig.contract A pre post wa (stack + 16) leak) rb := by
@@ -750,7 +774,7 @@ theorem framed_kept {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
     have p₁ := (hA.contractPre hk h₁).2.2
     have p₂ := (hA.contractPre hk h₂).2.2
     obtain rfl := hct _ _ _ _ _ _ p₁ p₂ hp' f₁ f₂
-    have hun := (Exec.unknowns_agree hc f₁ [] [] f₂ (by show _ - _ = _ - _; rw [hsp]) hu rfl).2
+    have hun := (Exec.unknowns_agreeS f₁ [] [] f₂ (hc s₁ s₂ (contract_pub hp)) (by show _ - _ = _ - _; rw [hsp]) hu rfl).2
     obtain ⟨r₁, r₂, r₃, r₄, -, r₆, r₇, r₈, r₉, r₁₀, r₁₁, r₁₂⟩ := hres _ _ _ _ _ _ p₁ p₂ hp' ho.inner hu f₁ f₂
     rw [(Exec.det e₁ x₁).2, (Exec.det e₂ x₂).2]
     refine ⟨ho.1, ho.2.1, fun r hr => ?_, r₄, hsp, r₆, r₇, r₈, r₉, r₁₀, r₁₁, fun x hx => ?_⟩
@@ -776,6 +800,21 @@ theorem framed_kept {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
   · intro s t s' hs e
     obtain ⟨u, v, m, -, -, -, x, -⟩ := hrun s hs
     rw [(Exec.det e x).2]; rfl
+
+/-- Runs that agree on what is public agree on the addresses of the functions
+that code without indirect calls calls indirectly: none. -/
+theorem syms_of_noIcall {c : Prog isa} (hc : noIcall c = true) (s₁ s₂ : State) (_ : A.pub s₁ s₂) :
+    ∀ n ∈ inames c, s₁.syms n = s₂.syms n := by
+  rw [inames_of_noIcall hc]; intro _ h; cases h
+
+/-- `framed_keptS` for code that calls nothing indirectly. -/
+theorem framed_kept {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
+    (h : VerifiedScrubbed target c (sig.contract A pre post wa stack leak) rb)
+    (hc : noIcall c = true) (hk : (sig.words A.ptrBits).length ≤ 8)
+    (hpost : PostKept (sig.contract A pre post wa stack leak) (sig.contract A pre post wa (stack + 16) leak))
+    (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s) :
+    VerifiedScrubbed target (framed c) (sig.contract A pre post wa (stack + 16) leak) rb :=
+  framed_keptS hA h (syms_of_noIcall hc) hk hpost hsat
 
 /-- `framed_kept` for a postcondition that reads the memory on return only
 within the function's buffers. -/
@@ -804,6 +843,33 @@ theorem framed_ok {c : Prog isa} {rb W : Nat} (hA : FrameAbi A)
     (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s) :
     VerifiedScrubbed target (framed c) (sig.contract A pre post wa (stack + 16) leak) rb :=
   framed_sel hA h hc hk hW ⟨hok.sp, fun s u u' hs hq hm hx => hok.post s u u' hs hq hm (by rw [hx]), hok.pub⟩ hsat
+
+/-- `framed_ok` for a function that calls the functions of the tables `ts` it
+takes, and no others indirectly. -/
+theorem framed_okT {c : Prog isa} {rb W : Nat} {ts : List (String × List FnTable)}
+    {pre : Curry (sig.words (A.withTables sig ts).ptrBits) (Mem → Prop)} {post : sig.Post (A.withTables sig ts).ptrBits}
+    {leak : Option (Curry (sig.words (A.withTables sig ts).ptrBits) (Mem → List Nat))}
+    (hA : FrameAbi (A.withTables sig ts))
+    (h : VerifiedScrubbed target c (sig.contract (A.withTables sig ts) pre post wa stack leak) rb)
+    (hc : tablesCall c ts = true) (hk : (sig.words (A.withTables sig ts).ptrBits).length ≤ 8) (hW : 16 ≤ W)
+    (hok : Scrub.ScrubAllOk (sig.contract (A.withTables sig ts) pre post wa stack leak) W rb)
+    (hsat : ∃ s, (sig.contract (A.withTables sig ts) pre post wa (stack + 16) leak).pre s) :
+    VerifiedScrubbed target (framed c) (sig.contract (A.withTables sig ts) pre post wa (stack + 16) leak) rb :=
+  framed_keptS hA h (fun _ _ hp n hn => tables_pub_syms hp n (of_decide_eq_true (List.all_eq_true.mp hc n hn))) hk
+    (hA.kept_of_scrub hk hW ⟨hok.sp, fun s u u' hs hq hm hx => hok.post s u u' hs hq hm (by rw [hx]), hok.pub⟩) hsat
+
+/-- `verifiedScrubbedOfC` of a function in its frame: from what the cleanup's
+proof needs of the code, and a state that meets the contract with the
+frame record's 16 bytes. -/
+theorem framedOfC {c : Prog isa} {rb W : Nat} (hA : FrameAbi A)
+    (hv : Verified target c (sig.contract A pre post wa stack leak))
+    (hok : Scrub.ScrubAllOk (sig.contract A pre post wa stack leak) W rb)
+    (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (hd : 16 * c.aarch64Depth ≤ W)
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
+    (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s) :
+    VerifiedScrubbed target (framed (VG.Impl.Scrub.AArch64.scrubAllC W rb (VG.Impl.Scrub.AArch64.Clear.of c) c)) (sig.contract A pre post wa (stack + 16) leak) rb :=
+  framed_ok hA (verifiedScrubbedOfC hv hok hW hd hs hrb) (noIcall_scrubAllC (noIcall_of_sideAll hs)) hk
+    (by omega_using [hW]) hok hsat
 
 /-! ## Satisfiability with more stack -/
 
@@ -836,10 +902,11 @@ stack up to a megabyte if `satRegsOf` satisfies what `Sig.check` evaluates
 and its further precondition. -/
 theorem sat_regsOf (ints : List Nat) {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hs : stack ≤ 2 ^ 20)
     (hc : Sig.check abi sig wa (2 ^ 20) (satRegsOf sig ints) = true)
     (hp : Curry.apply (sig.words abi.ptrBits) pre (regArgs sig (satRegsOf sig ints)) (fun _ => 0)) :
-    ∃ s, (sig.contract abi pre post wa stack).pre s := by
+    ∃ s, (sig.contract abi pre post wa stack leak).pre s := by
   refine FrameAbi.abi.stackMono hk hs ?_
   have hk' : (sig.words 64).length ≤ argRegs.length := hk
   refine ⟨satRegsOf sig ints, Sig.contract_pre_of_check hc ?_⟩
@@ -923,15 +990,16 @@ def satTablesOf (sig : Sig) (ints : List Nat) (cs : List (String × List (BitVec
 theorem sat_constsOf (ints : List Nat) {sig : Sig} {c₀ : String × List (BitVec 64)}
     {cs : List (String × List (BitVec 64))} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hs : stack ≤ 2 ^ 20)
     (hc : Sig.check abi sig wa (2 ^ 20) (satTablesOf sig ints (c₀ :: cs)) = true)
     (hb : (satRegsOf sig ints).wr.all (fun r => decide (r.base.toNat + r.len ≤ 2 ^ 50)) = true)
     (ht : tablesOk (c₀ :: cs) = true)
     (hp : Curry.apply (sig.words abi.ptrBits) pre (regArgs sig (satRegsOf sig ints)) (tablesMem 0 (c₀ :: cs))) :
-    ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack).pre s := by
+    ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak).pre s := by
   refine (FrameAbi.abi.withConsts (c₀ :: cs)).stackMono hk hs ?_
   have hk' : (sig.words 64).length ≤ argRegs.length := hk
-  have hbase : (sig.contract abi pre post wa (2 ^ 20)).pre (satTablesOf sig ints (c₀ :: cs)) := by
+  have hbase : (sig.contract abi pre post wa (2 ^ 20) leak).pre (satTablesOf sig ints (c₀ :: cs)) := by
     refine Sig.contract_pre_of_check hc ?_
     simp only [Sig.wfPre, abi, List.length_map, hk', ite_true]
     exact ⟨by show (2 ^ 20 : Nat) ≤ (BitVec.ofNat 64 (2 ^ 63)).toNat; decide, hp⟩

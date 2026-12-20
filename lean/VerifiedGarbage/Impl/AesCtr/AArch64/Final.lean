@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesCtr.AArch64
 public import VerifiedGarbage.Impl.AesCfb.AArch64.Final
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -106,11 +107,15 @@ def crypt (c : Ctr32) : Prog isa :=
 def cryptFinalOwn : Clear :=
   ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x16, .x17], [], []⟩
 
-/-- `vg_aes_ctr_final`: `cryptFinal` with `save` in its frame, its registers
-cleared and its 80 bytes of stack zeroed. -/
-def cryptFinal (c : Ctr32) (sfx : String) : Prog isa :=
+/-- The code of `cryptFinal`, cleanup included, before its frame. -/
+def cryptFinal.body (c : Ctr32) (sfx : String) : Prog isa :=
   scrubAll 80 0 (cryptFinalOwn.union c.clear)
     (Impl.StackScratch.AArch64.withStackScratchWiped 80 .x6 10 (AesCtr.AArch64.cryptFinal c sfx))
+
+/-- `vg_aes_ctr_final`: `cryptFinal` with `save` in its frame, its registers
+cleared and its 80 bytes of stack zeroed. -/
+def cryptFinal (c : VG.Impl.Aes.AArch64.Ctr32) (sfx : String) : Prog AArch64.isa :=
+  Frame.AArch64.framed (cryptFinal.body c sfx)
 
 end Fn
 

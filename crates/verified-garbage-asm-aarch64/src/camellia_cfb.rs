@@ -16,13 +16,13 @@
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_cfb128_encrypt(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90628b3,0xf9062cb4,0xf90630b5,0xf90634b6
-.inst 0xf90638b7,0xf9063cb8,0xf90640b9,0xf90644ba,0xf90648bb,0xf9064cbc,0x91000053,0x91000077
-.inst 0x91000098,0x910003d4,0x910000b6,0x9100003a,0x910000a2,0xd2803443
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90628b3,0xf9062cb4
+.inst 0xf90630b5,0xf90634b6,0xf90638b7,0xf9063cb8,0xf90640b9,0xf90644ba,0xf90648bb,0xf9064cbc
+.inst 0x91000053,0x91000077,0x91000098,0x910003d4,0x910000b6,0x9100003a,0x910000a2,0xd2803443
 bl {vg_camellia_prepare_encrypt_keys}
 .inst 0x910002c5,0x9100029e,0xf9400266,0xf90180a6,0xf9400666,0xf90184a6
 cbz x24, 20f
@@ -40,7 +40,7 @@ bl {vg_clear_regs}
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x3d80013f,0x913443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
         vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,
@@ -61,11 +61,11 @@ cbnz x10, 22b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_cfb128_decrypt(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13443ff,0xf94003ff,0x910003e5,0xd343fc8d
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13443ff,0xf94003ff,0x910003e5,0xd343fc8d
 cbz x13, 20f
 .inst 0x910000a5,0xf90658b3,0xf9065cb4,0xf90660b5,0xf90664b6,0xf90668b7,0xf9066cb8,0xf90670b9
 .inst 0xf90674ba,0xf90678bb,0xf9067cbc,0xf9400046,0xf90680a6,0xf9400446,0xf90684a6
@@ -136,7 +136,7 @@ bl {vg_clear_regs}
 214:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 214b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x3d80013f,0x913443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
@@ -159,13 +159,13 @@ cbnz x10, 214b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_cfb128_encrypt_final(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90628b3,0xf9062cb4,0xf90630b5,0xf90634b6
-.inst 0xf90638b7,0xf9063cb8,0xf90640b9,0xf90644ba,0xf90648bb,0xf9064cbc,0x91000053,0x91000077
-.inst 0x91000098,0x910003d4,0x910000b6,0x9100003a,0x910000a2,0xd2803443
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90628b3,0xf9062cb4
+.inst 0xf90630b5,0xf90634b6,0xf90638b7,0xf9063cb8,0xf90640b9,0xf90644ba,0xf90648bb,0xf9064cbc
+.inst 0x91000053,0x91000077,0x91000098,0x910003d4,0x910000b6,0x9100003a,0x910000a2,0xd2803443
 bl {vg_camellia_prepare_encrypt_keys}
 .inst 0x910002c5,0x9100029e,0xf9400266,0xf90180a6,0xf9400666,0xf90184a6
 cbz x24, 20f
@@ -192,7 +192,7 @@ bl {vg_clear_regs}
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x3d80013f,0x913443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
         vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,
@@ -213,13 +213,13 @@ cbnz x10, 25b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_cfb128_decrypt_final(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90628b3,0xf9062cb4,0xf90630b5,0xf90634b6
-.inst 0xf90638b7,0xf9063cb8,0xf90640b9,0xf90644ba,0xf90648bb,0xf9064cbc,0x91000053,0x91000077
-.inst 0x91000098,0x910003d4,0x910000b6,0x9100003a,0x910000a2,0xd2803443
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90628b3,0xf9062cb4
+.inst 0xf90630b5,0xf90634b6,0xf90638b7,0xf9063cb8,0xf90640b9,0xf90644ba,0xf90648bb,0xf9064cbc
+.inst 0x91000053,0x91000077,0x91000098,0x910003d4,0x910000b6,0x9100003a,0x910000a2,0xd2803443
 bl {vg_camellia_prepare_encrypt_keys}
 .inst 0x910002c5,0x9100029e,0xf9400266,0xf90180a6,0xf9400666,0xf90184a6
 cbz x24, 20f
@@ -247,7 +247,7 @@ bl {vg_clear_regs}
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x3d80013f,0x913443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
         vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,

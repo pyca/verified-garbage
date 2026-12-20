@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.Verified
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.Lit
 import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Hash
@@ -66,13 +67,19 @@ def brainpoolp224r1 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weie
   coreKeepsV := by lit_decide
   blk := brainpoolp224r1_blk
 
+/-- A state meets the contract of `vg_ecdsa_brainpoolp224r1_sign` in its frame. -/
+theorem brainpoolp224r1_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
+    (h : OK vs ∧ "VG_BRAINPOOLP224R1_HCOMB" ∉ Proof.HmacTable.AArch64.names vs) :
+    ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Impl.Ecdsa.AArch64.BrainpoolP224r1.combCfg.combConsts vs).pre s :=
+  sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1) h.1 Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.satMem h.2
+    (by rw [Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.combCfg_combWords_length]; decide) Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.satMem_held (by decide) rfl
+
 /-- `vg_ecdsa_brainpoolp224r1_sign`, with the tables of `vs`. -/
 theorem brainpoolp224r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_BRAINPOOLP224R1_HCOMB" ∉ Proof.HmacTable.AArch64.names vs) :
     Verified AArch64.target (signCodeT (brainpoolp224r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Impl.Ecdsa.AArch64.BrainpoolP224r1.combCfg.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1) h.1 Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.satMem h.2
-    (by rw [Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.combCfg_combWords_length]; decide) Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.satMem_held (by decide) rfl
+  have hsat := (brainpoolp224r1_sat vs h).imp fun _ => specF_pre
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl rfl h.1 hsat
 
 /-! ## What the scrubbed functions clear
@@ -98,13 +105,24 @@ apart. -/
 theorem brainpoolp224r1Sign_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.brainpoolp224r1 Proof.Variants.MdHash.AArch64.hashes)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Impl.Ecdsa.AArch64.BrainpoolP224r1.combCfg.combConsts
+      (specF Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Impl.Ecdsa.AArch64.BrainpoolP224r1.combCfg.combConsts
         Proof.Variants.MdHash.AArch64.variants)
       32 :=
   Scrub.sign_scrubbed (R := brainpoolp224r1 hL hI) (n := 128)
     (brainpoolp224r1T_verified hL hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
+    (brainpoolp224r1_sat _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
     rfl brainpoolp224r1_core_side
     (by kernel_rfl) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
+
+/-- `brainpoolp224r1Verify`, before the function is put in its frame. -/
+theorem brainpoolp224r1Verify.body (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.Fn.verifyHash.body
+      (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract AArch64.abi 80) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.BrainpoolP224r1.verifyHashApi)
+    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false
+        Impl.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.verify
+      verified := Proof.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.verifyHash_verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk _) (by dsimp only; lit_decide)
 
 /-- `vg_ecdsa_brainpoolp224r1_verify` as emitted, cleanup included
 (`Impl.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.Fn.verifyHash`): it meets its contract in
@@ -112,11 +130,9 @@ constant time and returns without secret residue. What the cleanup needs of
 the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem brainpoolp224r1Verify (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.Fn.verifyHash
-      (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract AArch64.abi 80) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.BrainpoolP224r1.verifyHashApi)
-    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false
-        Impl.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.verify
-      verified := Proof.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.verifyHash_verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.verifyHashOk _) (by dsimp only; lit_decide)
+      (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract AArch64.abi (80 + 16)) 32 :=
+  AArch64.framed_ok .abi (brainpoolp224r1Verify.body hL hI) (by lit_decide) (by decide)
+    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Hash
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.TableSat
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Tables
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Verified
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Lit
@@ -64,13 +65,19 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSou
   coreKeepsV := by lit_decide
   blk := p224_blk
 
+/-- A state meets the contract of `vg_ecdsa_p224_sign` in its frame. -/
+theorem p224_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
+    (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.AArch64.names vs) :
+    ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.AArch64.p224.combConsts vs).pre s :=
+  sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p224) h.1 Proof.Ecdsa.AArch64.P224.satMem h.2
+    (by rw [Proof.Ecdsa.AArch64.P224.p224_combWords_length]; decide) Proof.Ecdsa.AArch64.P224.satMem_held (by decide) rfl
+
 /-- `vg_ecdsa_p224_sign`, with the tables of `vs`. -/
 theorem p224T_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.AArch64.names vs) :
     Verified AArch64.target (signCodeT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.AArch64.p224.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p224) h.1 Proof.Ecdsa.AArch64.P224.satMem h.2
-    (by rw [Proof.Ecdsa.AArch64.P224.p224_combWords_length]; decide) Proof.Ecdsa.AArch64.P224.satMem_held (by decide) rfl
+  have hsat := (p224_sat vs h).imp fun _ => specF_pre
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl rfl h.1 hsat
 
 /-! ## What the scrubbed functions clear
@@ -96,13 +103,24 @@ apart. -/
 theorem p224Sign_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.p224 Proof.Variants.MdHash.AArch64.hashes)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.AArch64.p224.combConsts
+      (specF Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.AArch64.p224.combConsts
         Proof.Variants.MdHash.AArch64.variants)
       32 :=
   Scrub.sign_scrubbed (R := p224 hL hI)
     (p224T_verified hL hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
+    (p224_sat _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
     rfl p224_core_side
     (by kernel_rfl) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
+
+/-- `p224Verify`, before the function is put in its frame. -/
+theorem p224Verify.body (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP224.body
+      (Spec.Ecdsa.P224.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.AArch64.p224.combConsts) 80) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P224.verifyHashApi)
+    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
+        Impl.Ecdsa.Verify.AArch64.verifyP224
+      verified := Proof.Ecdsa.Verify.AArch64.P224.verifyHash_verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by dsimp only; lit_decide)
 
 /-- `vg_ecdsa_p224_verify` as emitted, cleanup included
 (`Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP224`): it meets its contract in
@@ -110,11 +128,9 @@ constant time and returns without secret residue. What the cleanup needs of
 the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem p224Verify (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP224
-      (Spec.Ecdsa.P224.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.AArch64.p224.combConsts) 80) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P224.verifyHashApi)
-    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
-        Impl.Ecdsa.Verify.AArch64.verifyP224
-      verified := Proof.Ecdsa.Verify.AArch64.P224.verifyHash_verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by dsimp only; lit_decide)
+      (Spec.Ecdsa.P224.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.AArch64.p224.combConsts) (80 + 16)) 32 :=
+  AArch64.framed_ok (.withConsts .abi _) (p224Verify.body hL hI) (by lit_decide) (by decide)
+    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

@@ -5,6 +5,8 @@
 // gives.
 
 vg_camellia_cbc_encrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -105,10 +107,13 @@ vg_camellia_cbc_encrypt_chained:
 	cbnz x10, 24b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_camellia_cbc_decrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -254,5 +259,6 @@ vg_camellia_cbc_decrypt_chained:
 	cbnz x10, 29b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Spec.Sha3.Instances
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Sha3.AArch64.Instances
 public import VerifiedGarbage.Impl.Sha3.AArch64.Instances
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Sha3.PostOut
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
@@ -262,108 +263,225 @@ namespace VG.Proof.Sha3.AArch64.Fn
 open VG.AArch64 VG.AArch64.Scrub VG.Spec.Sha3
 open VG.Proof.Sha3.AArch64 (Permutation)
 
-theorem update_sha3_224 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_224.rate)
+/-- `update_sha3_224`, before the function is put in its frame. -/
+theorem update_sha3_224.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update.body v.callee hashSha3_224.rate)
       (updateContract abi hashSha3_224.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_224Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_224.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_224 v }
     _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
-theorem finalize_sha3_224 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_224.rate hashSha3_224.len)
+/-- `update_sha3_224`, in its frame. -/
+theorem update_sha3_224 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_224.rate)
+      (updateContract abi hashSha3_224.rate (688 + 16)) 64 :=
+  AArch64.framed_ok .abi (update_sha3_224.body v) (by unfold Impl.Sha3.AArch64.Fn.update.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.update_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.absorbOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `finalize_sha3_224`, before the function is put in its frame. -/
+theorem finalize_sha3_224.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize.body v.callee hashSha3_224.rate hashSha3_224.len)
       (finalizeContract abi hashSha3_224 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_224Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_224.rate hashSha3_224.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_224 v }
     _ (Scrub.finalizeOk hashSha3_224 (48 + 672)) (Scrub.finalize_side v _ _)
 
-theorem update_sha3_256 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_256.rate)
+/-- `finalize_sha3_224`, in its frame. -/
+theorem finalize_sha3_224 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_224.rate hashSha3_224.len)
+      (finalizeContract abi hashSha3_224 (48 + 672 + 16)) 0 :=
+  AArch64.framed_ok .abi (finalize_sha3_224.body v) (by unfold Impl.Sha3.AArch64.Fn.finalize.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.finalize_side v _ _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.finalizeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `update_sha3_256`, before the function is put in its frame. -/
+theorem update_sha3_256.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update.body v.callee hashSha3_256.rate)
       (updateContract abi hashSha3_256.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_256Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_256.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_256 v }
     _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
-theorem finalize_sha3_256 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_256.rate hashSha3_256.len)
+/-- `update_sha3_256`, in its frame. -/
+theorem update_sha3_256 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_256.rate)
+      (updateContract abi hashSha3_256.rate (688 + 16)) 64 :=
+  AArch64.framed_ok .abi (update_sha3_256.body v) (by unfold Impl.Sha3.AArch64.Fn.update.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.update_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.absorbOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `finalize_sha3_256`, before the function is put in its frame. -/
+theorem finalize_sha3_256.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize.body v.callee hashSha3_256.rate hashSha3_256.len)
       (finalizeContract abi hashSha3_256 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_256Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_256.rate hashSha3_256.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_256 v }
     _ (Scrub.finalizeOk hashSha3_256 (48 + 672)) (Scrub.finalize_side v _ _)
 
-theorem update_sha3_384 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_384.rate)
+/-- `finalize_sha3_256`, in its frame. -/
+theorem finalize_sha3_256 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_256.rate hashSha3_256.len)
+      (finalizeContract abi hashSha3_256 (48 + 672 + 16)) 0 :=
+  AArch64.framed_ok .abi (finalize_sha3_256.body v) (by unfold Impl.Sha3.AArch64.Fn.finalize.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.finalize_side v _ _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.finalizeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `update_sha3_384`, before the function is put in its frame. -/
+theorem update_sha3_384.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update.body v.callee hashSha3_384.rate)
       (updateContract abi hashSha3_384.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_384Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_384.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_384 v }
     _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
-theorem finalize_sha3_384 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_384.rate hashSha3_384.len)
+/-- `update_sha3_384`, in its frame. -/
+theorem update_sha3_384 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_384.rate)
+      (updateContract abi hashSha3_384.rate (688 + 16)) 64 :=
+  AArch64.framed_ok .abi (update_sha3_384.body v) (by unfold Impl.Sha3.AArch64.Fn.update.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.update_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.absorbOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `finalize_sha3_384`, before the function is put in its frame. -/
+theorem finalize_sha3_384.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize.body v.callee hashSha3_384.rate hashSha3_384.len)
       (finalizeContract abi hashSha3_384 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_384Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_384.rate hashSha3_384.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_384 v }
     _ (Scrub.finalizeOk hashSha3_384 (48 + 672)) (Scrub.finalize_side v _ _)
 
-theorem update_sha3_512 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_512.rate)
+/-- `finalize_sha3_384`, in its frame. -/
+theorem finalize_sha3_384 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_384.rate hashSha3_384.len)
+      (finalizeContract abi hashSha3_384 (48 + 672 + 16)) 0 :=
+  AArch64.framed_ok .abi (finalize_sha3_384.body v) (by unfold Impl.Sha3.AArch64.Fn.finalize.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.finalize_side v _ _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.finalizeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `update_sha3_512`, before the function is put in its frame. -/
+theorem update_sha3_512.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update.body v.callee hashSha3_512.rate)
       (updateContract abi hashSha3_512.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_512Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_512.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_512 v }
     _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
-theorem finalize_sha3_512 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_512.rate hashSha3_512.len)
+/-- `update_sha3_512`, in its frame. -/
+theorem update_sha3_512 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_512.rate)
+      (updateContract abi hashSha3_512.rate (688 + 16)) 64 :=
+  AArch64.framed_ok .abi (update_sha3_512.body v) (by unfold Impl.Sha3.AArch64.Fn.update.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.update_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.absorbOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `finalize_sha3_512`, before the function is put in its frame. -/
+theorem finalize_sha3_512.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize.body v.callee hashSha3_512.rate hashSha3_512.len)
       (finalizeContract abi hashSha3_512 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_512Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_512.rate hashSha3_512.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_512 v }
     _ (Scrub.finalizeOk hashSha3_512 (48 + 672)) (Scrub.finalize_side v _ _)
 
-theorem update_shake128 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee xofShake128.rate)
+/-- `finalize_sha3_512`, in its frame. -/
+theorem finalize_sha3_512 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_512.rate hashSha3_512.len)
+      (finalizeContract abi hashSha3_512 (48 + 672 + 16)) 0 :=
+  AArch64.framed_ok .abi (finalize_sha3_512.body v) (by unfold Impl.Sha3.AArch64.Fn.finalize.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.finalize_side v _ _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.finalizeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `update_shake128`, before the function is put in its frame. -/
+theorem update_shake128.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update.body v.callee xofShake128.rate)
       (updateContract abi xofShake128.rate 688) 64 :=
   verifiedScrubbedAll (api := updateShake128Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee xofShake128.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_shake128 v }
     _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
-theorem finalize_shake128 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize v.callee xofShake128.rate)
+/-- `update_shake128`, in its frame. -/
+theorem update_shake128 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee xofShake128.rate)
+      (updateContract abi xofShake128.rate (688 + 16)) 64 :=
+  AArch64.framed_ok .abi (update_shake128.body v) (by unfold Impl.Sha3.AArch64.Fn.update.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.update_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.absorbOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `finalize_shake128`, before the function is put in its frame. -/
+theorem finalize_shake128.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize.body v.callee xofShake128.rate)
       (xofFinalizeContract abi xofShake128 (48 + 640)) 0 :=
   verifiedScrubbedAll (api := finalizeShake128Api)
     { code := Impl.Sha3.AArch64.Instances.xofFinalize v.callee xofShake128.rate,
       verified := Proof.Sha3.AArch64.Instances.finalize_shake128 v }
     _ (Scrub.xofFinalizeOk xofShake128 (48 + 640)) (Scrub.xofFinalize_side v _)
 
-theorem squeeze_shake128 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze v.callee xofShake128.rate)
+/-- `finalize_shake128`, in its frame. -/
+theorem finalize_shake128 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize v.callee xofShake128.rate)
+      (xofFinalizeContract abi xofShake128 (48 + 640 + 16)) 0 :=
+  AArch64.framed_ok .abi (finalize_shake128.body v) (by unfold Impl.Sha3.AArch64.Fn.xofFinalize.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.xofFinalize_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.xofFinalizeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `squeeze_shake128`, before the function is put in its frame. -/
+theorem squeeze_shake128.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze.body v.callee xofShake128.rate)
       (xofSqueezeContract abi xofShake128 (48 + 640)) 64 :=
   verifiedScrubbedAll (api := squeezeShake128Api)
     { code := Impl.Sha3.AArch64.Instances.xofSqueeze v.callee xofShake128.rate,
       verified := Proof.Sha3.AArch64.Instances.squeeze_shake128 v }
     _ (Scrub.xofSqueezeOk xofShake128 (48 + 640)) (Scrub.xofSqueeze_side v _)
 
-theorem finalize_shake256 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize v.callee xofShake256.rate)
+/-- `squeeze_shake128`, in its frame. -/
+theorem squeeze_shake128 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze v.callee xofShake128.rate)
+      (xofSqueezeContract abi xofShake128 (48 + 640 + 16)) 64 :=
+  AArch64.framed_ok .abi (squeeze_shake128.body v) (by unfold Impl.Sha3.AArch64.Fn.xofSqueeze.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.xofSqueeze_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.xofSqueezeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `finalize_shake256`, before the function is put in its frame. -/
+theorem finalize_shake256.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize.body v.callee xofShake256.rate)
       (xofFinalizeContract abi xofShake256 (48 + 640)) 0 :=
   verifiedScrubbedAll (api := finalizeShake256Api)
     { code := Impl.Sha3.AArch64.Instances.xofFinalize v.callee xofShake256.rate,
       verified := Proof.Sha3.AArch64.Instances.finalize_shake256 v }
     _ (Scrub.xofFinalizeOk xofShake256 (48 + 640)) (Scrub.xofFinalize_side v _)
 
-theorem squeeze_shake256 (v : Permutation) :
-    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze v.callee xofShake256.rate)
+/-- `finalize_shake256`, in its frame. -/
+theorem finalize_shake256 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize v.callee xofShake256.rate)
+      (xofFinalizeContract abi xofShake256 (48 + 640 + 16)) 0 :=
+  AArch64.framed_ok .abi (finalize_shake256.body v) (by unfold Impl.Sha3.AArch64.Fn.xofFinalize.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.xofFinalize_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.xofFinalizeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
+
+/-- `squeeze_shake256`, before the function is put in its frame. -/
+theorem squeeze_shake256.body (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze.body v.callee xofShake256.rate)
       (xofSqueezeContract abi xofShake256 (48 + 640)) 64 :=
   verifiedScrubbedAll (api := squeezeShake256Api)
     { code := Impl.Sha3.AArch64.Instances.xofSqueeze v.callee xofShake256.rate,
       verified := Proof.Sha3.AArch64.Instances.squeeze_shake256 v }
     _ (Scrub.xofSqueezeOk xofShake256 (48 + 640)) (Scrub.xofSqueeze_side v _)
+
+/-- `squeeze_shake256`, in its frame. -/
+theorem squeeze_shake256 (v : Permutation) :
+    VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze v.callee xofShake256.rate)
+      (xofSqueezeContract abi xofShake256 (48 + 640 + 16)) 64 :=
+  AArch64.framed_ok .abi (squeeze_shake256.body v) (by unfold Impl.Sha3.AArch64.Fn.xofSqueeze.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.xofSqueeze_side v _))) (by decide)
+    (by decide) (Proof.Sha3.AArch64.Scrub.xofSqueezeOk _ _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (Nat.le_of_ble_eq_true rfl))
 
 end VG.Proof.Sha3.AArch64.Fn

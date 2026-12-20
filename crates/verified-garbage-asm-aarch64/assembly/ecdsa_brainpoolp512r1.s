@@ -5,6 +5,8 @@
 // gives.
 
 vg_ecdsa_brainpoolp512r1_verify:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -1448,10 +1450,13 @@ vg_ecdsa_brainpoolp512r1_verify:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ecdsa_brainpoolp512r1_sign:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x6, [x5, #32]
 	ldr x7, [x5, #40]
 	str x30, [sp, #-16]!
@@ -2009,5 +2014,6 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sub x10, x10, #1
 	cbnz x10, 213b
 	add sp, sp, #640
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

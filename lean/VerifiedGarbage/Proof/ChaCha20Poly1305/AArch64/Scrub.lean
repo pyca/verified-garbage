@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.AArch64.Instances
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Variants.ChaCha20Xor.AArch64
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
@@ -108,13 +109,22 @@ theorem sealWhole (v : Proof.ChaCha20.AArch64.XorImpl) :
       verified := Proof.ChaCha20Poly1305.AArch64.seal_framed v }
     _ (Scrub.sealOk 1280) (Scrub.seal_side v)
 
-theorem openZero (v : Proof.ChaCha20.AArch64.XorImpl) :
-    VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.openZero v.callee v.stitched)
+/-- `openZero`, before the function is put in its frame. -/
+theorem openZero.body (v : Proof.ChaCha20.AArch64.XorImpl) :
+    VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.openZero.body v.callee v.stitched)
       (openZeroContract abi 1312) 32 :=
   verifiedScrubbedAll (api := openZeroApi)
     { code := Impl.ChaCha20Poly1305.AArch64.Fn.openBody v.callee v.stitched,
       verified := Proof.ChaCha20Poly1305.AArch64.open_framed v }
     _ (Scrub.openOk 1312) (Scrub.open_side v)
+
+/-- `openZero`, in its frame. -/
+theorem openZero (v : Proof.ChaCha20.AArch64.XorImpl) :
+    VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.openZero v.callee v.stitched)
+      (openZeroContract abi (1312 + 16)) 32 :=
+  AArch64.framed_ok .abi (openZero.body v) (by unfold Impl.ChaCha20Poly1305.AArch64.Fn.openZero.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (Scrub.open_side v))) (by decide)
+    (by decide) (Proof.ChaCha20Poly1305.AArch64.Scrub.openOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 theorem openTo (v : Proof.ChaCha20.AArch64.XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.openTo v.callee v.stitched)

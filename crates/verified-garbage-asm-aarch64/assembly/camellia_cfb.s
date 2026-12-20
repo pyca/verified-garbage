@@ -5,6 +5,8 @@
 // gives.
 
 vg_camellia_cfb128_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -93,10 +95,13 @@ vg_camellia_cfb128_encrypt:
 	cbnz x10, 22b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_camellia_cfb128_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -318,10 +323,13 @@ vg_camellia_cfb128_decrypt:
 	cbnz x10, 214b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_camellia_cfb128_encrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -425,10 +433,13 @@ vg_camellia_cfb128_encrypt_final:
 	cbnz x10, 25b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_camellia_cfb128_decrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -536,5 +547,6 @@ vg_camellia_cfb128_decrypt_final:
 	cbnz x10, 25b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

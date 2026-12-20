@@ -888,6 +888,8 @@ vg_camellia_expand_key:
 	.p2align 6
 
 vg_camellia_ecb_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -1008,10 +1010,13 @@ vg_camellia_ecb_encrypt:
 	cbnz x10, 28b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_camellia_ecb_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -1132,5 +1137,6 @@ vg_camellia_ecb_decrypt:
 	cbnz x10, 28b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

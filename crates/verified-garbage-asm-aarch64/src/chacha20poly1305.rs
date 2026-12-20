@@ -617,12 +617,12 @@ pub const VG_CHACHA20_POLY1305_OPEN_SVE2_FEATURES: verified_garbage_cpu::Feature
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `data` must not overlap `key`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1312 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1328 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sve2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_sve2(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd11483ff,0xf94003ff,0x910003e7,0x91000088,0x4e181fcf
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11483ff,0xf94003ff,0x910003e7,0x91000088,0x4e181fcf
 bl {vg_chacha20_poly1305_open_core_sve2}
 .inst 0x4e183dfe,0x911483ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
@@ -634,7 +634,7 @@ bl {vg_chacha20_poly1305_open_core_sve2}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x911483ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911483ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::vg_chacha20_poly1305_open_core_sve2::vg_chacha20_poly1305_open_core_sve2,
     )
@@ -1377,11 +1377,11 @@ b 23b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `data` must not overlap `key`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1312 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1328 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd11483ff,0xf94003ff,0x910003e7,0x91000088,0x4e181fcf
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11483ff,0xf94003ff,0x910003e7,0x91000088,0x4e181fcf
 bl {vg_chacha20_poly1305_open_core}
 .inst 0x4e183dfe,0x911483ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
@@ -1393,7 +1393,7 @@ bl {vg_chacha20_poly1305_open_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x911483ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911483ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core = sym super::chacha20::vg_chacha20_poly1305_open_core::vg_chacha20_poly1305_open_core,
     )

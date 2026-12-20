@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.AArch64
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.AArch64
 public import VerifiedGarbage.Impl.P256.HCombW
@@ -44,11 +45,16 @@ def cfg (E : Impl.Ecdsa.AArch64.Cfg) (big : Bool) (sh tries : Nat) (coreN : Stri
     (hs : List Hash) : Cfg :=
   ⟨fnsOf hs, E.n, E.C.len, big, sh, E.C.n, tries, coreN, coreC⟩
 
-/-- `vg_ecdsa_<curve>_sign` as emitted: its frame of 256 bytes and the 48
-words it pushes. -/
-def sign (E : Impl.Ecdsa.AArch64.Cfg) (big : Bool) (sh tries : Nat) (coreN : String)
+/-- The code of `sign`, cleanup included, before its frame: a frame of 256
+bytes and the 48 words it pushes. -/
+def sign.body (E : Impl.Ecdsa.AArch64.Cfg) (big : Bool) (sh tries : Nat) (coreN : String)
     (coreC : Prog isa) (hs : List Hash) : Prog isa :=
   scrubOfC 640 32 (signCode (cfg E big sh tries coreN coreC hs))
+
+/-- `vg_ecdsa_<curve>_sign` as emitted, with its frame record. -/
+def sign (E : Impl.Ecdsa.AArch64.Cfg) (big : Bool) (sh tries : Nat) (coreN : String)
+    (coreC : Prog isa) (hs : List Hash) : Prog isa :=
+  Frame.AArch64.framed (sign.body E big sh tries coreN coreC hs)
 
 /-- `vg_ecdsa_p256_sign`, with the tables of `hs`. -/
 def p256 (hs : List Hash) : Prog isa :=

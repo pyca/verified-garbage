@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Secp256k1.Config
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Secp256k1.Verified
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Secp256k1.Lit
 import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Hash
@@ -71,11 +72,16 @@ def secp256k1 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArc
   coreKeepsV := by lit_decide
   blk := secp256k1_blk
 
+/-- A state meets the contract of `vg_ecdsa_secp256k1_sign` in its frame. -/
+theorem secp256k1_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash) (h : OK vs) :
+    ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.secp256k1 [] vs).pre s :=
+  sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h (by decide) rfl
+
 /-- `vg_ecdsa_secp256k1_sign`, with the tables of `vs`. -/
 theorem secp256k1T_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash) (h : OK vs) :
     Verified AArch64.target (signCodeT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 [] vs) := by
-  have hsat := sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h (by decide) rfl
+  have hsat := (secp256k1_sat vs h).imp fun _ => specF_pre
   exact signT_verified_nil ⟨rfl, by decide, by decide⟩ rfl rfl rfl h hsat
 
 /-! ## What the scrubbed functions clear
@@ -101,12 +107,24 @@ apart. -/
 theorem secp256k1Sign_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.secp256k1 Proof.Variants.MdHash.AArch64.hashes)
-      (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 []
+      (specF Spec.Ecdsa.Rfc6979.Curves.secp256k1 []
         Proof.Variants.MdHash.AArch64.variants)
       32 :=
   Scrub.sign_scrubbed (R := secp256k1 hL hI)
-    (secp256k1T_verified hL hI _ Scrub.variants_ok) rfl secp256k1_core_side
+    (secp256k1T_verified hL hI _ Scrub.variants_ok)
+    (secp256k1_sat _ Scrub.variants_ok)
+    rfl secp256k1_core_side
     (by kernel_rfl) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
+
+/-- `secp256k1Verify`, before the function is put in its frame. -/
+theorem secp256k1Verify.body (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Secp256k1.Joint.Fn.verifyHash.body
+      (Spec.Ecdsa.Secp256k1.inst.verifyHashContract AArch64.abi 80) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.Secp256k1.verifyHashApi)
+    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false
+        Impl.Ecdsa.Verify.AArch64.Secp256k1.Joint.verify
+      verified := Proof.Ecdsa.Verify.AArch64.Secp256k1.Joint.verifyHash_verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk _) (by dsimp only; lit_decide)
 
 /-- `vg_ecdsa_secp256k1_verify` as emitted, cleanup included
 (`Impl.Ecdsa.Verify.AArch64.Secp256k1.Joint.Fn.verifyHash`): it meets its contract in
@@ -114,11 +132,9 @@ constant time and returns without secret residue. What the cleanup needs of
 the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem secp256k1Verify (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Secp256k1.Joint.Fn.verifyHash
-      (Spec.Ecdsa.Secp256k1.inst.verifyHashContract AArch64.abi 80) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.Secp256k1.verifyHashApi)
-    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false
-        Impl.Ecdsa.Verify.AArch64.Secp256k1.Joint.verify
-      verified := Proof.Ecdsa.Verify.AArch64.Secp256k1.Joint.verifyHash_verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.verifyHashOk _) (by dsimp only; lit_decide)
+      (Spec.Ecdsa.Secp256k1.inst.verifyHashContract AArch64.abi (80 + 16)) 32 :=
+  AArch64.framed_ok .abi (secp256k1Verify.body hL hI) (by lit_decide) (by decide)
+    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

@@ -2644,6 +2644,8 @@ vg_chacha20_poly1305_seal_sve2:
 	.p2align 6
 
 vg_chacha20_poly1305_open_sve2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1312
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -2715,6 +2717,7 @@ vg_chacha20_poly1305_open_sve2:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #1312
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -5667,6 +5670,8 @@ vg_chacha20_poly1305_seal:
 	.p2align 6
 
 vg_chacha20_poly1305_open:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1312
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -5738,6 +5743,7 @@ vg_chacha20_poly1305_open:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #1312
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

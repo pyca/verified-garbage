@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.JointTable
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
@@ -36,17 +37,21 @@ def verify : Prog isa := JointTable.verify cfg
 
 namespace Fn
 
-/-- `vg_ecdsa_brainpoolp224r1_verify` as emitted: `VerifyHash.verifyHash` around `verify`, then
-its cleanup, which clears the registers it writes that the calling convention
-does not preserve, but the 32 bits of its result, and zeroes its 80 bytes of
-stack (`Impl.Scrub.AArch64.scrubAll`), so that it returns without secret
-residue. -/
-def verifyHash : Prog isa :=
+/-- The code of `verifyHash`, cleanup included, before its frame. -/
+def verifyHash.body : Prog isa :=
   Scrub.AArch64.scrubAllC 80 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v27, .v28, .v29, .v30, .v31],
      []⟩
     (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false verify)
+
+/-- `vg_ecdsa_brainpoolp224r1_verify` as emitted: `VerifyHash.verifyHash` around `verify`, then
+its cleanup, which clears the registers it writes that the calling convention
+does not preserve, but the 32 bits of its result, and zeroes its 80 bytes of
+stack (`Impl.Scrub.AArch64.scrubAll`), so that it returns without secret
+residue. -/
+def verifyHash : Prog AArch64.isa :=
+  Frame.AArch64.framed verifyHash.body
 
 end Fn
 

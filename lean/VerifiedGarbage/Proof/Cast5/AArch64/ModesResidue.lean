@@ -65,7 +65,7 @@ open VG VG.AArch64 VG.Impl.Scrub.AArch64 VG.AArch64.RTaintF VG.AArch64.RTaintG
 
 abbrev tblCleared (c : Prog isa) : Prog isa := Impl.Cast5.AArch64.Fn.tblCleared c
 
-abbrev cbcDecryptChainedCode : Prog isa := Impl.Cast5.AArch64.Fn.cbcDecryptChained
+abbrev cbcDecryptChainedCode : Prog isa := Impl.Cast5.AArch64.Fn.cbcDecryptChained.body
 
 theorem cbcDecryptChainedCode_verified :
     Verified AArch64.target cbcDecryptChainedCode (Spec.Cast5.cbcDecryptChainedContract AArch64.abi 224) :=
@@ -75,8 +75,8 @@ theorem cbcDecryptChainedCode_verified :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    (rtaintG 224).Ends (RTaintB.init, some (0, 0, [])) Impl.Cast5.AArch64.Fn.cbcDecryptChained (doneG 224 0 []) ∧
-    (rtaintG 224).Ends (RTaintB.init, some (0, 0, [])) Impl.Cast5.AArch64.Fn.cfbDecrypt (doneG 224 0 []) ∧
+    (rtaintG 224).Ends (RTaintB.init, some (0, 0, [])) Impl.Cast5.AArch64.Fn.cbcDecryptChained.body (doneG 224 0 []) ∧
+    (rtaintG 224).Ends (RTaintB.init, some (0, 0, [])) Impl.Cast5.AArch64.Fn.cfbDecrypt.body (doneG 224 0 []) ∧
     (rtaintG 112).Ends (RTaintB.init, some (0, 0, [])) Impl.Cast5.AArch64.Fn.cbcEncryptChainedBase (doneG 112 0 [6]) ∧
     (rtaintG 112).Ends (RTaintB.init, some (0, 0, [])) Impl.Cast5.AArch64.Fn.cfbEncryptBase (doneG 112 0 [6]) ∧
     (rtaintG 112).Ends (RTaintB.init, some (0, 0, [])) Impl.Cast5.AArch64.Fn.cfbEncryptFinalBase (doneG 112 0 [6]) ∧
@@ -89,7 +89,7 @@ theorem cbcDecryptChainedCode_noResidue :
   noResidue_of_doneG cbcDecryptChainedCode_verified ⟨by decide, by decide, by decide⟩
     (sp_of_pre (sig := Spec.Cast5.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _)) residue.1
 
-abbrev cfbDecryptCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbDecrypt
+abbrev cfbDecryptCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbDecrypt.body
 
 theorem cfbDecryptCode_verified :
     Verified AArch64.target cfbDecryptCode (Spec.Cast5.cfbDecryptContract AArch64.abi 224) :=
@@ -203,14 +203,31 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbe
     (by decide) Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cbcDecryptChained
+/-- `cbcDecryptChainedCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cbcDecryptChained.body
       (Spec.Cast5.cbcDecryptChainedContract AArch64.abi 224) 0 :=
   ⟨Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_verified,
     Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cbcDecryptChained
+      (Spec.Cast5.cbcDecryptChainedContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.body (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hlen _ hb h => by
+      match vs, hlen with
+      | [sch, rd, iv, dt, ln], _ =>
+        simp only [Spec.Cast5.cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq] at hb
+        show ∀ key, Spec.Cast5.KeySchedule m sch _ key → Spec.Cast5.cbcBlocksAt m₂ dt _ = _ ∧ Spec.Aes.bytesAt m₂ iv 8 = _
+        intro key hk
+        obtain ⟨h₁, h₂⟩ := h key hk
+        exact ⟨(cbcBlocksAt_of0 hb.2.2 (Nat.le_refl _)).trans h₁,
+          (bytesAt_of0 (n := 8) hb.2.1 (Nat.le_refl _)).trans h₂⟩)
+    (AArch64.sat_regsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 /-- `cfbEncryptCode_scrubbed`, before the function is put in its frame. -/
 theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed.body :
@@ -229,14 +246,31 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
     (by decide) Proof.Cast5.AArch64.ModesResidue.cfbEncryptScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbDecrypt
+/-- `cfbDecryptCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbDecrypt.body
       (Spec.Cast5.cfbDecryptContract AArch64.abi 224) 0 :=
   ⟨Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_verified,
     Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbDecrypt
+      (Spec.Cast5.cfbDecryptContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hlen _ hb h => by
+      match vs, hlen with
+      | [sch, rd, iv, dt, ln], _ =>
+        simp only [Spec.Cast5.cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq] at hb
+        show ∀ key, Spec.Cast5.KeySchedule m sch _ key → Spec.Cast5.cbcBlocksAt m₂ dt _ = _ ∧ Spec.Aes.bytesAt m₂ iv 8 = _
+        intro key hk
+        obtain ⟨h₁, h₂⟩ := h key hk
+        exact ⟨(cbcBlocksAt_of0 hb.2.2 (Nat.le_refl _)).trans h₁,
+          (bytesAt_of0 (n := 8) hb.2.1 (Nat.le_refl _)).trans h₂⟩)
+    (AArch64.sat_regsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 /-- `cfbEncryptFinalCode_scrubbed`, before the function is put in its frame. -/
 theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.body :

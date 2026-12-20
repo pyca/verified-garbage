@@ -1132,6 +1132,8 @@ vg_ecdsa_p384_verify:
 	.p2align 6
 
 vg_ecdsa_p384_sign:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x6, [x5, #32]
 	ldr x7, [x5, #40]
 	str x30, [sp, #-16]!
@@ -1649,5 +1651,6 @@ vg_ecdsa_p384_sign:
 	sub x10, x10, #1
 	cbnz x10, 213b
 	add sp, sp, #640
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

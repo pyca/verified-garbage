@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesGcm.AArch64.SealGather
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.AArch64.Stitched
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
@@ -101,9 +102,13 @@ inside the eight-block kernel if `stitched`. -/
 def sealWhole (c : XorCallee) (stitched : Bool) : Prog isa :=
   scrubAll 1280 0 ((sealOwn stitched).union c.clear) (sealBody c stitched)
 
-/-- `vg_chacha20_poly1305_open`. -/
-def openZero (c : XorCallee) (stitched : Bool) : Prog isa :=
+/-- The code of `openZero`, cleanup included, before its frame. -/
+def openZero.body (c : XorCallee) (stitched : Bool) : Prog isa :=
   scrubAll 1312 32 (openOwn.union c.clear) (openBody c stitched)
+
+/-- `vg_chacha20_poly1305_open`. -/
+def openZero (c : VG.Impl.ChaCha20.AArch64.XorCallee) (stitched : Bool) : Prog AArch64.isa :=
+  Frame.AArch64.framed (openZero.body c stitched)
 
 /-- `vg_chacha20_poly1305_open_to`. -/
 def openTo (c : XorCallee) (stitched : Bool) : Prog isa :=
