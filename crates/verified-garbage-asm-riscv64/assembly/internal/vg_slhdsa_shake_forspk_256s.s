@@ -85,98 +85,14 @@ vg_slhdsa_shake_forspk_256s:
 	sb t0, 1086(s2)
 	srli t0, s7, 0
 	sb t0, 1087(s2)
+	addi a6, s2, 1088
+	addi a7, a6, 32
+22:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1088(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1096(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1104(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1112(s2)
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 22b
 	addi t2, s5, 1
 	addi t5, zero, 21
 	sub t5, t5, t2
@@ -215,98 +131,14 @@ vg_slhdsa_shake_forspk_256s:
 	sb t0, 1214(s2)
 	srli t0, s8, 0
 	sb t0, 1215(s2)
+	addi a6, s2, 1216
+	addi a7, a6, 32
+23:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1216(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1224(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1232(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1240(s2)
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 23b
 	addi t2, s5, 2
 	addi t5, zero, 21
 	sub t5, t5, t2
@@ -345,98 +177,14 @@ vg_slhdsa_shake_forspk_256s:
 	sb t0, 1342(s2)
 	srli t0, s9, 0
 	sb t0, 1343(s2)
+	addi a6, s2, 1344
+	addi a7, a6, 32
+24:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1344(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1352(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1360(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1368(s2)
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 24b
 	addi t2, s5, 3
 	addi t5, zero, 21
 	sub t5, t5, t2
@@ -475,98 +223,14 @@ vg_slhdsa_shake_forspk_256s:
 	sb t0, 1470(s2)
 	srli t0, s10, 0
 	sb t0, 1471(s2)
+	addi a6, s2, 1472
+	addi a7, a6, 32
+25:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1472(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1480(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1488(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1496(s2)
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 25b
 	addi a0, s2, 1024
 	addi a1, zero, 128
 	addi a2, zero, 96
@@ -576,7 +240,7 @@ vg_slhdsa_shake_forspk_256s:
 	add a4, s2, a4
 	call {vg_slhdsa_shake_thash4_n32}
 	addi s6, zero, 0
-22:
+26:
 	addi t2, s5, 0
 	addi t5, zero, 21
 	sub t5, t5, t2
@@ -595,7 +259,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s7, t0
-	beqz t0, 23f
+	beqz t0, 27f
 	ld t6, 1088(s2)
 	sd t6, 1120(s2)
 	ld t6, 1096(s2)
@@ -604,193 +268,25 @@ vg_slhdsa_shake_forspk_256s:
 	sd t6, 1136(s2)
 	ld t6, 1112(s2)
 	sd t6, 1144(s2)
+	addi a6, s2, 1088
+	addi a7, a6, 32
+29:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1088(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1096(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1104(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1112(s2)
-	j 24f
-23:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 29b
+	j 28f
+27:
+	addi a6, s2, 1120
+	addi a7, a6, 32
+210:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1120(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1128(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1136(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1144(s2)
-24:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 210b
+28:
 	srli s7, s7, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -827,7 +323,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s8, t0
-	beqz t0, 25f
+	beqz t0, 211f
 	ld t6, 1216(s2)
 	sd t6, 1248(s2)
 	ld t6, 1224(s2)
@@ -836,193 +332,25 @@ vg_slhdsa_shake_forspk_256s:
 	sd t6, 1264(s2)
 	ld t6, 1240(s2)
 	sd t6, 1272(s2)
+	addi a6, s2, 1216
+	addi a7, a6, 32
+213:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1216(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1224(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1232(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1240(s2)
-	j 26f
-25:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 213b
+	j 212f
+211:
+	addi a6, s2, 1248
+	addi a7, a6, 32
+214:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1248(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1256(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1264(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1272(s2)
-26:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 214b
+212:
 	srli s8, s8, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -1059,7 +387,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s9, t0
-	beqz t0, 27f
+	beqz t0, 215f
 	ld t6, 1344(s2)
 	sd t6, 1376(s2)
 	ld t6, 1352(s2)
@@ -1068,193 +396,25 @@ vg_slhdsa_shake_forspk_256s:
 	sd t6, 1392(s2)
 	ld t6, 1368(s2)
 	sd t6, 1400(s2)
+	addi a6, s2, 1344
+	addi a7, a6, 32
+217:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1344(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1352(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1360(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1368(s2)
-	j 28f
-27:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 217b
+	j 216f
+215:
+	addi a6, s2, 1376
+	addi a7, a6, 32
+218:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1376(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1384(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1392(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1400(s2)
-28:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 218b
+216:
 	srli s9, s9, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -1291,7 +451,7 @@ vg_slhdsa_shake_forspk_256s:
 	addi t4, t4, 32
 	addi t0, zero, 1
 	and t0, s10, t0
-	beqz t0, 29f
+	beqz t0, 219f
 	ld t6, 1472(s2)
 	sd t6, 1504(s2)
 	ld t6, 1480(s2)
@@ -1300,193 +460,25 @@ vg_slhdsa_shake_forspk_256s:
 	sd t6, 1520(s2)
 	ld t6, 1496(s2)
 	sd t6, 1528(s2)
+	addi a6, s2, 1472
+	addi a7, a6, 32
+221:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1472(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1480(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1488(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1496(s2)
-	j 210f
-29:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 221b
+	j 220f
+219:
+	addi a6, s2, 1504
+	addi a7, a6, 32
+222:
 	lbu a5, 0(t4)
-	lbu a6, 1(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 2(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 3(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 4(t4)
-	lbu a6, 5(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 6(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 7(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1504(s2)
-	lbu a5, 8(t4)
-	lbu a6, 9(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 10(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 11(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 12(t4)
-	lbu a6, 13(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 14(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 15(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1512(s2)
-	lbu a5, 16(t4)
-	lbu a6, 17(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 18(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 19(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 20(t4)
-	lbu a6, 21(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 22(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 23(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1520(s2)
-	lbu a5, 24(t4)
-	lbu a6, 25(t4)
-	slli a6, a6, 8
-	or a5, a5, a6
-	lbu a6, 26(t4)
-	slli a6, a6, 16
-	or a5, a5, a6
-	lbu a6, 27(t4)
-	slli a6, a6, 24
-	or a5, a5, a6
-	lbu a7, 28(t4)
-	lbu a6, 29(t4)
-	slli a6, a6, 8
-	or a7, a7, a6
-	lbu a6, 30(t4)
-	slli a6, a6, 16
-	or a7, a7, a6
-	lbu a6, 31(t4)
-	slli a6, a6, 24
-	or a7, a7, a6
-	slli a7, a7, 32
-	or a5, a5, a7
-	sd a5, 1528(s2)
-210:
+	sb a5, 0(a6)
+	addi t4, t4, 1
+	addi a6, a6, 1
+	bne a6, a7, 222b
+220:
 	srli s10, s10, 1
 	addi t2, s6, 1
 	srli t0, t2, 24
@@ -1515,7 +507,7 @@ vg_slhdsa_shake_forspk_256s:
 	call {vg_slhdsa_shake_thash4_n32}
 	addi s6, s6, 1
 	addi t0, s6, -14
-	bnez t0, 22b
+	bnez t0, 26b
 	addi t2, s5, 0
 	addi t5, zero, 21
 	sub t5, t5, t2

@@ -212,6 +212,12 @@ through `tmp`, both advanced, until `dst` reaches `e`. -/
 def copyLoop (src dst e tmp : Reg) : Prog isa :=
   .loop (.block [.load .b tmp src 0, .store .b tmp dst 0, .addi src src 1, .addi dst dst 1]) (.ne dst e)
 
+/-- The `n` bytes (`0 < n < 2048`) from `src` on (at any address) copied to
+`dst + o` (`o < 2048`), a byte at a time in a loop (`copyLoop`, through
+`a5`–`a7`, `src` advanced). -/
+def copyN (src dst : Reg) (o n : Nat) : Prog isa :=
+  .seq (.block [.addi .a6 dst o, .addi .a7 .a6 n]) (copyLoop src .a6 .a7 .a5)
+
 /-- The `K` strings of `n` bytes (`0 < n < 2048`) from `src` on (at any
 address) copied to `base + o + 32c` for `c < K`, each by `copyLoop`, with
 `dst` and `e` set for it; `src` ends past them. -/

@@ -342,8 +342,8 @@ theorem forsPk_correct (hz : Sz p) (hA : FA p) {f : Shake.Fns}
 
 /-- The stack `forsPk` and its calls take: the two `thash`es'. -/
 theorem forsPk_sdepth (f : Shake.Fns) : sdepth (Verify.forsPk p f) = max (sdepth f.t4) (sdepth f.t1) := by
-  simp [sdepth, Verify.forsPk, Verify.forsGroup, Verify.forsLeaves, Verify.forsUp, Verify.forsUpLane,
-    Fors.pkFors, Fors.indices, thashCall]
+  simp [sdepth, Verify.forsPk, Verify.forsGroup, Verify.forsLeaves, Verify.forsUp, Verify.forsUpLane, Fors.pkFors,
+    Fors.indices, thashCall, Verify.leafLanes, Verify.leafLane, copyN, copyLoop]
 
 theorem forsPk_sdepth_le {f : Shake.Fns} (hd4 : sdepth f.t4 ≤ 608) (hd1 : sdepth f.t1 ≤ 608) :
     sdepth (Verify.forsPk p f) ≤ 608 := by

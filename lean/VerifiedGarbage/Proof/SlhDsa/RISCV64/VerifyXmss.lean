@@ -671,7 +671,7 @@ theorem sig_c {c : Nat} (hc : c < p.len) : c * p.n + p.n ≤ p.xmssSigLen := by
 /-- The start of chain `c`: its digit to `s6`, lane 0 of `A`'s address
 fields, and the signature's value as its message. -/
 theorem chainStart_ok (hz : Sz p) {c : Nat} (hc : c < p.len) {t : State} (hI : CI p σ S sig pk a D c t) :
-    WP isa (.block (Verify.chainStart p)) t fun u => SI p σ S sig pk a D c (D.getD c 0) u ∧
+    WP isa (Verify.chainStart p) t fun u => SI p σ S sig pk a D c (D.getD c 0) u ∧
       u.gpr .t0 = BitVec.ofNat 64 (D.getD c 0) - BitVec.ofNat 64 15 := by
   have hn32 := hz.n32
   have hn16 := hz.n16
@@ -680,11 +680,11 @@ theorem chainStart_ok (hz : Sz p) {c : Nat} (hc : c < p.len) {t : State} (hI : C
   have hx := hI.xk
   have eA : Layout.laneA 0 = 1024 := rfl
   have eD : Layout.oDigits = 832 := rfl
-  have h8n : 8 * (p.n / 8) = p.n := by omega
   have hcn := sig_c hc
   have hfit := hx.fit
-  simp only [Verify.chainStart, layout, Layout.adrsOff, Layout.msgOff, List.append_assoc, List.cons_append,
-    List.nil_append]
+  unfold Verify.chainStart
+  refine WP.seq ?_
+  simp only [layout, Layout.adrsOff, Layout.msgOff, List.append_assoc, List.cons_append, List.nil_append]
   refine wp_add fun t₁ u₁ => ?_
   have e1 : t₁.gpr .t3 = S + BitVec.ofNat 64 c := by rw [u₁.gpr, hx.s2, hI.s5]
   refine wp_lbu (a := at' S (Layout.oDigits + c)) (by decide) (by rw [e1, addr_add, Nat.add_comm])
@@ -703,7 +703,7 @@ theorem chainStart_ok (hz : Sz p) {c : Nat} (hc : c < p.len) {t : State} (hI : C
   refine setFieldR_ok (b := .s2) (r := .s5) (by decide) (by decide) (by rw [eA]; omega)
     (by rw [g4, P₄.keep.wr, P₃.keep.wr, w2]; exact in_scr hx.wS (by rw [eA]; omega)) fun t₅ P₅ => ?_
   refine wp_mv fun t₆ u₆ => mulN_ok hz.nv (r := .t4) (tmp := .t5) (by decide) fun t₇ o₇ e₇ =>
-    wp_add fun t₈ u₈ => ?_
+    wp_add fun t₈ u₈ => WP.block_nil ?_
   have K5 : Keep [.t0] t₂ t₅ := ((P₃.keep.trans P₄.keep).trans P₅.keep).mono (by decide)
   have K8 : Keep [.t3, .s6, .t0, .t4, .t5] t t₈ :=
     (((((upd_only u₁).trans (upd_only u₂)).keep.trans K5).trans
@@ -731,15 +731,11 @@ theorem chainStart_ok (hz : Sz p) {c : Nat} (hc : c < p.len) {t : State} (hI : C
     have s5₅ : t₅.gpr .s5 = BitVec.ofNat 64 c := by
       rw [K5.get _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hI.s5]
     rw [u₈.gpr, e₇, u₆.gpr, s5₅, s4₇, ← BitVec.ofNat_mul, BitVec.add_comm]
-  refine copyWordsU_ok (t := .s2) (sr := .t4) (by decide) (by decide) (d₁ := 0)
-    (d₂ := Layout.laneA 0 + (p.n + 32)) (w := p.n / 8) (by omega) (by rw [eA]; omega)
-    (by rw [g8]; exact al_at hx.reg.scr_al (by rw [eA]; omega) (by rw [eA]; omega))
-    ⟨by rw [e8, BitVec.add_zero, h8n]; exact X₈.inSig hcn (by omega),
-      by rw [g8, h8n]; exact in_scr X₈.wS (by rw [eA]; omega),
-      by rw [g8, e8, BitVec.add_zero, h8n]; exact X₈.dsig hcn (by rw [eA]; omega), by omega⟩
-    fun t₉ k₉ f₉ b₉ => ?_
-  rw [g8, h8n] at f₉ b₉
-  rw [e8, BitVec.add_zero, X₈.sigB hz hcn] at b₉
+  refine WP.seq (copyN_ok (src := .t4) (dst := .s2) (o := Layout.laneA 0 + (p.n + 32)) (by decide)
+    (by rw [eA]; omega) (by omega) (by omega) e8 (by rw [g8])
+    (X₈.inSig hcn (by omega)) (in_scr X₈.wS (by rw [eA]; omega)) (X₈.dsig hcn (by rw [eA]; omega))
+    fun t₉ k₉ f₉ b₉ => ?_)
+  rw [X₈.sigB hz hcn] at b₉
   refine wp_subi (imm := 15) (by decide) fun t₁₀ u₁₀ => WP.block_nil ?_
   have X₉ : XK p σ S sig pk a D t₉ := X₈.step hz (by decide) k₉ f₉ fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -1243,9 +1239,9 @@ bit `z` of `idx` says. -/
 theorem pite_ok (hz : Sz p) (hidx : (σ.gpr .a1).toNat < 2 ^ 32) {node0 : List Byte} {z : Nat} (hzh : z < p.hp)
     {t₇ : State} (hP : P1 p σ S sig pk a D node0 z t₇) :
     WP isa (.ite (.zero .t0)
-        (.block (copyWordsU .s2 (Layout.laneA 0 + (p.n + 32) + p.n) .t4 0 (p.n / 8)))
-        (.block (copyWords .s2 (Layout.laneA 0 + (p.n + 32) + p.n) .s2 (Layout.laneA 0 + (p.n + 32)) (p.n / 8) ++
-          copyWordsU .s2 (Layout.laneA 0 + (p.n + 32)) .t4 0 (p.n / 8)))) t₇
+        (copyN .t4 .s2 (Layout.laneA 0 + (p.n + 32) + p.n) p.n)
+        (.seq (.block (copyWords .s2 (Layout.laneA 0 + (p.n + 32) + p.n) .s2 (Layout.laneA 0 + (p.n + 32)) (p.n / 8)))
+          (copyN .t4 .s2 (Layout.laneA 0 + (p.n + 32)) p.n))) t₇
       (P2 p σ S sig pk a D node0 z) := by
   have hn32 := hz.n32
   have hn16 := hz.n16
@@ -1275,16 +1271,11 @@ theorem pite_ok (hz : Sz p) (hidx : (σ.gpr .a1).toNat < 2 ^ 32) {node0 : List B
     fun u ⟨X, h8, h9, hm⟩ => ⟨X, h8, by rw [h9, eq], by rw [hm, eq, end_]⟩
   refine WP.ite _ (Steps.eval_zero_ofNat _ _ (by omega) e0) (fun hb => ?_) (fun hb => ?_)
   · have h0 : q % 2 = 0 := of_decide_eq_true hb
-    rw [← List.append_nil (copyWordsU _ _ _ _ _)]
-    refine copyWordsU_ok (t := .s2) (sr := .t4) (by decide) (by decide) (d₁ := 0)
-      (d₂ := Layout.laneA 0 + (p.n + 32) + p.n) (w := p.n / 8) (by omega) (by rw [eA]; omega)
-      (by rw [X₇.s2]; exact al_at hx.reg.scr_al (by have := hx.fit; rw [eA]; omega) (by rw [eA]; omega))
-      ⟨by rw [e4, BitVec.add_zero, h8n]; exact X₇.inSig hzn (by omega),
-        by rw [X₇.s2, h8n]; exact in_scr X₇.wS (by rw [eA]; omega),
-        by rw [X₇.s2, e4, BitVec.add_zero, h8n]; exact X₇.dsig hzn (by rw [eA]; omega), by omega⟩
-      fun t₈ k₈ f₈ b₈ => WP.block_nil ?_
-    rw [X₇.s2, h8n] at f₈ b₈
-    rw [e4, BitVec.add_zero, X₇.sigB hz hzn, ← hau] at b₈
+    refine copyN_ok (src := .t4) (dst := .s2) (o := Layout.laneA 0 + (p.n + 32) + p.n) (by decide)
+      (by rw [eA]; omega) (by omega) (by omega) e4 (by rw [X₇.s2])
+      (X₇.inSig hzn (by omega)) (in_scr X₇.wS (by rw [eA]; omega)) (X₇.dsig hzn (by rw [eA]; omega))
+      fun t₈ k₈ f₈ b₈ => ?_
+    rw [X₇.sigB hz hzn, ← hau] at b₈
     refine ⟨X₇.step hz (by decide) k₈ f₈ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, _, rfl, sfA (by omega) (by rw [Layout.strideA, eA]; omega)⟩,
@@ -1295,6 +1286,8 @@ theorem pite_ok (hz : Sz p) (hidx : (σ.gpr .a1).toNat < 2 ^ 32) {node0 : List B
         simp only [List.mem_singleton] at hr; subst hr
         exact disj_scr S (by omega) (by rw [eA]; omega) (by rw [eA]; omega)) (by omega), nd₇]
   · have h1 : ¬ q % 2 = 0 := of_decide_eq_false hb
+    refine WP.seq ?_
+    rw [← List.append_nil (copyWords .s2 _ .s2 _ _)]
     refine copyWords_ok (t := .s2) (sr := .s2) (by decide) (by decide) (d₁ := Layout.laneA 0 + (p.n + 32))
       (d₂ := Layout.laneA 0 + (p.n + 32) + p.n) (w := p.n / 8) (by rw [eA]; omega) (by rw [eA]; omega)
       (by rw [X₇.s2]; exact al_at hx.reg.scr_al (by have := hx.fit; rw [eA]; omega) (by rw [eA]; omega))
@@ -1304,22 +1297,17 @@ theorem pite_ok (hz : Sz p) (hidx : (σ.gpr .a1).toNat < 2 ^ 32) {node0 : List B
         (by rw [X₇.s2, h8n]
             exact disj_scr S (o := Layout.laneA 0 + (p.n + 32) + p.n) (l := p.n) (o' := Layout.laneA 0 + (p.n + 32))
               (l' := p.n) (by omega) (by rw [eA]; omega) (by rw [eA]; omega)), by omega⟩
-      fun t₈ k₈ f₈ b₈ => ?_
+      fun t₈ k₈ f₈ b₈ => WP.block_nil ?_
     rw [X₇.s2, h8n] at f₈ b₈
     have X₈ : XK p σ S sig pk a D t₈ := X₇.step hz (by decide) k₈ f₈ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, _, rfl, sfA (by omega) (by rw [Layout.strideA, eA]; omega)⟩
     have e4₈ : t₈.gpr .t4 = sig + BitVec.ofNat 64 (p.len * p.n + p.n * z) := by rw [k₈.get _ (by decide), e4]
-    rw [← List.append_nil (copyWordsU .s2 _ .t4 _ _)]
-    refine copyWordsU_ok (t := .s2) (sr := .t4) (by decide) (by decide) (d₁ := 0)
-      (d₂ := Layout.laneA 0 + (p.n + 32)) (w := p.n / 8) (by omega) (by rw [eA]; omega)
-      (by rw [X₈.s2]; exact al_at hx.reg.scr_al (by have := hx.fit; rw [eA]; omega) (by rw [eA]; omega))
-      ⟨by rw [e4₈, BitVec.add_zero, h8n]; exact X₈.inSig hzn (by omega),
-        by rw [X₈.s2, h8n]; exact in_scr X₈.wS (by rw [eA]; omega),
-        by rw [X₈.s2, e4₈, BitVec.add_zero, h8n]; exact X₈.dsig hzn (by rw [eA]; omega), by omega⟩
-      fun t₉ k₉ f₉ b₉ => WP.block_nil ?_
-    rw [X₈.s2, h8n] at f₉ b₉
-    rw [e4₈, BitVec.add_zero, X₈.sigB hz hzn, ← hau] at b₉
+    refine copyN_ok (src := .t4) (dst := .s2) (o := Layout.laneA 0 + (p.n + 32)) (by decide)
+      (by rw [eA]; omega) (by omega) (by omega) e4₈ (by rw [X₈.s2])
+      (X₈.inSig hzn (by omega)) (in_scr X₈.wS (by rw [eA]; omega)) (X₈.dsig hzn (by rw [eA]; omega))
+      fun t₉ k₉ f₉ b₉ => ?_
+    rw [X₈.sigB hz hzn, ← hau] at b₉
     refine ⟨X₈.step hz (by decide) k₉ f₉ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, _, rfl, sfA (by omega) (by rw [Layout.strideA, eA]; omega)⟩,
@@ -1607,7 +1595,8 @@ theorem xmssPk_correct (hz : Sz p) {f : Shake.Fns}
 
 /-- The stack `xmssPk` and its calls take: the single-lane `thash`'s. -/
 theorem xmssPk_sdepth (f : Shake.Fns) : sdepth (Verify.xmssPk p f) = sdepth f.t1 := by
-  simp [sdepth, Verify.xmssPk, Verify.chainBody, Verify.stepBody, Verify.wotsPk, Verify.pathBody, Xmss.digits, thashCall]
+  simp [sdepth, Verify.xmssPk, Verify.chainBody, Verify.stepBody, Verify.wotsPk, Verify.pathBody, Xmss.digits,
+    thashCall, Verify.chainStart, copyN, copyLoop]
 
 theorem xmssPk_sdepth_le {f : Shake.Fns} (hd1 : sdepth f.t1 ≤ 608) : sdepth (Verify.xmssPk p f) ≤ 608 := by
   rw [xmssPk_sdepth]; exact hd1
