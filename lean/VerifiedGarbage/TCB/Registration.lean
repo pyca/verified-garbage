@@ -22,8 +22,10 @@ everything else the function does. Everything else
 comes from the `Api` (`Spec/`): the Rust module, name, signature and
 documentation, `writeArgs`, and the contract on the target, which the proof
 is of; or from the code: the CPU features it needs (`Code.requiresDedup`).
-So of a registration, a reviewer reads `suffix`; the kernel checks
-the rest, `written` included.
+So of a registration, the kernel checks everything but `suffix`, `written`
+included, and the emitter checks that `suffix` leaves the artifact a Rust
+name of its own (`Rust.checkName`, `Rust.checkUnique`): a registration
+file needs no review (lean/README.md, "What you need to trust").
 
 An artifact's type is of its target (`Artifact T`), and it says nothing of how
 its code is printed. The emitter's driver (`Emit.driver`) names both: it takes

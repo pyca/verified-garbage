@@ -35,8 +35,8 @@ imports, besides the axiom audit (`TCB/Axioms.lean`):
   results the kernel checks.
 * `#assert_spec_origin` fails unless every constant named `VG.Spec.…` that
   is not a theorem is declared in a module under `VerifiedGarbage.Spec`. A
-  reviewer reads a registration file's `Spec.<Alg>.fooContract` or
-  `Spec.<Alg>.fooApi` as the reviewed one in `Spec/`, but a namespace is
+  registration file's `Spec.<Alg>.fooContract` or `Spec.<Alg>.fooApi`
+  reads as the reviewed one in `Spec/`, but a namespace is
   not a directory: an implementation's own files could declare such a name.
   Theorems (e.g. the equation lemmas Lean generates for a `Spec/` definition
   in the module that first unfolds it) carry no data and are exempt.

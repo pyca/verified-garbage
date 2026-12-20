@@ -51,7 +51,8 @@ VerifiedGarbage/
                     verified code, and a taint-tracking checker that proves
                     constant time by evaluation
   Artifacts/      The registry: one registration file per algorithm and target,
-                  each listing the artifacts it emits
+                  each listing the artifacts it emits (untrusted: see
+                  "What you need to trust")
                   (a function generic over a callee's implementations is
                   registered once for each element of their list,
                   `Proof/Variants/<Iface>/<Target>.lean`)
@@ -370,7 +371,7 @@ python3 ci/trim_lean_imports.py -m VerifiedGarbage.Proof.YourModule \
 `--max-affected` selects source modules within the combined target budget,
 starting with smaller verification scopes and deferring the rest. Each subset
 is replanned together with its repairs; repairs are never detached from their
-causes. Public boundaries that would require editing reviewed registrations or
+causes. Public boundaries that would require editing registration files or
 variants, or modules marked `shake: keep-all`, are retained, allowing
 independent work to proceed. Pinned private imports are preserved when a
 public repair needs an additional occurrence.

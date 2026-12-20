@@ -1345,8 +1345,8 @@ def reverse_closure(mod: str, users: dict[str, set[str]]) -> set[str]:
     return out
 
 
-# Directories of files reviewed by hand (CLAUDE.md, "Adding a primitive"),
-# which `--fix` never edits.
+# Directories of registration files, whose imports `ci/check_registrations.py`
+# constrains (CLAUDE.md, "Adding a primitive"), which `--fix` never edits.
 REVIEWED = ("Artifacts",)
 
 

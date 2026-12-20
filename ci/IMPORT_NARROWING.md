@@ -96,7 +96,7 @@ The classic checker's `--base` filter compares meta imports separately too.
 
 A verification budget selects primary source modules and replans their repairs
 together. It never detaches a repair from its cause. Boundaries requiring edits
-to reviewed registrations, variants or modules marked `shake: keep-all` are
+to registration files, variants or modules marked `shake: keep-all` are
 deferred; independent sources can still progress. `Artifacts/` is never
 edited. A public repair preserves a private import marked
 `shake: keep`, adding a separate public occurrence when necessary. The editor

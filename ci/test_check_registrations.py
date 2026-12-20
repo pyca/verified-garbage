@@ -28,7 +28,7 @@ class Registrations(unittest.TestCase):
                     "module\ndef sign (code : Prog isa)\n"
                     "    (hsp : code.all (fun i => !isa.writesSp i) = true := by sp_safe) : Artifact :=\n"
                     "  x\n",
-                    # Proofs are not reviewed by hand.
+                    # Proofs are not registration files.
                     "VerifiedGarbage/Proof/A.lean": "module\ntheorem t : True := by trivial\n"}) as d:
             self.assertEqual(check_registrations.problems(pathlib.Path(d)), [])
 
