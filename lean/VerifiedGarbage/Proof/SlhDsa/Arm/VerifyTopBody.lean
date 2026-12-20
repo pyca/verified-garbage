@@ -190,7 +190,7 @@ theorem verifyBodyWith_eq (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (g : Impl
     (hD : Prog isa) :
     Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g hD =
       .seq (.block (Impl.SlhDsa.Arm.Verify.verifyPro p)) (.seq hD
-        (.seq (.block (fblock p))
+        (.seq (fblock p)
           (.seq (.call g.forsPkName (Impl.SlhDsa.Arm.Verify.forsPk p f))
             (.seq (.block (([.mov .r6 (.imm 0), mov .r5 .r10] : List Instr) ++ Impl.SlhDsa.Arm.addI .r5 (p.n + p.forsSigLen) .r0))
               (.seq (.loop (Impl.SlhDsa.Arm.Verify.layerBody p f g) .ne)

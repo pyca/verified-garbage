@@ -215,6 +215,13 @@ theorem xmss_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
     CodeOk (Impl.SlhDsa.Arm.Shake.xmssCode p f) 0 :=
   Xmss.xmss_codeOk _ _ _ _ _ h
 
+/-- The lanes' `PK.seed` and addresses, in loops, use no frame. -/
+theorem lanes_codeOkSign (p : Params) {n : Nat} (b : ∀ is, CodeOk (.block is) n) :
+    CodeOk (Impl.SlhDsa.Arm.Shake.forsArgs p) n ∧ CodeOk (Impl.SlhDsa.Arm.Shake.layerArgs p) n :=
+  have t : CodeOk (Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7) n :=
+    CodeOk.seq (b _) (CodeOk.seq (CodeOk.seq (b _) (CodeOk.loop (b _))) (CodeOk.seq (b _) (CodeOk.loop (b _))))
+  ⟨CodeOk.seq (CodeOk.seq (b _) (CodeOk.loop (b _))) (CodeOk.seq (b _) (CodeOk.seq t (b _))), CodeOk.seq t (b _)⟩
+
 /-- `signWith (signBodyWith p f hR hD)`'s frames are its hashes' and its
 callees'. -/
 theorem signBodyWith_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) {hR hD : Prog isa}
@@ -222,9 +229,9 @@ theorem signBodyWith_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) {hR hD 
     (hf : CodeOk (Impl.SlhDsa.Arm.Shake.forsCode p f) 0) :
     CodeOk (Impl.SlhDsa.Arm.Shake.signWith (Impl.SlhDsa.Arm.Shake.signBodyWith p f hR hD)) 16 :=
   CodeOk.seq (blk_codeOk _) (CodeOk.ite (blk_codeOk _)
-    (CodeOk.seq (blk_codeOk _) (CodeOk.seq hr (CodeOk.seq hd (CodeOk.seq (blk_codeOk _)
+    (CodeOk.seq (blk_codeOk _) (CodeOk.seq hr (CodeOk.seq hd (CodeOk.seq (lanes_codeOkSign p (fun is => blk_codeOk is)).1
       (CodeOk.seq (CodeOk.call (hf.mono (Nat.zero_le _))) (CodeOk.seq (blk_codeOk _)
-        (CodeOk.seq (CodeOk.loop (CodeOk.seq (blk_codeOk _) (CodeOk.seq (CodeOk.call (hx.mono (Nat.zero_le _)))
+        (CodeOk.seq (CodeOk.loop (CodeOk.seq (lanes_codeOkSign p (fun is => blk_codeOk is)).2 (CodeOk.seq (CodeOk.call (hx.mono (Nat.zero_le _)))
           (blk_codeOk _)))) (blk_codeOk _)))))))))
 
 theorem sign_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :

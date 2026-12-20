@@ -57,14 +57,13 @@ include hp
 theorem ck_pro : CkA [.r0, .r1, .r2, .r3] (.block (Shake.signPro p 4)) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_fblock : Ck [.r4, .r10] (.block (Shake.seedLanes p ++ Shake.parseIdx p ++ ([.mov .r6 (.imm 0)] : List Instr) ++
-    Shake.treeLanes p .r6 .r8 .r7 ++ [mov .r0 .r4, .dp .add .r1 .r10 (.imm (BitVec.ofNat 32 p.n)), mov .r2 .r9])) := by
+theorem ck_fblock : Ck [.r4, .r10] (Shake.forsArgs p) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_init : Ck [.r10] (.block (([.mov .r6 (.imm 0), mov .r5 .r10] : List Instr) ++ addI .r5 (p.n + p.forsSigLen) .r0)) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_lblock : Ck [.r4, .r5, .r6] (.block (Shake.treeLanes p .r6 .r8 .r7 ++ [mov .r0 .r4, mov .r1 .r9, mov .r2 .r5])) := by
+theorem ck_lblock : Ck [.r4, .r5, .r6] (Shake.layerArgs p) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_next : Ck [.r5, .r6] (.block (addI .r5 p.xmssSigLen .r0 ++

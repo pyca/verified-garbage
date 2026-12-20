@@ -111,15 +111,14 @@ variable {p : Params}
 
 theorem lb_wp (hP : LP p) {σ t : State} (hK : SG p σ) {pre M₀ : List Byte} {T₀ I₀ j : Nat}
     (hI : I₀ < 2 ^ p.hp) (hL : LI p σ pre M₀ T₀ I₀ j t) :
-    WP isa (.block (Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7 ++ [mov .r0 .r4, mov .r1 .r9, mov .r2 .r5])) t
-      (LB p σ j) := by
+    WP isa (Impl.SlhDsa.Arm.Shake.layerArgs p) t (LB p σ j) := by
   have hpow : 2 ^ p.hp ≤ 2 ^ 9 := Nat.pow_le_pow_right (by decide) hP.hp9
   have hI' := X86_64.SignTop.hsFold_leaf p (M := M₀) (skSeed := sk0 p σ) (pkSeed := pk2 p σ) (idxTree := T₀) hI j
   obtain ⟨a, he⟩ := hL.env
   exact lblock_ok hP.nv hK hL.ctx he fun u hcu heu hgu h0 h1 h2 _ => ⟨hcu, ⟨_, _, heu⟩, h0,
     by rw [h1, hL.r9]; omega_using [hI', hpow], by rw [h2, hL.r5],
-    by rw [hgu .r5 (by decide) (by decide) (by decide) (by decide) (by decide), hL.r5],
-    by rw [hgu .r6 (by decide) (by decide) (by decide) (by decide) (by decide), hL.r6]⟩
+    by rw [hgu .r5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hL.r5],
+    by rw [hgu .r6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hL.r6]⟩
 
 theorem layer_ct (hS : Set4 p) (hP : LP p) {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode p f) (xmssContract p))

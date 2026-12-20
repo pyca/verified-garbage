@@ -94,22 +94,37 @@ def levelsCode : Prog isa := Tree.levels (layout p) f.t4name f.t4
 def xmssCode : Prog isa := Xmss.xmssTree (layout p) p.hp f.t4name f.wotsName f.levelsName f.t4
 def forsCode : Prog isa := Fors.forsSign (layout p) p.a p.k f.t4name f.levelsName f.t4
 
-/-- `PK.seed` (at `oPkSeed`) to every lane of `A` and `B` (through `r0`). -/
-def seedLanes : List Instr :=
-  (List.range 4).flatMap fun k =>
-    copyWords .r4 (Layout.laneA k) .r4 Layout.oPkSeed (p.n / 4) ++
-      lea .r0 .r4 (Layout.laneB k) ++ copyWords .r0 0 .r4 Layout.oPkSeed (p.n / 4)
+/-- `PK.seed` (at `oPkSeed`) to the lane of `A` at `r0` and the lane of `B` at
+`r1`, through `r12`; then the next lanes, and the count `r2` less one, with Z
+set after the last. -/
+def seedStep : List Instr :=
+  copyWords .r0 0 .r4 Layout.oPkSeed (p.n / 4) ++ copyWords .r1 0 .r4 Layout.oPkSeed (p.n / 4) ++
+    [.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 Layout.strideA)), .dp .add .r1 .r1 (.imm (BitVec.ofNat 32 Layout.strideB)),
+      .subs .r2 .r2 (.imm 1)]
+
+/-- `PK.seed` to every lane of `A` and `B`, a lane of each a step (`r0`,
+`r1`, `r2`, `r12`). -/
+def seedLanes : Prog isa :=
+  .seq (.block (lea .r0 .r4 (Layout.laneA 0) ++ lea .r1 .r4 (Layout.laneB 0) ++ [.mov .r2 (.imm 4)]))
+    (.loop (.block (seedStep p)) .ne)
+
+/-- The 16 bytes of `r1`, `lr`, `r2` and `r3` to `r0`; then the next lane,
+`stride` bytes on, and the count `r12` less one, with Z set after the last. -/
+def adrsStep (stride : Nat) : List Instr :=
+  [.str .r1 .r0 0, .str .lr .r0 4, .str .r2 .r0 8, .str .r3 .r0 12] ++
+    [.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 stride)), .subs .r12 .r12 (.imm 1)]
+
+/-- The 16 bytes to the four lanes from `scratch + o`, `stride` apart. -/
+def adrsLoop (o stride : Nat) : Prog isa :=
+  .seq (.block (lea .r0 .r4 o ++ [.mov .r12 (.imm 4)])) (.loop (.block (adrsStep stride)) .ne)
 
 /-- Every lane's layer address `layer` and tree address (bytes 4–7 zero,
-8–15 the big-endian `hi ‖ lo`), through `r0`–`r3` and `lr`. -/
-def treeLanes (layer hi lo : Reg) : List Instr :=
-  [.rev .r1 layer, .rev .r2 hi, .rev .r3 lo, .mov .lr (.imm 0)] ++
-  (List.range 4).flatMap fun k =>
-    let o := (layout p).adrsOff
-    [.str .r1 .r4 (Layout.laneA k + o), .str .lr .r4 (Layout.laneA k + o + 4),
-      .str .r2 .r4 (Layout.laneA k + o + 8), .str .r3 .r4 (Layout.laneA k + o + 12)] ++
-    lea .r0 .r4 (Layout.laneB k) ++
-    [.str .r1 .r0 o, .str .lr .r0 (o + 4), .str .r2 .r0 (o + 8), .str .r3 .r0 (o + 12)]
+8–15 the big-endian `hi ‖ lo`): the lanes `A`, then the lanes `B`, through
+`r0`–`r3`, `r12` and `lr`. -/
+def treeLanes (layer hi lo : Reg) : Prog isa :=
+  .seq (.block [.rev .r1 layer, .rev .r2 hi, .rev .r3 lo, .mov .lr (.imm 0)])
+    (.seq (adrsLoop (Layout.laneA 0 + (layout p).adrsOff) Layout.strideA)
+      (adrsLoop (Layout.laneB 0 + (layout p).adrsOff) Layout.strideB))
 
 /-- The registers the functions the Rust code calls save at `oTop`. -/
 def topSaved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
@@ -126,14 +141,19 @@ def writeKeys : List Instr :=
   (List.range 4).flatMap (fun c => copyWords .r5 (p.n * c) .r4 (Layout.oKeys + 32 * c) (p.n / 4)) ++
     (List.range 2).flatMap (fun c => copyWords .r6 (p.n * c) .r4 (Layout.oKeys + 64 + 32 * c) (p.n / 4))
 
+/-- `PK.seed` and the top layer's address in the lanes, and `xmssTree`'s
+arguments. -/
+def keyArgs : Prog isa :=
+  .seq (seedLanes p) (.seq (.block [.mov .r7 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov .r8 (.imm 0)])
+    (.seq (treeLanes p .r7 .r8 .r8) (.block ([mov .r0 .r4] ++ movI .r1 (2 ^ 31 - 1) ++ lea .r2 .r4 Layout.oSigTmp))))
+
 /-- `keygen` for `p`, with `m` run once the keys are at `oKeys` (SHA2's
 hash value after `PK.seed`'s block, `Thash4Sha2.midInit`; nothing for
 SHAKE's). -/
 def keyGenWith (m : Prog isa) : Prog isa :=
   .seq (.block (saveRegsAt Layout.oTop .r3 topSaved ++ [mov .r4 .r3, mov .r5 .r1, mov .r6 .r2] ++ keysIn p 3 .r0))
     (.seq m
-      (.seq (.block (seedLanes p ++ [.mov .r7 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov .r8 (.imm 0)] ++
-          treeLanes p .r7 .r8 .r8 ++ [mov .r0 .r4] ++ movI .r1 (2 ^ 31 - 1) ++ lea .r2 .r4 Layout.oSigTmp))
+      (.seq (keyArgs p)
         (.seq (.call f.xmssName (xmssCode p f))
           (.block (copyWords .r4 Layout.oPkRoot .r4 Layout.oMsg (p.n / 4) ++ writeKeys p ++
             restoreRegsAt Layout.oTop topSaved)))))
@@ -238,12 +258,22 @@ def parseIdx : List Instr :=
      else [.ldrb .r9 .r4 ol]) ++
     [.mov .r9 (.shifted .r9 .lsl (32 - p.hp)), .mov .r9 (.shifted .r9 .lsr (32 - p.hp))]
 
+/-- A layer's addresses in the lanes, and `xmssTree`'s (or `xmssPk`'s)
+arguments. -/
+def layerArgs : Prog isa := .seq (treeLanes p .r6 .r8 .r7) (.block [mov .r0 .r4, mov .r1 .r9, mov .r2 .r5])
+
+/-- `PK.seed` and layer 0's address in the lanes, the indices, and
+`forsSign`'s (or `forsPk`'s) arguments. -/
+def forsArgs : Prog isa :=
+  .seq (seedLanes p) (.seq (.block (parseIdx p ++ [.mov .r6 (.imm 0)]))
+    (.seq (treeLanes p .r6 .r8 .r7) (.block [mov .r0 .r4, .dp .add .r1 .r10 (.imm (BitVec.ofNat 32 p.n)), mov .r2 .r9])))
+
 /-- One layer `j` (`r6`) of the hypertree: the lanes' layer and tree
 addresses, `xmssTree` signing `oMsg` by `idx_leaf` to the next XMSS
 signature (`r5`), its root to `oMsg`; then the next layer's indices, with Z
 set after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block (treeLanes p .r6 .r8 .r7 ++ [mov .r0 .r4, mov .r1 .r9, mov .r2 .r5]))
+  .seq (layerArgs p)
     (.seq (.call f.xmssName (xmssCode p f))
       (.block (addI .r5 p.xmssSigLen .r0 ++
         [.mov .r9 (.shifted .r7 .lsl (32 - p.hp)), .mov .r9 (.shifted .r9 .lsr (32 - p.hp)),
@@ -268,8 +298,7 @@ def signBodyWith (hR hD : Prog isa) : Prog isa :=
   .seq (.block (signPro p 4))
     (.seq hR
       (.seq hD
-        (.seq (.block (seedLanes p ++ parseIdx p ++ [.mov .r6 (.imm 0)] ++ treeLanes p .r6 .r8 .r7 ++
-            [mov .r0 .r4, .dp .add .r1 .r10 (.imm (BitVec.ofNat 32 p.n)), mov .r2 .r9]))
+        (.seq (forsArgs p)
           (.seq (.call f.forsName (forsCode p f))
             (.seq (.block ([.mov .r6 (.imm 0), mov .r5 .r10] ++ addI .r5 (p.n + p.forsSigLen) .r0))
               (.seq (.loop (layerBody p f) .ne)

@@ -86,26 +86,26 @@ variable {p : Params} {σ t : State}
 theorem lblock_ok (hn : NOk p.n) (hK : VG p σ) (hc : Ctx p σ t) {pk a : List Byte}
     (he : Env p t.mem (scrB σ) pk a) {Q : State → Prop}
     (k : ∀ u, Ctx p σ u → Env p u.mem (scrB σ) pk (layerTree (t.gpr .r6).toNat (pairOf t)) →
-      (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .lr → u.gpr r = t.gpr r) → u.gpr .r0 = scrB σ →
+      (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → u.gpr r = t.gpr r) → u.gpr .r0 = scrB σ →
       u.gpr .r1 = t.gpr .r9 → u.gpr .r2 = t.gpr .r5 → Frame (adrsRegions p.n (scrB σ)) t.mem u.mem → Q u) :
-    WP isa (.block (Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7 ++ [mov .r0 .r4, mov .r1 .r9, mov .r2 .r5])) t Q := by
-  refine wp_app (treeLanes_ok hn (layer := .r6) (hi := .r8) (lo := .r7) (by decide) (by decide) (by decide)
-    (hc.scr hK)) fun u₁ t₁ => ?_
+    WP isa (Impl.SlhDsa.Arm.Shake.layerArgs p) t Q := by
+  refine WP.seq (WP.mono (treeLanes_ok hn (layer := .r6) (hi := .r8) (lo := .r7) (by decide) (by decide) (by decide)
+    (hc.scr hK)) fun u₁ t₁ => ?_)
   refine wp_movr fun u₂ v₂ => wp_movr fun u₃ v₃ => wp_movr fun u₄ v₄ => WP.block_nil ?_
   have hm : u₄.mem = u₁.mem := by rw [v₄.mem, v₃.mem, v₂.mem]
-  have g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .lr → u₄.gpr r = t.gpr r := fun r h0 h1 h2 h3 hl => by
-    rw [v₄.other _ h2, v₃.other _ h1, v₂.other _ h0, t₁.gpr r h0 h1 h2 h3 hl]
-  have kk : Keep t u₄ := t₁.keep.trans ((upd_keep v₂).trans ((upd_keep v₃).trans (upd_keep v₄)))
-  refine k u₄ (hc.of_frame hn.le hK kk.rd kk.wr kk.sp (g _ (by decide) (by decide) (by decide) (by decide) (by decide))
+  have g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → u₄.gpr r = t.gpr r :=
+    fun r h0 h1 h2 h3 h12 hl => by rw [v₄.other _ h2, v₃.other _ h1, v₂.other _ h0, t₁.gpr r h0 h1 h2 h3 h12 hl]
+  have kk : Kp t u₄ := t₁.keep.trans (Kp.of ((upd_keep v₂).trans ((upd_keep v₃).trans (upd_keep v₄))))
+  refine k u₄ (hc.of_frame hn.le hK kk.rd kk.wr kk.sp (g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
       (by rw [hm]; exact t₁.frame) (adrs_free hn.le σ))
     ?_ g ?_ ?_ ?_ (by rw [hm]; exact t₁.frame)
   · rw [hm]; exact env_of hn (fun k hk => ⟨he.seedA k hk, he.seedB k hk⟩) he.mid t₁.frame t₁.lanes
   · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, t₁.gpr _ (by decide) (by decide) (by decide)
-      (by decide) (by decide), hc.r4]
+      (by decide) (by decide) (by decide), hc.r4]
   · rw [v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), t₁.gpr _ (by decide) (by decide) (by decide)
-      (by decide) (by decide)]
+      (by decide) (by decide) (by decide)]
   · rw [v₄.gpr, v₃.other _ (by decide), v₂.other _ (by decide), t₁.gpr _ (by decide) (by decide) (by decide)
-      (by decide) (by decide)]
+      (by decide) (by decide) (by decide)]
 
 end
 
@@ -198,14 +198,14 @@ structure LB (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
   msg : bytesAt u.mem (at' (scrB σ) Layout.oMsg) p.n = (htV p σ j).1
 
 theorem lb_ok {p : Params} (hp : VS p) {σ t : State} (hK : VG p σ) {j : Nat} (hj : j < p.d) (hL : LI p σ j t) :
-    WP isa (.block (Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7 ++ [mov .r0 .r4, mov .r1 .r9, mov .r2 .r5])) t
-      (LB p σ j) := by
+    WP isa (Impl.SlhDsa.Arm.Shake.layerArgs p) t (LB p σ j) := by
   have hn := hp.nv
   have hd := hp.vp.d22
   obtain ⟨a, he⟩ := hL.env
   refine lblock_ok hn hK hL.ctx he fun u hcu heu hgu h0 h1 h2 hfu => ?_
   have g : ∀ r ∈ [Reg.r5, .r6, .r7, .r8], u.gpr r = t.gpr r := fun r hr =>
     hgu r (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide)
+      (by revert r; decide)
   rw [hL.r6, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj, hd]), hL.pair] at heu
   refine ⟨hcu, heu, h0, by rw [h1, hL.r9], by rw [h2, hL.r5], by rw [g .r5 (by decide), hL.r5],
     by rw [g .r6 (by decide), hL.r6], by simp only [pairOf]; rw [g .r7 (by decide), g .r8 (by decide)]; exact hL.pair, ?_⟩

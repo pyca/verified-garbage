@@ -50,7 +50,7 @@ namespace VG.Impl.SlhDsa.Arm.Verify
 
 open VG.Arm
 open VG.Spec.SlhDsa (Params)
-open VG.Impl.SlhDsa.Arm.Shake (Fns hashM' parseIdx treeLanes seedLanes xmssCode layout topSaved keysIn)
+open VG.Impl.SlhDsa.Arm.Shake (Fns hashM' parseIdx layerArgs forsArgs xmssCode layout topSaved keysIn)
 
 variable (p : Params) (f : Fns)
 
@@ -200,7 +200,7 @@ variable (g : VFns)
 XMSS signature (`r5`) and `oMsg` to `oMsg`; then the next layer's
 indices, with Z set after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block (treeLanes p .r6 .r8 .r7 ++ [mov .r0 .r4, mov .r1 .r9, mov .r2 .r5]))
+  .seq (layerArgs p)
     (.seq (.call g.xmssPkName (xmssPk p f))
       (.block (addI .r5 p.xmssSigLen .r0 ++
         [.mov .r9 (.shifted .r7 .lsl (32 - p.hp)), .mov .r9 (.shifted .r9 .lsr (32 - p.hp)),
@@ -234,8 +234,7 @@ comparison. -/
 def verifyBodyWith (hD : Prog isa) : Prog isa :=
   .seq (.block (verifyPro p))
     (.seq hD
-      (.seq (.block (seedLanes p ++ parseIdx p ++ [.mov .r6 (.imm 0)] ++ treeLanes p .r6 .r8 .r7 ++
-          [mov .r0 .r4, .dp .add .r1 .r10 (.imm (BitVec.ofNat 32 p.n)), mov .r2 .r9]))
+      (.seq (forsArgs p)
         (.seq (.call g.forsPkName (forsPk p f))
           (.seq (.block ([.mov .r6 (.imm 0), mov .r5 .r10] ++ addI .r5 (p.n + p.forsSigLen) .r0))
             (.seq (.loop (layerBody p f g) .ne)

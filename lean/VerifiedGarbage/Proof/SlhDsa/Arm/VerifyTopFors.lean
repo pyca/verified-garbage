@@ -115,10 +115,7 @@ theorem adrs_free {n : Nat} (hn : n ≤ 32) (σ : State) : ∀ r ∈ adrsRegions
 /-! ## The block after the digest -/
 
 /-- The block after the digest. -/
-abbrev fblock (p : Params) : List Instr :=
-  Impl.SlhDsa.Arm.Shake.seedLanes p ++ Impl.SlhDsa.Arm.Shake.parseIdx p ++ [.mov .r6 (.imm 0)] ++
-    Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7 ++
-    [Impl.SlhDsa.Arm.mov .r0 .r4, .dp .add .r1 .r10 (.imm (BitVec.ofNat 32 p.n)), Impl.SlhDsa.Arm.mov .r2 .r9]
+abbrev fblock (p : Params) : Prog isa := Impl.SlhDsa.Arm.Shake.forsArgs p
 
 /-- What holds at `forsPk`'s call. -/
 structure FPre (p : Params) (σ u : State) : Prop where
@@ -159,7 +156,7 @@ abbrev MidV (p : Params) (σ t : State) : Prop :=
 
 theorem fblock_ok {p : Params} (hp : VS p) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
     (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) (hM : MidV p σ t) :
-    WP isa (.block (fblock p)) t (FPre p σ) := by
+    WP isa (fblock p) t (FPre p σ) := by
   have hn := hp.nv
   have hn32 := hn.le
   have hm := hp.vp.m64
@@ -169,23 +166,25 @@ theorem fblock_ok {p : Params} (hp : VS p) {σ t : State} (hK : VG p σ) (hc : C
     rcases h with h | h
     · exact seedRegions_disj hn32 _ (by rw [oDigest_eq, oA_eq]; omega_using [hm]) r h
     · exact adrsRegions_disj hn32 _ (by rw [oDigest_eq, oA_eq]; omega_using [hm]) r h
-  simp only [fblock, List.append_assoc]
-  refine wp_app (seedLanes_ok hn hS) fun s₁ i₁ => ?_
-  have hS₁ : Scr s₁ (scrB σ) := hS.keep (i₁.gpr _ (by decide) (by decide)) i₁.keep
+  simp only [fblock, Impl.SlhDsa.Arm.Shake.forsArgs]
+  refine WP.seq (WP.mono (seedLanes_ok hn hS) fun s₁ i₁ => ?_)
+  have hS₁ : Scr s₁ (scrB σ) := hS.kp (i₁.gpr _ (by decide) (by decide) (by decide) (by decide)) i₁.keep
+  refine WP.seq ?_
   refine Sign.parseIdx_ok hp.ip hS₁ fun s₂ o₂ e₂ e₉ => ?_
   rw [bytesAt_frame i₁.frame (fun r hr => sD r (.inl hr)) (by omega_using [hm]), hD] at e₂ e₉
-  rw [List.singleton_append]
-  refine wp_mov (eval_imm (by decide)) fun s₃ u₃ => ?_
+  refine wp_mov (eval_imm (by decide)) fun s₃ u₃ => WP.block_nil ?_
   have hS₃ : Scr s₃ (scrB σ) := hS₁.keep (by rw [u₃.other _ (by decide), o₂.gpr _ (by decide)])
     ((o₂.keep).trans (upd_keep u₃))
-  refine wp_app (treeLanes_ok hn (by decide) (by decide) (by decide) hS₃) fun s₄ k₄ => ?_
+  refine WP.seq (WP.mono (treeLanes_ok hn (by decide) (by decide) (by decide) hS₃) fun s₄ k₄ => ?_)
   refine wp_movr fun s₅ u₅ => wp_dp (eval_imm (enc_n hn)) fun s₆ u₆ => wp_movr fun s₇ u₇ => WP.block_nil ?_
   -- registers along the way
-  have g₂ : ∀ r, r ∉ [Reg.r0, .r7, .r8, .r9] → r ≠ .r12 → s₂.gpr r = t.gpr r := fun r h h12 => by
-    rw [o₂.gpr r h, i₁.gpr r (fun e => h (by rw [e]; decide)) h12]
-  have g₄ : ∀ r, r ∉ [Reg.r0, .r1, .r2, .r3, .lr] → s₄.gpr r = s₃.gpr r := fun r h =>
+  have g₂ : ∀ r, r ∉ [Reg.r0, .r1, .r2, .r7, .r8, .r9] → r ≠ .r12 → s₂.gpr r = t.gpr r := fun r h h12 => by
+    rw [o₂.gpr r (fun hm => h (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢; rcases hm with rfl | rfl | rfl | rfl <;> simp)), i₁.gpr r (fun e => h (by rw [e]; decide))
+      (fun e => h (by rw [e]; decide)) (fun e => h (by rw [e]; decide)) h12]
+  have g₄ : ∀ r, r ∉ [Reg.r0, .r1, .r2, .r3, .r12, .lr] → s₄.gpr r = s₃.gpr r := fun r h =>
     k₄.gpr r (fun e => h (by rw [e]; decide)) (fun e => h (by rw [e]; decide)) (fun e => h (by rw [e]; decide))
-      (fun e => h (by rw [e]; decide)) (fun e => h (by rw [e]; decide))
+      (fun e => h (by rw [e]; decide)) (fun e => h (by rw [e]; decide)) (fun e => h (by rw [e]; decide))
   have g₇ : ∀ r, r ∉ [Reg.r0, .r1, .r2] → s₇.gpr r = s₄.gpr r := fun r h => by
     rw [u₇.other r (fun e => h (by rw [e]; decide)), u₆.other r (fun e => h (by rw [e]; decide)),
       u₅.other r (fun e => h (by rw [e]; decide))]
@@ -200,9 +199,10 @@ theorem fblock_ok {p : Params} (hp : VS p) {σ t : State} (hK : VG p σ) (hc : C
   have e6 : s₃.gpr .r6 = 0 := u₃.gpr
   have hm₃ : s₃.mem = s₁.mem := by rw [u₃.mem, o₂.mem]
   have hm₇ : s₇.mem = s₄.mem := by rw [u₇.mem, u₆.mem, u₅.mem]
-  have k₇ : Keep t s₇ := i₁.keep.trans (o₂.keep.trans ((upd_keep u₃).trans (k₄.keep.trans ((upd_keep u₅).trans
-    ((upd_keep u₆).trans (upd_keep u₇))))))
-  have c₁ : Ctx p σ s₁ := hc.of_frame hn32 hK i₁.keep.rd i₁.keep.wr i₁.keep.sp (i₁.gpr _ (by decide) (by decide))
+  have k₇ : Kp t s₇ := i₁.keep.trans ((Kp.of (o₂.keep.trans (upd_keep u₃))).trans (k₄.keep.trans
+    (Kp.of ((upd_keep u₅).trans ((upd_keep u₆).trans (upd_keep u₇))))))
+  have c₁ : Ctx p σ s₁ := hc.of_frame hn32 hK i₁.keep.rd i₁.keep.wr i₁.keep.sp
+    (i₁.gpr _ (by decide) (by decide) (by decide) (by decide))
     i₁.frame (seed_free hn32 σ)
   have c₇ : Ctx p σ s₇ := by
     refine c₁.of_frame hn32 hK (by rw [k₇.rd, i₁.keep.rd]) (by rw [k₇.wr, i₁.keep.wr]) (by rw [k₇.sp, i₁.keep.sp])

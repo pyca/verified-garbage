@@ -55,10 +55,7 @@ abbrev MidS (p : Params) (σ t : State) : Prop :=
   (famOf p).Mid (bytesAt t.mem (at' (scrB σ) Layout.oMid) 32) (pk2 p σ)
 
 /-- The block after the hashes. -/
-abbrev fblock (p : Params) : List Instr :=
-  Impl.SlhDsa.Arm.Shake.seedLanes p ++ Impl.SlhDsa.Arm.Shake.parseIdx p ++ [.mov .r6 (.imm 0)] ++
-    Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7 ++
-    [mov .r0 .r4, .dp .add .r1 .r10 (.imm (BitVec.ofNat 32 p.n)), mov .r2 .r9]
+abbrev fblock (p : Params) : Prog isa := Impl.SlhDsa.Arm.Shake.forsArgs p
 
 /-- What holds at FORS's call. -/
 structure FPre (p : Params) (σ u : State) : Prop where
@@ -95,31 +92,33 @@ theorem r_lanes (hK : SG p σ) {rs : List Region} (hs : ∀ r ∈ rs, Region.Sub
 theorem fblock_ok (hp : IP p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
     (hR : bytesAt t.mem (State.addr (sigB σ)) p.n = Rv p σ)
     (hD : bytesAt t.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ) (hM : MidS p σ t) :
-    WP isa (.block (fblock p)) t (FPre p σ) := by
+    WP isa (fblock p) t (FPre p σ) := by
   have vp := hp.vp
   have hn := vp.n
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have hm := vp.m64
-  simp only [fblock, List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_app (seedLanes_ok hn (hc.scr hK)) fun s₁ i₁ => ?_
-  have c₁ : Ctx p σ s₁ := hc.of_frame hn32 hK i₁.keep.rd i₁.keep.wr i₁.keep.sp (i₁.gpr _ (by decide) (by decide))
-    (i₁.gpr _ (by decide) (by decide)) i₁.frame (seed_free hn32 σ)
+  simp only [fblock, Impl.SlhDsa.Arm.Shake.forsArgs]
+  refine WP.seq (WP.mono (seedLanes_ok hn (hc.scr hK)) fun s₁ i₁ => ?_)
+  have c₁ : Ctx p σ s₁ := hc.of_frame hn32 hK i₁.keep.rd i₁.keep.wr i₁.keep.sp
+    (i₁.gpr _ (by decide) (by decide) (by decide) (by decide))
+    (i₁.gpr _ (by decide) (by decide) (by decide) (by decide)) i₁.frame (seed_free hn32 σ)
   have hD₁ : bytesAt s₁.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ := by
     rw [bytesAt_frame i₁.frame (seedRegions_disj hn32 _ (by rw [oDigest_eq, oA_eq]; omega_using [hm]))
       (by omega_using [hm]), hD]
+  refine WP.seq ?_
   refine parseIdx_ok hp (c₁.scr hK) fun s₂ o₂ e₂ e₂' => ?_
   rw [hD₁] at e₂ e₂'
-  refine wp_mov (eval_imm (by decide)) fun s₃ u₃ => ?_
+  refine wp_mov (eval_imm (by decide)) fun s₃ u₃ => WP.block_nil ?_
   have c₃ : Ctx p σ s₃ := c₁.of_regs (by rw [u₃.rd, o₂.keep.rd]) (by rw [u₃.wr, o₂.keep.wr])
     (by rw [u₃.sp, o₂.keep.sp]) (by rw [u₃.other _ (by decide), o₂.gpr _ (by decide)])
     (by rw [u₃.other _ (by decide), o₂.gpr _ (by decide)]) (by rw [u₃.mem, o₂.mem])
-  refine wp_app (treeLanes_ok hn (layer := .r6) (hi := .r8) (lo := .r7) (by decide) (by decide) (by decide)
-    (c₃.scr hK)) fun s₄ t₄ => ?_
+  refine WP.seq (WP.mono (treeLanes_ok hn (layer := .r6) (hi := .r8) (lo := .r7) (by decide) (by decide) (by decide)
+    (c₃.scr hK)) fun s₄ t₄ => ?_)
   refine wp_movr fun s₅ u₅ => wp_dp (op := .add) (eval_imm (enc_n vp)) fun s₆ u₆ => wp_movr fun s₇ u₇ => WP.block_nil ?_
   have hm₇ : s₇.mem = s₄.mem := by rw [u₇.mem, u₆.mem, u₅.mem]
-  have g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .lr → s₇.gpr r = s₃.gpr r := fun r h0 h1 h2 h3 hl => by
-    rw [u₇.other _ h2, u₆.other _ h1, u₅.other _ h0, t₄.gpr r h0 h1 h2 h3 hl]
-  have kk : Keep s₃ s₇ := t₄.keep.trans ((upd_keep u₅).trans ((upd_keep u₆).trans (upd_keep u₇)))
+  have g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → s₇.gpr r = s₃.gpr r :=
+    fun r h0 h1 h2 h3 h12 hl => by rw [u₇.other _ h2, u₆.other _ h1, u₅.other _ h0, t₄.gpr r h0 h1 h2 h3 h12 hl]
+  have kk : Kp s₃ s₇ := t₄.keep.trans (Kp.of ((upd_keep u₅).trans ((upd_keep u₆).trans (upd_keep u₇))))
   have hm₃ : s₃.mem = s₁.mem := by rw [u₃.mem, o₂.mem]
   have hp₃ : pairOf s₃ = Tv p σ := by
     simp only [pairOf]; rw [u₃.other _ (by decide), u₃.other _ (by decide)]; exact e₂
@@ -137,8 +136,8 @@ theorem fblock_ok (hp : IP p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
       (∀ r ∈ adrsRegions p.n (scrB σ), Region.Disjoint ⟨a, l⟩ r) →
       bytesAt s₇.mem a l = bytesAt t.mem a l := fun hl h₁ h₂ => by
     rw [hm₇, bytesAt_frame t₄.frame h₂ hl, hm₃, bytesAt_frame i₁.frame h₁ hl]
-  refine ⟨c₃.of_frame hn32 hK kk.rd kk.wr kk.sp (g _ (by decide) (by decide) (by decide) (by decide) (by decide))
-      (g _ (by decide) (by decide) (by decide) (by decide) (by decide)) (by rw [hm₇]; exact t₄.frame)
+  refine ⟨c₃.of_frame hn32 hK kk.rd kk.wr kk.sp (g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+      (g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) (by rw [hm₇]; exact t₄.frame)
       (adrs_free hn32 σ), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hm₇]
     refine env_of hn hpk ?_ t₄.frame t₄.lanes
@@ -146,20 +145,20 @@ theorem fblock_ok (hp : IP p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
       (by decide)]
     exact hM
   · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, t₄.gpr _ (by decide) (by decide) (by decide)
-      (by decide) (by decide), c₃.r4]
+      (by decide) (by decide) (by decide), c₃.r4]
   · rw [u₇.other _ (by decide), u₆.gpr]
     simp only [dpAp]
-    rw [u₅.other _ (by decide), t₄.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide),
-      u₃.other _ (by decide), o₂.gpr _ (by decide), i₁.gpr _ (by decide) (by decide), hr.r10]
+    rw [u₅.other _ (by decide), t₄.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      u₃.other _ (by decide), o₂.gpr _ (by decide), i₁.gpr _ (by decide) (by decide) (by decide) (by decide), hr.r10]
   · rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), t₄.gpr _ (by decide) (by decide) (by decide)
-      (by decide) (by decide), u₃.other _ (by decide)]
+      (by decide) (by decide) (by decide), u₃.other _ (by decide)]
     exact e₂'
   · rw [show pairOf s₇ = pairOf s₃ by
-      simp only [pairOf, g .r7 (by decide) (by decide) (by decide) (by decide) (by decide),
-        g .r8 (by decide) (by decide) (by decide) (by decide) (by decide)], hp₃]
-  · rw [g .r9 (by decide) (by decide) (by decide) (by decide) (by decide), u₃.other _ (by decide)]; exact e₂'
-  · rw [g .r10 (by decide) (by decide) (by decide) (by decide) (by decide), u₃.other _ (by decide),
-      o₂.gpr _ (by decide), i₁.gpr _ (by decide) (by decide), hr.r10]
+      simp only [pairOf, g .r7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+        g .r8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)], hp₃]
+  · rw [g .r9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), u₃.other _ (by decide)]; exact e₂'
+  · rw [g .r10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), u₃.other _ (by decide),
+      o₂.gpr _ (by decide), i₁.gpr _ (by decide) (by decide) (by decide) (by decide), hr.r10]
   · rw [low (by omega_using [hn32]) (r_lanes hK (seed_sub hn32 σ)) (r_lanes hK (adrs_sub hn32 σ)), hR]
   · rw [low (by omega_using [hm]) (seedRegions_disj hn32 _ (by rw [oDigest_eq, oA_eq]; omega_using [hm]))
       (adrsRegions_disj hn32 _ (by rw [oDigest_eq, oA_eq]; omega_using [hm])), hD]
@@ -249,7 +248,7 @@ end
 theorem signBodyWith_eq (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (hR hD : Prog isa) :
     Impl.SlhDsa.Arm.Shake.signBodyWith p f hR hD =
       .seq (.block (Impl.SlhDsa.Arm.Shake.signPro p 4)) (.seq hR (.seq hD
-        (.seq (.block (fblock p))
+        (.seq (fblock p)
           (.seq (.call f.forsName (Impl.SlhDsa.Arm.Shake.forsCode p f))
             (.seq (.block (([.mov .r6 (.imm 0), mov .r5 .r10] : List Instr) ++ addI .r5 (p.n + p.forsSigLen) .r0))
               (.seq (.loop (Impl.SlhDsa.Arm.Shake.layerBody p f) .ne)

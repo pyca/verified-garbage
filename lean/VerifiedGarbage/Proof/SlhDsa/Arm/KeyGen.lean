@@ -148,9 +148,7 @@ abbrev proCode1 (p : Params) : List Instr :=
   saveRegsAt Layout.oTop .r3 topSaved ++ [mov .r4 .r3, mov .r5 .r1, mov .r6 .r2] ++ keysIn p 3 .r0
 
 /-- The block after `m`: the lanes and the arguments of the call. -/
-abbrev proCode2 (p : Params) : List Instr :=
-  seedLanes p ++ [.mov .r7 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov .r8 (.imm 0)] ++
-    treeLanes p .r7 .r8 .r8 ++ [mov .r0 .r4] ++ movI .r1 (2 ^ 31 - 1) ++ lea .r2 .r4 Layout.oSigTmp
+abbrev proCode2 (p : Params) : Prog isa := Impl.SlhDsa.Arm.Shake.keyArgs p
 
 /-- The last block of `keyGen`. -/
 abbrev tailCode (p : Params) : List Instr :=
@@ -158,7 +156,7 @@ abbrev tailCode (p : Params) : List Instr :=
 
 theorem keyGenWith_eq (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (m : Prog isa) :
     Impl.SlhDsa.Arm.Shake.keyGenWith p f m =
-      .seq (.block (proCode1 p)) (.seq m (.seq (.block (proCode2 p))
+      .seq (.block (proCode1 p)) (.seq m (.seq (proCode2 p)
         (.seq (.call f.xmssName (Impl.SlhDsa.Arm.Shake.xmssCode p f)) (.block (tailCode p))))) := rfl
 
 /-- After the first block, from the entry `σ` with `scratch = S` and `seeds = X`. -/
@@ -251,7 +249,7 @@ theorem pro1_ok {p : Params} (hz : KSz p) {σ : State} (hK : KG p σ) :
   · rw [i₅.keys c hc, hX₀ c hc]
 
 theorem pro2_ok {p : Params} (hz : KSz p) {σ s : State} (hK : KG p σ) (h : MPost p σ s) :
-    WP isa (.block (proCode2 p)) s (KPro p σ (σ.gpr .r3) (σ.gpr .r0)) := by
+    WP isa (proCode2 p) s (KPro p σ (σ.gpr .r3) (σ.gpr .r0)) := by
   have hn := hz.nv
   have hn32 := hn.le
   obtain ⟨h₁, hmid⟩ := h
@@ -261,27 +259,27 @@ theorem pro2_ok {p : Params} (hz : KSz p) {σ s : State} (hK : KG p σ) (h : MPo
   have fS : S.toNat + scratchLen ≤ 2 ^ 32 := hS ▸ hK.f_scr
   have hw : (⟨State.addr S, scratchLen⟩ : Region) ∈ σ.wr := by rw [hK.wr, hS]; simp
   have hs₅ : Scr s S := ⟨h₁.r4, by rw [h₁.wr]; exact hw, fS⟩
-  simp only [proCode2, List.append_assoc]
-  refine wp_app (seedLanes_ok hn hs₅) fun s₆ i₆ => ?_
-  simp only [List.cons_append, List.nil_append]
-  refine wp_mov (eval_imm hz.enc) fun s₇ u₇ => wp_mov (eval_imm (by decide)) fun s₈ u₈ => ?_
-  have hs₈ : Scr s₈ S := hs₅.keep (by rw [u₈.other _ (by decide), u₇.other _ (by decide),
-    i₆.gpr _ (by decide) (by decide)]) (i₆.keep.trans ((upd_keep u₇).trans (upd_keep u₈)))
+  simp only [proCode2, Impl.SlhDsa.Arm.Shake.keyArgs]
+  refine WP.seq (WP.mono (seedLanes_ok hn hs₅) fun s₆ i₆ => ?_)
+  refine WP.seq (wp_mov (eval_imm hz.enc) fun s₇ u₇ => wp_mov (eval_imm (by decide)) fun s₈ u₈ => WP.block_nil ?_)
+  have hs₈ : Scr s₈ S := hs₅.kp (by rw [u₈.other _ (by decide), u₇.other _ (by decide),
+    i₆.gpr _ (by decide) (by decide) (by decide) (by decide)]) (i₆.keep.trans (Kp.of ((upd_keep u₇).trans (upd_keep u₈))))
   have h7 : (s₈.gpr .r7).toNat = p.d - 1 := by
     rw [u₈.other _ (by decide), u₇.gpr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hz.d])]
   have h8 : (s₈.gpr .r8).toNat = 0 := by rw [u₈.gpr]; rfl
-  refine wp_app (treeLanes_ok hn (layer := .r7) (hi := .r8) (lo := .r8) (by decide) (by decide) (by decide) hs₈)
-    fun s₉ t₉ => ?_
+  refine WP.seq (WP.mono (treeLanes_ok hn (layer := .r7) (hi := .r8) (lo := .r8) (by decide) (by decide) (by decide) hs₈)
+    fun s₉ t₉ => ?_)
   rw [h7, h8, Nat.zero_mul, Nat.zero_add] at t₉
   refine wp_movr fun s₁₀ u₁₀ => movI_ok fun s₁₁ u₁₁ => ?_
   rw [← List.append_nil (lea .r2 .r4 Layout.oSigTmp)]
   refine lea_ok (.inl (by decide)) fun s₁₂ u₁₂ => WP.block_nil ?_
-  have h4₉ : s₉.gpr .r4 = S := by rw [t₉.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), hs₈.r4]
+  have h4₉ : s₉.gpr .r4 = S := by
+    rw [t₉.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hs₈.r4]
   have h4₁₁ : s₁₁.gpr .r4 = S := by rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), h4₉]
   have hm : s₁₂.mem = s₉.mem := by rw [u₁₂.mem, u₁₁.mem, u₁₀.mem]
   have hm₈ : s₈.mem = s₆.mem := by rw [u₈.mem, u₇.mem]
-  have k₁₂ : Keep s s₁₂ := i₆.keep.trans ((upd_keep u₇).trans ((upd_keep u₈).trans
-    (t₉.keep.trans ((upd_keep u₁₀).trans ((upd_keep u₁₁).trans (upd_keep u₁₂))))))
+  have k₁₂ : Kp s s₁₂ := i₆.keep.trans ((Kp.of ((upd_keep u₇).trans (upd_keep u₈))).trans
+    (t₉.keep.trans (Kp.of ((upd_keep u₁₀).trans ((upd_keep u₁₁).trans (upd_keep u₁₂))))))
   -- what is below the lanes is kept by the copies of `PK.seed` and the addresses
   have hlow : ∀ {o l : Nat}, o + l ≤ Layout.oA →
       bytesAt s₁₂.mem (at' S o) l = bytesAt s.mem (at' S o) l := fun {o l} h => by
@@ -293,11 +291,11 @@ theorem pro2_ok {p : Params} (hz : KSz p) {σ s : State} (hK : KG p σ) (h : MPo
     by rw [k₁₂.rd, h₁.rd], by rw [k₁₂.wr, h₁.wr], ?_,
     fun c hc => by rw [hlow (by rw [oKeys_eq, oA_eq]; omega_using [hc, hn32]), h₁.keys c hc], ?_⟩
   · rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide),
-      t₉.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), u₈.other _ (by decide),
-      u₇.other _ (by decide), i₆.gpr _ (by decide) (by decide), h₁.r5]
+      t₉.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), u₈.other _ (by decide),
+      u₇.other _ (by decide), i₆.gpr _ (by decide) (by decide) (by decide) (by decide), h₁.r5]
   · rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide),
-      t₉.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), u₈.other _ (by decide),
-      u₇.other _ (by decide), i₆.gpr _ (by decide) (by decide), h₁.r6]
+      t₉.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), u₈.other _ (by decide),
+      u₇.other _ (by decide), i₆.gpr _ (by decide) (by decide) (by decide) (by decide), h₁.r6]
   · rw [hm]
     have e2 := h₁.saved.frame i₆.frame (seedRegions_disj hn32 S (by rw [oTop_eq, oA_eq]; omega_using []))
     exact e2.frame (by rw [← hm₈]; exact t₉.frame) (adrsRegions_disj hn32 S (by rw [oTop_eq, oA_eq]; omega_using []))
@@ -612,7 +610,7 @@ theorem ct_pro1 {p : Params} (hp : Set4 p) (hr : ∀ x y, P x y → ∀ r ∈ [R
   rcases hp with rfl | rfl | rfl | rfl <;> exact taintR _ hr ⟨_, by taint_decide⟩
 
 theorem ct_pro2 {p : Params} (hp : Set4 p) (hr : ∀ x y, P x y → ∀ r ∈ [Reg.r4], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (proCode2 p)) fun _ _ => True := by
+    RelCT isa P (proCode2 p) fun _ _ => True := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact taintR _ hr ⟨_, by taint_decide⟩
 
 theorem ct_tail {p : Params} (hp : Set4 p) (hr : ∀ x y, P x y → ∀ r ∈ [Reg.r4, .r5, .r6], x.gpr r = y.gpr r) :
@@ -755,7 +753,8 @@ theorem midOk_sha2 : MidOk sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.midInit where
 theorem keyGen_noFrames (p : Params) {f : Impl.SlhDsa.Arm.Shake.Fns} {m : Prog isa} (hm : m.noFrames = true)
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true) :
     (Impl.SlhDsa.Arm.Shake.keyGenWith p f m).noFrames = true := by
-  simp only [Impl.SlhDsa.Arm.Shake.keyGenWith, Code.noFrames, hm, hxn, Bool.and_self]
+  simp only [Impl.SlhDsa.Arm.Shake.keyGenWith, Impl.SlhDsa.Arm.Shake.keyArgs, Impl.SlhDsa.Arm.Shake.seedLanes,
+    Impl.SlhDsa.Arm.Shake.treeLanes, Impl.SlhDsa.Arm.Shake.adrsLoop, Code.noFrames, hm, hxn, Bool.and_self]
 
 /-! The parameter sets, as their registrations name them: key generation as
 emitted (`Impl.SlhDsa.Arm.Fn.keyGen`, and `Fn.keyGenSha2` for SHA2's, the

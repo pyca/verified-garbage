@@ -65,23 +65,10 @@ vg_slhdsa_shake_256s_keygen:
 	str r12, [r4, #1432]
 	ldr r12, [r0, #92]
 	str r12, [r4, #1436]
-	ldr r12, [r4, #1408]
-	str r12, [r4, #2752]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #2756]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #2760]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #2764]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #2768]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #2772]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #2776]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #2780]
-	add r0, r4, #3264
+	add r0, r4, #2752
+	add r1, r4, #3264
+	mov r2, #4
+20:
 	ldr r12, [r4, #1408]
 	str r12, [r0, #0]
 	ldr r12, [r4, #1412]
@@ -99,150 +86,51 @@ vg_slhdsa_shake_256s_keygen:
 	ldr r12, [r4, #1436]
 	str r12, [r0, #28]
 	ldr r12, [r4, #1408]
-	str r12, [r4, #2880]
+	str r12, [r1, #0]
 	ldr r12, [r4, #1412]
-	str r12, [r4, #2884]
+	str r12, [r1, #4]
 	ldr r12, [r4, #1416]
-	str r12, [r4, #2888]
+	str r12, [r1, #8]
 	ldr r12, [r4, #1420]
-	str r12, [r4, #2892]
+	str r12, [r1, #12]
 	ldr r12, [r4, #1424]
-	str r12, [r4, #2896]
+	str r12, [r1, #16]
 	ldr r12, [r4, #1428]
-	str r12, [r4, #2900]
+	str r12, [r1, #20]
 	ldr r12, [r4, #1432]
-	str r12, [r4, #2904]
+	str r12, [r1, #24]
 	ldr r12, [r4, #1436]
-	str r12, [r4, #2908]
-	movw r0, #5472
-	add r0, r4, r0
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
-	ldr r12, [r4, #1408]
-	str r12, [r4, #3008]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #3012]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #3016]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #3020]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #3024]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #3028]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #3032]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #3036]
-	add r0, r4, #7680
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
-	ldr r12, [r4, #1408]
-	str r12, [r4, #3136]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #3140]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #3144]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #3148]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #3152]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #3156]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #3160]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #3164]
-	movw r0, #9888
-	add r0, r4, r0
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
+	str r12, [r1, #28]
+	add r0, r0, #128
+	add r1, r1, #2208
+	subs r2, r2, #1
+	bne 20b
 	mov r7, #7
 	mov r8, #0
 	rev r1, r7
 	rev r2, r8
 	rev r3, r8
 	mov lr, #0
-	str r1, [r4, #2784]
-	str lr, [r4, #2788]
-	str r2, [r4, #2792]
-	str r3, [r4, #2796]
-	add r0, r4, #3264
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #2912]
-	str lr, [r4, #2916]
-	str r2, [r4, #2920]
-	str r3, [r4, #2924]
-	movw r0, #5472
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3040]
-	str lr, [r4, #3044]
-	str r2, [r4, #3048]
-	str r3, [r4, #3052]
-	add r0, r4, #7680
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3168]
-	str lr, [r4, #3172]
-	str r2, [r4, #3176]
-	str r3, [r4, #3180]
-	movw r0, #9888
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
+	add r0, r4, #2784
+	mov r12, #4
+21:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #128
+	subs r12, r12, #1
+	bne 21b
+	add r0, r4, #3296
+	mov r12, #4
+22:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #2208
+	subs r12, r12, #1
+	bne 22b
 	mov r0, r4
 	mvn r1, #2147483648
 	movw r2, #29760
@@ -639,23 +527,10 @@ vg_slhdsa_shake_256s_sign:
 	push {r12, lr}
 	bl {vg_keccak_squeeze_scratch}
 	ldr r12, [sp], #8
-	ldr r12, [r4, #1408]
-	str r12, [r4, #2752]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #2756]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #2760]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #2764]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #2768]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #2772]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #2776]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #2780]
-	add r0, r4, #3264
+	add r0, r4, #2752
+	add r1, r4, #3264
+	mov r2, #4
+24:
 	ldr r12, [r4, #1408]
 	str r12, [r0, #0]
 	ldr r12, [r4, #1412]
@@ -673,106 +548,25 @@ vg_slhdsa_shake_256s_sign:
 	ldr r12, [r4, #1436]
 	str r12, [r0, #28]
 	ldr r12, [r4, #1408]
-	str r12, [r4, #2880]
+	str r12, [r1, #0]
 	ldr r12, [r4, #1412]
-	str r12, [r4, #2884]
+	str r12, [r1, #4]
 	ldr r12, [r4, #1416]
-	str r12, [r4, #2888]
+	str r12, [r1, #8]
 	ldr r12, [r4, #1420]
-	str r12, [r4, #2892]
+	str r12, [r1, #12]
 	ldr r12, [r4, #1424]
-	str r12, [r4, #2896]
+	str r12, [r1, #16]
 	ldr r12, [r4, #1428]
-	str r12, [r4, #2900]
+	str r12, [r1, #20]
 	ldr r12, [r4, #1432]
-	str r12, [r4, #2904]
+	str r12, [r1, #24]
 	ldr r12, [r4, #1436]
-	str r12, [r4, #2908]
-	movw r0, #5472
-	add r0, r4, r0
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
-	ldr r12, [r4, #1408]
-	str r12, [r4, #3008]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #3012]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #3016]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #3020]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #3024]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #3028]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #3032]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #3036]
-	add r0, r4, #7680
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
-	ldr r12, [r4, #1408]
-	str r12, [r4, #3136]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #3140]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #3144]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #3148]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #3152]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #3156]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #3160]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #3164]
-	movw r0, #9888
-	add r0, r4, r0
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
+	str r12, [r1, #28]
+	add r0, r0, #128
+	add r1, r1, #2208
+	subs r2, r2, #1
+	bne 24b
 	ldr r8, [r4, #1511]
 	ldr r7, [r4, #1515]
 	rev r8, r8
@@ -790,44 +584,26 @@ vg_slhdsa_shake_256s_sign:
 	rev r2, r8
 	rev r3, r7
 	mov lr, #0
-	str r1, [r4, #2784]
-	str lr, [r4, #2788]
-	str r2, [r4, #2792]
-	str r3, [r4, #2796]
-	add r0, r4, #3264
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #2912]
-	str lr, [r4, #2916]
-	str r2, [r4, #2920]
-	str r3, [r4, #2924]
-	movw r0, #5472
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3040]
-	str lr, [r4, #3044]
-	str r2, [r4, #3048]
-	str r3, [r4, #3052]
-	add r0, r4, #7680
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3168]
-	str lr, [r4, #3172]
-	str r2, [r4, #3176]
-	str r3, [r4, #3180]
-	movw r0, #9888
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
+	add r0, r4, #2784
+	mov r12, #4
+25:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #128
+	subs r12, r12, #1
+	bne 25b
+	add r0, r4, #3296
+	mov r12, #4
+26:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #2208
+	subs r12, r12, #1
+	bne 26b
 	mov r0, r4
 	add r1, r10, #32
 	mov r2, r9
@@ -836,49 +612,31 @@ vg_slhdsa_shake_256s_sign:
 	mov r5, r10
 	movw r0, #10592
 	add r5, r5, r0
-24:
+27:
 	rev r1, r6
 	rev r2, r8
 	rev r3, r7
 	mov lr, #0
-	str r1, [r4, #2784]
-	str lr, [r4, #2788]
-	str r2, [r4, #2792]
-	str r3, [r4, #2796]
-	add r0, r4, #3264
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #2912]
-	str lr, [r4, #2916]
-	str r2, [r4, #2920]
-	str r3, [r4, #2924]
-	movw r0, #5472
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3040]
-	str lr, [r4, #3044]
-	str r2, [r4, #3048]
-	str r3, [r4, #3052]
-	add r0, r4, #7680
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3168]
-	str lr, [r4, #3172]
-	str r2, [r4, #3176]
-	str r3, [r4, #3180]
-	movw r0, #9888
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
+	add r0, r4, #2784
+	mov r12, #4
+28:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #128
+	subs r12, r12, #1
+	bne 28b
+	add r0, r4, #3296
+	mov r12, #4
+29:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #2208
+	subs r12, r12, #1
+	bne 29b
 	mov r0, r4
 	mov r1, r9
 	mov r2, r5
@@ -891,7 +649,7 @@ vg_slhdsa_shake_256s_sign:
 	lsr r8, r8, #8
 	add r6, r6, #1
 	cmp r6, #8
-	bne 24b
+	bne 27b
 	ldr r5, [r4, #1284]
 	ldr r6, [r4, #1288]
 	ldr r7, [r4, #1292]
@@ -1117,23 +875,10 @@ vg_slhdsa_shake_256s_verify:
 	push {r12, lr}
 	bl {vg_keccak_squeeze_scratch}
 	ldr r12, [sp], #8
-	ldr r12, [r4, #1408]
-	str r12, [r4, #2752]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #2756]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #2760]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #2764]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #2768]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #2772]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #2776]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #2780]
-	add r0, r4, #3264
+	add r0, r4, #2752
+	add r1, r4, #3264
+	mov r2, #4
+25:
 	ldr r12, [r4, #1408]
 	str r12, [r0, #0]
 	ldr r12, [r4, #1412]
@@ -1151,106 +896,25 @@ vg_slhdsa_shake_256s_verify:
 	ldr r12, [r4, #1436]
 	str r12, [r0, #28]
 	ldr r12, [r4, #1408]
-	str r12, [r4, #2880]
+	str r12, [r1, #0]
 	ldr r12, [r4, #1412]
-	str r12, [r4, #2884]
+	str r12, [r1, #4]
 	ldr r12, [r4, #1416]
-	str r12, [r4, #2888]
+	str r12, [r1, #8]
 	ldr r12, [r4, #1420]
-	str r12, [r4, #2892]
+	str r12, [r1, #12]
 	ldr r12, [r4, #1424]
-	str r12, [r4, #2896]
+	str r12, [r1, #16]
 	ldr r12, [r4, #1428]
-	str r12, [r4, #2900]
+	str r12, [r1, #20]
 	ldr r12, [r4, #1432]
-	str r12, [r4, #2904]
+	str r12, [r1, #24]
 	ldr r12, [r4, #1436]
-	str r12, [r4, #2908]
-	movw r0, #5472
-	add r0, r4, r0
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
-	ldr r12, [r4, #1408]
-	str r12, [r4, #3008]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #3012]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #3016]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #3020]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #3024]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #3028]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #3032]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #3036]
-	add r0, r4, #7680
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
-	ldr r12, [r4, #1408]
-	str r12, [r4, #3136]
-	ldr r12, [r4, #1412]
-	str r12, [r4, #3140]
-	ldr r12, [r4, #1416]
-	str r12, [r4, #3144]
-	ldr r12, [r4, #1420]
-	str r12, [r4, #3148]
-	ldr r12, [r4, #1424]
-	str r12, [r4, #3152]
-	ldr r12, [r4, #1428]
-	str r12, [r4, #3156]
-	ldr r12, [r4, #1432]
-	str r12, [r4, #3160]
-	ldr r12, [r4, #1436]
-	str r12, [r4, #3164]
-	movw r0, #9888
-	add r0, r4, r0
-	ldr r12, [r4, #1408]
-	str r12, [r0, #0]
-	ldr r12, [r4, #1412]
-	str r12, [r0, #4]
-	ldr r12, [r4, #1416]
-	str r12, [r0, #8]
-	ldr r12, [r4, #1420]
-	str r12, [r0, #12]
-	ldr r12, [r4, #1424]
-	str r12, [r0, #16]
-	ldr r12, [r4, #1428]
-	str r12, [r0, #20]
-	ldr r12, [r4, #1432]
-	str r12, [r0, #24]
-	ldr r12, [r4, #1436]
-	str r12, [r0, #28]
+	str r12, [r1, #28]
+	add r0, r0, #128
+	add r1, r1, #2208
+	subs r2, r2, #1
+	bne 25b
 	ldr r8, [r4, #1511]
 	ldr r7, [r4, #1515]
 	rev r8, r8
@@ -1268,44 +932,26 @@ vg_slhdsa_shake_256s_verify:
 	rev r2, r8
 	rev r3, r7
 	mov lr, #0
-	str r1, [r4, #2784]
-	str lr, [r4, #2788]
-	str r2, [r4, #2792]
-	str r3, [r4, #2796]
-	add r0, r4, #3264
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #2912]
-	str lr, [r4, #2916]
-	str r2, [r4, #2920]
-	str r3, [r4, #2924]
-	movw r0, #5472
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3040]
-	str lr, [r4, #3044]
-	str r2, [r4, #3048]
-	str r3, [r4, #3052]
-	add r0, r4, #7680
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3168]
-	str lr, [r4, #3172]
-	str r2, [r4, #3176]
-	str r3, [r4, #3180]
-	movw r0, #9888
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
+	add r0, r4, #2784
+	mov r12, #4
+26:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #128
+	subs r12, r12, #1
+	bne 26b
+	add r0, r4, #3296
+	mov r12, #4
+27:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #2208
+	subs r12, r12, #1
+	bne 27b
 	mov r0, r4
 	add r1, r10, #32
 	mov r2, r9
@@ -1314,49 +960,31 @@ vg_slhdsa_shake_256s_verify:
 	mov r5, r10
 	movw r0, #10592
 	add r5, r5, r0
-25:
+28:
 	rev r1, r6
 	rev r2, r8
 	rev r3, r7
 	mov lr, #0
-	str r1, [r4, #2784]
-	str lr, [r4, #2788]
-	str r2, [r4, #2792]
-	str r3, [r4, #2796]
-	add r0, r4, #3264
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #2912]
-	str lr, [r4, #2916]
-	str r2, [r4, #2920]
-	str r3, [r4, #2924]
-	movw r0, #5472
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3040]
-	str lr, [r4, #3044]
-	str r2, [r4, #3048]
-	str r3, [r4, #3052]
-	add r0, r4, #7680
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
-	str r1, [r4, #3168]
-	str lr, [r4, #3172]
-	str r2, [r4, #3176]
-	str r3, [r4, #3180]
-	movw r0, #9888
-	add r0, r4, r0
-	str r1, [r0, #32]
-	str lr, [r0, #36]
-	str r2, [r0, #40]
-	str r3, [r0, #44]
+	add r0, r4, #2784
+	mov r12, #4
+29:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #128
+	subs r12, r12, #1
+	bne 29b
+	add r0, r4, #3296
+	mov r12, #4
+210:
+	str r1, [r0, #0]
+	str lr, [r0, #4]
+	str r2, [r0, #8]
+	str r3, [r0, #12]
+	add r0, r0, #2208
+	subs r12, r12, #1
+	bne 210b
 	mov r0, r4
 	mov r1, r9
 	mov r2, r5
@@ -1369,7 +997,7 @@ vg_slhdsa_shake_256s_verify:
 	lsr r8, r8, #8
 	add r6, r6, #1
 	cmp r6, #8
-	bne 25b
+	bne 28b
 	mov r1, #0
 	ldr r2, [r4, #1664]
 	ldr r3, [r4, #1440]

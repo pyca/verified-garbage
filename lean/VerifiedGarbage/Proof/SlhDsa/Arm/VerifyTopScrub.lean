@@ -195,15 +195,22 @@ theorem hashM_codeOk (p : Params) (xs : List Impl.SlhDsa.Arm.Shake.Arg) (dst : I
   unfold Impl.SlhDsa.Arm.Shake.hashM' Impl.SlhDsa.Arm.Shake.zeroState Impl.Words.Arm.zeroLoop
   exact CodeOk.seq (CodeOk.seq (blk8 _) (CodeOk.seq (blk8 _) (CodeOk.loop (blk8 _)))) (fold _ _ tail)
 
+/-- The lanes' `PK.seed` and addresses, in loops, use no frame. -/
+theorem lanes_codeOkVerify (p : Params) {n : Nat} (b : ∀ is, CodeOk (.block is) n) :
+    CodeOk (Impl.SlhDsa.Arm.Shake.forsArgs p) n ∧ CodeOk (Impl.SlhDsa.Arm.Shake.layerArgs p) n :=
+  have t : CodeOk (Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7) n :=
+    CodeOk.seq (b _) (CodeOk.seq (CodeOk.seq (b _) (CodeOk.loop (b _))) (CodeOk.seq (b _) (CodeOk.loop (b _))))
+  ⟨CodeOk.seq (CodeOk.seq (b _) (CodeOk.loop (b _))) (CodeOk.seq (b _) (CodeOk.seq t (b _))), CodeOk.seq t (b _)⟩
+
 /-- `verify`'s frames, the sponge functions', use at most 8 bytes, given that
 `forsPk` and `xmssPk` use none; it calls nothing indirectly. -/
 theorem verify_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (g : Impl.SlhDsa.Arm.Verify.VFns)
     (hfc : CodeOk (Impl.SlhDsa.Arm.Verify.forsPk p f) 0) (hxc : CodeOk (Impl.SlhDsa.Arm.Verify.xmssPk p f) 0) :
     CodeOk (Impl.SlhDsa.Arm.Verify.verify p f g) 16 := by
   have layer : CodeOk (Impl.SlhDsa.Arm.Verify.layerBody p f g) 8 :=
-    CodeOk.seq (blk8 _) (CodeOk.seq (CodeOk.call (hxc.mono (by decide))) (blk8 _))
+    CodeOk.seq (lanes_codeOkVerify p blk8).2 (CodeOk.seq (CodeOk.call (hxc.mono (by decide))) (blk8 _))
   have body : CodeOk (Impl.SlhDsa.Arm.Verify.verifyBody p f g) 8 :=
-    CodeOk.seq (blk8 _) (CodeOk.seq (hashM_codeOk _ _ _ _) (CodeOk.seq (blk8 _)
+    CodeOk.seq (blk8 _) (CodeOk.seq (hashM_codeOk _ _ _ _) (CodeOk.seq (lanes_codeOkVerify p blk8).1
       (CodeOk.seq (CodeOk.call (hfc.mono (by decide))) (CodeOk.seq (blk8 _) (CodeOk.seq (CodeOk.loop layer)
         (blk8 _))))))
   exact (CodeOk.seq (blk8 _) (CodeOk.ite (blk8 _) (CodeOk.seq (blk8 _) (CodeOk.ite (blk8 _) body)))).mono (by decide)

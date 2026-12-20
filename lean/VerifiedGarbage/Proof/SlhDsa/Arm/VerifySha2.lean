@@ -360,10 +360,10 @@ theorem verifySha2_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (g : Impl
     CodeOk (Impl.SlhDsa.Arm.Sha2.verify p f g) 16 := by
   have b16 : ∀ is, CodeOk (.block is : Prog isa) 16 := fun _ => (CodeOk.block _).mono (Nat.zero_le _)
   have layer : CodeOk (Impl.SlhDsa.Arm.Verify.layerBody p f g) 16 :=
-    CodeOk.seq (b16 _) (CodeOk.seq (CodeOk.call (hxc.mono (Nat.zero_le _))) (b16 _))
+    CodeOk.seq (VerifyTop.lanes_codeOkVerify p b16).2 (CodeOk.seq (CodeOk.call (hxc.mono (Nat.zero_le _))) (b16 _))
   have body : CodeOk (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g (Impl.SlhDsa.Arm.Sha2.hashDMid p)) 16 :=
     CodeOk.seq (b16 _) (CodeOk.seq (CodeOk.seq (hashD_codeOk p _) (Sha2Mid.midInit_codeOk.mono (Nat.zero_le _)))
-      (CodeOk.seq (b16 _)
+      (CodeOk.seq (VerifyTop.lanes_codeOkVerify p b16).1
       (CodeOk.seq (CodeOk.call (hfc.mono (Nat.zero_le _))) (CodeOk.seq (b16 _) (CodeOk.seq (CodeOk.loop layer)
         (b16 _))))))
   exact CodeOk.seq (b16 _) (CodeOk.ite (b16 _) (CodeOk.seq (b16 _) (CodeOk.ite (b16 _) body)))
