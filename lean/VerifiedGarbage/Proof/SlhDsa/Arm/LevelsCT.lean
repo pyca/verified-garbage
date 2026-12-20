@@ -97,7 +97,7 @@ theorem gb_eq {hE₁ : Entry p σ₁ S AU c h z₀ pk₁ a₁} {hE₂ : Entry p 
 theorem lanes_gb (hE : Entry p σ₁ S AU c h z₀ pk₁ a₁) (hz : NFam p) {z P : Nat} {L : List (List Byte)}
     {t₀ : State} (hs : LvStart hE t₀ L z P) {g : Nat} (hjP : 4 * g < P) {u : State}
     (hI : LvI hE t₀ L z P (4 * g) u) :
-    WP isa (.block (Tree.levelLanes ⟨p.n, p.len⟩)) u (GB hE (4 * g) P) := by
+    WP isa (Tree.levelLanes ⟨p.n, p.len⟩) u (GB hE (4 * g) P) := by
   have hc13 := hE.c_le hz
   have hbase : baseA σ₁ S < 2 ^ 24 := hE.v1
   have hB : baseA σ₁ S / 2 ^ (z + 1) ≤ baseA σ₁ S := Nat.div_le_self _ _
@@ -107,7 +107,7 @@ theorem lanes_gb (hE : Entry p σ₁ S AU c h z₀ pk₁ a₁) (hz : NFam p) {z 
     rw [show (2 * (4 * g) + 7) * p.n = 2 * (4 * g) * p.n + 7 * p.n by rw [Nat.add_mul]] at this; omega_using [this]
   refine WP.mono (lanes_ok hE hz (B := baseA σ₁ S / 2 ^ (z + 1)) hI.base (by rw [hI.keep _ (by decide), hs.r7]) hs.z14
     hI.v5 hI.r9 (by omega_using [hB, hbase, hjP, hc13, hPc]) hroom)
-    fun t ⟨hb, hg, _, _, _⟩ => ⟨hb, by rw [hg _ (by decide), hI.r9], by rw [hg _ (by decide), hI.keep _ (by decide), hs.r8]⟩
+    fun t ⟨hb, hg, _, _⟩ => ⟨hb, by rw [hg _ (by decide), hI.r9], by rw [hg _ (by decide), hI.keep _ (by decide), hs.r8]⟩
 
 theorem group_rel (hE₁ : Entry p σ₁ S AU c h z₀ pk₁ a₁) (hE₂ : Entry p σ₂ S AU c h z₀ pk₂ a₂)
     (hsp : σ₁.sp = σ₂.sp) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String) {z P : Nat}
@@ -323,14 +323,17 @@ theorem levels_verified {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (
 /-- `levels` has no frames, as `thash4`. -/
 theorem levels_noFrames (L : Layout) (name : String) {t4 : Prog isa} (h : t4.noFrames = true) :
     (Tree.levels L name t4).noFrames = true := by
-  simp [Tree.levels, Tree.align, Tree.heightBody, Tree.levelBody, thashCall, Code.noFrames, h]
+  simp [Tree.levels, Tree.align, Tree.heightBody, Tree.levelBody, Tree.levelLanes, Tree.levelOut, thashCall,
+    Code.noFrames, h]
 
 /-- What the cleanup of its callers needs of `levels`: no frame and no
 indirect call, given the same of `thash4`. -/
 theorem levels_codeOk (L : Layout) (name : String) {t4 : Prog isa} (h : CodeOk t4 0) :
     CodeOk (Tree.levels L name t4) 0 := by
   have body : CodeOk (Tree.levelBody L name t4) 0 :=
-    CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.call h)) (CodeOk.block _))
+    CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _)))
+      (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.call h))
+        (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop (CodeOk.block _)) (CodeOk.block _))))
   have height : CodeOk (Tree.heightBody L name t4) 0 :=
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop (CodeOk.block _))
       (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop body) (CodeOk.block _))))

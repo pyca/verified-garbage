@@ -41,7 +41,7 @@ theorem ck_scan {n : Nat} (hn : NOk n) (len : Nat) :
   rw [show Tree.scanBody ⟨n, len⟩ = Tree.scanBody ⟨n, 0⟩ from rfl]
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_lanes {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r5, .r7, .r9] (.block (Tree.levelLanes ⟨n, len⟩)) := by
+theorem ck_lanes {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r5, .r7, .r9] (Tree.levelLanes ⟨n, len⟩) := by
   rw [show Tree.levelLanes ⟨n, len⟩ = Tree.levelLanes ⟨n, 0⟩ from rfl]
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
@@ -49,7 +49,7 @@ theorem ck_args {n : Nat} (hn : NOk n) :
     Ck [.r4] (.block (thashArgs Layout.oA Layout.strideA (3 * n + 32) 4)) := by
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_out {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r5, .r8, .r9] (.block (Tree.levelOut ⟨n, len⟩)) := by
+theorem ck_out {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r5, .r8, .r9] (Tree.levelOut ⟨n, len⟩) := by
   rw [show Tree.levelOut ⟨n, len⟩ = Tree.levelOut ⟨n, 0⟩ from rfl]
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
