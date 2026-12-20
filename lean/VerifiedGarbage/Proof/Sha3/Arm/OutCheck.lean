@@ -17,13 +17,11 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 -- separate module: its checks by evaluation cost more than its imports, and `Out`'s proofs then do not repeat them
 
 /-!
-# Keccak-f[1600] on ARMv7: the blocks of the single-block permutation, by evaluation
+# Keccak-f[1600] on ARMv7: the blocks of the rounds for a short output, by evaluation
 
 The blocks of `Impl/Sha3/Arm/Out.lean` are checked by evaluating their code
 over the lane domain, as `enter` and `leave` are (`Proof/Sha3/Arm/Round.lean`):
 
-* `enterRate`: lanes 0 to 16 of the state, as stored, and zero words for
-  the others (`enterRate_ok`);
 * `leaveOut k`: the first `k` lanes of the interleaved state
   (`leaveOut_ok`);
 * `rcStores`: the round constants, as `enter` stores them (`rcStores_ok`).
@@ -34,72 +32,6 @@ over the lane domain, as `enter` and `leave` are (`Proof/Sha3/Arm/Round.lean`):
 namespace VG.Proof.Sha3.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Bitslice VG.Impl.Sha3.Arm
-
-/-! ## `enterRate` -/
-
-/-- The words of lanes 0 to 16 of the interleaved state are the bits of the
-state they are, and those of lanes 17 to 24 zero. -/
-def postInR (e : Env (Nat × Nat)) : Bool :=
-  ((List.range 34).all fun m => e.slot m == some (outWord (inBit m))) &&
-    (List.range 16).all fun i => e.slot (34 + i) == some (0, 0)
-
-theorem enterRate_check :
-    check (lanes 32 11) (cfg .r0 .r1) (linExt 0) (instrs enterRateCode.lit) envL postInR = true := by
-  lit_decide
-
-theorem enterRate_code : instrs enterRateCode.lit = enterRate := by rw [← enterRateCode.lit_eq]; rfl
-
-theorem stw_zero_lane (j h : Nat) : stw 0 j h = 0 := by
-  apply BitVec.eq_of_getLsbD_eq; intro q hq
-  rw [stw, getLsbD_rotateRight_lt _ _ _ hq, getLsbD_half]
-  simp
-
-/-- `enterRate`: lanes 0 to 16 of the state at `r0`, as stored at `r1`, and
-zero for lanes 17 to 24. -/
-theorem enterRate_ok {s : State} (hok : Ok (cfg .r0 .r1) s) :
-    ∃ s', runBlock isa enterRate s = some s' ∧
-      (∀ j < 25, ∀ h < 2, s'.mem.readW (wordAddr (s.gpr .r1) (2 * j + h)) 32 =
-        stw (if j < 17 then s.mem.readW (wordAddr (s.gpr .r0) (2 * j + 1)) 32 ++
-          s.mem.readW (wordAddr (s.gpr .r0) (2 * j)) 32 else 0) j h) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .r0 = s.gpr .r0 ∧ s'.gpr .r1 = s.gpr .r1 ∧
-      Frame [⟨State.addr (s.gpr .r1), 200⟩] s.mem s'.mem := by
-  let W : Nat → BitVec 32 := fun i => s.mem.readW (wordAddr (s.gpr .r0) i) 32
-  obtain ⟨e', he, hpost⟩ := of_check _ _ _ enterRate_check
-  rw [enterRate_code] at he
-  have hrel : Rel (LaneRel 11 (assign W (2 ^ 11))) (cfg .r0 .r1) (linExt 0) envL s := by
-    refine ⟨(fun _ _ h => by cases h), (fun _ _ _ h => by cases h), (fun j a hj h => ?_),
-      (fun _ _ h => by cases h)⟩
-    simp only [linExt, Option.some.injEq, Nat.zero_add] at h
-    subst h
-    exact inWord_rel W (by have : j < 50 := hj; omega_using [this])
-  obtain ⟨s', hs', p⟩ := run lanes_sound hok hrel he
-  simp only [postInR, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hpost
-  refine ⟨s', hs', fun j hj h hh => ?_, p.rd, p.wr, p.sp, p.ext, p.base, p.frame⟩
-  by_cases hj17 : j < 17
-  · rw [ite_eq_left hj17]
-    have hs : LaneRel 11 (assign W (2 ^ 11)) (outWord (inBit (2 * j + h)))
-        (s'.mem.readW (wordAddr (s.gpr .r1) (2 * j + h)) 32) := by
-      have := p.rel.slot (2 * j + h) _ (show 2 * j + h < 50 by omega_using [hj, hh])
-        (hpost.1 _ (by omega_using [hj17, hh]))
-      rw [p.base] at this
-      exact this
-    have bits := outWord_rel (fun q _ a ha => by
-      simp only [inBit, List.mem_singleton] at ha; subst ha; omega_using [hj, hh]) hs
-    apply BitVec.eq_of_getLsbD_eq; intro q hq
-    have hm : (q + sub32 0 (rot j h)) % 32 < 32 := Nat.mod_lt _ (by decide)
-    rw [bits q hq, stw, getLsbD_rotateRight_lt _ _ _ hq, getLsbD_half]
-    simp only [inBit, xorBits_cons, xorBits_nil, Bool.xor_false, hm, decide_true, Bool.true_and,
-      show (2 * j + h) / 2 = j by omega_using [hh], show (2 * j + h) % 2 = h by omega_using [hh]]
-    exact bitOf_lane W j (by omega_using [hm, hh])
-  · rw [ite_eq_right hj17, stw_zero_lane]
-    have hs : LaneRel 11 (assign W (2 ^ 11)) (0, 0) (s'.mem.readW (wordAddr (s.gpr .r1) (2 * j + h)) 32) := by
-      have := p.rel.slot (2 * j + h) _ (show 2 * j + h < 50 by omega_using [hj, hh])
-        (by
-          have e := hpost.2 (2 * j + h - 34) (by omega_using [hj, hj17, hh])
-          rwa [show 34 + (2 * j + h - 34) = 2 * j + h by omega_using [hj17]] at e)
-      rw [p.base] at this
-      exact this
-    rw [laneRel_const hs]; rfl
 
 /-! ## `leaveOut` -/
 

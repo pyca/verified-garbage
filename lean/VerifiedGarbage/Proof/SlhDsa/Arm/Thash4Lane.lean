@@ -157,6 +157,11 @@ theorem bytesAt_congr {m m' : Mem} {p : Addr} {c : Nat} (h : ∀ i < c, m' (p + 
 
 /-! ## Between the lanes -/
 
+/-- A message that takes the short path (`Impl.SlhDsa.Arm.Thash4.shortTest`):
+at least `lo n` lanes, shorter than a block. -/
+abbrev Short (n : Nat) (σ : State) : Prop :=
+  8 * Impl.SlhDsa.Arm.Thash4.lo n ≤ (σ.gpr .r2).toNat ∧ (σ.gpr .r2).toNat < 136
+
 /-- After `k` lanes. -/
 structure Base (n : Nat) (σ : State) (k : Nat) (s : State) : Prop where
   rd : s.rd = σ.rd
@@ -170,9 +175,9 @@ structure Base (n : Nat) (σ : State) (k : Nat) (s : State) : Prop where
   frame : Frame (chg σ n k) σ.mem s.mem
   saved : Spill.Saved s.mem (W σ) σ.gpr slots
   outs : ∀ j < k, bytesAt s.mem (outAt σ n j) n = Spec.Sha3.shake256 (msg σ j) n
-  /-- For messages shorter than a block, the round constants, which their
+  /-- For messages of the short path, the round constants, which their
   permutations take from the scratch space. -/
-  rc : (σ.gpr .r2).toNat < 136 → Proof.Sha3.Arm.RCs (rcb σ) s.mem
+  rc : Short n σ → Proof.Sha3.Arm.RCs (rcb σ) s.mem
 
 /-- Word `d` of the permutation's scratch space. -/
 theorem rcb_addr (hp : Thash4Pre shakeFam n σ) {d : Nat} (hd : d < 824) :
@@ -194,12 +199,12 @@ theorem Frame.work712 {m m' : Mem} (h : Frame [⟨W σ, 200⟩] m m') : Frame [�
     rw [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by decide)⟩
 
 /-- What a lane changes of the state: `work` below its saved registers, and
-the round constants only for a message of a block or more. -/
+the round constants only for a message of the general path. -/
 theorem Base.keep (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s s' : State} (hb : Base n σ k s)
     (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) (sp : s'.sp = s.sp)
     (g : ∀ r, r = .r4 ∨ r = .r5 ∨ r = .r6 ∨ r = .r7 ∨ r = .r8 → s'.gpr r = s.gpr r)
     (hf : Frame [⟨W σ, 712⟩] s.mem s'.mem)
-    (hrc : (σ.gpr .r2).toNat < 136 → Proof.Sha3.Arm.RCs (rcb σ) s.mem → Proof.Sha3.Arm.RCs (rcb σ) s'.mem) :
+    (hrc : Short n σ → Proof.Sha3.Arm.RCs (rcb σ) s.mem → Proof.Sha3.Arm.RCs (rcb σ) s'.mem) :
     Base n σ k s' where
   rd := rd.trans hb.rd
   wr := wr.trans hb.wr
@@ -450,9 +455,9 @@ private theorem LInv.of_fupd (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k 
   r11 := by rw [u.gpr]; exact h.r11
   st := by rw [u.mem]; exact h.st
 
-/-- The permutation of the state at `work`, for a message of a block or
-more. -/
-theorem perm_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) (hl : 136 ≤ (σ.gpr .r2).toNat) {s : State}
+/-- The permutation of the state at `work`, for a message of the general
+path. -/
+theorem perm_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) (hl : ¬ Short n σ) {s : State}
     (hb : Base n σ k s) :
     WP isa perm s fun t => Base n σ k t ∧ (∀ r ∈ preserved, r ≠ .lr → t.gpr r = s.gpr r) ∧
       stateAt t.mem (W σ) = keccakF (stateAt s.mem (W σ)) := by
@@ -485,7 +490,7 @@ theorem perm_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) (hl : 13
       · exact Region.sub_prefix (by decide)
       · show Region.Sub ⟨State.addr (σ.gpr .r4 + BitVec.ofNat 32 200), 512⟩ _
         rw [ea]; exact Offset.sub_base _ (by decide)
-    · exact fun h _ => absurd h (by omega_using [hl])
+    · exact fun h _ => absurd h hl
   · have h : r ≠ .r0 ∧ r ≠ .r1 := by
       revert hr hl; revert r; decide
     rw [cs r hr hl, u₂.other r h.2, u₁.other r h.1]
@@ -506,7 +511,8 @@ theorem body_ok (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k < 4) (hw : w 
   · refine WP.ite (decide (w % 17 = 16)) (by rw [show isa.eval .eq t = some t.z from rfl, ht.z]) (fun hb => ?_)
       (fun hb => ?_)
     · have h16 : w % 17 = 16 := of_decide_eq_true hb
-      refine WP.seq (WP.mono (perm_ok hp hk4 (by simp only [nw] at hw; omega_using [hw, hmod, h16]) ht.base)
+      refine WP.seq (WP.mono (perm_ok hp hk4 (fun (h : Short n σ) => absurd h.2
+          (by simp only [nw] at hw; omega_using [hw, hmod, h16])) ht.base)
         fun v ⟨hbv, hg, hst⟩ => ?_)
       refine wp_mov (op2_reg _ _) fun v₁ u₁ => WP.block_nil ?_
       refine ⟨hbv.regs hp hk4 u₁.rd u₁.wr u₁.sp (fun r hr => u₁.other r (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)) u₁.mem,
