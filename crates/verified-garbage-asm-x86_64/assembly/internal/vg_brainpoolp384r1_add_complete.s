@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp384r1_add_complete:
+	.cfi_startproc
 	mov r8, 736
 	mov r9, 1024
 	call {vg_brainpoolp384r1_mul_p}
@@ -1080,4 +1081,5 @@ vg_brainpoolp384r1_add_complete:
 	mov QWORD PTR [rdi+1008], r12
 	mov QWORD PTR [rdi+1016], r13
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -93,9 +93,13 @@ def taintSym (L : List String) : VG.Taint isa where
     cases e₁; cases e₂
     exact ⟨a, b, h.2⟩
   push := taintS.push
-  push_sound _ h := by cases h
+  push_sound h hs e₁ e₂ := by
+    obtain ⟨a, b⟩ := taintS.push_sound h.1 hs e₁ e₂
+    exact ⟨a, b, fun n hn => by rw [push_syms e₁, push_syms e₂]; exact h.2 n hn⟩
   pop := taintS.pop
-  pop_sound _ h := by cases h
+  pop_sound h hs e₁ e₂ := by
+    obtain ⟨a, b⟩ := taintS.pop_sound h.1 hs e₁ e₂
+    exact ⟨a, b, fun n hn => by rw [pop_syms e₁, pop_syms e₂]; exact h.2 n hn⟩
 
 kernel_fn fun (L : List String) => VG.Taint.check (taintSym L)
 
@@ -108,8 +112,8 @@ instance (L : List String) : LeFrame (taintSym L) where
   meet := LeFrame.meet (A := taintS)
   call := LeFrame.call (A := taintS)
   ret := LeFrame.ret (A := taintS)
-  push _ _ hs := by cases hs
-  pop _ _ hs := by cases hs
+  push := LeFrame.push (A := taintS)
+  pop := LeFrame.pop (A := taintS)
   join := LeFrame.join (A := taintS)
   bot := LeFrame.bot (A := taintS)
   join_lub := LeFrame.join_lub (A := taintS)
@@ -128,8 +132,10 @@ instance (L : List String) : LeFrame (taintSym L) where
   step_keeps i hk hΦF hΦ hs := LeFrame.step_keeps (A := taintS) (i.symMov L) hk hΦF hΦ hs
   call_keeps := LeFrame.call_keeps (A := taintS)
   ret_keeps := LeFrame.ret_keeps (A := taintS)
-  push_keeps _ _ _ _ hs := by cases hs
-  pop_keeps _ _ _ _ hs := by cases hs
+  push_keeps i hk hΦF hΦ hs := by
+    cases i <;> first | exact LeFrame.push_keeps (A := taintS) _ hk hΦF hΦ hs | cases hs
+  pop_keeps i hk hΦF hΦ hs := by
+    cases i <;> first | exact LeFrame.pop_keeps (A := taintS) _ hk hΦF hΦ hs | cases hs
 
 kernel_fn fun (L : List String) => VG.Taint.checkSum (taintSym L)
 kernel_fn fun (L : List String) => VG.Taint.checkSumLe (taintSym L)

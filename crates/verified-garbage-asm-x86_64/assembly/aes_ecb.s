@@ -5,8 +5,11 @@
 // gives.
 
 vg_aes_ecb_decrypt_vaes:
+	.cfi_startproc
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_aes_decrypt_blocks_vaes}
 	mov QWORD PTR [rsp], rax
@@ -15,6 +18,7 @@ vg_aes_ecb_decrypt_vaes:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -33,13 +37,19 @@ vg_aes_ecb_decrypt_vaes:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -49,9 +59,11 @@ vg_aes_ecb_decrypt_vaes:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_encrypt_vaes:
+	.cfi_startproc
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -460,11 +472,15 @@ vg_aes_ecb_encrypt_vaes:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_decrypt_aesni_avx:
+	.cfi_startproc
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_aes_decrypt_blocks_aesni}
 	mov QWORD PTR [rsp], rax
@@ -473,6 +489,7 @@ vg_aes_ecb_decrypt_aesni_avx:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -491,13 +508,19 @@ vg_aes_ecb_decrypt_aesni_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -507,9 +530,11 @@ vg_aes_ecb_decrypt_aesni_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_encrypt_aesni:
+	.cfi_startproc
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -752,11 +777,15 @@ vg_aes_ecb_encrypt_aesni:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_decrypt_aesni:
+	.cfi_startproc
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_aes_decrypt_blocks_aesni}
 	mov QWORD PTR [rsp], rax
@@ -765,6 +794,7 @@ vg_aes_ecb_decrypt_aesni:
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -783,13 +813,19 @@ vg_aes_ecb_decrypt_aesni:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -799,11 +835,15 @@ vg_aes_ecb_decrypt_aesni:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_encrypt_avx:
+	.cfi_startproc
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_aes_encrypt_blocks}
 	mov QWORD PTR [rsp], rax
@@ -812,6 +852,7 @@ vg_aes_ecb_encrypt_avx:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -830,13 +871,19 @@ vg_aes_ecb_encrypt_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -846,11 +893,15 @@ vg_aes_ecb_encrypt_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_decrypt_avx:
+	.cfi_startproc
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_aes_decrypt_blocks}
 	mov QWORD PTR [rsp], rax
@@ -859,6 +910,7 @@ vg_aes_ecb_decrypt_avx:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -877,13 +929,19 @@ vg_aes_ecb_decrypt_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -893,11 +951,15 @@ vg_aes_ecb_decrypt_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_encrypt:
+	.cfi_startproc
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_aes_encrypt_blocks}
 	mov QWORD PTR [rsp], rax
@@ -906,6 +968,7 @@ vg_aes_ecb_encrypt:
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -924,13 +987,19 @@ vg_aes_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -940,11 +1009,15 @@ vg_aes_ecb_encrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_ecb_decrypt:
+	.cfi_startproc
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_aes_decrypt_blocks}
 	mov QWORD PTR [rsp], rax
@@ -953,6 +1026,7 @@ vg_aes_ecb_decrypt:
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -971,13 +1045,19 @@ vg_aes_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 32
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -987,4 +1067,5 @@ vg_aes_ecb_decrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

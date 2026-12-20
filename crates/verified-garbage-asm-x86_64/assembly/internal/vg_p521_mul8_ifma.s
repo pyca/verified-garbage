@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_mul8_ifma:
+	.cfi_startproc
 	vbroadcasti64x4 zmm31, YMMWORD PTR [r10]
 	vpaddq zmm31, zmm0, zmm31
 	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+32]
@@ -490,4 +491,5 @@ vg_p521_mul8_ifma:
 	vpsllq zmm31, zmm27, 5
 	vpaddq zmm10, zmm28, zmm31
 	ret
+	.cfi_endproc
 	.p2align 6

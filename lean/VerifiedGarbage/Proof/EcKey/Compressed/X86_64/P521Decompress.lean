@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -97,9 +98,9 @@ theorem codeSp (adx : Bool) : (code adx).all (fun i => !VG.X86_64.isa.writesSp i
 included, meets its contract in constant time and returns without secret residue. -/
 theorem scrubbed (hL : Law Spec.P521.curve) (hI : InvSounds) (adx : Bool) :
     VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompress (Inverse.cfg adx))
-      (Spec.EcKey.P521.inst.decompressPublicKeyApi.contract abi 8) 32 := by
+      (Spec.EcKey.P521.inst.decompressPublicKeyApi.contract abi 16) 32 := by
   cases adx <;>
-  exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.inst.decompressPublicKeyApi)
+  exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.EcKey.P521.inst.decompressPublicKeyApi)
     { code := code _
       verified := verified hL hI _
       stack := 8
@@ -107,6 +108,6 @@ theorem scrubbed (hL : Law Spec.P521.curve) (hI : InvSounds) (adx : Bool) :
 
 theorem spSafe (adx : Bool) :
     (Impl.EcKey.Compressed.X86_64.Fn.decompress (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (codeSp adx)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (codeSp adx))
 
 end VG.Proof.EcKey.Compressed.X86_64.P521Decompress

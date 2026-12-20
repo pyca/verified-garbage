@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.Ed448.X86_64.Verify
 
 /-!
@@ -128,7 +129,8 @@ namespace VG.Impl.Ed448.X86_64.SignCached.Fn
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
-/-- `vg_ed448_sign_cached`, with the field arithmetic `v`, as emitted: its code, then its cleanup. -/
-def signCached (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 0 472 (_root_.VG.Impl.Ed448.X86_64.SignCached.signCachedFor v)
+/-- `vg_ed448_sign_cached`, with the field arithmetic `v`, as emitted: its code, then its cleanup,
+in a frame that saves `rbp` and copies its stack arguments (`Impl.Save.X86_64.withSaveArgs`). -/
+def signCached (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll .sse 0 472 (_root_.VG.Impl.Ed448.X86_64.SignCached.signCachedFor v)
 
 end VG.Impl.Ed448.X86_64.SignCached.Fn

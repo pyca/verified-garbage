@@ -660,18 +660,21 @@ private theorem sat_arg_3 : stackArg keygenSatState 3 = 32768 := by
 private theorem sat_arg_4 : stackArg keygenSatState 4 = 9216 := by
   decide +kernel
 
-theorem keygen_satisfiable (v : Backend) :
-    ∃ s, (Spec.Dsa.generateKeyContract abi (v.stack + 256)).pre s := by
-  have hb := v.stackBound
+theorem keygen_satisfiableN (extra : Nat) (hb : extra < 2 ^ 32) :
+    ∃ s, (Spec.Dsa.generateKeyContract abi (extra + 256)).pre s := by
   refine ⟨keygenSatState, ?_⟩
   sig_pre [Spec.Dsa.generateKeyContract, Spec.Dsa.generateKeySig, abi, argRegs, stackArgs_five']
   sig_and_intros
   all_goals try simp only [sat_arg_0, sat_arg_1, sat_arg_2, sat_arg_3, sat_arg_4]
   all_goals first
-    | (change v.stack + 256 ≤ 281474976710656; omega_using [hb])
+    | (change extra + 256 ≤ 281474976710656; omega_using [hb])
     | exact Region.disjoint_of_sep (by decide +kernel)
     | decide +kernel
     | (intro a h₁ h₂; simp only [Region.Contains, stackArgAddr, keygenSatState] at h₁ h₂; bv_omega)
+
+theorem keygen_satisfiable (v : Backend) :
+    ∃ s, (Spec.Dsa.generateKeyContract abi (v.stack + 256)).pre s :=
+  keygen_satisfiableN _ v.stackBound
 
 theorem keygen_verified (v : Backend) :
     Verified target (GenerateKey.code (keygenCheckName v) (keygenDeriveName v) (Fn.checkS v.nm v.ns v.bm v.bs)

@@ -206,22 +206,20 @@ residue. -/
 theorem front_scrubbed (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c))
-      (Spec.RsaPkcs1Enc.decryptPrecomputedApi.contract (X86_64.abi.withFns (fns (Dec.HH h) (Dec.privNameP c))) 1960)
+      (Spec.RsaPkcs1Enc.decryptPrecomputedApi.contract (X86_64.abi.withFns (fns (Dec.HH h) (Dec.privNameP c))) 2136)
       32 :=
-  verifiedScrubbedSlotted (sig := sig) (stack := 1752) (bytes := 200) (decLevel h c)
+  verifiedScrubbedSlottedA (sig := sig) (stack := 1752) (bytes := 200) (b := 168) (decLevel h c)
     (front_verified (Dec.decryptPrecomputed_verified h c) (Dec.decP_spSafe h c) (dec_depth h c)) (slotted h c)
-    (front_spSafe (Dec.decP_spSafe h c)) (direct_side h c) hk
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) preP_local
+    (front_spSafe (Dec.decP_spSafe h c)) (direct_side h c) hk (by decide)
+    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) (by decide) preP_local
     (fun vs m₁ m₂ m' r hl hp hb _ => postFP_in vs m₁ m₂ m' r hl hp hb)
     postFP_out satF'
-    (fun f hf vs m₁ m₂ hl hp hb _ => by
-      obtain rfl := Option.some.inj hf
-      exact (leakP_local hl hp fun b hb' a ha => (hb b hb' a ha).symm).symm)
+    (fun vs m₁ m₂ hl hp hb _ => leakP_local hl hp hb)
 
 theorem front_scrubbed_spSafe (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
     (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (plain_spSafe h c)
+  withSaveArgs_spSafe (scrubKs_spSafe (plain_spSafe h c))
 
 end
 

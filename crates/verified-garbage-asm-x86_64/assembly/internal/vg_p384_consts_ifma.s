@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_consts_ifma:
+	.cfi_startproc
 	movabs rax, 4611756387171549184
 	mov QWORD PTR [rdi+3296], rax
 	mov QWORD PTR [rdi+3304], rax
@@ -49,4 +50,5 @@ vg_p384_consts_ifma:
 	movabs rax, -9187333307715518336
 	mov QWORD PTR [rdi+3528], rax
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_p256_sign_k:
+	.cfi_startproc
 	call {vg_p256_setup}
 	call {vg_p256_mul_base}
 	mov rax, QWORD PTR [rdi+64]
@@ -682,4 +683,5 @@ vg_ecdsa_p256_sign_k:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

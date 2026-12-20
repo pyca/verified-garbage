@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -250,8 +251,8 @@ theorem exchange_codeSp : exchangeBrainpoolP320r1.all (fun i => !VG.X86_64.isa.w
 /-- `vg_ecdh_brainpoolp320r1` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP320r1`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP320r1 (Spec.Ecdh.BrainpoolP320r1.exchangeApi.contract X86_64.abi 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP320r1.exchangeApi)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP320r1 (Spec.Ecdh.BrainpoolP320r1.exchangeApi.contract X86_64.abi 32) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdh.BrainpoolP320r1.exchangeApi)
     { code := exchangeBrainpoolP320r1
       stack := 24
       verified := ecdh_verified hL hI
@@ -259,6 +260,6 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI 
 
 theorem exchange_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP320r1.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchange_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe exchange_codeSp)
 
 end VG.Proof.Ecdh.X86_64.BrainpoolP320r1

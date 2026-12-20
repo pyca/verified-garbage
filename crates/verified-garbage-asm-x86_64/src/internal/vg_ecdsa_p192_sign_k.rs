@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p192_sign_k() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"call {vg_p192_setup}
 .base64 "SIuHQAEAAEiJhwACAABIi4dIAQAASImHCAIAAEiLh1ABAABIiYcQAgAASIuHWAEAAEiJhxgCAABIi4dgAQAASImHIAIAAEiLh2gBAABIiYcoAgAASIuHcAEAAEiJhzACAABIi4d4AQAASImHOAIAAA=="
 call {vg_p192_mul}
@@ -33,8 +34,9 @@ call {vg_p192_mul_n}
 call {vg_p192_mul_n}
 .base64 "TImngAUAAEyJr4gFAABMiYeQBQAATImPmAUAAEnHxoAFAABJx8fAAAAA"
 call {vg_p192_mul_n}
-.base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYQSIuHyAQAAEghyEgPyEiJRghIi4fQBAAASCHISA/ISIkGSIuH2AQAAEghyEiLh6AFAABIIchID8hIiUYoSIuHqAUAAEghyEgPyEiJRiBIi4ewBQAASCHISA/ISIlGGEiLh7gFAABIIchIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyjD"
-.p2align 6"#,
+.base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYQSIuHyAQAAEghyEgPyEiJRghIi4fQBAAASCHISA/ISIkGSIuH2AQAAEghyEiLh6AFAABIIchID8hIiUYoSIuHqAUAAEghyEgPyEiJRiBIi4ewBQAASCHISA/ISIlGGEiLh7gFAABIIchIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p192_setup = sym crate::ec_p192::vg_p192_setup::vg_p192_setup,
         vg_p192_mul = sym crate::ec_p192::vg_p192_mul::vg_p192_mul,
         vg_inv4 = sym crate::ec_brainpoolp224r1::vg_inv4::vg_inv4,

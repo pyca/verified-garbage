@@ -5,6 +5,7 @@
 // gives.
 
 vg_dsa_small_7_1:
+	.cfi_startproc
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
 	xor ecx, ecx
@@ -20,4 +21,5 @@ vg_dsa_small_7_1:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
 	ret
+	.cfi_endproc
 	.p2align 6

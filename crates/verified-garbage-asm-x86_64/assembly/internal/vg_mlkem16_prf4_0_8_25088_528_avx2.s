@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_prf4_0_8_25088_528_avx2:
+	.cfi_startproc
 	mov r8, rbx
 	add r8, 25088
 	mov r9d, 0
@@ -826,4 +827,5 @@ vg_mlkem16_prf4_0_8_25088_528_avx2:
 	sub r10, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

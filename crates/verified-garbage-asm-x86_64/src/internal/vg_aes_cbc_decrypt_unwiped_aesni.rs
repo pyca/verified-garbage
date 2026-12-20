@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_cbc_decrypt_unwiped_aesni() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYnTSInKTInBTYnI80UPbzvzRA9vRxBmRQ8428DzRQ9/QBDzRA9vRyBmRQ8428DzRQ9/QCDzRA9vRzBmRQ8428DzRQ9/QDDzRA9vR0BmRQ8428DzRQ9/QEDzRA9vR1BmRQ8428DzRQ9/QFDzRA9vR2BmRQ8428DzRQ9/QGDzRA9vR3BmRQ8428DzRQ9/QHDzRA9vh4AAAABmRQ8428DzRQ9/gIAAAADzRA9vh5AAAABmRQ8428DzRQ9/gJAAAABIg/4K"
 je 20f
 .base64 "80QPb4egAAAAZkUPONvA80UPf4CgAAAA80QPb4ewAAAAZkUPONvA80UPf4CwAAAASIP+DA=="
@@ -46,7 +47,8 @@ je 29f
 .base64 "80UPb4CQAAAAZkEPON7A80UPb4CAAAAAZkEPON7A80UPb0BwZkEPON7A80UPb0BgZkEPON7A80UPb0BQZkEPON7A80UPb0BAZkEPON7A80UPb0AwZkEPON7A80UPb0AgZkEPON7A80UPb0AQZkEPON7A80QPbwdmQQ8438BmQQ/vx/NED2868w9/AkiDwhBIg+kB"
 jne 27b
 26:
-.base64 "80UPfzvD"
-.p2align 6"#,
+.base64 "80UPfzvD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

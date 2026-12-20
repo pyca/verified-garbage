@@ -769,6 +769,8 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "PUSH" (`50+rd`), "POP" (`58+rd`).
   | .push rs => some (rs.map fun r => plusReg false [] 0x50 (reg r))
   | .pop r k => some (List.replicate k (plusReg false [] 0x58 (reg r)))
+  | .save rs => some (rs.map fun r => plusReg false [] 0x50 (reg r))
+  | .restore rs => some (rs.reverse.map fun r => plusReg false [] 0x58 (reg r))
   -- "SUB" (`REX.W 83 /5 ib`, `REX.W 81 /5 id`) of `rsp` and `bytes`, and "ADD"
   -- (`REX.W 83 /0 ib`, `REX.W 81 /0 id`); for 128 bytes, `add rsp, -128` and
   -- `sub rsp, -128`, whose immediates fit in a byte (see `Instr.subRsp`).

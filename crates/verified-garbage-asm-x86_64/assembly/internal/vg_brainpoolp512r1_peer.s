@@ -5,6 +5,7 @@
 // gives.
 
 vg_brainpoolp512r1_peer:
+	.cfi_startproc
 	movabs rax, 5308921845433037317
 	mov QWORD PTR [rdi+2560], rax
 	movabs rax, 8736896622494316805
@@ -71,4 +72,5 @@ vg_brainpoolp512r1_peer:
 	and rax, rdx
 	mov QWORD PTR [rdi+2880], rax
 	ret
+	.cfi_endproc
 	.p2align 6

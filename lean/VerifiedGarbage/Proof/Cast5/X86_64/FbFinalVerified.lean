@@ -215,10 +215,9 @@ def finalFrameSat : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 1⟩]
   syms _ := 0x100000
 
-theorem finalFrame_sat (post : Spec.Cast5.cfbFinalSig.Post X86_64.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cfbFinalSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.cfbFinalPre X86_64.abi.ptrBits) post
-      true (8 + 240)).pre s := by
-  refine ⟨finalFrameSat, ?_⟩
+theorem finalFrame_pre (post : Spec.Cast5.cfbFinalSig.Post X86_64.abi.ptrBits) :
+    (Spec.Cast5.cfbFinalSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.cfbFinalPre X86_64.abi.ptrBits) post
+      true (8 + 240)).pre finalFrameSat := by
   generalize e : finalFrameSat = s
   sig_pre [Spec.Cast5.cfbFinalSig, Spec.Cast5.cfbFinalPre, X86_64.abi, X86_64.argRegs, ecbConsts_eq, Abi.withConsts,
     Abi.constRegions, Abi.constsHeld, stackBelow, s1234_length]
@@ -230,6 +229,10 @@ theorem finalFrame_sat (post : Spec.Cast5.cfbFinalSig.Post X86_64.abi.ptrBits) :
     rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   · repeat' apply And.intro
     all_goals first | rfl | decide | exact Or.inr rfl | exact Region.disjoint_of_sep (by decide)
+
+theorem finalFrame_sat (post : Spec.Cast5.cfbFinalSig.Post X86_64.abi.ptrBits) :
+    ∃ s, (Spec.Cast5.cfbFinalSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.cfbFinalPre X86_64.abi.ptrBits) post
+      true (8 + 240)).pre s := ⟨_, finalFrame_pre post⟩
 
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :

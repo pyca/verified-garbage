@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_xor_last() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIXSuQAAAABIidBIwegF"
 je 20f
 21:
@@ -29,7 +30,8 @@ je 24f
 .base64 "D7YED0QPtgQOTDHAiAQPSIPBAUg50Q=="
 jne 25b
 24:
-.base64 "xfh3TInJugAAAADD"
-.p2align 6"#,
+.base64 "xfh3TInJugAAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_xmsspk_128f_s104() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImf4AkAAEiJr+gJAABMiafwCQAATImv+AkAAEyJtwAKAABMib8ICgAASIn7SYn0SYnVSYn/SYHHIHcAAE2J/kG6AAAAAEG7AAAAAA=="
 20:
 .base64 "Qw+2BB9IicFIwegEQoiEW6B2AABIg+EPQoiMW6F2AABJAcJJAcpJg8MBSYP7EA=="
@@ -69,7 +70,8 @@ jmp 217f
 217:
 .base64 "uAAAAAKJgwANAAC4AAAAAImDBA0AAEyLkygKAABJg8IBRInQD8iJgwgNAABMidFNieNJ0+tEidgPyImDDA0AAEiJ30iBx+AMAAC+gAAAALpQAAAASIn5SIPBMEmJ2P9UJGhIi4MoCgAASIPAAUiJgygKAABIg/gD"
 jne 215b
-.base64 "SIuDEA0AAEmJBkiLgxgNAABJiUYITIu7CAoAAEyLswAKAABMi6v4CQAATIuj8AkAAEiLq+gJAABIi5vgCQAAww=="
-.p2align 6"#,
+.base64 "SIuDEA0AAEmJBkiLgxgNAABJiUYITIu7CAoAAEyLswAKAABMi6v4CQAATIuj8AkAAEiLq+gJAABIi5vgCQAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

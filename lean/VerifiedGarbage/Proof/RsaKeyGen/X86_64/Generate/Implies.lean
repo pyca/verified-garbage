@@ -89,7 +89,7 @@ private def genSat : State where
   rd := [⟨0x3000, 0⟩, ⟨0x6008, 16⟩]
   wr := [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 56⟩]
 
-private theorem gen_satN {n : Nat} (hn : n = stackUse ∨ n = 600) :
+private theorem gen_satN {n : Nat} (hn : n = stackUse ∨ n = 632) :
     ∃ s, (keySearchAskedContract abi n).pre s := by
   rcases hn with rfl | rfl
   all_goals
@@ -102,8 +102,8 @@ private theorem gen_satN {n : Nat} (hn : n = stackUse ∨ n = 600) :
       | exact Region.disjoint_of_sep (by decide +kernel)
       | decide +kernel
 
-/-- With 600 bytes of stack. -/
-theorem gen_sat600 : ∃ s, (keySearchAskedContract abi 600).pre s := gen_satN (.inr rfl)
+/-- With 632 bytes of stack. -/
+theorem gen_sat632 : ∃ s, (keySearchAskedContract abi 632).pre s := gen_satN (.inr rfl)
 
 theorem gen_implies : genContract.Implies (keySearchAskedContract abi stackUse) where
   pre := gen_implies_pre

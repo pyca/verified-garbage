@@ -39,6 +39,24 @@ macro_rules! vg_sym_pageoff {
     };
 }
 
+/// A directive of the unwind information (`.cfi_*`), on targets whose objects carry DWARF's
+/// (`.eh_frame`: ELF and Mach-O); nothing on Windows, whose unwind information (SEH) is not
+/// DWARF's.
+#[cfg(not(windows))]
+#[allow(unused_macros)]
+macro_rules! vg_cfi {
+    ($s:literal) => {
+        $s
+    };
+}
+#[cfg(windows)]
+#[allow(unused_macros)]
+macro_rules! vg_cfi {
+    ($s:literal) => {
+        ""
+    };
+}
+
 #[cfg(all(target_arch = "arm", target_endian = "little", not(target_vendor = "apple")))]
 #[rustfmt::skip]
 pub mod aes;

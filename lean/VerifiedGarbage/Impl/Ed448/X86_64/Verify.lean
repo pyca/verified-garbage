@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.Ed448.X86_64.VerifyEquation
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 
@@ -151,8 +152,9 @@ namespace VG.Impl.Ed448.X86_64.Verify.Fn
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll loopMinCold)
 
-/-- `vg_ed448_verify`, with the field arithmetic `v`, as emitted: its code, then its cleanup. -/
-def verify (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 32 280 (_root_.VG.Impl.Ed448.X86_64.Verify.verifyFor v)
+/-- `vg_ed448_verify`, with the field arithmetic `v`, as emitted: its code, then its cleanup,
+in a frame that saves `rbp` and copies its stack argument (`Impl.Save.X86_64.withSaveArgs`). -/
+def verify (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll .sse 32 280 (_root_.VG.Impl.Ed448.X86_64.Verify.verifyFor v)
   (lm := loopMinCold)
 
 end VG.Impl.Ed448.X86_64.Verify.Fn

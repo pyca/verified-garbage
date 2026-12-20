@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_expand_mask_poly8_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SImZgB4AAEyJoYgeAABMiamQHgAATImxmB4AAEiJy0mJ/EmJ1UmJ9kyJ50iDxwBIid5Ig8YASInaSIHCQBUAAA=="
 call {vg_shake256_66x8_avx512}
 .base64 "SInfSIPHAEyJ8U2J6EmDwAA="
@@ -29,8 +30,9 @@ call {vg_mldsa_bit_unpack_avx2}
 call {vg_mldsa_bit_unpack_avx2}
 .base64 "SInfSIHHmBIAAEyJ8U2J6EmBwAAcAAA="
 call {vg_mldsa_bit_unpack_avx2}
-.base64 "SInaSIuagB4AAEyLoogeAABMi6qQHgAATIuymB4AAMM="
-.p2align 6"#,
+.base64 "SInaSIuagB4AAEyLoogeAABMi6qQHgAATIuymB4AAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_shake256_66x8_avx512 = sym crate::mldsa87::vg_shake256_66x8_avx512::vg_shake256_66x8_avx512,
         vg_mldsa_bit_unpack_avx2 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
     )

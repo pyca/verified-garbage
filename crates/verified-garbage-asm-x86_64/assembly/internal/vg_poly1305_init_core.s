@@ -5,6 +5,7 @@
 // gives.
 
 vg_poly1305_init_core:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsi]
 	mov rcx, QWORD PTR [rsi+8]
 	mov rdx, QWORD PTR [rsi+16]
@@ -18,4 +19,5 @@ vg_poly1305_init_core:
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
 	ret
+	.cfi_endproc
 	.p2align 6

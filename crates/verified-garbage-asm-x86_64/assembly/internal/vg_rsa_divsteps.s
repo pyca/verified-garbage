@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_divsteps:
+	.cfi_startproc
 	mov rax, rdi
 	add rax, r9
 	add rax, r9
@@ -347,4 +348,5 @@ vg_rsa_divsteps:
 	sub rcx, rdx
 	mov QWORD PTR [rdi+56], rcx
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_p384_sign_k_ifma:
+	.cfi_startproc
 	call {vg_p384_setup}
 	call {vg_p384_mul_base_ifma}
 	mov rax, QWORD PTR [rdi+64]
@@ -353,4 +354,5 @@ vg_ecdsa_p384_sign_k_ifma:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

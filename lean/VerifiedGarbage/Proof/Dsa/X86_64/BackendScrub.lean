@@ -24,6 +24,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBody
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBodyCT
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCall
@@ -371,22 +372,74 @@ namespace VG.Proof.Dsa.X86_64.BackendScrub
 open VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 open VG.Proof.Dsa.X86_64 VG.Proof.Dsa.X86_64.Slots
 
+theorem randomSign_sat408 : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 408).pre s :=
+  ⟨_, randomPrevalidated_of_pre (random_sign_sat_pre 152 (by decide)) (by
+    change Spec.Dsa.validatePrivateKeyBytes 128 20 (Spec.Rsa.bytesAt randomSignSatState.mem 0x2000 424) = true
+    rw [random_sign_sat_key]
+    exact validPrivateKeyWitness_valid)⟩
+
+theorem generateKey_sat392 : ∃ s, (Spec.Dsa.generateKeyContract abi 392).pre s :=
+  keygen_satisfiableN 136 (by decide)
+
 /-- `Spec.Dsa.randomSignPrevalidatedApi`'s function as emitted over `A` meets its contract in constant
 time and returns without secret residue. -/
 theorem randomSign_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target
       (Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS A.backend.level (prevalidatedSignerName A.backend) A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.randomSignPrevalidatedApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 328) 32 := by
+      (Spec.Dsa.randomSignPrevalidatedApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 408) 32 := by
   have h := random_sign_prevalidated_verified A.backend
   rw [A.backend.stack_eq] at h
   have e := A.ok.randomSign
-  exact scrubbedPubFns A.backend.level 328 h (random_sign_sp A.backend.prevalidatedSigner) e.depth e.ins e.inames
+  have h0 := scrubbedPubFns (lm := VG.Impl.Scrub.X86_64.loopMinCold) A.backend.level 328 h (random_sign_sp A.backend.prevalidatedSigner) e.depth e.ins e.inames
     (by decide) rfl (Proof.Dsa.X86_64.Scrub.randomSignPrevalidatedOut 328)
+  have hl' : litSide 328 32 = true := by decide
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  refine VerifiedScrubbed.saveArgsFns (b := 72) h0 (by decide) (by decide) (by decide)
+    (scrubKs_spSafe (random_sign_sp A.backend.prevalidatedSigner)) (scrubKs_depth_of e.depth hl'.1.1.2)
+    (by
+      intro vs m₁ m₂ hl hb _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _], _ =>
+        simp only [Spec.Dsa.randomSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ at h
+        change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        erw [bytes_of hb.2.2.1]
+        exact h)
+    (by
+      intro vs m₁ m₂ m' r hl _ hb _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _], _ =>
+        simp only [Spec.Dsa.randomSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        erw [bytes_of hb.2.2.1, bytes_of hb.2.2.2.1, bytes_of hb.2.2.2.2.1]
+        exact h)
+    (Proof.Dsa.X86_64.Scrub.randomSignPrevalidatedOut 408)
+    (by
+      intro vs m₁ m₂ hl _ hb _
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _, _, _], _ =>
+        simp only [Spec.Dsa.randomSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₁ =
+          @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        erw [bytes_of hb.2.2.1, bytes_of hb.2.2.2.1, bytes_of hb.2.2.2.2.1]
+        rfl)
+    ?_ randomSign_sat408 (by decide)
+  intro n hn
+  unfold scrubAll at hn
+  rw [scrubKs_inames_eq] at hn
+  exact mem_pubFns (e.inames n hn)
 
 theorem randomSign_spSafe (A : SlotBackend) :
     (Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS A.backend.level (prevalidatedSignerName A.backend) A.nm A.ns A.bm
       A.bs).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (random_sign_sp A.backend.prevalidatedSigner)
+  withSaveArgs_spSafe (scrubKs_spSafe (random_sign_sp A.backend.prevalidatedSigner))
 
 /-- `Spec.Dsa.generateKeyApi`'s function as emitted over `A` meets its contract in constant
 time and returns without secret residue. -/
@@ -394,16 +447,49 @@ theorem generateKey_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target
       (Impl.Dsa.X86_64.Fn.generateKeyS A.backend.level (keygenCheckName A.backend) (keygenDeriveName A.backend) A.nm
         A.ns A.bm A.bs)
-      (Spec.Dsa.generateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 328) 32 := by
+      (Spec.Dsa.generateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 392) 32 := by
   have h := keygen_verified A.backend
   rw [A.backend.stack_eq] at h
   have e := A.ok.generateKey
-  exact scrubbedPubFns A.backend.level 328 h (keygen_sp A.backend) e.depth e.ins e.inames (by decide) rfl
-    (Proof.Dsa.X86_64.Scrub.generateKeyOut 328)
+  have h0 := scrubbedPubFns (lm := VG.Impl.Scrub.X86_64.loopMinCold) A.backend.level 328 h (keygen_sp A.backend) e.depth e.ins e.inames
+    (by decide) rfl (Proof.Dsa.X86_64.Scrub.generateKeyOut 328)
+  have hl' : litSide 328 32 = true := by decide
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  refine VerifiedScrubbed.saveArgsFns (b := 56) h0 (by decide) (by decide) (by decide)
+    (scrubKs_spSafe (keygen_sp A.backend)) (scrubKs_depth_of e.depth hl'.1.1.2)
+    (fun | [_, _, _, _, _, _, _, _, _, _, _], _, _, _, _, _, h => h)
+    (by
+      intro vs m₁ m₂ m' r hl _ hb _ h
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _], _ =>
+        simp only [Spec.Dsa.generateKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        erw [bytes_of hb.2.2.1, bytes_of hb.2.2.2.1]
+        exact h)
+    (Proof.Dsa.X86_64.Scrub.generateKeyOut 392)
+    (by
+      intro vs m₁ m₂ hl _ hb _
+      match vs, hl with
+      | [_, _, _, _, _, _, _, _, _, _, _], _ =>
+        simp only [Spec.Dsa.generateKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₁ =
+          @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        erw [bytes_of hb.2.2.1, bytes_of hb.2.2.2.1]
+        rfl)
+    ?_ generateKey_sat392 (by decide)
+  intro n hn
+  unfold scrubAll at hn
+  rw [scrubKs_inames_eq] at hn
+  exact mem_pubFns (e.inames n hn)
 
 theorem generateKey_spSafe (A : SlotBackend) :
     (Impl.Dsa.X86_64.Fn.generateKeyS A.backend.level (keygenCheckName A.backend) (keygenDeriveName A.backend) A.nm
       A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (keygen_sp A.backend)
+  withSaveArgs_spSafe (scrubKs_spSafe (keygen_sp A.backend))
 
 end VG.Proof.Dsa.X86_64.BackendScrub

@@ -17,12 +17,16 @@ public import VerifiedGarbage.Proof.Sha512.X86_64.Variant
 public import VerifiedGarbage.Proof.Sha256.X86_64.Stream.Md
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+public import VerifiedGarbage.Proof.Framework.X86_64.Save
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+import VerifiedGarbage.Proof.Framework.X86_64.SaveArgsScratch
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
 import VerifiedGarbage.Proof.Pbkdf2.Scratch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -1279,21 +1283,39 @@ structure StreamFnS (api : Api) where
   post : X86_64.Scrub.PostOut f.contract f.retBits
   sel : X86_64.Scrub.SelScrub f.api.sig f.stack f.retBits f.code
   api_eq : f.api = api := by exact rfl
+  /-- What the frame that saves `rbp` needs (`X86_64.VerifiedScrubbed.saveRbp`). -/
+  save : X86_64.SaveFacts X86_64.abi api f.stack := by save_facts
 
-/-- `s`'s code as emitted, its code and then its cleanup, meets `api`'s
-contract in constant time and returns without secret residue. -/
+/-- `s`'s code as emitted, its code and then its cleanup, in a frame that
+saves `rbp`, meets `api`'s contract (with the frame's 8 bytes of stack) in
+constant time and returns without secret residue. -/
 theorem StreamFnS.scrubbed {api : Api} (s : StreamFnS api) :
     VerifiedScrubbed X86_64.target
-      (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code)
-      (api.contract X86_64.abi s.f.stack) (api.sig.retBits 64) := by
-  obtain ⟨f, post, sel, rfl⟩ := s
-  exact f.ofApi ▸ X86_64.Scrub.SelScrub.scrubbed f.unscrubbed sel post
+      (Impl.Save.X86_64.withSave [.rbp]
+        (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code))
+      (api.contract X86_64.abi (s.f.stack + 8)) (api.sig.retBits 64) := by
+  obtain ⟨f, post, sel, rfl, ⟨⟨pre, post', leak, hu⟩, hk, hr, hsat⟩⟩ := s
+  show VerifiedScrubbed X86_64.target
+    (Impl.Save.X86_64.withSave [.rbp] (Impl.Scrub.X86_64.scrubSel sel.level f.retBits f.stack sel.runs f.code))
+    (f.api.contract X86_64.abi (f.stack + 8)) (f.api.sig.retBits 64)
+  have h : VerifiedScrubbed X86_64.target
+      (Impl.Scrub.X86_64.scrubSel sel.level f.retBits f.stack sel.runs f.code)
+      (f.api.contract X86_64.abi f.stack) (f.api.sig.retBits 64) :=
+    f.ofApi ▸ X86_64.Scrub.SelScrub.scrubbed f.unscrubbed sel post
+  have hp : X86_64.Scrub.PostOut (f.api.contract X86_64.abi f.stack) f.retBits := f.ofApi ▸ post
+  rw [hu] at h hp hsat ⊢
+  have hn : UpperLock.inames (Impl.Scrub.X86_64.scrubSel sel.level f.retBits f.stack sel.runs f.code) = [] :=
+    X86_64.Scrub.scrubKs_inames sel.side
+  exact X86_64.VerifiedScrubbed.saveRbp X86_64.Scrub.ScrubAbi.plain X86_64.SaveAbi.plain h
+    (X86_64.Scrub.scrubKs_spSafe f.spSafe) hp hsat hk hr (X86_64.Scrub.scrubKs_depth sel.side)
+    (fun _ _ _ x hx => absurd hx (by rw [hn]; exact List.not_mem_nil))
 
 /-- No instruction of `s`'s code as emitted writes `rsp`. -/
 theorem StreamFnS.spSafeFn {api : Api} (s : StreamFnS api) :
-    (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code).all
+    (Impl.Save.X86_64.withSave [.rbp]
+      (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code)).all
       (fun i => !X86_64.target.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe s.f.spSafe
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe s.f.spSafe)
 
 /-- A variant's streaming `update` and `finalize` and its one-shot `digest`,
 each with its cleanup, for a hash function whose functions' `Api`s are `u`,
@@ -1428,11 +1450,12 @@ structure MdHash where
   hmacFinF : Verified X86_64.target
     (Impl.StackScratch.X86_64.withStackScratch (hmacFrame H) .r8 H.hmacFin)
     (I.finalizeContract X86_64.abi (16 + hmacFrame H))
-  /-- PBKDF2's `pbkdf2` with its working space in a frame of its own
+  /-- PBKDF2's `pbkdf2` with its working space in a frame of its own, 8
+  bytes larger than `pbkdf2Frame H`, below one that saves `rbp`
   (`pbkdf2` is its `_scratch` form). -/
   pbkdf2F : Verified X86_64.target
-    (Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame H) 1 H.pbkdf2)
-    (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H))
+    (Impl.Save.X86_64.withSaveArgScratch (pbkdf2Frame H + 8) 1 H.pbkdf2)
+    (I.pbkdf2Contract X86_64.abi (24 + (pbkdf2Frame H + 8 + 8)))
   /-- What the kernel checked of the code HMAC and PBKDF2 add to the hash
   function's (`CoreOK`), and that the instance's streaming hash function is
   the code's: what a function generic over the variant that calls HMAC's
@@ -1594,15 +1617,15 @@ theorem pbkdf2F_of (hsI : ∃ s, (Proof.Hmac.initScratchContract I.S H.W X86_64.
     (hsF : ∃ s, (Proof.Hmac.finalizeScratchContract I.S H.W X86_64.abi 16).pre s)
     (hsT : ∃ s, (Proof.Pbkdf2.iterateContract I.S H.W X86_64.abi 8).pre s)
     (hsP : ∃ s, (Proof.Pbkdf2.pbkdf2ScratchContract I.S (H.W + H.S) X86_64.abi 24).pre s)
-    (hp : H.W + H.S < 509)
-    (hsat : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H)).pre s) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame H) 1 H.pbkdf2)
-      (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H)) :=
-  X86_64.Verified.stackArgScratch (sig := Spec.Pbkdf2.pbkdf2Sig) (nm := "scratch") (e := .u64)
+    (hp : H.W + H.S < 507)
+    (hsat : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + (pbkdf2Frame H + 8 + 8))).pre s) :
+    Verified X86_64.target (Impl.Save.X86_64.withSaveArgScratch (pbkdf2Frame H + 8) 1 H.pbkdf2)
+      (I.pbkdf2Contract X86_64.abi (24 + (pbkdf2Frame H + 8 + 8))) :=
+  X86_64.Verified.saveArgScratch (sig := Spec.Pbkdf2.pbkdf2Sig) (nm := "scratch") (e := .u64)
     (hpostOut := Proof.Pbkdf2.pbkdf2PostOut_local I.S _)
     (n := H.W + H.S) (pre := Spec.Pbkdf2.pbkdf2Pre I.S X86_64.abi.ptrBits)
     (post := Spec.Pbkdf2.pbkdf2Post I.S X86_64.abi.ptrBits) (wa := true) (stack := 24)
-    (bytes := pbkdf2Frame H) (pbkdf2_of hH C K hSH hsI hsF hsT hsP) (by decide)
+    (bytes := pbkdf2Frame H + 8) (pbkdf2_of hH C K hSH hsI hsF hsT hsP) (by decide)
     (by
       have : X86_64.nStack Spec.Pbkdf2.pbkdf2Sig = 1 := rfl
       simp only [pbkdf2Frame, Elem.size]; omega_arith)
@@ -1630,8 +1653,8 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
     (hsIF : ∃ s, (I.initContract X86_64.abi (16 + initFrame H)).pre s)
     (hB : I.S.H.blockSize + 1 < 2 ^ 31)
     (hsFF : ∃ s, (I.finalizeContract X86_64.abi (16 + hmacFrame H)).pre s)
-    (hp : H.W + H.S < 509)
-    (hsPF : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H)).pre s)
+    (hp : H.W + H.S < 507)
+    (hsPF : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H + 32)).pre s)
     (suffix : String) (features : List String) : MdHash where
   H := H
   I := I
@@ -1663,7 +1686,9 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
   reprLocal := hR
   hBlock := hB
   hmacFinF := MdHash.hmacFinF_of hH C K hSH hsF hs hsFF
-  pbkdf2F := MdHash.pbkdf2F_of hH C K hSH hsI hsF hsT hsP hp hsPF
+  pbkdf2F := MdHash.pbkdf2F_of hH C K hSH hsI hsF hsT hsP hp (by
+    unfold Spec.Hmac.Instance.pbkdf2Contract Spec.Pbkdf2.pbkdf2Contract at hsPF ⊢
+    exact X86_64.sat_anti (by omega_arith) hsPF)
   C := C
   hSH := hSH
   suffix := suffix

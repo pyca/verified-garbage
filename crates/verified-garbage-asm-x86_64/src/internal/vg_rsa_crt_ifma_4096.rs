@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_crt_ifma_4096() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIuX8AAAAEiLQnhIi1IwSIPCAkgB0kgB0kgB0kgB0EgB0kgB0kgB0kgB0kgB0kgB0EiLl+gAAABIiYLoAAAASIuX8AAAAEiJgugAAABIi7/oAAAATItnMEiLd3BIi19oRTH2"
 20:
 .base64 "SosE9kqJBPNJg8YBTTnm"
@@ -193,8 +194,9 @@ jne 247b
 248:
 .base64 "S4sE8EqLFPZIMdBIIehIMdBKiQTzSYPGAU055g=="
 jne 248b
-.base64 "SIu/gAAAAMM="
-.p2align 6"#,
+.base64 "SIu/gAAAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ifma_to52_2048 = sym crate::dsa::vg_ifma_to52_2048::vg_ifma_to52_2048,
         vg_rsa_crt_ifma_4096_amm = sym crate::rsa::vg_rsa_crt_ifma_4096_amm::vg_rsa_crt_ifma_4096_amm,
         vg_ffdh_ifma_to64_2048 = sym crate::ffdh::vg_ffdh_ifma_to64_2048::vg_ffdh_ifma_to64_2048,

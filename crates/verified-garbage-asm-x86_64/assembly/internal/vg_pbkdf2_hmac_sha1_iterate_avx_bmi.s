@@ -5,6 +5,7 @@
 // gives.
 
 vg_pbkdf2_hmac_sha1_iterate_avx_bmi:
+	.cfi_startproc
 	mov QWORD PTR [r8+112], rbx
 	mov QWORD PTR [r8+120], rbp
 	mov QWORD PTR [r8+128], r12
@@ -140,4 +141,5 @@ vg_pbkdf2_hmac_sha1_iterate_avx_bmi:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	ret
+	.cfi_endproc
 	.p2align 6

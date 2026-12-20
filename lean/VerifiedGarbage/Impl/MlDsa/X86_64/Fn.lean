@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.MlDsa.X86_64.KeyGen.Inst
 public import VerifiedGarbage.Impl.MlDsa.X86_64.KeyGen.KeyGen
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -33,12 +35,12 @@ functions and calls the code every variant shares, `n`. Its frame (88
 bytes), its call (8) and `n` (32) use 128 bytes of stack. -/
 def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee)
     (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 32 128 (KeyGen.entry n (KeyGen.primsWith B K) p)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 128 (KeyGen.entry n (KeyGen.primsWith B K) p)
 
 /-- `vg_mldsa*_pk_tr` with the permutation `c` as emitted, at the level of
 `c`'s vector instructions. -/
 def pkTr (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll c.vec 0 32 (PkTr.pkTr c p)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll c.vec 0 32 (PkTr.pkTr c p)
 
 /-- The signing over the functions `P`, called by their addresses
 (`Sign.Prims.viaSlots`): a variant's entry (`Sign.signVia`) that stores
@@ -49,7 +51,7 @@ def signShared (b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) : Prog isa 
 /-- `vg_mldsa*_sign` (`flag = 0`) or `vg_mldsa*_sign_prepared` (`flag = 1`) as
 emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -/
 def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
-  scrubAll v 32 200 (Sign.entry n (signShared b P p) flag)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 200 (Sign.entry n (signShared b P p) flag)
 
 /-- The fewest granules a loop of `signMessage`'s cleanup zeroes, for the
 parameters `p`, the level `v` and `flag` (1 for the prepared key):
@@ -89,7 +91,7 @@ which the deterministic functions call too (`Deterministic.signMessage`).
 Its frame (24 bytes), its call (8) and `d` (272) use 304 bytes of stack. -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage n (signShared b P p) p flag))
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage n (signShared b P p) p flag))
     (lm := signLm p v flag)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
@@ -103,7 +105,7 @@ def verifyShared (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
 which every variant shares and which calls the verification `n`, with the
 addresses of `P`'s functions from word 11 of its frame of 184 bytes. -/
 def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
-  scrubAll v 32 232 (ForwardCall.X86_64.forwardAt 184 11 (Verify.slotNames P p) e
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 232 (ForwardCall.X86_64.forwardAt 184 11 (Verify.slotNames P p) e
     (Verify.entry n (verifyShared P p) flag))
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared` as emitted:
@@ -112,15 +114,15 @@ it calls `e`, which every variant shares and which calls the verification
 a frame of 120 bytes. -/
 def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
     (Message.verifyMessageCached n (verifyShared P p) p flag)) (lm := verifyLm p v)
 
 /-- `vg_mldsa*_prepare_verifying_key` as emitted. -/
 def preparePublic (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 0 32 (PreparedKey.preparePublic P p)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 0 32 (PreparedKey.preparePublic P p)
 
 /-- `vg_mldsa*_prepare_signing_key` as emitted. -/
 def prepareSecret (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 0 32 (PreparedKey.prepareSecret P p)
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 0 32 (PreparedKey.prepareSecret P p)
 
 end VG.Impl.MlDsa.X86_64.Fn

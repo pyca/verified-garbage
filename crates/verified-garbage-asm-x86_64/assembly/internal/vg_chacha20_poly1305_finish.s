@@ -5,6 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_finish:
+	.cfi_startproc
 	vmovdqu YMMWORD PTR [rcx], ymm12
 	vmovdqu YMMWORD PTR [rcx+32], ymm13
 	vpunpckldq ymm12, ymm0, ymm1
@@ -146,4 +147,5 @@ vg_chacha20_poly1305_finish:
 	vpxor xmm12, xmm13, XMMWORD PTR [rsi+480]
 	vmovdqu XMMWORD PTR [rsi+480], xmm12
 	ret
+	.cfi_endproc
 	.p2align 6

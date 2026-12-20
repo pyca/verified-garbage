@@ -5,6 +5,7 @@
 // gives.
 
 vg_dsa_verify_prevalidated_shared:
+	.cfi_startproc
 	mov r11, QWORD PTR [rsp+24]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -1670,4 +1671,5 @@ vg_dsa_verify_prevalidated_shared:
 	mov r15, QWORD PTR [rdi+40]
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

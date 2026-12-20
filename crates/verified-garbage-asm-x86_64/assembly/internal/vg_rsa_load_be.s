@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_load_be:
+	.cfi_startproc
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
@@ -27,4 +28,5 @@ vg_rsa_load_be:
 	test rdx, rdx
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_ctr32_keys:
+	.cfi_startproc
 	movabs rax, 6148914691236517205
 	movq xmm0, rax
 	punpcklqdq xmm0, xmm0
@@ -352,4 +353,5 @@ vg_aes_ctr32_keys:
 	sub rdi, 1
 	jne 21b
 	ret
+	.cfi_endproc
 	.p2align 6

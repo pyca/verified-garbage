@@ -5,8 +5,19 @@
 // gives.
 
 vg_cmac_triple_des_stream_init:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	add rsp, -128
+	.cfi_def_cfa_offset 144
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 144
 	mov rcx, rsp
 	add rcx, 8
 	xor eax, eax
@@ -2982,6 +2993,7 @@ vg_cmac_triple_des_stream_init:
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
 	sub rsp, -128
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3000,10 +3012,14 @@ vg_cmac_triple_des_stream_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	add rsp, -128
+	.cfi_def_cfa_offset 152
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 152
 	movdqu XMMWORD PTR [rsp+112], xmm0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
@@ -3013,7 +3029,9 @@ vg_cmac_triple_des_stream_init:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, -128
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3022,12 +3040,27 @@ vg_cmac_triple_des_stream_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_cmac_triple_des_absorb:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 168
+	.cfi_def_cfa_offset 184
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 184
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+120], rbx
@@ -3189,6 +3222,7 @@ vg_cmac_triple_des_absorb:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	add rsp, 168
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3207,10 +3241,14 @@ vg_cmac_triple_des_absorb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 168
+	.cfi_def_cfa_offset 192
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 192
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
@@ -3222,7 +3260,9 @@ vg_cmac_triple_des_absorb:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 168
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3231,12 +3271,27 @@ vg_cmac_triple_des_absorb:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_cmac_triple_des_finish:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	add rsp, -128
+	.cfi_def_cfa_offset 144
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 144
 	mov rcx, rsp
 	add rcx, 8
 	mov rax, QWORD PTR [rdi+400]
@@ -3296,6 +3351,7 @@ vg_cmac_triple_des_finish:
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
 	sub rsp, -128
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3314,10 +3370,14 @@ vg_cmac_triple_des_finish:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	add rsp, -128
+	.cfi_def_cfa_offset 152
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 152
 	movdqu XMMWORD PTR [rsp+112], xmm0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
@@ -3327,7 +3387,9 @@ vg_cmac_triple_des_finish:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, -128
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3336,5 +3398,9 @@ vg_cmac_triple_des_finish:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

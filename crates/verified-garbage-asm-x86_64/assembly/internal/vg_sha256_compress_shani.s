@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha256_compress_shani:
+	.cfi_startproc
 	lea rax, {VG_SHA256_SHANI_K}
 	movdqu xmm8, XMMWORD PTR [rax+256]
 	movdqu xmm1, XMMWORD PTR [rdi]
@@ -182,4 +183,5 @@ vg_sha256_compress_shani:
 	movdqu XMMWORD PTR [rdi], xmm7
 	movdqu XMMWORD PTR [rdi+16], xmm1
 	ret
+	.cfi_endproc
 	.p2align 6

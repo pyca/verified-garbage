@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha512_compress:
+	.cfi_startproc
 	mov QWORD PTR [rcx+128], rbx
 	mov QWORD PTR [rcx+136], rbp
 	mov QWORD PTR [rcx+144], r12
@@ -1388,4 +1389,5 @@ vg_sha512_compress:
 	mov r14, QWORD PTR [rcx+160]
 	mov r15, QWORD PTR [rcx+168]
 	ret
+	.cfi_endproc
 	.p2align 6

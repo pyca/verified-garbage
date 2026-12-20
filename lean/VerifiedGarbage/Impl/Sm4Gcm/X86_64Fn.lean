@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64ArgScratch
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Sm4Gcm.X86_64
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
@@ -23,30 +25,30 @@ open VG.Impl.AesGcm.X86_64 (Callees)
 open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
 
 /-- `Spec.Sm4.Gcm.initApi`'s function as emitted. -/
-def init : Prog isa := scrubAll .sse 0 5800 (withStackScratch 2568 .rdx Impl.Sm4Gcm.X86_64.init)
+def init : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 0 5800 (withStackScratch 2568 .rdx Impl.Sm4Gcm.X86_64.init)
 
 /-- `Spec.Sm4.Gcm.sealApi`'s function as emitted. -/
 def «seal» (v : VecLevel) (c : Callees) : Prog isa :=
-  scrubAll v 0 5824 (withStackArgScratch 2592 2 (Impl.Sm4Gcm.X86_64.«seal» c))
+  scrubAll v 0 5840 (Impl.Save.X86_64.withSaveArgScratch 2600 2 (Impl.Sm4Gcm.X86_64.«seal» c))
 
 /-- `Spec.Sm4.Gcm.openApi`'s function as emitted. -/
 def «open» (v : VecLevel) (c : Callees) : Prog isa :=
-  scrubAll v 32 5832 (withStackArgScratch 2600 3 (Impl.Sm4Gcm.X86_64.«open» c))
+  scrubAll v 32 5848 (Impl.Save.X86_64.withSaveArgScratch 2608 3 (Impl.Sm4Gcm.X86_64.«open» c))
 
 /-- `Spec.Sm4.Gcm.streamEncryptApi`'s function as emitted. -/
-def streamEncrypt (v : VecLevel) (c : Callees) : Prog isa :=
+def streamEncrypt (v : VecLevel) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 4016 (withStackArgScratch 784 0 (Impl.Sm4Gcm.X86_64.streamEncrypt c))
 
 /-- `Spec.Sm4.Gcm.streamDecryptApi`'s function as emitted. -/
-def streamDecrypt (v : VecLevel) (c : Callees) : Prog isa :=
+def streamDecrypt (v : VecLevel) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 4016 (withStackArgScratch 784 0 (Impl.Sm4Gcm.X86_64.streamDecrypt c))
 
 /-- `Spec.Sm4.Gcm.streamFinishApi`'s function as emitted. -/
-def streamFinish (v : VecLevel) (c : Callees) : Prog isa :=
+def streamFinish (v : VecLevel) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 4008 (withStackScratch 776 .r9 (Impl.Sm4Gcm.X86_64.streamFinish c))
 
 /-- `Spec.Sm4.Gcm.streamVerifyApi`'s function as emitted. -/
-def streamVerify (v : VecLevel) (c : Callees) : Prog isa :=
+def streamVerify (v : VecLevel) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 32 4016 (withStackArgScratch 784 0 (Impl.Sm4Gcm.X86_64.streamVerify c))
 
 end VG.Impl.Sm4Gcm.X86_64.Fn

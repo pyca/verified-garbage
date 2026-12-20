@@ -408,6 +408,8 @@ theorem mx_ok {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ : Exe
       have ht0 := ht
       simp only [List.append_assoc] at ht
       obtain ⟨-, ht⟩ := UpperLock.append_cancel (by simp only [List.length_map]; exact addrs_length _ _ _) ht
+      obtain ⟨-, -, pg₁, -⟩ := push_eq hp₁
+      obtain ⟨-, -, pg₂, -⟩ := push_eq hp₂
       obtain ⟨-, -, -, qg₁, -⟩ := pop_eq hq₁
       obtain ⟨-, -, -, qg₂, -⟩ := pop_eq hq₂
       have hin := push_inv hp₁ hp₂ hi

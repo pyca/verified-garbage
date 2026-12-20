@@ -15,7 +15,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_selftest_add(a: u64, b: u64) -> u64 {
     core::arch::naked_asm!(
-        r#".base64 "SIn4SAHwRTHbww=="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIn4SAHwRTHbww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

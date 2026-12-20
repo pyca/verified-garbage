@@ -491,6 +491,8 @@ def Instr.ins : Instr → List Ins
   | .cmov c d s => [.gp 64 ("cmov" ++ c.name) [r64 d, s.opnd 64]]
   | .push rs => rs.map fun r => .gp 64 "push" [r64 r]
   | .pop r k => List.replicate k (.gp 64 "pop" [r64 r])
+  | .save rs => rs.map fun r => .gp 64 "push" [r64 r]
+  | .restore rs => rs.reverse.map fun r => .gp 64 "pop" [r64 r]
   | .subRsp bytes => (frameSteps probeStep bytes).flatMap fun b => [.text (subRspAsm b), .text probeAsm]
   | .addRsp bytes => [.text (if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}")]
   | .allocDyn r tmp _ => List.map .text [s!"mov {tmp.name}, rsp", s!"sub {tmp.name}, {r.name}",
@@ -538,7 +540,7 @@ def Instr.memOps : Instr → List MemOp
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ => []
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .save _ | .restore _ | .callr _ => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
 that instruction's bytes (`encode`), a `Line.code`, but the text of a line
@@ -635,11 +637,15 @@ def emitter : Emitter isa where
   callBytes := 8
   frameBytes
     | .push rs => 8 * rs.length
+    | .save rs => 8 * rs.length
     | .subRsp bytes => bytes
     | .allocDyn _ _ max => max + 8
     | _ => 0
   frameAccesses
     | .push _ => [0]
+    -- A frame that saves registers is printed as the same pushes (`push r64`
+    -- each, SDM Vol. 2, "PUSH"), the last storing at its bottom.
+    | .save _ => [0]
     | .subRsp bytes => stepOffsets (frameSteps probeStep bytes)
     | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 8))
     | _ => []

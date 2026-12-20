@@ -5,6 +5,7 @@
 // gives.
 
 vg_cmac_aes_finalize_aesni:
+	.cfi_startproc
 	cmp r8, 16
 	je 20f
 	xor eax, eax
@@ -52,4 +53,5 @@ vg_cmac_aes_finalize_aesni:
 	mov r8d, 1
 	call {vg_aes_ctr32_aesni}
 	ret
+	.cfi_endproc
 	.p2align 6

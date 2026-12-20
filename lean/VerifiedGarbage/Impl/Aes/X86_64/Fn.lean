@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Aes.X86_64.ExpandKey
 public import VerifiedGarbage.Impl.Aes.X86_64.AesNi
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -22,7 +23,7 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubSel)
 
 /-- `Spec.Aes.expandKeyApi`'s function as emitted. -/
-def expandKey : Prog isa :=
+def expandKey : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 520 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.Aes.X86_64.expandKey)
 

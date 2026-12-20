@@ -5,6 +5,7 @@
 // gives.
 
 vg_slhdsa_sha2_thash4_n16_shani:
+	.cfi_startproc
 	mov QWORD PTR [r8+1344], rbx
 	mov QWORD PTR [r8+1352], rbp
 	mov QWORD PTR [r8+1360], r12
@@ -319,4 +320,5 @@ vg_slhdsa_sha2_thash4_n16_shani:
 	mov rbp, QWORD PTR [rbx+1352]
 	mov rbx, QWORD PTR [rbx+1344]
 	ret
+	.cfi_endproc
 	.p2align 6

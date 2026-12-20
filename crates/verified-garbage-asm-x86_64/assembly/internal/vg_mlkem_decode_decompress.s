@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem_decode_decompress:
+	.cfi_startproc
 	mov edx, edx
 	mov rsi, rcx
 	cmp edx, 1
@@ -161,4 +162,5 @@ vg_mlkem_decode_decompress:
 	jne 26b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

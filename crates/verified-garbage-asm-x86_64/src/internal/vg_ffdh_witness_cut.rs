@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_witness_cut() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIPqAUiD4gdBuH8AAABBuYAAAABIg/oAQboAAAAATQ9EwkG6AQAAAE0PRMpIg/oBQboBAAAATQ9EwkG6AgAAAE0PRMpIg/oCQboDAAAATQ9EwkG6BAAAAE0PRMpIg/oDQboHAAAATQ9EwkG6CAAAAE0PRMpIg/oEQboPAAAATQ9EwkG6EAAAAE0PRMpIg/oFQbofAAAATQ9EwkG6IAAAAE0PRMpIg/oGQbo/AAAATQ9EwkG6QAAAAE0PRMpNCchFMclJifJJiftBD7YCTCHATAnIQYgDSYPCAUmDwwFIg+kB"
 20:
 .base64 "QQ+2AkGIA0mDwgFJg8MBSIPpAQ=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_idea_expand_key:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 8
 	movabs rcx, 71777214294589695
@@ -354,9 +355,11 @@ vg_idea_expand_key:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_idea_invert_key:
+	.cfi_startproc
 	mov rdx, QWORD PTR [rdi+96]
 	call {vg_idea_inverse}
 	mov r10, rdx
@@ -621,8 +624,11 @@ vg_idea_invert_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -633,11 +639,19 @@ vg_idea_invert_key:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_idea_ecb:
+	.cfi_startproc
+	.cfi_undefined 3
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 24
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	mov rcx, rsp
 	add rcx, 8
 	test rdx, rdx
@@ -1510,6 +1524,7 @@ vg_idea_ecb:
 	mov rbp, QWORD PTR [rcx+8]
 20:
 	add rsp, 24
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1528,13 +1543,19 @@ vg_idea_ecb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 16
+	.cfi_def_cfa_offset 40
 	test byte ptr [rsp], 0
+	.cfi_def_cfa_offset 40
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1543,5 +1564,9 @@ vg_idea_ecb:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
+	.cfi_endproc
 	.p2align 6

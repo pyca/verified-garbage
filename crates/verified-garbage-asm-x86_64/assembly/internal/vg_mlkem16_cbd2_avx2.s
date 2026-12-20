@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_cbd2_avx2:
+	.cfi_startproc
 	mov eax, 218172673
 	vmovq xmm15, rax
 	vpbroadcastd ymm15, xmm15
@@ -91,4 +92,5 @@ vg_mlkem16_cbd2_avx2:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

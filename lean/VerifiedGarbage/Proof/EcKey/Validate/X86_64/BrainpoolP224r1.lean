@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -107,14 +108,14 @@ theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
 contract in constant time and returns without secret residue. -/
 theorem scrubbed (hI : InvSounds) :
     VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validateF brainpoolp224r1F)
-      (Spec.EcKey.BrainpoolP224r1.inst.validatePublicKeyApi.contract abi 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP224r1.inst.validatePublicKeyApi)
+      (Spec.EcKey.BrainpoolP224r1.inst.validatePublicKeyApi.contract abi 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.EcKey.BrainpoolP224r1.inst.validatePublicKeyApi)
     { code := code false
       verified := verified hI false
       stack := 16
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.validateOut _ _)
 
 theorem spSafe : (Impl.EcKey.Validate.X86_64.Fn.validateF brainpoolp224r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe codeSp)
 
 end VG.Proof.EcKey.Validate.X86_64.BrainpoolP224r1

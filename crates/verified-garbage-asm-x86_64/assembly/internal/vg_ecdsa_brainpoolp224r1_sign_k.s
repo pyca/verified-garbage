@@ -5,6 +5,7 @@
 // gives.
 
 vg_ecdsa_brainpoolp224r1_sign_k:
+	.cfi_startproc
 	call {vg_brainpoolp224r1_setup}
 	movabs rax, 5264885733850363440
 	mov QWORD PTR [rdi+2336], rax
@@ -349,4 +350,5 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

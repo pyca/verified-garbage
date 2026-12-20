@@ -5,6 +5,7 @@
 // gives.
 
 vg_rsa_lt_words:
+	.cfi_startproc
 	xor r14d, r14d
 20:
 	add rbp, rbp
@@ -15,4 +16,5 @@ vg_rsa_lt_words:
 	cmp r14, r12
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6
