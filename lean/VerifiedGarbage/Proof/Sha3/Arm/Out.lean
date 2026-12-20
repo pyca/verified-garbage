@@ -41,6 +41,12 @@ When lanes 17 to 24 are zero (`Cap`) and the round constants are in the
 scratch space (`RCs`), its first `k` lanes are those of the permuted state,
 and it keeps the round constants (`rateOutArm`).
 
+`permOut k`, the same without `enterRate`, runs the rounds on whatever
+state is interleaved in the scratch space (`Stored`, which any memory holds
+of some state, `stored_any`, and of one only, `Stored.unique`): its first
+`k` lanes are those of the permuted state when the round constants are in
+the scratch space (`out_correct`, `outArm`).
+
 Its constant time, and that it returns, hold from `vg_keccak_f1600`'s
 precondition alone (`permRegions`), whatever the state and the scratch space
 hold: the rounds run from any round constants (`rounds_any`, where each
@@ -360,6 +366,118 @@ theorem rateOut_correct {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) {s₀ : State
     rw [hm]
     exact h₃rc.keep fun d _ hd' => k₄ d (by omega_arith)
 
+/-! ## The rounds and the output alone -/
+
+/-- Any memory holds some state, interleaved. -/
+theorem stored_any (m : Mem) (b : BitVec 32) : ∃ K, Stored m b K := by
+  have key : ∀ (v : Lane) (w : BitVec 32) (j h : Nat), half h v = w.rotateRight (rot j h) → w = stw v j h :=
+    fun v w j h e => by
+      rw [stw, e, ror_ror]
+      exact (ror_of_mod (by have := rot_lt j h; simp only [sub32]; omega_arith) _).symm
+  have hl : ∀ j : Fin 25, ∃ v : Lane, ∀ h < 2, m.readW (wordAddr b (2 * j.val + h)) 32 = stw v j.val h := by
+    intro j
+    obtain ⟨v, h0, h1⟩ := half_surj ((m.readW (wordAddr b (2 * j.val + 0)) 32).rotateRight (rot j.val 0))
+      ((m.readW (wordAddr b (2 * j.val + 1)) 32).rotateRight (rot j.val 1))
+    refine ⟨v, fun h hh => ?_⟩
+    rcases (show h = 0 ∨ h = 1 by omega_arith) with rfl | rfl
+    exacts [key _ _ _ _ h0, key _ _ _ _ h1]
+  refine ⟨Vector.ofFn fun j => Classical.choose (hl j), fun j hj h hh => ?_⟩
+  rw [getElem!_pos _ j hj, Vector.getElem_ofFn]
+  exact Classical.choose_spec (hl ⟨j, hj⟩) h hh
+
+/-- The words of an interleaved state determine it. -/
+theorem Stored.unique {m : Mem} {b : BitVec 32} {K K' : KState} (h₁ : Stored m b K) (h₂ : Stored m b K') :
+    K = K' := by
+  apply Vector.ext; intro j hj
+  apply BitVec.eq_of_getLsbD_eq; intro q hq
+  have e : ∀ h < 2, half h K[j]! = half h K'[j]! := fun h hh => by
+    rw [← stw_ror K[j]! j h, ← stw_ror K'[j]! j h, ← h₁ j hj h hh, ← h₂ j hj h hh]
+  have := congrArg (fun x : BitVec 32 => x.getLsbD (q / 2)) (e (q % 2) (Nat.mod_lt _ (by decide)))
+  simp only [getLsbD_half, show q / 2 < 32 by omega_arith, decide_true, Bool.true_and,
+    show 2 * (q / 2) + q % 2 = q by omega_arith] at this
+  rwa [getElem!_pos K j hj, getElem!_pos K' j hj] at this
+
+/-- What the rounds leave, from a state interleaved in the scratch space,
+with the round constants there or not. -/
+structure MidO (s₀ : State) (s₂ s₃ : State) : Prop where
+  rd : s₃.rd = s₂.rd
+  wr : s₃.wr = s₂.wr
+  sp : s₃.sp = s₂.sp
+  r0 : s₃.gpr .r0 = stp s₀
+  r1 : s₃.gpr .r1 = scp s₀
+  kept : ∀ d, 396 ≤ d → d + 4 ≤ 432 → s₃.mem.readW (A (scp s₀) d) 32 = s₂.mem.readW (A (scp s₀) d) 32
+  st : ∃ K', Stored s₃.mem (scp s₀) K' ∧
+    ∀ K, Stored s₀.mem (scp s₀) K → RCs (scp s₀) s₀.mem → K' = keccakF K ∧ RCs (scp s₀) s₃.mem
+
+/-- `permOut k`: it keeps the callee-saved registers; with the state `K`
+interleaved in the scratch space and the round constants there, its first
+`k` lanes are those of `keccakF K`; it keeps the round constants. -/
+theorem out_correct {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) {s₀ : State} (hp : Pre s₀) :
+    WP isa (permOut k) s₀ fun s' =>
+      (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
+      (∀ K, Stored s₀.mem (scp s₀) K → RCs (scp s₀) s₀.mem →
+        ∀ j < k, (stateAt s'.mem (State.addr (stp s₀)))[j]! = (keccakF K)[j]!) ∧
+      (RCs (scp s₀) s₀.mem → RCs (scp s₀) s'.mem) := by
+  have fC := hp.fitC
+  have fS := hp.fitS
+  unfold permOut
+  refine WP.seq ?_
+  rw [← List.append_nil (saved.map _)]
+  refine saveA_ok saved s₀ _ (fun p hp' => ⟨(saved_ok p hp').2.1, hp.scr_in (by have := saved_ok p hp'; omega)⟩)
+    fun s₁ g₁ rd₁ wr₁ sp₁ m₁ => WP.block_nil ?_
+  have g0 : s₁.gpr .r0 = stp s₀ := by rw [g₁]
+  have g1 : s₁.gpr .r1 = scp s₀ := by rw [g₁]
+  have k₁ : ∀ d, d + 4 ≤ 396 → s₁.mem.readW (A (scp s₀) d) 32 = s₀.mem.readW (A (scp s₀) d) 32 := fun d hd => by
+    rw [m₁]; exact saveMemA_keep fC _ saved _ (fun p hp' => by have := saved_ok p hp'; omega) d hd
+  have st₁ : ∀ K, Stored s₀.mem (scp s₀) K → Stored s₁.mem (scp s₀) K := fun K hK j hj h hh => by
+    rw [wordAddr_eq, k₁ _ (by omega_arith), ← wordAddr_eq]; exact hK j hj h hh
+  have rc₁ : RCs (scp s₀) s₀.mem → RCs (scp s₀) s₁.mem := fun h => h.keep fun d hd hd' => k₁ d (by omega_arith)
+  have hw₁ : Covers [regR (stp s₀) 200, regR (scp s₀) 512] s₁.wr := by
+    rw [wr₁, hp.wr]; exact covers_of (N := 512) (Nat.le_refl _) (by simp) (by simp)
+  -- the rounds
+  refine WP.seq (WP.mono (Q := MidO s₀ s₁) ?_ fun s₃ h₃ => ?_)
+  · by_cases ha : ∃ K, Stored s₀.mem (scp s₀) K ∧ RCs (scp s₀) s₀.mem
+    · obtain ⟨K, hK, hrc⟩ := ha
+      exact rounds_call g0 g1 fS fC hp.disj hw₁ (st₁ K hK) (rc₁ hrc)
+        fun s' rd wr sp r0 r1 _ hst hrc' kept => ⟨rd, wr, sp, r0, r1, kept, _, hst, fun K' hK' _ => ⟨by
+          rw [Stored.unique hK' hK], hrc'⟩⟩
+    · obtain ⟨K, hK⟩ := stored_any s₁.mem (scp s₀)
+      exact rounds_callA g0 g1 fS fC hp.disj hw₁ hK
+        fun s' rd wr sp r0 r1 _ ⟨K', hK'⟩ kept => ⟨rd, wr, sp, r0, r1, kept, K', hK',
+          fun K'' h₁ h₂ => absurd ⟨K'', h₁, h₂⟩ ha⟩
+  obtain ⟨K', hK', hK'v⟩ := h₃.st
+  -- `leaveOut`
+  refine WP.seq ?_
+  have hok₃ : Ok (cfgC .r0 k) s₃ :=
+    ok_of (c := cfgC .r0 k) (lb := 200) (le := 512) h₃.r0 h₃.r1
+      (by rw [h₃.wr, wr₁, hp.wr]; simp) (by rw [h₃.wr, wr₁, hp.wr]; simp) fS fC
+      (by show 4 * (2 * k) ≤ 200; omega_arith) (by show 4 * 50 ≤ 512; decide) hp.disj
+  obtain ⟨s₄, hs₄, hl₄, rd₄, wr₄, sp₄, r0₄, r1₄, f₄⟩ := leaveOut_ok hk hok₃ (by rw [h₃.r1]; exact hK')
+  refine WP.of_runBlock ⟨s₄, hs₄, ?_⟩
+  rw [h₃.r0] at hl₄ f₄
+  rw [h₃.r1] at r1₄
+  have f₄' : Frame [regR (stp s₀) 200] s₃.mem s₄.mem := f₄.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+    rw [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by omega_arith)⟩
+  have k₄ : ∀ d, d + 4 ≤ 512 → s₄.mem.readW (A (scp s₀) d) 32 = s₃.mem.readW (A (scp s₀) d) 32 :=
+    fun d hd => f₄'.readW (Region.contains_self _ _) (by simpa using hp.off_st (d := d) (n := 4) hd (by decide))
+      (by decide)
+  -- the registers
+  rw [show restore = saved.map (fun p => Instr.ldr p.1 .r1 p.2) ++ [] by rw [List.append_nil]; rfl]
+  refine restoreA_ok saved s₄ _ (by decide) (fun p hp' => ⟨(saved_ok p hp').1, (saved_ok p hp').2.1, ?_⟩)
+    fun s' ho _ hm => WP.block_nil ⟨fun r hr => ?_, fun K hK ha j hj => ?_, fun ha => ?_⟩
+  · rw [rd₄, wr₄, h₃.rd, h₃.wr, rd₁, wr₁, r1₄]
+    exact mem_rd (hp.scr_in (by have := saved_ok p hp'; omega))
+  · obtain ⟨p, hp', rfl⟩ := preserved_saved r hr
+    obtain ⟨-, -, a, b⟩ := saved_ok p hp'
+    rw [ho p hp', r1₄, k₄ _ (by omega_arith), h₃.kept _ a b, m₁]
+    exact saveMemA_saved _ fC _ p hp'
+  · obtain ⟨e, -⟩ := hK'v K hK ha
+    rw [hm, getElem!_pos _ j (by omega_arith), stateAt_get fS _ (by omega_arith), ← lane_words, hl₄ j hj, e]
+  · obtain ⟨K, hK⟩ := stored_any s₀.mem (scp s₀)
+    obtain ⟨-, h₃rc⟩ := hK'v K hK ha
+    rw [hm]
+    exact h₃rc.keep fun d _ hd' => k₄ d (by omega_arith)
+
 /-! ## Its contracts, and its calls -/
 
 /-- The contract of `vg_keccak_f1600_rate_out{k}` (`permRateOut k`):
@@ -465,5 +583,97 @@ theorem rateOutCall_ok {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) {s : State} {s
     simp only [rateOutArm, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, c0, c1] at hpost
     exact hQ s' hrd hwr hsp hcs (by rw [hg _ (rateOut_r0 hk) (by decide), h0])
       (by rw [hg _ (rateOut_r1 hk) (by decide), h1]) hf hpost.1 hpost.2
+
+/-! ## The rounds and the output alone: contracts and calls -/
+
+/-- The contract of `vg_keccak_f1600_rounds_out{k}` (`permOut k`):
+`vg_keccak_f1600`'s regions, with the round constants in the scratch space;
+for the state `K` interleaved in the scratch space, its first `k` lanes are
+those of `keccakF K`, and the round constants are kept. -/
+def outArm (k : Nat) : Contract Arm.isa where
+  pre s := Proof.Sha3.permuteArm.pre s ∧ RCs (s.gpr .r1) s.mem
+  post s s' := (∀ K, Stored s.mem (s.gpr .r1) K →
+      ∀ j < k, (stateAt s'.mem (State.addr (s.gpr .r0)))[j]! = (keccakF K)[j]!) ∧ RCs (s.gpr .r1) s'.mem
+  pub := Proof.Sha3.permuteArm.pub
+
+theorem out_hv {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) : ∀ s, (outArm k).pre s →
+    ∃ t s', Exec isa (permOut k) s t s' ∧ abiPreserved s s' ∧ (outArm k).post s s' := by
+  intro s ⟨hs, hr⟩
+  obtain ⟨t, s', he, h₁, h₂, h₃⟩ := out_correct hk (pre_of s hs)
+  exact ⟨t, s', he, ⟨h₁, Exec.sp he⟩, fun K hK => h₂ K hK hr, h₃ hr⟩
+
+theorem out_hvR {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) : ∀ s, permRegions.pre s →
+    ∃ t s', Exec isa (permOut k) s t s' ∧ abiPreserved s s' ∧ permRegions.post s s' := by
+  intro s hs
+  obtain ⟨t, s', he, h₁, -, -⟩ := out_correct hk (pre_of s hs)
+  exact ⟨t, s', he, ⟨h₁, Exec.sp he⟩, trivial⟩
+
+theorem out2_ct : ConstantTime isa permRegions.pre permRegions.pub (permOut 2) :=
+  VG.Taint.constantTime (A := VG.Arm.taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
+
+theorem out3_ct : ConstantTime isa permRegions.pre permRegions.pub (permOut 3) :=
+  VG.Taint.constantTime (A := VG.Arm.taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
+
+theorem out4_ct : ConstantTime isa permRegions.pre permRegions.pub (permOut 4) :=
+  VG.Taint.constantTime (A := VG.Arm.taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
+
+/-- `permOut k` is constant time: only the pointers affect its timing. -/
+theorem out_ct {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) :
+    ConstantTime isa permRegions.pre permRegions.pub (permOut k) := by
+  rcases hk with rfl | rfl | rfl
+  exacts [out2_ct, out3_ct, out4_ct]
+
+theorem out_noFrames {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) : (permOut k).noFrames = true := by
+  rcases hk with rfl | rfl | rfl <;> lit_decide
+
+/-- It writes neither `r0` nor `r1`. -/
+theorem out_keeps {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) :
+    ((instrs (permOut k)).all fun i => !clobbers i .r0 && !clobbers i .r1) = true := by
+  rw [← Code.allInstrs_eq]
+  rcases hk with rfl | rfl | rfl <;> lit_decide
+
+theorem out_r0 {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) : ∀ i ∈ instrs (permOut k), clobbers i .r0 = false :=
+  fun i hi => by
+    have h := List.all_eq_true.mp (out_keeps hk) i hi
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+    exact h.1
+
+theorem out_r1 {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) : ∀ i ∈ instrs (permOut k), clobbers i .r1 = false :=
+  fun i hi => by
+    have h := List.all_eq_true.mp (out_keeps hk) i hi
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+    exact h.2
+
+/-- Calling `vg_keccak_f1600_rounds_out{k}` with the state `K` interleaved
+in the scratch space at `r1`, which holds the round constants, and the
+state's space at `r0`: the callee-saved registers other than `lr`, and `r0`
+and `r1`, are kept, the first `k` lanes at `r0` are those of `keccakF K`,
+and the round constants are kept. -/
+theorem outCall_ok {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) {s : State} {st scr : BitVec 32}
+    (h0 : s.gpr .r0 = st) (h1 : s.gpr .r1 = scr)
+    (fS : st.toNat + 200 ≤ 2 ^ 32) (fC : scr.toNat + 512 ≤ 2 ^ 32)
+    (d₁ : Region.Disjoint (regR st 200) (regR scr 512))
+    (hw : Covers [regR st 200, regR scr 512] s.wr) {K : KState} (hK : Stored s.mem scr K)
+    (hrc : RCs scr s.mem) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
+      (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) → s'.gpr .r0 = st → s'.gpr .r1 = scr →
+      Frame [regR st 200, regR scr 512] s.mem s'.mem →
+      (∀ j < k, (stateAt s'.mem (State.addr st))[j]! = (keccakF K)[j]!) →
+      RCs scr s'.mem → Q s') :
+    WP isa (outCall k) s Q := by
+  have c0 : s.callEntry.gpr .r0 = st := (State.callEntry_gpr _ (by decide)).trans h0
+  have c1 : s.callEntry.gpr .r1 = scr := (State.callEntry_gpr _ (by decide)).trans h1
+  refine WP.callCalls (k := outArm k) (out_hv hk)
+    (rd := []) (wr := [regR st 200, regR scr 512]) ?_ ?_ hw ?_ (out_noFrames hk)
+  · simp only [outArm, Proof.Sha3.permuteArm, State.withRegions_gpr, State.withRegions_rd,
+      State.withRegions_wr, State.withRegions_mem, State.callEntry_mem, c0, c1]
+    exact ⟨⟨trivial, trivial, d₁, fS, fC⟩, hrc⟩
+  · intro a n h
+    obtain ⟨r, hr, hc⟩ := hw a n (by simpa using h)
+    exact ⟨r, List.mem_append_right _ hr, hc⟩
+  · intro s' hrd hwr hsp hf hcs hg hpost
+    simp only [outArm, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, c0, c1] at hpost
+    exact hQ s' hrd hwr hsp hcs (by rw [hg _ (out_r0 hk) (by decide), h0])
+      (by rw [hg _ (out_r1 hk) (by decide), h1]) hf (hpost.1 K hK) hpost.2
 
 end VG.Proof.Sha3.Arm

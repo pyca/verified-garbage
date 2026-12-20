@@ -21,9 +21,13 @@ zeroed state and reads only the first `k` lanes of the result, as SLH-DSA's
 * `leaveOut k` brings back only lanes 0 to `k - 1`; the state's other lanes
   are left as they were.
 
-Its registers, saved registers and scratch space are `vg_keccak_f1600`'s: it
-keeps `r0`, `r1` and the callee-saved registers, which it saves in
-`scratch[396, 432)`, and calls the same rounds (`roundsCall`).
+`vg_keccak_f1600_rounds_out{k}` (`permOut k`) is the same without
+`enterRate`, for a caller that has interleaved the state into `scratch`
+itself.
+
+Their registers, saved registers and scratch space are `vg_keccak_f1600`'s: they
+keep `r0`, `r1` and the callee-saved registers, which they save in
+`scratch[396, 432)`, and call the same rounds (`roundsCall`).
 -/
 
 @[expose] public section
@@ -54,6 +58,24 @@ bring back the first `k` lanes; restore the registers. -/
 def permRateOut (k : Nat) : Prog isa :=
   .seq (.block (saved.map fun (r, d) => .str r .r1 d))
     (.seq (.block enterRate) (.seq roundsCall (.seq (.block (leaveOut k)) (.block restore))))
+
+/-- Save the registers; run the rounds on the state already interleaved in
+`scratch`, with lanes 17 to 24 zero or not, and bring back the first `k`
+lanes; restore the registers. For a caller that interleaves the state
+itself (SLH-DSA's `thash4`, which absorbs a message shorter than a block
+straight into the interleaved state). -/
+def permOut (k : Nat) : Prog isa :=
+  .seq (.block (saved.map fun (r, d) => .str r .r1 d))
+    (.seq roundsCall (.seq (.block (leaveOut k)) (.block restore)))
+
+/-- Its name, for `k` 2, 3 or 4, as a literal. -/
+def outName : Nat → String
+  | 2 => "vg_keccak_f1600_rounds_out2"
+  | 3 => "vg_keccak_f1600_rounds_out3"
+  | _ => "vg_keccak_f1600_rounds_out4"
+
+/-- A call of it. -/
+def outCall (k : Nat) : Prog isa := .call (outName k) (permOut k)
 
 /-- Its name, for `k` 2, 3 or 4, as a literal (the kernel compares names when
 it checks the calls of it). -/

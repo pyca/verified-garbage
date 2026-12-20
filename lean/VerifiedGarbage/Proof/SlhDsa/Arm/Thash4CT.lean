@@ -31,9 +31,11 @@ meta import VerifiedGarbage.Proof.Framework.KernelRfl
 The taint analysis cannot follow the permutation's saves of `r4`–`r11` in
 its scratch space, which the code points `r1` at with an `add` (`work + 200`,
 not the base of a region the analysis knows). So each permutation, with the
-two moves before it that set its arguments (`perm`, and `permRate` for the
-last of a message shorter than a block), is a relational summary (`permSum`,
-`rateSum`, `Proof/Framework/TaintRel.lean`): from two states that agree on
+two moves before it that set its arguments (`perm`, `permRate` for the
+last of a message shorter than a block, and `permOut` for a message of
+`F`'s or `H`'s length, absorbed straight into the interleaved state), is a
+relational summary (`permSum`, `rateSum`, `outSum`,
+`Proof/Framework/TaintRel.lean`): from two states that agree on
 `r4`, the base of `work`, its call leaks the same trace, since the
 precondition it is constant time and returns under (`permRegions`, which
 asks only for its regions: `work` is long enough for the state, its scratch
@@ -51,7 +53,7 @@ namespace VG.Proof.SlhDsa.Arm.Thash4
 open VG VG.Arm
 open VG.Arm.Taint (T Agree Wf)
 open VG.Impl.SlhDsa.Arm (mov)
-open VG.Impl.SlhDsa.Arm.Thash4 (perm permRate lenTest pro restore start row pad next oPs)
+open VG.Impl.SlhDsa.Arm.Thash4 (perm permRate permOut absorbIn lenF lenH lenTest pro restore start row pad next oPs)
 
 /-! ## The summary of the permutation -/
 
@@ -77,8 +79,12 @@ def stubSum : VG.Taint.RSum isa taint.T := ⟨permStub, permPre, permPost⟩
 /-- A call of a stub, where `thash4'` has `permRate n`. -/
 def rateStub (n : Nat) : Prog isa := .call (Impl.Sha3.Arm.rateOutName (n / 8)) (.block [])
 
+/-- A call of a stub, where `thash4'` has `permOut n`. -/
+def outStub (n : Nat) : Prog isa := .call (Impl.Sha3.Arm.outName (n / 8)) (.block [])
+
 /-- The stubs' summaries. -/
-def stubs (n : Nat) : List (VG.Taint.RSum isa taint.T) := [stubSum, ⟨rateStub n, permPre, permPost⟩]
+def stubs (n : Nat) : List (VG.Taint.RSum isa taint.T) :=
+  [stubSum, ⟨rateStub n, permPre, permPost⟩, ⟨outStub n, permPre, permPost⟩]
 
 def body' : Prog isa :=
   .seq (.block row)
@@ -86,8 +92,15 @@ def body' : Prog isa :=
 
 def final' (n : Nat) : Prog isa := .seq (.block lenTest) (.ite .eq permStub (rateStub n))
 
-def lane' (n : Nat) : Prog isa :=
+def short' (n m : Nat) : Prog isa := .seq (.block (absorbIn m)) (.seq (outStub n) (.block (next n)))
+
+def general' (n : Nat) : Prog isa :=
   .seq (.block start) (.seq (.loop body' .ne) (.seq (.block pad) (.seq (final' n) (.block (next n)))))
+
+def lane' (n : Nat) : Prog isa :=
+  .seq (.block [.cmp .r7 (.imm (BitVec.ofNat 32 (lenF n)))])
+    (.ite .eq (short' n (lenF n / 8))
+      (.seq (.block [.cmp .r7 (.imm (BitVec.ofNat 32 (lenH n)))]) (.ite .eq (short' n (lenH n / 8)) (general' n))))
 
 /-- `thash4 n`, with each `perm` a call of the stub: the code the hint is
 computed on. -/
@@ -285,11 +298,21 @@ theorem rate_rel {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) (τ : T) (hle : t
   exact perm_relG (Proof.Sha3.Arm.rateOut_hvR hk) (Proof.Sha3.Arm.rateOut_noFrames hk)
     (Proof.Sha3.Arm.rateOut_ct hk) τ hle
 
+/-- The permutation of a lane whose message was absorbed straight into the
+interleaved state, for outputs of `n` bytes. -/
+def outSum (n : Nat) : VG.Taint.RSum isa taint.T := ⟨permOut n, permPre, permPost⟩
+
+theorem out_rel {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) (τ : T) (hle : taint.le permPre τ = true) :
+    RelCT isa (taint.Agree τ) (permOut n) (taint.Agree (permPost τ)) := by
+  have hk : n / 8 = 2 ∨ n / 8 = 3 ∨ n / 8 = 4 := by rcases hn with rfl | rfl | rfl <;> decide
+  exact perm_relG (Proof.Sha3.Arm.out_hvR hk) (Proof.Sha3.Arm.out_noFrames hk)
+    (Proof.Sha3.Arm.out_ct hk) τ hle
+
 /-- The summaries of `thash4 n`. -/
-def sums (n : Nat) : List (VG.Taint.RSum isa taint.T) := [permSum, rateSum n]
+def sums (n : Nat) : List (VG.Taint.RSum isa taint.T) := [permSum, rateSum n, outSum n]
 
 theorem sums_ok {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) : VG.Taint.RAllOk taint (sums n) :=
-  ⟨perm_rel, rate_rel hn, trivial⟩
+  ⟨perm_rel, rate_rel hn, out_rel hn, trivial⟩
 
 /-! ## The analysis -/
 

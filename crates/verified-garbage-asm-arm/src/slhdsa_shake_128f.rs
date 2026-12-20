@@ -1363,6 +1363,10 @@ bx lr
 pub(crate) mod vg_keccak_f1600_rate_out2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600_rounds_out2.rs"]
+pub(crate) mod vg_keccak_f1600_rounds_out2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_fors_128f.rs"]
 pub(crate) mod vg_slhdsa_shake_fors_128f;
 

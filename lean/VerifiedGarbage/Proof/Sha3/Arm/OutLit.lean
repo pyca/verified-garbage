@@ -41,4 +41,8 @@ materialize_code rateOut2 := Impl.Sha3.Arm.permRateOut 2
 materialize_code rateOut3 := Impl.Sha3.Arm.permRateOut 3
 materialize_code rateOut4 := Impl.Sha3.Arm.permRateOut 4
 
+materialize_code roundsOut2 := Impl.Sha3.Arm.permOut 2
+materialize_code roundsOut3 := Impl.Sha3.Arm.permOut 3
+materialize_code roundsOut4 := Impl.Sha3.Arm.permOut 4
+
 end VG.Proof.Sha3.Arm
