@@ -203,7 +203,9 @@ theorem fors_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
   have tree : CodeOk (Impl.SlhDsa.Arm.Fors.treeBody (Impl.SlhDsa.Arm.Shake.layout p) p.a p.k f.t4name
       f.levelsName f.t4) 0 :=
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop sub) (CodeOk.seq top (CodeOk.block _)))
-  exact CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop tree)
+  exact CodeOk.seq
+    (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))
+    (CodeOk.seq (CodeOk.loop tree)
     (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (hcl _ _ _ _) (CodeOk.block _))) (CodeOk.block _)))
 
 /-- `xmssTree`'s frames and indirect calls are `thash4`'s. -/

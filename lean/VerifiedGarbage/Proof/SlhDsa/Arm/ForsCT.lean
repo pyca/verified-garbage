@@ -606,8 +606,8 @@ theorem pk_rel (hv : VSet p) (hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁)
 
 /-- The prologue, to the trees' invariant at the first tree. -/
 theorem tl0_ok (hP : FP p) (hE : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁) :
-    WP isa (.block (Impl.SlhDsa.Arm.Fors.pro ++ Impl.SlhDsa.Arm.Fors.indices p.a p.k ++
-      ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr))) σ₁ (TL hE 0) :=
+    WP isa (.seq (.block Impl.SlhDsa.Arm.Fors.pro) (.seq (Impl.SlhDsa.Arm.Fors.indices p.a p.k)
+      (.block ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr)))) σ₁ (TL hE 0) :=
   WP.mono (front_ok hP hE) fun u ⟨hb, r8, r7, r11⟩ => ⟨hb, by rw [r7]; rfl,
     by rw [r8, Nat.zero_mul]; exact (BitVec.add_zero SG).symm, by rw [r11, Nat.zero_mul]; rfl,
     fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
@@ -708,7 +708,7 @@ theorem fors_noFrames (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : f.t4.noF
     split <;> simp [Code.noFrames, hl]
   simp [Impl.SlhDsa.Arm.Shake.forsCode, Impl.SlhDsa.Arm.Fors.forsSign, Impl.SlhDsa.Arm.Fors.treeBody,
     Impl.SlhDsa.Arm.Fors.subtreeBody, Impl.SlhDsa.Arm.Fors.leafBody, Impl.SlhDsa.Arm.Fors.subtreeHeights,
-    Impl.SlhDsa.Arm.Fors.pkFors, thashCall, Code.noFrames, h, hl, ht]
+    Impl.SlhDsa.Arm.Fors.pkFors, Impl.SlhDsa.Arm.Fors.indices, thashCall, Code.noFrames, h, hl, ht]
 
 /-- What the cleanup of its callers needs of `forsSign`: no frame and no
 indirect call, given the same of `thash4`. -/
@@ -737,7 +737,8 @@ theorem fors_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop sub) (CodeOk.seq top (CodeOk.block _)))
   have pk : CodeOk (Impl.SlhDsa.Arm.Fors.pkFors (Impl.SlhDsa.Arm.Shake.layout p) p.k f.t4name f.t4) 0 :=
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (tc _ _ _ _) (CodeOk.block _))
-  exact CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop tree) (CodeOk.seq pk (CodeOk.block _)))
+  exact CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))
+    (CodeOk.seq (CodeOk.loop tree) (CodeOk.seq pk (CodeOk.block _)))
 
 /-- A call of `forsSign`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`): it calls `thash4` and `levels`, and

@@ -12,11 +12,15 @@ public import VerifiedGarbage.Impl.SlhDsa.Arm.Tree
 (`fors_pkFromSig`, Algorithm 17), `T_k` of the `k` roots, to the `n` bytes at
 `oMsg`, for the key pair `kp` of the tree whose layer (0) and tree
 addresses, and `PK.seed`, the caller has put in the lanes `A` and `B`. It
-reads `⌈k·a / 8⌉ + 2` bytes of the digest.
+reads the digest's first 64 bytes at most.
 
 It computes the `k` indices `base_2b(md, a, k)` to `oFidx` (`indices`: index
 `t` is bits `t·a` to `t·a + a - 1` of `md`, most significant first, of the
-three bytes from byte `⌊t·a / 8⌋`). Each tree `t` is computed as `U = 2^(a-s)`
+three bytes from byte `⌊t·a / 8⌋`), in a loop of `⌈k / g⌉` steps of
+`g = grp a` indices, whose `g·a` bits are whole bytes: the model has no
+shift by a register, so each step's shifts are immediates, the same for
+every step. The last step may write up to `g - 1` slots past the `k`th,
+which nothing reads. Each tree `t` is computed as `U = 2^(a-s)`
 subtrees of height `s = min(a, 9)`, so that the nodes of one fit at `oN`:
 for each, its leaves four at a time, each `F` of the private key value
 `PRF(PK.seed, SK.seed, ADRS)` (`fors_skGen` and `fors_node`, Algorithms 14
@@ -51,18 +55,36 @@ def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
 
 def pro : List Instr := saveRegs 2 .r0 saved ++ [mov .r4 .r0, mov .r8 .r1, mov .r5 .r2]
 
-/-- Index `t`: bits `t·a` to `t·a + a - 1` of `md`, of the three bytes from
-byte `⌊t·a / 8⌋`, as a 24-bit number shifted left to drop the bits before
-them, then right to drop those after them. -/
-def index (t : Nat) : List Instr :=
-  let o := Layout.oDigest + t * a / 8
-  [.ldrb .r0 .r4 o, .ldrb .r1 .r4 (o + 1), .mov .r0 (.shifted .r0 .lsl 16),
-    .dp .orr .r0 .r0 (.shifted .r1 .lsl 8), .ldrb .r1 .r4 (o + 2), .dp .orr .r0 .r0 (.reg .r1),
-    .mov .r0 (.shifted .r0 .lsl (8 + t * a % 8)), .mov .r0 (.shifted .r0 .lsr (32 - a)),
-    .str .r0 .r4 (Layout.oFidx + 4 * t)]
+/-- How many indices a step of `indices` computes: the fewest whose
+`g·a` bits are whole bytes (4 for `a` 6 or 14, 2 for `a = 12`). -/
+def grp : Nat := if a % 8 = 0 then 1 else if a % 4 = 0 then 2 else if a % 2 = 0 then 4 else 8
 
-/-- The indices. -/
-def indices : List Instr := (List.range k).flatMap (index a)
+/-- Index `j` of a step, from the step's first byte of `md` at `r2`, to
+slot `j` from `r3`: bits `j·a` to `j·a + a - 1` from `r2`, of the three bytes
+from byte `⌊j·a / 8⌋`, as a 24-bit number shifted left to drop the bits
+before them, then right to drop those after them. -/
+def index (j : Nat) : List Instr :=
+  let o := j * a / 8
+  [.ldrb .r0 .r2 o, .ldrb .r1 .r2 (o + 1), .mov .r0 (.shifted .r0 .lsl 16),
+    .dp .orr .r0 .r0 (.shifted .r1 .lsl 8), .ldrb .r1 .r2 (o + 2), .dp .orr .r0 .r0 (.reg .r1),
+    .mov .r0 (.shifted .r0 .lsl (8 + j * a % 8)), .mov .r0 (.shifted .r0 .lsr (32 - a)),
+    .str .r0 .r3 (4 * j)]
+
+/-- A step: `grp a` indices; then `r2` past their `grp a · a / 8` bytes,
+`r3` past their slots, and the count `r12` less one, with Z set after the
+last. -/
+def idxStep : List Instr :=
+  (List.range (grp a)).flatMap (index a) ++
+    [.dp .add .r2 .r2 (.imm (BitVec.ofNat 32 (grp a * a / 8))), .dp .add .r3 .r3 (.imm (BitVec.ofNat 32 (4 * grp a))),
+      .subs .r12 .r12 (.imm 1)]
+
+/-- The indices: `⌈k / grp a⌉` steps from the digest and the first slot
+(`r2`, `r3`, through `r12`), so up to `grp a - 1` slots past the `k`th, which
+nothing reads (`oFidx` has room for 40). -/
+def indices : Prog isa :=
+  .seq (.block (lea .r2 .r4 Layout.oDigest ++ lea .r3 .r4 Layout.oFidx ++
+      [.mov .r12 (.imm (BitVec.ofNat 32 ((k + grp a - 1) / grp a)))]))
+    (.loop (.block (idxStep a)) .ne)
 
 /-- Lane `k'`'s address for leaf `j + k'` of the subtree (`r0` its index in
 the sequence of all trees' leaves) with the type `ty`. -/
@@ -151,7 +173,7 @@ def pkFors : Prog isa :=
 
 /-- `forsSign` for the FORS parameters `a` and `k`. -/
 def forsSign : Prog isa :=
-  .seq (.block (pro ++ indices a k ++ [.mov .r7 (.imm 0), .mov .r11 (.imm 0)]))
+  .seq (.seq (.block pro) (.seq (indices a k) (.block [.mov .r7 (.imm 0), .mov .r11 (.imm 0)])))
     (.seq (.loop (treeBody L a k t4name levelsName t4) .ne)
       (.seq (pkFors L k t4name t4) (.block (restoreRegs 2 saved))))
 

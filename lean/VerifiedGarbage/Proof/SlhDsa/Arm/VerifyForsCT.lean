@@ -311,7 +311,7 @@ theorem forsPk_verified (hV : VSet p) (T : Thash4Impl p.family p.n) {f : Impl.Sl
 theorem forsPk_noFrames (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : f.t4.noFrames = true) :
     (Impl.SlhDsa.Arm.Verify.forsPk p f).noFrames = true := by
   simp [Impl.SlhDsa.Arm.Verify.forsPk, Impl.SlhDsa.Arm.Verify.forsTree, Impl.SlhDsa.Arm.Verify.forsLeaf,
-    Impl.SlhDsa.Arm.Verify.forsUp, Impl.SlhDsa.Arm.Fors.pkFors, thashCall, Code.noFrames, h]
+    Impl.SlhDsa.Arm.Verify.forsUp, Impl.SlhDsa.Arm.Fors.pkFors, Impl.SlhDsa.Arm.Fors.indices, thashCall, Code.noFrames, h]
 
 /-- What the cleanup of its callers needs of `forsPk`: no frame and no
 indirect call, given the same of `thash4`. -/
@@ -325,7 +325,9 @@ theorem forsPk_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f
   have tree : CodeOk (Impl.SlhDsa.Arm.Verify.forsTree p f) 0 :=
     CodeOk.seq (CodeOk.seq (CodeOk.block _) (hcl _ _ _))
       (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop up) (CodeOk.block _)))
-  exact CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop tree)
+  exact CodeOk.seq
+    (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))
+    (CodeOk.seq (CodeOk.loop tree)
     (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (hcl _ _ _) (CodeOk.block _))) (CodeOk.block _)))
 
 /-- A call of `forsPk`, given its precondition at the call's entry (narrowed

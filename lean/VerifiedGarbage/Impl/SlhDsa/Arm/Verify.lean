@@ -108,7 +108,7 @@ def forsTree : Prog isa :=
 
 /-- `forsPk` for `p`. -/
 def forsPk : Prog isa :=
-  .seq (.block (fpro ++ Fors.indices p.a p.k ++ [.mov .r7 (.imm 0), .mov .r10 (.imm 0)]))
+  .seq (.seq (.block fpro) (.seq (Fors.indices p.a p.k) (.block [.mov .r7 (.imm 0), .mov .r10 (.imm 0)])))
     (.seq (.loop (forsTree p f) .ne)
       (.seq (Fors.pkFors (layout p) p.k f.t4name f.t4) (.block (restoreRegs 2 fsaved))))
 

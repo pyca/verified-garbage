@@ -80,8 +80,8 @@ section
 variable {p : Params} (hp : VSet' p)
 include hp
 
-theorem ck_entry : Ck [.r0, .r1, .r2] (.block (Verify.fpro ++ Fors.indices p.a p.k ++
-    ([.mov .r7 (.imm 0), .mov .r10 (.imm 0)] : List Instr))) := by
+theorem ck_entry : Ck [.r0, .r1, .r2] (.seq (.block Verify.fpro) (.seq (Fors.indices p.a p.k)
+    (.block ([.mov .r7 (.imm 0), .mov .r10 (.imm 0)] : List Instr)))) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_leafB : Ck [.r4, .r5, .r6, .r7, .r10] (.block (leafB p)) := by

@@ -21,9 +21,9 @@ what holds at every point after the prologue (`Base`: `scratch` in `r4`,
 `kp` in `r5`, the caller's registers in frame 2, the indices at `oFidx`,
 `PK.seed`, the tree's address and `SK.seed`, and memory changed only in the
 contract's changes and the signature), the regions the steps may write
-(`WOk`), and the prologue: the saves, the indices (`index_ok`, whose value
-is `base_2b(md, a, k)`'s, `VerifyFors.ix_eq`), the trees' counters
-(`front_ok`).
+(`WOk`), and the prologue: the saves, the indices (`VerifyFors.indices_ok`,
+whose values are `base_2b(md, a, k)`'s, `VerifyFors.ix_eq`), the trees'
+counters (`front_ok`).
 -/
 
 @[expose] public section
@@ -36,7 +36,7 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.Arm (Layout)
 open VG.Proof.SlhDsa.Arm.Blocks
 open VG.Proof.SlhDsa.Arm.VerifyBase
-open VG.Proof.SlhDsa.Arm.VerifyFors (Ix ix_lt index_val ix_eq IP rB)
+open VG.Proof.SlhDsa.Arm.VerifyFors (Ix ix_lt rB indices_ok)
 
 /-! ## The parameter sets -/
 
@@ -398,100 +398,16 @@ theorem Base.upd {hE : Entry p σ S SG KP pk a16 sk} {u u' : State} {d : Reg} {v
 
 /-! ## The prologue -/
 
-/-- Index `t`, from the state `s₁` after the saves (`r4 = scratch`). -/
-theorem index_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {s₁ : State} (h4 : s₁.gpr .r4 = S)
-    (hw : s₁.wr = σ.wr)
-    (hdg : ∀ j < 64, s₁.mem (at' S (Layout.oDigest + j)) = σ.mem (at' S (Layout.oDigest + j)))
-    {t : Nat} (ht : t < p.k) (u : State) (hu : IP p σ s₁ t u) :
-    WP isa (.block (Impl.SlhDsa.Arm.Fors.index p.a t)) u (IP p σ s₁ (t + 1)) := by
-  have hfit := hE.scr_fit
-  have ha := hP.vp.a
-  have ha1 := hP.vp.a1
-  have hk := hP.vp.k
-  have hS : σ.gpr .r0 = S := hE.r0
-  have hta : t * p.a ≤ 33 * 14 := Nat.mul_le_mul (by omega) ha
-  have hwr : (⟨State.addr S, 65536⟩ : Region) ∈ u.wr := by rw [hu.keep.wr]; exact hE.scr_mem hw
-  have hr4 : u.gpr .r4 = S := by rw [hu.gpr _ (by decide) (by decide), h4]
-  have hm : ∀ j < 64, u.mem (at' S (Layout.oDigest + j)) = σ.mem (at' S (Layout.oDigest + j)) := fun j hj => by
-    rw [← hdg j hj]
-    have hd : Region.Disjoint ⟨at' S (Layout.oDigest + j), 1⟩ ⟨at' (σ.gpr .r0) Layout.oFidx, 4 * t⟩ := by
-      rw [hS]; exact disj_scr S (.inl (by simp only [Layout.oDigest, Layout.oFidx]; omega))
-        (by simp only [Layout.oDigest]; omega) (by simp only [Layout.oFidx]; omega)
-    exact frame_byte hu.frame fun r hr => by rw [List.mem_singleton.mp hr]; exact hd
-  simp only [Impl.SlhDsa.Arm.Fors.index]
-  have hq : t * p.a % 8 < 8 := Nat.mod_lt _ (by decide)
-  refine wp_ldrb (by simp only [Layout.oDigest]; omega) (by rw [hr4]; exact addr_at' (by simp only [Layout.oDigest]; omega))
-    (in_scr' hwr (by simp only [Layout.oDigest]; omega)) fun u₁ v₁ => ?_
-  rw [← v₁.other _ (by decide)] at hr4
-  refine wp_ldrb (by simp only [Layout.oDigest]; omega) (by rw [hr4]; exact addr_at' (by simp only [Layout.oDigest]; omega))
-    (in_scr' (by rw [v₁.wr]; exact hwr) (by simp only [Layout.oDigest]; omega)) fun u₂ v₂ => ?_
-  rw [← v₂.other _ (by decide)] at hr4
-  refine wp_mov (eval_lsl (by decide)) fun u₃ v₃ => ?_
-  rw [← v₃.other _ (by decide)] at hr4
-  refine wp_dp (op := .orr) (eval_lsl (by decide)) fun u₄ v₄ => ?_
-  rw [← v₄.other _ (by decide)] at hr4
-  refine wp_ldrb (by simp only [Layout.oDigest]; omega) (by rw [hr4]; exact addr_at' (by simp only [Layout.oDigest]; omega))
-    (in_scr' (by rw [v₄.wr, v₃.wr, v₂.wr, v₁.wr]; exact hwr) (by simp only [Layout.oDigest]; omega)) fun u₅ v₅ => ?_
-  rw [← v₅.other _ (by decide)] at hr4
-  refine wp_dp (op := .orr) (eval_reg _ _) fun u₆ v₆ => ?_
-  rw [← v₆.other _ (by decide)] at hr4
-  refine wp_mov (eval_lsl (by omega)) fun u₇ v₇ => ?_
-  rw [← v₇.other _ (by decide)] at hr4
-  refine wp_mov (eval_lsr (by omega)) fun u₈ v₈ => ?_
-  rw [← v₈.other _ (by decide)] at hr4
-  have hw8 : InRegions u₈.wr (at' (u₈.gpr .r4) (Layout.oFidx + 4 * t)) 4 := by
-    rw [hr4, v₈.wr, v₇.wr, v₆.wr, v₅.wr, v₄.wr, v₃.wr, v₂.wr, v₁.wr]
-    exact in_scr hwr (by simp only [Layout.oFidx]; omega)
-  refine wp_str' (by simp only [Layout.oFidx]; omega) (by rw [hr4]; simp only [Layout.oFidx]; omega) hw8
-    fun u₉ v₉ => WP.block_nil ?_
-  have e5 : u₅.gpr .r1 = (u.mem (at' S (Layout.oDigest + t * p.a / 8 + 2))).setWidth 32 := by
-    rw [v₅.gpr, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
-  have e6 : u₆.gpr .r0 = ((u.mem (at' S (Layout.oDigest + t * p.a / 8))).setWidth 32 <<< 16 |||
-      (u.mem (at' S (Layout.oDigest + t * p.a / 8 + 1))).setWidth 32 <<< 8) |||
-      (u.mem (at' S (Layout.oDigest + t * p.a / 8 + 2))).setWidth 32 := by
-    rw [v₆.gpr, e5, v₅.other _ (by decide), v₄.gpr, v₃.gpr, v₃.other _ (by decide), v₂.gpr, v₂.other _ (by decide),
-      v₁.gpr, v₁.mem]
-    rfl
-  have hval : u₈.gpr .r0 = BitVec.ofNat 32 (Ix p σ.mem S t) := by
-    rw [v₈.gpr, v₇.gpr, e6, index_val _ _ _ hq ha]
-    refine congrArg (BitVec.ofNat 32) (ix_eq hP.vp ht (hm _ (by omega)) (fun _ => ?_) (fun _ => ?_)).symm
-    · rw [Nat.add_assoc]; exact hm _ (by omega)
-    · rw [Nat.add_assoc]; exact hm _ (by omega)
-  have hk8 : Keep u u₈ := (upd_keep v₁).trans ((upd_keep v₂).trans ((upd_keep v₃).trans ((upd_keep v₄).trans
-    ((upd_keep v₅).trans ((upd_keep v₆).trans ((upd_keep v₇).trans (upd_keep v₈)))))))
-  have hm8 : u₈.mem = u.mem := by rw [v₈.mem, v₇.mem, v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
-  have hfw : Frame [⟨at' S (Layout.oFidx + 4 * t), 4⟩] u.mem u₉.mem := by
-    rw [v₉.mem, hr4, hm8]; exact frame_writeW32 _ _ _
-  refine ⟨fun r h0 h1 => ?_, hu.keep.trans (hk8.trans (mupd_keep v₉)), fun i hi => ?_, ?_⟩
-  · rw [v₉.gpr, v₈.other _ h0, v₇.other _ h0, v₆.other _ h0, v₅.other _ h1, v₄.other _ h0, v₃.other _ h0,
-      v₂.other _ h1, v₁.other _ h0, hu.gpr r h0 h1]
-  · rw [hS]
-    by_cases hit : i = t
-    · subst hit
-      rw [v₉.mem, hr4, Mem.readW_writeW_self32, hval]
-    · rw [readW_keep hfw fun r hr => by
-        rw [List.mem_singleton.mp hr]
-        exact disj_scr _ (by omega) (by simp only [Layout.oFidx]; omega) (by simp only [Layout.oFidx]; omega)]
-      have := hu.fidx i (by omega)
-      rwa [hS] at this
-  · rw [hS]
-    have hf := hu.frame
-    rw [hS] at hf
-    refine (hf.sub fun r hr => ?_).trans (hfw.sub fun r hr => ?_) <;>
-      rw [List.mem_singleton.mp hr] <;> refine ⟨_, List.mem_singleton_self _, ?_⟩
-    · exact sub_scr _ (Nat.le_refl _) (by omega)
-    · exact sub_scr _ (by omega) (by omega)
-
 /-- What the prologue leaves: `Base`, `sig` in `r8`, the tree `t = 0` in `r7`
 and `t·2^a = 0` in `r11`. -/
 theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
-    WP isa (.block (Impl.SlhDsa.Arm.Fors.pro ++ Impl.SlhDsa.Arm.Fors.indices p.a p.k ++
-      ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr))) σ (fun u => Base hE u ∧ u.gpr .r8 = SG ∧
+    WP isa (.seq (.block Impl.SlhDsa.Arm.Fors.pro) (.seq (Impl.SlhDsa.Arm.Fors.indices p.a p.k)
+      (.block ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr)))) σ (fun u => Base hE u ∧ u.gpr .r8 = SG ∧
         u.gpr .r7 = 0 ∧ u.gpr .r11 = 0) := by
   have hfit := hE.scr_fit
   have hk := hP.k33
   have hn := hP.n32
-  refine WP.block_append (WP.block_append ?_)
+  refine WP.seq ?_
   unfold Impl.SlhDsa.Arm.Fors.pro Impl.SlhDsa.Arm.saveRegs
   refine WP.block_append (WP.mono (saveRegsAt_ok (b := .r0) (o := Layout.oSave 2 0) (rs := saved) (by decide)
     (by rw [show saved.length = 9 from rfl, hE.r0]; simp only [Layout.oSave, Layout.oFrame, Layout.oVars,
@@ -511,18 +427,18 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
   have hdg : ∀ j < 64, s₃.mem (at' S (Layout.oDigest + j)) = σ.mem (at' S (Layout.oDigest + j)) := fun j hj =>
     frame_byte f0 fun r hr => by
       rw [List.mem_singleton.mp hr]; exact disj_scr _ (.inr (by flay)) (by flay) (by decide)
-  unfold Impl.SlhDsa.Arm.Fors.indices
-  refine WP.mono (wp_range_flatMap (P := IP p σ s₃) p.k ⟨fun _ _ _ => rfl, Keep.refl _, fun _ h => absurd h
-    (Nat.not_lt_zero _), Frame.refl _ _⟩ fun j hj u hu =>
-      index_ok hP hE r4 (k3.wr) hdg hj u hu) fun u hu => ?_
+  refine WP.seq (WP.mono (indices_ok hP.vp hE.scr_fit (by rw [k3.wr]; exact hE.scr_mem rfl) hdg r4)
+    fun u hu => ?_)
   refine wp_mov (eval_imm (by decide)) fun u₁ v₁ => wp_mov (eval_imm (by decide)) fun u₂ v₂ => WP.block_nil ?_
-  have k2 : Keep σ u₂ := k3.trans (hu.keep.trans ((upd_keep v₁).trans (upd_keep v₂)))
+  have sp2 : u₂.sp = σ.sp := by rw [v₂.sp, v₁.sp, hu.sp, k3.sp]
+  have rd2 : u₂.rd = σ.rd := by rw [v₂.rd, v₁.rd, hu.rd, k3.rd]
+  have wr2 : u₂.wr = σ.wr := by rw [v₂.wr, v₁.wr, hu.wr, k3.wr]
   have m2 : u₂.mem = u.mem := by rw [v₂.mem, v₁.mem]
-  have g2 : ∀ r, r ≠ .r7 → r ≠ .r11 → r ≠ .r0 → r ≠ .r1 → u₂.gpr r = s₃.gpr r := fun r h7 h10 h0 h1 => by
-    rw [v₂.other _ h10, v₁.other _ h7, hu.gpr _ h0 h1]
-  have f1 : Frame [⟨at' S Layout.oFidx, 4 * p.k⟩] s₃.mem u₂.mem := by
-    rw [m2]; have := hu.frame; rwa [hE.r0] at this
-  have W : ∀ r ∈ [(⟨at' S 1152, 36⟩ : Region), ⟨at' S Layout.oFidx, 4 * p.k⟩],
+  have g2 : ∀ r, r ≠ .r7 → r ≠ .r11 → r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → u₂.gpr r = s₃.gpr r :=
+    fun r h7 h10 h0 h1 h2 h3 h12 => by rw [v₂.other _ h10, v₁.other _ h7, hu.gpr _ h0 h1 h2 h3 h12]
+  have f1 : Frame [⟨at' S Layout.oFidx, 160⟩] s₃.mem u₂.mem := by
+    rw [m2]; exact hu.frame
+  have W : ∀ r ∈ [(⟨at' S 1152, 36⟩ : Region), ⟨at' S Layout.oFidx, 160⟩],
       ∃ R ∈ fch p S SG, Region.Sub r R := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -533,19 +449,19 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
     · exact ⟨⟨at' S Layout.oFidx, 160⟩, List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))),
         sub_scr S (Nat.le_refl _) (by omega)⟩
-  have fr : Frame [(⟨at' S 1152, 36⟩ : Region), ⟨at' S Layout.oFidx, 4 * p.k⟩] σ.mem u₂.mem :=
+  have fr : Frame [(⟨at' S 1152, 36⟩ : Region), ⟨at' S Layout.oFidx, 160⟩] σ.mem u₂.mem :=
     (f0.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_self).trans
       (f1.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_of_mem _ List.mem_cons_self)
-  have kp : ∀ {o l : Nat}, (o + l ≤ 1152 ∨ 1188 ≤ o) → (o + l ≤ 1728 ∨ 1860 ≤ o) → o + l ≤ 65536 →
+  have kp : ∀ {o l : Nat}, (o + l ≤ 1152 ∨ 1188 ≤ o) → (o + l ≤ 1728 ∨ 1888 ≤ o) → o + l ≤ 65536 →
       bytesAt u₂.mem (at' S o) l = bytesAt σ.mem (at' S o) l := fun h₁ h₂ h₃ =>
     bytesAt_frame fr (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact disj_scr S (by omega_using [h₁]) h₃ (by decide)
       · exact disj_scr S (by simp only [Layout.oFidx]; omega_using [h₂, hk]) h₃ (by flay)) (by omega_using [h₃])
-  refine ⟨⟨by rw [k2.rd], by rw [k2.wr], by rw [k2.sp], by rw [g2 _ (by decide) (by decide) (by decide) (by decide), r4],
-    by rw [g2 _ (by decide) (by decide) (by decide) (by decide), r5], ?_, ?_, fun i hi => ?_, fun i hi => ?_,
-    fr.sub W⟩, by rw [g2 _ (by decide) (by decide) (by decide) (by decide), r8],
+  refine ⟨⟨by rw [rd2], by rw [wr2], by rw [sp2], by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r4],
+    by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r5], ?_, ?_, fun i hi => ?_, fun i hi => ?_,
+    fr.sub W⟩, by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r8],
     by rw [v₂.other _ (by decide), v₁.gpr], by rw [v₂.gpr]⟩
   · have henv := hE.env
     exact ⟨fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.seedA k hk',
@@ -559,9 +475,9 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
     have e : u₂.mem.readW (at' S (1152 + 4 * i)) 32 = s₃.mem.readW (at' S (1152 + 4 * i)) 32 :=
       readW_keep f1 fun r hr => by
         rw [List.mem_singleton.mp hr]
-        exact disj_scr S (o' := Layout.oFidx) (l' := 4 * p.k) (.inl (by flay)) (by omega_using [hi]) (by flay)
+        exact disj_scr S (o' := Layout.oFidx) (l' := 160) (.inl (by flay)) (by omega_using [hi]) (by flay)
     rw [e, m3, show 1152 + 4 * i = Layout.oSave 2 0 + 4 * i from rfl, at'_add, h₀.words i hi9]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi9, Option.getD_some]
-  · rw [m2]; have := hu.fidx i hi; rwa [hE.r0] at this
+  · rw [m2]; exact hu.fidx i hi
 
 end VG.Proof.SlhDsa.Arm.Fors

@@ -17,306 +17,53 @@ vg_slhdsa_shake_fors_128f:
 	mov r4, r0
 	mov r8, r1
 	mov r5, r2
-	ldrb r0, [r4, #1472]
-	ldrb r1, [r4, #1473]
+	add r2, r4, #1472
+	add r3, r4, #1728
+	mov r12, #9
+20:
+	ldrb r0, [r2, #0]
+	ldrb r1, [r2, #1]
 	lsl r0, r0, #16
 	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1474]
+	ldrb r1, [r2, #2]
 	orr r0, r0, r1
 	lsl r0, r0, #8
 	lsr r0, r0, #26
-	str r0, [r4, #1728]
-	ldrb r0, [r4, #1472]
-	ldrb r1, [r4, #1473]
+	str r0, [r3, #0]
+	ldrb r0, [r2, #0]
+	ldrb r1, [r2, #1]
 	lsl r0, r0, #16
 	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1474]
+	ldrb r1, [r2, #2]
 	orr r0, r0, r1
 	lsl r0, r0, #14
 	lsr r0, r0, #26
-	str r0, [r4, #1732]
-	ldrb r0, [r4, #1473]
-	ldrb r1, [r4, #1474]
+	str r0, [r3, #4]
+	ldrb r0, [r2, #1]
+	ldrb r1, [r2, #2]
 	lsl r0, r0, #16
 	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1475]
+	ldrb r1, [r2, #3]
 	orr r0, r0, r1
 	lsl r0, r0, #12
 	lsr r0, r0, #26
-	str r0, [r4, #1736]
-	ldrb r0, [r4, #1474]
-	ldrb r1, [r4, #1475]
+	str r0, [r3, #8]
+	ldrb r0, [r2, #2]
+	ldrb r1, [r2, #3]
 	lsl r0, r0, #16
 	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1476]
+	ldrb r1, [r2, #4]
 	orr r0, r0, r1
 	lsl r0, r0, #10
 	lsr r0, r0, #26
-	str r0, [r4, #1740]
-	ldrb r0, [r4, #1475]
-	ldrb r1, [r4, #1476]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1477]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1744]
-	ldrb r0, [r4, #1475]
-	ldrb r1, [r4, #1476]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1477]
-	orr r0, r0, r1
-	lsl r0, r0, #14
-	lsr r0, r0, #26
-	str r0, [r4, #1748]
-	ldrb r0, [r4, #1476]
-	ldrb r1, [r4, #1477]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1478]
-	orr r0, r0, r1
-	lsl r0, r0, #12
-	lsr r0, r0, #26
-	str r0, [r4, #1752]
-	ldrb r0, [r4, #1477]
-	ldrb r1, [r4, #1478]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1479]
-	orr r0, r0, r1
-	lsl r0, r0, #10
-	lsr r0, r0, #26
-	str r0, [r4, #1756]
-	ldrb r0, [r4, #1478]
-	ldrb r1, [r4, #1479]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1480]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1760]
-	ldrb r0, [r4, #1478]
-	ldrb r1, [r4, #1479]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1480]
-	orr r0, r0, r1
-	lsl r0, r0, #14
-	lsr r0, r0, #26
-	str r0, [r4, #1764]
-	ldrb r0, [r4, #1479]
-	ldrb r1, [r4, #1480]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1481]
-	orr r0, r0, r1
-	lsl r0, r0, #12
-	lsr r0, r0, #26
-	str r0, [r4, #1768]
-	ldrb r0, [r4, #1480]
-	ldrb r1, [r4, #1481]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1482]
-	orr r0, r0, r1
-	lsl r0, r0, #10
-	lsr r0, r0, #26
-	str r0, [r4, #1772]
-	ldrb r0, [r4, #1481]
-	ldrb r1, [r4, #1482]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1483]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1776]
-	ldrb r0, [r4, #1481]
-	ldrb r1, [r4, #1482]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1483]
-	orr r0, r0, r1
-	lsl r0, r0, #14
-	lsr r0, r0, #26
-	str r0, [r4, #1780]
-	ldrb r0, [r4, #1482]
-	ldrb r1, [r4, #1483]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1484]
-	orr r0, r0, r1
-	lsl r0, r0, #12
-	lsr r0, r0, #26
-	str r0, [r4, #1784]
-	ldrb r0, [r4, #1483]
-	ldrb r1, [r4, #1484]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1485]
-	orr r0, r0, r1
-	lsl r0, r0, #10
-	lsr r0, r0, #26
-	str r0, [r4, #1788]
-	ldrb r0, [r4, #1484]
-	ldrb r1, [r4, #1485]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1486]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1792]
-	ldrb r0, [r4, #1484]
-	ldrb r1, [r4, #1485]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1486]
-	orr r0, r0, r1
-	lsl r0, r0, #14
-	lsr r0, r0, #26
-	str r0, [r4, #1796]
-	ldrb r0, [r4, #1485]
-	ldrb r1, [r4, #1486]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1487]
-	orr r0, r0, r1
-	lsl r0, r0, #12
-	lsr r0, r0, #26
-	str r0, [r4, #1800]
-	ldrb r0, [r4, #1486]
-	ldrb r1, [r4, #1487]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1488]
-	orr r0, r0, r1
-	lsl r0, r0, #10
-	lsr r0, r0, #26
-	str r0, [r4, #1804]
-	ldrb r0, [r4, #1487]
-	ldrb r1, [r4, #1488]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1489]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1808]
-	ldrb r0, [r4, #1487]
-	ldrb r1, [r4, #1488]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1489]
-	orr r0, r0, r1
-	lsl r0, r0, #14
-	lsr r0, r0, #26
-	str r0, [r4, #1812]
-	ldrb r0, [r4, #1488]
-	ldrb r1, [r4, #1489]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1490]
-	orr r0, r0, r1
-	lsl r0, r0, #12
-	lsr r0, r0, #26
-	str r0, [r4, #1816]
-	ldrb r0, [r4, #1489]
-	ldrb r1, [r4, #1490]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1491]
-	orr r0, r0, r1
-	lsl r0, r0, #10
-	lsr r0, r0, #26
-	str r0, [r4, #1820]
-	ldrb r0, [r4, #1490]
-	ldrb r1, [r4, #1491]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1492]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1824]
-	ldrb r0, [r4, #1490]
-	ldrb r1, [r4, #1491]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1492]
-	orr r0, r0, r1
-	lsl r0, r0, #14
-	lsr r0, r0, #26
-	str r0, [r4, #1828]
-	ldrb r0, [r4, #1491]
-	ldrb r1, [r4, #1492]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1493]
-	orr r0, r0, r1
-	lsl r0, r0, #12
-	lsr r0, r0, #26
-	str r0, [r4, #1832]
-	ldrb r0, [r4, #1492]
-	ldrb r1, [r4, #1493]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1494]
-	orr r0, r0, r1
-	lsl r0, r0, #10
-	lsr r0, r0, #26
-	str r0, [r4, #1836]
-	ldrb r0, [r4, #1493]
-	ldrb r1, [r4, #1494]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1495]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1840]
-	ldrb r0, [r4, #1493]
-	ldrb r1, [r4, #1494]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1495]
-	orr r0, r0, r1
-	lsl r0, r0, #14
-	lsr r0, r0, #26
-	str r0, [r4, #1844]
-	ldrb r0, [r4, #1494]
-	ldrb r1, [r4, #1495]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1496]
-	orr r0, r0, r1
-	lsl r0, r0, #12
-	lsr r0, r0, #26
-	str r0, [r4, #1848]
-	ldrb r0, [r4, #1495]
-	ldrb r1, [r4, #1496]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1497]
-	orr r0, r0, r1
-	lsl r0, r0, #10
-	lsr r0, r0, #26
-	str r0, [r4, #1852]
-	ldrb r0, [r4, #1496]
-	ldrb r1, [r4, #1497]
-	lsl r0, r0, #16
-	orr r0, r0, r1, lsl #8
-	ldrb r1, [r4, #1498]
-	orr r0, r0, r1
-	lsl r0, r0, #8
-	lsr r0, r0, #26
-	str r0, [r4, #1856]
+	str r0, [r3, #12]
+	add r2, r2, #3
+	add r3, r3, #16
+	subs r12, r12, #1
+	bne 20b
 	mov r7, #0
 	mov r11, #0
-20:
+21:
 	add r0, r4, r7, lsl #2
 	ldr r6, [r0, #1728]
 	mov r12, #0
@@ -349,9 +96,9 @@ vg_slhdsa_shake_fors_128f:
 	str r12, [r8, #104]
 	str r12, [r8, #108]
 	mov r9, #0
-21:
-	mov r10, #0
 22:
+	mov r10, #0
+23:
 	add r0, r11, r9
 	add r0, r0, r10
 	mov r12, #100663296
@@ -583,7 +330,7 @@ vg_slhdsa_shake_fors_128f:
 	str r12, [r0, #60]
 	add r10, r10, #4
 	subs r1, r10, #64
-	bne 22b
+	bne 23b
 	add r3, r8, #16
 	add r0, r11, r9
 	str r9, [r4, #1256]
@@ -612,7 +359,7 @@ vg_slhdsa_shake_fors_128f:
 	str r12, [r0, #12]
 	add r9, r9, #64
 	subs r0, r9, #64
-	bne 21b
+	bne 22b
 	mov r0, r7
 	lsl r0, r0, #4
 	add r0, r0, r4
@@ -631,7 +378,7 @@ vg_slhdsa_shake_fors_128f:
 	add r11, r11, #64
 	add r7, r7, #1
 	cmp r7, #33
-	bne 20b
+	bne 21b
 	add r1, r4, #3264
 	mov r12, #67108864
 	str r12, [r1, #32]

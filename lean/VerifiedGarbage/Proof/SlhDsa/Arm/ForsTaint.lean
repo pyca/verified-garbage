@@ -38,7 +38,8 @@ section
 variable {p : Params} (hv : VSet p)
 include hv
 
-theorem ck_front : Ck [.r0, .r1] (.block (Fors.pro ++ Fors.indices p.a p.k ++ ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr))) := by
+theorem ck_front : Ck [.r0, .r1] (.seq (.block Fors.pro) (.seq (Fors.indices p.a p.k)
+    (.block ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_tree0 : Ck [.r4, .r7, .r8] (.block (([.dp .add .r0 .r4 (.shifted .r7 .lsl 2), .ldr .r6 .r0 Layout.oFidx] : List Instr) ++
