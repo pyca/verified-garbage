@@ -558,7 +558,9 @@ theorem scrubs :
     Scrub.scrubSide (Generate.deriveKey Mont.calledProductEight.mm) 0 32 Fn.clear [] = true ∧
     Scrub.scrubSide (RandomSign.code ("vg_dsa_sign_prevalidated" ++ "") (PrevalidatedSign.sign Mont.calledProductEight.mm)) 256 32 Fn.clear [] = true ∧
     Scrub.scrubSide (GenerateKey.code ("vg_dsa_check_parameters" ++ "") ("vg_dsa_derive_key_checked" ++ "")
-      (Generate.checkParameters Mont.calledProductEight.mm) (Generate.deriveChecked Mont.calledProductEight.mm)) 256 32 Fn.clear [] = true := by
+      (Generate.checkParameters Mont.calledProductEight.mm) (Generate.deriveChecked Mont.calledProductEight.mm)) 256 32 Fn.clear [] = true ∧
+    Scrub.noIcall (Prevalidated.validate Mont.calledProductEight.mm) = true ∧
+    Scrub.noIcall (PrevalidatedSign.validate Mont.calledProductEight.mm) = true := by
   lit_decide
 
 def variant : Backend where
@@ -596,6 +598,8 @@ def variant : Backend where
   validatePrivateScrub := scrubs.2.2.1
   deriveScrub := scrubs.2.2.2.1
   randomSignScrub := scrubs.2.2.2.2.1
-  generateKeyScrub := scrubs.2.2.2.2.2
+  generateKeyScrub := scrubs.2.2.2.2.2.1
+  validateNoIcall := scrubs.2.2.2.2.2.2.1
+  validatePrivateNoIcall := scrubs.2.2.2.2.2.2.2
 
 end VG.Proof.Variants.DsaArithmetic.AArch64.Base

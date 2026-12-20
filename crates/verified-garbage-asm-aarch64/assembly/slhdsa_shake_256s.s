@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_256s_keygen_sha3_apple:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -26,10 +28,13 @@ vg_slhdsa_shake_256s_keygen_sha3_apple:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_sha3_apple:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -61,10 +66,13 @@ vg_slhdsa_shake_256s_sign_sha3_apple:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_deterministic_sha3_apple:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -96,10 +104,13 @@ vg_slhdsa_shake_256s_sign_deterministic_sha3_apple:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_verify_sha3_apple:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
@@ -134,10 +145,13 @@ vg_slhdsa_shake_256s_verify_sha3_apple:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_keygen_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -159,10 +173,13 @@ vg_slhdsa_shake_256s_keygen_sha3:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -194,10 +211,13 @@ vg_slhdsa_shake_256s_sign_sha3:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_deterministic_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -229,10 +249,13 @@ vg_slhdsa_shake_256s_sign_deterministic_sha3:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_verify_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
@@ -267,10 +290,13 @@ vg_slhdsa_shake_256s_verify_sha3:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_keygen:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -292,10 +318,13 @@ vg_slhdsa_shake_256s_keygen:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -327,10 +356,13 @@ vg_slhdsa_shake_256s_sign:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_deterministic:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -362,10 +394,13 @@ vg_slhdsa_shake_256s_sign_deterministic:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_verify:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
@@ -400,6 +435,7 @@ vg_slhdsa_shake_256s_verify:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

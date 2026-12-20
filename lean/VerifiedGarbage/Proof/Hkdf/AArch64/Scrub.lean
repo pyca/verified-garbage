@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Hkdf.AArch64.Key
 public import VerifiedGarbage.Proof.Hkdf.Common
 public import VerifiedGarbage.Proof.HmacTable.AArch64.Up
 public import VerifiedGarbage.Proof.Variants.MdHash.AArch64
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
@@ -202,7 +203,7 @@ def keySat (vs : List MdHash) (w : MdHash) : State where
   wr := [⟨0x2000, 384⟩]
   syms := symT vs
 
-theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
+theorem key_satF (hO : OK vs) (hS : Streams vs) : ∃ s, (Spec.Hkdf.keyContract (AArch64.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) (kStack + 16)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   refine ⟨keySat vs w, ?_⟩
   sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
@@ -225,6 +226,10 @@ theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
     | (intro H hH
        obtain rfl := Option.some.inj (hH.symm.trans hG)
        rw [hS w hv]; rfl)
+
+theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s :=
+  FrameAbi.stackMono (sig := Spec.Hkdf.keySig) (.withTables .abi _ (by decide) _) (by exact (by decide : (Spec.Hkdf.keySig.words 64).length ≤ 8))
+    (Nat.le_add_right _ 16) (key_satF hO hS)
 
 /-- `vg_hkdf_key`, with the tables of `vs`, meets `Spec.Hkdf.keyContract`. -/
 theorem key_spec (hO : OK vs) (hS : Streams vs) : Verified AArch64.target (key (fnsOf vs)) (specKey vs) :=
@@ -348,7 +353,7 @@ def extractSat (vs : List MdHash) (w : MdHash) : State where
   wr := [⟨0x3000, w.H.D⟩]
   syms := symT vs
 
-theorem extract_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specExtract vs).pre s := by
+theorem extract_satF (hO : OK vs) (hS : Streams vs) : ∃ s, (Spec.Hkdf.extractContract (AArch64.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) (xStack + 16)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hD : w.H.D ≤ 64 := by have := w.ok.sizes.DN; have := w.ok.N_le; omega_arith
   refine ⟨extractSat vs w, ?_⟩
@@ -375,6 +380,10 @@ theorem extract_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specExtract vs).pre
     | (intro H hH
        obtain rfl := Option.some.inj (hH.symm.trans hG)
        exact ⟨by rw [w.mgf.len], by rw [hmac_of hS hv]; rfl⟩)
+
+theorem extract_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specExtract vs).pre s :=
+  FrameAbi.stackMono (sig := Spec.Hkdf.extractSig) (.withTables .abi _ (by decide) _) (by exact (by decide : (Spec.Hkdf.extractSig.words 64).length ≤ 8))
+    (Nat.le_add_right _ 16) (extract_satF hO hS)
 
 /-- `vg_hkdf_extract`, with the tables of `vs`, meets `Spec.Hkdf.extractContract`. -/
 theorem extract_spec (hO : OK vs) (hS : Streams vs) :
@@ -490,7 +499,7 @@ def expandSat (vs : List MdHash) (w : MdHash) : State where
   wr := [⟨0x3000, 16⟩]
   syms := symT vs
 
-theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
+theorem expand_satF (hO : OK vs) : ∃ s, (Spec.Hkdf.expandContract (AArch64.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) (eStack + 16)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hD0 : 0 < w.H.D := w.ok.sizes.D0
   refine ⟨expandSat vs w, ?_⟩
@@ -516,6 +525,10 @@ theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
        have h16 : (16 : BitVec 64).toNat = 16 := rfl
        rw [w.mgf.len, h16]
        omega_using [hD0])
+
+theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s :=
+  FrameAbi.stackMono (sig := Spec.Hkdf.expandSig) (.withTables .abi _ (by decide) _) (by exact (by decide : (Spec.Hkdf.expandSig.words 64).length ≤ 8))
+    (Nat.le_add_right _ 16) (expand_satF hO)
 
 /-- `vg_hkdf_expand`, with the tables of `vs`, meets `Spec.Hkdf.expandContract`. -/
 theorem expand_spec (hO : OK vs) (hS : Streams vs) :
@@ -593,12 +606,14 @@ without secret residue, given what the cleanup needs of each variant's
 functions (`HmacUp`). -/
 theorem key_scrubbed {vs : List MdHash} (hO : Proof.Hkdf.AArch64.OK vs) (hS : Proof.Hkdf.AArch64.Streams vs)
     (hv : ∀ w ∈ vs, HmacUp w) :
-    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.key (fnsOf vs)) (Proof.Hkdf.AArch64.specKey vs) 0 := by
+    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.key (fnsOf vs))
+      (Spec.Hkdf.keyContract (abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) (Proof.Hkdf.AArch64.kStack + 16)) 0 := by
   obtain ⟨hdit, ht, hd⟩ := (key_tfill hv).ok (fun _ h => mem_tableFns h)
     (d := (kFr + 32) / 16) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.key_spec hO hS) (keyOk vs) (by decide)
+  refine framed_okT (sig := Spec.Hkdf.keySig) (.withTables .abi _ (by decide) _) (verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.key_spec hO hS) (keyOk vs) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit
-    (fun _ _ h => contract_pub h) ht (.inl rfl)
+    (fun _ _ h => contract_pub h) ht (.inl rfl))
+    (tablesCall_scrubAllC ht) (by exact (by decide : (Spec.Hkdf.keySig.words 64).length ≤ 8)) (by decide) (keyOk vs) (key_satF hO hS)
 
 /-! ## `vg_hkdf_extract` -/
 
@@ -637,12 +652,14 @@ theorem extract_tfill {vs : List MdHash} (hv : ∀ w ∈ vs, HmacUp w) :
 (`Impl.Hkdf.AArch64.Fn.extract`), with the tables of `vs`. -/
 theorem extract_scrubbed {vs : List MdHash} (hO : Proof.Hkdf.AArch64.OK vs) (hS : Proof.Hkdf.AArch64.Streams vs)
     (hv : ∀ w ∈ vs, HmacUp w) :
-    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.extract (fnsOf vs)) (Proof.Hkdf.AArch64.specExtract vs) 0 := by
+    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.extract (fnsOf vs))
+      (Spec.Hkdf.extractContract (abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) (Proof.Hkdf.AArch64.Extract.xStack + 16)) 0 := by
   obtain ⟨hdit, ht, hd⟩ := (extract_tfill hv).ok (fun _ h => mem_tableFns h)
     (d := (xFr + 32) / 16) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.extract_spec hO hS) (extractOk vs) (by decide)
+  refine framed_okT (sig := Spec.Hkdf.extractSig) (.withTables .abi _ (by decide) _) (verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.extract_spec hO hS) (extractOk vs) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit
-    (fun _ _ h => contract_pub h) ht (.inl rfl)
+    (fun _ _ h => contract_pub h) ht (.inl rfl))
+    (tablesCall_scrubAllC ht) (by exact (by decide : (Spec.Hkdf.extractSig.words 64).length ≤ 8)) (by decide) (extractOk vs) (extract_satF hO hS)
 
 /-! ## `vg_hkdf_expand` -/
 
@@ -678,12 +695,14 @@ theorem expand_tfill {vs : List MdHash} (hv : ∀ w ∈ vs, HmacUp w) :
 (`Impl.Hkdf.AArch64.Fn.expand`), with the tables of `vs`. -/
 theorem expand_scrubbed {vs : List MdHash} (hO : Proof.Hkdf.AArch64.OK vs) (hS : Proof.Hkdf.AArch64.Streams vs)
     (hv : ∀ w ∈ vs, HmacUp w) :
-    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.expand (fnsOf vs)) (Proof.Hkdf.AArch64.specExpand vs) 0 := by
+    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.expand (fnsOf vs))
+      (Spec.Hkdf.expandContract (abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) (Proof.Hkdf.AArch64.Expand.eStack + 16)) 0 := by
   obtain ⟨hdit, ht, hd⟩ := (expand_tfill hv).ok (fun _ h => mem_tableFns h)
     (d := (eFr + 32) / 16) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.expand_spec hO hS) (expandOk vs) (by decide)
+  refine framed_okT (sig := Spec.Hkdf.expandSig) (.withTables .abi _ (by decide) _) (verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.expand_spec hO hS) (expandOk vs) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit
-    (fun _ _ h => contract_pub h) ht (.inl rfl)
+    (fun _ _ h => contract_pub h) ht (.inl rfl))
+    (tablesCall_scrubAllC ht) (by exact (by decide : (Spec.Hkdf.expandSig.words 64).length ≤ 8)) (by decide) (expandOk vs) (expand_satF hO)
 
 /-! ## The registrations' variants -/
 
@@ -712,21 +731,22 @@ theorem variants_streams : Proof.Hkdf.AArch64.Streams variants := by
 
 /-- `vg_hkdf_key` as emitted, with the tables of the registrations' variants. -/
 theorem key_scrubbedV :
-    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.key (fnsOf variants)) (Proof.Hkdf.AArch64.specKey variants) 0 :=
+    VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.key (fnsOf variants))
+      (Spec.Hkdf.keyContract (abi.withTables Spec.Hkdf.keySig [("hmac", tables variants)]) (Proof.Hkdf.AArch64.kStack + 16)) 0 :=
   key_scrubbed variants_ok variants_streams variants_up
 
 /-- `vg_hkdf_extract` as emitted, with the tables of the registrations'
 variants. -/
 theorem extract_scrubbedV :
     VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.extract (fnsOf variants))
-      (Proof.Hkdf.AArch64.specExtract variants) 0 :=
+      (Spec.Hkdf.extractContract (abi.withTables Spec.Hkdf.extractSig [("hmac", tables variants)]) (Proof.Hkdf.AArch64.Extract.xStack + 16)) 0 :=
   extract_scrubbed variants_ok variants_streams variants_up
 
 /-- `vg_hkdf_expand` as emitted, with the tables of the registrations'
 variants. -/
 theorem expand_scrubbedV :
     VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.expand (fnsOf variants))
-      (Proof.Hkdf.AArch64.specExpand variants) 0 :=
+      (Spec.Hkdf.expandContract (abi.withTables Spec.Hkdf.expandSig [("hmac", tables variants)]) (Proof.Hkdf.AArch64.Expand.eStack + 16)) 0 :=
   expand_scrubbed variants_ok variants_streams variants_up
 
 end VG.Proof.Hkdf.AArch64.Scrub

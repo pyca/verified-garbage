@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Shake
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Verify
@@ -71,7 +72,7 @@ def atDepth (inner : Option String) (c : Prog isa) : Prog isa :=
   | some name => entryS [] [] name c
 
 def shared (W rb : Nat) (L : List String) (name : String) (c : Prog isa) : Prog isa :=
-  Impl.Scrub.AArch64.scrubAllC W rb Clear.all (entryS L [] name (viaSAt L 0 c))
+  Impl.Frame.AArch64.framed <| Impl.Scrub.AArch64.scrubAllC W rb Clear.all (entryS L [] name (viaSAt L 0 c))
 
 def keyGenShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
   shared 80 0 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_entry"

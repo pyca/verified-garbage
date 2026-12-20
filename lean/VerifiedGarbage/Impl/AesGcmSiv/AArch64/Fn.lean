@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesGcmSiv.AArch64.Stitch
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fn
 
@@ -24,6 +25,7 @@ namespace VG.Impl.AesGcmSiv.AArch64.Fn
 open VG.AArch64
 open VG.Impl.AesGcm.AArch64 (Calls)
 open VG.Impl.AesGcm.AArch64.Fn (own)
+open VG.Impl.Frame.AArch64 (framed)
 open VG.Impl.Scrub.AArch64 (scrubAll)
 open VG.Impl.StackScratch.AArch64 (withStackArgScratch)
 
@@ -44,10 +46,10 @@ def openCode (v : Calls) : Prog isa :=
 /-- `vg_aes_gcm_siv_seal`: its working space after a copy of its stack
 argument. -/
 def «seal» (v : Calls) : Prog isa :=
-  scrubAll (wn v + 16) 0 own (withStackArgScratch (wn v + 16) 0 (sealCode v))
+  framed <| scrubAll (wn v + 16) 0 own (withStackArgScratch (wn v + 16) 0 (sealCode v))
 
 /-- `vg_aes_gcm_siv_open`, which returns 32 bits, as `seal`. -/
 def «open» (v : Calls) : Prog isa :=
-  scrubAll (wn v + 16) 32 own (withStackArgScratch (wn v + 16) 0 (openCode v))
+  framed <| scrubAll (wn v + 16) 32 own (withStackArgScratch (wn v + 16) 0 (openCode v))
 
 end VG.Impl.AesGcmSiv.AArch64.Fn

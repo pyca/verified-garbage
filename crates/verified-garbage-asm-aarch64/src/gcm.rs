@@ -3400,13 +3400,13 @@ pub const VG_AES_GCM_INIT_AES_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `ctx` must be valid for reads and writes of 256 bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_init_aes(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd11003ff,0xf94003ff,0x910003e3,0xa908d474,0xa909dc76,0xa90ae478,0xa90bec7a,0xa90cf87c
-.inst 0xf9004073,0x91000073,0x91000055,0xd342fc36,0x91001ad6,0x91080263
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11003ff,0xf94003ff,0x910003e3,0xa908d474,0xa909dc76,0xa90ae478
+.inst 0xa90bec7a,0xa90cf87c,0xf9004073,0x91000073,0x91000055,0xd342fc36,0x91001ad6,0x91080263
 bl {vg_aes_expand_key_scratch_aes}
 .inst 0xd2800009,0xf9007aa9,0xf9007ea9,0xf9003269,0xf9003669,0x910002a0,0x910002c1,0x91018262
 .inst 0x9103c2a3,0xd2800024,0x91080265
@@ -3421,7 +3421,7 @@ bl {vg_aes_ctr32_aes}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x911003ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -3445,14 +3445,14 @@ pub const VG_AES_GCM_STREAM_INIT_AES_FEATURES: verified_garbage_cpu::Features = 
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `state` must not overlap `ctx` or `nonce` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce` and `state` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce` and `state` may overlap the 784 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_init_aes(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, state: *mut [u64; 10]) {
     core::arch::naked_asm!(
-        r".inst 0xd10c03ff,0xf94003ff,0x910003e4,0xa908d494,0xa909dc96,0xa90ae498,0xa90bec9a,0xa90cf89c
-.inst 0xf9004093,0x91000093,0x91000074,0x91000015,0x91000037,0x91000058,0x9100005a,0xd280001b
-.inst 0xd1003309
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10c03ff,0xf94003ff,0x910003e4,0xa908d494,0xa909dc96,0xa90ae498
+.inst 0xa90bec9a,0xa90cf89c,0xf9004093,0x91000093,0x91000074,0x91000015,0x91000037,0x91000058
+.inst 0x9100005a,0xd280001b,0xd1003309
 cbz x9, 20f
 .inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
 .inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
@@ -3510,7 +3510,7 @@ b 21f
 213:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 213b
-.inst 0x910c03ff,0xd65f03c0
+.inst 0x910c03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
     )
@@ -3531,14 +3531,14 @@ pub const VG_AES_GCM_STREAM_AAD_AES_FEATURES: verified_garbage_cpu::Features = v
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `ctx` or `data` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 784 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_aad_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10c03ff,0xf94003ff,0x910003e5,0xa908d4b4,0xa909dcb6,0xa90ae4b8,0xa90becba,0xa90cf8bc
-.inst 0xf90040b3,0x910000b3,0x91000034,0x91000015,0x91000077,0x91000098,0xd28001e9,0x8a090059
-.inst 0xd2800209,0xcb190129,0xd344ff0a
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10c03ff,0xf94003ff,0x910003e5,0xa908d4b4,0xa909dcb6,0xa90ae4b8
+.inst 0xa90becba,0xa90cf8bc,0xf90040b3,0x910000b3,0x91000034,0x91000015,0x91000077,0x91000098
+.inst 0xd28001e9,0x8a090059,0xd2800209,0xcb190129,0xd344ff0a
 cbnz x10, 20f
 .inst 0xcb18012b,0xd37ffd6b
 cbz x11, 22f
@@ -3604,7 +3604,7 @@ cbnz x13, 216b
 217:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 217b
-.inst 0x910c03ff,0xd65f03c0
+.inst 0x910c03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
     )
@@ -3628,14 +3628,14 @@ pub const VG_AES_GCM_STREAM_ENCRYPT_AES_FEATURES: verified_garbage_cpu::Features
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 784 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_encrypt_aes(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10c03ff,0xf94003ff,0x910003e7,0xa908d4f4,0xa909dcf6,0xa90ae4f8,0xa90becfa,0xa90cf8fc
-.inst 0xf90040f3,0x910000f3,0x91000054,0x91000015,0x91000036,0x910000da,0x9100009b,0x910000bc
-.inst 0xd28001e9,0x8a090079
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10c03ff,0xf94003ff,0x910003e7,0xa908d4f4,0xa909dcf6,0xa90ae4f8
+.inst 0xa90becfa,0xa90cf8fc,0xf90040f3,0x910000f3,0x91000054,0x91000015,0x91000036,0x910000da
+.inst 0x9100009b,0x910000bc,0xd28001e9,0x8a090079
 cbz x26, 20f
 cbz x27, 22f
 .inst 0xd2800019
@@ -3809,7 +3809,7 @@ cbnz x13, 250b
 251:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 251b
-.inst 0x910c03ff,0xd65f03c0
+.inst 0x910c03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -3834,14 +3834,14 @@ pub const VG_AES_GCM_STREAM_DECRYPT_AES_FEATURES: verified_garbage_cpu::Features
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 784 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_decrypt_aes(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10c03ff,0xf94003ff,0x910003e7,0xa908d4f4,0xa909dcf6,0xa90ae4f8,0xa90becfa,0xa90cf8fc
-.inst 0xf90040f3,0x910000f3,0x91000054,0x91000015,0x91000036,0x910000da,0x9100009b,0x910000bc
-.inst 0xd28001e9,0x8a090079
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10c03ff,0xf94003ff,0x910003e7,0xa908d4f4,0xa909dcf6,0xa90ae4f8
+.inst 0xa90becfa,0xa90cf8fc,0xf90040f3,0x910000f3,0x91000054,0x91000015,0x91000036,0x910000da
+.inst 0x9100009b,0x910000bc,0xd28001e9,0x8a090079
 cbz x26, 20f
 cbz x27, 22f
 .inst 0xd2800019
@@ -4015,7 +4015,7 @@ cbnz x13, 250b
 251:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 251b
-.inst 0x910c03ff,0xd65f03c0
+.inst 0x910c03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -4039,13 +4039,14 @@ pub const VG_AES_GCM_STREAM_FINISH_AES_FEATURES: verified_garbage_cpu::Features 
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 784 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_finish_aes(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10c03ff,0xf94003ff,0x910003e6,0xa908d4d4,0xa909dcd6,0xa90ae4d8,0xa90becda,0xa90cf8dc
-.inst 0xf90040d3,0x910000d3,0x91000054,0x91000015,0x91000036,0x9100007a,0x9100009b,0x910000bc
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10c03ff,0xf94003ff,0x910003e6,0xa908d4d4,0xa909dcd6,0xa90ae4d8
+.inst 0xa90becda,0xa90cf8dc,0xf90040d3,0x910000d3,0x91000054,0x91000015,0x91000036,0x9100007a
+.inst 0x9100009b,0x910000bc
 cbz x27, 20f
 .inst 0xd28001e9,0x8a090379
 b 21f
@@ -4103,7 +4104,7 @@ bl {vg_aes_ctr32_aes}
 213:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 213b
-.inst 0x910c03ff,0xd65f03c0
+.inst 0x910c03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -4127,14 +4128,15 @@ pub const VG_AES_GCM_STREAM_VERIFY_AES_FEATURES: verified_garbage_cpu::Features 
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 784 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_verify_aes(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10c03ff,0xf94003ff,0x910003e7,0xa908d4f4,0xa909dcf6,0xa90ae4f8,0xa90becfa,0xa90cf8fc
-.inst 0xf90040f3,0x910000f3,0x91000054,0x91000015,0x91000036,0x9100007a,0x9100009b,0x910000dc
-.inst 0x910000ac,0xd100138a,0xd28001a9,0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10c03ff,0xf94003ff,0x910003e7,0xa908d4f4,0xa909dcf6,0xa90ae4f8
+.inst 0xa90becfa,0xa90cf8fc,0xf90040f3,0x910000f3,0x91000054,0x91000015,0x91000036,0x9100007a
+.inst 0x9100009b,0x910000dc,0x910000ac,0xd100138a,0xd28001a9,0xeb09014a,0xd2800009,0xd280002a
+.inst 0x9a8a2129
 cbz x9, 20f
 .inst 0xd344ff8d
 cbz x13, 22f
@@ -4230,7 +4232,7 @@ b 21f
 225:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 225b
-.inst 0x910c03ff,0xd65f03c0
+.inst 0x910c03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -6735,11 +6737,11 @@ cbnz x10, 2173b
 /// * `ctx` must be valid for reads and writes of 256 bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_init(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d30,0xf90007f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d30,0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
         r".inst 0x4e081e09
@@ -6754,7 +6756,7 @@ bl {vg_aes_gcm_init_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
+.inst 0x3d80013f,0x912843ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_init_core = sym super::aes::vg_aes_gcm_init_core::vg_aes_gcm_init_core,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
@@ -6775,11 +6777,11 @@ cbnz x10, 20b
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `state` must not overlap `ctx` or `nonce` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce` and `state` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce` and `state` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_init(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, state: *mut [u64; 10]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08
@@ -6794,7 +6796,7 @@ bl {vg_aes_gcm_stream_init_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
+.inst 0x3d80013f,0x912843ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_stream_init_core = sym super::aes::vg_aes_gcm_stream_init_core::vg_aes_gcm_stream_init_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
@@ -6813,11 +6815,11 @@ cbnz x10, 20b
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `ctx` or `data` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_aad(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08
@@ -6832,7 +6834,7 @@ bl {vg_aes_gcm_stream_aad_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
+.inst 0x3d80013f,0x912843ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_stream_aad_core = sym super::aes::vg_aes_gcm_stream_aad_core::vg_aes_gcm_stream_aad_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
@@ -6854,11 +6856,11 @@ cbnz x10, 20b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_encrypt(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
@@ -6876,7 +6878,7 @@ bl {vg_aes_gcm_stream_encrypt_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_stream_encrypt_core = sym super::aes::vg_aes_gcm_stream_encrypt_core::vg_aes_gcm_stream_encrypt_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
@@ -6899,11 +6901,11 @@ cbnz x10, 20b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_decrypt(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
@@ -6921,7 +6923,7 @@ bl {vg_aes_gcm_stream_decrypt_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_stream_decrypt_core = sym super::aes::vg_aes_gcm_stream_decrypt_core::vg_aes_gcm_stream_decrypt_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
@@ -6943,11 +6945,11 @@ cbnz x10, 20b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_finish(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
@@ -6965,7 +6967,7 @@ bl {vg_aes_gcm_stream_finish_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_stream_finish_core = sym super::aes::vg_aes_gcm_stream_finish_core::vg_aes_gcm_stream_finish_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
@@ -6987,11 +6989,11 @@ cbnz x10, 20b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_verify(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
@@ -7009,7 +7011,7 @@ bl {vg_aes_gcm_stream_verify_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_stream_verify_core = sym super::aes::vg_aes_gcm_stream_verify_core::vg_aes_gcm_stream_verify_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,

@@ -776,18 +776,28 @@ theorem randomSignPrevalidated (v : Backend) :
 /-- `vg_dsa_validate_private_key`. -/
 theorem validatePrivateKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePrivateKey v.mul v.stack)
-      (Spec.Dsa.validatePrivateKeyContract abi v.stack) 32 :=
-  verifiedScrubbedAllC (api := Spec.Dsa.validatePrivateKeyApi)
-    { code := Impl.Dsa.AArch64.PrevalidatedSign.validate v.mul, verified := v.validatePrivateVerified } _
-    (validatePrivateKeyOk _) v.validatePrivateScrub
+      (Spec.Dsa.validatePrivateKeyContract abi (v.stack + 16)) 32 :=
+  framed_scrubbed .abi (verifiedScrubbedAllC (api := Spec.Dsa.validatePrivateKeyApi)
+      { code := Impl.Dsa.AArch64.PrevalidatedSign.validate v.mul, verified := v.validatePrivateVerified } _ (validatePrivateKeyOk _) v.validatePrivateScrub)
+    (noIcall_scrubAllC v.validatePrivateNoIcall) (by decide)
+    (fun
+      | [_, _, _, _, _, _], _, _, _, _, _, _, _, h => h)
+    (sat_regsOf [0, 424, 128, 20, 0, 2048] (by decide)
+      (Nat.le_trans (Nat.add_le_add_right (Nat.le_of_lt (lt_of_scrubSide v.validatePrivateScrub)) 16) (by decide)) (by decide +kernel)
+      ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
 
 /-- `vg_dsa_validate_public_key`. -/
 theorem validatePublicKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePublicKey v.mul v.stack)
-      (Spec.Dsa.validatePublicKeyContract abi v.stack) 32 :=
-  verifiedScrubbedAllC (api := Spec.Dsa.validatePublicKeyApi)
-    { code := Impl.Dsa.AArch64.Prevalidated.validate v.mul, verified := v.validateVerified } _
-    (validatePublicKeyOk _) v.validateScrub
+      (Spec.Dsa.validatePublicKeyContract abi (v.stack + 16)) 32 :=
+  framed_scrubbed .abi (verifiedScrubbedAllC (api := Spec.Dsa.validatePublicKeyApi)
+      { code := Impl.Dsa.AArch64.Prevalidated.validate v.mul, verified := v.validateVerified } _ (validatePublicKeyOk _) v.validateScrub)
+    (noIcall_scrubAllC v.validateNoIcall) (by decide)
+    (fun
+      | [_, _, _, _, _, _], _, _, _, _, _, _, _, h => h)
+    (sat_regsOf [0, 404, 128, 20, 0, 2048] (by decide)
+      (Nat.le_trans (Nat.add_le_add_right (Nat.le_of_lt (lt_of_scrubSide v.validateScrub)) 16) (by decide)) (by decide +kernel)
+      ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
 
 /-- `vg_dsa_verify_prevalidated`. -/
 theorem verifyPrevalidated (v : Backend) :
@@ -943,7 +953,7 @@ private theorem asked_eqF (f : String) (fs : List String) (stack : Nat) :
       Spec.Dsa.parameterSearchSig.contract (abi.withFns (f :: fs)) sPre sPost true stack (some sLeak) := rfl
 
 private theorem searchSat : ∃ s, (Spec.Dsa.parameterSearchSig.contract abi sPre sPost true
-    (768 + Impl.Sha3.AArch64.frameDS 6 0) (some sLeak)).pre s := Generation.Refill.refill_satisfiable (.inr rfl)
+    (768 + Impl.Sha3.AArch64.frameDS 6 0) (some sLeak)).pre s := Generation.Refill.refill_satisfiable (.inr (.inl rfl))
 
 private theorem searchPre_local : ∀ (vs : List (BitVec 64)) (m₁ m₂ : Mem), vs.length = (Spec.Dsa.parameterSearchSig.words abi.ptrBits).length →
     (∀ b ∈ Sig.bufs Spec.Dsa.parameterSearchSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) → Curry.apply (Spec.Dsa.parameterSearchSig.words abi.ptrBits) sPre vs m₁ → Curry.apply (Spec.Dsa.parameterSearchSig.words abi.ptrBits) sPre vs m₂
@@ -1000,7 +1010,7 @@ arithmetic of the round's implementation `v`, cleanup included. -/
 theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Proof.Dsa.parameterSearchAskedContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 832) 32 := by
+      (Proof.Dsa.parameterSearchAskedContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 848) 32 := by
   obtain ⟨hs, hd⟩ := side_depth_of_fillN (p := fun i => !i.writesDit)
     (c := Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
       (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm))
@@ -1067,21 +1077,21 @@ theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
     rw [show abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) = abi.withFns [p.sha1.H.initN,
       p.sha1.H.updN, p.sha1.H.finN, p.sha256.H.initN, p.sha256.H.updN, p.sha256.H.finN] from rfl, asked_eqF]
     exact he
-  exact Proof.Sha3.AArch64.verifiedScrubbedEntryS (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
+  exact Proof.Sha3.AArch64.framedEntryS (sig := Spec.Dsa.parameterSearchSig) (.withFns .abi _) (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
     hvia he ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩ (by decide)
     (by show _ + Impl.Sha3.AArch64.frameDS 6 0 ≤ _; exact Nat.add_le_add_right hd' _) hs (.inr (.inl rfl))
-    (fun s₁ s₂ hp => (hpub s₁ s₂ hp).2)
+    (fun s₁ s₂ hp => hp.2) (Nat.le_of_ble_eq_true rfl) (Proof.Sha3.AArch64.sat_fnsA (Generation.Refill.refill_satisfiable (.inr (.inr rfl))))
 
 theorem parameterSearch (p : Generation.Refill.Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 832) 32 :=
+      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 848) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked p v) id
 
 theorem parameterSearch_public (p : Generation.Refill.Hashes) (v : RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H))
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 832) :=
+      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 848) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked p v)
 
 end VG.Proof.Dsa.AArch64.Scrub

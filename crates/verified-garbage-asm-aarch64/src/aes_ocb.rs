@@ -18,13 +18,13 @@ pub const VG_AES_OCB_INIT_AES_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `ctx` must be valid for reads and writes of 256 bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_init_aes(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd11003ff,0xf94003ff,0x910003e3,0xa90ad474,0xa90bdc76,0xa90ce478,0xa90dec7a,0xa90ef87c
-.inst 0xf9005073,0x91000073,0x91000054,0xd342fc36,0x91001ad6,0x91080263
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11003ff,0xf94003ff,0x910003e3,0xa90ad474,0xa90bdc76,0xa90ce478
+.inst 0xa90dec7a,0xa90ef87c,0xf9005073,0x91000073,0x91000054,0xd342fc36,0x91001ad6,0x91080263
 bl {vg_aes_expand_key_scratch_aes}
 .inst 0xd2800009,0xa90f2689,0x9103c282,0xd2800023,0x91000280,0x910002c1,0x91080264
 bl {vg_aes_encrypt_blocks_aes}
@@ -38,7 +38,7 @@ bl {vg_aes_encrypt_blocks_aes}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x911003ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
         vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
@@ -510,12 +510,12 @@ cbnz x10, 240b
 /// * `ctx` must be valid for reads and writes of 256 bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 2560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_init(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd12803ff,0xf94003ff,0x910003e3,0xa90ad474,0xa90bdc76,0xa90ce478,0xa90dec7a,0xa90ef87c
-.inst 0xf9005073,0x91000073,0x91000054,0xd342fc36,0x91001ad6,0x91080263
+        r".inst 0xa9bf7bfd,0x910003fd,0xd12803ff,0xf94003ff,0x910003e3,0xa90ad474,0xa90bdc76,0xa90ce478
+.inst 0xa90dec7a,0xa90ef87c,0xf9005073,0x91000073,0x91000054,0xd342fc36,0x91001ad6,0x91080263
 bl {vg_aes_expand_key_scratch}
 .inst 0xd2800009,0xa90f2689,0x9103c282,0xd2800023,0x91000280,0x910002c1,0x91080264
 bl {vg_aes_encrypt_blocks_neon}
@@ -529,7 +529,7 @@ bl {vg_aes_encrypt_blocks_neon}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x912803ff,0xd65f03c0
+.inst 0x912803ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,

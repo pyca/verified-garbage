@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Aes.AArch64.Callee
 public import VerifiedGarbage.Impl.CallWipe.AArch64
 public import VerifiedGarbage.Impl.Zeroize.AArch64Wide
@@ -15,7 +16,8 @@ implementation needs no `scratch`, so writes nothing in it, the function is
 its code, then the vector registers it writes cleared. Otherwise it is a call
 of the implementation, then of `vg_zeroize` on the whole of `scratch`
 (`wiped`), then its cleanup (`scrubOf`), which clears the registers that code
-writes and zeroes its 32 bytes of stack.
+writes and zeroes its 32 bytes of stack, all of it in the function's frame
+(`framed`).
 -/
 
 @[expose] public section
@@ -35,7 +37,7 @@ namespace Fn
 `b`, as emitted. -/
 def blocks (b : Impl.Aes.AArch64.Blocks) : Prog isa :=
   if b.scratch = 0 then Impl.Scrub.AArch64.withClears [] b.clear.vecs none b.code
-  else Impl.Scrub.AArch64.scrubOf 32 0 (wiped b.name b.code)
+  else Impl.Frame.AArch64.framed (Impl.Scrub.AArch64.scrubOf 32 0 (wiped b.name b.code))
 
 end Fn
 

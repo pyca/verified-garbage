@@ -57,15 +57,15 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `32 * state[1] + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets, and `rand` and `key` hold secrets; the caller must destroy them after use.
 /// * `key`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 416 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_generate(key: *mut u8, key_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 7]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10283ff,0xf94003ff,0x910003ee,0xf94004e9,0xf94018ea,0xf90025d3,0x910001d3,0xf9000260
-.inst 0xf9000a62,0xf9000e63,0xf9001264,0xf9001665,0xf9001a66,0xf9001e67,0xf9000669,0xd2800011
-.inst 0xf9002271,0xd37df12c,0xd37be92d,0x8b0d018c,0xd37ae52d,0xd2e0600f,0xca0f0150,0xeb100230
-.inst 0x9a8c21ac,0xf9002e6c,0xf81f0ffe,0xf9400269,0xf940066a,0xf9003269,0xd37ef54a,0xf900366a
-.inst 0xf9403261,0xf9403662,0xd2800003
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10283ff,0xf94003ff,0x910003ee,0xf94004e9,0xf94018ea,0xf90025d3
+.inst 0x910001d3,0xf9000260,0xf9000a62,0xf9000e63,0xf9001264,0xf9001665,0xf9001a66,0xf9001e67
+.inst 0xf9000669,0xd2800011,0xf9002271,0xd37df12c,0xd37be92d,0x8b0d018c,0xd37ae52d,0xd2e0600f
+.inst 0xca0f0150,0xeb100230,0x9a8c21ac,0xf9002e6c,0xf81f0ffe,0xf9400269,0xf940066a,0xf9003269
+.inst 0xd37ef54a,0xf900366a,0xf9403261,0xf9403662,0xd2800003
 20:
 .inst 0x39000023,0x91000421,0xd1000442
 cbnz x2, 20b
@@ -151,7 +151,7 @@ bl {vg_clear_regs}
 220:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 220b
-.inst 0x3d80013f,0x3d80053f,0x910683ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910683ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
         vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,

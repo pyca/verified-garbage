@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.CmacAes.AArch64.Callee
 public import VerifiedGarbage.Impl.CmacAes.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
@@ -223,7 +224,7 @@ def initWork (scratch : Nat) : Nat := if scratch = 0 then 512 else 2176
 
 /-- `vg_cmac_aes_init`. -/
 def init (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll (32 + initWork c.scratch) 0 ((initOwn.union e.clear).union c.clear)
+  Impl.Frame.AArch64.framed <| scrubAll (32 + initWork c.scratch) 0 ((initOwn.union e.clear).union c.clear)
     (Impl.StackScratch.AArch64.withStackScratch (32 + initWork c.scratch) .x3 (Stream.AArch64.init e c sfx))
 
 /-- The registers `vg_cmac_aes_absorb`'s own instructions write. -/
@@ -232,7 +233,7 @@ def absorbOwn : Clear :=
 
 /-- `vg_cmac_aes_absorb`, with the working space `u` needs. -/
 def absorb (u : Impl.CmacAes.AArch64.Update) : Prog isa :=
-  scrubAll (64 + u.scratch) 0 (absorbOwn.union u.clear)
+  Impl.Frame.AArch64.framed <| scrubAll (64 + u.scratch) 0 (absorbOwn.union u.clear)
     (Impl.StackScratch.AArch64.withStackScratch (64 + u.scratch) .x5 (Stream.AArch64.absorb u))
 
 /-- The registers `vg_cmac_aes_finish`'s own instructions write. -/
@@ -244,7 +245,7 @@ def finishWork (scratch : Nat) : Nat := 128 + scratch
 
 /-- `vg_cmac_aes_finish`. -/
 def finish (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll (16 + finishWork c.scratch) 0 (finishOwn.union c.clear)
+  Impl.Frame.AArch64.framed <| scrubAll (16 + finishWork c.scratch) 0 (finishOwn.union c.clear)
     (Impl.StackScratch.AArch64.withStackScratch (16 + finishWork c.scratch) .x4 (Stream.AArch64.finish c sfx))
 
 end Fn

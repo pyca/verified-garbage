@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sm4Gcm.AArch64
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fn
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -35,6 +36,7 @@ implementation of `vg_ghash` in `d8` (`entryDS`), which calls it by that address
 namespace VG.Impl.Sm4Gcm.AArch64
 
 open VG.AArch64
+open VG.Impl.Frame.AArch64 (framed)
 open VG.Impl.Scrub.AArch64 (scrubAll scrubAllC Clear.of)
 open VG.Impl.StackScratch.AArch64 (withStackScratch withStackArgScratch)
 open VG.Impl.AesGcm.AArch64.Fn (own)
@@ -57,7 +59,7 @@ called by `entryS` with those addresses in its frame, then the cleanup over `W` 
 the callees', for a result of `rb` bits. -/
 def viaS (v : Calls) (W : Nat) (core : String) (rb d : Nat) (F : Callees → Prog isa) : Prog isa :=
   let e := entryS [v.callees.gh.name, v.callees.ctr.name] [] core (F (v.callees.byAddr d))
-  scrubAllC (v.stack + W) rb (Clear.of e) e
+  framed <| scrubAllC (v.stack + W) rb (Clear.of e) e
 
 /-- The function named `core`, whose code is `F`, which calls the
 implementation of `vg_ghash` of `v` by the address in `d8`, and has `k` stack
@@ -68,7 +70,7 @@ def viaD8S (v : Calls) (W : Nat) (core : String) (rb k : Nat) (F : Prog isa) : P
 
 /-- `vg_sm4_gcm_init`. -/
 def init (v : Calls) : Prog isa :=
-  scrubAll (v.stack + 768) 0 own (withStackScratch 768 .x2 (Sm4Gcm.AArch64.init v.callees))
+  framed <| scrubAll (v.stack + 768) 0 own (withStackScratch 768 .x2 (Sm4Gcm.AArch64.init v.callees))
 
 /-- `vg_sm4_gcm_seal`: its working space after a copy of its stack argument. -/
 def «seal» (v : Calls) : Prog isa :=

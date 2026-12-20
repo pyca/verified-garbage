@@ -186,11 +186,11 @@ cbnz x3, 25b
 /// * `scratch` must be valid for reads and writes of 2048 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ecb_encrypt(schedule: *const [u8; 240], rounds: usize, data: *mut [u8; 16], n: usize, scratch: *mut [u64; 256]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_aes_encrypt_blocks_neon}
 .inst 0xf9000be0,0xf94007e0,0xd2810001
 bl {vg_zeroize}
@@ -200,7 +200,7 @@ bl {vg_zeroize}
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -220,11 +220,11 @@ bl {vg_zeroize}
 /// * `scratch` must be valid for reads and writes of 2048 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ecb_decrypt(schedule: *const [u8; 240], rounds: usize, data: *mut [u8; 16], n: usize, scratch: *mut [u64; 256]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_aes_decrypt_blocks_neon}
 .inst 0xf9000be0,0xf94007e0,0xd2810001
 bl {vg_zeroize}
@@ -234,7 +234,7 @@ bl {vg_zeroize}
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd10083ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_decrypt_blocks_neon = sym super::aes::vg_aes_decrypt_blocks_neon::vg_aes_decrypt_blocks_neon,
         vg_zeroize = sym super::zeroize::vg_zeroize,

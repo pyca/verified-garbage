@@ -132,7 +132,7 @@ def decrypt (whole : Prog isa) : Prog isa := scrubOf 0 0 whole
 /-- `vg_aes_cfb128_decrypt_final`: `decryptFinal` with `save` in its frame,
 its registers cleared and its 64 bytes of stack zeroed. -/
 def decryptFinal (b : Blocks) (sfx : String) (whole : Prog isa) : Prog isa :=
-  scrubOf 64 0 (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (AesCfb.AArch64.decryptFinal b sfx whole))
+  Impl.Frame.AArch64.framed <| scrubOf 64 0 (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (AesCfb.AArch64.decryptFinal b sfx whole))
 
 end Fn
 

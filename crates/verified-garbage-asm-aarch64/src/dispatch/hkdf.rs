@@ -18,7 +18,7 @@
 /// * The other contents of `key` on return are unspecified; all of them may contain secrets.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `key` must not overlap `prk` or `hmac` (distinct Rust objects never do).
-/// * None of `prk`, `key` and `hmac` may overlap the 3440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `prk`, `key` and `hmac` may overlap the 3456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[allow(clippy::too_many_arguments)]
 #[inline]
@@ -44,7 +44,7 @@ pub unsafe fn vg_hkdf_key_auto(_dit: verified_garbage_cpu::Dit<'_>, prk: *const 
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm` or `hmac` (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 3856 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 3872 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[allow(clippy::too_many_arguments)]
 #[inline]
@@ -71,7 +71,7 @@ pub unsafe fn vg_hkdf_extract_auto(_dit: verified_garbage_cpu::Dit<'_>, salt: *c
 /// * `*key` must hold HMAC's streaming states keyed with a pseudorandom key for the hash function `hmac` names, as `vg_hkdf_key` with the same table writes them; otherwise what is written to `out` is unspecified.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` must not overlap `key`, `info` or `hmac` (distinct Rust objects never do).
-/// * None of `key`, `info`, `out` and `hmac` may overlap the 2240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `info`, `out` and `hmac` may overlap the 2256 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[allow(clippy::too_many_arguments)]
 #[inline]

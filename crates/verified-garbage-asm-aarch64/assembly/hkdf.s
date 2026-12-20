@@ -5,6 +5,8 @@
 // gives.
 
 vg_hkdf_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [sp, #-16]!
 	sub sp, sp, #3408
 	ldr xzr, [sp]
@@ -39,10 +41,13 @@ vg_hkdf_key:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #3440
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_hkdf_extract:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [sp, #-16]!
 	sub sp, sp, #3824
 	ldr xzr, [sp]
@@ -103,10 +108,13 @@ vg_hkdf_extract:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #3856
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_hkdf_expand:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [sp, #-16]!
 	sub sp, sp, #2208
 	ldr xzr, [sp]
@@ -230,5 +238,6 @@ vg_hkdf_expand:
 	sub x10, x10, #1
 	cbnz x10, 24b
 	add sp, sp, #2240
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

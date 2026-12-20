@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed25519_key_pair_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [sp, #-16]!
 	sub sp, sp, #32
 	ldr xzr, [sp]
@@ -42,10 +44,13 @@ vg_ed25519_key_pair_sha512:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #944
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [sp, #-16]!
 	sub sp, sp, #32
 	ldr xzr, [sp]
@@ -83,10 +88,13 @@ vg_ed25519_key_pair:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #944
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -117,10 +125,13 @@ vg_ed25519_sign_expanded_sha512:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #384
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -151,10 +162,13 @@ vg_ed25519_sign_expanded:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #384
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed25519_verify_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -185,10 +199,13 @@ vg_ed25519_verify_sha512:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #384
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed25519_verify:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -219,5 +236,6 @@ vg_ed25519_verify:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #384
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

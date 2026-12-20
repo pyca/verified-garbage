@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -112,24 +113,24 @@ def scrubH (H : Hash) (W : Nat) (c : Prog isa) : Prog isa :=
 (cold), `Hash.hmacInitAny` in a frame of its larger working space. Each
 branch has its own cleanup, so that a short key zeroes only the small frame. -/
 def hmacInit (H : Hash) : Prog isa :=
-  initEntry H.P.B
+  Impl.Frame.AArch64.framed <| initEntry H.P.B
     (scrubH H (16 + 8 * H.initW) (withStackScratch (8 * H.initW) .x4 H.hmacInit))
     (scrubOfC (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x4 H.hmacInitAny))
 
 /-- `vg_hmac_<hash>_finalize`, in a frame of the `finW` words it uses. -/
 def hmacFin (H : Hash) : Prog isa :=
-  scrubH H (16 + 8 * H.finW) (withStackScratch (8 * H.finW) .x4 H.hmacFin)
+  Impl.Frame.AArch64.framed <| scrubH H (16 + 8 * H.finW) (withStackScratch (8 * H.finW) .x4 H.hmacFin)
 
 /-- `vg_pbkdf2_hmac_<hash>`, with its working space in a frame of its own. -/
 def pbkdf2 (H : Hash) : Prog isa :=
-  scrubOfC (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x7 H.pbkdf2)
+  Impl.Frame.AArch64.framed <| scrubOfC (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x7 H.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_<n>`, for a hash function with several implementations:
 one function, `vg_pbkdf2_hmac_<n>_core`, with its working space in a frame of
 its own, serves them all (and one `iterate`), calling the functions of which each
 has its own by the addresses in this function's frame. -/
 def pbkdf2Shared (n : String) (H : Hash) : Prog isa :=
-  scrubOfC (16 + 8 * H.anyW + Sha3.AArch64.frameDS H.addrs.length 0) 0
+  Impl.Frame.AArch64.framed <| scrubOfC (16 + 8 * H.anyW + Sha3.AArch64.frameDS H.addrs.length 0) 0
     (Sha3.AArch64.entryS H.addrs [] s!"vg_pbkdf2_hmac_{n}_core"
       (withStackScratch (8 * H.anyW) .x7
         (H.pbkdf2 true (8 * H.anyW) s!"vg_pbkdf2_hmac_{n}_iterate_core")))

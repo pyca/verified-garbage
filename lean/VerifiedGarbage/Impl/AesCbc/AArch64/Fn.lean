@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesCbc.AArch64.Decrypt
 public import VerifiedGarbage.Impl.AesCbc.AArch64.Encrypt
 public import VerifiedGarbage.Impl.CallWipe.AArch64
@@ -48,11 +49,11 @@ def wiped (name : String) (body : Prog isa) : Prog isa :=
 `scratch`: a call of its encryption `body`, `scratch` wiped, then the cleanup
 that clears the registers that code writes and zeroes its 32 bytes of stack. -/
 def encrypt (suffix : String) (body : Prog isa) : Prog isa :=
-  scrubOf 32 0 (wiped ("vg_aes_cbc_encrypt_unwiped" ++ suffix) body)
+  Impl.Frame.AArch64.framed <| scrubOf 32 0 (wiped ("vg_aes_cbc_encrypt_unwiped" ++ suffix) body)
 
 /-- `vg_aes_cbc_decrypt<suffix>` for an implementation that writes in
 `scratch`, likewise. -/
 def decryptWiped (suffix : String) (body : Prog isa) : Prog isa :=
-  scrubOf 32 0 (wiped ("vg_aes_cbc_decrypt_unwiped" ++ suffix) body)
+  Impl.Frame.AArch64.framed <| scrubOf 32 0 (wiped ("vg_aes_cbc_decrypt_unwiped" ++ suffix) body)
 
 end VG.Impl.AesCbc.AArch64.Fn

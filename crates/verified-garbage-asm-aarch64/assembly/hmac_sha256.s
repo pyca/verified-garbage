@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_sha256_init_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x10, #64, lsl #0
 	movz x12, #0, lsl #0
 	subs x11, x10, x3
@@ -74,6 +76,7 @@ vg_hmac_sha256_init_sha2:
 	str q31, [x9, #224]
 	add sp, sp, #240
 21:
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #1600
@@ -155,6 +158,8 @@ vg_hmac_sha256_init_sha2:
 	.p2align 6
 
 vg_hmac_sha256_finalize_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #256
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -261,10 +266,13 @@ vg_hmac_sha256_finalize_sha2:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #272
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_hmac_sha256_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x10, #64, lsl #0
 	movz x12, #0, lsl #0
 	subs x11, x10, x3
@@ -334,6 +342,7 @@ vg_hmac_sha256_init:
 	str q31, [x9, #224]
 	add sp, sp, #240
 21:
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #1600
@@ -415,6 +424,8 @@ vg_hmac_sha256_init:
 	.p2align 6
 
 vg_hmac_sha256_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #256
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -521,5 +532,6 @@ vg_hmac_sha256_finalize:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #272
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

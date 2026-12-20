@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_md5_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x10, #64, lsl #0
 	movz x12, #0, lsl #0
 	subs x11, x10, x3
@@ -85,6 +87,7 @@ vg_hmac_md5_init:
 	str q31, [x9, #176]
 	add sp, sp, #192
 21:
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #1024
@@ -166,6 +169,8 @@ vg_hmac_md5_init:
 	.p2align 6
 
 vg_hmac_md5_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #192
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -277,5 +282,6 @@ vg_hmac_md5_finalize:
 	str q31, [x9, #176]
 	str q31, [x9, #192]
 	add sp, sp, #208
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -1473,7 +1473,7 @@ private theorem byteMap_inj : ∀ {xs ys : List Byte}, xs.map (·.toNat) = ys.ma
 
 open VG.Impl.Ed25519.AArch64 (bSym bWords bConsts) in
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 384) {s : State} (hsp : W ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 384 ∨ W = 400) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x0, 32⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, 64⟩,
       ⟨s.syms bSym, 8 * bWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x4, 8192⟩])
@@ -1493,7 +1493,7 @@ theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 384) {s : State} (hsp : W ≤ s
       (s.gpr .x0).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64 ∧
       (s.gpr .x3).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + 8192 ≤ 2 ^ 64) :
     (Spec.Ed25519.verifyContract (AArch64.abi.withConsts bConsts) W).pre s := by
-  rcases hW with rfl | rfl
+  rcases hW with rfl | rfl | rfl
   all_goals
     sig_pre [Spec.Ed25519.verifyContract, Spec.Ed25519.verifySig,
       Spec.Ed25519.scratchWords, AArch64.abi, AArch64.argRegs, bConsts_eq, Abi.withConsts,
@@ -1504,18 +1504,18 @@ theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 384) {s : State} (hsp : W ≤ s
     rw [hw, List.mem_singleton] at hr
     rw [hr]; exact hdw
 
-theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 384) :
+theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 384 ∨ W = 400) :
     ∃ s, (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) W).pre s := by
   have hl := bWords_length
-  refine ⟨verifySatState, spec_pre hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl
+  refine ⟨verifySatState, spec_pre hW (by rcases hW with rfl | rfl | rfl <;> decide) (by rw [hl]; rfl) rfl
     (fun i hi => bSatMem_held i (by rw [hl] at hi; exact hi)) (by rw [hl]; decide)
-    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
-    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
+    (by rw [hl]; rcases hW with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+    (by rw [hl]; rcases hW with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals first
       | exact Region.disjoint_of_sep (by decide)
       | decide
-      | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+      | (rcases hW with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 theorem verifyMessage_implies : verifyMessageLocal.Implies
     (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) 352) where
@@ -1610,8 +1610,8 @@ private theorem verify_via (c : Prog isa) (sfx : String) :
 /-- `vg_ed25519_verify` over `v` as emitted, cleanup included. -/
 theorem verifyMessage_scrubbed (v : Whole.Backend) :
     VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.VerifyMessage.Fn.verify v.impl)
-      (Spec.Ed25519.verifyContract ((AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts).withFns (Impl.Ed25519.AArch64.Whole.addrs v.suffix)) 384) 32 :=
-  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed25519.verifySig) (stack := 352) (F := 32)
+      (Spec.Ed25519.verifyContract ((AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts).withFns (Impl.Ed25519.AArch64.Whole.addrs v.suffix)) 400) 32 :=
+  Proof.Sha3.AArch64.framedEntryAll (sig := Spec.Ed25519.verifySig) (stack := 352) (F := 32)
     (show Impl.Sha3.AArch64.frameDS 2 0 = 32 by decide) (by decide) rfl
     (verifyMessage_verified v) (verify_via v.code v.suffix) (verify_side v) (verify_depth v)
     (Nat.le_of_ble_eq_true rfl) rfl
@@ -1621,6 +1621,6 @@ theorem verifyMessage_scrubbed (v : Whole.Backend) :
     (fun vs m m₁ m₂ r hlen _ hb h => Proof.Ed25519.WholeLocal.verifyPostOut_local _ vs m m₁ m₂ r hlen hb h)
     (fun vs m₁ m₂ hlen hb => Proof.Ed25519.WholeLocal.verifyLeak_local _ _ rfl vs m₁ m₂ hlen
       (by erw [Curry.apply_const]; exact trivial) hb)
-    (sat_of (.inr rfl)) Proof.Ed25519.AArch64.Scrub.verifyOk (by decide) (by decide)
+    (sat_of (.inr (.inr rfl))) Proof.Ed25519.AArch64.Scrub.verifyOk (by decide) (by decide)
 
 end VG.Proof.Ed25519.AArch64.VerifyMessage

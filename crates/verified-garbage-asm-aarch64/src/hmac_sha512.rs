@@ -18,12 +18,12 @@ pub const VG_HMAC_SHA512_INIT_SHA512_FEATURES: verified_garbage_cpu::Features = 
 /// * `outer` must be valid for reads and writes of 192 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the 3424 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the 3440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_init_sha512(inner: *mut [u8; 192], outer: *mut [u8; 192], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd280100a,0xd280000c,0xeb03014b,0x9a832189
+        r".inst 0xa9bf7bfd,0x910003fd,0xd280100a,0xd280000c,0xeb03014b,0x9a832189
 cbnz x9, 20f
 .inst 0xd10bc3ff,0xf94003ff,0x910003e4,0xf9015893,0xf9015c94,0xf9016095,0xf9016496,0xf9016898
 .inst 0xf9016c9e,0xf9017097,0x91000013,0x91000094,0x91000035,0x91000056,0x91000097,0x91000078
@@ -45,7 +45,7 @@ bl {vg_clear_regs}
 cbnz x10, 22b
 .inst 0x910c03ff
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 20:
 .inst 0xd13543ff,0xf94003ff,0x910003e4,0xf903a893,0xf903ac94,0xf903b095,0xf903b496,0xf903b898
 .inst 0xf903bc9e,0xf903c097,0x91000097,0x91000053,0x91000074,0x91000015,0x91000036,0xd347fe89
@@ -105,14 +105,14 @@ pub const VG_HMAC_SHA512_FINALIZE_SHA512_FEATURES: verified_garbage_cpu::Feature
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the 832 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the 848 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_finalize_sha512(inner: *mut [u8; 192], outer: *const [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r".inst 0xd10cc3ff,0xf94003ff,0x910003e4,0xf9015893,0xf9015c94,0xf9016095,0xf9016496,0xf9016898
-.inst 0xf9016c9e,0xf9017097,0x91000013,0x91000034,0x91000075,0x91000097,0x91000041,0x910ba2e2
-.inst 0x910002e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10cc3ff,0xf94003ff,0x910003e4,0xf9015893,0xf9015c94,0xf9016095
+.inst 0xf9016496,0xf9016898,0xf9016c9e,0xf9017097,0x91000013,0x91000034,0x91000075,0x91000097
+.inst 0x91000041,0x910ba2e2,0x910002e3
 bl {vg_sha512_finalize_scratch_sha512}
 .inst 0xa9402a89,0xa9002a69,0xa9412a89,0xa9012a69,0xa9422a89,0xa9022a69,0xa9432a89,0xa9032a69
 .inst 0xf94176e9,0xf9417aea,0xa9042a69,0xf9417ee9,0xf94182ea,0xa9052a69,0xf94186e9,0xf9418aea
@@ -131,7 +131,7 @@ bl {vg_clear_regs}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x910d03ff,0xd65f03c0
+.inst 0x910d03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
         vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
@@ -151,11 +151,11 @@ cbnz x10, 20b
 /// * `outer` must be valid for reads and writes of 192 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the 3424 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the 3440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_init(inner: *mut [u8; 192], outer: *mut [u8; 192], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd280100a,0xd280000c,0xeb03014b,0x9a832189
+        r".inst 0xa9bf7bfd,0x910003fd,0xd280100a,0xd280000c,0xeb03014b,0x9a832189
 cbnz x9, 20f
 .inst 0xd10bc3ff,0xf94003ff,0x910003e4,0xf9015893,0xf9015c94,0xf9016095,0xf9016496,0xf9016898
 .inst 0xf9016c9e,0xf9017097,0x91000013,0x91000094,0x91000035,0x91000056,0x91000097,0x91000078
@@ -177,7 +177,7 @@ bl {vg_clear_regs}
 cbnz x10, 22b
 .inst 0x910c03ff
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 20:
 .inst 0xd13543ff,0xf94003ff,0x910003e4,0xf903a893,0xf903ac94,0xf903b095,0xf903b496,0xf903b898
 .inst 0xf903bc9e,0xf903c097,0x91000097,0x91000053,0x91000074,0x91000015,0x91000036,0xd347fe89
@@ -234,13 +234,13 @@ b 21b
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the 832 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the 848 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_finalize(inner: *mut [u8; 192], outer: *const [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r".inst 0xd10cc3ff,0xf94003ff,0x910003e4,0xf9015893,0xf9015c94,0xf9016095,0xf9016496,0xf9016898
-.inst 0xf9016c9e,0xf9017097,0x91000013,0x91000034,0x91000075,0x91000097,0x91000041,0x910ba2e2
-.inst 0x910002e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10cc3ff,0xf94003ff,0x910003e4,0xf9015893,0xf9015c94,0xf9016095
+.inst 0xf9016496,0xf9016898,0xf9016c9e,0xf9017097,0x91000013,0x91000034,0x91000075,0x91000097
+.inst 0x91000041,0x910ba2e2,0x910002e3
 bl {vg_sha512_finalize_scratch}
 .inst 0xa9402a89,0xa9002a69,0xa9412a89,0xa9012a69,0xa9422a89,0xa9022a69,0xa9432a89,0xa9032a69
 .inst 0xf94176e9,0xf9417aea,0xa9042a69,0xf9417ee9,0xf94182ea,0xa9052a69,0xf94186e9,0xf9418aea
@@ -259,7 +259,7 @@ bl {vg_clear_regs}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x910d03ff,0xd65f03c0
+.inst 0x910d03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,

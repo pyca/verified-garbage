@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
+public import VerifiedGarbage.Proof.Framework.AArch64.Framed
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PowLit
@@ -1351,8 +1352,8 @@ structure MdHash where
     (Impl.StackScratch.AArch64.withStackScratch (pbkdf2Frame I) .x7 H.pbkdf2)
     (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I))
   /-- The contract of `pbkdf2Shared`, which has a frame of `callFrame` more
-  bytes, is satisfiable. -/
-  pbkdf2Sat : ∃ s, (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I + callFrame)).pre s
+  bytes and one for its frame record, is satisfiable. -/
+  pbkdf2Sat : ∃ s, (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I + callFrame + 16)).pre s
   /-- What the kernel checked of the code HMAC and PBKDF2 add to the hash
   function's (`CoreOK`), and that the instance's streaming hash function is
   the code's (its state's representation and its working space): what a
@@ -1382,6 +1383,10 @@ structure MdHash where
   hmacAnyF : Verified AArch64.target
     (Impl.StackScratch.AArch64.withStackScratch (anyFrame I) .x4 H.hmacInitAny)
     (I.initAnyKeyContract AArch64.abi (16 + anyFrame I))
+  /-- The contracts of HMAC's `finalize` and `init`, with the 16 bytes of
+  their frame records, are satisfiable. -/
+  hmacFinSat : ∃ s, (I.finalizeContract AArch64.abi (16 + 8 * finW + 16)).pre s
+  hmacAnySat : ∃ s, (I.initAnyKeyContract AArch64.abi (16 + anyFrame I + 16)).pre s
   /-- HMAC's `init` for a key of any length with its working space as an
   argument (`W + S` words), which the tables of `Hmac` hold
   (`Proof/Ecdsa/Rfc6979/AArch64/Hash.lean`'s `HmacTable.AArch64.tableOf`). -/
@@ -1566,14 +1571,20 @@ theorem hmacFinR_of {w : Nat} (hfit : H.stream.buf + H.stream.F ≤ 8 * w) (hw :
 
 end MdHash
 
-/-- A precondition of `pbkdf2` with more stack gives the one with less. -/
+/-- A precondition with more stack gives the one with less. -/
 theorem pbkdf2Sat_of {I : Spec.Hmac.Instance}
-    (h : ∃ s, (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I + callFrame)).pre s) :
+    (h : ∃ s, (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I + callFrame + 16)).pre s) :
     ∃ s, (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I)).pre s :=
-  let ⟨_, hs⟩ := h
-  ⟨_, Proof.Sha3.AArch64.f_bodyPre (post := Spec.Pbkdf2.pbkdf2Post I.S AArch64.abi.ptrBits) (leak := none)
-    (S := ["", "", "", "", ""]) (R := []) (by decide) rfl (by decide)
-    (Proof.Pbkdf2.pbkdf2Pre_local I.S _) hs⟩
+  AArch64.FrameAbi.stackMono (sig := Spec.Pbkdf2.pbkdf2Sig) (post := Spec.Pbkdf2.pbkdf2Post I.S AArch64.abi.ptrBits) (leak := none) .abi (by decide)
+    (Nat.le_trans (Nat.le_add_right _ callFrame) (Nat.le_add_right _ 16)) h
+
+theorem MdHash.anySat_of {I : Spec.Hmac.Instance} {n : Nat}
+    (h : ∃ s, (I.initAnyKeyContract AArch64.abi (n + 16)).pre s) : ∃ s, (I.initAnyKeyContract AArch64.abi n).pre s :=
+  AArch64.FrameAbi.stackMono (sig := Spec.Hmac.initSig I.S) (post := Spec.Hmac.initPost I.S AArch64.abi.ptrBits) (leak := none) .abi (Nat.le_of_ble_eq_true rfl) (Nat.le_add_right _ 16) h
+
+theorem MdHash.finSat_of {I : Spec.Hmac.Instance} {n : Nat}
+    (h : ∃ s, (I.finalizeContract AArch64.abi (n + 16)).pre s) : ∃ s, (I.finalizeContract AArch64.abi n).pre s :=
+  AArch64.FrameAbi.stackMono (sig := Spec.Hmac.finalizeSig I.S) (post := Spec.Hmac.finalizePost I.S AArch64.abi.ptrBits) (leak := none) .abi (Nat.le_of_ble_eq_true rfl) (Nat.le_add_right _ 16) h
 
 /-- The variant of hash function `H`, of instance `I`, from what the proofs
 need of it and the satisfiability of the shared contracts. -/
@@ -1587,17 +1598,17 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
     (A : Any.AnyOK (core H)) (hsA : ∃ s, (Any.anyScratchContract I.S I.initAnyKeyScratch).pre s)
     (ha : 0 < I.initAnyKeyScratch ∧ I.initAnyKeyScratch < 512 ∧ I.initAnyKeyScratch % 2 = 0)
     (hR : Proof.Hmac.ReprLocal I.S)
-    (hsAF : ∃ s, (I.initAnyKeyContract AArch64.abi (16 + anyFrame I)).pre s)
+    (hsAF : ∃ s, (I.initAnyKeyContract AArch64.abi (16 + anyFrame I + 16)).pre s)
     (hsIF : ∃ s, (I.initContract AArch64.abi (16 + hmacFrame I)).pre s) (hB : I.S.H.blockSize < 2 ^ 16)
     (hsFF : ∃ s, (I.finalizeContract AArch64.abi (16 + hmacFrame I)).pre s)
     (hp : 0 < I.pbkdf2Scratch ∧ I.pbkdf2Scratch < 512 ∧ I.pbkdf2Scratch % 2 = 0)
-    (hsPF : ∃ s, (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I + callFrame)).pre s)
+    (hsPF : ∃ s, (I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame I + callFrame + 16)).pre s)
     (initW finW : Nat) (hiw : H.stream.buf ≤ 8 * initW ∧ 0 < initW ∧ initW < 512 ∧ initW % 2 = 0)
     (hfw : H.stream.buf + H.stream.F ≤ 8 * finW ∧ 0 < finW ∧ finW < 512 ∧ finW % 2 = 0)
     (hsIR : ∃ s, (Proof.Hmac.initScratchContract I.S initW AArch64.abi 16).pre s)
     (hsIRF : ∃ s, (I.initContract AArch64.abi (16 + 8 * initW)).pre s)
     (hsFR : ∃ s, (Proof.Hmac.finalizeScratchContract I.S finW AArch64.abi 16).pre s)
-    (hsFRF : ∃ s, (I.finalizeContract AArch64.abi (16 + 8 * finW)).pre s)
+    (hsFRF : ∃ s, (I.finalizeContract AArch64.abi (16 + 8 * finW + 16)).pre s)
     (hiE : initW = H.initW) (hfE : finW = H.finW) (hle : 8 * initW ≤ anyFrame I)
     (hlt : I.pbkdf2Scratch < 502 ∧ initW < 510 ∧ finW < 510)
     (cs : CalleeSide H) (S : CoreSide (core H))
@@ -1610,7 +1621,7 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
   hmacFin := MdHash.hmacFin_of hH C hSH hW hsF
   iterate := MdHash.iterate_of hH C hSH hW hsT
   pbkdf2 := MdHash.pbkdf2_of hH C hSH hW hsI hsF hsT hsP
-  hmacInitF := MdHash.hmacInitF_of hH C hSH hW A hsI hs hsIF hsA ha hR hB hsAF
+  hmacInitF := MdHash.hmacInitF_of hH C hSH hW A hsI hs hsIF hsA ha hR hB (MdHash.anySat_of hsAF)
   hmacFinF := MdHash.hmacFinF_of hH C hSH hW hsF hs hsFF
   pbkdf2F := MdHash.pbkdf2F_of hH C hSH hW hsI hsF hsT hsP hp (pbkdf2Sat_of hsPF)
   pbkdf2Sat := hsPF
@@ -1621,8 +1632,10 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
   initW := initW
   finW := finW
   hmacShortR := MdHash.hmacShortR_of hH C hSH hiw.1 hiw.2 hR hsIR hsIRF
-  hmacFinR := MdHash.hmacFinR_of hH C hSH hfw.1 hfw.2 hsFR hsFRF
-  hmacAnyF := MdHash.hmacInitAnyF_of hH C hSH hW A hsI hsA ha hR hsAF
+  hmacFinR := MdHash.hmacFinR_of hH C hSH hfw.1 hfw.2 hsFR (MdHash.finSat_of hsFRF)
+  hmacAnyF := MdHash.hmacInitAnyF_of hH C hSH hW A hsI hsA ha hR (MdHash.anySat_of hsAF)
+  hmacFinSat := hsFRF
+  hmacAnySat := hsAF
   hmacAny := MdHash.hmacAnyG_of hH C hSH hW A hsI hsA
   hmacAnyD := hmacInitAny_fdepth hH.stream.initDepth hH.stream.updDepth hH.stream.finDepth hH.comp.noFrames
   hp := hp
@@ -1661,6 +1674,15 @@ that no instruction writes PSTATE.DIT and nothing is called indirectly: of
 our own code (`CoreSide`, once for each hash function) and of the hash
 function's (`CalleeSide`, where each implementation is listed). -/
 
+/-- `pbkdf2Sat`, without `callFrame`. -/
+theorem pbkdf2FSat (v : MdHash) : ∃ s, (v.I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame v.I + 16)).pre s :=
+  AArch64.FrameAbi.stackMono (sig := Spec.Pbkdf2.pbkdf2Sig) (post := Spec.Pbkdf2.pbkdf2Post v.I.S AArch64.abi.ptrBits) (leak := none) .abi (by decide)
+    (Nat.add_le_add_right (Nat.le_add_right _ callFrame) 16) v.pbkdf2Sat
+
+/-- `pbkdf2Sat`, without its frame record's bytes. -/
+theorem pbkdf2CSat (v : MdHash) : ∃ s, (v.I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame v.I + callFrame)).pre s :=
+  AArch64.FrameAbi.stackMono (sig := Spec.Pbkdf2.pbkdf2Sig) (post := Spec.Pbkdf2.pbkdf2Post v.I.S AArch64.abi.ptrBits) (leak := none) .abi (by decide) (Nat.le_add_right _ 16) v.pbkdf2Sat
+
 theorem anyW_pbkdf2 (v : MdHash) : v.H.anyW = v.I.pbkdf2Scratch := by
   show v.H.W + (v.H.P.N + v.H.P.B) = v.I.scratch + v.I.S.stateBytes
   rw [← v.hSH, v.ok.hS, v.hW]
@@ -1675,14 +1697,15 @@ theorem blockSize_eq (v : MdHash) : v.H.P.B = v.I.S.H.blockSize := by
 /-- `vg_pbkdf2_hmac_<hash>` with `v`, as emitted. -/
 theorem pbkdf2_scrubbed (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.pbkdf2 v.H)
-      (v.I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame v.I)) 0 := by
+      (v.I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame v.I + 16)) 0 := by
   have e : 8 * v.H.anyW = pbkdf2Frame v.I := by rw [v.anyW_pbkdf2]; rfl
   unfold Impl.Pbkdf2.Md.AArch64.Fn.pbkdf2 Impl.Scrub.AArch64.scrubOfC
   rw [e]
   have hp := v.hp
   have hlt := v.hlt.1
   have hd := pbkdf2_fdepth v.ok.stream.initDepth v.ok.stream.updDepth v.ok.stream.finDepth v.ok.comp.noFrames
-  refine AArch64.Scrub.verifiedScrubbedOfC v.pbkdf2F (pbkdf2Ok v.I _ (by omega)) ?_ ?_ ?_ (Or.inl rfl)
+  refine AArch64.framedOfC (sig := Spec.Pbkdf2.pbkdf2Sig) .abi v.pbkdf2F (pbkdf2Ok v.I _ (by omega)) ?_ ?_ ?_ (Or.inl rfl)
+    (by decide) v.pbkdf2FSat
   · unfold pbkdf2Frame; omega
   · rw [AArch64.Scrub.depth_withStackScratch]; omega
   · exact AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
@@ -1722,7 +1745,7 @@ end
 several implementations (`Fn.pbkdf2Shared`). -/
 theorem pbkdf2Shared_scrubbed (n : String) (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.pbkdf2Shared n v.H)
-      (v.I.pbkdf2Contract (AArch64.abi.withFns v.H.addrs) (16 + pbkdf2Frame v.I + callFrame)) 0 := by
+      (v.I.pbkdf2Contract (AArch64.abi.withFns v.H.addrs) (16 + pbkdf2Frame v.I + callFrame + 16)) 0 := by
   have e : 8 * v.H.anyW = pbkdf2Frame v.I := by rw [v.anyW_pbkdf2]; rfl
   unfold Impl.Pbkdf2.Md.AArch64.Fn.pbkdf2Shared Impl.Scrub.AArch64.scrubOfC
   rw [e]
@@ -1747,7 +1770,7 @@ theorem pbkdf2Shared_scrubbed (n : String) (v : MdHash) :
       exact via_pbkdf2 v.H _)) rfl
   have hr := Proof.Sha3.AArch64.Verified.via (Proof.Sha3.AArch64.Verified.dL_nil v.pbkdf2F) hvia
     (Proof.Sha3.AArch64.okI_of_sideAll hside) (by show _ + 8 * 5 ≤ _; omega)
-    (let ⟨s, hs⟩ := v.pbkdf2Sat
+    (let ⟨s, hs⟩ := v.pbkdf2CSat
      ⟨_, Proof.Sha3.AArch64.f_bodyPre0 (S := v.H.addrs) (R := []) (by simp) (by decide) rfl (by show Impl.Sha3.AArch64.frameDS 5 0 < 4096; decide)
       (Proof.Pbkdf2.pbkdf2Pre_local v.I.S _) (s := s) hs⟩)
   have he := Proof.Sha3.AArch64.Verified.entry0 (name := s!"vg_pbkdf2_hmac_{n}_core")
@@ -1756,7 +1779,7 @@ theorem pbkdf2Shared_scrubbed (n : String) (v : MdHash) :
     (by rw [hvia.depth]; exact hdep) (Proof.Pbkdf2.pbkdf2Pre_local v.I.S _)
     (fun vs m₁ m₂ m' x hlen hb h => Proof.Pbkdf2.pbkdf2Post_local v.I.S _ vs m₁ m₂ m' x hlen hb h)
     (fun vs m m₁ m₂ x hlen _ hb h => Proof.Pbkdf2.pbkdf2PostOut_local v.I.S _ vs m m₁ m₂ x hlen hb h)
-    (Proof.Sha3.AArch64.sat_fnsA v.pbkdf2Sat)
+    (Proof.Sha3.AArch64.sat_fnsA v.pbkdf2CSat)
   have hpub : ∀ s₁ s₂, (v.I.pbkdf2Contract (AArch64.abi.withFns v.H.addrs) (16 + pbkdf2Frame v.I + callFrame)).pub s₁ s₂ →
       (v.I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame v.I + callFrame)).pub s₁ s₂ ∧
         ∀ g ∈ v.H.addrs, s₁.syms g = s₂.syms g := fun _ _ h =>
@@ -1764,10 +1787,19 @@ theorem pbkdf2Shared_scrubbed (n : String) (v : MdHash) :
       (pre := Spec.Pbkdf2.pbkdf2Pre v.I.S AArch64.abi.ptrBits) (post := Spec.Pbkdf2.pbkdf2Post v.I.S AArch64.abi.ptrBits)
       (wa := true) (leak := none) (f := v.H.updN) (fs := [v.H.finN, v.H.hmacInitN, v.H.hmacFinN, v.H.compN]) h
   have hok := pbkdf2Ok v.I (16 + pbkdf2Frame v.I + callFrame) (by omega)
-  exact Proof.Sha3.AArch64.verifiedScrubbedEntryS (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
-    hvia he ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩ (by omega)
-    (by show _ + callFrame ≤ _; omega) hside (Or.inl rfl)
-    (fun s₁ s₂ hp => (hpub s₁ s₂ hp).2)
+  have hok' : AArch64.Scrub.ScrubAllOk (v.I.pbkdf2Contract (AArch64.abi.withFns v.H.addrs) (16 + pbkdf2Frame v.I + callFrame))
+      (16 + pbkdf2Frame v.I + callFrame) (Spec.Pbkdf2.pbkdf2Sig.retBits AArch64.abi.ptrBits) :=
+    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩
+  refine AArch64.framed_keptS (sig := Spec.Pbkdf2.pbkdf2Sig) (.withFns .abi _)
+    (Proof.Sha3.AArch64.verifiedScrubbedEntryS (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
+      hvia he hok' (by omega) (by show _ + callFrame ≤ _; omega) hside (Or.inl rfl)
+      (fun s₁ s₂ hp => (hpub s₁ s₂ hp).2))
+    (fun s₁ s₂ hp m hm => hp.2 m ?_) (Nat.le_of_ble_eq_true rfl)
+    ((AArch64.FrameAbi.withFns .abi _).kept_of_scrub (sig := Spec.Pbkdf2.pbkdf2Sig) (Nat.le_of_ble_eq_true rfl) (by omega) hok'.scrubOk)
+    (Proof.Sha3.AArch64.sat_fnsA v.pbkdf2Sat)
+  rw [AArch64.inames_scrubAllC] at hm
+  exact hvia.inames (AArch64.Scrub.inames_of_noIcall (AArch64.Scrub.noIcall_of_sideAll hside)) m
+    (by simpa only [Impl.Sha3.AArch64.entryS, AArch64.Scrub.inames, List.nil_append, List.append_nil] using hm)
 
 /-! ## HMAC's functions, scrubbed -/
 
@@ -1801,20 +1833,28 @@ theorem noDit_scrubH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.isa} {W
   · exact AArch64.Scrub.noDit_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) hc
   · exact AArch64.Scrub.noDit_scrubAllC hc
 
+theorem noIcall_scrubH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.isa} {W : Nat}
+    (hs : AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) :
+    AArch64.Scrub.noIcall (Impl.Pbkdf2.Md.AArch64.Fn.scrubH H W c) = true := by
+  unfold Impl.Pbkdf2.Md.AArch64.Fn.scrubH
+  split
+  · exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll hs)
+  · exact AArch64.noIcall_scrubAllC (AArch64.Scrub.noIcall_of_sideAll hs)
+
 /-- `vg_hmac_<hash>_finalize` with `v`, as emitted. -/
 theorem hmacFin_scrubbed (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.hmacFin v.H)
-      (v.I.finalizeContract AArch64.abi (16 + 8 * v.finW)) 0 := by
+      (v.I.finalizeContract AArch64.abi (16 + 8 * v.finW + 16)) 0 := by
   unfold Impl.Pbkdf2.Md.AArch64.Fn.hmacFin
   rw [← v.finW_eq]
   have hw := v.hfw
   have hlt := v.hlt.2.2
   have hd := hmacFin_fdepth v.ok.stream.finDepth v.ok.comp.noFrames
-  refine verifiedScrubbedH v.hmacFinR (finOk v.I v.finW) ?_ ?_ ?_
-  · omega
-  · rw [AArch64.Scrub.depth_withStackScratch]; omega
-  · exact AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
-      (hmacFin_side v.coreSide.fin v.side.fin v.side.comp)
+  have hs := AArch64.Scrub.sideAll_withStackScratch (bytes := 8 * v.finW) (r := .x4) rfl rfl rfl
+    (hmacFin_side v.coreSide.fin v.side.fin v.side.comp)
+  exact AArch64.framed_ok (sig := Spec.Hmac.finalizeSig v.I.S) .abi
+    (verifiedScrubbedH v.hmacFinR (finOk v.I v.finW) (by omega) (by rw [AArch64.Scrub.depth_withStackScratch]; omega) hs)
+    (noIcall_scrubH hs) (Nat.le_of_ble_eq_true rfl) (by omega) (finOk v.I v.finW) v.hmacFinSat
 
 /-- `vg_hmac_<hash>_init`'s postcondition, under the contract of either
 branch, reads the memory on return only within the two states
@@ -1844,12 +1884,17 @@ private theorem noDit_initEntry {B : Nat} {a b : Prog isa} (ha : a.all (fun i =>
   simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, Code.all, Bool.and_eq_true]
   exact ⟨rfl, ⟨⟨rfl, rfl⟩, hb⟩, ha⟩
 
+private theorem noIcall_initEntry {B : Nat} {a b : Prog isa} (ha : AArch64.Scrub.noIcall a = true)
+    (hb : AArch64.Scrub.noIcall b = true) :
+    AArch64.Scrub.noIcall (Impl.Pbkdf2.Md.AArch64.initEntry B a b) = true := by
+  simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, AArch64.Scrub.noIcall, ha, hb, Bool.and_self]
+
 /-- `vg_hmac_<hash>_init` with `v`, as emitted: each branch with its own
 cleanup, so that a key of at most a block, the common case, zeroes only its
 small frame. -/
 theorem hmacInit_scrubbed (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.hmacInit v.H)
-      (v.I.initAnyKeyContract AArch64.abi (16 + anyFrame v.I)) 0 := by
+      (v.I.initAnyKeyContract AArch64.abi (16 + anyFrame v.I + 16)) 0 := by
   have e : 8 * v.H.anyW = anyFrame v.I := by rw [v.anyW_any]; rfl
   unfold Impl.Pbkdf2.Md.AArch64.Fn.hmacInit Impl.Scrub.AArch64.scrubOfC
   rw [e, ← v.initW_eq, v.blockSize_eq]
@@ -1871,10 +1916,13 @@ theorem hmacInit_scrubbed (v : MdHash) :
   have long := AArch64.Scrub.verifiedScrubbedOfC v.hmacAnyF
     (initLongOk v.I v.reprLocal v.stateBytes_lt) (by unfold anyFrame; omega)
     (depth_frame_le hdA) longDit (Or.inl rfl)
-  exact ⟨initEntry_verified short.verified long.verified (by omega) (by omega) v.hB v.hmacAnyF.2.2,
+  refine AArch64.framed_ok (sig := Spec.Hmac.initSig v.I.S) .abi (stack := 16 + anyFrame v.I)
+    ⟨initEntry_verified short.verified long.verified (by omega) (by omega) v.hB v.hmacAnyF.2.2,
     initEntry_noResidue short.noResidue long.noResidue (by omega) (by omega) v.hB, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_noDit (noDit_initEntry (noDit_scrubH shortDit)
       (AArch64.Scrub.noDit_scrubAllC (Code.all_of_allInstrs (AArch64.Scrub.allInstrs_of_sideAll longDit))))⟩
+    ?_ (Nat.le_of_ble_eq_true rfl) (by omega) (initLongOk v.I v.reprLocal v.stateBytes_lt) v.hmacAnySat
+  exact noIcall_initEntry (noIcall_scrubH shortDit) (AArch64.noIcall_scrubAllC (AArch64.Scrub.noIcall_of_sideAll longDit))
 
 end MdHash
 

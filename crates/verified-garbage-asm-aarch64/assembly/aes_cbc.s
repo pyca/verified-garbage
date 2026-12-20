@@ -1997,6 +1997,8 @@ vg_aes_cbc_encrypt_aes:
 	.p2align 6
 
 vg_aes_cbc_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #0]
@@ -2054,10 +2056,13 @@ vg_aes_cbc_encrypt:
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
 	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_cbc_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #0]
@@ -2113,5 +2118,6 @@ vg_aes_cbc_decrypt:
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
 	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -9420,6 +9420,8 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	.p2align 6
 
 vg_aes_gcm_init_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1024
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -9511,10 +9513,13 @@ vg_aes_gcm_init_aes:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_init_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -9706,10 +9711,13 @@ vg_aes_gcm_stream_init_aes:
 	sub x10, x10, #1
 	cbnz x10, 213b
 	add sp, sp, #768
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_aad_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -9888,10 +9896,13 @@ vg_aes_gcm_stream_aad_aes:
 	sub x10, x10, #1
 	cbnz x10, 217b
 	add sp, sp, #768
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_encrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -10263,10 +10274,13 @@ vg_aes_gcm_stream_encrypt_aes:
 	sub x10, x10, #1
 	cbnz x10, 251b
 	add sp, sp, #768
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_decrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -10638,10 +10652,13 @@ vg_aes_gcm_stream_decrypt_aes:
 	sub x10, x10, #1
 	cbnz x10, 251b
 	add sp, sp, #768
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_finish_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x6, sp, #0
@@ -10816,10 +10833,13 @@ vg_aes_gcm_stream_finish_aes:
 	sub x10, x10, #1
 	cbnz x10, 213b
 	add sp, sp, #768
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_verify_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -11078,6 +11098,7 @@ vg_aes_gcm_stream_verify_aes:
 	sub x10, x10, #1
 	cbnz x10, 225b
 	add sp, sp, #768
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -18069,6 +18090,8 @@ vg_aes_gcm_open_to_prepared_aes:
 	.p2align 6
 
 vg_aes_gcm_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #16
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18142,10 +18165,13 @@ vg_aes_gcm_init:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #2576
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #16
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18219,10 +18245,13 @@ vg_aes_gcm_stream_init:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #2576
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_aad:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #16
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18296,10 +18325,13 @@ vg_aes_gcm_stream_aad:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #2576
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18382,10 +18414,13 @@ vg_aes_gcm_stream_encrypt:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2592
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18468,10 +18503,13 @@ vg_aes_gcm_stream_decrypt:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2592
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_finish:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18554,10 +18592,13 @@ vg_aes_gcm_stream_finish:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2592
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_verify:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18640,6 +18681,7 @@ vg_aes_gcm_stream_verify:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2592
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

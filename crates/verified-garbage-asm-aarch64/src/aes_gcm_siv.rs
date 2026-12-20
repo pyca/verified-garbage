@@ -23,14 +23,14 @@ pub const VG_AES_GCM_SIV_SEAL_AES_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal_aes_sha3(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9,0xa908d534,0xa909dd36
-.inst 0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054,0x91000015,0x91000036
-.inst 0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xd280001b
+        r".inst 0xa9bf7bfd,0x910003fd,0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9
+.inst 0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054
+.inst 0x91000015,0x91000036,0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xd280001b
 20:
 .inst 0xb9400289,0xb940068a,0xb9400a8b,0xb900727b,0xb9007669,0xb9007a6a,0xb9007e6b,0xd2800009
 .inst 0xf9007269,0xf9007669,0x910002a0,0x910002c1,0x9101c262,0x91038263,0xd2800024,0x911b8265
@@ -197,7 +197,7 @@ cbnz x13, 230b
 231:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 231b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
@@ -227,15 +227,15 @@ pub const VG_AES_GCM_SIV_OPEN_AES_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open_aes_sha3(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9,0xa908d534,0xa909dd36
-.inst 0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054,0x91000015,0x91000036
-.inst 0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xf9406e69,0xf940012a,0xf900026a
-.inst 0xf940052a,0xf900066a,0xd280001b
+        r".inst 0xa9bf7bfd,0x910003fd,0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9
+.inst 0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054
+.inst 0x91000015,0x91000036,0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xf9406e69
+.inst 0xf940012a,0xf900026a,0xf940052a,0xf900066a,0xd280001b
 20:
 .inst 0xb9400289,0xb940068a,0xb9400a8b,0xb900727b,0xb9007669,0xb9007a6a,0xb9007e6b,0xd2800009
 .inst 0xf9007269,0xf9007669,0x910002a0,0x910002c1,0x9101c262,0x91038263,0xd2800024,0x911b8265
@@ -551,7 +551,7 @@ cbnz x13, 240b
 241:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 241b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
@@ -581,14 +581,14 @@ pub const VG_AES_GCM_SIV_SEAL_AES_FEATURES: verified_garbage_cpu::Features = ver
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal_aes(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9,0xa908d534,0xa909dd36
-.inst 0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054,0x91000015,0x91000036
-.inst 0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xd280001b
+        r".inst 0xa9bf7bfd,0x910003fd,0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9
+.inst 0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054
+.inst 0x91000015,0x91000036,0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xd280001b
 20:
 .inst 0xb9400289,0xb940068a,0xb9400a8b,0xb900727b,0xb9007669,0xb9007a6a,0xb9007e6b,0xd2800009
 .inst 0xf9007269,0xf9007669,0x910002a0,0x910002c1,0x9101c262,0x91038263,0xd2800024,0x911b8265
@@ -757,7 +757,7 @@ cbnz x13, 230b
 231:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 231b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
@@ -787,15 +787,15 @@ pub const VG_AES_GCM_SIV_OPEN_AES_FEATURES: verified_garbage_cpu::Features = ver
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open_aes(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9,0xa908d534,0xa909dd36
-.inst 0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054,0x91000015,0x91000036
-.inst 0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xf9406e69,0xf940012a,0xf900026a
-.inst 0xf940052a,0xf900066a,0xd280001b
+        r".inst 0xa9bf7bfd,0x910003fd,0xd123c3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9
+.inst 0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054
+.inst 0x91000015,0x91000036,0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xf9406e69
+.inst 0xf940012a,0xf900026a,0xf940052a,0xf900066a,0xd280001b
 20:
 .inst 0xb9400289,0xb940068a,0xb9400a8b,0xb900727b,0xb9007669,0xb9007a6a,0xb9007e6b,0xd2800009
 .inst 0xf9007269,0xf9007669,0x910002a0,0x910002c1,0x9101c262,0x91038263,0xd2800024,0x911b8265
@@ -1120,7 +1120,7 @@ cbnz x13, 240b
 241:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 241b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
@@ -1147,13 +1147,13 @@ cbnz x10, 241b
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 3824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 3840 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd13bc3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9,0xa908d534,0xa909dd36
-.inst 0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054,0x91000015,0x91000036
-.inst 0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xd280001b
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13bc3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9
+.inst 0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054
+.inst 0x91000015,0x91000036,0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xd280001b
 20:
 .inst 0xb9400289,0xb940068a,0xb9400a8b,0xb900727b,0xb9007669,0xb9007a6a,0xb9007e6b,0xd2800009
 .inst 0xf9007269,0xf9007669,0x910002a0,0x910002c1,0x9101c262,0x91038263,0xd2800024,0x911b8265
@@ -1238,7 +1238,7 @@ cbnz x13, 212b
 213:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 213b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913bc3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913bc3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -1264,14 +1264,14 @@ cbnz x10, 213b
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 3824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 3840 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd13bc3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9,0xa908d534,0xa909dd36
-.inst 0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054,0x91000015,0x91000036
-.inst 0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xf9406e69,0xf940012a,0xf900026a
-.inst 0xf940052a,0xf900066a,0xd280001b
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13bc3ff,0xf94003ff,0x910003f0,0x910043f1,0xf9000211,0xf94003e9
+.inst 0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91000054
+.inst 0x91000015,0x91000036,0x91000077,0x91000098,0x910000b9,0x910000da,0xf9006e67,0xf9406e69
+.inst 0xf940012a,0xf900026a,0xf940052a,0xf900066a,0xd280001b
 20:
 .inst 0xb9400289,0xb940068a,0xb9400a8b,0xb900727b,0xb9007669,0xb9007a6a,0xb9007e6b,0xd2800009
 .inst 0xf9007269,0xf9007669,0x910002a0,0x910002c1,0x9101c262,0x91038263,0xd2800024,0x911b8265
@@ -1368,7 +1368,7 @@ cbnz x13, 216b
 217:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 217b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913bc3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913bc3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,

@@ -76,6 +76,8 @@ vg_rsa_generate_init:
 	.p2align 6
 
 vg_rsa_generate:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #160
 	ldr xzr, [sp]
 	add x14, sp, #0
@@ -361,5 +363,6 @@ vg_rsa_generate:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #416
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

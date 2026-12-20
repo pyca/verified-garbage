@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAllW
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFill
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
@@ -262,44 +263,51 @@ def CbcImpl.neon (v : BlocksImpl) (h : v.enc.name ≠ "vg_aes_encrypt_blocks_aes
   decSide := by kernel_rfl
   decDepth := Proof.Aes.AArch64.depth_of_noFrames Proof.AesCbc.AArch64.Neon.decrypt_noFrames
 
-private theorem wiped_scrubbed {k : Contract isa} {name : String} {body : Prog isa}
-    (hv : Verified target (wiped name body) k) (hok : Scrub.ScrubAllOk k 32 0)
+private theorem wiped_scrubbed {P : Spec.Cbc.aesSig.Post 64} {name : String} {body : Prog isa}
+    (hv : Verified target (wiped name body)
+      (Spec.Cbc.aesSig.contract abi (pre 64) (wipedPost 64 P fun i => decide (i < 2176)) false 32 none))
+    (hok : Scrub.ScrubAllOk
+      (Spec.Cbc.aesSig.contract abi (pre 64) (wipedPost 64 P fun i => decide (i < 2176)) false 32 none) 32 0)
     (hs : Scrub.sideAll (fun i => !i.writesDit) body = true) (hd : body.aarch64Depth = 0) :
-    VerifiedScrubbed target (Impl.Scrub.AArch64.scrubOf 32 0 (wiped name body)) k 0 :=
-  Scrub.verifiedScrubbedOfFill (n := name) (e := Impl.AesCbc.AArch64.Fn.wiped "" (.block [])) hv hok
-    (by kernel_rfl) hs hd (by kernel_rfl) (by decide)
-    (Nat.le_of_ble_eq_true (by kernel_rfl)) (.inl rfl)
+    VerifiedScrubbed target (Impl.Frame.AArch64.framed (Impl.Scrub.AArch64.scrubOf 32 0 (wiped name body)))
+      (Spec.Cbc.aesSig.contract abi (pre 64) (wipedPost 64 P fun i => decide (i < 2176)) false 48 none) 0 := by
+  have hc : wiped name body = Code.fillCalls name body (Impl.AesCbc.AArch64.Fn.wiped "" (.block [])) := by kernel_rfl
+  have he : Scrub.sideAll (fun i => !i.writesDit) (Impl.AesCbc.AArch64.Fn.wiped "" (.block [])) = true := by kernel_rfl
+  exact AArch64.framed_ok .abi
+    (Scrub.verifiedScrubbedOfFill hv hok hc hs hd he (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (.inl rfl))
+    (AArch64.noIcall_scrubAll (Scrub.noIcall_of_sideAll (hc ▸ Scrub.sideAll_fillCalls hs he))) (by decide) (by decide) hok
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 /-- `vg_aes_cbc_encrypt<suffix>` over `v`, as emitted. -/
 theorem encryptWiped_wipes (v : CbcImpl) :
     VerifiedScrubbed target (Impl.AesCbc.AArch64.Fn.encrypt v.suffix v.enc)
-      (wipedContract encPost (fun i => decide (i < 2176)) abi 32) 0 :=
+      (wipedContract encPost (fun i => decide (i < 2176)) abi 48) 0 :=
   wiped_scrubbed v.encOk encryptOk v.encSide v.encDepth
 
 theorem encryptWiped_scrubbed (v : CbcImpl) :
     VerifiedScrubbed target (Impl.AesCbc.AArch64.Fn.encrypt v.suffix v.enc)
-      (Spec.Cbc.aesEncryptContract abi 32) 0 :=
+      (Spec.Cbc.aesEncryptContract abi 48) 0 :=
   encrypt_imp (encryptWiped_wipes v) id
 
 theorem encryptWiped_public (v : CbcImpl) :
     Spec.Cbc.aesScratchOut.Of abi (Impl.AesCbc.AArch64.Fn.encrypt v.suffix v.enc)
-      (Spec.Cbc.aesEncryptContract abi 32) :=
+      (Spec.Cbc.aesEncryptContract abi 48) :=
   scratch_public (encryptWiped_wipes v)
 
 /-- `vg_aes_cbc_decrypt<suffix>` over `v`, as emitted. -/
 theorem decryptWiped_wipes (v : CbcImpl) :
     VerifiedScrubbed target (Impl.AesCbc.AArch64.Fn.decryptWiped v.suffix v.dec)
-      (wipedContract decPost (fun i => decide (i < 2176)) abi 32) 0 :=
+      (wipedContract decPost (fun i => decide (i < 2176)) abi 48) 0 :=
   wiped_scrubbed v.decOk decryptOk v.decSide v.decDepth
 
 theorem decryptWiped_scrubbed (v : CbcImpl) :
     VerifiedScrubbed target (Impl.AesCbc.AArch64.Fn.decryptWiped v.suffix v.dec)
-      (Spec.Cbc.aesDecryptContract abi 32) 0 :=
+      (Spec.Cbc.aesDecryptContract abi 48) 0 :=
   decrypt_imp (decryptWiped_wipes v) id
 
 theorem decryptWiped_public (v : CbcImpl) :
     Spec.Cbc.aesScratchOut.Of abi (Impl.AesCbc.AArch64.Fn.decryptWiped v.suffix v.dec)
-      (Spec.Cbc.aesDecryptContract abi 32) :=
+      (Spec.Cbc.aesDecryptContract abi 48) :=
   scratch_public (decryptWiped_wipes v)
 
 /-- The function as its registration binds it. -/

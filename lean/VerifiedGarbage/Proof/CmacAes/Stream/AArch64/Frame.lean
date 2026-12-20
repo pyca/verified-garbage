@@ -37,6 +37,7 @@ public import VerifiedGarbage.Proof.Cmac.Block
 meta import VerifiedGarbage.Proof.Cmac.Block
 public import VerifiedGarbage.Proof.CmacAes.Stream.AArch64.AbsorbBlocks
 meta import VerifiedGarbage.Proof.CmacAes.Stream.AArch64.AbsorbBlocks
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-! ### `CmacAes.Stream.AArch64.Verified`, which only this module used -/
@@ -1609,40 +1610,31 @@ bytes over an implementation that needs no working space, else 2208. -/
 theorem init_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed AArch64.target
       (Impl.CmacAes.Stream.AArch64.Fn.init v.expand v.callee v.suffix)
-      (Spec.Cmac.aesInitContract abi (32 + initW v)) 0 := by
+      (Spec.Cmac.aesInitContract abi (32 + initW v + 16)) 0 := by
   unfold Impl.CmacAes.Stream.AArch64.Fn.init
   rw [v.scratch_eq]
-  exact verifiedScrubbedAll (api := Spec.Cmac.aesInitApi)
-    { code := Impl.StackScratch.AArch64.withStackScratch (32 + initW v) .x3 (init v.expand v.callee v.suffix)
-      verified := init_framed v
-      consts := []
-      stack := 32 + initW v } _ (initOk _ (by omega_using [])) (init_side v)
+  exact AArch64.framedAll .abi (init_framed v) (initOk _ (by omega_using [])) (init_side v)
+    (AArch64.sat_regsOf (List.replicate 8 16) (by decide) (by rcases v.scratch_ok with h | h <;> simp only [initW, Impl.CmacAes.Stream.AArch64.Fn.initWork, h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 /-- `vg_cmac_aes_absorb` over `v` as emitted, cleanup included: its frame is
 64 bytes with a chaining implementation that needs no working space, and 2240
 with one that does, whose working space holds its secrets. -/
 theorem absorb_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target (Impl.CmacAes.Stream.AArch64.Fn.absorb v.callee)
-      (Spec.Cmac.aesAbsorbContract abi (64 + v.scratch)) 0 := by
+      (Spec.Cmac.aesAbsorbContract abi (64 + v.scratch + 16)) 0 := by
   unfold Impl.CmacAes.Stream.AArch64.Fn.absorb
   rw [v.scratch_eq]
-  exact verifiedScrubbedAll (api := Spec.Cmac.aesAbsorbApi)
-    { code := Impl.StackScratch.AArch64.withStackScratch (64 + v.scratch) .x5 (absorb v.callee)
-      verified := absorb_framed v
-      consts := []
-      stack := 64 + v.scratch } _ (absorbOk_framed v) (absorb_side v)
+  exact AArch64.framedAll .abi (absorb_framed v) (absorbOk_framed v) (absorb_side v)
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by rcases v.scratch_ok with h | h <;> rw [h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 /-- `vg_cmac_aes_finish` over `v` as emitted, cleanup included: its frame is
 144 bytes over an implementation that needs no working space, else 2192. -/
 theorem finish_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed AArch64.target (Impl.CmacAes.Stream.AArch64.Fn.finish v.callee v.suffix)
-      (Spec.Cmac.aesFinishContract abi (16 + finW v)) 0 := by
+      (Spec.Cmac.aesFinishContract abi (16 + finW v + 16)) 0 := by
   unfold Impl.CmacAes.Stream.AArch64.Fn.finish
   rw [v.scratch_eq]
-  exact verifiedScrubbedAll (api := Spec.Cmac.aesFinishApi)
-    { code := Impl.StackScratch.AArch64.withStackScratch (16 + finW v) .x4 (finish v.callee v.suffix)
-      verified := finish_framed v
-      consts := []
-      stack := 16 + finW v } _ (finishOk _ (by omega_using [])) (finish_side v)
+  exact AArch64.framedAll .abi (finish_framed v) (finishOk _ (by omega_using [])) (finish_side v)
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by rcases v.scratch_ok with h | h <;> simp only [finW, Impl.CmacAes.Stream.AArch64.Fn.finishWork, h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 end VG.Proof.CmacAes.Stream.AArch64

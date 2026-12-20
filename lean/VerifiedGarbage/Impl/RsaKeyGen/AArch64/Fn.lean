@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Generate
 public import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Search
 public import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Key
@@ -36,7 +37,7 @@ def primeSearch (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : 
 `vg_rsa_prime_search` and `vg_rsa_keygen_key`, then its cleanup over the 416
 bytes of stack it uses. -/
 def keySearch (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  scrubOfC 416 32 (Generate.code (.call ("vg_rsa_prime_search" ++ suffix) (primeSearch suffix mm rmm))
+  Impl.Frame.AArch64.framed <| scrubOfC 416 32 (Generate.code (.call ("vg_rsa_prime_search" ++ suffix) (primeSearch suffix mm rmm))
     (.call "vg_rsa_keygen_key" Key.code))
 
 end VG.Impl.RsaKeyGen.AArch64.Fn

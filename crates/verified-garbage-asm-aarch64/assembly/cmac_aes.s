@@ -5,6 +5,8 @@
 // gives.
 
 vg_cmac_aes_absorb_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -144,10 +146,13 @@ vg_cmac_aes_absorb_aes:
 	stp q31, q31, [x9, #0]
 	stp q31, q31, [x9, #32]
 	add sp, sp, #64
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cmac_aes_absorb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2240
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -301,10 +306,13 @@ vg_cmac_aes_absorb:
 	sub x10, x10, #1
 	cbnz x10, 211b
 	add sp, sp, #2240
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cmac_aes_init_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #544
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -391,10 +399,13 @@ vg_cmac_aes_init_aes:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #544
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #144
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -472,10 +483,13 @@ vg_cmac_aes_finish_aes:
 	str q31, [x9, #112]
 	str q31, [x9, #128]
 	add sp, sp, #144
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cmac_aes_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2208
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -561,10 +575,13 @@ vg_cmac_aes_init:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2208
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2192
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -644,5 +661,6 @@ vg_cmac_aes_finish:
 	cbnz x10, 21b
 	str q31, [x9, #0]
 	add sp, sp, #2192
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

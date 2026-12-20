@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_siv_init_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #560
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -95,10 +97,13 @@ vg_aes_siv_init_aes:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_siv_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2224
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -188,10 +193,13 @@ vg_aes_siv_init:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #2224
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_siv_encrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #400
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -579,10 +587,13 @@ vg_aes_siv_encrypt_aes:
 	cbnz x10, 217b
 	str q31, [x9, #0]
 	add sp, sp, #400
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_siv_decrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #400
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -1004,10 +1015,13 @@ vg_aes_siv_decrypt_aes:
 	cbnz x10, 221b
 	str q31, [x9, #0]
 	add sp, sp, #400
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_siv_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2448
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -1394,10 +1408,13 @@ vg_aes_siv_encrypt:
 	cbnz x10, 217b
 	str q31, [x9, #0]
 	add sp, sp, #2448
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_siv_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2448
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -1818,5 +1835,6 @@ vg_aes_siv_decrypt:
 	cbnz x10, 221b
 	str q31, [x9, #0]
 	add sp, sp, #2448
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

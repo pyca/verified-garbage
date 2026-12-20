@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_ocb_init_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1024
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -89,6 +91,7 @@ vg_aes_ocb_init_aes:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -1694,6 +1697,8 @@ vg_aes_ocb_open_aes:
 	.p2align 6
 
 vg_aes_ocb_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2560
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -1777,6 +1782,7 @@ vg_aes_ocb_init:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #2560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

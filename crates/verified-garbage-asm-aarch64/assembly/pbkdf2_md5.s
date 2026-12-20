@@ -5,6 +5,8 @@
 // gives.
 
 vg_pbkdf2_hmac_md5:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1024
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -166,5 +168,6 @@ vg_pbkdf2_hmac_md5:
 	cbnz x10, 28b
 	str q31, [x9, #0]
 	add sp, sp, #1040
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

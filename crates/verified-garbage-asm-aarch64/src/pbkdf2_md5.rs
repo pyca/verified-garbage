@@ -16,13 +16,13 @@
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 16`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_md5(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11003ff,0xf94003ff,0x910003e7,0x9100008a,0x910000e4,0xf900c093,0xf900c494,0xf900c895
-.inst 0xf900cc96,0xf900d098,0xf900d49e,0xf900d897,0x91000097,0xf900dee5,0x51000549,0xf900e2e9
-.inst 0xf900e6e6,0x91000013,0x91000034,0x91000055,0x91000076,0xd346fe89
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11003ff,0xf94003ff,0x910003e7,0x9100008a,0x910000e4,0xf900c093
+.inst 0xf900c494,0xf900c895,0xf900cc96,0xf900d098,0xf900d49e,0xf900d897,0x91000097,0xf900dee5
+.inst 0x51000549,0xf900e2e9,0xf900e6e6,0x91000013,0x91000034,0x91000055,0x91000076,0xd346fe89
 cbz x9, 20f
 .inst 0xd1010289
 cbz x9, 22f
@@ -77,7 +77,7 @@ bl {vg_clear_regs}
 28:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 28b
-.inst 0x3d80013f,0x911043ff,0xd65f03c0
+.inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_md5_init = sym super::md5::vg_md5_init,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,

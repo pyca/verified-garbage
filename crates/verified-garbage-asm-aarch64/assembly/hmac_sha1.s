@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_sha1_init_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x10, #64, lsl #0
 	movz x12, #0, lsl #0
 	subs x11, x10, x3
@@ -99,6 +101,7 @@ vg_hmac_sha1_init_sha2:
 	str q31, [x9, #224]
 	add sp, sp, #240
 21:
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #1120
@@ -182,6 +185,8 @@ vg_hmac_sha1_init_sha2:
 	.p2align 6
 
 vg_hmac_sha1_finalize_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #240
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -310,10 +315,13 @@ vg_hmac_sha1_finalize_sha2:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #256
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_hmac_sha1_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x10, #64, lsl #0
 	movz x12, #0, lsl #0
 	subs x11, x10, x3
@@ -403,6 +411,7 @@ vg_hmac_sha1_init:
 	str q31, [x9, #224]
 	add sp, sp, #240
 21:
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #1120
@@ -486,6 +495,8 @@ vg_hmac_sha1_init:
 	.p2align 6
 
 vg_hmac_sha1_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #240
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -612,5 +623,6 @@ vg_hmac_sha1_finalize:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #256
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.AesGcmSiv.AArch64.Stitch.Poly
 public import VerifiedGarbage.Proof.AesGcmSiv.Scratch
 public import VerifiedGarbage.Proof.Framework.AArch64.Interleave
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 public import VerifiedGarbage.Proof.Framework.Interleave
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Ops
@@ -2074,23 +2075,29 @@ theorem open_side {c : Calls} (hc : CallsOk c) :
 /-- `vg_aes_gcm_siv_seal` as emitted, cleanup included. -/
 theorem seal_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcmSiv.AArch64.Fn.seal g.calls)
-      (Spec.GcmSiv.sealContract AArch64.abi (Impl.AesGcmSiv.AArch64.Fn.wn g.calls + 16)) 0 := by
+      (Spec.GcmSiv.sealContract AArch64.abi (Impl.AesGcmSiv.AArch64.Fn.wn g.calls + 16 + 16)) 0 := by
   have hv : Verified AArch64.target
       (withStackArgScratch (Impl.AesGcmSiv.AArch64.Fn.wn g.impl.calls + 16) 0 (Impl.AesGcmSiv.AArch64.Fn.sealCode g.impl.calls))
       (Proof.AesGcmSiv.sealRoundsContract AArch64.abi (Impl.AesGcmSiv.AArch64.Fn.wn g.impl.calls + 16)) := by
     rw [wn_eq]; exact sealCode_framed Proof.Gcm.AArch64.Pmull.prepPow Proof.Gcm.AArch64.Stitch.gh8Ok g.impl
-  exact verifiedScrubbedAll (api := Spec.GcmSiv.sealApi) { code := _, verified := Proof.AesGcmSiv.seal_keyed hv } own
-    (sealOk _ (Nat.add_pos_right _ (by decide))) (seal_side g.impl.callsOk)
+  exact framedAll .abi (Proof.AesGcmSiv.seal_keyed hv) (sealOk _ (Nat.add_pos_right _ (by decide)))
+    (seal_side g.impl.callsOk)
+    (sat_regsOf [0, 10] (by decide)
+      (Nat.le_trans (Nat.add_le_add_right (Nat.le_of_lt (lt_of_scrubSide (seal_side g.impl.callsOk))) 16) (by decide)) (by decide +kernel) (.inl rfl))
+    (Nat.add_pos_right _ (by decide))
 
 /-- `vg_aes_gcm_siv_open` as emitted, cleanup included. -/
 theorem open_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcmSiv.AArch64.Fn.open g.calls)
-      (Spec.GcmSiv.openContract AArch64.abi (Impl.AesGcmSiv.AArch64.Fn.wn g.calls + 16)) 32 := by
+      (Spec.GcmSiv.openContract AArch64.abi (Impl.AesGcmSiv.AArch64.Fn.wn g.calls + 16 + 16)) 32 := by
   have hv : Verified AArch64.target
       (withStackArgScratch (Impl.AesGcmSiv.AArch64.Fn.wn g.impl.calls + 16) 0 (Impl.AesGcmSiv.AArch64.Fn.openCode g.impl.calls))
       (Proof.AesGcmSiv.openRoundsContract AArch64.abi (Impl.AesGcmSiv.AArch64.Fn.wn g.impl.calls + 16)) := by
     rw [wn_eq]; exact openCode_framed Proof.Gcm.AArch64.Pmull.prepPow Proof.Gcm.AArch64.Stitch.gh8Ok g.impl
-  exact verifiedScrubbedAll (api := Spec.GcmSiv.openApi) { code := _, verified := Proof.AesGcmSiv.open_keyed hv } own
-    (openOk _ (Nat.add_pos_right _ (by decide))) (open_side g.impl.callsOk)
+  exact framedAll .abi (Proof.AesGcmSiv.open_keyed hv) (openOk _ (Nat.add_pos_right _ (by decide)))
+    (open_side g.impl.callsOk)
+    (sat_regsOf [0, 10] (by decide)
+      (Nat.le_trans (Nat.add_le_add_right (Nat.le_of_lt (lt_of_scrubSide (open_side g.impl.callsOk))) 16) (by decide)) (by decide +kernel) (.inl rfl))
+    (Nat.add_pos_right _ (by decide))
 
 end VG.Proof.AesGcmSiv.AArch64.Stitch

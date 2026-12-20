@@ -2012,75 +2012,105 @@ open Scrubbed
 
 /-! ## The functions as emitted -/
 
+/-- The bytes of stack of a function, with those of its frame record and of
+the addresses it calls by, are fewer than the tests of the preconditions
+(`sat_regsOf`) allow. -/
+theorem wn_le {c : Calls} (hc : CallsOk c) {k : Nat} (hk : k ≤ 1024) : c.wn + k ≤ 2 ^ 20 := by
+  rcases wn_cases hc with h | h <;> rw [h] <;> omega_using [hk]
+
+theorem initWn_le {c : Calls} (hc : CallsOk c) {k : Nat} (hk : k ≤ 1024) : c.initWn + k ≤ 2 ^ 20 := by
+  rcases initWn_cases hc with h | h <;> rw [h] <;> omega_using [hk]
+
+theorem streamInit_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Gcm.streamInitContract AArch64.abi n).pre s :=
+  sat_regsOf [] (by decide) hn (by decide +kernel) trivial
+
+theorem streamAad_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Gcm.streamAadContract AArch64.abi n).pre s :=
+  sat_regsOf [] (by decide) hn (by decide +kernel) trivial
+
+theorem streamEncrypt_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Gcm.streamEncryptContract AArch64.abi n).pre s :=
+  sat_regsOf [0, 10] (by decide) hn (by decide +kernel) (.inl rfl)
+
+theorem streamDecrypt_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Gcm.streamDecryptContract AArch64.abi n).pre s :=
+  sat_regsOf [0, 10] (by decide) hn (by decide +kernel) (.inl rfl)
+
+theorem streamFinish_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Gcm.streamFinishContract AArch64.abi n).pre s :=
+  sat_regsOf [0, 10] (by decide) hn (by decide +kernel) (.inl rfl)
+
+theorem streamVerify_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Gcm.streamVerifyContract AArch64.abi n).pre s :=
+  sat_regsOf [0, 10] (by decide) hn (by decide +kernel) (.inl rfl)
+
+theorem init_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Gcm.initContract AArch64.abi n).pre s :=
+  sat_regsOf [0, 16] (by decide) hn (by decide +kernel) (.inl rfl)
+
 /-- `vg_aes_gcm_stream_init` as emitted, cleanup included. -/
 theorem streamInit_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.streamInit g.calls)
-      (Spec.Gcm.streamInitContract AArch64.abi g.calls.wn) 0 := by
+      (Spec.Gcm.streamInitContract AArch64.abi (g.calls.wn + 16)) 0 := by
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x4 (Impl.AesGcm.AArch64.streamInit g.impl.calls.callees))
       (Spec.Gcm.streamInitContract AArch64.abi g.impl.calls.wn) := by
     rw [wn_eq]; exact streamInit_framedW g.impl
-  exact verifiedScrubbedAll (api := Spec.Gcm.streamInitApi) { code := _, verified := hv } own
-    (Scrub.streamInitOk _ (wn_pos g.impl.callsOk)) (streamInit_side g.impl.callsOk)
+  exact framedAll .abi hv (Scrub.streamInitOk _ (wn_pos g.impl.callsOk))
+    (streamInit_side g.impl.callsOk) (streamInit_sat (wn_le g.impl.callsOk (by decide))) (wn_pos g.impl.callsOk)
 
 /-- `vg_aes_gcm_stream_aad` as emitted, cleanup included. -/
 theorem streamAad_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.streamAad g.calls)
-      (Spec.Gcm.streamAadContract AArch64.abi g.calls.wn) 0 := by
+      (Spec.Gcm.streamAadContract AArch64.abi (g.calls.wn + 16)) 0 := by
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x5 (Impl.AesGcm.AArch64.streamAad g.impl.calls.callees))
       (Spec.Gcm.streamAadContract AArch64.abi g.impl.calls.wn) := by
     rw [wn_eq]; exact streamAad_framedW g.impl
-  exact verifiedScrubbedAll (api := Spec.Gcm.streamAadApi) { code := _, verified := hv } own
-    (Scrub.streamAadOk _ (wn_pos g.impl.callsOk)) (streamAad_side g.impl.callsOk)
+  exact framedAll .abi hv (Scrub.streamAadOk _ (wn_pos g.impl.callsOk))
+    (streamAad_side g.impl.callsOk) (streamAad_sat (wn_le g.impl.callsOk (by decide))) (wn_pos g.impl.callsOk)
 
 /-- `vg_aes_gcm_stream_encrypt` as emitted, cleanup included. -/
 theorem streamEncrypt_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.streamEncrypt g.calls)
-      (Spec.Gcm.streamEncryptContract AArch64.abi g.calls.wn) 0 := by
+      (Spec.Gcm.streamEncryptContract AArch64.abi (g.calls.wn + 16)) 0 := by
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x7 (Impl.AesGcm.AArch64.streamEncrypt g.impl.calls.callees))
       (Proof.AesGcm.streamEncryptRoundsContract AArch64.abi g.impl.calls.wn) := by
     rw [wn_eq]; exact streamEncrypt_framedW g.impl
-  exact verifiedScrubbedAll (api := Spec.Gcm.streamEncryptApi) { code := _, verified := Proof.AesGcm.streamEncrypt_keyed hv } own
-    (Scrub.streamEncryptOk _ (wn_pos g.impl.callsOk)) (streamEncrypt_side g.impl.callsOk)
+  exact framedAll .abi (Proof.AesGcm.streamEncrypt_keyed hv) (Scrub.streamEncryptOk _ (wn_pos g.impl.callsOk))
+    (streamEncrypt_side g.impl.callsOk) (streamEncrypt_sat (wn_le g.impl.callsOk (by decide))) (wn_pos g.impl.callsOk)
 
 /-- `vg_aes_gcm_stream_decrypt` as emitted, cleanup included. -/
 theorem streamDecrypt_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.streamDecrypt g.calls)
-      (Spec.Gcm.streamDecryptContract AArch64.abi g.calls.wn) 0 := by
+      (Spec.Gcm.streamDecryptContract AArch64.abi (g.calls.wn + 16)) 0 := by
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x7 (Impl.AesGcm.AArch64.streamDecrypt g.impl.calls.callees))
       (Proof.AesGcm.streamDecryptRoundsContract AArch64.abi g.impl.calls.wn) := by
     rw [wn_eq]; exact streamDecrypt_framedW g.impl
-  exact verifiedScrubbedAll (api := Spec.Gcm.streamDecryptApi) { code := _, verified := Proof.AesGcm.streamDecrypt_keyed hv } own
-    (Scrub.streamDecryptOk _ (wn_pos g.impl.callsOk)) (streamDecrypt_side g.impl.callsOk)
+  exact framedAll .abi (Proof.AesGcm.streamDecrypt_keyed hv) (Scrub.streamDecryptOk _ (wn_pos g.impl.callsOk))
+    (streamDecrypt_side g.impl.callsOk) (streamDecrypt_sat (wn_le g.impl.callsOk (by decide))) (wn_pos g.impl.callsOk)
 
 /-- `vg_aes_gcm_stream_finish` as emitted, cleanup included. -/
 theorem streamFinish_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.streamFinish g.calls)
-      (Spec.Gcm.streamFinishContract AArch64.abi g.calls.wn) 0 := by
+      (Spec.Gcm.streamFinishContract AArch64.abi (g.calls.wn + 16)) 0 := by
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x6 (Impl.AesGcm.AArch64.streamFinish g.impl.calls.callees))
       (Proof.AesGcm.streamFinishRoundsContract AArch64.abi g.impl.calls.wn) := by
     rw [wn_eq]; exact streamFinish_framedW g.impl
-  exact verifiedScrubbedAll (api := Spec.Gcm.streamFinishApi) { code := _, verified := Proof.AesGcm.streamFinish_keyed hv } own
-    (Scrub.streamFinishOk _ (wn_pos g.impl.callsOk)) (streamFinish_side g.impl.callsOk)
+  exact framedAll .abi (Proof.AesGcm.streamFinish_keyed hv) (Scrub.streamFinishOk _ (wn_pos g.impl.callsOk))
+    (streamFinish_side g.impl.callsOk) (streamFinish_sat (wn_le g.impl.callsOk (by decide))) (wn_pos g.impl.callsOk)
 
 /-- `vg_aes_gcm_stream_verify` as emitted, cleanup included. -/
 theorem streamVerify_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.streamVerify g.calls)
-      (Spec.Gcm.streamVerifyContract AArch64.abi g.calls.wn) 32 := by
+      (Spec.Gcm.streamVerifyContract AArch64.abi (g.calls.wn + 16)) 32 := by
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x7 (Impl.AesGcm.AArch64.streamVerify g.impl.calls.callees))
       (Proof.AesGcm.streamVerifyRoundsContract AArch64.abi g.impl.calls.wn) := by
     rw [wn_eq]; exact streamVerify_framedW g.impl
-  exact verifiedScrubbedAll (api := Spec.Gcm.streamVerifyApi) { code := _, verified := Proof.AesGcm.streamVerify_keyed hv } own
-    (Scrub.streamVerifyOk _ (wn_pos g.impl.callsOk)) (streamVerify_side g.impl.callsOk)
+  exact framedAll .abi (Proof.AesGcm.streamVerify_keyed hv) (Scrub.streamVerifyOk _ (wn_pos g.impl.callsOk))
+    (streamVerify_side g.impl.callsOk) (streamVerify_sat (wn_le g.impl.callsOk (by decide))) (wn_pos g.impl.callsOk)
 
 /-- `vg_aes_gcm_init` as emitted, cleanup included. -/
 theorem init_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.init g.calls)
-      (Spec.Gcm.initContract AArch64.abi g.calls.initWn) 0 := by
+      (Spec.Gcm.initContract AArch64.abi (g.calls.initWn + 16)) 0 := by
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.initWn .x3 (Impl.AesGcm.AArch64.init g.impl.calls.callees))
       (Spec.Gcm.initContract AArch64.abi g.impl.calls.initWn) := by
     rw [initWn_eq]; exact init_framedW g.impl
-  exact verifiedScrubbedAll (api := Spec.Gcm.initApi) { code := _, verified := hv } own
-    (Scrub.initOk _ (initWn_pos g.impl.callsOk)) (init_side g.impl.callsOk)
+  exact framedAll .abi hv (Scrub.initOk _ (initWn_pos g.impl.callsOk))
+    (init_side g.impl.callsOk) (init_sat (initWn_le g.impl.callsOk (by decide))) (initWn_pos g.impl.callsOk)
 
 /-- `vg_aes_gcm_open_with_powers` calling `w`, as emitted, cleanup included. -/
 theorem openWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
@@ -2489,13 +2519,19 @@ end Scrubbed
 
 open Scrubbed
 
+/-- The bytes of stack of a function, with those of its frame record and of
+the addresses it calls by, are fewer than the tests of the preconditions
+(`sat_regsOf`) allow. -/
+theorem stack_le {c : Calls} (hc : CallsOk c) {k : Nat} (hk : k ≤ 1024) : c.stack + k ≤ 2 ^ 20 := by
+  rcases hc.stack with h | h <;> rw [h] <;> omega_using [hk]
+
 /-- `vg_sm4_gcm_init` as emitted, cleanup included. -/
 theorem init_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.init v.calls)
-      (Spec.Sm4.Gcm.initContract AArch64.abi (v.calls.stack + 768)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.initApi)
-    { code := _, verified := init_framed v.impl (CtrName.stack_cases v.ctr) } own
-    (Scrub.initOk _ (Scrub.pos768 _)) (init_side v.callsOk)
+      (Spec.Sm4.Gcm.initContract AArch64.abi (v.calls.stack + 768 + 16)) 0 :=
+  framedAll .abi (init_framed v.impl (CtrName.stack_cases v.ctr)) (Scrub.initOk _ (Scrub.pos768 _))
+    (init_side v.callsOk) (sat_regsOf [] (by decide) (stack_le v.callsOk (k := 768 + 16) (by decide)) (by decide +kernel) trivial)
+    (Nat.add_pos_right _ (by decide))
 
 /-! The code that calls `vg_ghash` and `vg_sm4_ctr32` by their addresses is
 that which calls them by name, its calls made so (`Via`). -/
@@ -2587,10 +2623,11 @@ theorem viaS_scrubbed {sig : Sig} {post : sig.Post AArch64.abi.ptrBits} {c : Cal
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words AArch64.abi.ptrBits) post vs m m₁ x →
         Curry.apply (sig.words AArch64.abi.ptrBits) post vs m m₂ x)
-    (hsat : ∃ s, (sig.contract AArch64.abi (Curry.const (fun _ => True) _) post true (c.stack + W)).pre s) :
+    (hsat : ∃ s, (sig.contract AArch64.abi (Curry.const (fun _ => True) _) post true (c.stack + W + 16)).pre s) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.viaS c W core rb d F)
       (sig.contract (AArch64.abi.withFns [c.callees.gh.name, c.callees.ctr.name]) (Curry.const (fun _ => True) _) post
-        true (c.stack + W)) rb := by
+        true (c.stack + W + 16)) rb := by
+  have hsat₁ := FrameAbi.abi.stackMono hk (Nat.le_add_right _ 16) hsat
   subst hBW
   have h32 : Impl.Sha3.AArch64.frameDS [c.callees.gh.name, c.callees.ctr.name].length
       ([] : List (String × VReg)).length = 32 := by
@@ -2603,21 +2640,21 @@ theorem viaS_scrubbed {sig : Sig} {post : sig.Post AArch64.abi.ptrBits} {c : Cal
   have hdep : 16 * (F c.callees).aarch64Depth + 8 * 2 ≤ 32768 := by
     have := hs.2; omega
   have hr := Verified.via (Verified.dL_nil hF) hvia (okI_of_sideAll hside) hdep
-    (let ⟨s, hs⟩ := hsat
+    (let ⟨s, hs⟩ := hsat₁
      ⟨_, f_bodyPre0 (S := [c.callees.gh.name, c.callees.ctr.name]) (R := []) (by simp) hk hl (by rw [h32]; decide)
       (Proof.Sm4Gcm.pre_local _ _) (s := s) (by rw [h32]; simpa only [Nat.add_assoc] using hs)⟩)
   have he := Verified.entry0 (name := core) (R := []) (S := [c.callees.gh.name, c.callees.ctr.name]) rfl (by simp) hr
     hk hl (by rw [h32]; decide) (by rw [hvia.depth]; exact hs.2) (Proof.Sm4Gcm.pre_local _ _) hpost
     (fun vs m m₁ m₂ x hlen _ hbf h => hpostR vs m m₁ m₂ x hlen hbf h)
-    (sat_fnsA (by rw [h32]; simpa only [Nat.add_assoc] using hsat))
+    (sat_fnsA (by rw [h32]; simpa only [Nat.add_assoc] using hsat₁))
   rw [h32, Nat.add_assoc] at he
-  exact verifiedScrubbedEntryS (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) hvia he
+  exact framedEntryS (.withFns .abi _) (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) hvia he
     ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
     (by rw [show Impl.Sha3.AArch64.frameDS [c.callees.gh.name, c.callees.ctr.name].length 0 = 32 from h32]
         have := hs.2; omega) hside hrb
-    (fun s₁ s₂ hp => (pub_fnsA hp).2)
+    (fun s₁ s₂ hp => hp.2) hk hsat
 
-/-- The precondition of a contract of the stream functions is satisfiable on
+/-- The precondition of a contract is satisfiable on
 both depths of the stack the implementations of `vg_sm4_ctr32` use. -/
 theorem stack_sat {K : Nat → Contract isa} {c : Calls} (hc : CallsOk c) {d : Nat}
     (h₁ : ∃ s, (K (3264 + d)).pre s) (h₂ : ∃ s, (K (224 + d)).pre s) : ∃ s, (K (c.stack + d)).pre s := by
@@ -2627,62 +2664,57 @@ theorem stack_sat {K : Nat → Contract isa} {c : Calls} (hc : CallsOk c) {d : N
 /-- `vg_sm4_gcm_seal` as emitted, cleanup included. -/
 theorem seal_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.«seal» v.calls)
-      (Spec.Sm4.Gcm.sealContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 816)) 0 :=
+      (Spec.Sm4.Gcm.sealContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 816 + 16)) 0 :=
   viaS_scrubbed (post := Spec.Sm4.Gcm.sealPost AArch64.abi.ptrBits) v.callsOk (B := 784) rfl (by decide) (by decide) (by decide) (by decide)
     (seal_framed v.impl (CtrName.stack_cases v.ctr)) (seal_side v.callsOk)
     (.frame (.seq .refl (seal_via rfl)))
     (Scrub.sealOk _ (by omega)) (by decide) (by decide) (Proof.Sm4Gcm.sealPost_local (pb := AArch64.abi.ptrBits))
     (Proof.Sm4Gcm.sealPostOut_local _)
-    (stack_sat (K := fun st => Spec.Sm4.Gcm.sealContract AArch64.abi st) v.callsOk
-      sealFrameSat_pre4080 sealFrameSat_pre1040)
+    (sat_regsOf [] (by decide) (stack_le v.callsOk (k := 816 + 16) (by decide)) (by decide +kernel) trivial)
 
 /-- `vg_sm4_gcm_stream_encrypt` as emitted, cleanup included. -/
 theorem streamEncrypt_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.streamEncrypt v.calls)
-      (Spec.Sm4.Gcm.streamEncryptContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800)) 0 :=
+      (Spec.Sm4.Gcm.streamEncryptContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800 + 16)) 0 :=
   viaS_scrubbed (post := Spec.Sm4.Gcm.streamEncryptPost AArch64.abi.ptrBits) v.callsOk (B := 768) rfl (by decide) (by decide) (by decide) (by decide)
     (streamEncrypt_framed v.impl (CtrName.stack_cases v.ctr)) (streamEncrypt_side v.callsOk)
     (.frame (.seq .refl (streamEncrypt_via rfl)))
     (Scrub.streamEncryptOk _ (by omega)) (by decide) (by decide) (Proof.Sm4Gcm.streamEncryptPost_local _)
     (Proof.Sm4Gcm.streamEncryptPostOut_local _)
-    (stack_sat (K := fun st => Spec.Sm4.Gcm.streamEncryptContract AArch64.abi st) v.callsOk
-      streamEncryptFrameSat_pre4064 streamEncryptFrameSat_pre1024)
+    (sat_regsOf [] (by decide) (stack_le v.callsOk (k := 800 + 16) (by decide)) (by decide +kernel) trivial)
 
 /-- `vg_sm4_gcm_stream_decrypt` as emitted, cleanup included. -/
 theorem streamDecrypt_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.streamDecrypt v.calls)
-      (Spec.Sm4.Gcm.streamDecryptContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800)) 0 :=
+      (Spec.Sm4.Gcm.streamDecryptContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800 + 16)) 0 :=
   viaS_scrubbed (post := Spec.Sm4.Gcm.streamDecryptPost AArch64.abi.ptrBits) v.callsOk (B := 768) rfl (by decide) (by decide) (by decide) (by decide)
     (streamDecrypt_framed v.impl (CtrName.stack_cases v.ctr)) (streamDecrypt_side v.callsOk)
     (.frame (.seq .refl (streamDecrypt_via rfl)))
     (Scrub.streamDecryptOk _ (by omega)) (by decide) (by decide) (Proof.Sm4Gcm.streamDecryptPost_local _)
     (Proof.Sm4Gcm.streamDecryptPostOut_local _)
-    (stack_sat (K := fun st => Spec.Sm4.Gcm.streamDecryptContract AArch64.abi st) v.callsOk
-      streamDecryptFrameSat_pre4064 streamDecryptFrameSat_pre1024)
+    (sat_regsOf [] (by decide) (stack_le v.callsOk (k := 800 + 16) (by decide)) (by decide +kernel) trivial)
 
 /-- `vg_sm4_gcm_stream_finish` as emitted, cleanup included. -/
 theorem streamFinish_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.streamFinish v.calls)
-      (Spec.Sm4.Gcm.streamFinishContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800)) 0 :=
+      (Spec.Sm4.Gcm.streamFinishContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800 + 16)) 0 :=
   viaS_scrubbed (post := Spec.Sm4.Gcm.streamFinishPost AArch64.abi.ptrBits) v.callsOk (B := 768) rfl (by decide) (by decide) (by decide) (by decide)
     (streamFinish_framed v.impl (CtrName.stack_cases v.ctr)) (streamFinish_side v.callsOk)
     (.frame (.seq .refl (streamFinish_via rfl)))
     (Scrub.streamFinishOk _ (by omega)) (by decide) (by decide) (Proof.Sm4Gcm.streamFinishPost_local _)
     (Proof.Sm4Gcm.streamFinishPostOut_local _)
-    (stack_sat (K := fun st => Spec.Sm4.Gcm.streamFinishContract AArch64.abi st) v.callsOk
-      streamFinishFrameSat_pre4064 streamFinishFrameSat_pre1024)
+    (sat_regsOf [] (by decide) (stack_le v.callsOk (k := 800 + 16) (by decide)) (by decide +kernel) trivial)
 
 /-- `vg_sm4_gcm_stream_verify` as emitted, cleanup included. -/
 theorem streamVerify_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.streamVerify v.calls)
-      (Spec.Sm4.Gcm.streamVerifyContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800)) 32 :=
+      (Spec.Sm4.Gcm.streamVerifyContract (AArch64.abi.withFns [v.calls.callees.gh.name, v.calls.callees.ctr.name]) (v.calls.stack + 800 + 16)) 32 :=
   viaS_scrubbed (post := Spec.Sm4.Gcm.streamVerifyPost AArch64.abi.ptrBits) v.callsOk (B := 768) rfl (by decide) (by decide) (by decide) (by decide)
     (streamVerify_framed v.impl (CtrName.stack_cases v.ctr)) (streamVerify_side v.callsOk)
     (.frame (.seq .refl (streamVerify_via rfl)))
     (Scrub.streamVerifyOk _ (by omega)) (by decide) (by decide) (Proof.Sm4Gcm.streamVerifyPost_local _)
     (Proof.Sm4Gcm.streamVerifyPostOut_local _)
-    (stack_sat (K := fun st => Spec.Sm4.Gcm.streamVerifyContract AArch64.abi st) v.callsOk
-      streamVerifyFrameSat_pre4064 streamVerifyFrameSat_pre1024)
+    (sat_regsOf [] (by decide) (stack_le v.callsOk (k := 800 + 16) (by decide)) (by decide +kernel) trivial)
 
 open VG.Proof.Sha3.AArch64 in
 /-- `vg_sm4_gcm_open` as emitted, cleanup included: its framed code made to
@@ -2753,7 +2785,7 @@ the implementations of `vg_ghash` and `vg_aes_ctr32` they call. Each is its
 framed code made to call those by the addresses in `d8`, `d9` and `d10`
 (`Code.viaDAt`), in a function of its own (`…_core`), called by an entry
 that puts the addresses there (`Fn.viaDS`, `entryDS`), then its cleanup:
-`verifiedScrubbed_viaDS` from the framed code's proofs
+`framed_viaDS` from the framed code's proofs
 (`Proof/AesGcm/AArch64/GhashImpls.lean`), with the contract of a function
 under `abi.withFns` of those implementations and the entry's frame more of
 stack.
@@ -2773,59 +2805,13 @@ theorem truePre_local (sig : Sig) (pb : Nat) : ∀ vs (m₁ m₂ : Mem), vs.leng
   rw [Curry.apply_const]
   trivial
 
-/-! ## The preconditions on the larger stacks -/
-
-theorem streamInitFrameSat_pre784 : ∃ s, (Spec.Gcm.streamInitContract AArch64.abi 784).pre s := by
-  implies_sat [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, Spec.Gcm.streamInitPost,
-    AArch64.abi, AArch64.argRegs] [streamInitFrameSat, streamInitSat] using streamInitFrameSat
-
-theorem streamInitFrameSat_pre2576 : ∃ s, (Spec.Gcm.streamInitContract AArch64.abi 2576).pre s := by
-  implies_sat [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, Spec.Gcm.streamInitPost,
-    AArch64.abi, AArch64.argRegs] [streamInitFrameSat, streamInitSat] using streamInitFrameSat
-
-theorem streamAadDSSat_pre784 : ∃ s, (Spec.Gcm.streamAadContract AArch64.abi 784).pre s := by
-  implies_sat [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, Spec.Gcm.streamAadPost, AArch64.abi, AArch64.argRegs] [streamAadFrameSat, streamAadSat] using streamAadFrameSat
-
-theorem streamAadDSSat_pre2576 : ∃ s, (Spec.Gcm.streamAadContract AArch64.abi 2576).pre s := by
-  implies_sat [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, Spec.Gcm.streamAadPost, AArch64.abi, AArch64.argRegs] [streamAadFrameSat, streamAadSat] using streamAadFrameSat
-
-theorem initDSSat_pre1040 : ∃ s, (Spec.Gcm.initContract AArch64.abi 1040).pre s := by
-  implies_sat [Spec.Gcm.initContract, Spec.Gcm.initSig, Spec.Gcm.initPre, Spec.Gcm.initPost, AArch64.abi, AArch64.argRegs] [initFrameSat, initSat] using initFrameSat
-
-theorem initDSSat_pre2576 : ∃ s, (Spec.Gcm.initContract AArch64.abi 2576).pre s := by
-  implies_sat [Spec.Gcm.initContract, Spec.Gcm.initSig, Spec.Gcm.initPre, Spec.Gcm.initPost, AArch64.abi, AArch64.argRegs] [initFrameSat, initSat] using initFrameSat
-
-theorem streamEncryptDSSat_pre800 : ∃ s, (Proof.AesGcm.streamEncryptRoundsContract AArch64.abi 800).pre s := by
-  implies_sat [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre, Proof.AesGcm.streamEncryptRoundsPost, AArch64.abi, AArch64.argRegs] [streamCryptFrameSat, streamCryptSat] using streamCryptFrameSat
-
-theorem streamEncryptDSSat_pre2592 : ∃ s, (Proof.AesGcm.streamEncryptRoundsContract AArch64.abi 2592).pre s := by
-  implies_sat [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre, Proof.AesGcm.streamEncryptRoundsPost, AArch64.abi, AArch64.argRegs] [streamCryptFrameSat, streamCryptSat] using streamCryptFrameSat
-
-theorem streamDecryptDSSat_pre800 : ∃ s, (Proof.AesGcm.streamDecryptRoundsContract AArch64.abi 800).pre s := by
-  implies_sat [Proof.AesGcm.streamDecryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre, Proof.AesGcm.streamDecryptRoundsPost, AArch64.abi, AArch64.argRegs] [streamCryptFrameSat, streamCryptSat] using streamCryptFrameSat
-
-theorem streamDecryptDSSat_pre2592 : ∃ s, (Proof.AesGcm.streamDecryptRoundsContract AArch64.abi 2592).pre s := by
-  implies_sat [Proof.AesGcm.streamDecryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre, Proof.AesGcm.streamDecryptRoundsPost, AArch64.abi, AArch64.argRegs] [streamCryptFrameSat, streamCryptSat] using streamCryptFrameSat
-
-theorem streamFinishDSSat_pre800 : ∃ s, (Proof.AesGcm.streamFinishRoundsContract AArch64.abi 800).pre s := by
-  implies_sat [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, Spec.Gcm.streamFinishPre, Proof.AesGcm.streamFinishRoundsPost, AArch64.abi, AArch64.argRegs] [finFrameSat, finSat] using finFrameSat
-
-theorem streamFinishDSSat_pre2592 : ∃ s, (Proof.AesGcm.streamFinishRoundsContract AArch64.abi 2592).pre s := by
-  implies_sat [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, Spec.Gcm.streamFinishPre, Proof.AesGcm.streamFinishRoundsPost, AArch64.abi, AArch64.argRegs] [finFrameSat, finSat] using finFrameSat
-
-theorem streamVerifyDSSat_pre800 : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract AArch64.abi 800).pre s := by
-  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre, Proof.AesGcm.streamVerifyRoundsPost, AArch64.abi, AArch64.argRegs] [verFrameSat, verSat] using verFrameSat
-
-theorem streamVerifyDSSat_pre2592 : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract AArch64.abi 2592).pre s := by
-  implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre, Proof.AesGcm.streamVerifyRoundsPost, AArch64.abi, AArch64.argRegs] [verFrameSat, verSat] using verFrameSat
-
 /-! ## The functions as emitted -/
 
 /-- `vg_aes_gcm_stream_init` of the implementations without PMULL, as
 emitted, cleanup included. -/
 theorem streamInitDS_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Fn.streamInitDS g.calls)
-      (Spec.Gcm.streamInitContract (AArch64.abi.withFns [g.calls.gh.name]) (g.calls.wn + 16)) 0 := by
+      (Spec.Gcm.streamInitContract (AArch64.abi.withFns [g.calls.gh.name]) (g.calls.wn + 16 + 16)) 0 := by
   have hc := g.impl.callsOk
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x4 (Impl.AesGcm.AArch64.streamInit g.impl.calls.callees))
       (Spec.Gcm.streamInitContract AArch64.abi g.impl.calls.wn) := by
@@ -2833,7 +2819,7 @@ theorem streamInitDS_scrubbed (g : GcmVariant) :
   have hk : nStack Spec.Gcm.streamInitSig = 0 := by decide
   have hF : Impl.Sha3.AArch64.frameDS 0 [Fn.ghR g.calls].length = 16 := by
     rw [List.length_singleton]; rfl
-  have h := verifiedScrubbed_viaDS (p₀ := Fn.ghR g.calls) (L' := []) (core := "vg_aes_gcm_stream_init_core")
+  have h := framed_viaDS (p₀ := Fn.ghR g.calls) (L' := []) (core := "vg_aes_gcm_stream_init_core")
     hv (streamInit_side hc) (Scrub.streamInitOk _ (Nat.add_pos_left (wn_pos hc) _))
     (by simp [Fn.ghR]) (by simp [Fn.ghR, Impl.Scrub.AArch64.hiVecs]) (wn_pos hc)
     (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h] <;> decide)
@@ -2841,8 +2827,7 @@ theorem streamInitDS_scrubbed (g : GcmVariant) :
     (by decide) (truePre_local _ _) (Proof.AesGcm.streamInitPost_local _)
     (fun vs m m₁ m₂ x hlen _ _ hb h => Proof.AesGcm.streamInitPostOut_local _ vs m m₁ m₂ x hlen hb h)
     hv.2.2
-    (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h]
-        exacts [streamInitFrameSat_pre784, streamInitFrameSat_pre2576])
+    (by decide) (by rw [hk, hF]; exact streamInit_sat (wn_le hc (k := 16 + 16) (by decide)))
   rw [hk, hF] at h
   unfold Fn.streamInitDS Fn.viaDS
   rw [hF]
@@ -2852,7 +2837,7 @@ theorem streamInitDS_scrubbed (g : GcmVariant) :
 included. -/
 theorem streamAadDS_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Fn.streamAadDS g.calls)
-      (Spec.Gcm.streamAadContract (AArch64.abi.withFns [g.calls.gh.name]) (g.calls.wn + 16)) 0 := by
+      (Spec.Gcm.streamAadContract (AArch64.abi.withFns [g.calls.gh.name]) (g.calls.wn + 16 + 16)) 0 := by
   have hc := g.impl.callsOk
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x5 (Impl.AesGcm.AArch64.streamAad g.impl.calls.callees))
       (Spec.Gcm.streamAadContract AArch64.abi g.impl.calls.wn) := by
@@ -2860,15 +2845,14 @@ theorem streamAadDS_scrubbed (g : GcmVariant) :
   have hk : nStack Spec.Gcm.streamAadSig = 0 := by decide
   have hF : Impl.Sha3.AArch64.frameDS 0 [Fn.ghR g.calls].length = 16 := by
     rw [List.length_singleton]; rfl
-  have h := verifiedScrubbed_viaDS (p₀ := Fn.ghR g.calls) (L' := []) (core := "vg_aes_gcm_stream_aad_core")
+  have h := framed_viaDS (p₀ := Fn.ghR g.calls) (L' := []) (core := "vg_aes_gcm_stream_aad_core")
     hv (streamAad_side hc) (Scrub.streamAadOk _ (Nat.add_pos_left (wn_pos hc) _))
     (by simp [Fn.ghR]) (by simp [Fn.ghR, Impl.Scrub.AArch64.hiVecs]) (wn_pos hc)
     (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h] <;> decide)
     (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil, Fn.ghR]; decide)
     (by decide) (truePre_local _ _) (Proof.AesGcm.streamAadPost_local _) (fun vs m m₁ m₂ x hlen _ _ hb h => Proof.AesGcm.streamAadPostOut_local _ vs m m₁ m₂ x hlen hb h)
     hv.2.2
-    (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h]
-        exacts [streamAadDSSat_pre784, streamAadDSSat_pre2576])
+    (by decide) (by rw [hk, hF]; exact streamAad_sat (wn_le hc (k := 16 + 16) (by decide)))
   rw [hk, hF] at h
   unfold Fn.streamAadDS Fn.viaDS
   rw [hF]
@@ -2878,7 +2862,7 @@ theorem streamAadDS_scrubbed (g : GcmVariant) :
 included. -/
 theorem initDS_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Fn.initDS g.calls)
-      (Spec.Gcm.initContract (AArch64.abi.withFns [g.calls.ctr.name]) (g.calls.initWn + 16)) 0 := by
+      (Spec.Gcm.initContract (AArch64.abi.withFns [g.calls.ctr.name]) (g.calls.initWn + 16 + 16)) 0 := by
   have hc := g.impl.callsOk
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.initWn .x3 (Impl.AesGcm.AArch64.init g.impl.calls.callees))
       (Spec.Gcm.initContract AArch64.abi g.impl.calls.initWn) := by
@@ -2886,15 +2870,14 @@ theorem initDS_scrubbed (g : GcmVariant) :
   have hk : nStack Spec.Gcm.initSig = 0 := by decide
   have hF : Impl.Sha3.AArch64.frameDS 0 [Fn.ctrR g.calls].length = 16 := by
     rw [List.length_singleton]; rfl
-  have h := verifiedScrubbed_viaDS (p₀ := Fn.ctrR g.calls) (L' := []) (core := "vg_aes_gcm_init_core")
+  have h := framed_viaDS (p₀ := Fn.ctrR g.calls) (L' := []) (core := "vg_aes_gcm_init_core")
     hv (init_side hc) (Scrub.initOk _ (Nat.add_pos_left (initWn_pos hc) _))
     (by simp [Fn.ctrR]) (by simp [Fn.ctrR, Impl.Scrub.AArch64.hiVecs]) (initWn_pos hc)
     (by rw [hk, hF]; rcases initWn_cases hc with h | h <;> rw [h] <;> decide)
     (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil, Fn.ctrR]; decide)
     (by decide) (Proof.AesGcm.initPre_local _) (Proof.AesGcm.initPost_local _) (fun vs m m₁ m₂ x hlen _ hp hb h => Proof.AesGcm.initPostOut_local _ vs m m₁ m₂ x hlen hp hb h)
     hv.2.2
-    (by rw [hk, hF]; rcases initWn_cases hc with h | h <;> rw [h]
-        exacts [initDSSat_pre1040, initDSSat_pre2576])
+    (by decide) (by rw [hk, hF]; exact init_sat (initWn_le hc (k := 16 + 16) (by decide)))
   rw [hk, hF] at h
   unfold Fn.initDS Fn.viaDS
   rw [hF]
@@ -2904,7 +2887,7 @@ theorem initDS_scrubbed (g : GcmVariant) :
 included. -/
 theorem streamEncryptDS_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Fn.streamEncryptDS g.calls)
-      (Spec.Gcm.streamEncryptContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32)) 0 := by
+      (Spec.Gcm.streamEncryptContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32 + 16)) 0 := by
   have hc := g.impl.callsOk
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x7 (Impl.AesGcm.AArch64.streamEncrypt g.impl.calls.callees))
       (Proof.AesGcm.streamEncryptRoundsContract AArch64.abi g.impl.calls.wn) := by
@@ -2912,15 +2895,14 @@ theorem streamEncryptDS_scrubbed (g : GcmVariant) :
   have hk : nStack Spec.Gcm.streamCryptSig = 0 := by decide
   have hF : Impl.Sha3.AArch64.frameDS 0 [Fn.ghR g.calls, Fn.ctrR g.calls].length = 32 := by
     simp only [List.length_cons, List.length_nil]; rfl
-  have h := verifiedScrubbed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_encrypt_core")
+  have h := framed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_encrypt_core")
     hv (streamEncrypt_side hc) (AArch64.Scrub.scrubAllOk_regs (sig := Spec.Gcm.streamCryptSig) (Nat.le_of_ble_eq_true rfl) (Nat.add_pos_left (wn_pos hc) _) (Nat.le_refl _) (Proof.AesGcm.streamEncryptPostOut_local _))
     (by simp [Fn.ghR, Fn.ctrR]) (by simp [Fn.ghR, Fn.ctrR, Impl.Scrub.AArch64.hiVecs]) (wn_pos hc)
     (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h] <;> decide)
     (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil, Fn.ghR, Fn.ctrR]; decide)
     (by decide) (Proof.AesGcm.streamTextPre_local _) (Proof.AesGcm.streamEncryptPost_local _) (fun vs m m₁ m₂ x hlen _ _ hb h => Proof.AesGcm.streamEncryptPostOut_local _ vs m m₁ m₂ x hlen hb h)
     hv.2.2
-    (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h]
-        exacts [streamEncryptDSSat_pre800, streamEncryptDSSat_pre2592])
+    (by decide) (by rw [hk, hF]; exact streamEncrypt_sat (wn_le hc (k := 32 + 16) (by decide)))
   rw [hk, hF] at h
   unfold Fn.streamEncryptDS Fn.viaDS
   rw [hF]
@@ -2931,7 +2913,7 @@ theorem streamEncryptDS_scrubbed (g : GcmVariant) :
 included. -/
 theorem streamDecryptDS_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Fn.streamDecryptDS g.calls)
-      (Spec.Gcm.streamDecryptContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32)) 0 := by
+      (Spec.Gcm.streamDecryptContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32 + 16)) 0 := by
   have hc := g.impl.callsOk
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x7 (Impl.AesGcm.AArch64.streamDecrypt g.impl.calls.callees))
       (Proof.AesGcm.streamDecryptRoundsContract AArch64.abi g.impl.calls.wn) := by
@@ -2939,15 +2921,14 @@ theorem streamDecryptDS_scrubbed (g : GcmVariant) :
   have hk : nStack Spec.Gcm.streamCryptSig = 0 := by decide
   have hF : Impl.Sha3.AArch64.frameDS 0 [Fn.ghR g.calls, Fn.ctrR g.calls].length = 32 := by
     simp only [List.length_cons, List.length_nil]; rfl
-  have h := verifiedScrubbed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_decrypt_core")
+  have h := framed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_decrypt_core")
     hv (streamDecrypt_side hc) (AArch64.Scrub.scrubAllOk_regs (sig := Spec.Gcm.streamCryptSig) (Nat.le_of_ble_eq_true rfl) (Nat.add_pos_left (wn_pos hc) _) (Nat.le_refl _) (Proof.AesGcm.streamDecryptPostOut_local _))
     (by simp [Fn.ghR, Fn.ctrR]) (by simp [Fn.ghR, Fn.ctrR, Impl.Scrub.AArch64.hiVecs]) (wn_pos hc)
     (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h] <;> decide)
     (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil, Fn.ghR, Fn.ctrR]; decide)
     (by decide) (Proof.AesGcm.streamTextPre_local _) (Proof.AesGcm.streamDecryptPost_local _) (fun vs m m₁ m₂ x hlen _ _ hb h => Proof.AesGcm.streamDecryptPostOut_local _ vs m m₁ m₂ x hlen hb h)
     hv.2.2
-    (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h]
-        exacts [streamDecryptDSSat_pre800, streamDecryptDSSat_pre2592])
+    (by decide) (by rw [hk, hF]; exact streamDecrypt_sat (wn_le hc (k := 32 + 16) (by decide)))
   rw [hk, hF] at h
   unfold Fn.streamDecryptDS Fn.viaDS
   rw [hF]
@@ -2958,7 +2939,7 @@ theorem streamDecryptDS_scrubbed (g : GcmVariant) :
 included. -/
 theorem streamFinishDS_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Fn.streamFinishDS g.calls)
-      (Spec.Gcm.streamFinishContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32)) 0 := by
+      (Spec.Gcm.streamFinishContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32 + 16)) 0 := by
   have hc := g.impl.callsOk
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x6 (Impl.AesGcm.AArch64.streamFinish g.impl.calls.callees))
       (Proof.AesGcm.streamFinishRoundsContract AArch64.abi g.impl.calls.wn) := by
@@ -2966,15 +2947,14 @@ theorem streamFinishDS_scrubbed (g : GcmVariant) :
   have hk : nStack Spec.Gcm.streamFinishSig = 0 := by decide
   have hF : Impl.Sha3.AArch64.frameDS 0 [Fn.ghR g.calls, Fn.ctrR g.calls].length = 32 := by
     simp only [List.length_cons, List.length_nil]; rfl
-  have h := verifiedScrubbed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_finish_core")
+  have h := framed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_finish_core")
     hv (streamFinish_side hc) (AArch64.Scrub.scrubAllOk_regs (sig := Spec.Gcm.streamFinishSig) (Nat.le_of_ble_eq_true rfl) (Nat.add_pos_left (wn_pos hc) _) (Nat.le_refl _) (Proof.AesGcm.streamFinishPostOut_local _))
     (by simp [Fn.ghR, Fn.ctrR]) (by simp [Fn.ghR, Fn.ctrR, Impl.Scrub.AArch64.hiVecs]) (wn_pos hc)
     (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h] <;> decide)
     (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil, Fn.ghR, Fn.ctrR]; decide)
     (by decide) (Proof.AesGcm.streamFinishPre_local _) (Proof.AesGcm.streamFinishPost_local _) (fun vs m m₁ m₂ x hlen _ _ hb h => Proof.AesGcm.streamFinishPostOut_local _ vs m m₁ m₂ x hlen hb h)
     hv.2.2
-    (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h]
-        exacts [streamFinishDSSat_pre800, streamFinishDSSat_pre2592])
+    (by decide) (by rw [hk, hF]; exact streamFinish_sat (wn_le hc (k := 32 + 16) (by decide)))
   rw [hk, hF] at h
   unfold Fn.streamFinishDS Fn.viaDS
   rw [hF]
@@ -2985,7 +2965,7 @@ theorem streamFinishDS_scrubbed (g : GcmVariant) :
 included. -/
 theorem streamVerifyDS_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Fn.streamVerifyDS g.calls)
-      (Spec.Gcm.streamVerifyContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32)) 32 := by
+      (Spec.Gcm.streamVerifyContract (AArch64.abi.withFns [g.calls.gh.name, g.calls.ctr.name]) (g.calls.wn + 32 + 16)) 32 := by
   have hc := g.impl.callsOk
   have hv : Verified AArch64.target (withStackScratch g.impl.calls.wn .x7 (Impl.AesGcm.AArch64.streamVerify g.impl.calls.callees))
       (Proof.AesGcm.streamVerifyRoundsContract AArch64.abi g.impl.calls.wn) := by
@@ -2993,15 +2973,14 @@ theorem streamVerifyDS_scrubbed (g : GcmVariant) :
   have hk : nStack Spec.Gcm.streamVerifySig = 0 := by decide
   have hF : Impl.Sha3.AArch64.frameDS 0 [Fn.ghR g.calls, Fn.ctrR g.calls].length = 32 := by
     simp only [List.length_cons, List.length_nil]; rfl
-  have h := verifiedScrubbed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_verify_core")
+  have h := framed_viaDS (p₀ := Fn.ghR g.calls) (L' := [Fn.ctrR g.calls]) (core := "vg_aes_gcm_stream_verify_core")
     hv (streamVerify_side hc) (AArch64.Scrub.scrubAllOk_regs (sig := Spec.Gcm.streamVerifySig) (Nat.le_of_ble_eq_true rfl) (Nat.add_pos_left (wn_pos hc) _) (Nat.le_refl _) (Proof.AesGcm.streamVerifyPostOut_local _))
     (by simp [Fn.ghR, Fn.ctrR]) (by simp [Fn.ghR, Fn.ctrR, Impl.Scrub.AArch64.hiVecs]) (wn_pos hc)
     (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h] <;> decide)
     (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil, Fn.ghR, Fn.ctrR]; decide)
     (by decide) (Proof.AesGcm.streamVerifyPre_local _) (Proof.AesGcm.streamVerifyPost_local _) (fun vs m m₁ m₂ x hlen _ _ hb h => Proof.AesGcm.streamVerifyPostOut_local _ vs m m₁ m₂ x hlen hb h)
     hv.2.2
-    (by rw [hk, hF]; rcases wn_cases hc with h | h <;> rw [h]
-        exacts [streamVerifyDSSat_pre800, streamVerifyDSSat_pre2592])
+    (by decide) (by rw [hk, hF]; exact streamVerify_sat (wn_le hc (k := 32 + 16) (by decide)))
   rw [hk, hF] at h
   unfold Fn.streamVerifyDS Fn.viaDS
   rw [hF]

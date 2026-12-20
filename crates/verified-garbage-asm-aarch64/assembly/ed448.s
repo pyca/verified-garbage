@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed448_public_key_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -41,10 +43,13 @@ vg_ed448_public_key_sha3:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #432
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed448_public_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -81,10 +86,13 @@ vg_ed448_public_key:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #432
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed448_sign_cached_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -121,10 +129,13 @@ vg_ed448_sign_cached_sha3:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #432
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed448_sign_cached:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -161,10 +172,13 @@ vg_ed448_sign_cached:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #432
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed448_verify_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -201,10 +215,13 @@ vg_ed448_verify_sha3:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #432
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ed448_verify:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -241,5 +258,6 @@ vg_ed448_verify:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #432
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

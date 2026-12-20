@@ -17,19 +17,19 @@
 /// * The other contents of `key` on return are unspecified; all of them may contain secrets.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `key` must not overlap `prk` or `hmac` (distinct Rust objects never do).
-/// * None of `prk`, `key` and `hmac` may overlap the 3440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `prk`, `key` and `hmac` may overlap the 3456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd13543ff,0xf94003ff,0xf9400070,0x91000023,0x91000009,0x91000040,0x91030041
-.inst 0x91000122,0x910003e4,0xd63f0200,0x913543ff,0xf84107fe,0x910003c9
+        r".inst 0xa9bf7bfd,0x910003fd,0xf81f0ffe,0xd13543ff,0xf94003ff,0xf9400070,0x91000023,0x91000009
+.inst 0x91000040,0x91030041,0x91000122,0x910003e4,0xd63f0200,0x913543ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd135c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006aa
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9135c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9135c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
@@ -50,23 +50,23 @@ cbnz x10, 20b
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm` or `hmac` (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 3856 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 3872 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd13bc3ff,0xf94003ff,0x910003e9,0xf9000133,0xf9000534,0xf9000935,0xf9000d36
-.inst 0x91000053,0x91000074,0x91000095,0x910000d6,0x91000002,0x91000023,0x910083e0,0x910383e1
-.inst 0x910683e4,0xf94002d0,0xd63f0200,0x910083e0,0xf94016c1,0x91000262,0x91000283,0x910683e4
-.inst 0xf94006d0,0xd63f0200,0x910083e0,0x910383e1,0xf94016c2,0x8b140042,0x910002a3,0x910683e4
-.inst 0xf9400ad0,0xd63f0200,0x910003e9,0xf9400133,0xf9400534,0xf9400935,0xf9400d36,0x913bc3ff
-.inst 0xf84107fe,0x910003c9
+        r".inst 0xa9bf7bfd,0x910003fd,0xf81f0ffe,0xd13bc3ff,0xf94003ff,0x910003e9,0xf9000133,0xf9000534
+.inst 0xf9000935,0xf9000d36,0x91000053,0x91000074,0x91000095,0x910000d6,0x91000002,0x91000023
+.inst 0x910083e0,0x910383e1,0x910683e4,0xf94002d0,0xd63f0200,0x910083e0,0xf94016c1,0x91000262
+.inst 0x91000283,0x910683e4,0xf94006d0,0xd63f0200,0x910083e0,0x910383e1,0xf94016c2,0x8b140042
+.inst 0x910002a3,0x910683e4,0xf9400ad0,0xd63f0200,0x910003e9,0xf9400133,0xf9400534,0xf9400935
+.inst 0xf9400d36,0x913bc3ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd13c43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280078a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913c43ff,0xd65f03c0
+.inst 0x3d80013f,0x913c43ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
@@ -88,14 +88,14 @@ cbnz x10, 20b
 /// * `*key` must hold HMAC's streaming states keyed with a pseudorandom key for the hash function `hmac` names, as `vg_hkdf_key` with the same table writes them; otherwise what is written to `out` is unspecified.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` must not overlap `key`, `info` or `hmac` (distinct Rust objects never do).
-/// * None of `key`, `info`, `out` and `hmac` may overlap the 2240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `info`, `out` and `hmac` may overlap the 2256 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd12283ff,0xf94003ff,0x910003e9,0xf9000133,0xf9000534,0xf9000935,0xf9000d36
-.inst 0xf9001137,0xf9001538,0xf9001939,0xf9001d3a,0x91000013,0x91000034,0x91000055,0x91000076
-.inst 0x91000097,0x910000b8,0xd2800039,0xd280001a
+        r".inst 0xa9bf7bfd,0x910003fd,0xf81f0ffe,0xd12283ff,0xf94003ff,0x910003e9,0xf9000133,0xf9000534
+.inst 0xf9000935,0xf9000d36,0xf9001137,0xf9001538,0xf9001939,0xf9001d3a,0x91000013,0x91000034
+.inst 0x91000055,0x91000076,0x91000097,0x910000b8,0xd2800039,0xd280001a
 cbnz x23, 20f
 b 21f
 20:
@@ -121,7 +121,7 @@ bl {vg_clear_regs}
 24:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 24b
-.inst 0x912303ff,0xd65f03c0
+.inst 0x912303ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )

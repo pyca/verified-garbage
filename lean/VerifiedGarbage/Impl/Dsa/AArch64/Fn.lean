@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Dsa.AArch64.GenerateKey
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generate
@@ -33,6 +34,7 @@ write, which differ with its hash functions.
 namespace VG.Impl.Dsa.AArch64.Fn
 
 open VG.AArch64
+open VG.Impl.Frame.AArch64 (framed)
 open VG.Impl.Scrub.AArch64 (Clear scrubAllC)
 
 /-- The registers the functions clear: those their code may write, with any
@@ -49,11 +51,11 @@ def randomSignPrevalidated (signer : String) (mul : Nat → Nat → Nat → Prog
 
 /-- `vg_dsa_validate_private_key`. -/
 def validatePrivateKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAllC stack 32 clear (PrevalidatedSign.validate mul)
+  framed <| scrubAllC stack 32 clear (PrevalidatedSign.validate mul)
 
 /-- `vg_dsa_validate_public_key`. -/
 def validatePublicKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAllC stack 32 clear (Prevalidated.validate mul)
+  framed <| scrubAllC stack 32 clear (Prevalidated.validate mul)
 
 /-- `vg_dsa_verify_prevalidated`. -/
 def verifyPrevalidated (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
@@ -92,7 +94,7 @@ every SHA-1 `G1` and SHA-256 `G256`, whose functions it calls by the addresses i
 and calls the functions above, then its cleanup over the 832 bytes of stack it uses. -/
 def parameterSearch (G1 G256 : Impl.Pbkdf2.Md.AArch64.Hash) (suffix : String)
     (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  Impl.Scrub.AArch64.scrubOfC 832 32
+  framed <| Impl.Scrub.AArch64.scrubOfC 832 32
     (Impl.Sha3.AArch64.entryS (searchAddrs G1 G256) [] ("vg_dsa_parameter_search_core" ++ suffix)
       (Generation.code G1 G256 (generator suffix mm) (probablePrime suffix mm rmm) true))
 

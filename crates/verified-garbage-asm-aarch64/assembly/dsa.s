@@ -378,6 +378,8 @@ vg_dsa_sign_random_prevalidated:
 	.p2align 6
 
 vg_dsa_validate_private_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x11, x4, #0
 	movz x12, #0, lsl #0
 	str x12, [x11, #296]
@@ -738,10 +740,13 @@ vg_dsa_validate_private_key:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_dsa_validate_public_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x11, x4, #0
 	movz x6, #0, lsl #0
 	movz x7, #0, lsl #0
@@ -1126,6 +1131,7 @@ vg_dsa_validate_public_key:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -2932,6 +2938,8 @@ vg_dsa_derive_key:
 	.p2align 6
 
 vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
@@ -2974,10 +2982,13 @@ vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #832
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_dsa_parameter_search:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
@@ -3020,5 +3031,6 @@ vg_dsa_parameter_search:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #832
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

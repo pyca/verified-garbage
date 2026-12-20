@@ -15,11 +15,11 @@
 /// * `outer` must be valid for reads and writes of 80 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_init(inner: *mut [u8; 80], outer: *mut [u8; 80], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd280080a,0xd280000c,0xeb03014b,0x9a832189
+        r".inst 0xa9bf7bfd,0x910003fd,0xd280080a,0xd280000c,0xeb03014b,0x9a832189
 cbnz x9, 20f
 .inst 0xd102c3ff,0xf94003ff,0x910003e4,0xf9003893,0xf9003c94,0xf9004095,0xf9004496,0xf9004898
 .inst 0xf9004c9e,0xf9005097,0x91000013,0x91000094,0x91000035,0x91000056,0x91000097,0x91000078
@@ -39,7 +39,7 @@ bl {vg_md5_compress}
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
 .inst 0x3d80293f,0x3d802d3f,0x910303ff
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 20:
 .inst 0xd11003ff,0xf94003ff,0x910003e4,0xf900c093,0xf900c494,0xf900c895,0xf900cc96,0xf900d098
 .inst 0xf900d49e,0xf900d897,0x91000097,0x91000053,0x91000074,0x91000015,0x91000036,0xd346fe89
@@ -96,13 +96,13 @@ b 21b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_finalize(inner: *mut [u8; 80], outer: *const [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10303ff,0xf94003ff,0x910003e4,0xf9003893,0xf9003c94,0xf9004095,0xf9004496,0xf9004898
-.inst 0xf9004c9e,0xf9005097,0x91000013,0x91000034,0x91000075,0x91000097,0x91000041,0x9102a2e2
-.inst 0x910002e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10303ff,0xf94003ff,0x910003e4,0xf9003893,0xf9003c94,0xf9004095
+.inst 0xf9004496,0xf9004898,0xf9004c9e,0xf9005097,0x91000013,0x91000034,0x91000075,0x91000097
+.inst 0x91000041,0x9102a2e2,0x910002e3
 bl {vg_md5_finalize_scratch}
 .inst 0xb9400289,0xb9000269,0xb9400689,0xb9000669,0xb9400a89,0xb9000a69,0xb9400e89,0xb9000e69
 .inst 0xb940aae9,0xb9001269,0xb940aee9,0xb9001669,0xb940b2e9,0xb9001a69,0xb940b6e9,0xb9001e69
@@ -116,7 +116,7 @@ bl {vg_md5_compress}
 .inst 0xd2800009,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
 .inst 0xea01003f,0xd2800000,0xd10343ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x910343ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,

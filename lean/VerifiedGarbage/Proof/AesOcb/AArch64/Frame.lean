@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ocb.Contract
@@ -2118,15 +2119,13 @@ theorem open_side (v : BlocksImpl) :
 bytes over implementations that need no working space, else 2560. -/
 theorem init_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.init (callees v))
-      (Spec.Ocb.initContract AArch64.abi (initT v)) 0 := by
+      (Spec.Ocb.initContract AArch64.abi (initT v + 16)) 0 := by
   unfold Impl.AesOcb.AArch64.Fn.init
   rw [show (callees v).enc.scratch = v.scratch from v.encScratch_eq]
-  exact verifiedScrubbedAll (api := Spec.Ocb.initApi)
-    { suffix := v.suffix
-      code := Impl.StackScratch.AArch64.withStackScratch (initT v) .x3 (init (callees v))
-      verified := init_framed v
-      consts := []
-      stack := initT v } _ (initOk _ (by rcases initT_cases v with h | h <;> rw [h] <;> decide)) (init_side v)
+  have hT : 0 < initT v := by rcases initT_cases v with h | h <;> rw [h] <;> decide
+  exact AArch64.framedAll .abi (init_framed v) (initOk _ hT) (init_side v)
+    (AArch64.sat_regsOf [0, 16] (by decide) (by rcases initT_cases v with h | h <;> rw [h] <;> decide)
+      (by decide +kernel) (.inl rfl)) hT
 
 /-- `vg_aes_ocb_seal` over `v` as emitted, cleanup included: its frame is 544
 bytes over implementations that need no working space, else 2592. -/

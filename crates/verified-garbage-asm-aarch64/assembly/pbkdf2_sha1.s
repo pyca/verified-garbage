@@ -5,6 +5,8 @@
 // gives.
 
 vg_pbkdf2_hmac_sha1_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
@@ -47,10 +49,13 @@ vg_pbkdf2_hmac_sha1_sha2:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1200
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_pbkdf2_hmac_sha1:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
@@ -93,5 +98,6 @@ vg_pbkdf2_hmac_sha1:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1200
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

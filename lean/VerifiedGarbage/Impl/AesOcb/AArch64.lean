@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Aes.AArch64.Callee
 public import VerifiedGarbage.Impl.AesGcm.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -486,6 +487,7 @@ they write (`clear`). -/
 
 namespace Fn
 
+open VG.Impl.Frame.AArch64 (framed)
 open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 
 /-- The registers `vg_aes_ocb_init`'s own instructions write. -/
@@ -498,7 +500,7 @@ def initWork (scratch : Nat) : Nat := if scratch = 0 then 1024 else 2560
 
 /-- `vg_aes_ocb_init`. -/
 def init : Prog isa :=
-  scrubAll (initWork c.enc.scratch) 0 ((initOwn.union c.key.clear).union c.enc.clear)
+  framed <| scrubAll (initWork c.enc.scratch) 0 ((initOwn.union c.key.clear).union c.enc.clear)
     (Impl.StackScratch.AArch64.withStackScratch (initWork c.enc.scratch) .x3 (AesOcb.AArch64.init c))
 
 /-- The registers the own instructions of `vg_aes_ocb_seal` and of

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Whole.Setup
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Whole.Wipe
 public import VerifiedGarbage.Impl.Sha3.AArch64.Stream
@@ -147,7 +148,7 @@ def addrs (c : Impl.Sha3.AArch64.Callee) : List String :=
 /-- A function as emitted: the call of its code, `name`, and its cleanup, but
 for `rb` bits of its result. -/
 def whole (c : Impl.Sha3.AArch64.Callee) (rb : Nat) (name : String) (code : Prog isa) : Prog isa :=
-  Impl.Scrub.AArch64.scrubAllC 432 rb Impl.Scrub.AArch64.Clear.all
+  Impl.Frame.AArch64.framed <| Impl.Scrub.AArch64.scrubAllC 432 rb Impl.Scrub.AArch64.Clear.all
     (Impl.Sha3.AArch64.entryS (addrs c) [] name code)
 
 end VG.Impl.Ed448.AArch64.Fn

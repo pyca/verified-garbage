@@ -18,13 +18,13 @@ pub const VG_AES_SIV_INIT_AES_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `ctx` must be valid for reads and writes of 512 bytes.
 /// * `key_len` must be 32, 48 or 64.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_init_aes(key: *const u8, key_len: usize, ctx: *mut [u64; 64]) {
     core::arch::naked_asm!(
-        r".inst 0xd108c3ff,0xf94003ff,0x910003e3,0xf9000073,0xf9000474,0xf9000875,0xf9000c76,0xf900107e
-.inst 0x91000013,0xd341fc34,0x91000055,0x91000076,0x91000281,0x9100c063
+        r".inst 0xa9bf7bfd,0x910003fd,0xd108c3ff,0xf94003ff,0x910003e3,0xf9000073,0xf9000474,0xf9000875
+.inst 0xf9000c76,0xf900107e,0x91000013,0xd341fc34,0x91000055,0x91000076,0x91000281,0x9100c063
 bl {vg_aes_expand_key_scratch_aes}
 .inst 0x910002a0,0xd342fe81,0x91001821,0x9103c2a2,0x9100c2c3
 bl {vg_cmac_aes_subkeys_aes}
@@ -40,7 +40,7 @@ bl {vg_aes_expand_key_scratch_aes}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
         vg_cmac_aes_subkeys_aes = sym super::cmac_aes::vg_cmac_aes_subkeys_aes::vg_cmac_aes_subkeys_aes,
@@ -59,12 +59,12 @@ cbnz x10, 20b
 /// * `ctx` must be valid for reads and writes of 512 bytes.
 /// * `key_len` must be 32, 48 or 64.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 2224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 2240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_init(key: *const u8, key_len: usize, ctx: *mut [u64; 64]) {
     core::arch::naked_asm!(
-        r".inst 0xd122c3ff,0xf94003ff,0x910003e3,0xf9000073,0xf9000474,0xf9000875,0xf9000c76,0xf900107e
-.inst 0x91000013,0xd341fc34,0x91000055,0x91000076,0x91000281,0x9100c063
+        r".inst 0xa9bf7bfd,0x910003fd,0xd122c3ff,0xf94003ff,0x910003e3,0xf9000073,0xf9000474,0xf9000875
+.inst 0xf9000c76,0xf900107e,0x91000013,0xd341fc34,0x91000055,0x91000076,0x91000281,0x9100c063
 bl {vg_aes_expand_key_scratch}
 .inst 0x910002a0,0xd342fe81,0x91001821,0x9103c2a2,0x9100c2c3
 bl {vg_cmac_aes_subkeys}
@@ -80,7 +80,7 @@ bl {vg_aes_expand_key_scratch}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9122c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9122c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
@@ -104,16 +104,16 @@ pub const VG_AES_SIV_ENCRYPT_AES_FEATURES: verified_garbage_cpu::Features = veri
 /// * `siv` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` and `siv` must not overlap each other, `ctx`, `ads` or the slices `ads` lists (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 416 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_encrypt_aes(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5,0xf9005cf6,0xf90060f7
-.inst 0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe,0xf9007ce6,0x910000f3
-.inst 0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb,0xd2800009,0xf9000a69
-.inst 0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262,0x91004263,0xd2800204
-.inst 0x91044265
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5
+.inst 0xf9005cf6,0xf90060f7,0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe
+.inst 0xf9007ce6,0x910000f3,0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb
+.inst 0xd2800009,0xf9000a69,0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262
+.inst 0x91004263,0xd2800204,0x91044265
 bl {vg_cmac_aes_finalize_aes}
 cbz x25, 20f
 21:
@@ -213,7 +213,7 @@ cbnz x23, 212b
 217:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 217b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x910643ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize_aes = sym super::cmac_aes::vg_cmac_aes_finalize_aes::vg_cmac_aes_finalize_aes,
         vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
@@ -238,16 +238,16 @@ pub const VG_AES_SIV_DECRYPT_AES_FEATURES: verified_garbage_cpu::Features = veri
 /// * `siv` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` must not overlap `ctx`, `ads`, the slices `ads` lists or `siv` (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 416 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_decrypt_aes(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5,0xf9005cf6,0xf90060f7
-.inst 0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe,0xf9007ce6,0x910000f3
-.inst 0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb,0xd2800009,0xf9000a69
-.inst 0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262,0x91004263,0xd2800204
-.inst 0x91044265
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5
+.inst 0xf9005cf6,0xf90060f7,0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe
+.inst 0xf9007ce6,0x910000f3,0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb
+.inst 0xd2800009,0xf9000a69,0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262
+.inst 0x91004263,0xd2800204,0x91044265
 bl {vg_cmac_aes_finalize_aes}
 cbz x25, 20f
 21:
@@ -360,7 +360,7 @@ cbnz x8, 220b
 221:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 221b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x910643ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize_aes = sym super::cmac_aes::vg_cmac_aes_finalize_aes::vg_cmac_aes_finalize_aes,
         vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
@@ -382,15 +382,15 @@ cbnz x10, 221b
 /// * `siv` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` and `siv` must not overlap each other, `ctx`, `ads` or the slices `ads` lists (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_encrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd12643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5,0xf9005cf6,0xf90060f7
-.inst 0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe,0xf9007ce6,0x910000f3
-.inst 0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb,0xd2800009,0xf9000a69
-.inst 0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262,0x91004263,0xd2800204
-.inst 0x91044265
+        r".inst 0xa9bf7bfd,0x910003fd,0xd12643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5
+.inst 0xf9005cf6,0xf90060f7,0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe
+.inst 0xf9007ce6,0x910000f3,0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb
+.inst 0xd2800009,0xf9000a69,0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262
+.inst 0x91004263,0xd2800204,0x91044265
 bl {vg_cmac_aes_finalize}
 cbz x25, 20f
 21:
@@ -489,7 +489,7 @@ cbnz x23, 212b
 217:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 217b
-.inst 0x3d80013f,0x912643ff,0xd65f03c0
+.inst 0x3d80013f,0x912643ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
@@ -511,15 +511,15 @@ cbnz x10, 217b
 /// * `siv` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` must not overlap `ctx`, `ads`, the slices `ads` lists or `siv` (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_decrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd12643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5,0xf9005cf6,0xf90060f7
-.inst 0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe,0xf9007ce6,0x910000f3
-.inst 0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb,0xd2800009,0xf9000a69
-.inst 0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262,0x91004263,0xd2800204
-.inst 0x91044265
+        r".inst 0xa9bf7bfd,0x910003fd,0xd12643ff,0xf94003ff,0x910003e7,0xf90050f3,0xf90054f4,0xf90058f5
+.inst 0xf9005cf6,0xf90060f7,0xf90064f8,0xf90068f9,0xf9006cfa,0xf90070fb,0xf90074fc,0xf90078fe
+.inst 0xf9007ce6,0x910000f3,0x91000014,0x91000035,0x91000058,0x91000079,0x9100009a,0x910000bb
+.inst 0xd2800009,0xf9000a69,0xf9000e69,0xf9008269,0xf9008669,0x91000280,0x910002a1,0x91040262
+.inst 0x91004263,0xd2800204,0x91044265
 bl {vg_cmac_aes_finalize}
 cbz x25, 20f
 21:
@@ -632,7 +632,7 @@ cbnz x8, 220b
 221:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 221b
-.inst 0x3d80013f,0x912643ff,0xd65f03c0
+.inst 0x3d80013f,0x912643ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,

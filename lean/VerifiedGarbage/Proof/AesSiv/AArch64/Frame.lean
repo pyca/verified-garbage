@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-! ### `AesSiv.AArch64.Verified`, which only this module used -/
@@ -730,14 +731,11 @@ bytes over an implementation that needs no working space, else 2224. -/
 theorem init_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesSiv.AArch64.Fn.init v.expand v.callee v.suffix)
-      (Spec.Siv.initContract abi (48 + sivInitW v)) 0 := by
+      (Spec.Siv.initContract abi (48 + sivInitW v + 16)) 0 := by
   unfold Impl.AesSiv.AArch64.Fn.init
   rw [v.scratch_eq]
-  exact verifiedScrubbedAll (api := Spec.Siv.initApi)
-    { code := Impl.StackScratch.AArch64.withStackScratch (48 + sivInitW v) .x3 (init v.expand v.callee v.suffix)
-      verified := init_framed v
-      consts := []
-      stack := 48 + sivInitW v } _ (initOk _ (by omega_using [])) (init_side v)
+  exact AArch64.framedAll .abi (init_framed v) (initOk _ (by omega_using [])) (init_side v)
+    (AArch64.sat_regsOf (List.replicate 8 32) (by decide) (by rcases v.scratch_ok with h | h <;> simp only [sivInitW, Impl.AesSiv.AArch64.Fn.initWork, h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 private theorem encrypt_all {p : Instr → Bool} (B : Nat) (u : Impl.CmacAes.AArch64.Update)
     (c : Impl.Aes.AArch64.Ctr32) (sfx : String)
@@ -777,14 +775,11 @@ bytes over implementations that need no working space, else 2448. -/
 theorem encrypt_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesSiv.AArch64.Fn.encrypt v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.encryptContract abi (272 + sivNw v)) 0 := by
+      (Spec.Siv.encryptContract abi (272 + sivNw v + 16)) 0 := by
   unfold Impl.AesSiv.AArch64.Fn.encrypt
   rw [v.scratch_eq, v.ctr.scratch_eq]
-  exact verifiedScrubbedAll (api := Spec.Siv.encryptApi)
-    { code := Impl.StackScratch.AArch64.withStackScratch (272 + sivNw v) .x7 (encrypt v.callee v.ctr.callee v.ctr.suffix)
-      verified := Proof.AesSiv.encrypt_keyed (encrypt_framed v)
-      consts := []
-      stack := 272 + sivNw v } _ (encryptOk _ (by omega_using [])) (encrypt_side v)
+  exact AArch64.framedAll .abi (Proof.AesSiv.encrypt_keyed (encrypt_framed v)) (encryptOk _ (by omega_using [])) (encrypt_side v)
+    (AArch64.sat_regsOf [0, 10] (by decide) (by rcases sivNw_cases v with h | h <;> rw [h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 private theorem decrypt_all {p : Instr → Bool} (B : Nat) (u : Impl.CmacAes.AArch64.Update)
     (c : Impl.Aes.AArch64.Ctr32) (sfx : String)
@@ -824,13 +819,10 @@ bytes over implementations that need no working space, else 2448. -/
 theorem decrypt_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesSiv.AArch64.Fn.decrypt v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.decryptContract abi (272 + sivNw v)) 32 := by
+      (Spec.Siv.decryptContract abi (272 + sivNw v + 16)) 32 := by
   unfold Impl.AesSiv.AArch64.Fn.decrypt
   rw [v.scratch_eq, v.ctr.scratch_eq]
-  exact verifiedScrubbedAll (api := Spec.Siv.decryptApi)
-    { code := Impl.StackScratch.AArch64.withStackScratch (272 + sivNw v) .x7 (decrypt v.callee v.ctr.callee v.ctr.suffix)
-      verified := Proof.AesSiv.decrypt_keyed (decrypt_framed v)
-      consts := []
-      stack := 272 + sivNw v } _ (decryptOk _ (by omega_using [])) (decrypt_side v)
+  exact AArch64.framedAll .abi (Proof.AesSiv.decrypt_keyed (decrypt_framed v)) (decryptOk _ (by omega_using [])) (decrypt_side v)
+    (AArch64.sat_regsOf [0, 10] (by decide) (by rcases sivNw_cases v with h | h <;> rw [h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 end VG.Proof.AesSiv.AArch64

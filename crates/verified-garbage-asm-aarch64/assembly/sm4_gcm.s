@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_gcm_seal_ctr32_sm4_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -36,6 +38,7 @@ vg_sm4_gcm_seal_ctr32_sm4_ghash_aes:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #1040
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -119,6 +122,8 @@ vg_sm4_gcm_open_ctr32_sm4_ghash_aes:
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt_ctr32_sm4_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -149,10 +154,13 @@ vg_sm4_gcm_stream_encrypt_ctr32_sm4_ghash_aes:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt_ctr32_sm4_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -183,10 +191,13 @@ vg_sm4_gcm_stream_decrypt_ctr32_sm4_ghash_aes:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_finish_ctr32_sm4_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -217,10 +228,13 @@ vg_sm4_gcm_stream_finish_ctr32_sm4_ghash_aes:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -251,10 +265,13 @@ vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_init_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x2, sp, #0
@@ -343,10 +360,13 @@ vg_sm4_gcm_init_ctr32_sm4:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #992
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_seal_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -378,6 +398,7 @@ vg_sm4_gcm_seal_ctr32_sm4:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	add sp, sp, #1040
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -461,6 +482,8 @@ vg_sm4_gcm_open_ctr32_sm4:
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -491,10 +514,13 @@ vg_sm4_gcm_stream_encrypt_ctr32_sm4:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -525,10 +551,13 @@ vg_sm4_gcm_stream_decrypt_ctr32_sm4:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_finish_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -559,10 +588,13 @@ vg_sm4_gcm_stream_finish_ctr32_sm4:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_verify_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -593,10 +625,13 @@ vg_sm4_gcm_stream_verify_ctr32_sm4:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_seal_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -630,6 +665,7 @@ vg_sm4_gcm_seal_ghash_aes:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #4080
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -715,6 +751,8 @@ vg_sm4_gcm_open_ghash_aes:
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -747,10 +785,13 @@ vg_sm4_gcm_stream_encrypt_ghash_aes:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -783,10 +824,13 @@ vg_sm4_gcm_stream_decrypt_ghash_aes:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_finish_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -819,10 +863,13 @@ vg_sm4_gcm_stream_finish_ghash_aes:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_verify_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -855,10 +902,13 @@ vg_sm4_gcm_stream_verify_ghash_aes:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x2, sp, #0
@@ -945,10 +995,13 @@ vg_sm4_gcm_init:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #4032
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_seal:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -982,6 +1035,7 @@ vg_sm4_gcm_seal:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #4080
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -1067,6 +1121,8 @@ vg_sm4_gcm_open:
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -1099,10 +1155,13 @@ vg_sm4_gcm_stream_encrypt:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -1135,10 +1194,13 @@ vg_sm4_gcm_stream_decrypt:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_finish:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -1171,10 +1233,13 @@ vg_sm4_gcm_stream_finish:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_verify:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -1207,5 +1272,6 @@ vg_sm4_gcm_stream_verify:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #4064
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

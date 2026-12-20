@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.AArch64.Entry
 public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
+public import VerifiedGarbage.Proof.Framework.AArch64.Framed
 public import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 public import VerifiedGarbage.Proof.Sha3.AArch64.ViaD8At
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -1259,6 +1260,53 @@ theorem verifiedScrubbed_viaDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) 
   exact verifiedScrubbed_ofSide hE' (scrubAllOk_withFnsL hok) hS (by omega) fun s₁ s₂ hp m hm => by
     simp only [entryDS, AArch64.Scrub.inames, List.nil_append, List.append_nil] at hm
     exact (pub_fnsL hp).2 m (inames_viaDAt hic m hm)
+
+open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
+/-- `verifiedScrubbed_viaDS` of a function in its frame. -/
+theorem framed_viaDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {p₀ : String × VReg} {L' : List (String × VReg)} {core : String} {F : Prog isa} {W rb : Nat}
+    (hF : Verified target F (sig.contract abi pre post wa W leak))
+    (hs : scrubSide F W rb ⟨allGprs, allVecs, []⟩ [] = true)
+    (hok : ScrubAllOk (sig.contract abi pre post wa (W + frameDS (nStack sig) (p₀ :: L').length) leak)
+      (W + frameDS (nStack sig) (p₀ :: L').length) rb)
+    (hn : ((p₀ :: L').map (·.2)).Nodup) (hhi : ∀ p ∈ p₀ :: L', p.2 ∈ hiVecs)
+    (hW : 0 < W) (hE : W + frameDS (nStack sig) (p₀ :: L').length < 4096)
+    (hwf : wfB (clearDL (p₀ :: L')) = true) (hl : Sig.noLists sig.params = true)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hsat : ∃ s, (sig.contract abi pre post wa W leak).pre s)
+    (hk : (sig.words abi.ptrBits).length ≤ 8)
+    (hsat' : ∃ s, (sig.contract abi pre post wa (W + frameDS (nStack sig) (p₀ :: L').length + 16) leak).pre s)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
+    VerifiedScrubbed target
+      (Impl.Frame.AArch64.framed (scrubAll (W + frameDS (nStack sig) (p₀ :: L').length) rb (clearDL (p₀ :: L'))
+        (entryDS (p₀ :: L') core (nStack sig) (Code.viaDAt (p₀ :: L') F))))
+      (sig.contract (abi.withFns ((p₀ :: L').map (·.1))) pre post wa
+        (W + frameDS (nStack sig) (p₀ :: L').length + 16) leak) rb := by
+  obtain ⟨hic, -⟩ := of_side hs hW
+  refine framed_keptS (.withFns .abi _)
+    (verifiedScrubbed_viaDS hF hs hok hn hhi hW hE hwf hl hpre hpost hpostR hsat
+      (FrameAbi.abi.stackMono hk (Nat.le_add_right _ _) hsat') hleak)
+    (fun s₁ s₂ hp m hm => hp.2 m ?_) hk
+    ((FrameAbi.withFns .abi _).kept_of_scrub hk ?_ (scrubAllOk_withFnsL hok).scrubOk) hsat'
+  · rw [inames_scrubAll] at hm
+    simp only [entryDS, AArch64.Scrub.inames, List.nil_append, List.append_nil] at hm
+    exact inames_viaDAt hic m hm
+  · have h := hs
+    simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+    omega_using [h.1.1.1.1.1.1.2, hW]
 
 end
 

@@ -66,18 +66,22 @@ private def genSat : State where
   rd := [⟨0x3000, 0⟩]
   wr := [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 56⟩]
 
+theorem gen_satisfiable {stack : Nat} (h : stack = stackUse ∨ stack = stackUse + 16) :
+    ∃ s, (keySearchAskedContract abi stack).pre s := by
+  refine ⟨genSat, ?_⟩
+  sig_iff
+  rcases h with rfl | rfl
+  all_goals sig_reduce [keySearchAskedContract, keySearchSig, abi, argRegs, stackBelow, genContract,
+    genPre, List.append_eq, primeLenValid]
+  all_goals sig_and_intros
+  all_goals first
+    | exact Region.disjoint_of_sep (by decide +kernel)
+    | decide +kernel
+
 theorem gen_implies : genContract.Implies (keySearchAskedContract abi stackUse) where
   pre := gen_implies_pre
   post := gen_implies_post
   pub := gen_implies_pub
-  sat := by
-    refine ⟨genSat, ?_⟩
-    sig_iff
-    sig_reduce [keySearchAskedContract, keySearchSig, abi, argRegs, stackBelow, genContract,
-      genPre, List.append_eq, primeLenValid]
-    sig_and_intros
-    all_goals first
-      | exact Region.disjoint_of_sep (by decide +kernel)
-      | decide +kernel
+  sat := gen_satisfiable (.inl rfl)
 
 end VG.Proof.RsaKeyGen.AArch64.Generate

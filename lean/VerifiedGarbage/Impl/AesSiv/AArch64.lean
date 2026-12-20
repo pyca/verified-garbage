@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.CmacAes.Stream.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -491,7 +492,7 @@ def initWork (scratch : Nat) : Nat := if scratch = 0 then 512 else 2176
 
 /-- `vg_aes_siv_init`. -/
 def init (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll (48 + initWork c.scratch) 0 ((initOwn.union e.clear).union c.clear)
+  Impl.Frame.AArch64.framed <| scrubAll (48 + initWork c.scratch) 0 ((initOwn.union e.clear).union c.clear)
     (Impl.StackScratch.AArch64.withStackScratch (48 + initWork c.scratch) .x3 (AesSiv.AArch64.init e c sfx))
 
 /-- The registers the own instructions of `vg_aes_siv_encrypt` and of
@@ -507,13 +508,13 @@ def cryptWork (uScratch cScratch : Nat) : Nat := if uScratch = 0 ∧ cScratch = 
 
 /-- `vg_aes_siv_encrypt`. -/
 def encrypt (u : Impl.CmacAes.AArch64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll (272 + cryptWork u.scratch c.scratch) 0 ((cryptOwn.union u.clear).union c.clear)
+  Impl.Frame.AArch64.framed <| scrubAll (272 + cryptWork u.scratch c.scratch) 0 ((cryptOwn.union u.clear).union c.clear)
     (Impl.StackScratch.AArch64.withStackScratch (272 + cryptWork u.scratch c.scratch) .x7
       (AesSiv.AArch64.encrypt u c sfx))
 
 /-- `vg_aes_siv_decrypt`; its result is 32 bits. -/
 def decrypt (u : Impl.CmacAes.AArch64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll (272 + cryptWork u.scratch c.scratch) 32 ((cryptOwn.union u.clear).union c.clear)
+  Impl.Frame.AArch64.framed <| scrubAll (272 + cryptWork u.scratch c.scratch) 32 ((cryptOwn.union u.clear).union c.clear)
     (Impl.StackScratch.AArch64.withStackScratch (272 + cryptWork u.scratch c.scratch) .x7
       (AesSiv.AArch64.decrypt u c sfx))
 

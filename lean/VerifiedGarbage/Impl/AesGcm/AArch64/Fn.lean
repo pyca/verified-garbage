@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesGcm.AArch64
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fast
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Stitch
@@ -33,6 +34,7 @@ instructions nor the implementations write.
 namespace VG.Impl.AesGcm.AArch64
 
 open VG.AArch64
+open VG.Impl.Frame.AArch64 (framed)
 open VG.Impl.Scrub.AArch64 (Clear scrubAll allGprs allVecs)
 open VG.Impl.StackScratch.AArch64 (withStackScratch withStackArgScratch)
 
@@ -108,31 +110,31 @@ def openToPwCode (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
 
 /-- `vg_aes_gcm_stream_init`. -/
 def streamInit (v : Calls) : Prog isa :=
-  scrubAll v.wn 0 own (withStackScratch v.wn .x4 (AesGcm.AArch64.streamInit v.callees))
+  framed <| scrubAll v.wn 0 own (withStackScratch v.wn .x4 (AesGcm.AArch64.streamInit v.callees))
 
 /-- `vg_aes_gcm_stream_aad`. -/
 def streamAad (v : Calls) : Prog isa :=
-  scrubAll v.wn 0 own (withStackScratch v.wn .x5 (AesGcm.AArch64.streamAad v.callees))
+  framed <| scrubAll v.wn 0 own (withStackScratch v.wn .x5 (AesGcm.AArch64.streamAad v.callees))
 
 /-- `vg_aes_gcm_stream_encrypt`. -/
 def streamEncrypt (v : Calls) : Prog isa :=
-  scrubAll v.wn 0 own (withStackScratch v.wn .x7 (AesGcm.AArch64.streamEncrypt v.callees))
+  framed <| scrubAll v.wn 0 own (withStackScratch v.wn .x7 (AesGcm.AArch64.streamEncrypt v.callees))
 
 /-- `vg_aes_gcm_stream_decrypt`. -/
 def streamDecrypt (v : Calls) : Prog isa :=
-  scrubAll v.wn 0 own (withStackScratch v.wn .x7 (AesGcm.AArch64.streamDecrypt v.callees))
+  framed <| scrubAll v.wn 0 own (withStackScratch v.wn .x7 (AesGcm.AArch64.streamDecrypt v.callees))
 
 /-- `vg_aes_gcm_stream_finish`. -/
 def streamFinish (v : Calls) : Prog isa :=
-  scrubAll v.wn 0 own (withStackScratch v.wn .x6 (AesGcm.AArch64.streamFinish v.callees))
+  framed <| scrubAll v.wn 0 own (withStackScratch v.wn .x6 (AesGcm.AArch64.streamFinish v.callees))
 
 /-- `vg_aes_gcm_stream_verify`, which returns 32 bits. -/
 def streamVerify (v : Calls) : Prog isa :=
-  scrubAll v.wn 32 own (withStackScratch v.wn .x7 (AesGcm.AArch64.streamVerify v.callees))
+  framed <| scrubAll v.wn 32 own (withStackScratch v.wn .x7 (AesGcm.AArch64.streamVerify v.callees))
 
 /-- `vg_aes_gcm_init`. -/
 def init (v : Calls) : Prog isa :=
-  scrubAll v.initWn 0 own (withStackScratch v.initWn .x3 (AesGcm.AArch64.init v.callees))
+  framed <| scrubAll v.initWn 0 own (withStackScratch v.initWn .x3 (AesGcm.AArch64.init v.callees))
 
 /-- `vg_aes_gcm_open_with_powers`, calling `w`. -/
 def openWithPowers (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
@@ -181,7 +183,7 @@ to call the functions `L` names by the registers it pairs them with, called
 with their addresses there, then the cleanup over `W` bytes of stack and the
 entry's frame, for a result of `rb` bits. -/
 def viaDS (L : List (String × VReg)) (W : Nat) (core : String) (rb k : Nat) (F : Prog isa) : Prog isa :=
-  scrubAll (W + Impl.Sha3.AArch64.frameDS k L.length) rb (Impl.Sha3.AArch64.clearDL L)
+  framed <| scrubAll (W + Impl.Sha3.AArch64.frameDS k L.length) rb (Impl.Sha3.AArch64.clearDL L)
     (Impl.Sha3.AArch64.entryDS L core k (Impl.Sha3.AArch64.Code.viaDAt L F))
 
 /-- `vg_aes_gcm_init`, by `d9`. -/

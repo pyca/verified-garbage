@@ -1103,14 +1103,6 @@ theorem streamEncryptFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamEncryptContrac
   implies_sat [Spec.Sm4.Gcm.streamEncryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamEncryptPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamEncryptFrameSat, streamCryptSat] using streamEncryptFrameSat
 
-theorem streamEncryptFrameSat_pre4064 : ∃ s, (Spec.Sm4.Gcm.streamEncryptContract AArch64.abi 4064).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamEncryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamEncryptPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamEncryptFrameSat, streamCryptSat] using streamEncryptFrameSat
-
-theorem streamEncryptFrameSat_pre1024 : ∃ s, (Spec.Sm4.Gcm.streamEncryptContract AArch64.abi 1024).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamEncryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamEncryptPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamEncryptFrameSat, streamCryptSat] using streamEncryptFrameSat
-
 theorem streamEncrypt_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 768 .x6 (streamEncrypt v.callees))
       (Spec.Sm4.Gcm.streamEncryptContract AArch64.abi (v.ctr.stack + 768)) := by
@@ -1134,14 +1126,6 @@ theorem streamDecryptFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamDecryptContract A
     AArch64.argRegs, stackBelow] [streamDecryptFrameSat, streamCryptSat] using streamDecryptFrameSat
 
 theorem streamDecryptFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamDecryptContract AArch64.abi 992).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamDecryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamDecryptPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamDecryptFrameSat, streamCryptSat] using streamDecryptFrameSat
-
-theorem streamDecryptFrameSat_pre4064 : ∃ s, (Spec.Sm4.Gcm.streamDecryptContract AArch64.abi 4064).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamDecryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamDecryptPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamDecryptFrameSat, streamCryptSat] using streamDecryptFrameSat
-
-theorem streamDecryptFrameSat_pre1024 : ∃ s, (Spec.Sm4.Gcm.streamDecryptContract AArch64.abi 1024).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamDecryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamDecryptPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamDecryptFrameSat, streamCryptSat] using streamDecryptFrameSat
 
@@ -1171,14 +1155,6 @@ theorem streamFinishFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamFinishContract 
   implies_sat [Spec.Sm4.Gcm.streamFinishContract, Spec.Sm4.Gcm.streamFinishSig, Spec.Sm4.Gcm.streamFinishPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamFinishFrameSat, finSat] using streamFinishFrameSat
 
-theorem streamFinishFrameSat_pre4064 : ∃ s, (Spec.Sm4.Gcm.streamFinishContract AArch64.abi 4064).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamFinishContract, Spec.Sm4.Gcm.streamFinishSig, Spec.Sm4.Gcm.streamFinishPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamFinishFrameSat, finSat] using streamFinishFrameSat
-
-theorem streamFinishFrameSat_pre1024 : ∃ s, (Spec.Sm4.Gcm.streamFinishContract AArch64.abi 1024).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamFinishContract, Spec.Sm4.Gcm.streamFinishSig, Spec.Sm4.Gcm.streamFinishPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamFinishFrameSat, finSat] using streamFinishFrameSat
-
 theorem streamFinish_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 768 .x5 (streamFinish v.callees))
       (Spec.Sm4.Gcm.streamFinishContract AArch64.abi (v.ctr.stack + 768)) := by
@@ -1202,14 +1178,6 @@ theorem streamVerifyFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract AAr
     AArch64.argRegs, stackBelow] [streamVerifyFrameSat, verSat] using streamVerifyFrameSat
 
 theorem streamVerifyFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract AArch64.abi 992).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamVerifyContract, Spec.Sm4.Gcm.streamVerifySig, Spec.Sm4.Gcm.streamVerifyPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamVerifyFrameSat, verSat] using streamVerifyFrameSat
-
-theorem streamVerifyFrameSat_pre4064 : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract AArch64.abi 4064).pre s := by
-  implies_sat [Spec.Sm4.Gcm.streamVerifyContract, Spec.Sm4.Gcm.streamVerifySig, Spec.Sm4.Gcm.streamVerifyPost, AArch64.abi,
-    AArch64.argRegs, stackBelow] [streamVerifyFrameSat, verSat] using streamVerifyFrameSat
-
-theorem streamVerifyFrameSat_pre1024 : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract AArch64.abi 1024).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamVerifyContract, Spec.Sm4.Gcm.streamVerifySig, Spec.Sm4.Gcm.streamVerifyPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamVerifyFrameSat, verSat] using streamVerifyFrameSat
 
@@ -1239,18 +1207,6 @@ theorem sealFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.sealContract AArch64.abi 4048).p
     using sealFrameSat
 
 theorem sealFrameSat_pre1008 : ∃ s, (Spec.Sm4.Gcm.sealContract AArch64.abi 1008).pre s := by
-  implies_sat [Spec.Sm4.Gcm.sealContract, Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost,
-    AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
-    List.range.loop, stackBelow] [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
-    using sealFrameSat
-
-theorem sealFrameSat_pre1040 : ∃ s, (Spec.Sm4.Gcm.sealContract AArch64.abi 1040).pre s := by
-  implies_sat [Spec.Sm4.Gcm.sealContract, Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost,
-    AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
-    List.range.loop, stackBelow] [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
-    using sealFrameSat
-
-theorem sealFrameSat_pre4080 : ∃ s, (Spec.Sm4.Gcm.sealContract AArch64.abi 4080).pre s := by
   implies_sat [Spec.Sm4.Gcm.sealContract, Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost,
     AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
     List.range.loop, stackBelow] [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]

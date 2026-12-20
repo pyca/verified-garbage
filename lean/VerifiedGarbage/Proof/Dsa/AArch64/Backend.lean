@@ -3,6 +3,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generate
 public import VerifiedGarbage.Impl.Dsa.AArch64.Fn
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+public import VerifiedGarbage.Proof.Framework.AArch64.Framed
 public import VerifiedGarbage.Spec.Dsa.Derive
 public import VerifiedGarbage.Spec.Dsa.DomainChecked
 public import VerifiedGarbage.Proof.Dsa.Contract
@@ -79,5 +80,8 @@ structure Backend where
   generateKeyScrub : Scrub.scrubSide
     (GenerateKey.code ("vg_dsa_check_parameters" ++ suffix) ("vg_dsa_derive_key_checked" ++ suffix)
       (Generate.checkParameters mul) (Generate.deriveChecked mul)) (stack + 256) 32 Fn.clear [] = true
+  /-- The functions with frame records call nothing by its address. -/
+  validateNoIcall : Scrub.noIcall (Prevalidated.validate mul) = true
+  validatePrivateNoIcall : Scrub.noIcall (PrevalidatedSign.validate mul) = true
 
 end VG.Proof.Dsa.AArch64

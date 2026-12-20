@@ -412,7 +412,7 @@ def satState : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432) {s : State} (hsp : W ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432 ∨ W = 448) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x0, 57⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
       ⟨s.gpr .x5, 114⟩, ⟨s.syms baseSym, 8 * baseWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x6, 8192⟩])
@@ -435,7 +435,7 @@ theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432) {s : State} (hsp : W ≤ s
       (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64 ∧ (s.gpr .x5).toNat + 114 ≤ 2 ^ 64 ∧
       (s.gpr .x6).toNat + 8192 ≤ 2 ^ 64) :
     (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) W).pre s := by
-  rcases hW with rfl | rfl
+  rcases hW with rfl | rfl | rfl
   all_goals
     sig_pre [Spec.Ed448.verifyContract, Spec.Ed448.verifySig,
       Spec.Ed448.scratchWords, AArch64.abi, AArch64.argRegs,
@@ -445,10 +445,10 @@ theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432) {s : State} (hsp : W ≤ s
     exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
       r8, r9, r10, r11, r12, r13, r14⟩
 
-theorem sat_of {W : Nat} (hW : W = 384 ∨ W = 432) : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) W).pre s := by
+theorem sat_of {W : Nat} (hW : W = 384 ∨ W = 432 ∨ W = 448) : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) W).pre s := by
   have hl := baseWords_length
-  refine ⟨satState, spec_pre hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMem_held (by rw [hl]; decide) ?_
-    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
+  refine ⟨satState, spec_pre hW (by rcases hW with rfl | rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMem_held (by rw [hl]; decide) ?_
+    (by rw [hl]; rcases hW with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
   · rw [hl]
     simp only [satState, List.mem_cons, List.not_mem_nil, or_false]
     rintro r rfl; exact Region.disjoint_of_sep (by decide)
@@ -456,7 +456,7 @@ theorem sat_of {W : Nat} (hW : W = 384 ∨ W = 432) : ∃ s, (Spec.Ed448.verifyC
     all_goals first
       | exact Region.disjoint_of_sep (by decide)
       | decide
-      | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+      | (rcases hW with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 theorem sat : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 384).pre s :=
   sat_of (.inl rfl)
