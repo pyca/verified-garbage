@@ -5,6 +5,8 @@
 // gives.
 
 vg_brainpoolp512r1_verify_add:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v31.d[1], x30
 	mov v31.d[0], x23
 	mov v30.d[0], x25
@@ -221,5 +223,6 @@ vg_brainpoolp512r1_verify_add:
 	str x1, [x0, #1136]
 	ldr x1, [x0, #1336]
 	str x1, [x0, #1144]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

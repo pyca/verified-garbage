@@ -10,6 +10,8 @@ public import VerifiedGarbage.Spec.EcKey.Secp256k1
 public import VerifiedGarbage.Spec.Ecdh.Generic
 public import VerifiedGarbage.Spec.Ecdh.Secp256k1
 public import VerifiedGarbage.TCB.AArch64.Target
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Ecdh.AArch64.Peer
 import VerifiedGarbage.Proof.Ecdh.AArch64.Secp256k1.Lit
 import VerifiedGarbage.Proof.Ecdh.Exchange
@@ -458,14 +460,23 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstr
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst AArch64.abi) :=
   Verified.of_correct (ecdh_a64 hL hI) ecdh_ct implies
 
+/-- `exchange_scrubbed`, before the function is put in its frame. -/
+theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeSecp256k1.body
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst AArch64.abi) 32 :=
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.Secp256k1.exchangeApi)
+    { code := VG.Impl.Ecdh.AArch64.Secp256k1.exchange, verified := ecdh_verified hL hI } _
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _) (by dsimp only; lit_decide)
+
 /-- ECDH over secp256k1 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeSecp256k1`), meets its contract in constant time and
 returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeSecp256k1
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst AArch64.abi) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.Secp256k1.exchangeApi)
-    { code := VG.Impl.Ecdh.AArch64.Secp256k1.exchange, verified := ecdh_verified hL hI } _
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _) (by dsimp only; lit_decide)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst AArch64.abi (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst AArch64.abi n)
+    .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.Secp256k1.inst _ AArch64.abi)
+    (exchange_scrubbed.body hL hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdh.AArch64.Secp256k1

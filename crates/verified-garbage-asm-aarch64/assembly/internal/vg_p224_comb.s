@@ -5,6 +5,8 @@
 // gives.
 
 vg_p224_comb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v29.d[1], x30
 	movz x1, #60129, lsl #0
 	movk x1, #20945, lsl #16
@@ -1461,5 +1463,6 @@ vg_p224_comb:
 	eor x1, x1, x2
 	str x1, [x0, #600]
 	umov x30, v29.d[1]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

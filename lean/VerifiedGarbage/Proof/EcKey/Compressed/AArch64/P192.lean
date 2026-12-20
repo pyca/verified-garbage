@@ -22,6 +22,8 @@ public import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.Contract
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 
 /-! # Instantiate shared compression with P-192's field configuration -/
 
@@ -61,14 +63,22 @@ materialize_shared baseline := code
   Verified.of_correct (compress_correct p192 (p192_ok hI)
     (by lit_decide)) ct (compress_implies _ sat)
 
+/-- `scrubbed`, before the function is put in its frame. -/
+theorem scrubbed.body (hI : Proof.Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressP192.body
+      (Spec.EcKey.P192.inst.compressPublicKeyContract abi 0) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P192.inst.compressPublicKeyApi)
+    { code := code, verified := verified hI } _
+    (Proof.EcKey.AArch64.Scrub.compressOk _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_p192_compress_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.compressP192`), meets its contract in constant time and
 returns without secret residue. -/
 theorem scrubbed (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressP192
-      (Spec.EcKey.P192.inst.compressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P192.inst.compressPublicKeyApi)
-    { code := code, verified := verified hI } _
-    (Proof.EcKey.AArch64.Scrub.compressOk _) (by dsimp only; lit_decide)
+      (Spec.EcKey.P192.inst.compressPublicKeyContract abi (16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.P192.inst _)
+    (scrubbed.body hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.Compressed.AArch64.P192

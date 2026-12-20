@@ -17,7 +17,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_x448_exchange(out: *mut [u8; 56], scalar: *const [u8; 56], point: *const [u8; 56], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -63,13 +63,14 @@ bl {vg_x448}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `scalar` (distinct Rust objects never do).
-/// * None of `out`, `scalar` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_x448_base(out: *mut [u8; 56], scalar: *const [u8; 56], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r".inst 0x91000043,0xd29fffec,0xf2a1ffec,0xf9000073,0xf9000474,0x91000014,0xf905a075,0xf905a476
-.inst 0xf905a877,0xf905ac78,0xf905b079,0xf905b47a,0xf905b87b,0xf905bc7c,0x3d84a068,0x3d84a469
-.inst 0x3d84a86a,0x3d84ac6b,0x3d84b06c,0x3d84b46d,0x3d84b86e,0x3d84bc6f,0xd2800005,0x91010064
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000043,0xd29fffec,0xf2a1ffec,0xf9000073,0xf9000474,0x91000014
+.inst 0xf905a075,0xf905a476,0xf905a877,0xf905ac78,0xf905b079,0xf905b47a,0xf905b87b,0xf905bc7c
+.inst 0x3d84a068,0x3d84a469,0x3d84a86a,0x3d84ac6b,0x3d84b06c,0x3d84b46d,0x3d84b86e,0x3d84bc6f
+.inst 0xd2800005,0x91010064
 20:
 .inst 0xf9000085,0xf9000485,0xf9000885,0xf9000c85,0xf9001085,0xf9001485,0xf9001885,0xf9001c85
 .inst 0x91010084,0xcb030086,0xd12d00c6
@@ -124,7 +125,7 @@ bl {vg_gf448_r56_reduce_x2}
 .inst 0xf945b47a,0xf945b87b,0xf945bc7c,0x3dc4a068,0x3dc4a469,0x3dc4a86a,0x3dc4ac6b,0x3dc4b06c
 .inst 0x3dc4b46d,0x3dc4b86e,0x3dc4bc6f,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ed448_r56_comb_base = sym super::ed448::vg_ed448_r56_comb_base::vg_ed448_r56_comb_base,
         vg_gf448_r56_sqr = sym super::ed448::vg_gf448_r56_sqr::vg_gf448_r56_sqr,

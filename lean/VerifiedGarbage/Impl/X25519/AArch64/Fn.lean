@@ -23,10 +23,15 @@ namespace VG.Impl.X25519.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64
 
-def x25519Base : Prog isa :=
+/-- The code of `x25519Base`, cleanup included, before its frame. -/
+def x25519Base.body : Prog isa :=
   withClears
     [.x1, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x12, .x13, .x14, .x15, .x16, .x17] [.v0] (some .x1)
     Impl.X25519.AArch64.Base.x25519Base
+
+/-- `vg_x25519_base`. -/
+def x25519Base : Prog isa :=
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 2 x25519Base.body)
 
 /-- `vg_x25519_exchange`, before its granules [0] are zeroed. -/
 def exchangeBase : Prog isa :=
@@ -40,6 +45,6 @@ def exchange.body : Prog isa := scrubSel 16 [0] exchangeBase
 
 /-- `vg_x25519_exchange`. -/
 def exchange : Prog AArch64.isa :=
-  Frame.AArch64.framed exchange.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 2 exchange.body)
 
 end VG.Impl.X25519.AArch64.Fn

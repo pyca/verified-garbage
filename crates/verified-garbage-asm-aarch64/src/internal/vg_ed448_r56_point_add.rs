@@ -11,8 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_r56_point_add() {
     core::arch::naked_asm!(
-        r".inst 0x91000003,0xd29fffec,0xf2a1ffec,0x4e081eb0,0x4e181ed0,0x4e081ef1,0x4e181f11,0x4e081f32
-.inst 0x4e181f52,0x4e081f73,0x4e181f93,0x4e181fd4,0x910b006a,0x9111006c,0x91150061
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000003,0xd29fffec,0xf2a1ffec,0x4e081eb0,0x4e181ed0,0x4e081ef1
+.inst 0x4e181f11,0x4e081f32,0x4e181f52,0x4e081f73,0x4e181f93,0x4e181fd4,0x910b006a,0x9111006c
+.inst 0x91150061
 bl {vg_gf448_r56_prod}
 .inst 0x9115006a,0x91170061
 bl {vg_gf448_r56_square}
@@ -76,7 +77,7 @@ bl {vg_gf448_r56_prod}
 .inst 0x911f006a,0x9117006c,0x910b0061
 bl {vg_gf448_r56_prod}
 .inst 0x4e083e15,0x4e183e16,0x4e083e37,0x4e183e38,0x4e083e59,0x4e183e5a,0x4e083e7b,0x4e183e7c
-.inst 0x4e183e9e,0xd65f03c0
+.inst 0x4e183e9e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_gf448_r56_prod = sym crate::ed448::vg_gf448_r56_prod::vg_gf448_r56_prod,
         vg_gf448_r56_square = sym crate::ed448::vg_gf448_r56_square::vg_gf448_r56_square,

@@ -16,12 +16,12 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p256_public_key(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0x91000044,0x91000023,0x91000022,0xa9005093,0xa9015895,0xa9026097,0xa9037899,0x91000014
-.inst 0x91000080
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000044,0x91000023,0x91000022,0xa9005093,0xa9015895,0xa9026097
+.inst 0xa9037899,0x91000014,0x91000080
 bl {vg_p256_setup}
 .inst 0xf9401c1e,0xd2800413,0xd2800025
 20:
@@ -60,7 +60,7 @@ bl {vg_p256_mul4_mod_p}
 .inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
-.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_comb = sym super::ec_p256::vg_p256_comb::vg_p256_comb,

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p256_verify_cached_digit() {
     core::arch::naked_asm!(
-        r".inst 0x4e081fdf,0x8b130010,0x395c8202
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e081fdf,0x8b130010,0x395c8202
 cbnz x2, 20f
 b 21f
 20:
@@ -134,7 +134,7 @@ b 25f
 .inst 0xf9414001,0xf9011001,0xf9414401,0xf9011401,0xf9414801,0xf9011801,0xf9414c01,0xf9011c01
 .inst 0xf9415001,0xf9012001,0xf9415401,0xf9012401,0xf9415801,0xf9012801,0xf9415c01,0xf9012c01
 21:
-.inst 0x4e083ffe,0xd65f03c0
+.inst 0x4e083ffe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p256_cached_add_head = sym crate::ecdh_p256::vg_p256_cached_add_head::vg_p256_cached_add_head,
         vg_p256_cached_add_tail = sym crate::ecdh_p256::vg_p256_cached_add_tail::vg_p256_cached_add_tail,

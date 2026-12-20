@@ -5,6 +5,8 @@
 // gives.
 
 vg_brainpoolp320r1_mul:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [x0, #6144]
 	str x19, [x0, #6152]
 	movz x3, #5, lsl #0
@@ -38,5 +40,6 @@ vg_brainpoolp320r1_mul:
 	cbnz x19, 21b
 	ldr x30, [x0, #6144]
 	ldr x19, [x0, #6152]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

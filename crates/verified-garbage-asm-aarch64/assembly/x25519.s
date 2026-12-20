@@ -141,6 +141,8 @@ vg_x25519_exchange:
 	.p2align 6
 
 vg_x25519_base:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x2, #0]
 	str x20, [x2, #8]
 	str x21, [x2, #16]
@@ -634,5 +636,6 @@ vg_x25519_base:
 	movz x17, #0, lsl #0
 	movi v0.2d, #0
 	tst x1, x1
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -163,6 +163,8 @@ meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvEarlyTiming
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.InvEarlyTiming
 public import VerifiedGarbage.Impl.NatPairs
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 meta import VerifiedGarbage.Impl.NatPairs
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
@@ -2528,9 +2530,10 @@ theorem allocatedVerifyHash_scrubbed (hL : Law Spec.P256.curve) (hO : PrimeOrder
     (hN : InvToM p256.C.n)
     (hT : CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start) :
     VerifiedScrubbed AArch64.target P256Allocated.Fn.verifyHash
-      (Spec.Ecdsa.P256.inst.verifyHashContract (AArch64.abi.withConsts P256Joint.p256v.combConsts) (80 + 16)) 32 :=
-  AArch64.framed_ok (.withConsts .abi _) (allocatedVerifyHash_scrubbed.body hL hO hI hN hT) (by lit_decide) (by decide)
-    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _)
+      (Spec.Ecdsa.P256.inst.verifyHashContract (AArch64.abi.withConsts P256Joint.p256v.combConsts) (80 + 16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.Ecdsa.P256.inst.verifyHashContract (AArch64.abi.withConsts P256Joint.p256v.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P256.inst _ _)
+    (allocatedVerifyHash_scrubbed.body hL hO hI hN hT) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Verify.AArch64

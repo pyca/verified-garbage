@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed25519_comb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x4, #10790, lsl #0
 	movk x4, #3906, lsl #16
 	movk x4, #64995, lsl #32
@@ -1042,5 +1044,6 @@ vg_ed25519_comb:
 	add x19, x19, #10
 	sub x8, x19, #260
 	cbnz x8, 23b
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

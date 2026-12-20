@@ -52,7 +52,7 @@ does not preserve, but the 32 bits of its result, and zeroes its 80 bytes of
 stack (`Impl.Scrub.AArch64.scrubAll`), so that it returns without secret
 residue. -/
 def verifyHash : Prog AArch64.isa :=
-  Frame.AArch64.framed verifyHash.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 verifyHash.body)
 
 end Fn
 

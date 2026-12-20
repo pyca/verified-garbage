@@ -23,6 +23,8 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Spec.EcKey.P192
 public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 meta import VerifiedGarbage.Spec.EcKey.P192
 meta import VerifiedGarbage.TCB.AArch64.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -264,14 +266,22 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.AAr
     Verified AArch64.target publicKeyP192 (Spec.EcKey.P192.inst.publicKeyContract AArch64.abi) :=
   Verified.of_correct (pk_a64 hL hI) pk_ct implies
 
+/-- `pk_scrubbed`, before the function is put in its frame. -/
+theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP192.body
+      (Spec.EcKey.P192.inst.publicKeyContract AArch64.abi) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P192.publicKeyApi)
+    { code := publicKeyP192, verified := pk_verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.publicKeyOk _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_p192_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP192`), meets its contract in constant time and
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP192
-      (Spec.EcKey.P192.inst.publicKeyContract AArch64.abi) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P192.publicKeyApi)
-    { code := publicKeyP192, verified := pk_verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.publicKeyOk _) (by dsimp only; lit_decide)
+      (Spec.EcKey.P192.inst.publicKeyContract AArch64.abi (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) .abi .abi (Proof.EcKey.publicKey_local Spec.EcKey.P192.inst _)
+    (pk_scrubbed.body hL hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.AArch64.P192

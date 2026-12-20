@@ -22,6 +22,8 @@ public import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.Contract
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 
 /-! # Instantiate shared compression with BrainpoolP512r1's field configuration -/
 
@@ -60,14 +62,22 @@ materialize_shared baseline := code
   Verified.of_correct (compress_correct brainpoolp512r1 (brainpoolp512r1_ok hI)
     (by lit_decide)) ct (compress_implies _ sat)
 
+/-- `scrubbed`, before the function is put in its frame. -/
+theorem scrubbed.body (hI : Proof.Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressBrainpoolP512r1.body
+      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract abi 0) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi)
+    { code := code, verified := verified hI } _
+    (Proof.EcKey.AArch64.Scrub.compressOk _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_brainpoolp512r1_compress_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.compressBrainpoolP512r1`), meets its contract in constant time and
 returns without secret residue. -/
 theorem scrubbed (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressBrainpoolP512r1
-      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi)
-    { code := code, verified := verified hI } _
-    (Proof.EcKey.AArch64.Scrub.compressOk _) (by dsimp only; lit_decide)
+      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract abi (16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.BrainpoolP512r1.inst _)
+    (scrubbed.body hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.Compressed.AArch64.BrainpoolP512r1

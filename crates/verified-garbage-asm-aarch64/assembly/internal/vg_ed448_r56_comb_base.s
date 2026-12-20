@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed448_r56_comb_base:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x3, x0, #0
 	movz x12, #65535, lsl #0
 	movk x12, #4095, lsl #16
@@ -697,5 +699,6 @@ vg_ed448_r56_comb_base:
 	umov x28, v15.d[1]
 	ldr x19, [x3, #3536]
 	ldr x30, [x3, #3544]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

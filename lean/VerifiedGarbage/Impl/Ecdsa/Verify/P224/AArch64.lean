@@ -37,7 +37,7 @@ does not preserve, but the 32 bits of its result, and zeroes its 80 bytes of
 stack (`Impl.Scrub.AArch64.scrubAll`), so that it returns without secret
 residue. -/
 def verifyHashP224 : Prog AArch64.isa :=
-  Frame.AArch64.framed verifyHashP224.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 2 verifyHashP224.body)
 
 end Fn
 

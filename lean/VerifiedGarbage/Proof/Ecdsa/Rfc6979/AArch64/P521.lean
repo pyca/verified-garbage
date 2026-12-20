@@ -111,7 +111,7 @@ theorem p521Sign_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstra
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.p521 Proof.Variants.MdHash.AArch64.hashes)
       (specF Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.AArch64.p521.combConsts
-        Proof.Variants.MdHash.AArch64.variants)
+        Proof.Variants.MdHash.AArch64.variants 0)
       32 :=
   Scrub.sign_scrubbed (R := p521 hL hO hI)
     (p521T_verified hL hO hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)

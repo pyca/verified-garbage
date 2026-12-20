@@ -5,6 +5,8 @@
 // gives.
 
 vg_gf25519_r64_pow250:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v16.d[0], x19
 	mov v16.d[1], x20
 	mov v17.d[0], x21
@@ -173,5 +175,6 @@ vg_gf25519_r64_pow250:
 	umov x23, v18.d[0]
 	umov x24, v18.d[1]
 	umov x30, v0.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

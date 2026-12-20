@@ -5,6 +5,8 @@
 // gives.
 
 vg_ec_p256_public_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x4, x2, #0
 	add x3, x1, #0
 	add x2, x1, #0
@@ -245,5 +247,6 @@ vg_ec_p256_public_key:
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -5,6 +5,8 @@
 // gives.
 
 vg_p224_proj_add:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v31.d[0], x30
 	add x14, x0, #512
 	add x15, x0, #704
@@ -995,5 +997,6 @@ vg_p224_proj_add:
 	str x10, [x0, #688]
 	str x11, [x0, #696]
 	umov x30, v31.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

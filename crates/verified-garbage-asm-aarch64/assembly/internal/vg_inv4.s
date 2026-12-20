@@ -5,6 +5,8 @@
 // gives.
 
 vg_inv4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x0, #2560]
 	movz x11, #1, lsl #0
 	movz x12, #0, lsl #0
@@ -439,5 +441,6 @@ vg_inv4:
 	eor x1, x1, x2
 	str x1, [x0, #1016]
 	ldr x19, [x0, #2560]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -5,6 +5,8 @@
 // gives.
 
 vg_inv8:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x0, #5056]
 	str x21, [x0, #5064]
 	str x22, [x0, #5072]
@@ -745,5 +747,6 @@ vg_inv8:
 	ldr x23, [x0, #5080]
 	ldr x24, [x0, #5088]
 	ldr x25, [x0, #5096]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

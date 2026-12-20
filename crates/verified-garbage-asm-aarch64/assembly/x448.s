@@ -184,6 +184,8 @@ vg_x448_exchange:
 	.p2align 6
 
 vg_x448_base:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x3, x2, #0
 	movz x12, #65535, lsl #0
 	movk x12, #4095, lsl #16
@@ -510,5 +512,6 @@ vg_x448_base:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

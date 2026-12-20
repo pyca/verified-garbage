@@ -5,6 +5,8 @@
 // gives.
 
 vg_p192_mul:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [x0, #5632]
 	str x19, [x0, #5640]
 	movz x3, #4, lsl #0
@@ -38,5 +40,6 @@ vg_p192_mul:
 	cbnz x19, 21b
 	ldr x30, [x0, #5632]
 	ldr x19, [x0, #5640]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

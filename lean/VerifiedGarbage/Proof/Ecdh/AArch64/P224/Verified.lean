@@ -27,6 +27,8 @@ meta import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdh.P224
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 
@@ -165,14 +167,23 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.A
   Verified.of_correct (ecdh_a64 hL hI) ecdh_ct implies
 
 
+/-- `exchange_scrubbed`, before the function is put in its frame. -/
+theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP224.body
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst AArch64.abi) 32 :=
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P224.exchangeApi)
+    { code := exchangeP224, verified := ecdh_verified hL hI } _
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _) (by dsimp only; lit_decide)
+
 /-- ECDH over P-224 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeP224`), meets its contract in constant time and
 returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP224
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst AArch64.abi) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P224.exchangeApi)
-    { code := exchangeP224, verified := ecdh_verified hL hI } _
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _) (by dsimp only; lit_decide)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst AArch64.abi (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst AArch64.abi n)
+    .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P224.inst _ AArch64.abi)
+    (exchange_scrubbed.body hL hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdh.AArch64.P224

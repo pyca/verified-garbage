@@ -105,7 +105,7 @@ theorem brainpoolp384r1Sign_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.brainpoolp384r1 Proof.Variants.MdHash.AArch64.hashes)
       (specF Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1 Impl.Ecdsa.AArch64.BrainpoolP384r1.combCfg.combConsts
-        Proof.Variants.MdHash.AArch64.variants)
+        Proof.Variants.MdHash.AArch64.variants 0)
       32 :=
   Scrub.sign_scrubbed (R := brainpoolp384r1 hL hI) (n := 128)
     (brainpoolp384r1T_verified hL hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)

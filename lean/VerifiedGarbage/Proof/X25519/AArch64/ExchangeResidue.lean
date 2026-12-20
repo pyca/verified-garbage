@@ -17,7 +17,8 @@ public import VerifiedGarbage.Proof.X25519.AArch64.Exchange
 public meta import VerifiedGarbage.Proof.X25519.AArch64.Exchange
 public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+public import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+public import VerifiedGarbage.Proof.X25519.Local
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -94,9 +95,10 @@ theorem _root_.VG.Proof.X25519.AArch64.ExchangeResidue.exchangeCode_scrubbed.bod
 without secret residue. -/
 theorem _root_.VG.Proof.X25519.AArch64.ExchangeResidue.exchangeCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.X25519.AArch64.Fn.exchange
-      (Spec.X25519.exchangeContract AArch64.abi (16 + 16)) 32 :=
-  AArch64.framed_sel .abi Proof.X25519.AArch64.ExchangeResidue.exchangeCode_scrubbed.body (by lit_decide) (by decide)
-    (by decide) Proof.X25519.AArch64.ExchangeResidue.exchangeScrubOk
+      (Spec.X25519.exchangeContract AArch64.abi (16 + 16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded .abi .abi (exchange_local _)
+    Proof.X25519.AArch64.ExchangeResidue.exchangeCode_scrubbed.body
+    (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.X25519.AArch64.ExchangeResidue

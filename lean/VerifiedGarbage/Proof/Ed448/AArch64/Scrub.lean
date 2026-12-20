@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.Ed448.AArch64.Verify.Verified
 import VerifiedGarbage.Proof.Ed448.AArch64.BaseVerified
 import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Verified
 import VerifiedGarbage.Proof.Ed448.Facts
+import VerifiedGarbage.Proof.Ed448.Local
 import VerifiedGarbage.Proof.Ed448.AArch64.Verify.Main
 import VerifiedGarbage.Proof.Sha3.AArch64.Scrub
 public import VerifiedGarbage.Impl.Ed448.AArch64.PublicKey
@@ -225,28 +226,28 @@ open VG.Proof.Sha3.AArch64 (Permutation)
 
 theorem publicKey (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.publicKey v.callee)
-      (Spec.Ed448.publicKeyContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 448) 0 :=
-  Proof.Sha3.AArch64.framedEntryAll (sig := Spec.Ed448.publicKeySig) (stack := 384) (F := 48)
+      (Spec.Ed448.publicKeyContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) (432 + 16 * 3 + 16)) 0 :=
+  Proof.Sha3.AArch64.recordedEntryAll (d := 3) (sig := Spec.Ed448.publicKeySig) (stack := 384) (F := 48)
     (Scrub.addrs_frame v.callee) (by decide) rfl
     (Proof.Ed448.AArch64.PublicKey.publicKey_verified v Proof.Ed448.AArch64.scalarBase_baseOk) (Scrub.publicKey_via v.callee) (Scrub.publicKey_side v).1 (Scrub.publicKey_side v).2
     (Nat.le_of_ble_eq_true rfl) rfl (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h)
     (WholeLocal.publicKeyPost_local _) (fun vs m m₁ m₂ r hlen _ hb h => WholeLocal.publicKeyPostOut_local _ vs m m₁ m₂ r hlen hb h)
-    trivial (Proof.Ed448.AArch64.PublicKey.sat_of (.inr (.inr rfl))) Scrub.publicKeyOk (by decide) (by decide)
+    trivial (publicKey_local _) (Proof.Ed448.AArch64.PublicKey.sat_of (.inr (.inr rfl))) Scrub.publicKeyOk (by decide) (by decide)
 
 theorem signCached (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.signCached v.callee)
-      (Spec.Ed448.signCachedContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 448) 0 :=
-  Proof.Sha3.AArch64.framedEntryAll (sig := Spec.Ed448.signCachedSig) (stack := 384) (F := 48)
+      (Spec.Ed448.signCachedContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) (432 + 16 * 3 + 16)) 0 :=
+  Proof.Sha3.AArch64.recordedEntryAll (d := 3) (sig := Spec.Ed448.signCachedSig) (stack := 384) (F := 48)
     (Scrub.addrs_frame v.callee) (by decide) rfl
     (Proof.Ed448.AArch64.SignCached.signCached_verified v Proof.Ed448.AArch64.scalarBase_baseOk) (Scrub.signCached_via v.callee) (Scrub.signCached_side v).1 (Scrub.signCached_side v).2
     (Nat.le_of_ble_eq_true rfl) rfl (WholeLocal.signCachedPre_local _)
     (WholeLocal.signCachedPost_local _) (fun vs m m₁ m₂ r hlen _ hb h => WholeLocal.signCachedPostOut_local _ vs m m₁ m₂ r hlen hb h)
-    trivial (Proof.Ed448.AArch64.SignCached.sat_of (.inr (.inr rfl))) Scrub.signCachedOk (by decide) (by decide)
+    trivial (signCached_local _) (Proof.Ed448.AArch64.SignCached.sat_of (.inr (.inr rfl))) Scrub.signCachedOk (by decide) (by decide)
 
 theorem verify (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.verify v.callee)
-      (Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 448) 32 :=
-  Proof.Sha3.AArch64.framedEntryAll (sig := Spec.Ed448.verifySig) (stack := 384) (F := 48)
+      (Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) (432 + 16 * 3 + 16)) 32 :=
+  Proof.Sha3.AArch64.recordedEntryAll (d := 3) (sig := Spec.Ed448.verifySig) (stack := 384) (F := 48)
     (Scrub.addrs_frame v.callee) (by decide) rfl
     (Proof.Ed448.AArch64.Verify.verify_verified v
       (Proof.Ed448.AArch64.Sparse.verified_eqOk Proof.Ed448.recover_ok)) (Scrub.verify_via v.callee) (Scrub.verify_side v).1 (Scrub.verify_side v).2
@@ -254,7 +255,7 @@ theorem verify (v : Permutation) :
     (fun vs m₁ m₂ m' r hlen hb h => WholeLocal.verifyPost_local _ vs m₁ m₂ m' r hlen
       (by erw [Curry.apply_const]; exact trivial) hb h) (fun vs m m₁ m₂ r hlen _ hb h => WholeLocal.verifyPostOut_local _ vs m m₁ m₂ r hlen hb h)
     (fun vs m₁ m₂ hlen hb => WholeLocal.verifyLeak_local _ _ rfl vs m₁ m₂ hlen
-      (by erw [Curry.apply_const]; exact trivial) hb) (Proof.Ed448.AArch64.Verify.sat_of (.inr (.inr rfl))) Scrub.verifyOk (by decide) (by decide)
+      (by erw [Curry.apply_const]; exact trivial) hb) (verify_local _) (Proof.Ed448.AArch64.Verify.sat_of (.inr (.inr rfl))) Scrub.verifyOk (by decide) (by decide)
 
 -- The registrations' elaborator would otherwise unfold the functions, with what they
 -- call, to unify `Fn.publicKey ?c` with `Fn.publicKey v.callee` before it knows `v`.

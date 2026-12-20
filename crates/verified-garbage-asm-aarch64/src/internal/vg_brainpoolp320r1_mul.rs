@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_brainpoolp320r1_mul() {
     core::arch::naked_asm!(
-        r".inst 0xf90c001e,0xf90c0413,0xd28000a3
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90c001e,0xf90c0413,0xd28000a3
 bl {vg_ecw_init}
 .inst 0xd28001d3
 20:
@@ -35,7 +35,7 @@ cbnz x2, 22b
 bl {vg_ecw_select}
 bl {vg_brainpoolp320r1_verify_add}
 cbnz x19, 21b
-.inst 0xf94c001e,0xf94c0413,0xd65f03c0
+.inst 0xf94c001e,0xf94c0413,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ecw_init = sym crate::ec_p192::vg_ecw_init::vg_ecw_init,
         vg_brainpoolp320r1_verify_add = sym crate::ecdh_brainpoolp320r1::vg_brainpoolp320r1_verify_add::vg_brainpoolp320r1_verify_add,

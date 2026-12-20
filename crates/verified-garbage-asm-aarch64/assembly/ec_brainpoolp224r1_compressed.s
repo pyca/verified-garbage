@@ -5,6 +5,8 @@
 // gives.
 
 vg_ec_brainpoolp224r1_compress_public_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x4, x2, #0
 	add x6, x1, #0
 	add x3, x1, #1
@@ -349,10 +351,13 @@ vg_ec_brainpoolp224r1_compress_public_key:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ec_brainpoolp224r1_decompress_public_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x4, x2, #0
 	add x6, x1, #0
 	add x3, x1, #1
@@ -992,5 +997,6 @@ vg_ec_brainpoolp224r1_decompress_public_key:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

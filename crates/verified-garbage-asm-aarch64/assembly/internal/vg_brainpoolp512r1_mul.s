@@ -5,6 +5,8 @@
 // gives.
 
 vg_brainpoolp512r1_mul:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [x0, #7168]
 	str x19, [x0, #7176]
 	str x21, [x0, #7184]
@@ -48,5 +50,6 @@ vg_brainpoolp512r1_mul:
 	ldr x23, [x0, #7200]
 	ldr x24, [x0, #7208]
 	ldr x25, [x0, #7216]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

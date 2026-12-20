@@ -52,7 +52,7 @@ emitted (`Impl.Sha512.AArch64.Stream.Fn.digest512`) and
 write, the functions it calls included, and zeroes the stack it used, so that
 it returns without secret residue. -/
 def keyPair (suffix : String) (code : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.framed <| Impl.Scrub.AArch64.scrubOfC 944 0
+  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 2 <| Impl.Scrub.AArch64.scrubOfC 944 0
     (VG.Impl.Ed25519.AArch64.KeyPair.keyPair ("vg_sha512_digest" ++ suffix)
       (Impl.Sha512.AArch64.Stream.Fn.digest512 suffix code) "vg_ed25519_public_key_expanded"
       Impl.Ed25519.AArch64.PublicKey.codeExpanded)

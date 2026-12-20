@@ -6,7 +6,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.SideFillT
 public import VerifiedGarbage.Proof.HmacTable.AArch64.Up
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.AArch64.Fn
 public import VerifiedGarbage.Proof.Variants.MdHash.AArch64
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.EcKey.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.HashTable.First
@@ -113,6 +114,12 @@ theorem sign_tfill (R : RfcCurve) (n : Nat) {vs : List MdHash} (hv : ∀ w ∈ v
   obtain ⟨hI, hU, hF⟩ := fnsOf_up hv
   tfill_calls
 
+/-- With fewer records nested in one another, the function needs less stack. -/
+theorem specF_le {T : Spec.Ecdsa.Rfc6979.TableInstance} {cs : List (String × List (BitVec 64))} {vs : List MdHash}
+    {d e : Nat} (hd : d ≤ e) {s : State} (h : (specF T cs vs e).pre s) : (specF T cs vs d).pre s :=
+  (FrameAbi.withTables (.withConsts .abi cs) T.signSig (Nat.le_of_ble_eq_true rfl) _).preMono
+    (Nat.le_of_ble_eq_true rfl) (Nat.add_le_add_right (Nat.add_le_add_left (Nat.mul_le_mul_left 16 hd) _) 16) h
+
 /-- `vg_ecdsa_<curve>_sign` on the curve `R` as emitted, cleanup included
 (`Impl.Ecdsa.Rfc6979.AArch64.Fn.sign`), with the tables of every hash
 function: it meets its contract in constant time and returns without secret
@@ -126,9 +133,10 @@ theorem sign_scrubbed {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance}
     (hc : signCode (cfgS R.E R.big R.sh n R.coreN R.coreC) =
       Code.fill2 (.call R.coreN R.coreC) (.block []) (signCode (cfgS R.E R.big R.sh n "" (.block []))))
     (he : (signCode (cfgS R.E R.big R.sh n "" (.block []))).allInstrs (fun i => !i.writesDit) = true)
-    (hd : Code.aarch64Depth2 0 0 (signCode (cfgS R.E R.big R.sh n "" (.block []))) ≤ 40) :
-    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.AArch64.Fn.sign R.E R.big R.sh n R.coreN R.coreC hashes)
-      (specF T cs variants) 32 := by
+    (hd : Code.aarch64Depth2 0 0 (signCode (cfgS R.E R.big R.sh n "" (.block []))) ≤ 40)
+    {d : Nat} (hd₃ : d ≤ 3 := by decide) :
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.AArch64.Fn.sign R.E R.big R.sh n R.coreN R.coreC hashes d)
+      (specF T cs variants d) 32 := by
   have ha : (signCode (cfgS R.E R.big R.sh n R.coreN R.coreC)).allInstrs (fun i => !i.writesDit) = true := by
     rw [hc]
     exact allInstrs_fill2 (allInstrs_of_sideAll hk) rfl he
@@ -144,10 +152,14 @@ theorem sign_scrubbed {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance}
     rfl
   rw [ht8] at hv
   rw [e] at hv hdit htc hdc
-  refine framed_okT (.withTables (.withConsts .abi cs) _ (Nat.le_of_ble_eq_true rfl) _)
+  have hdc : 16 * (signCode (Impl.Ecdsa.Rfc6979.AArch64.Fn.cfg R.E R.big R.sh n R.coreN R.coreC hashes)).aarch64Depth ≤ 640 :=
+    Nat.le_trans (Nat.mul_le_mul_left 16 hdc) (by decide)
+  refine framed_recordedT (stack := 640) (.withTables (.withConsts .abi cs) _ (Nat.le_of_ble_eq_true rfl) _) (.withConsts .abi cs)
+    (EcKey.sign_local T _)
     (verifiedScrubbedOfTAC (W := 640) hv (signOk T cs variants) (by decide)
-      (Nat.le_trans (Nat.mul_le_mul_left 16 hdc) (by decide)) hdit (fun _ _ h => contract_pub h) htc
+      hdc hdit (fun _ _ h => contract_pub h) htc
       (.inr (.inl rfl)))
-    (by unfold Impl.Ecdsa.Rfc6979.AArch64.Fn.sign.body; exact tablesCall_scrubAllC htc) (Nat.le_of_ble_eq_true rfl) (by decide) (signOk T cs variants) hsat
+    (by unfold Impl.Ecdsa.Rfc6979.AArch64.Fn.sign.body; exact recordable_of (depth_scrubAllC hdc) (noDit_scrubAllC hdit) (tablesCall_scrubAllC htc))
+    rfl (Nat.le_of_ble_eq_true rfl) (hsat.imp fun _ => specF_le hd₃)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64.Scrub

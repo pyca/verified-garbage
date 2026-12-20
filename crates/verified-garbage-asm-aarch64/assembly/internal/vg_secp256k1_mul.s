@@ -5,6 +5,8 @@
 // gives.
 
 vg_secp256k1_mul:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	stp x19, x30, [x0, #480]
 	ldr x1, [x0, #512]
 	str x1, [x0, #992]
@@ -387,5 +389,6 @@ vg_secp256k1_mul:
 	bl {vg_secp256k1_verify_add}
 	cbnz x19, 22b
 	ldp x19, x30, [x0, #480]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

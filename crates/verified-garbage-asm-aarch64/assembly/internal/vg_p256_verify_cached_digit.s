@@ -5,6 +5,8 @@
 // gives.
 
 vg_p256_verify_cached_digit:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v31.d[0], x30
 	add x16, x0, x19
 	ldrb w2, [x16, #1824]
@@ -688,5 +690,6 @@ vg_p256_verify_cached_digit:
 	str x1, [x0, #600]
 21:
 	umov x30, v31.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

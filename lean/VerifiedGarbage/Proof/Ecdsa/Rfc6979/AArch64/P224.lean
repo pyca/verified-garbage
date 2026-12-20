@@ -24,6 +24,8 @@ public import VerifiedGarbage.Proof.Variants.MdHash.AArch64
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P224.Verified
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
@@ -128,9 +130,10 @@ constant time and returns without secret residue. What the cleanup needs of
 the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem p224Verify (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP224
-      (Spec.Ecdsa.P224.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.AArch64.p224.combConsts) (80 + 16)) 32 :=
-  AArch64.framed_ok (.withConsts .abi _) (p224Verify.body hL hI) (by lit_decide) (by decide)
-    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _)
+      (Spec.Ecdsa.P224.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.AArch64.p224.combConsts) (80 + 16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.Ecdsa.P224.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.AArch64.p224.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P224.inst _ _)
+    (p224Verify.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

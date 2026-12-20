@@ -5,6 +5,8 @@
 // gives.
 
 vg_brainpoolp224r1_sqr_muls_mod_p:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v29.d[1], x30
 20:
 	movz x1, #31, lsl #0
@@ -20,5 +22,6 @@ vg_brainpoolp224r1_sqr_muls_mod_p:
 	lsr x19, x19, #8
 	cbnz x19, 20b
 	umov x30, v29.d[1]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

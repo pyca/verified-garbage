@@ -5,6 +5,8 @@
 // gives.
 
 vg_p256_verify_mixed_add:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v31.d[0], x30
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #576]
@@ -1889,5 +1891,6 @@ vg_p256_verify_mixed_add:
 	str x1, [x0, #696]
 21:
 	umov x30, v31.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

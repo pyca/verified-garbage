@@ -5,6 +5,8 @@
 // gives.
 
 vg_ecdh_p192:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x4, x3, #0
 	add x6, x2, #0
 	add x3, x1, #0
@@ -249,5 +251,6 @@ vg_ecdh_p192:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

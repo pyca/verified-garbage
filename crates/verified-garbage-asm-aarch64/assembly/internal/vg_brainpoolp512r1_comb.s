@@ -5,6 +5,8 @@
 // gives.
 
 vg_brainpoolp512r1_comb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v29.d[1], x30
 	movz x1, #32715, lsl #0
 	movk x1, #45483, lsl #16
@@ -1803,5 +1805,6 @@ vg_brainpoolp512r1_comb:
 	orr x1, x1, x2
 	str x1, [x0, #1080]
 	umov x30, v29.d[1]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

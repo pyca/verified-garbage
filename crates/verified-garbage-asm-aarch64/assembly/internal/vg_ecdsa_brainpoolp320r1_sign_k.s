@@ -5,6 +5,8 @@
 // gives.
 
 vg_ecdsa_brainpoolp320r1_sign_k:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	stp x19, x20, [x4, #0]
 	stp x21, x22, [x4, #16]
 	stp x23, x24, [x4, #32]
@@ -517,5 +519,6 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	ldp x25, x30, [x0, #48]
 	movz x1, #1, lsl #0
 	and x0, x3, x1
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

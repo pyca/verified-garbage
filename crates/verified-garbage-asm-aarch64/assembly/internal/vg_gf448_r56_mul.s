@@ -5,6 +5,8 @@
 // gives.
 
 vg_gf448_r56_mul:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v21.d[0], x30
 	mov v21.d[1], x21
 	mov v22.d[0], x22
@@ -28,5 +30,6 @@ vg_gf448_r56_mul:
 	umov x26, v24.d[0]
 	umov x27, v24.d[1]
 	umov x28, v25.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

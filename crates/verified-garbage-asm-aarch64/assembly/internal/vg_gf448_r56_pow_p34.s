@@ -5,6 +5,8 @@
 // gives.
 
 vg_gf448_r56_pow_p34:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x3, x0, #0
 	movz x12, #65535, lsl #0
 	movk x12, #4095, lsl #16
@@ -224,5 +226,6 @@ vg_gf448_r56_pow_p34:
 	umov x28, v19.d[1]
 	umov x30, v20.d[1]
 	umov x19, v20.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

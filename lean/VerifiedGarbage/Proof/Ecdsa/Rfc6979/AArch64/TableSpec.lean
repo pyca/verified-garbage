@@ -35,10 +35,11 @@ abbrev specK (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (
     Contract isa :=
   T.signContract ((AArch64.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) stackT
 
-/-- `specK` of the function in its frame, whose record takes 16 more bytes of stack. -/
-abbrev specF (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (vs : List MdHash) :
-    Contract isa :=
-  T.signContract ((AArch64.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) (stackT + 16)
+/-- `specK` of the function in its frame, whose record takes 16 more bytes of
+stack, as do those of the functions it calls, at most `d` in one another. -/
+abbrev specF (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (vs : List MdHash)
+    (d : Nat := 3) : Contract isa :=
+  T.signContract ((AArch64.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) (stackT + 16 * d + 16)
 
 theorem tableRegion_eq (p : Addr) : Sig.tableRegion 64 p 6 = ⟨p, 48⟩ := rfl
 

@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.EcKey.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.P256.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-! # P-256 public keys on AArch64: four-word field elements and scalars -/
 
@@ -23,16 +24,15 @@ def publicKeyP256 : Prog isa := Cfg.publicKey Impl.Ecdsa.AArch64.p256
 
 Each function is its code, then its cleanup: the registers it writes that the
 calling convention does not preserve, stated here, are cleared, but the 32
-bits of its result (`Impl.Scrub.AArch64.scrubAll`; it uses no stack), so
+bits of its result (`Impl.Scrub.AArch64.scrubAll`), so
 that it returns without secret residue. -/
 
 namespace Fn
 
 open VG.Impl.Scrub.AArch64 (scrubAll)
 
-/-- `vg_ec_p256_public_key`: its code, then the registers it writes cleared, but its
-result. -/
-def publicKeyP256 : Prog VG.AArch64.isa :=
+/-- The code of `publicKeyP256`, cleanup included, before its frame. -/
+def publicKeyP256.body : Prog VG.AArch64.isa :=
   scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
       .x16, .x17],
@@ -41,9 +41,13 @@ def publicKeyP256 : Prog VG.AArch64.isa :=
      []⟩
     Impl.P256.HCombW.publicKey
 
-/-- `vg_ec_p256_compress_public_key`: its code, then the registers it writes cleared, but its
+/-- `vg_ec_p256_public_key`: its code, then the registers it writes cleared, but its
 result. -/
-def compressP256 : Prog VG.AArch64.isa :=
+def publicKeyP256 : Prog AArch64.isa :=
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 publicKeyP256.body)
+
+/-- The code of `compressP256`, cleanup included, before its frame. -/
+def compressP256.body : Prog VG.AArch64.isa :=
   scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
@@ -51,15 +55,24 @@ def compressP256 : Prog VG.AArch64.isa :=
      []⟩
     (Compressed.AArch64.compress Ecdsa.AArch64.p256)
 
-/-- `vg_ec_p256_decompress_public_key`: its code, then the registers that held the
-field elements, and the flags, cleared. -/
-def decompressP256 : Prog VG.AArch64.isa :=
+/-- `vg_ec_p256_compress_public_key`: its code, then the registers it writes cleared, but its
+result. -/
+def compressP256 : Prog AArch64.isa :=
+  Frame.AArch64.framed compressP256.body
+
+/-- The code of `decompressP256`, cleanup included, before its frame. -/
+def decompressP256.body : Prog VG.AArch64.isa :=
   scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v16, .v17, .v29],
      []⟩
     (Compressed.AArch64.decompress Ecdsa.AArch64.p256)
+
+/-- `vg_ec_p256_decompress_public_key`: its code, then the registers that held the
+field elements, and the flags, cleared. -/
+def decompressP256 : Prog AArch64.isa :=
+  Frame.AArch64.framed decompressP256.body
 
 end Fn
 

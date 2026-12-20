@@ -5,6 +5,8 @@
 // gives.
 
 vg_x25519:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #0]
 	str x20, [x3, #8]
 	str x21, [x3, #16]
@@ -2034,5 +2036,6 @@ vg_x25519:
 	ldr x22, [x0, #24]
 	ldr x23, [x0, #32]
 	ldr x24, [x0, #40]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

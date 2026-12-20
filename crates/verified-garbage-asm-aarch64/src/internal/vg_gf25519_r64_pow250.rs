@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_gf25519_r64_pow250() {
     core::arch::naked_asm!(
-        r".inst 0x4e081e70,0x4e181e90,0x4e081eb1,0x4e181ed1,0x4e081ef2,0x4e181f12,0x4e081fc0,0xa948340c
-.inst 0xa9493c0e,0x52800033
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e081e70,0x4e181e90,0x4e081eb1,0x4e181ed1,0x4e081ef2,0x4e181f12
+.inst 0x4e081fc0,0xa948340c,0xa9493c0e,0x52800033
 bl {vg_gf25519_r64_sqrn}
 .inst 0xf9010004,0xf9010405,0xf9010806,0xf9010c07,0xf941000c,0xf941040d,0xf941080e,0xf9410c0f
 .inst 0x52800053
@@ -63,7 +63,7 @@ bl {vg_gf25519_r64_sqrn}
 .inst 0xf9411003,0xf941140b,0xf9411814,0xf9411c18
 bl {vg_gf25519_r64_mul}
 .inst 0xf9011004,0xf9011405,0xf9011806,0xf9011c07,0x4e083e13,0x4e183e14,0x4e083e35,0x4e183e36
-.inst 0x4e083e57,0x4e183e58,0x4e083c1e,0xd65f03c0
+.inst 0x4e083e57,0x4e183e58,0x4e083c1e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_gf25519_r64_sqrn = sym crate::ed25519::vg_gf25519_r64_sqrn::vg_gf25519_r64_sqrn,
         vg_gf25519_r64_mul = sym crate::ed25519::vg_gf25519_r64_mul::vg_gf25519_r64_mul,

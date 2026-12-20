@@ -11,14 +11,14 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_brainpoolp256r1_sqr_muls_mod_p() {
     core::arch::naked_asm!(
-        r".inst 0x4e181fdd
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e181fdd
 20:
 .inst 0xd28003e1,0x8a130021,0xd345fe62,0xd28000e3,0x8a030042,0xd2800403,0x9b037c42,0xd2804003
 .inst 0x8b030042
 bl {vg_brainpoolp256r1_sqr_mul_mod_p}
 .inst 0xd348fe73
 cbnz x19, 20b
-.inst 0x4e183fbe,0xd65f03c0
+.inst 0x4e183fbe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_brainpoolp256r1_sqr_mul_mod_p = sym crate::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_sqr_mul_mod_p::vg_brainpoolp256r1_sqr_mul_mod_p,
     )

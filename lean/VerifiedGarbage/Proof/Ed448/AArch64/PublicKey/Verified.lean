@@ -1010,7 +1010,7 @@ def satState : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432 ∨ W = 448) {s : State} (hsp : W ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432 ∨ W = 496) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x1, 57⟩, ⟨s.syms combSym, 8 * combWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x0, 57⟩, ⟨s.gpr .x2, 8192⟩])
     (hheld : ∀ i < combWords.length,
@@ -1038,7 +1038,7 @@ theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432 ∨ W = 448) {s : State} (h
     exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
       r8, r9⟩
 
-theorem sat_of {W : Nat} (hW : W = 384 ∨ W = 432 ∨ W = 448) : ∃ s, (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) W).pre s := by
+theorem sat_of {W : Nat} (hW : W = 384 ∨ W = 432 ∨ W = 496) : ∃ s, (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) W).pre s := by
   have hl := combWords_length
   refine ⟨satState, spec_pre hW (by rcases hW with rfl | rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMem_held (by rw [hl]; decide) ?_
     (by rw [hl]; rcases hW with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩

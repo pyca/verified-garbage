@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdh.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 @[expose] public section
 
@@ -28,11 +29,8 @@ end VG.Impl.Ecdh.AArch64.Secp256k1
 
 namespace VG.Impl.Ecdh.AArch64.Fn
 
-/-- ECDH over secp256k1 as emitted: its code, then the registers it writes
-that the calling convention does not preserve cleared, but the 32 bits of its
-result (`Impl.Scrub.AArch64.scrubAll`; it uses no stack), so that it returns
-without secret residue. -/
-def exchangeSecp256k1 : Prog VG.AArch64.isa :=
+/-- The code of `exchangeSecp256k1`, cleanup included, before its frame. -/
+def exchangeSecp256k1.body : Prog VG.AArch64.isa :=
   VG.Impl.Scrub.AArch64.scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
       .x16, .x17],
@@ -40,5 +38,12 @@ def exchangeSecp256k1 : Prog VG.AArch64.isa :=
       .v29, .v31],
      []⟩
     VG.Impl.Ecdh.AArch64.Secp256k1.exchange
+
+/-- ECDH over secp256k1 as emitted: its code, then the registers it writes
+that the calling convention does not preserve cleared, but the 32 bits of its
+result (`Impl.Scrub.AArch64.scrubAll`), so that it returns
+without secret residue. -/
+def exchangeSecp256k1 : Prog AArch64.isa :=
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 2 exchangeSecp256k1.body)
 
 end VG.Impl.Ecdh.AArch64.Fn

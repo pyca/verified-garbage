@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ed25519.Local
 import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
 import VerifiedGarbage.Proof.Ed25519.WholeLocal
 import VerifiedGarbage.Proof.Framework.AArch64.SideFill
@@ -1204,7 +1205,7 @@ def satStateE : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_preE {W : Nat} (hW : W = 352 ∨ W = 384 ∨ W = 400) {s : State} (hsp : W ≤ s.sp.toNat)
+theorem spec_preE {W : Nat} (hW : W = 352 ∨ W = 384 ∨ W = 432) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x1, 64⟩, ⟨s.gpr .x2, 32⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
       ⟨s.syms combSym, 8 * combWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x0, 64⟩, ⟨s.gpr .x5, 8192⟩])
@@ -1242,7 +1243,7 @@ theorem spec_preE {W : Nat} (hW : W = 352 ∨ W = 384 ∨ W = 400) {s : State} (
     exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
       r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, hk⟩
 
-theorem satE_of {W : Nat} (hW : W = 352 ∨ W = 384 ∨ W = 400) : ∃ s, (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) W).pre s := by
+theorem satE_of {W : Nat} (hW : W = 352 ∨ W = 384 ∨ W = 432) : ∃ s, (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) W).pre s := by
   have hl := combWords_length
   refine ⟨satStateE, spec_preE hW (by rcases hW with rfl | rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMemTE_held (by rw [hl]; decide) ?_
     (by rw [hl]; rcases hW with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_ ⟨satSeed, satSeed_length, ?_, ?_⟩⟩
@@ -1344,8 +1345,8 @@ private theorem signExpanded_via (c : Prog isa) (sfx : String) :
 /-- `vg_ed25519_sign_expanded` over `v` as emitted, cleanup included. -/
 theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) :
     VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.SignCached.Fn.signExpanded v.impl)
-      (Spec.Ed25519.signExpandedContract ((AArch64.abi.withConsts combConsts).withFns (Impl.Ed25519.AArch64.Whole.addrs v.suffix)) 400) 0 :=
-  Proof.Sha3.AArch64.framedEntryAll (sig := Spec.Ed25519.signExpandedSig) (stack := 352) (F := 32)
+      (Spec.Ed25519.signExpandedContract ((AArch64.abi.withConsts combConsts).withFns (Impl.Ed25519.AArch64.Whole.addrs v.suffix)) (384 + 16 * 2 + 16)) 0 :=
+  Proof.Sha3.AArch64.recordedEntryAll (d := 2) (sig := Spec.Ed25519.signExpandedSig) (stack := 352) (F := 32)
     (show Impl.Sha3.AArch64.frameDS 2 0 = 32 by decide) (by decide) rfl
     (signExpanded_verified v) (signExpanded_via v.code v.suffix) (signExpanded_side v) (signExpanded_depth v)
     (Nat.le_of_ble_eq_true rfl) rfl
@@ -1381,6 +1382,7 @@ theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whol
         rw [Proof.Ed25519.WholeLocal.bytesAt_congr hb.1]
         exact h)
     trivial
+    (Proof.Ed25519.signExpanded_local _)
     (satE_of (.inr (.inr rfl))) Proof.Ed25519.AArch64.Scrub.signExpandedOk (by decide) (by decide)
 
 end VG.Proof.Ed25519.AArch64.SignCached

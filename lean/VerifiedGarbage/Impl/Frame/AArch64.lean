@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
+public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 
 /-!
 # A function with a frame record (AArch64)
@@ -20,5 +21,67 @@ open VG.AArch64
 /-- `c`, in a frame of 16 bytes that holds its frame record. -/
 def framed (c : Prog isa) : Prog isa :=
   .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16)
+
+/-! ## Frame records in the functions code calls -/
+
+/-- Whether an instruction in a block names neither the stack pointer nor
+the frame pointer: it does the same whatever they are. -/
+def plainI : Instr → Bool
+  | .ldrSp .. | .strSp .. | .addSp .. => false
+  | .add _ d n m | .sub _ d n m | .adds _ d n m | .adcs _ d n m | .subs _ d n m | .sbcs _ d n m | .adc _ d n m
+  | .sbc _ d n m | .csel _ d n m | .cselc _ d n m _ | .csneg _ d n m _ | .logic _ _ d n m | .logicRor _ _ d n m _
+  | .bicRor _ d n m _ | .extr _ d n m _ | .mul _ d n m | .umulh d n m | .umull d n m | .ldp d n m _
+  | .stp d n m _ => !(d.isFp || n.isFp || m.isFp)
+  | .madd _ d n m a | .umaddl d n m a => !(d.isFp || n.isFp || m.isFp || a.isFp)
+  | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .clz _ d n
+  | .rbit _ d n | .rev32 d n | .rev d n | .ldr _ d n _ | .str _ d n _ | .ldrb d n _ | .strb d n _ | .tst _ d n
+  | .ldrTbl _ d n _ _ _ => !(d.isFp || n.isFp)
+  | .adrSym d _ | .movz _ d _ _ | .movn _ d _ _ | .movk _ d _ _ | .umov _ d _ _ | .ldrq _ d _ | .strq _ d _
+  | .ldpq _ _ d _ | .stpq _ _ d _ | .ldrqTbl _ d _ _ _ | .mrsDit d | .ccmp _ d _ _ _ | .vop (.dup _ _ d)
+  | .vop (.ins _ _ _ d) => !d.isFp
+  | .vop _ | .msrDitImm _ | .barrier _ | .align _ => true
+  | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => false
+
+/-- Whether a branch's register is not the frame pointer. -/
+def plainC : Cond → Bool
+  | .zero _ r | .nonzero _ r => !r.isFp
+
+/-- Whether code opens no frame, calls nothing indirectly, and is `plainI`
+in every block, those of the functions it calls included. -/
+def plain : Prog isa → Bool
+  | .block is => is.all plainI
+  | .seq a b => plain a && plain b
+  | .ite c t e => plainC c && plain t && plain e
+  | .loop b c => plainC c && plain b
+  | .call _ b => plain b
+  | .frame .. | .icall .. => false
+
+/-- Whether code calls a function. -/
+def calls : Prog isa → Bool
+  | .block _ => false
+  | .seq a b => calls a || calls b
+  | .ite _ t e => calls t || calls e
+  | .loop b _ => calls b
+  | .frame _ b _ => calls b
+  | .call .. | .icall .. => true
+
+/-- `c`, in which each function called saves a frame record (`framed`) if it
+calls another and is `plain`: it runs the same wherever the stack pointer is,
+so one proof serves them all (`Proof/Framework/AArch64/Recorded.lean`). `f`
+does the same to the functions such a function calls. The functions of a table
+of functions stay as they are, as the code that takes one shares it with others. -/
+def recordWith (f : Prog isa → Prog isa) : Prog isa → Prog isa
+  | .block is => .block is
+  | .seq a b => .seq (recordWith f a) (recordWith f b)
+  | .ite c t e => .ite c (recordWith f t) (recordWith f e)
+  | .loop b c => .loop (recordWith f b) c
+  | .call n b => .call n (if calls b && plain b then framed (f b) else recordWith f b)
+  | .frame i b j => .frame i (recordWith f b) j
+  | .icall i n b nx => .icall i n b (recordWith f nx)
+
+/-- `recordWith`, up to `d` functions that save a record nested in one another. -/
+def recordCalls : Nat → Prog isa → Prog isa
+  | 0 => id
+  | d + 1 => recordWith (recordCalls d)
 
 end VG.Impl.Frame.AArch64

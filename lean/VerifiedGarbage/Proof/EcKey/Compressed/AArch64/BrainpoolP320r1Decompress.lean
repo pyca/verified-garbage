@@ -26,6 +26,8 @@ public import VerifiedGarbage.Impl.EcKey.Compressed.Root
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.AArch64
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 
 /-! # Instantiate shared compression with BrainpoolP320r1's field configuration -/
 
@@ -78,15 +80,24 @@ theorem stepCall : StepCall brainpoolp320r1 := fun _ _ =>
     (decompress_implies Spec.EcKey.BrainpoolP320r1.inst _
       (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sat)
 
+/-- `scrubbed`, before the function is put in its frame. -/
+theorem scrubbed.body (hL : Proof.Weierstrass.Law Spec.BrainpoolP320r1.curve)
+    (hI : Proof.Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressBrainpoolP320r1.body
+      (Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyContract abi 0) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyApi)
+    { code := code, verified := verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_brainpoolp320r1_decompress_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.decompressBrainpoolP320r1`), meets its contract in constant time and
 returns without secret residue. -/
 theorem scrubbed (hL : Proof.Weierstrass.Law Spec.BrainpoolP320r1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressBrainpoolP320r1
-      (Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyApi)
-    { code := code, verified := verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
+      (Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyContract abi (16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.BrainpoolP320r1.inst _)
+    (scrubbed.body hL hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.Compressed.AArch64.BrainpoolP320r1Decompress

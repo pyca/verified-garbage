@@ -13,7 +13,8 @@ public import VerifiedGarbage.Proof.Hmac.Generic.Common
 import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Ed25519.Local
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -1410,8 +1411,10 @@ theorem keyPair_side {p : Instr → Bool} (dn pn : String) {dg pk : Prog isa}
 constant time and returns without secret residue. -/
 theorem keyPair_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.KeyPair.Fn.keyPair v.suffix v.code)
-      (Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) (944 + 16)) 0 :=
-  AArch64.framedOfC (c := VG.Impl.Ed25519.AArch64.KeyPair.keyPair _ (dgCode v) _ _) (.withConsts .abi _) (verified v) Proof.Ed25519.AArch64.Scrub.keyPairOk (by decide)
+      (Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) (944 + 16 * 2 + 16)) 0 :=
+  AArch64.recordedOfC (K := fun n => Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) n)
+    (c := VG.Impl.Ed25519.AArch64.KeyPair.keyPair _ (dgCode v) _ _) (.withConsts .abi _) (.withConsts .abi _)
+    (Proof.Ed25519.keyPair_local _) (verified v) Proof.Ed25519.AArch64.Scrub.keyPairOk (by decide)
     (by
       have h1 := dg_depth v
       have h2 := pk_depth

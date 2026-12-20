@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p256_sign_k() {
     core::arch::naked_asm!(
-        r".inst 0xa9005093,0xa9015895,0xa9026097,0xa9037899,0x91000014,0x91000080
+        r".inst 0xa9bf7bfd,0x910003fd,0xa9005093,0xa9015895,0xa9026097,0xa9037899,0x91000014,0x91000080
 bl {vg_p256_setup}
 .inst 0xf9401c1e,0xd2800413,0xd2800025
 20:
@@ -75,7 +75,7 @@ bl {vg_p256_mul4_mod_n}
 .inst 0x8a030021,0xdac00c21,0xf9000281,0xf942d001,0x8a030021,0xdac00c21,0xf9001e81,0xf942d401
 .inst 0x8a030021,0xdac00c21,0xf9001a81,0xf942d801,0x8a030021,0xdac00c21,0xf9001681,0xf942dc01
 .inst 0x8a030021,0xdac00c21,0xf9001281,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021
-.inst 0x8a010060,0xd65f03c0
+.inst 0x8a010060,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p256_setup = sym crate::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_comb = sym crate::ec_p256::vg_p256_comb::vg_p256_comb,

@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_brainpoolp512r1_mul() {
     core::arch::naked_asm!(
-        r".inst 0xf90e001e,0xf90e0413,0xf90e0815,0xf90e0c16,0xf90e1017,0xf90e1418,0xf90e1819,0xd2800103
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90e001e,0xf90e0413,0xf90e0815,0xf90e0c16,0xf90e1017,0xf90e1418
+.inst 0xf90e1819,0xd2800103
 bl {vg_ecw_init}
 .inst 0xd28001d3
 20:
@@ -35,7 +36,8 @@ cbnz x2, 22b
 bl {vg_ecw_select}
 bl {vg_brainpoolp512r1_verify_add}
 cbnz x19, 21b
-.inst 0xf94e001e,0xf94e0413,0xf94e0815,0xf94e0c16,0xf94e1017,0xf94e1418,0xf94e1819,0xd65f03c0
+.inst 0xf94e001e,0xf94e0413,0xf94e0815,0xf94e0c16,0xf94e1017,0xf94e1418,0xf94e1819,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
         vg_ecw_init = sym crate::ec_p192::vg_ecw_init::vg_ecw_init,
         vg_brainpoolp512r1_verify_add = sym crate::ecdh_brainpoolp512r1::vg_brainpoolp512r1_verify_add::vg_brainpoolp512r1_verify_add,

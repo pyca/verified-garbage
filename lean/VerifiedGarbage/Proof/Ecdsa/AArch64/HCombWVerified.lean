@@ -15,6 +15,8 @@ public import VerifiedGarbage.Proof.Ecdsa.AArch64.CombW
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombHW
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Proof.Ecdsa.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.HCombWProduction
 import VerifiedGarbage.Proof.Weierstrass.HambTop
 import VerifiedGarbage.Proof.P256.HComb6
@@ -92,14 +94,22 @@ theorem hcombw_pk_verified (hL : Law Spec.P256.curve) (hI : InvSounds) :
       (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts Impl.P256.HCombW.combCfg.combConsts)) :=
   hcombw_pk_verified_of_comb hL hI (Ecdsa.AArch64.hcombw_comb_correct hL hI)
 
+/-- `hcombw_pk_scrubbed`, before the function is put in its frame. -/
+theorem hcombw_pk_scrubbed.body (hL : Law Spec.P256.curve) (hI : InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP256.body
+      (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts Impl.P256.HCombW.combCfg.combConsts)) 32 :=
+  AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.publicKeyApi)
+    { code := Impl.P256.HCombW.publicKey, verified := hcombw_pk_verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_p256_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP256`), meets its contract in constant time and
 returns without secret residue. -/
 theorem hcombw_pk_scrubbed (hL : Law Spec.P256.curve) (hI : InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP256
-      (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts Impl.P256.HCombW.combCfg.combConsts)) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.publicKeyApi)
-    { code := Impl.P256.HCombW.publicKey, verified := hcombw_pk_verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
+      (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts Impl.P256.HCombW.combCfg.combConsts) (16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P256.inst _)
+    (hcombw_pk_scrubbed.body hL hI) (by lit_decide) (by decide)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.AArch64

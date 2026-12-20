@@ -24,6 +24,8 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP256r1.AArch64.Joint
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.BrainpoolP256r1.Joint.Verified
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
@@ -129,9 +131,10 @@ constant time and returns without secret residue. What the cleanup needs of
 the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem brainpoolp256r1Verify (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.BrainpoolP256r1.Joint.Fn.verifyHash
-      (Spec.Ecdsa.BrainpoolP256r1.inst.verifyHashContract AArch64.abi (80 + 16)) 32 :=
-  AArch64.framed_ok .abi (brainpoolp256r1Verify.body hL hI) (by lit_decide) (by decide)
-    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk _)
+      (Spec.Ecdsa.BrainpoolP256r1.inst.verifyHashContract AArch64.abi (80 + 16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.Ecdsa.BrainpoolP256r1.inst.verifyHashContract AArch64.abi n)
+    .abi .abi (Proof.EcKey.verifyHash_local Spec.Ecdsa.BrainpoolP256r1.inst _ _)
+    (brainpoolp256r1Verify.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

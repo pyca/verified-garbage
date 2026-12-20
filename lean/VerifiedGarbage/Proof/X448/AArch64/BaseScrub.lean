@@ -2,7 +2,9 @@ module
 
 public import VerifiedGarbage.Spec.X448.Contract
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.X448.Local
 public import VerifiedGarbage.Proof.X448.AArch64.Base.Verified
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -43,12 +45,9 @@ theorem baseOk (c₀ : String × List (BitVec 64)) (cs : List (String × List (B
       exact (hb.1 _ (Offset.contains_base _ (by simp only [Elem.size]; omega_using [this]) (by omega_using [this]))).symm
     rw [this]; exact h
 
-/-- `vg_x448_base` as emitted, cleanup included
-(`Impl.X448.AArch64.Base.Fn.x448Base`): it meets its contract in constant
-time and returns without secret residue. What the cleanup needs of the code
-(`Scrub.scrubSide`) is evaluated here, by the kernel. -/
-theorem x448Base :
-    VerifiedScrubbed AArch64.target Impl.X448.AArch64.Base.Fn.x448Base
+/-- `x448Base`, before the function is put in its frame. -/
+theorem x448Base.body :
+    VerifiedScrubbed AArch64.target Impl.X448.AArch64.Base.Fn.x448Base.body
       (Spec.X448.x448BaseContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts)) 0 :=
   Scrub.verifiedScrubbedAllC (api := Spec.X448.x448BaseApi)
     { code := Impl.X448.AArch64.Base.x448Base
@@ -56,5 +55,16 @@ theorem x448Base :
       consts := Impl.X448.AArch64.Base.combConsts
       stack := 0 } _
     (baseOk _ _) (by dsimp only; lit_decide)
+
+/-- `vg_x448_base` as emitted, cleanup included
+(`Impl.X448.AArch64.Base.Fn.x448Base`): it meets its contract in constant
+time and returns without secret residue. What the cleanup needs of the code
+(`Scrub.scrubSide`) is evaluated here, by the kernel. -/
+theorem x448Base :
+    VerifiedScrubbed AArch64.target Impl.X448.AArch64.Base.Fn.x448Base
+      (Spec.X448.x448BaseContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts) (16 * 2 + 16)) 0 :=
+  AArch64.framed_recorded (d := 2) (.withConsts .abi _) (.withConsts .abi _) (x448Base_local _)
+    x448Base.body (by lit_decide) (by decide)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.X448.AArch64.BaseScrub

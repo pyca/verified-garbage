@@ -5,6 +5,8 @@
 // gives.
 
 vg_p224_window:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x1, [x0, #1280]
 	str x1, [x0, #2848]
 	ldr x1, [x0, #1288]
@@ -1615,5 +1617,6 @@ vg_p224_window:
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
 	cbnz x19, 21b
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

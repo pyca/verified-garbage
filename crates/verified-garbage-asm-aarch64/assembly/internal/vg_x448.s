@@ -5,6 +5,8 @@
 // gives.
 
 vg_x448:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #0]
 	str x20, [x3, #8]
 	add x20, x0, #0
@@ -3289,5 +3291,6 @@ vg_x448:
 	ldr q13, [x3, #4816]
 	ldr q14, [x3, #4832]
 	ldr q15, [x3, #4848]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

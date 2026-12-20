@@ -87,7 +87,7 @@ the addresses of SHA-512's functions in its frame (`entryS`), then its cleanup
 calling convention does not preserve and
 zeroes its 384 bytes of stack, so that it returns without secret residue. -/
 def signExpanded (c : Sha512.AArch64.Stream.Compress) : Prog isa :=
-  Impl.Frame.AArch64.framed <| Impl.Scrub.AArch64.scrubAllC 384 0 Impl.Scrub.AArch64.Clear.all
+  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 2 <| Impl.Scrub.AArch64.scrubAllC 384 0 Impl.Scrub.AArch64.Clear.all
     (Impl.Sha3.AArch64.entryS (addrs c.suffix) [] "vg_ed25519_sign_expanded_core" (codeExpanded c.code c.suffix (via := true)))
 
 end Fn

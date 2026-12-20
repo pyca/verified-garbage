@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed25519_verify_equation:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x8, x2, #0
 	add x2, x3, #0
 	str x19, [x2, #0]
@@ -2292,5 +2294,6 @@ vg_ed25519_verify_equation:
 	ldr x22, [x2, #24]
 	ldr x23, [x2, #32]
 	ldr x24, [x2, #40]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

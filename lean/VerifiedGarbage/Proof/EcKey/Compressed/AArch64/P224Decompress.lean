@@ -52,6 +52,8 @@ meta import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.Contract
 public import VerifiedGarbage.Impl.Ecdsa.P224.AArch64
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 
 /-! ### `EcKey.Compressed.AArch64.Tonelli`, which only this module used -/
 
@@ -984,15 +986,24 @@ theorem stepCall : StepCall p224 := fun _ _ =>
     (decompress_implies Spec.EcKey.P224.inst _
       (Proof.P224.rootFacts hL) sat)
 
+/-- `scrubbed`, before the function is put in its frame. -/
+theorem scrubbed.body (hL : Proof.Weierstrass.Law Spec.P224.curve)
+    (hI : Proof.Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressP224.body
+      (Spec.EcKey.P224.inst.decompressPublicKeyContract abi 0) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P224.inst.decompressPublicKeyApi)
+    { code := code, verified := verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_p224_decompress_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.decompressP224`), meets its contract in constant time and
 returns without secret residue. -/
 theorem scrubbed (hL : Proof.Weierstrass.Law Spec.P224.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressP224
-      (Spec.EcKey.P224.inst.decompressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P224.inst.decompressPublicKeyApi)
-    { code := code, verified := verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
+      (Spec.EcKey.P224.inst.decompressPublicKeyContract abi (16)) 32 :=
+  AArch64.framed_recorded (d := 0) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.P224.inst _)
+    (scrubbed.body hL hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.Compressed.AArch64.P224Decompress

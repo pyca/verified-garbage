@@ -45,11 +45,11 @@ def satT (vs : List MdHash) (w : MdHash) (m₀ : Mem) (Q : Nat) (Tr : List Regio
   wr := [⟨0x1000, 2 * Q⟩, ⟨0x8000, 8192⟩]
   syms := symT vs
 
-/-- The function without its frame needs 16 bytes less of stack. -/
+/-- The function without its frame needs 64 bytes less of stack. -/
 theorem specF_pre {T : Spec.Ecdsa.Rfc6979.TableInstance} {cs : List (String × List (BitVec 64))} {vs : List MdHash}
     {s : State} (h : (specF T cs vs).pre s) : (specK T cs vs).pre s :=
   (FrameAbi.withTables (.withConsts .abi cs) T.signSig (Nat.le_of_ble_eq_true rfl) _).preMono
-    (Nat.le_of_ble_eq_true rfl) (Nat.le_add_right _ _) h
+    (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl) h
 
 theorem satT_held (vs : List MdHash) (w : MdHash) (m₀ : Mem) (Q : Nat) (Tr : List Region) :
     Abi.tableHeld 64 (satT vs w m₀ Q Tr).mem 0x300000 (FnTable.words isa (satT vs w m₀ Q Tr) (tableOf w)) :=

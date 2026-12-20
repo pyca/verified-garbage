@@ -33,6 +33,6 @@ def exchange.body : Prog isa := scrubSel 16 [0] exchangeBase
 
 /-- `vg_x448_exchange`. -/
 def exchange : Prog AArch64.isa :=
-  Frame.AArch64.framed exchange.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 3 exchange.body)
 
 end VG.Impl.X448.AArch64.Fn

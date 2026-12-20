@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed448_scalar_base:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x3, x2, #0
 	movz x12, #65535, lsl #0
 	movk x12, #4095, lsl #16
@@ -351,5 +353,6 @@ vg_ed448_scalar_base:
 	ldr q13, [x3, #4816]
 	ldr q14, [x3, #4832]
 	ldr q15, [x3, #4848]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

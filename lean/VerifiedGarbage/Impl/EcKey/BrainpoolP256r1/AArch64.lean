@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.EcKey.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.AArch64.Comb
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 @[expose] public section
 
@@ -20,16 +21,15 @@ def publicKeyBrainpoolP256r1 : Prog VG.AArch64.isa :=
 
 Each function is its code, then its cleanup: the registers it writes that the
 calling convention does not preserve, stated here, are cleared, but the 32
-bits of its result (`Impl.Scrub.AArch64.scrubAll`; it uses no stack), so
+bits of its result (`Impl.Scrub.AArch64.scrubAll`), so
 that it returns without secret residue. -/
 
 namespace Fn
 
 open VG.Impl.Scrub.AArch64 (scrubAllC withClears)
 
-/-- `vg_ec_brainpoolp256r1_public_key`: its code, then the registers it writes cleared, but its
-result. -/
-def publicKeyBrainpoolP256r1 : Prog VG.AArch64.isa :=
+/-- The code of `publicKeyBrainpoolP256r1`, cleanup included, before its frame. -/
+def publicKeyBrainpoolP256r1.body : Prog VG.AArch64.isa :=
   scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
@@ -38,9 +38,13 @@ def publicKeyBrainpoolP256r1 : Prog VG.AArch64.isa :=
      []⟩
     EcKey.AArch64.publicKeyBrainpoolP256r1
 
-/-- `vg_ec_brainpoolp256r1_compress_public_key`: its code, then the registers it writes cleared, but its
+/-- `vg_ec_brainpoolp256r1_public_key`: its code, then the registers it writes cleared, but its
 result. -/
-def compressBrainpoolP256r1 : Prog VG.AArch64.isa :=
+def publicKeyBrainpoolP256r1 : Prog AArch64.isa :=
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 publicKeyBrainpoolP256r1.body)
+
+/-- The code of `compressBrainpoolP256r1`, cleanup included, before its frame. -/
+def compressBrainpoolP256r1.body : Prog VG.AArch64.isa :=
   scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
@@ -48,15 +52,24 @@ def compressBrainpoolP256r1 : Prog VG.AArch64.isa :=
      []⟩
     (Compressed.AArch64.compress Ecdsa.AArch64.brainpoolp256r1)
 
-/-- `vg_ec_brainpoolp256r1_decompress_public_key`: its code, then the registers that held the
-field elements, and the flags, cleared. -/
-def decompressBrainpoolP256r1 : Prog VG.AArch64.isa :=
+/-- `vg_ec_brainpoolp256r1_compress_public_key`: its code, then the registers it writes cleared, but its
+result. -/
+def compressBrainpoolP256r1 : Prog AArch64.isa :=
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 compressBrainpoolP256r1.body)
+
+/-- The code of `decompressBrainpoolP256r1`, cleanup included, before its frame. -/
+def decompressBrainpoolP256r1.body : Prog VG.AArch64.isa :=
   scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v16, .v17, .v29],
      []⟩
     (Compressed.AArch64.decompress Ecdsa.AArch64.brainpoolp256r1)
+
+/-- `vg_ec_brainpoolp256r1_decompress_public_key`: its code, then the registers that held the
+field elements, and the flags, cleared. -/
+def decompressBrainpoolP256r1 : Prog AArch64.isa :=
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 decompressBrainpoolP256r1.body)
 
 end Fn
 

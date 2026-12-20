@@ -16,12 +16,12 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp512r1_compress_public_key(out: *mut [u8; 65], public: *const [u8; 129], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0x91000044,0x91000026,0x91000423,0x91000061,0x91000062,0xa9005093,0xa9015895,0xa9026097
-.inst 0xa9037899,0x91000014,0x91000080
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000044,0x91000026,0x91000423,0x91000061,0x91000062,0xa9005093
+.inst 0xa9015895,0xa9026097,0xa9037899,0x91000014,0x91000080
 bl {vg_brainpoolp512r1_setup}
 .inst 0xf9401c1e,0xd29e40a1,0xf2ac2b01,0xf2c28941,0xf2e935a1,0xf9050001,0xd28f20a1,0xf2a4e2a1
 .inst 0xf2d62601,0xf2ef27e1,0xf9050401,0xd29ffa61,0xf2b20b41,0xf2df3781,0xf2ea76e1,0xf9050801
@@ -47,7 +47,7 @@ bl {vg_brainpoolp512r1_check_point}
 .inst 0xdac00c21,0x91002691,0xf9000221,0xf9445c01,0x8a030021,0xdac00c21,0x91000691,0xf9000221
 .inst 0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
         vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
@@ -68,12 +68,12 @@ bl {vg_clear_regs}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp512r1_decompress_public_key(out: *mut [u8; 129], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0x91000044,0x91000026,0x91000423,0x91000061,0x91000062,0xa9005093,0xa9015895,0xa9026097
-.inst 0xa9037899,0x91000014,0x91000080
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000044,0x91000026,0x91000423,0x91000061,0x91000062,0xa9005093
+.inst 0xa9015895,0xa9026097,0xa9037899,0x91000014,0x91000080
 bl {vg_brainpoolp512r1_setup}
 .inst 0xf9401c1e,0xd29e40a1,0xf2ac2b01,0xf2c28941,0xf2e935a1,0xf9050001,0xd28f20a1,0xf2a4e2a1
 .inst 0xf2d62601,0xf2ef27e1,0xf9050401,0xd29ffa61,0xf2b20b41,0xf2df3781,0xf2ea76e1,0xf9050801
@@ -250,7 +250,7 @@ bl {vg_brainpoolp512r1_sqr_mul_mod_p}
 .inst 0x8a030021,0xdac00c21,0xf90020c1,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021
 .inst 0x8a010060,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
         vg_brainpoolp512r1_sqr_mul_mod_p = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_sqr_mul_mod_p::vg_brainpoolp512r1_sqr_mul_mod_p,

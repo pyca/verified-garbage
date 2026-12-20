@@ -16,12 +16,12 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_secp256k1_public_key(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0x91000044,0x91000023,0x91000022,0xa9005093,0xa9015895,0xa9026097,0xa9037899,0x91000014
-.inst 0x91000080
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000044,0x91000023,0x91000022,0xa9005093,0xa9015895,0xa9026097
+.inst 0xa9037899,0x91000014,0x91000080
 bl {vg_secp256k1_setup}
 .inst 0xf9401c1e,0xd2800413,0xd2800025
 20:
@@ -60,7 +60,7 @@ bl {vg_secp256k1_mul4_mod_p}
 .inst 0xf942dc01,0x8a030021,0xdac00c21,0xf90010c1,0xa9405013,0xa9415815,0xa9426017,0xa9437819
 .inst 0xd2800021,0x8a010060,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,

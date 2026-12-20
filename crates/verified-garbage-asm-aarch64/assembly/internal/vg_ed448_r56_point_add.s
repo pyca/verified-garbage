@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed448_r56_point_add:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x3, x0, #0
 	movz x12, #65535, lsl #0
 	movk x12, #4095, lsl #16
@@ -385,5 +387,6 @@ vg_ed448_r56_point_add:
 	umov x27, v19.d[0]
 	umov x28, v19.d[1]
 	umov x30, v20.d[1]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

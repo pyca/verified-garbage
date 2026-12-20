@@ -9,6 +9,8 @@ public import VerifiedGarbage.Impl.Scrub.AArch64
 public meta import VerifiedGarbage.Impl.Scrub.AArch64
 public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.X25519.Local
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
 public import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
@@ -104,7 +106,7 @@ theorem noResidue_of_verified {c : Prog isa} {k : Contract isa} {r : Nat} (hv : 
 
 /-! ## The function -/
 
-abbrev x25519BaseCleared : Prog isa := Impl.X25519.AArch64.Fn.x25519Base
+abbrev x25519BaseCleared : Prog isa := Impl.X25519.AArch64.Fn.x25519Base.body
 
 theorem x25519BaseCleared_verified [VG.Proof.Ed25519.AArch64.Divstep.Sound] :
     Verified AArch64.target x25519BaseCleared
@@ -122,7 +124,7 @@ theorem x25519BaseCleared_verified [VG.Proof.Ed25519.AArch64.Divstep.Sound] :
       · rw [hm', hx']; exact id)
     (by decide)
 
-theorem x25519BaseCleared_written [VG.Proof.Ed25519.AArch64.Divstep.Sound] (s : State)
+theorem x25519BaseCleared_written.body [VG.Proof.Ed25519.AArch64.Divstep.Sound] (s : State)
     (t : List Leak) (s' : State)
     (hs : (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts)).pre s)
     (he : Exec isa x25519BaseCleared s t s') :
@@ -136,13 +138,34 @@ theorem x25519BaseCleared_noResidue [VG.Proof.Ed25519.AArch64.Divstep.Sound] :
       (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts)) 0 :=
   noResidue_of_verified x25519BaseCleared_verified ⟨_, by taint_decide_ct⟩
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.X25519.AArch64.Base.x25519BaseCleared_scrubbed [Ed25519.AArch64.Divstep.Sound] :
-    VerifiedScrubbed _root_.VG.AArch64.target Impl.X25519.AArch64.Fn.x25519Base
+/-- `x25519BaseCleared_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.X25519.AArch64.Base.x25519BaseCleared_scrubbed.body [Ed25519.AArch64.Divstep.Sound] :
+    VerifiedScrubbed _root_.VG.AArch64.target Impl.X25519.AArch64.Fn.x25519Base.body
       (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts)) 0 :=
   ⟨Proof.X25519.AArch64.Base.x25519BaseCleared_verified,
     Proof.X25519.AArch64.Base.x25519BaseCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.X25519.AArch64.Base.x25519BaseCleared_scrubbed [Ed25519.AArch64.Divstep.Sound] :
+    VerifiedScrubbed _root_.VG.AArch64.target Impl.X25519.AArch64.Fn.x25519Base
+      (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) (16 * 2 + 16)) 0 :=
+  AArch64.framed_recorded (d := 2) (.withConsts .abi _) (.withConsts .abi _) (x25519Base_local _)
+    x25519BaseCleared_scrubbed.body (by lit_decide) (by decide)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) trivial)
+
+theorem x25519BaseCleared_written [VG.Proof.Ed25519.AArch64.Divstep.Sound] (s : State)
+    (t : List Leak) (s' : State)
+    (hs : (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) (16 * 2 + 16)).pre s)
+    (he : Exec isa Impl.X25519.AArch64.Fn.x25519Base s t s') :
+    Sig.writtenWithin (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) Spec.X25519.x25519BaseSig
+      [("scratch", 1024)] s s' :=
+  AArch64.framed_recorded_written (d := 2) (.withConsts .abi _) (.withConsts .abi _) (x25519Base_local _)
+    x25519BaseCleared_scrubbed.body (by lit_decide) (by decide)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) trivial)
+    x25519BaseCleared_written.body s t s' hs he
 
 end VG.Proof.X25519.AArch64.Base

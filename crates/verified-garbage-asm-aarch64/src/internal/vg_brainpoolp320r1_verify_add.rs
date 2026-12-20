@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_brainpoolp320r1_verify_add() {
     core::arch::naked_asm!(
-        r".inst 0x4e181fdf,0x4e081ebf,0x4e081ede,0x4e181efe,0x4e081f1b,0x4e181f3b,0x910f6015,0x9109c016
-.inst 0x910d8017
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e181fdf,0x4e081ebf,0x4e081ede,0x4e181efe,0x4e081f1b,0x4e181f3b
+.inst 0x910f6015,0x9109c016,0x910d8017
 bl {vg_brainpoolp320r1_prod}
 .inst 0x91100015,0x910a6016,0x910e2017
 bl {vg_brainpoolp320r1_prod}
@@ -96,7 +96,7 @@ bl {vg_add5_mod}
 .inst 0xf9417801,0xf9013c01,0xf9417c01,0xf9014001,0xf9418001,0xf9014401,0xf9418401,0xf9014801
 .inst 0xf9418801,0xf9014c01,0xf9418c01,0xf9015001,0xf9419001,0xf9015401,0xf9419401,0xf9015801
 .inst 0xf9419801,0xf9015c01,0xf9419c01,0xf9016001,0xf941a001,0xf9016401,0xf941a401,0xf9016801
-.inst 0xf941a801,0xf9016c01,0xf941ac01,0xf9017001,0xd65f03c0
+.inst 0xf941a801,0xf9016c01,0xf941ac01,0xf9017001,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_brainpoolp320r1_prod = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_prod::vg_brainpoolp320r1_prod,
         vg_add5_mod = sym crate::ec_brainpoolp320r1::vg_add5_mod::vg_add5_mod,

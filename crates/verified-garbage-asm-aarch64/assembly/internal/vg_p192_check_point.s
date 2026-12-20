@@ -5,6 +5,8 @@
 // gives.
 
 vg_p192_check_point:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1120]
 	ldr x2, [x0, #64]
@@ -238,5 +240,6 @@ vg_p192_check_point:
 	and x2, x2, x3
 	eor x1, x1, x2
 	str x1, [x0, #1464]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

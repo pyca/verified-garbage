@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed25519_scalar_base:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x2, #0]
 	str x20, [x2, #8]
 	str x21, [x2, #16]
@@ -462,5 +464,6 @@ vg_ed25519_scalar_base:
 	str x5, [x0, #8]
 	str x6, [x0, #16]
 	str x7, [x0, #24]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
