@@ -112,6 +112,14 @@ private theorem wiped_scrubbed {k : Contract isa} {name : String} {body : Prog i
     (by kernel_rfl) hs (depth_of_noFrames hd) (by kernel_rfl) (by decide)
     (Nat.le_of_ble_eq_true (by kernel_rfl)) (.inl rfl)
 
+private theorem fpSafe_withClears {c : Prog isa} {cl : Impl.Scrub.AArch64.Clear} {vs : List VReg}
+    (h : Scrub.calleeSide c cl = true) :
+    (Impl.Scrub.AArch64.withClears [] vs none c).fpSafe isa.setsFp isa.savesFp false = true := by
+  refine fpSafe_of_noDit ?_
+  rw [Impl.Scrub.AArch64.withClears, Code.all, Bool.and_eq_true]
+  refine ⟨Code.all_of_allInstrs (Scrub.allInstrs_of_sideAll (Scrub.sideAll_noDit_of_calleeSide h)), ?_⟩
+  simp [Code.all, Impl.Scrub.AArch64.clears, Instr.writesDit]
+
 /-- `vg_aes_ecb_encrypt` over `v`, as emitted: its code with the vector
 registers it writes cleared where it needs no `scratch`, the call wiping
 `scratch`, then its cleanup, otherwise. -/
@@ -122,7 +130,8 @@ theorem encrypt_wipes (v : BlocksImpl) :
   rw [v.encScratch_eq]
   by_cases h : v.scratch = 0
   · simp only [h, ↓reduceIte]
-    exact ⟨Clears.Verified.withClears (encrypt_free v h) v.encVecsOk, v.encRes h _, fun ty _ h => by cases ty <;> cases h⟩
+    exact ⟨Clears.Verified.withClears (encrypt_free v h) v.encVecsOk, v.encRes h _, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_withClears v.encScrub⟩
   · simp only [h, ↓reduceIte]
     exact wiped_scrubbed (encrypt_verified v) (wipedOk enc) (Scrub.sideAll_noDit_of_calleeSide v.encScrub)
       v.encNoFrames
@@ -145,7 +154,8 @@ theorem decrypt_wipes (v : BlocksImpl) :
   rw [v.decScratch_eq]
   by_cases h : v.scratch = 0
   · simp only [h, ↓reduceIte]
-    exact ⟨Clears.Verified.withClears (decrypt_free v h) v.decVecsOk, v.decRes h _, fun ty _ h => by cases ty <;> cases h⟩
+    exact ⟨Clears.Verified.withClears (decrypt_free v h) v.decVecsOk, v.decRes h _, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_withClears v.decScrub⟩
   · simp only [h, ↓reduceIte]
     exact wiped_scrubbed (decrypt_verified v) (wipedOk dec) (Scrub.sideAll_noDit_of_calleeSide v.decScrub)
       v.decNoFrames

@@ -62,7 +62,7 @@ the code may read and write, every general-purpose register (but the low
 `retBits` bits of `x0`, the result), the stack pointer, the condition flags,
 PSTATE.DIT, every SIMD and floating-point register, and every byte of memory
 outside those regions. Not the frame pointer, which is on return what it was
-on entry, whatever the code (`popFp`, `TCB/AArch64/Isa.lean`). -/
+on entry (`VerifiedScrubbed.fpSafe`). -/
 def Outside (retBits : Nat) (s₁ s₂ : State) : Prop :=
   s₁.rd = s₂.rd ∧ s₁.wr = s₂.wr ∧
   (∀ r, r ≠ .x0 → s₁.gpr r = s₂.gpr r) ∧

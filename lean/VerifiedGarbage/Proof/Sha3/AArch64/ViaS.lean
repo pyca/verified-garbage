@@ -167,15 +167,15 @@ theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
         by rw [Nat.add_sub_cancel]; rfl, ?_⟩
       exact memOff_write_in ⟨_, List.mem_singleton_self _, by
         simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩ _ _
-    case pushFp =>
+    case pushFp b =>
       simp only [isa, push] at h
       split at h <;> cases h
       rename_i hc
-      refine ⟨16, 16, Nat.le_refl _, hc, rfl, rfl, fun x hx => ?_⟩
-      refine (memOff_write_in ⟨_, List.mem_singleton_self _, ?_⟩ _ _ x hx).trans
-        (memOff_write_in ⟨_, List.mem_singleton_self _, ?_⟩ _ _ x hx)
-      · simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega
-      · simp only [Region.Contains, BitVec.add_comm _ 8, BitVec.add_sub_cancel]; decide
+      refine ⟨b, 16, hc.1, hc.2.2.2, rfl, rfl, ?_⟩
+      exact fun x hx =>
+        (memOff_write_in ⟨_, List.mem_singleton_self _, by
+          simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩ _ _ x hx).trans
+          (memOff_write_in ⟨_, List.mem_singleton_self _, by simp only [Region.Contains]; bv_omega⟩ _ _ x hx)
   · obtain ⟨hn, h₁, hw, -, -, ho⟩ := push_spec h hf
     exact ⟨pushBytes i, 0, Nat.zero_le _, hn, h₁, by rw [hw, BitVec.add_zero, h₁, Nat.sub_zero],
       by rwa [h₁]⟩

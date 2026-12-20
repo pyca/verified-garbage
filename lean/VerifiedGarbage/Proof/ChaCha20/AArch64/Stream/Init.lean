@@ -352,11 +352,13 @@ returning, which the residue analysis then proves leaves nothing secret
 theorem init_scrubbed : VerifiedScrubbed AArch64.target Impl.ChaCha20.AArch64.Fn.init
     (Spec.ChaCha20.initContract AArch64.abi) 0 :=
   ⟨Clears.Verified.withClears init_verified (by decide),
-    RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, fun ty _ h => by cases ty <;> cases h⟩
+    RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 theorem setNonce_scrubbed : VerifiedScrubbed AArch64.target Impl.ChaCha20.AArch64.Fn.setNonce
     (Spec.ChaCha20.setNonceContract AArch64.abi) 0 :=
   ⟨Clears.Verified.withClears setNonce_verified (by decide),
-    RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, fun ty _ h => by cases ty <;> cases h⟩
+    RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.ChaCha20.AArch64.Stream

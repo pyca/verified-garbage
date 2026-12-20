@@ -14,9 +14,7 @@ public def artifacts : List (Artifact X86_64.target) := [
   { api := Spec.Selftest.addApi
     code := Proof.Selftest.X86_64.addScrubbed
     contract := Spec.Selftest.addContract X86_64.abi
-    verified := ⟨Proof.Selftest.X86_64.addScrubbed_verified,
-      Proof.Selftest.X86_64.addScrubbed_noResidue,
-      Proof.Selftest.X86_64.addScrubbed_retAbi⟩ }]
+    verified := Proof.Selftest.X86_64.addScrubbed_scrubbed }]
 
 spec_apis artifacts
 

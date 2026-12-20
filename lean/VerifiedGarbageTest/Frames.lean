@@ -349,30 +349,47 @@ def a64Dyn : Option AArch64.State := AArch64.push (.allocDyn .x0 .x9 0x4000) a64
 #guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with gpr := fun _ => 16, sp := 0 - 0xff0 }).isSome
 #guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with gpr := fun _ => 16, sp := 0 - 0xfe0 }).isNone
 
--- `stp x29, x30, [sp, #-16]!` and `mov x29, sp`: the record at the new `sp`,
--- the caller's frame pointer below the return address, and `x29` its address.
+-- `stp x29, x30, [sp, #-32]!`: the record at the new `sp`, the caller's frame
+-- pointer below the return address, and a region above it. `mov x29, sp` then
+-- makes it the frame pointer's.
 def a64r : AArch64.State := { a64d with gpr := fun r => if r = .x30 then 0x4444 else 0, fp := 0x12340 }
-def a64Fp : Option AArch64.State := AArch64.push .pushFp a64r
+def a64Fp : Option AArch64.State := (AArch64.push (.pushFp 32) a64r).bind (AArch64.exec .setFp)
 
-#guard (a64Fp.map fun s => (s.sp, s.fp, s.mem.read 0xfff0 8, s.mem.read 0xfff8 8, s.wr.map (·.len))) ==
-  some (0xfff0, 0xfff0, 0x12340, 0x4444, [0, 8])
-#guard AArch64.addrs .pushFp a64r == [0xfff0, 0xfff8]
--- No instruction of the body reaches the record.
+#guard (AArch64.push (.pushFp 32) a64r).map (·.fp) == some 0x12340
+#guard (a64Fp.map fun s => (s.sp, s.fp, s.mem.read 0xffe0 8, s.mem.read 0xffe8 8, s.wr.map (·.len))) ==
+  some (0xffe0, 0xffe0, 0x12340, 0x4444, [16, 8])
+#guard AArch64.addrs (.pushFp 32) a64r == [0xffe0, 0xffe8]
+-- The body can store to its region, but not to the record.
+#guard (a64Fp.bind (AArch64.exec (.strSp .x0 16))).isSome
 #guard (a64Fp.bind (AArch64.exec (.strSp .x0 0))).isNone && (a64Fp.bind (AArch64.exec (.strSp .x0 8))).isNone
--- `ldp x29, x30, [sp], #16` restores both, whatever the body left in `x30`.
-#guard (a64Fp.bind fun s₁ => (AArch64.pop .popFp s₁ (s₁.write .x .x30 1)).map fun s =>
-    (s.sp, s.fp, s.gpr .x30, s.wr.map (·.len))) == some (0x10000, 0x12340, 0x4444, [8])
--- It faults if either saved value has changed.
-#guard (a64Fp.bind fun s₁ => AArch64.pop .popFp s₁ { s₁ with mem := s₁.mem.write 0xfff0 8 0 }).isNone
-#guard (a64Fp.bind fun s₁ => AArch64.pop .popFp s₁ { s₁ with mem := s₁.mem.write 0xfff8 8 0 }).isNone
--- Only the push's own pop closes a frame, whatever the frame pointer was: here
--- the caller's is the stack pointer, which `freeDyn` would take for a back chain,
--- and `allocDyn`'s back chain is no frame record.
-#guard ((AArch64.push .pushFp { a64r with fp := 0x10000 }).bind fun s₁ => AArch64.pop (.freeDyn .x10) s₁ s₁).isNone
-#guard (a64Fp.bind fun s₁ => AArch64.pop (.free 16) s₁ s₁).isNone
-#guard (a64Dyn.bind fun s₁ => AArch64.pop .popFp s₁ s₁).isNone
-#guard (AArch64.push .pushFp { a64r with sp := 8 }).isNone
-#guard (AArch64.exec .pushFp a64r).isNone && (AArch64.exec .popFp a64r).isNone
+
+/-- The frame of `pushFp 32`, closed by `j` after the body `f`. -/
+def a64Close (j : AArch64.Instr) (f : AArch64.State → AArch64.State := id) : Option AArch64.State :=
+  (AArch64.push (.pushFp 32) a64r).bind fun s₁ => (AArch64.exec .setFp s₁).bind fun s₂ => AArch64.pop j s₁ (f s₂)
+
+-- `ldp x29, x30, [sp], #32` restores both, whatever the body left in `x30`.
+#guard ((a64Close (.popFp 32) (·.write .x .x30 1)).map fun s => (s.sp, s.fp, s.gpr .x30, s.wr.map (·.len))) ==
+  some (0x10000, 0x12340, 0x4444, [8])
+-- It faults if the saved frame pointer has changed, or the size is another.
+#guard (a64Close (.popFp 32) fun s => { s with mem := s.mem.write 0xffe0 8 0 }).isNone
+#guard (a64Close (.popFp 16)).isNone && (a64Close (.free 32)).isNone
+#guard (AArch64.push (.pushFp 16) { a64r with sp := 8 }).isNone
+#guard (AArch64.push (.pushFp 8) a64r).isNone && (AArch64.push (.pushFp 512) a64r).isNone
+#guard (AArch64.exec (.pushFp 16) a64r).isNone && (AArch64.exec (.popFp 16) a64r).isNone
+
+-- `Code.fpSafe`: the frame pointer is set first in a frame that saved it, in
+-- every such frame, and nowhere else.
+def a64Safe (c : Prog AArch64.isa) : Bool := c.fpSafe AArch64.isa.setsFp AArch64.isa.savesFp false
+def a64Rec (b : Prog AArch64.isa) : Prog AArch64.isa := .frame (.pushFp 16) b (.popFp 16)
+
+#guard a64Safe (a64Rec (.block [.setFp])) && a64Safe (a64Rec (.seq (.block [.setFp, .addSp .x0 0]) (.block [])))
+#guard a64Safe (a64Rec (.seq (.block [.setFp]) (.call "f" (a64Rec (.block [.setFp])))))
+#guard a64Safe (.frame (.alloc 16) (.block []) (.free 16))
+#guard !a64Safe (.block [.setFp]) && !a64Safe (.frame (.alloc 16) (.block [.setFp]) (.free 16))
+#guard !a64Safe (a64Rec (.block [])) && !a64Safe (a64Rec (.block [.addSp .x0 0, .setFp]))
+#guard !a64Safe (a64Rec (.block [.setFp, .setFp])) && !a64Safe (a64Rec (.call "f" (.block [.setFp])))
+#guard !a64Safe (.frame (.pushFp 32) (.block [.setFp]) (.freeDyn .x9))
+#guard !a64Safe (.frame (.allocDyn .x0 .x9 0) (.block []) (.popFp 32))
 
 def armd : Arm.State := { arm with gpr := fun r => if r = .r0 then 0x2000 else 0, sp := 0x10000 }
 def armDyn : Option Arm.State := Arm.push (.allocDyn .r0 .r12 0x4000) armd

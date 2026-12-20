@@ -410,7 +410,7 @@ theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe
     obtain ⟨ht,hs'⟩ := Exec.det e new
     subst w
     exact ⟨o,l,u,original,raw,ht⟩
-  refine ⟨⟨?_,?_,old.verified.2.2⟩,?_,?_⟩
+  refine ⟨⟨?_,?_,old.verified.2.2⟩,?_,?_,Code.fpSafe_of_forall (fun _ => rfl) _⟩
   · intro s hs
     obtain ⟨o,v,original,abi,post⟩ := old.verified.1 s hs
     obtain ⟨l,u,_,new⟩ := complete_refines f safe original

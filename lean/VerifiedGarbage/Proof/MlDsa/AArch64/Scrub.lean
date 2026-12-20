@@ -866,9 +866,7 @@ private theorem all_mono {q r : Instr → Bool} (hqr : ∀ i, q i = true → r i
 
 private theorem noWrite_of_noTouch (i : Instr) (h : (!i.touchesDit) = true) : (!i.writesDit) = true := by
   unfold Instr.writesDit
-  split
-  · exact h
-  · rfl
+  split <;> first | rfl | exact h
 
 /-- The instructions of `entryS` around its body touch no PSTATE.DIT. -/
 private theorem entryS_all {q : Instr → Bool} (hq : ∀ i, i.touchesDit = false → q i = true)
@@ -938,7 +936,8 @@ private theorem verifiedScrubbedEntrySI {S : List String} {name : String} {c c' 
     noResidue_scrubAllC clearAll_wf (clearAll_keeps _) hv hW hok.sp hdc ha'
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (via_inames hvia hn m (by
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) hrb,
-    fun ty _ h => by cases ty <;> cases h⟩
+    (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAllC (fpSafe_of_noDit ha')⟩
 
 /-- Code verified for runs that agree on the addresses of `f :: fs`, which its
 frame holds among those of `S`, is verified for runs that agree on `S`'s. -/
@@ -1454,7 +1453,8 @@ private theorem messageScrubPre {sg : Sig} {pre : Curry (sg.words abi.ptrBits) (
       (fun s₁ s₂ hp m hm => (Proof.Sha3.AArch64.pub_fnsA hp).2 m (hvia.inames
         (inames_of_noIcall (noIcall_of_sideAll hs)) m (by
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) (by decide),
-    fun ty _ h => by cases ty <;> cases h⟩
+    (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAllC (fpSafe_of_noDit ha')⟩
 
 /-- `messageEntry` for verification: the code of which `c` is the form that
 calls functions by name calls `vg_<module>_verify` as emitted, whose

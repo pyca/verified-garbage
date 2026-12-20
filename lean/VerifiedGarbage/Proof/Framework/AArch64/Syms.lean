@@ -92,15 +92,39 @@ theorem WP.of_syms {c : Prog isa} {s : State} {Q : State → Prop}
 
 /-! ## PSTATE.DIT -/
 
-/-- Whether `i` writes PSTATE.DIT. -/
+/-- Whether `i` writes PSTATE.DIT, or uses the frame pointer, which no
+function's frames save yet: code without either also meets
+`VerifiedScrubbed.fpSafe` (`fpSafe_of_noDit`). -/
 def Instr.writesDit : Instr → Bool
-  | .msrDitImm _ => true
+  | .msrDitImm _ | .setFp | .pushFp _ | .popFp _ => true
   | _ => false
+
+theorem fpSafe_of_instr {i : Instr} (h : (!i.writesDit) = true) : (!isa.setsFp i && !isa.savesFp i) = true := by
+  cases i <;> first | rfl | cases h
+
+/-- Code that never writes PSTATE.DIT, nor uses the frame pointer, meets
+`VerifiedScrubbed.fpSafe`. -/
+theorem fpSafe_of_noDit {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) :
+    c.fpSafe isa.setsFp isa.savesFp false = true := by
+  refine Code.fpSafe_of_allInstrs ?_
+  induction c with
+  | block is =>
+    rw [Code.allInstrs_eq]
+    exact List.all_eq_true.mpr fun i hi => fpSafe_of_instr (List.all_eq_true.mp hc i hi)
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    simp only [Code.all, Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
+  | loop b _ ih | call _ b ih => exact ih hc
+  | frame i b j ih =>
+    simp only [Code.all, Code.allInstrs, Bool.and_eq_true] at hc ⊢
+    exact ⟨⟨Bool.and_eq_true_iff.mp (fpSafe_of_instr hc.1.1), ih hc.1.2⟩, Bool.and_eq_true_iff.mp (fpSafe_of_instr hc.2)⟩
+  | icall i _ b n ihb ihn =>
+    simp only [Code.all, Code.allInstrs, Bool.and_eq_true] at hc ⊢
+    exact ⟨⟨Bool.and_eq_true_iff.mp (fpSafe_of_instr hc.1.1), ihb hc.1.2⟩, ihn hc.2⟩
 
 theorem exec_dit {i : Instr} {s s' : State} (hi : i.writesDit = false) (h : exec i s = some s') :
     s'.dit = s.dit := by
   cases i
-  case msrDitImm => cases hi
+  case msrDitImm | setFp => cases hi
   case ldp | ldpq =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h

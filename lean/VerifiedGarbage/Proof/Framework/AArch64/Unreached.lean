@@ -170,7 +170,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     cases h
     have e₂ : (s.withMem m).syms = s.syms := rfl
     exact ⟨m, by simp only [State.withMem_gpr, e₂, ite_eq_left hk]; rfl, hm⟩
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | pushFp | popFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | pushFp _ | popFp _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
@@ -265,30 +265,36 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
       have := below_body' s.sp (D - bytes) bytes x hx
       rwa [Nat.sub_add_cancel hd] at this
     · exact hA.word (by omega_using [hc]) hd
-  | pushFp =>
+  | pushFp bytes =>
     simp only [push] at h ⊢
     split at h <;> [rename_i hc; cases h]
     cases h
-    have hb : 16 * Instr.frameUnits .pushFp = 16 := rfl
+    have hb : 16 * Instr.frameUnits (.pushFp bytes) = bytes := by
+      simp only [Instr.frameUnits]; omega_using [hc]
     rw [hb] at hd ⊢
-    refine ⟨(m.write (s.sp - 16) 8 s.fp).write (s.sp - 16 + 8) 8 (s.gpr .x30),
-      by simp only [State.withMem_sp, hc, ite_true]; rfl,
+    refine ⟨(m.write (s.sp - BitVec.ofNat 64 bytes) 8 s.fp).write
+        (s.sp - BitVec.ofNat 64 bytes + 8) 8 (s.gpr .x30),
+      by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl,
       (hm.write _ _ _).write _ _ _, ⟨?_, ?_, ?_⟩, ?_⟩
-    · intro q hq x hx
-      simp only [List.mem_append, List.mem_cons] at hq
-      rcases hq with hq | rfl | hq
-      · exact hA.regions q (List.mem_append_left _ hq) x hx
-      · simp only [Region.Contains] at hx; omega_using [hx]
-      · exact hA.regions q (List.mem_append_right _ hq) x hx
-    · change D - 16 ≤ (s.sp - 16).toNat
-      have h16 : (16 : Addr).toNat = 16 := rfl
-      rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, h16]; exact hc), h16]
+    · intro r hr x hx
+      simp only [List.mem_append, List.mem_cons] at hr
+      rcases hr with hr | rfl | hr
+      · exact hA.regions r (List.mem_append_left _ hr) x hx
+      · refine hA.stack x ?_
+        have := hA.room
+        obtain ⟨h16, -, -, hsp⟩ := hc
+        simp only [Region.Contains] at hx ⊢; bv_omega
+      · exact hA.regions r (List.mem_append_right _ hr) x hx
+    · change D - bytes ≤ (s.sp - BitVec.ofNat 64 bytes).toNat
+      have hb64 : (BitVec.ofNat 64 bytes).toNat = bytes :=
+        by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt hc.2.2.2 s.sp.isLt)
+      rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, hb64]; exact hc.2.2.2), hb64]
       omega_using [hA.room, hd]
     · intro x hx
       refine hA.stack x ?_
-      have := below_body' s.sp (D - 16) 16 x hx
+      have := below_body' s.sp (D - bytes) bytes x hx
       rwa [Nat.sub_add_cancel hd] at this
-    · exact hA.word (n := 16) (by decide) hd
+    · exact hA.word (by omega_using [hc]) hd
   | push r =>
     simp only [push] at h ⊢
     split at h <;> [rename_i hc; cases h]
@@ -343,7 +349,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
 
 /-- Closing a frame, with other bytes in `X`. -/
 theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreached X D s₂) {m₁ m₂ : Mem}
-    (hm₁ : AgreeOff X s₁.mem m₁) (hm : AgreeOff X s₂.mem m₂) (hX : ∀ x, (Region.mk s₁.sp 16).Contains x 1 → ¬ X x)
+    (hm : AgreeOff X s₂.mem m₂) (hX : ∀ x, (Region.mk s₁.sp 16).Contains x 1 → ¬ X x)
     (h : pop j s₁ s₂ = some s') :
     ∃ m', pop j (s₁.withMem m₁) (s₂.withMem m₂) = some (s'.withMem m') ∧ AgreeOff X s'.mem m' := by
   cases j with
@@ -387,21 +393,21 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     simp only [State.withMem_sp, State.withMem_wr, hc, ne_eq, not_false_eq_true, and_self, ite_true,
       State.withMem_mem, ← hread₁, ← hread₂]
     rfl
-  | popFp =>
+  | popFp bytes =>
     simp only [pop] at h ⊢
     split at h <;> [rename_i hc; cases h]
     cases h
-    have hr {m m' : Mem} (ha : AgreeOff X m m') : m.read s₁.sp 8 = m'.read s₁.sp 8 ∧
-        m.read (s₁.sp + 8) 8 = m'.read (s₁.sp + 8) 8 :=
-      ⟨read_agree ha fun x hx => hX x (by simp only [Region.Contains] at hx ⊢; omega_using [hx]),
-        read_agree ha fun x hx => hX x (by simp only [Region.Contains] at hx ⊢; bv_omega)⟩
-    obtain ⟨e₁, e₁'⟩ := hr hm₁
-    obtain ⟨e₂, e₂'⟩ := hr hm
-    rw [← hc.1] at e₂ e₂'
-    refine ⟨lose m₂ s₂.sp 16 s₂.unknowns, ?_, hm.lose _ _ _⟩
-    rw [e₂, e₂', e₁, e₁'] at hc
-    rw [e₂, e₂']
-    exact ite_eq_left hc
+    have hread₁ : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 :=
+      read_agree hm fun x hx => hX x (by
+        rw [← hc.2.2.2.1]; simp only [Region.Contains] at hx ⊢; omega)
+    have hread₂ : s₂.mem.read (s₂.sp + 8) 8 = m₂.read (s₂.sp + 8) 8 :=
+      read_agree hm fun x hx => hX x (by
+        rw [← hc.2.2.2.1]; simp only [Region.Contains] at hx ⊢; bv_omega)
+    have hc' := hc
+    rw [hread₁] at hc'
+    refine ⟨lose m₂ s₂.sp bytes s₂.unknowns, ?_, hm.lose _ _ _⟩
+    rw [hread₂]
+    exact ite_eq_left hc'
   | freeDyn tmp =>
     simp only [pop] at h ⊢
     split at h
@@ -504,7 +510,7 @@ theorem Exec.unreached {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec i
     obtain ⟨m₁, e₁, a₁, hA₁, hX⟩ := push_unreached hA (by omega_using [hd]) hm hp
     obtain ⟨m₂, e₂, a₂⟩ := ih (by omega_using [hd]) hA₁ a₁
     have r := Exec.rdwr hb
-    obtain ⟨m', e', a'⟩ := pop_unreached (hA₁.withRegions r.1 r.2.1 r.2.2) a₁ a₂ hX hq
+    obtain ⟨m', e', a'⟩ := pop_unreached (m₁ := m₁) (hA₁.withRegions r.1 r.2.1 r.2.2) a₂ hX hq
     refine ⟨m', ?_, a'⟩
     have ex := Exec.frame (M := isa) (i := _) (j := _) e₁ e₂ e'
     simpa only [isa, addrs_withMem] using ex

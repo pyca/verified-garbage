@@ -2626,7 +2626,7 @@ theorem VerifiedScrubbed.kSeq {c : Prog isa} {k : Contract isa} {rb : Nat} {kc :
     (hv : Verified target c k) (hnr : NoResidueBut kc c k rb) (hret : RetAbi target c k) (hpost : PostOut k rb) :
     VerifiedScrubbed target (Impl.Scrub.X86_64.kSeq c kc) k rb := by
   obtain ⟨hcor, hct, hsat⟩ := hv
-  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩, ?_, ?_⟩
+  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩, ?_, ?_, Code.fpSafe_of_forall (fun _ => rfl) _⟩
   · obtain ⟨t, u, he, ha, hq⟩ := hcor s hs
     refine ⟨t, kZeroed kc u, kSeq_of_exec kc he, ?_, ?_⟩
     · rw [kZeroed_eq]; exact ha

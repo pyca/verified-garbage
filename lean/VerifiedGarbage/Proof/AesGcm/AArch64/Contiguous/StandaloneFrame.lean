@@ -24,10 +24,18 @@ def leafContract (extra : State → Prop) : Contract isa where
   post := result
   pub a b := onePub 3 a b ∧ a.dit=b.dit
 
+/-- What each path of a branch on public lengths proves: it uses the frame
+pointer as `VerifiedScrubbed.fpSafe` says, whether or not any state reaches
+it, and it is verified and scrubbed if one does. -/
+abbrev Checked (p : State → Prop) (code : Prog isa) : Prop :=
+  code.fpSafe isa.setsFp isa.savesFp false = true ∧
+    ((∃ s, (leafContract p).pre s) → VerifiedScrubbed target code (leafContract p) 0)
+
 theorem scrubLeaf {cl : Clear} {p : State → Prop} {code : Prog isa} {W : Nat}
     (sizes : 0<W ∧ W≤2640 ∧ W%16=0)
-    (side : scrubSide code W 0 cl [] = true) (raw : Verified target code (leafContract p)) :
-    VerifiedScrubbed target (scrubAll W 0 cl code) (leafContract p) 0 := by
+    (side : scrubSide code W 0 cl [] = true)
+    (raw : (∃ s, (leafContract p).pre s) → Verified target code (leafContract p)) :
+    Checked p (scrubAll W 0 cl code) := by
   have hk : ScrubAllOk (leafContract p) W 0 := by
     refine ⟨fun s hs => Nat.le_trans sizes.2.1 hs.1.room,?_,fun _ _ hp => hp.1.2.2.2.2.2.2.2.2.1⟩
     intro s t u hs post mem _
@@ -37,7 +45,10 @@ theorem scrubLeaf {cl : Clear} {p : State → Prop} {code : Prog isa} {W : Nat}
       change (a-(s.sp-BitVec.ofNat 64 W)).toNat+1 ≤ W
       exact bad)
   obtain ⟨wf,kp,dit,rb⟩ := keeps_of_side side
-  refine ⟨Verified.scrubAllOfV raw hk side,?_,fun ty _ h => by cases ty <;> cases h⟩
+  have fp := fpSafe_scrubAll (W := W) (rb := 0) (cl := cl) (fpSafe_of_noDit dit)
+  refine ⟨fp,fun sat => ?_⟩
+  have raw := raw sat
+  refine ⟨Verified.scrubAllOfV raw hk side,?_,(fun ty _ h => by cases ty <;> cases h),fp⟩
   simp only [scrubSide,Nat.ne_of_gt sizes.1,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at side
   refine noResidue_scrubAll wf kp raw ⟨sizes.1,by omega,sizes.2.2⟩ hk.sp side.1.1.1.1.1.2 dit ?_ rb
   intro _ _ _ n hn
@@ -119,10 +130,9 @@ theorem frame_rel (v : GcmImpl) {a b : State} (ca : Caller a) (cb : Caller b)
 theorem standaloneLeaf (v : GcmImpl) (run : BodyOk v) (rel : BodyRel v)
     (sz : 768 ≤ v.calls.pwWn ∧ v.calls.pwWn ≤ 2560 ∧ v.calls.pwWn%16=0)
     (check : (withStackArgScratch (v.calls.pwWn+32) 2 (bodyWith v.calls false)).allInstrs keepsV = true)
-    (side : VG.AArch64.Scrub.scrubSide (frame v.calls) (v.calls.pwWn+32) 0 (clear v.calls) [] = true)
-    (sat : ∃ s, (leafContract (fun _ => True)).pre s) :
-    VerifiedScrubbed target (prog v.calls) (leafContract (fun _ => True)) 0 := by
+    (side : VG.AArch64.Scrub.scrubSide (frame v.calls) (v.calls.pwWn+32) 0 (clear v.calls) [] = true) :
+    Checked (fun _ => True) (prog v.calls) := by
   apply scrubLeaf (by omega) side
-  exact ⟨fun _ h => frame_ok v h.1 h.2.1 run sz (frameVectors v.calls check),ct_of (fun _ _ pa pb pub => frame_rel v pa.1 pb.1 pa.2.1 pb.2.1 rel sz pub.1),sat⟩
+  exact fun sat => ⟨fun _ h => frame_ok v h.1 h.2.1 run sz (frameVectors v.calls check),ct_of (fun _ _ pa pb pub => frame_rel v pa.1 pb.1 pa.2.1 pb.2.1 rel sz pub.1),sat⟩
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Standalone

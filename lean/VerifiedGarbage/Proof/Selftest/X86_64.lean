@@ -116,4 +116,9 @@ theorem addScrubbed_retAbi :
     RetAbi X86_64.target addScrubbed (Spec.Selftest.addContract X86_64.abi) :=
   fun ty _ h => by cases ty <;> cases h
 
+/-- The function as its registration binds it. -/
+theorem addScrubbed_scrubbed :
+    VerifiedScrubbed X86_64.target addScrubbed (Spec.Selftest.addContract X86_64.abi) 64 :=
+  ⟨addScrubbed_verified, addScrubbed_noResidue, addScrubbed_retAbi, Code.fpSafe_of_forall (fun _ => rfl) _⟩
+
 end VG.Proof.Selftest.X86_64

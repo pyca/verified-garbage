@@ -58,8 +58,8 @@ theorem verified_align {c : Prog isa} {K : Contract isa} (k : Nat) (h : Verified
 /-- A registered function's proof, for its code with `align k` first. -/
 theorem verifiedScrubbed_align {c : Prog isa} {K : Contract isa} {r : Nat} (k : Nat)
     (h : VerifiedScrubbed target c K r) : VerifiedScrubbed target (.seq (.block [.align k]) c) K r := by
-  obtain ⟨v, n, a⟩ := h
-  refine ⟨verified_align k v, ?_, ?_⟩
+  obtain ⟨v, n, a, -⟩ := h
+  refine ⟨verified_align k v, ?_, ?_, Code.fpSafe_of_forall (fun _ => rfl) _⟩
   · change NoResidue (.seq (.block [.align k]) c) K r
     unfold NoResidue
     rw [exec_align_seq]

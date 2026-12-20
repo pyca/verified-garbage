@@ -66,6 +66,23 @@ theorem of_scrubSide {c : Prog isa} {W rb : Nat} {cl : Clear} (h : scrubSide c W
   | nil => rfl
   | cons f fs => exact absurd (ht f (by simp [hn])) (by simp)
 
+/-- `withPtrArg`'s own instructions do not use the frame pointer. -/
+theorem fpSafe_withPtrArg {bytes m : Nat} {r : Reg} {off : Nat} {c : Prog isa}
+    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    (withPtrArg bytes m r off c).fpSafe isa.setsFp isa.savesFp false = true := by
+  have h : Code.fpSafe isa.setsFp isa.savesFp false (.block (setPtrArgs bytes m r off) : Prog isa) = true := by
+    refine Code.fpSafe_of_allInstrs ?_
+    rw [Code.allInstrs_eq]
+    refine List.all_eq_true.mpr fun i hi => ?_
+    change i ∈ setPtrArgs bytes m r off at hi
+    simp only [setPtrArgs, copyArg, List.cons_append, List.mem_cons, List.mem_append, List.mem_flatMap,
+      List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | ⟨_, -, rfl | rfl⟩ | rfl | rfl <;> rfl
+  change (Code.fpSafe isa.setsFp isa.savesFp false (.block (setPtrArgs bytes m r off) : Prog isa) &&
+    c.fpSafe isa.setsFp isa.savesFp false) = true
+  rw [h, hc]
+  rfl
+
 /-! ## The prepared function -/
 
 /-- The powers' parameter. -/
@@ -150,7 +167,8 @@ theorem scrubbed_prepared {F : Prog isa} {W rb bytes : Nat}
     noResidue_widenFirst (n := 32) (n' := 49) (by decide) hk' hl' hF.verified hF.noResidue hpM hextra
   exact ⟨Verified.ptrArg hVM hk hb hpw h0 hpre hpost hpostOut hleak hsat hlO,
     noResidue_ptrArg hVM hRM hk hb hpw h0 hall hic hd hpre hleak hlO,
-    fun ty _ h => by cases ty <;> cases h⟩
+    (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_withPtrArg hF.fpSafe⟩
 
 end
 

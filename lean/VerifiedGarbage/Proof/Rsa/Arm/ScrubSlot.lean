@@ -84,7 +84,8 @@ theorem verifiedScrubbedAll2Fns {A : Abi isa} (hA : ScrubAbi A) {fns : List Stri
       (sig.contract ((A.withFns fns).withTables sig ts) pre post wa (a + b) leak) rb := by
   obtain ⟨h₁, h₂⟩ := Proof.Rsa.Arm.ScrubTwo.Verified.scrubAll2S ((hA.withFns fns).tables sig ts) hv hd
     (fnsCall_pub hc) ha hb e hpost
-  exact ⟨h₁, h₂, fun ty _ h => by cases ty <;> cases h⟩
+  exact ⟨h₁, h₂, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 /-- Membership in the functions of the tables, among those of `fns` too. -/
 theorem fns_right {α : Type} {P : α → Prop} {fns T : List String} {l : List α} {nm : α → String}

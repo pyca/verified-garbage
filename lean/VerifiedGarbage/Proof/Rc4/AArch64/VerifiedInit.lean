@@ -792,6 +792,7 @@ theorem _root_.VG.Proof.Rc4.AArch64.initCleared_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Rc4.AArch64.Fn.init
       (Spec.Rc4.initContract AArch64.abi) 32 :=
   ⟨Proof.Rc4.AArch64.initCleared_verified,
-    Proof.Rc4.AArch64.initCleared_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.Rc4.AArch64.initCleared_noResidue _, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Rc4.AArch64

@@ -818,7 +818,7 @@ theorem parameterInit_asked :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Generation.init
       (Proof.Dsa.parameterInitAskedContract PPC64LE.abi) 32 :=
   ⟨Proof.Dsa.PPC64LE.Gen.init_verified, Proof.Dsa.PPC64LE.Gen.init_noResidue _ _,
-    PPC64LE.Scrub.retAbi_of_endsLi (by decide)⟩
+    PPC64LE.Scrub.retAbi_of_endsLi (by decide), Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 theorem parameterInit_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Generation.init

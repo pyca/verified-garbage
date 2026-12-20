@@ -581,7 +581,8 @@ theorem signDet_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variant
                 (Spec.Sha3.bytesAt m sg sha2_128s.sigLen) (Spec.Sha3.bytesAt m₁ sg sha2_128s.sigLen) r := hq
             rw [← bytesAt_of' (Nat.le_refl _) hb'.2.2.2.1] at h'
             exact h'))
-  · exact ⟨r.1, r.2, fun ty _ h => by cases ty <;> cases h⟩
+  · exact ⟨r.1, r.2, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
   · have := entry_noMmx (m := 8) (k := 8) (rb := 32) (W := Impl.SlhDsa.X86.SharedSha2.stackS)
       (name := "vg_slhdsa_sha2_128s_sign_shared") (sfx := T.sfx) (ns := slotNames (fnsOf T b "128s")) hm₀ (by decide)
     simp only [Impl.SlhDsa.X86.Fn.signDetBody, Code.allInstrs, Bool.and_eq_true]

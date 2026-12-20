@@ -42,14 +42,14 @@ def entryS (S : List String) (R : List (String × VReg)) (name : String) (body :
 
 /-- The bytes of stack a push takes. -/
 def frameBytes : Instr → Nat
-  | .alloc bytes | .pushPair _ _ bytes => bytes
+  | .alloc bytes | .pushPair _ _ bytes | .pushFp bytes => bytes
   | _ => 16
 
 /-- Whether the bytes a frame's push takes are fixed (`frameBytes`) and
 all in its region: not `allocDyn`'s, whose size is in a register, nor
 `pushFp`'s, whose frame record is in none. -/
 def fixedFrame : Instr → Bool
-  | .allocDyn .. | .pushFp => false
+  | .allocDyn .. | .pushFp _ => false
   | _ => true
 
 /-- Replace calls of the functions in the entry frame by indirect calls.

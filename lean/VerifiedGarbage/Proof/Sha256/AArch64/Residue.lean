@@ -40,7 +40,8 @@ theorem _root_.VG.Proof.Sha256.AArch64.Residue.init224_scrubbed :
     VerifiedScrubbed _root_.VG.AArch64.target Impl.Sha256.AArch64.Stream.init224
       (Spec.Sha256.init224Contract AArch64.abi) 0 :=
   ⟨Proof.Sha256.AArch64.Shared.init224,
-    Proof.Sha256.AArch64.Residue.init224_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.Sha256.AArch64.Residue.init224_noResidue _, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -48,6 +49,7 @@ theorem _root_.VG.Proof.Sha256.AArch64.Residue.init_scrubbed :
     VerifiedScrubbed _root_.VG.AArch64.target Impl.Sha256.AArch64.Stream.init
       (Spec.Sha256.initContract AArch64.abi) 0 :=
   ⟨Proof.Sha256.AArch64.Shared.init,
-    Proof.Sha256.AArch64.Residue.init_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.Sha256.AArch64.Residue.init_noResidue _, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Sha256.AArch64.Residue

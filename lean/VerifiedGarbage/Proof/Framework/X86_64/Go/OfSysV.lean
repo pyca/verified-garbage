@@ -40,7 +40,7 @@ theorem verified_of_sysV {c : Prog X86_64.isa} {k : Contract X86_64.isa}
 /-- A System V artifact's proof, on the Go target. -/
 theorem ofSysV {c : Prog X86_64.isa} {k : Contract X86_64.isa} {b : Nat}
     (h : VerifiedScrubbed X86_64.target c k b) : VerifiedScrubbed X86_64Go.target c k b :=
-  ⟨verified_of_sysV h.verified, h.noResidue, h.retAbi⟩
+  ⟨verified_of_sysV h.verified, h.noResidue, h.retAbi, h.fpSafe⟩
 
 /-- An x86-64 artifact, as one of the Go target: the same code, contract and
 facts, all of which read only what the two targets share (the ISA model and

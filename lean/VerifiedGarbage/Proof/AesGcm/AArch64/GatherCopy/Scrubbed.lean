@@ -151,7 +151,7 @@ theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsFlags i = true)
 
 /-- Whether an instruction is not a frame's release. -/
 def notPop : Instr → Bool
-  | .free _ | .pop _ | .popPair .. | .popFp | .freeDyn _ => false
+  | .free _ | .pop _ | .popPair .. | .popFp _ | .freeDyn _ => false
   | _ => true
 
 /-- Code without frames' releases or calls keeps the unknowns. -/
@@ -280,7 +280,8 @@ theorem run_parts (f : Fn) (hv : Verified target f.code calleeContract)
       exact ⟨rfl, rfl, rfl, rfl⟩
     · rw [dc, gd, ed]; rfl
     · rw [uc, guk, euk]; rfl
-    · rw [Exec.fp ep, Exec.fp eg, Exec.fp ee]; rfl
+    · rw [Exec.fp (by decide) ep, Exec.fp (by decide) eg,
+        Exec.fp (by decide) ee]; rfl
   -- The call.
   cases ec with
   | call hcall hbody hret =>
@@ -1036,7 +1037,23 @@ theorem sealGatherPrepared_scrubbed (g : GcmVariant) :
       (guard_hb (fun _ h => h) (fun _ h => h) (fun _ _ q => q) (fun _ _ q => q))
       (fun s s' u u' hs hs' hq e e' => ?_) copySat_pre,
     Scrub.noResidue_entryBranch (p := isLong) lR cR (fun s u t hs e => ?_)
-      (fun s s' u u' t t' hs hs' hq ho e e' => ?_), fun ty _ h => by cases ty <;> cases h⟩
+      (fun s s' u u' t t' hs hs' hq ho e e' => ?_), (fun ty _ h => by cases ty <;> cases h),
+    ?_⟩
+  rotate_left 3
+  · have hl := (DirectGather.wrapGeneral g.impl.callsOk (DirectGather.generalGather_verified g.impl)).fpSafe
+    have hc : (copySeal (contiguous g.calls GhashWithImpl.aes.fn)).fpSafe isa.setsFp isa.savesFp false = true := by
+      change (!false && isa.savesFp (.alloc 32) == isa.savesFp (.free 32) &&
+        (Code.fpSafe _ _ false (.block entry) && (Code.fpSafe _ _ false SealGather.gather &&
+          (Code.fpSafe _ _ false (.block (wipe ++ callArgs)) &&
+            (!false && Code.fpSafe _ _ false (contiguous g.calls GhashWithImpl.aes.fn).code &&
+              Code.fpSafe _ _ false (.block [Instr.ldrSp .x30 16])))))) = true
+      rw [show Code.fpSafe _ _ false (contiguous g.calls GhashWithImpl.aes.fn).code = true from hS.fpSafe]
+      rfl
+    change (Code.fpSafe isa.setsFp isa.savesFp false (.block GatherCopy.guard) &&
+      (!false && (true && Code.fpSafe _ _ false (DirectGather.longSeal g.calls)) &&
+        Code.fpSafe _ _ false (copySeal _))) = true
+    rw [hc, show Code.fpSafe _ _ false (DirectGather.longSeal g.calls) = true from hl]
+    rfl
   · rw [guard_run s (arg1_in hs)] at e
     rw [guard_run s' (arg1_in hs')] at e'
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj e)

@@ -78,10 +78,12 @@ refuses (`Printer.unencodable`):
   `x28` or `w28`. Go's assembler refuses the name `R28` too, which a
   branch on `x28` would print (`Reg.go`), and the emitter refuses any line
   that names it (`TCB/AArch64/Go/Emit.lean`).
-* **Every other write of the stack pointer**: `push`, `pop`, `pushPair`,
-  `popPair`, `pushFp` and `popFp`, writeback forms whose base is `sp`. Go 1.27's assembler
+* **Every other write of the stack pointer**: `push`, `pop`, `pushPair` and
+  `popPair`, writeback forms whose base is `sp`. Go 1.27's assembler
   tracks none of them, and Go 1.28's only the pair forms (upstream
   `b4a73154`), so the linker would not count their stack.
+* A frame that saves the frame pointer (`pushFp`, `popFp`, writeback forms
+  too, and `setFp`): no Go function has one yet.
 * `mrs`/`msr` of PSTATE.DIT, which Go keeps (`TCB/AArch64/Go/Target.lean`).
 
 `blr xn` is Go's `CALL (Rn)`, which assembles to the same word. The linker's
@@ -108,8 +110,9 @@ def Instr.namesG (i : Instr) : Bool :=
 /-- Why the Go printer has no form for an instruction other than its
 operands, or `none`. -/
 def Instr.goRefused : Instr → Option String
-  | .push _ | .pop _ | .pushPair .. | .popPair .. | .pushFp | .popFp =>
+  | .push _ | .pop _ | .pushPair .. | .popPair .. | .pushFp _ | .popFp _ =>
     some "it moves the stack pointer in a form Go's assembler does not track"
+  | .setFp => some "it sets the frame pointer, which Go's assembler does where it opens a frame"
   | .mrsDit _ | .msrDitImm _ => some "it reads or writes PSTATE.DIT, which Go keeps"
   | .allocDyn .. | .freeDyn _ => some "its frame's size is in a register, which Go's assembler \
       cannot record in the function's stack-pointer table (pcsp), nor its linker add up in the \
@@ -292,12 +295,12 @@ def emitter : Emitter isa where
   reservedDoc n := if n = 0 then none else some s!"the {n} bytes of stack below the stack pointer"
   callBytes := 0
   frameBytes
-    | .push _ | .pushFp => 16
-    | .pushPair _ _ bytes | .alloc bytes => bytes
+    | .push _ => 16
+    | .pushPair _ _ bytes | .pushFp bytes | .alloc bytes => bytes
     | _ => 0
   -- An `alloc`, printed without its probes, accesses none of the stack.
   frameAccesses
-    | .push _ | .pushPair .. | .pushFp => [0]
+    | .push _ | .pushPair .. | .pushFp _ => [0]
     | _ => []
 
 end VG.AArch64Go

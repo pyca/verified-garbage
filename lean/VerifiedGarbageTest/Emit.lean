@@ -189,6 +189,7 @@ theorem verified : VerifiedScrubbed target code (Spec.Selftest.addContract abi) 
       argRegs] [sat] using sat)
   noResidue := trivial
   retAbi ty _ h := by cases ty <;> cases h
+  fpSafe := Code.fpSafe_of_allInstrs (by decide)
 
 /-- Its registration, whose proofs the kernel accepts. -/
 def artifacts : List (Artifact target) :=
@@ -245,6 +246,7 @@ theorem verified :
       [VG.Artifacts.TestAbi.AArch64.sat] using VG.Artifacts.TestAbi.AArch64.sat)
   noResidue := RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _
   retAbi ty _ h := by cases ty <;> cases h
+  fpSafe := Code.fpSafe_of_allInstrs (by decide)
 
 /-- Its registration, whose proofs the kernel accepts. -/
 def artifacts : List (Artifact VG.AArch64.target) :=

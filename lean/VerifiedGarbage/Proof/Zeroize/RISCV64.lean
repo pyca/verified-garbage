@@ -274,6 +274,7 @@ secret residue: the theorem its registration binds. -/
 theorem scrubbed :
     VerifiedScrubbed target zeroize (Spec.Zeroize.zeroizeContract abi)
       (Spec.Zeroize.zeroizeSig.retBits abi.ptrBits) :=
-  ⟨verified, noResidue _ _, fun _ _ _ h => by cases h⟩
+  ⟨verified, noResidue _ _, (fun _ _ _ h => by cases h),
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 end VG.Proof.Zeroize.RISCV64

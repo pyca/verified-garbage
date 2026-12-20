@@ -59,5 +59,6 @@ theorem _root_.VG.Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed :
       (Spec.Rc2.cbcInitContract AArch64.abi 592) 32 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cbcInitBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cbcInitScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
+    (Code.fpSafe_of_allInstrs (by lit_decide))
 
 end VG.Proof.Rc2.AArch64.InitResidue

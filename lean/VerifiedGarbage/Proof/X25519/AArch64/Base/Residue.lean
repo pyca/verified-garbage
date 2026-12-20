@@ -142,6 +142,7 @@ theorem _root_.VG.Proof.X25519.AArch64.Base.x25519BaseCleared_scrubbed [Ed25519.
     VerifiedScrubbed _root_.VG.AArch64.target Impl.X25519.AArch64.Fn.x25519Base
       (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts)) 0 :=
   ⟨Proof.X25519.AArch64.Base.x25519BaseCleared_verified,
-    Proof.X25519.AArch64.Base.x25519BaseCleared_noResidue, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.X25519.AArch64.Base.x25519BaseCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.X25519.AArch64.Base

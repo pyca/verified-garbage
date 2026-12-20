@@ -738,7 +738,7 @@ theorem parameterInit_asked :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Generation.init
       (Proof.Ffdh.parameterInitAskedContract PPC64LE.abi) 32 :=
   ⟨Proof.Ffdh.PPC64LE.Generation.init_verified, Proof.Ffdh.PPC64LE.Generation.init_noResidue _ _,
-    PPC64LE.Scrub.retAbi_of_endsLi (by decide)⟩
+    PPC64LE.Scrub.retAbi_of_endsLi (by decide), Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 theorem parameterInit_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Generation.init
@@ -756,6 +756,6 @@ theorem keyInit_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.KeyGeneration.init
       (Spec.Ffdh.keyInitContract PPC64LE.abi) 32 :=
   ⟨Proof.Ffdh.PPC64LE.KeyGeneration.init_verified, Proof.Ffdh.PPC64LE.KeyGeneration.init_noResidue _ _,
-    PPC64LE.Scrub.retAbi_of_endsLi (by decide)⟩
+    PPC64LE.Scrub.retAbi_of_endsLi (by decide), Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 end VG.Proof.Ffdh.PPC64LE.Scrub

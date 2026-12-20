@@ -376,7 +376,8 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (d : Nat) (c
   subst hb
   have h := scrubAll_ok r hs hd hpost
   simp only [scrubSide, Bool.and_eq_true] at hs
-  exact ⟨h.1, h.2, retAbi_scrub r hs.2 (wf_of_wfB hs.1.1.2).gs⟩
+  exact ⟨h.1, h.2, retAbi_scrub r hs.2 (wf_of_wfB hs.1.1.2).gs,
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 /-- `verifiedScrubbedAll`, of code that wipes its own frame
 (`withStackScratchWiped bytes reg words body`, with no frame inside it): its
@@ -391,6 +392,7 @@ theorem verifiedScrubbedWiped {api : Api} (r : Unscrubbed api target) (bytes : N
   subst hb
   have h := scrubWiped_ok r hc hs hst hpost
   simp only [wipedSide, Bool.and_eq_true] at hs
-  exact ⟨h.1, h.2, retAbi_scrub r hs.2 (wf_of_wfB hs.1.1.2).gs⟩
+  exact ⟨h.1, h.2, retAbi_scrub r hs.2 (wf_of_wfB hs.1.1.2).gs,
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 end VG.PPC64LE.Scrub

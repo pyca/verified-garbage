@@ -402,7 +402,8 @@ theorem enter_scrubbed :
   have h := Scrub.scrubSideG_ok (lm := Impl.Scrub.X86_64.loopMin) (api := Spec.Mcdt.enterApi) { code := enter, stack := 8, verified := verified }
     .sse .avx false [0] [8] [.rcx, .rdx] (by lit_decide) enterOut (RScrub.resOk_allC _ _ (by decide) rfl)
     (by decide)
-  exact ⟨h.1, h.2.noResidue (by unfold Impl.Scrub.X86_64.kRegsOf; rfl), fun ty _ h => by cases ty <;> cases h⟩
+  exact ⟨h.1, h.2.noResidue (by unfold Impl.Scrub.X86_64.kRegsOf; rfl), (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 theorem enter_spSafe : Impl.Mcdt.X86_64.enterCall.all (fun i => !X86_64.isa.writesSp i) = true := by
   sp_safe

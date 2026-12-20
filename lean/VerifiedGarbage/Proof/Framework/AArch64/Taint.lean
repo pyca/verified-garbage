@@ -94,9 +94,10 @@ def stepFn : Instr → Step
   | .barrier _ => ⟨fun τ => some τ⟩
   -- The frame pointer is not tracked: it holds no data, and nothing reads it
   -- but a frame's push, which stores it.
+  | .setFp => ⟨fun τ => some τ⟩
   -- Frames are analysed by the `push` and `pop` hooks (`Taint.push`,
   -- `Taint.pop`), not here.
-  | .push .. | .pop .. | .pushPair .. | .popPair .. | .pushFp | .popFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ =>
+  | .push .. | .pop .. | .pushPair .. | .popPair .. | .pushFp _ | .popFp _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ =>
     ⟨fun _ => none⟩
 
 /-- Apply the preclassified instruction to the incoming taint. -/
@@ -475,7 +476,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.1, ha.2⟩
-  | barrier _ =>
+  | barrier _ | setFp =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha⟩
@@ -486,14 +487,14 @@ theorem cond_sound {τ : T} {c : Cond} {s₁ s₂ : State} (ha : Agree τ s₁ s
 
 /-- A frame's push stores to memory, which is secret. -/
 def push (τ : T) : Instr → Option T
-  | .push _ | .pushPair .. | .pushFp | .alloc _ => some τ
+  | .push _ | .pushPair .. | .pushFp _ | .alloc _ => some τ
   | _ => none
 
 /-- A frame's pop loads a secret. -/
 def pop (τ : T) : Instr → Option T
   | .pop r => some (τ.erase r)
   | .popPair t1 t2 _ => some ((τ.erase t1).erase t2)
-  | .popFp => some (τ.erase .x30)
+  | .popFp _ => some (τ.erase .x30)
   | .free _ => some τ
   | _ => none
 
@@ -530,7 +531,7 @@ theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Stat
     refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
     simp only [RegSet.mem_erase] at hr'
     simp [State.write, hr'.1, hr'.2.1, h.2 r' hr'.2.2]
-  case popFp =>
+  case popFp bytes =>
     refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
     simp only [RegSet.mem_erase] at hr'
     simp [State.write, hr'.1, h.2 r' hr'.2]

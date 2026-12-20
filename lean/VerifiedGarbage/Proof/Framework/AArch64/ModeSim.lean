@@ -18,9 +18,10 @@ data that agree but in DIT (`ConstantTime.withDit`).
 
 namespace VG.AArch64
 
-/-- `mrsDit` and `msrDitImm`, the instructions that read or write PSTATE.DIT. -/
+/-- `mrsDit` and `msrDitImm`, the instructions that read or write PSTATE.DIT,
+and those that use the frame pointer, as `Instr.writesDit` counts them. -/
 def Instr.touchesDit : Instr → Bool
-  | .mrsDit _ | .msrDitImm _ => true
+  | .mrsDit _ | .msrDitImm _ | .setFp | .pushFp _ | .popFp _ => true
   | _ => false
 
 /-- `s` with PSTATE.DIT `d`. -/

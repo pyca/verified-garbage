@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
@@ -130,9 +131,8 @@ theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
     dsimp only [Nat.reduceDiv]
   case popFp hc =>
-    refine ⟨_, hc.2.2.1, ?_⟩
-    rw [show (s₁.sp + 16 - s₁.sp).toNat = 16 by bv_omega]
-    dsimp only [Nat.reduceAdd, Nat.reduceDiv]
+    refine ⟨_, hc.2.2.2.2.2.1, ?_⟩
+    rw [show (s₁.sp + 16 - s₁.sp).toNat = 16 by bv_omega, Nat.add_sub_cancel' hc.1]
   case popPair hc =>
     refine ⟨_, hc.2.2.2.2.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
@@ -152,7 +152,12 @@ theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s
     simp only [List.head?_cons, Option.some.injEq] at hr <;> subst hr <;> rename_i hc
   · have := hc; bv_omega
   · have := hc.2.2.2; bv_omega
-  · have := hc; clear hq hu; bv_omega
+  · obtain ⟨h16, -, -, hsp⟩ := hc
+    rename_i b
+    obtain ⟨n, rfl⟩ : ∃ n, b = n + 16 := ⟨b - 16, (Nat.sub_add_cancel h16).symm⟩
+    rw [Nat.add_sub_cancel]
+    clear hq hu
+    bv_omega
   · have := hc.2.2.2; bv_omega
   · have := hc.2.2.2.1; bv_omega
 
@@ -1679,7 +1684,7 @@ theorem noResidue_entryBranch {b : List Instr} {c : isa.Cond} {c₁ c₂ : Prog 
   obtain ⟨ec₂, k21, k22⟩ := hb _ _ _ p₂ x₂
   obtain ⟨ep, ho', pb1, pb2⟩ := hpub _ _ _ _ _ _ p₁ p₂ hq ho x₁ x₂
   have hu' : _ := hu₁.trans (hu.trans hu₂.symm)
-  have hf' := (Exec.fp a₁).trans (hf.trans (Exec.fp a₂).symm)
+  have hf' := execBlock_fp ho.2.2.2.2.1 hf x₁ x₂
   have i₁ := Exec.iteCold_iff.mp i₁
   have i₂ := Exec.iteCold_iff.mp i₂
   cases hp : p s₁

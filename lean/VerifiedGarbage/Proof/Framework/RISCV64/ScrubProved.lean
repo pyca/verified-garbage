@@ -78,6 +78,7 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) {W rb : Nat}
   subst hW hb
   obtain ⟨hd, hst, h16, htc, hrb⟩ := of_scrubSide hs
   have h := scrubCode_ok r hd hst h16 htc hrb hpost
-  exact ⟨h.1, h.2, retAbi_of_fixA (retBits32 r) fun _ _ _ _ he => scrubAll_a0 hrb he⟩
+  exact ⟨h.1, h.2, retAbi_of_fixA (retBits32 r) (fun _ _ _ _ he => scrubAll_a0 hrb he),
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 end VG.RISCV64.Scrub

@@ -1637,7 +1637,8 @@ theorem verifiedScrubbedSlotted {x : String} {xs : List String} {name : String} 
     (callFwdS_noMmx hm') hF hrb.symm (hrb ▸ Scrub.postOut_of_local hA (pre := pre) (wa := wa)
       (stack := stack + frameSize K + 4) (leak := leak)
       fun vs m m₁ m₂ r hl' hb hp => hpostOut vs m m₁ m₂ r hl' hb hp)
-  exact ⟨r.1, r.2, fun ty _ h => by cases ty <;> cases h⟩
+  exact ⟨r.1, r.2, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 end
 

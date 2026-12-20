@@ -306,6 +306,7 @@ theorem verifiedScrubbedAll2 {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (M
     VerifiedScrubbed target (scrubAll2 rb a b c) (sig.contract abi pre post wa (a + b) leak) rb :=
   have h := Verified.scrubAll2S ScrubAbi.plain hv hok.1
     (fun _ _ _ n hn => absurd hn (by rw [inames_of_noIcall hok.2]; exact List.not_mem_nil)) ha hb e hpost
-  ⟨h.1, h.2, fun ty _ h => by cases ty <;> cases h⟩
+  ⟨h.1, h.2, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 end VG.Proof.Rsa.Arm.ScrubTwo

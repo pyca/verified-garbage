@@ -91,6 +91,155 @@ theorem Verified.scrubAllOfV {c : Prog isa} {k : Contract isa} {cl : Clear} {W r
 (which is `Clear.of`'s). -/
 abbrev clearUnion (a b : Clear) : Clear := a.union b
 
+/-! ## The clears, in place or called -/
+
+theorem depth_clearCode (b : Bool) (cl : Clear) : (clearCode b cl).aarch64Depth = 0 := by
+  unfold clearCode clearsCall
+  split
+  · split <;> simp [clearRegs, clearRegsHi, Code.aarch64Depth]
+  · simp [Code.aarch64Depth]
+
+theorem inames_clearCode (b : Bool) (cl : Clear) : inames (clearCode b cl) = [] := by
+  unfold clearCode clearsCall
+  split
+  · split <;> simp [clearRegs, clearRegsHi, inames]
+  · simp [inames]
+
+/-- A property of the clears' instructions is one of `clearCode`'s. -/
+theorem sideAll_clearCode {p : Instr → Bool} {b : Bool} {cl : Clear} (hsave : p (.addImm .x .x9 .x30 0) = true)
+    (hback : p (.addImm .x .x30 .x9 0) = true) (hz : ∀ r, p (.movz .x r 0 0) = true)
+    (hm : ∀ v, p (.vop (.movi0 v)) = true) (ht : p (.tst .x .x1 .x1) = true)
+    (hi : ∀ v, p (.vop (.ins .d2 v 1 .x1)) = true) (he : ∀ v, p (.vop (.insE .d2 v 1 .v31 0)) = true) :
+    sideAll p (clearCode b cl) = true := by
+  have hcl : ∀ cl : Clear, ∀ i ∈ clearsOf cl, p i = true := by
+    intro cl i h
+    simp only [clearsOf, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with ((⟨r, -, rfl⟩ | ⟨v, -, rfl⟩) | rfl) | ⟨v, -, rfl⟩
+    · exact hz r
+    · exact hm v
+    · exact ht
+    · exact hi v
+  have hhi : ∀ l : List VReg, ∀ i ∈ clearHis l, p i = true := fun l i h => by
+    simp only [clearHis, List.mem_map] at h
+    obtain ⟨v, -, rfl⟩ := h
+    exact he v
+  unfold clearCode clearsCall
+  split
+  · split
+    · simp only [clearRegsHi, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
+      refine ⟨fun i h => ?_, fun i h => ?_, fun i h => ?_⟩
+      · rcases List.mem_singleton.mp h with rfl; exact hsave
+      · rcases List.mem_append.mp h with h | h
+        · exact hcl _ _ h
+        · exact hhi _ _ h
+      · rcases List.mem_singleton.mp h with rfl; exact hback
+    · simp only [clearRegs, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
+      refine ⟨fun i h => ?_, hcl _, fun i h => ?_⟩
+      · rcases List.mem_singleton.mp h with rfl; exact hsave
+      · rcases List.mem_cons.mp h with rfl | h
+        · exact hback
+        · exact hhi _ _ h
+  · simp only [sideAll, Code.allInstrs_eq, instrs, List.all_eq_true]; exact hcl cl
+
+/-- A function's cleanup (`scrubAll`) writes no PSTATE.DIT and calls nothing:
+`sideAll` of code with its cleanup, from the code's. For a function that
+calls another as emitted, cleanup included. -/
+theorem sideAll_scrubG {b : Bool} {W rb : Nat} {cl : Clear} {c : Prog isa}
+    (hc : sideAll (fun i => !i.writesDit) c = true) :
+    sideAll (fun i => !i.writesDit) (if W < 16 then withRet rb (.seq c (clearCode b cl))
+      else .seq (withRet rb (.seq c (clearCode b cl))) (scrubTail W)) = true := by
+  have hr : ∀ i ∈ retFix rb, (!i.writesDit) = true := by
+    intro i hi
+    unfold retFix at hi
+    split at hi
+    · rcases List.mem_singleton.mp hi with rfl; rfl
+    · rcases List.mem_singleton.mp hi with rfl; rfl
+    · exact absurd hi List.not_mem_nil
+  have hcc : sideAll (fun i => !i.writesDit) (clearCode b cl) = true :=
+    sideAll_clearCode rfl rfl (fun _ => rfl) (fun _ => rfl) rfl (fun _ => rfl) fun _ => rfl
+  have hbody : sideAll (fun i => !i.writesDit) (withRet rb (.seq c (clearCode b cl))) = true := by
+    simp only [withRet, sideAll, Bool.and_eq_true]
+    refine ⟨⟨hc, hcc⟩, ?_⟩
+    simp only [Code.allInstrs_eq, instrs, List.all_eq_true]; exact hr
+  have hst : ∀ ks, ∀ i ∈ scrubStoresL ks, (!i.writesDit) = true := by
+    intro ks i hi
+    simp only [scrubStoresL, List.mem_map] at hi
+    obtain ⟨k, -, rfl⟩ := hi
+    rfl
+  split
+  · exact hbody
+  · simp only [sideAll, Bool.and_eq_true]
+    refine ⟨hbody, ?_⟩
+    unfold scrubTail
+    split
+    · simp only [scrubTailLoop, scrubLoopBody, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true,
+        Bool.and_eq_true]
+      refine ⟨⟨rfl, ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => hst _ i hi⟩⟩, rfl⟩
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+        rcases hi with rfl | rfl | rfl <;> rfl
+      · simp only [scrubPass, List.mem_cons, List.not_mem_nil, or_false] at hi
+        rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    · simp only [sideAll, scrubTailG, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
+      refine ⟨⟨rfl, fun i hi => ?_⟩, rfl⟩
+      rcases List.mem_cons.mp hi with rfl | hi
+      · rfl
+      rcases List.mem_cons.mp hi with rfl | hi
+      · rfl
+      exact scrubFillL_all (p := fun i => (!i.writesDit) = true) (fun _ => rfl) (fun _ => rfl) _ _ i hi
+
+theorem sideAll_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa}
+    (hc : sideAll (fun i => !i.writesDit) c = true) :
+    sideAll (fun i => !i.writesDit) (scrubAll W rb cl c) = true := sideAll_scrubG (b := false) hc
+
+theorem sideAll_scrubAllC {W rb : Nat} {cl : Clear} {c : Prog isa}
+    (hc : sideAll (fun i => !i.writesDit) c = true) :
+    sideAll (fun i => !i.writesDit) (scrubAllC W rb cl c) = true := sideAll_scrubG (b := true) hc
+
+/-- Code that meets `VerifiedScrubbed.fpSafe` meets it with its cleanup
+(`scrubAll`, `scrubAllC`), which does not use the frame pointer. -/
+theorem fpSafe_scrubG {b : Bool} {W rb : Nat} {cl : Clear} {c : Prog isa}
+    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    Code.fpSafe isa.setsFp isa.savesFp false (if W < 16 then withRet rb (.seq c (clearCode b cl))
+      else .seq (withRet rb (.seq c (clearCode b cl))) (scrubTail W) : Prog isa) = true := by
+  have h := fpSafe_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll
+    (sideAll_scrubG (b := b) (W := W) (rb := rb) (cl := cl) (c := .block []) rfl)))
+  split at h
+  · rename_i hW
+    simp only [hW, ↓reduceIte, withRet, Code.fpSafe, Bool.and_eq_true] at h ⊢
+    exact ⟨⟨hc, h.1.2⟩, h.2⟩
+  · rename_i hW
+    simp only [hW, ↓reduceIte, withRet, Code.fpSafe, Bool.and_eq_true] at h ⊢
+    exact ⟨⟨⟨hc, h.1.1.2⟩, h.1.2⟩, h.2⟩
+
+theorem fpSafe_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa}
+    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    (scrubAll W rb cl c).fpSafe isa.setsFp isa.savesFp false = true := fpSafe_scrubG (b := false) hc
+
+theorem fpSafe_scrubAllC {W rb : Nat} {cl : Clear} {c : Prog isa}
+    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    (scrubAllC W rb cl c).fpSafe isa.setsFp isa.savesFp false = true := fpSafe_scrubG (b := true) hc
+
+private theorem fpSafe_scrubGL {b : Bool} {W rb : Nat} {cl : Clear} {c : Prog isa} (hW : 4080 < W)
+    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    Code.fpSafe isa.setsFp isa.savesFp false
+      (.seq (withRet rb (.seq c (clearCode b cl))) (scrubTailL W) : Prog isa) = true := by
+  have h := fpSafe_scrubG (b := b) (W := W) (rb := rb) (cl := cl) hc
+  rw [ite_eq_right (by omega), scrubTail, ite_eq_left (by omega), scrubTailLoop, Code.fpSafe, Bool.and_eq_true] at h
+  rw [Code.fpSafe, Bool.and_eq_true]
+  refine ⟨h.1, ?_⟩
+  have h2 := h.2
+  simp only [Code.fpSafe, Bool.and_eq_true] at h2
+  simp only [scrubTailL, Code.fpSafe, Bool.and_eq_true]
+  exact ⟨h2.1, h2.1, h2.2⟩
+
+theorem fpSafe_scrubAllL {W rb : Nat} {cl : Clear} {c : Prog isa} (hW : 4080 < W)
+    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    (scrubAllL W rb cl c).fpSafe isa.setsFp isa.savesFp false = true := fpSafe_scrubGL (b := false) hW hc
+
+theorem fpSafe_scrubAllLC {W rb : Nat} {cl : Clear} {c : Prog isa} (hW : 4080 < W)
+    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    (scrubAllLC W rb cl c).fpSafe isa.setsFp isa.savesFp false = true := fpSafe_scrubGL (b := true) hW hc
+
 /-! ## The cleanup as part of the code
 
 `verifiedScrubbedAll` is the theorem about the code with its cleanup (`scrubAll W rb cl c`, which `Impl/` defines as the
@@ -217,7 +366,8 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (cl : Clear)
     VerifiedScrubbed target (scrubAll W rb cl r.code) r.contract rb := by
   subst hW hb
   have hv := Verified.scrubAllOfV (ts := r.tables) r.verified hok hs
-  refine ⟨hv, ?_, fun ty _ h => by cases ty <;> cases h⟩
+  refine ⟨hv, ?_, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAll (fpSafe_of_noDit (keeps_of_side hs).2.2.1)⟩
   obtain ⟨hwf, hkp, hdit, hrb⟩ := keeps_of_side hs
   rcases Nat.eq_zero_or_pos r.stack with h0 | hpos
   · have hs' := hs
@@ -242,7 +392,8 @@ theorem verifiedScrubbedOf {c : Prog isa} {k : Contract isa} {W rb : Nat} (hv : 
   ⟨Verified.scrubAll (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd
       (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
-      (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, fun ty _ h => by cases ty <;> cases h⟩
+      (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAll (fpSafe_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))⟩
 
 /-- `sideAll` of code in a frame of its own (`withStackScratch`). -/
 theorem sideAll_withStackScratch {p : Instr → Bool} {bytes : Nat} {r : Reg} {c : Prog isa}
@@ -255,110 +406,6 @@ theorem sideAll_withStackScratch {p : Instr → Bool} {bytes : Nat} {r : Reg} {c
 theorem depth_withStackScratch (bytes : Nat) (r : Reg) (c : Prog isa) :
     (Impl.StackScratch.AArch64.withStackScratch bytes r c).aarch64Depth = c.aarch64Depth + bytes / 16 := by
   simp only [Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
-
-/-! ## The clears, in place or called -/
-
-theorem depth_clearCode (b : Bool) (cl : Clear) : (clearCode b cl).aarch64Depth = 0 := by
-  unfold clearCode clearsCall
-  split
-  · split <;> simp [clearRegs, clearRegsHi, Code.aarch64Depth]
-  · simp [Code.aarch64Depth]
-
-theorem inames_clearCode (b : Bool) (cl : Clear) : inames (clearCode b cl) = [] := by
-  unfold clearCode clearsCall
-  split
-  · split <;> simp [clearRegs, clearRegsHi, inames]
-  · simp [inames]
-
-/-- A property of the clears' instructions is one of `clearCode`'s. -/
-theorem sideAll_clearCode {p : Instr → Bool} {b : Bool} {cl : Clear} (hsave : p (.addImm .x .x9 .x30 0) = true)
-    (hback : p (.addImm .x .x30 .x9 0) = true) (hz : ∀ r, p (.movz .x r 0 0) = true)
-    (hm : ∀ v, p (.vop (.movi0 v)) = true) (ht : p (.tst .x .x1 .x1) = true)
-    (hi : ∀ v, p (.vop (.ins .d2 v 1 .x1)) = true) (he : ∀ v, p (.vop (.insE .d2 v 1 .v31 0)) = true) :
-    sideAll p (clearCode b cl) = true := by
-  have hcl : ∀ cl : Clear, ∀ i ∈ clearsOf cl, p i = true := by
-    intro cl i h
-    simp only [clearsOf, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with ((⟨r, -, rfl⟩ | ⟨v, -, rfl⟩) | rfl) | ⟨v, -, rfl⟩
-    · exact hz r
-    · exact hm v
-    · exact ht
-    · exact hi v
-  have hhi : ∀ l : List VReg, ∀ i ∈ clearHis l, p i = true := fun l i h => by
-    simp only [clearHis, List.mem_map] at h
-    obtain ⟨v, -, rfl⟩ := h
-    exact he v
-  unfold clearCode clearsCall
-  split
-  · split
-    · simp only [clearRegsHi, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
-      refine ⟨fun i h => ?_, fun i h => ?_, fun i h => ?_⟩
-      · rcases List.mem_singleton.mp h with rfl; exact hsave
-      · rcases List.mem_append.mp h with h | h
-        · exact hcl _ _ h
-        · exact hhi _ _ h
-      · rcases List.mem_singleton.mp h with rfl; exact hback
-    · simp only [clearRegs, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
-      refine ⟨fun i h => ?_, hcl _, fun i h => ?_⟩
-      · rcases List.mem_singleton.mp h with rfl; exact hsave
-      · rcases List.mem_cons.mp h with rfl | h
-        · exact hback
-        · exact hhi _ _ h
-  · simp only [sideAll, Code.allInstrs_eq, instrs, List.all_eq_true]; exact hcl cl
-
-/-- A function's cleanup (`scrubAll`) writes no PSTATE.DIT and calls nothing:
-`sideAll` of code with its cleanup, from the code's. For a function that
-calls another as emitted, cleanup included. -/
-theorem sideAll_scrubG {b : Bool} {W rb : Nat} {cl : Clear} {c : Prog isa}
-    (hc : sideAll (fun i => !i.writesDit) c = true) :
-    sideAll (fun i => !i.writesDit) (if W < 16 then withRet rb (.seq c (clearCode b cl))
-      else .seq (withRet rb (.seq c (clearCode b cl))) (scrubTail W)) = true := by
-  have hr : ∀ i ∈ retFix rb, (!i.writesDit) = true := by
-    intro i hi
-    unfold retFix at hi
-    split at hi
-    · rcases List.mem_singleton.mp hi with rfl; rfl
-    · rcases List.mem_singleton.mp hi with rfl; rfl
-    · exact absurd hi List.not_mem_nil
-  have hcc : sideAll (fun i => !i.writesDit) (clearCode b cl) = true :=
-    sideAll_clearCode rfl rfl (fun _ => rfl) (fun _ => rfl) rfl (fun _ => rfl) fun _ => rfl
-  have hbody : sideAll (fun i => !i.writesDit) (withRet rb (.seq c (clearCode b cl))) = true := by
-    simp only [withRet, sideAll, Bool.and_eq_true]
-    refine ⟨⟨hc, hcc⟩, ?_⟩
-    simp only [Code.allInstrs_eq, instrs, List.all_eq_true]; exact hr
-  have hst : ∀ ks, ∀ i ∈ scrubStoresL ks, (!i.writesDit) = true := by
-    intro ks i hi
-    simp only [scrubStoresL, List.mem_map] at hi
-    obtain ⟨k, -, rfl⟩ := hi
-    rfl
-  split
-  · exact hbody
-  · simp only [sideAll, Bool.and_eq_true]
-    refine ⟨hbody, ?_⟩
-    unfold scrubTail
-    split
-    · simp only [scrubTailLoop, scrubLoopBody, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true,
-        Bool.and_eq_true]
-      refine ⟨⟨rfl, ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => hst _ i hi⟩⟩, rfl⟩
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> rfl
-      · simp only [scrubPass, List.mem_cons, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-    · simp only [sideAll, scrubTailG, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
-      refine ⟨⟨rfl, fun i hi => ?_⟩, rfl⟩
-      rcases List.mem_cons.mp hi with rfl | hi
-      · rfl
-      rcases List.mem_cons.mp hi with rfl | hi
-      · rfl
-      exact scrubFillL_all (p := fun i => (!i.writesDit) = true) (fun _ => rfl) (fun _ => rfl) _ _ i hi
-
-theorem sideAll_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa}
-    (hc : sideAll (fun i => !i.writesDit) c = true) :
-    sideAll (fun i => !i.writesDit) (scrubAll W rb cl c) = true := sideAll_scrubG (b := false) hc
-
-theorem sideAll_scrubAllC {W rb : Nat} {cl : Clear} {c : Prog isa}
-    (hc : sideAll (fun i => !i.writesDit) c = true) :
-    sideAll (fun i => !i.writesDit) (scrubAllC W rb cl c) = true := sideAll_scrubG (b := true) hc
 
 /-! ## With the clears called
 
@@ -382,7 +429,8 @@ theorem verifiedScrubbedAllC {api : Api} (r : Unscrubbed api target) (cl : Clear
     VerifiedScrubbed target (scrubAllC W rb cl r.code) r.contract rb := by
   subst hW hb
   have hv := Verified.scrubAllCOfV (ts := r.tables) r.verified hok hs
-  refine ⟨hv, ?_, fun ty _ h => by cases ty <;> cases h⟩
+  refine ⟨hv, ?_, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAllC (fpSafe_of_noDit (keeps_of_side hs).2.2.1)⟩
   obtain ⟨hwf, hkp, hdit, hrb⟩ := keeps_of_side hs
   rcases Nat.eq_zero_or_pos r.stack with h0 | hpos
   · have hs' := hs
@@ -401,6 +449,7 @@ theorem verifiedScrubbedOfC {c : Prog isa} {k : Contract isa} {W rb : Nat} (hv :
   ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd
       (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
-      (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, fun ty _ h => by cases ty <;> cases h⟩
+      (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAllC (fpSafe_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))⟩
 
 end VG.AArch64.Scrub

@@ -1829,6 +1829,14 @@ theorem stateBytes_lt (v : MdHash) : v.I.S.stateBytes < 2 ^ 64 := by
   rw [← v.hSH, v.ok.hS]; have := v.ok.N_le; have := v.ok.B_le
   omega_arith
 
+private theorem fpSafe_initEntry {B : Nat} {a b : Prog isa} (ha : a.fpSafe isa.setsFp isa.savesFp false = true)
+    (hb : b.fpSafe isa.setsFp isa.savesFp false = true) :
+    (Impl.Pbkdf2.Md.AArch64.initEntry B a b).fpSafe isa.setsFp isa.savesFp false = true := by
+  change (Code.fpSafe isa.setsFp isa.savesFp false (.block (Impl.Pbkdf2.Md.AArch64.entryCmp B)) &&
+    (!false && (true && b.fpSafe isa.setsFp isa.savesFp false) && a.fpSafe isa.setsFp isa.savesFp false)) = true
+  rw [ha, hb]
+  rfl
+
 /-- `vg_hmac_<hash>_init` with `v`, as emitted: each branch with its own
 cleanup, so that a key of at most a block, the common case, zeroes only its
 small frame. -/
@@ -1857,7 +1865,8 @@ theorem hmacInit_scrubbed (v : MdHash) :
     (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
       (hmacInitAny_side v.coreSide.any v.side.init v.side.upd v.side.fin v.side.comp)) (Or.inl rfl)
   exact ⟨initEntry_verified short.verified long.verified (by omega) (by omega) v.hB v.hmacAnyF.2.2,
-    initEntry_noResidue short.noResidue long.noResidue (by omega) (by omega) v.hB, fun ty _ h => by cases ty <;> cases h⟩
+    initEntry_noResidue short.noResidue long.noResidue (by omega) (by omega) v.hB, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_initEntry short.fpSafe long.fpSafe⟩
 
 end MdHash
 

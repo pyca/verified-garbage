@@ -306,7 +306,8 @@ theorem decryptWiped_public (v : CbcImpl) :
 theorem _root_.VG.Proof.AesCbc.AArch64.Decrypt.codeC_wipes :
     VerifiedScrubbed target Impl.AesCbc.AArch64.Fn.decrypt (wipedContract decPost (fun _ => false) abi 0) 0 :=
   ⟨Proof.AesCbc.AArch64.Wiped.decryptSha3C_verified,
-    Proof.AesCbc.AArch64.Decrypt.codeC_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.AesCbc.AArch64.Decrypt.codeC_noResidue _, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -322,7 +323,8 @@ theorem _root_.VG.Proof.AesCbc.AArch64.Decrypt.codeC_public :
 theorem _root_.VG.Proof.AesCbc.AArch64.Decrypt.codeAesC_wipes :
     VerifiedScrubbed target Impl.AesCbc.AArch64.Fn.decryptAes (wipedContract decPost (fun _ => false) abi 0) 0 :=
   ⟨Proof.AesCbc.AArch64.Wiped.decryptAesC_verified,
-    Proof.AesCbc.AArch64.Decrypt.codeAesC_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.AesCbc.AArch64.Decrypt.codeAesC_noResidue _, (fun ty _ h => by cases ty <;> cases h),
+    Code.fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/

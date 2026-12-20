@@ -146,6 +146,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed :
       (Spec.Cast5.ofbContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) ofbBase_verified ⟨by decide, by decide, by decide⟩
     (by decide) ofbScrubOk (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
+    (Code.fpSafe_of_allInstrs (by lit_decide))
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -154,5 +155,6 @@ theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed :
       (Spec.Cast5.ofbFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) ofbFinalBase_verified ⟨by decide, by decide, by decide⟩
     (by decide) ofbFinalScrubOk (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
+    (Code.fpSafe_of_allInstrs (by lit_decide))
 
 end VG.Proof.Cast5.AArch64.FbResidue
