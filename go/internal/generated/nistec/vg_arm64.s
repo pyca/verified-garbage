@@ -32983,7 +32983,7 @@ L217:
 	ADD $80, RSP
 	RET
 
-TEXT vg_p384_setup<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_setup<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVD 40(R3), R5
 	REV R5, R5
 	MOVD R5, 1552(R0)
@@ -33788,7 +33788,7 @@ L23:
 	VMOV V27.D[0], R30
 	RET
 
-TEXT vg_p384_comb_point<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_comb_point<>(SB), NOSPLIT|NOFRAME, $0-0
 	VMOV V30.D[0], R2
 	LSL $3, R2, R3
 	SUB R3, R0, R3
@@ -34017,7 +34017,7 @@ L20:
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_sqr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_sqr<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R26), (R8, R9)
 	LDP 16(R26), (R10, R16)
@@ -34195,7 +34195,7 @@ TEXT vg_p384_plain_sqr<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_mul_neg<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_mul_neg<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R27), (R8, R9)
 	LDP 16(R27), (R10, R16)
@@ -34433,7 +34433,7 @@ TEXT vg_p384_plain_mul_neg<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_sub<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_sub<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R26), (R17, R22)
 	LDP 16(R26), (R23, R11)
@@ -34463,7 +34463,7 @@ TEXT vg_p384_plain_sub<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_add<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R26), (R17, R22)
 	LDP 16(R26), (R23, R11)
@@ -34501,7 +34501,7 @@ TEXT vg_p384_plain_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_mul_3_2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_mul_3_2<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R27), (R8, R9)
 	LDP 16(R27), (R10, R16)
@@ -34774,7 +34774,7 @@ TEXT vg_p384_plain_mul_3_2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_mul<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_mul<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R27), (R8, R9)
 	LDP 16(R27), (R10, R16)
@@ -35009,7 +35009,7 @@ TEXT vg_p384_plain_mul<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_mul_wide<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_mul_wide<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R27), (R8, R9)
 	LDP 16(R27), (R10, R16)
@@ -35171,7 +35171,7 @@ TEXT vg_p384_plain_mul_wide<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R5, R6), 464(R0)
 	RET
 
-TEXT vg_p384_plain_sqr_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_sqr_add<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R26), (R8, R9)
 	LDP 16(R26), (R10, R16)
@@ -35368,7 +35368,7 @@ TEXT vg_p384_plain_sqr_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R12, R13), 32(R26)
 	RET
 
-TEXT vg_p384_plain_mul_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_mul_add<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	LDP 0(R27), (R8, R9)
 	LDP 16(R27), (R10, R16)
@@ -39164,7 +39164,7 @@ L20:
 	MOVD 3808(R0), R19
 	RET
 
-TEXT vg_divsteps59<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_divsteps59<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd280000d	// movz x13, #0, lsl #0
 	SUB R1, R13, R1
 	SUB $1, R1, R1
@@ -40088,7 +40088,7 @@ TEXT vg_divsteps59<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	SUB $1, R1, R1
 	RET
 
-TEXT vg_inv_lin<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_inv_lin<>(SB), NOSPLIT|NOFRAME, $0-0
 	LSR $63, R4, R10
 	SUB R10, R12, R10
 	LSR $63, R5, R11
@@ -40119,7 +40119,7 @@ L20:
 	CBNZ R9, L20
 	RET
 
-TEXT vg_p384_mul_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_mul_mod_p<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDW $0, R1, R1
 	ADDW $0, R2, R2
 	ADDW $0, R3, R3
@@ -40399,7 +40399,7 @@ TEXT vg_p384_mul_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V19.D[1], R19
 	RET
 
-TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME, $0-0
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -40443,7 +40443,7 @@ TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	TST R1, R1
 	RET
 
-TEXT vg_p521_setup<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_setup<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD $58, R3, R17
 	MOVD 0(R17), R5
 	REV R5, R5
@@ -42804,7 +42804,7 @@ L20:
 	MOVD R9, 64(R27)
 	RET
 
-TEXT vg_p521_mul58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_mul58<>(SB), NOSPLIT|NOFRAME, $0-0
 	MUL R10, R1, R25
 	UMULH R10, R1, R26
 	STP (R25, R26), 0(R0)
@@ -43225,7 +43225,7 @@ TEXT vg_p521_mul58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R16, R17), 0(R27)
 	RET
 
-TEXT vg_p521_sqr58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_sqr58<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD R1, R1, R10
 	ADD R2, R2, R11
 	ADD R3, R3, R12
@@ -43458,7 +43458,7 @@ TEXT vg_p521_sqr58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R16, R17), 0(R27)
 	RET
 
-TEXT vg_p521_sqr58_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_sqr58_add<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADD R1, R1, R10
 	ADD R2, R2, R11
 	ADD R3, R3, R12
@@ -43727,7 +43727,7 @@ TEXT vg_p521_sqr58_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R16, R17), 0(R27)
 	RET
 
-TEXT vg_p521_mul58_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_mul58_add<>(SB), NOSPLIT|NOFRAME, $0-0
 	MUL R10, R1, R25
 	UMULH R10, R1, R26
 	STP (R25, R26), 0(R0)
@@ -46391,7 +46391,7 @@ TEXT vg_p384_check_point<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R1, 2168(R0)
 	RET
 
-TEXT vg_p384_sqr_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_sqr_mod_p<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDW $0, R1, R1
 	ADDW $0, R2, R2
 	ADDW $0, R3, R3
@@ -47148,7 +47148,7 @@ TEXT vg_p384_table_head<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V31.D[0], R30
 	RET
 
-TEXT vg_p384_plain_double<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_plain_double<>(SB), NOSPLIT|NOFRAME, $0-0
 	VMOV R19, V22.D[1]
 	MOVD 96(R0), R1
 	MOVD 104(R0), R2
@@ -51750,7 +51750,7 @@ L20:
 	VMOV V24.D[0], R30
 	RET
 
-TEXT vg_p521_ecdh_digit58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_ecdh_digit58<>(SB), NOSPLIT|NOFRAME, $0-0
 	VMOV V30.D[0], R14
 	VMOV V30.D[1], R15
 	ADD $1080, R0, R27
@@ -52181,7 +52181,7 @@ TEXT vg_p521_ecdh_digit58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV R15, V30.D[1]
 	RET
 
-TEXT vg_p384_mul_mod_n<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p384_mul_mod_n<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDW $0, R1, R1
 	ADDW $0, R2, R2
 	ADDW $0, R3, R3
@@ -52858,7 +52858,7 @@ L21:
 	VMOV V31.D[0], R30
 	RET
 
-TEXT vg_p521_mul_mod_n<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_mul_mod_n<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDW $0, R1, R1
 	ADDW $0, R2, R2
 	ADDW $0, R3, R3
@@ -55392,7 +55392,7 @@ L28:
 	VMOV V21.D[0], R30
 	RET
 
-TEXT vg_p521_add_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_add_mod_p<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVD 0(R3), R8
 	MOVD 8(R3), R9
 	MOVD 16(R3), R10
@@ -55455,7 +55455,7 @@ TEXT vg_p521_add_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R21, 64(R5)
 	RET
 
-TEXT vg_p521_sub_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_p521_sub_mod_p<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVD 0(R3), R8
 	MOVD 8(R3), R9
 	MOVD 16(R3), R10
@@ -57448,6 +57448,7 @@ TEXT ·vgECP384PublicKey(SB), $16-28
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
+	MOVD R30, -16(RSP)
 	SUB $16, RSP
 	BL vg_ec_p384_public_key<>(SB)
 	ADD $16, RSP
@@ -57459,6 +57460,7 @@ TEXT ·vgECP521PublicKey(SB), $16-28
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
+	MOVD R30, -16(RSP)
 	SUB $16, RSP
 	BL vg_ec_p521_public_key<>(SB)
 	ADD $16, RSP
@@ -57471,6 +57473,7 @@ TEXT ·vgECDHP384(SB), $16-36
 	MOVD d+8(FP), R1
 	MOVD peer+16(FP), R2
 	MOVD scratch+24(FP), R3
+	MOVD R30, -16(RSP)
 	SUB $16, RSP
 	BL vg_ecdh_p384<>(SB)
 	ADD $16, RSP
@@ -57483,6 +57486,7 @@ TEXT ·vgECDHP521(SB), $16-36
 	MOVD d+8(FP), R1
 	MOVD peer+16(FP), R2
 	MOVD scratch+24(FP), R3
+	MOVD R30, -16(RSP)
 	SUB $16, RSP
 	BL vg_ecdh_p521<>(SB)
 	ADD $16, RSP
@@ -57496,6 +57500,7 @@ TEXT ·vgECDSAP384Verify(SB), $16-52
 	MOVD digest_len+16(FP), R2
 	MOVD sig+32(FP), R3
 	MOVD scratch+40(FP), R4
+	MOVD R30, -16(RSP)
 	SUB $16, RSP
 	BL vg_ecdsa_p384_verify<>(SB)
 	ADD $16, RSP
@@ -57509,6 +57514,7 @@ TEXT ·vgECDSAP521Verify(SB), $16-52
 	MOVD digest_len+16(FP), R2
 	MOVD sig+32(FP), R3
 	MOVD scratch+40(FP), R4
+	MOVD R30, -16(RSP)
 	SUB $16, RSP
 	BL vg_ecdsa_p521_verify<>(SB)
 	ADD $16, RSP

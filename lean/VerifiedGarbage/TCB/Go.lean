@@ -358,8 +358,9 @@ structure Arch where
   cpu : String
   /-- Who sets the mode of the target (`Abi.mode`) for code Go calls. -/
   mode : ModeOwner
-  /-- The flags of a file-local function's `TEXT`. -/
-  textFlags : String
+  /-- The flags of the `TEXT` of a file-local function with these lines, `n` of
+  whose arguments its stub passes on the stack. -/
+  textFlags : (lines : List Line) → (n : Nat) → String
   /-- The line of a function's body that forms the address of the file-local
   symbol `sym` (`local_`) in the register the printer names `reg`
   (`Line.sym`). -/
@@ -423,9 +424,10 @@ def isLabel : Line → Bool
   | .text s => (labelLine s).endsWith ":"
   | _ => false
 
-/-- A file-local function: its `TEXT` and lines. -/
-def Arch.localFunction (name : String) (lines : List Line) : String :=
-  s!"\nTEXT {local_ name}, {A.textFlags}, $0-0\n" ++
+/-- A file-local function, `n` of whose arguments its stub passes on the stack:
+its `TEXT` and lines. -/
+def Arch.localFunction (name : String) (lines : List Line) (n : Nat) : String :=
+  s!"\nTEXT {local_ name}, {A.textFlags lines n}, $0-0\n" ++
     String.join (lines.map fun l =>
       if isLabel l then A.goLine l ++ "\n" else "\t" ++ A.goLine l ++ "\n")
 
@@ -722,6 +724,7 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
   for (n, ls) in fns do A.checkLines n ls
   forMPar own A.checkStub
   let stubs := own.map (A.stubOf c.needs)
+  let stackArgs (n : String) : Nat := ((own.find? (·.name == n)).map A.stackArgs).getD 0
   let stubOfName (n : String) := stubs.find? (·.art.name == n)
   let groups := c.modules.flatMap fun m => groupsOf ((c.inModule m).filter (·.api.mode.isNone))
   for g in groups do
@@ -735,7 +738,7 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     fun acc (n, ws) => if acc.any (·.1 == n) then acc else acc ++ [(n, ws)]
   let asm := header ++ "\n//go:build !purego\n\n#include \"textflag.h\"\n\n" ++
     String.join (tables.map fun (n, ws) => tableData n ws) ++
-    String.join (fns.map fun (n, ls) => A.localFunction n ls) ++
+    String.join (fns.map fun (n, ls) => A.localFunction n ls (stackArgs n)) ++
     String.join (stubs.map A.stubText)
   let useVars := A.useVars pkg dispatched
   let go := header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n" ++

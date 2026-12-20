@@ -147,7 +147,7 @@ def arch : Arch where
   goarch := "amd64"
   cpu := "X86"
   mode := .stub
-  textFlags := "NOSPLIT|NOFRAME"
+  textFlags _ _ := "NOSPLIT|NOFRAME"
   symLine reg sym := s!"LEAQ {sym}, {reg}"
   argRegs := argRegs.length
   stubFrame n := 8 * n + 8
