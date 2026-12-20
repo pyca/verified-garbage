@@ -172,7 +172,7 @@ def pathBody : Prog isa :=
 
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
-  .seq (.block (xpro ++ Xmss.digits (layout p) ++ [.mov .r7 (.imm 0), mov .r9 .r6]))
+  .seq (.seq (.block xpro) (.seq (Xmss.digits (layout p)) (.block [.mov .r7 (.imm 0), mov .r9 .r6])))
     (.seq (.loop (chainBody p f) .ne)
       (.seq (wotsPk p f)
         (.seq (.block [.mov .r10 (.imm 0), mov .r11 .r5])

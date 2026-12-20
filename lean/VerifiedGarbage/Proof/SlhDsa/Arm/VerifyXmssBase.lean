@@ -183,19 +183,19 @@ theorem CI.mono (hP : VP p) {σ u u' : State} {pk a : List Byte} {c : Nat}
 /-- The prologue: the saves, the arguments to `r4`–`r6`, the digits, and the
 first chain. -/
 theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE : Env p σ.mem (σ.gpr .r0) pk a) :
-    WP isa (.block (Impl.SlhDsa.Arm.Verify.xpro ++ Impl.SlhDsa.Arm.Xmss.digits (Impl.SlhDsa.Arm.Shake.layout p) ++
-      ([.mov .r7 (.imm 0), Impl.SlhDsa.Arm.mov .r9 .r6] : List Instr))) σ (CI p σ pk a 0) := by
+    WP isa (.seq (.block Impl.SlhDsa.Arm.Verify.xpro) (.seq (Impl.SlhDsa.Arm.Xmss.digits (Impl.SlhDsa.Arm.Shake.layout p))
+      (.block ([.mov .r7 (.imm 0), Impl.SlhDsa.Arm.mov .r9 .r6] : List Instr)))) σ (CI p σ pk a 0) := by
   have hfit := c.fit
   have hl := hP.len
   have hn := hP.n32
   unfold Impl.SlhDsa.Arm.Verify.xpro Impl.SlhDsa.Arm.saveRegs
   rw [show Impl.SlhDsa.Arm.Shake.layout p = ⟨p.n, p.len⟩ from rfl]
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  refine WP.seq ?_
   refine WP.block_append (WP.mono (saveRegsAt_ok (b := .r0) (o := Layout.oSave 1 0) (rs := xsaved) (by decide)
     (by rw [show xsaved.length = 9 from rfl]; simp only [Layout.oSave, Layout.oFrame, Layout.oVars, Layout.frameLen]
         omega)
     (in_scr c.scr (by decide))) fun s₀ h₀ => ?_)
-  refine wp_movr fun s₁ u₁ => wp_movr fun s₂ u₂ => wp_movr fun s₃ u₃ => ?_
+  refine wp_movr fun s₁ u₁ => wp_movr fun s₂ u₂ => wp_movr fun s₃ u₃ => WP.block_nil ?_
   have k3 : Keep σ s₃ := h₀.keep.trans ((upd_keep u₁).trans ((upd_keep u₂).trans (upd_keep u₃)))
   have m3 : s₃.mem = s₀.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
   have r4 : s₃.gpr .r4 = σ.gpr .r0 := by
@@ -206,14 +206,14 @@ theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE 
     rw [m3]; exact h₀.frame
   have hmsg : bytesAt s₃.mem (at' (σ.gpr .r0) Layout.oMsg) p.n = Msg p σ :=
     keepB fs (by xlay) (by xlay) (by xlay)
-  refine Xmss.digits_ok hP.nn hP.len hP.lgw r4 ⟨hfit, by rw [k3.wr]; exact c.scr⟩
-    fun s₄ hd₄ fd₄ g₄ k₄ => ?_
+  refine WP.seq (WP.mono (Xmss.digits_ok hP.nn hP.len hP.lgw r4 ⟨hfit, by rw [k3.wr]; exact c.scr⟩)
+    fun s₄ ⟨hd₄, fd₄, g₄, k₄⟩ => ?_)
   rw [hmsg] at hd₄
   refine wp_mov (eval_imm (by decide)) fun s₅ u₅ => wp_movr fun s₆ u₆ => WP.block_nil ?_
-  have k6 : Keep σ s₆ := k3.trans (k₄.trans ((upd_keep u₅).trans (upd_keep u₆)))
+  have k6 : Xmss.KeepM σ s₆ := (Xmss.KeepM.of k3).trans (k₄.trans (Xmss.KeepM.of ((upd_keep u₅).trans (upd_keep u₆))))
   have m6 : s₆.mem = s₄.mem := by rw [u₆.mem, u₅.mem]
-  have g6 : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r7 → r ≠ .r9 → s₆.gpr r = s₃.gpr r :=
-    fun r h0 h1 h2 h3 h7 h9 => by rw [u₆.other _ h9, u₅.other _ h7, g₄ r h0 h1 h2 h3]
+  have g6 : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .r7 → r ≠ .r9 → s₆.gpr r = s₃.gpr r :=
+    fun r h0 h1 h2 h3 h12 h7 h9 => by rw [u₆.other _ h9, u₅.other _ h7, g₄ r h0 h1 h2 h3 h12]
   have fr : Frame (changes p (σ.gpr .r0)) σ.mem s₆.mem := by
     rw [m6]
     refine (frame_ch fs fun r hr => ?_).trans (frame_ch fd₄ fun r hr => ?_)
@@ -224,9 +224,9 @@ theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE 
     · rw [List.mem_singleton.mp hr]
       refine ⟨⟨at' (σ.gpr .r0) Layout.oDigits, 128⟩, List.mem_append_right _ List.mem_cons_self, ?_⟩
       exact sub_scr _ (Nat.le_refl _) (by omega)
-  refine ⟨⟨by rw [g6 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r4],
-    by rw [g6 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r5],
-    by rw [g6 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r6],
+  refine ⟨⟨by rw [g6 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r4],
+    by rw [g6 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r5],
+    by rw [g6 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r6],
     k6.sp, k6.rd, k6.wr, env_changes hP hE fr, fun i hi => ?_, fun i hi => by rw [m6]; exact hd₄ i hi, fr⟩,
     Nat.zero_le _, by rw [u₆.other _ (by decide), u₅.gpr]; rfl, ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   · have hi9 : i < 9 := hi
@@ -236,7 +236,7 @@ theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE 
       exact disj_scr _ (.inl (by xlay)) (by xlay) (by xlay)
     rw [m6, readW_keep fd₄ hd, m3]
     exact h₀.words i hi
-  · rw [u₆.gpr, u₅.other _ (by decide), g₄ _ (by decide) (by decide) (by decide) (by decide), r6, Nat.zero_mul,
+  · rw [u₆.gpr, u₅.other _ (by decide), g₄ _ (by decide) (by decide) (by decide) (by decide) (by decide), r6, Nat.zero_mul,
       BitVec.add_zero]
 
 end VG.Proof.SlhDsa.Arm.VerifyXmss

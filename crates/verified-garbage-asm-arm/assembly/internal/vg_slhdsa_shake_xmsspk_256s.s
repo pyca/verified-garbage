@@ -18,230 +18,21 @@ vg_slhdsa_shake_xmsspk_256s:
 	mov r5, r1
 	mov r6, r2
 	mov r2, #0
-	ldrb r0, [r4, #1664]
+	add r3, r4, #1664
+	add r12, r4, #1536
+20:
+	ldrb r0, [r3, #0]
 	lsr r1, r0, #4
 	and r0, r0, #15
-	strb r1, [r4, #1536]
-	strb r0, [r4, #1537]
+	strb r1, [r12, #0]
+	strb r0, [r12, #1]
 	add r2, r2, r1
 	add r2, r2, r0
-	ldrb r0, [r4, #1665]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1538]
-	strb r0, [r4, #1539]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1666]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1540]
-	strb r0, [r4, #1541]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1667]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1542]
-	strb r0, [r4, #1543]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1668]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1544]
-	strb r0, [r4, #1545]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1669]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1546]
-	strb r0, [r4, #1547]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1670]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1548]
-	strb r0, [r4, #1549]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1671]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1550]
-	strb r0, [r4, #1551]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1672]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1552]
-	strb r0, [r4, #1553]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1673]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1554]
-	strb r0, [r4, #1555]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1674]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1556]
-	strb r0, [r4, #1557]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1675]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1558]
-	strb r0, [r4, #1559]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1676]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1560]
-	strb r0, [r4, #1561]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1677]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1562]
-	strb r0, [r4, #1563]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1678]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1564]
-	strb r0, [r4, #1565]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1679]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1566]
-	strb r0, [r4, #1567]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1680]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1568]
-	strb r0, [r4, #1569]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1681]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1570]
-	strb r0, [r4, #1571]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1682]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1572]
-	strb r0, [r4, #1573]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1683]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1574]
-	strb r0, [r4, #1575]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1684]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1576]
-	strb r0, [r4, #1577]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1685]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1578]
-	strb r0, [r4, #1579]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1686]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1580]
-	strb r0, [r4, #1581]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1687]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1582]
-	strb r0, [r4, #1583]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1688]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1584]
-	strb r0, [r4, #1585]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1689]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1586]
-	strb r0, [r4, #1587]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1690]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1588]
-	strb r0, [r4, #1589]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1691]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1590]
-	strb r0, [r4, #1591]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1692]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1592]
-	strb r0, [r4, #1593]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1693]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1594]
-	strb r0, [r4, #1595]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1694]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1596]
-	strb r0, [r4, #1597]
-	add r2, r2, r1
-	add r2, r2, r0
-	ldrb r0, [r4, #1695]
-	lsr r1, r0, #4
-	and r0, r0, #15
-	strb r1, [r4, #1598]
-	strb r0, [r4, #1599]
-	add r2, r2, r1
-	add r2, r2, r0
+	add r3, r3, #1
+	add r12, r12, #2
+	sub r1, r3, r12
+	cmp r1, #96
+	bne 20b
 	mov r3, #960
 	sub r3, r3, r2
 	lsr r1, r3, #8
@@ -254,7 +45,7 @@ vg_slhdsa_shake_xmsspk_256s:
 	strb r1, [r4, #1602]
 	mov r7, #0
 	mov r9, r6
-20:
+21:
 	mov r12, #0
 	str r12, [r4, #2800]
 	rev r12, r5
@@ -280,8 +71,8 @@ vg_slhdsa_shake_xmsspk_256s:
 	add r0, r4, r7
 	ldrb r8, [r0, #1536]
 	cmp r8, #15
-	beq 21f
-22:
+	beq 22f
+23:
 	rev r12, r8
 	str r12, [r4, #2812]
 	add r0, r4, #2752
@@ -291,8 +82,8 @@ vg_slhdsa_shake_xmsspk_256s:
 	bl {vg_slhdsa_shake_thash4_n32}
 	add r8, r8, #1
 	cmp r8, #15
-	bne 22b
-21:
+	bne 23b
+22:
 	mov r0, r7
 	lsl r0, r0, #5
 	add r0, r0, r4
@@ -316,7 +107,7 @@ vg_slhdsa_shake_xmsspk_256s:
 	add r9, r9, #32
 	add r7, r7, #1
 	cmp r7, #67
-	bne 20b
+	bne 21b
 	add r1, r4, #3264
 	mov r12, #16777216
 	str r12, [r1, #48]
@@ -350,14 +141,14 @@ vg_slhdsa_shake_xmsspk_256s:
 	str r12, [r4, #2844]
 	mov r10, #0
 	mov r11, r5
-23:
+24:
 	mov r2, r10
 	lsl r2, r2, #5
 	add r2, r2, r6
 	add r2, r2, #2144
 	and r0, r11, #1
 	cmp r0, #0
-	beq 24f
+	beq 25f
 	ldr r12, [r4, #2816]
 	str r12, [r4, #2848]
 	ldr r12, [r4, #2820]
@@ -390,8 +181,8 @@ vg_slhdsa_shake_xmsspk_256s:
 	str r12, [r4, #2840]
 	ldr r12, [r2, #28]
 	str r12, [r4, #2844]
-	b 25f
-24:
+	b 26f
+25:
 	ldr r12, [r2, #0]
 	str r12, [r4, #2848]
 	ldr r12, [r2, #4]
@@ -408,7 +199,7 @@ vg_slhdsa_shake_xmsspk_256s:
 	str r12, [r4, #2872]
 	ldr r12, [r2, #28]
 	str r12, [r4, #2876]
-25:
+26:
 	mov r12, #33554432
 	str r12, [r4, #2800]
 	mov r12, #0
@@ -426,7 +217,7 @@ vg_slhdsa_shake_xmsspk_256s:
 	bl {vg_slhdsa_shake_thash4_n32}
 	add r10, r10, #1
 	cmp r10, #8
-	bne 23b
+	bne 24b
 	ldr r12, [r4, #2816]
 	str r12, [r4, #1664]
 	ldr r12, [r4, #2820]

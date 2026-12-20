@@ -314,7 +314,8 @@ theorem xmssPk_verified (hV : VSet p) (T : Thash4Impl p.family p.n) {f : Impl.Sl
 theorem xmssPk_noFrames (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : f.t4.noFrames = true) :
     (Impl.SlhDsa.Arm.Verify.xmssPk p f).noFrames = true := by
   simp [Impl.SlhDsa.Arm.Verify.xmssPk, Impl.SlhDsa.Arm.Verify.chainBody, Impl.SlhDsa.Arm.Verify.stepBody,
-    Impl.SlhDsa.Arm.Verify.wotsPk, Impl.SlhDsa.Arm.Verify.pathBody, thashCall, Code.noFrames, h]
+    Impl.SlhDsa.Arm.Verify.wotsPk, Impl.SlhDsa.Arm.Verify.pathBody, Impl.SlhDsa.Arm.Xmss.digits, thashCall,
+    Code.noFrames, h]
 
 /-- What the cleanup of its callers needs of `xmssPk`: no frame and no
 indirect call, given the same of `thash4`. -/
@@ -331,7 +332,7 @@ theorem xmssPk_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f
   have path : CodeOk (Impl.SlhDsa.Arm.Verify.pathBody p f) 0 :=
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.ite (CodeOk.block _) (CodeOk.block _))
       (CodeOk.seq (CodeOk.block _) (CodeOk.seq (hcl _ _ _) (CodeOk.block _))))
-  exact CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop chain) (CodeOk.seq wpk
+  exact CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop (CodeOk.block _)) (CodeOk.block _))) (CodeOk.block _))) (CodeOk.seq (CodeOk.loop chain) (CodeOk.seq wpk
     (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop path) (CodeOk.block _)))))
 
 /-- A call of `xmssPk`, given its precondition at the call's entry (narrowed

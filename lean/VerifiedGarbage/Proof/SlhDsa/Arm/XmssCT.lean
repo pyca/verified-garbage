@@ -254,13 +254,13 @@ theorem xmss_verified (hz : Wots4.Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family
 theorem xmss_noFrames (L : Impl.SlhDsa.Arm.Layout) (hp : Nat) (t4name wn ln : String) {t4 : Prog isa}
     (h : t4.noFrames = true) : (Impl.SlhDsa.Arm.Xmss.xmssTree L hp t4name wn ln t4).noFrames = true := by
   simp only [Impl.SlhDsa.Arm.Xmss.xmssTree, Impl.SlhDsa.Arm.Xmss.leafBody, Impl.SlhDsa.Arm.Xmss.heights,
-    Code.noFrames, Wots4.wots4_noFrames L t4name h, Levels.levels_noFrames L t4name h, Bool.and_self]
+    Impl.SlhDsa.Arm.Xmss.digits, Code.noFrames, Wots4.wots4_noFrames L t4name h, Levels.levels_noFrames L t4name h, Bool.and_self]
 
 /-- What the cleanup of its callers needs of `xmssTree`: no frame and no
 indirect call, given the same of `thash4`. -/
 theorem xmss_codeOk (L : Impl.SlhDsa.Arm.Layout) (hp : Nat) (t4name wn ln : String) {t4 : Prog isa}
     (h : CodeOk t4 0) : CodeOk (Impl.SlhDsa.Arm.Xmss.xmssTree L hp t4name wn ln t4) 0 :=
-  CodeOk.seq (CodeOk.block _)
+  CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop (CodeOk.block _)) (CodeOk.block _))) (CodeOk.block _)))
     (CodeOk.seq (CodeOk.loop (CodeOk.seq (CodeOk.block _)
       (CodeOk.seq (CodeOk.call (Wots4.wots4_codeOk L t4name h)) (CodeOk.block _))))
     (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.call (Levels.levels_codeOk L t4name h))) (CodeOk.block _)))

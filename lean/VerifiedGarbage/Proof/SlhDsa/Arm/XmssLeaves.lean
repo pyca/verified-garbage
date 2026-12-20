@@ -421,8 +421,9 @@ theorem leaves_ok (hs : XSz p) (T : Thash4Impl p.family p.n) (t4name wn : String
 /-! ## The prologue and the digits -/
 
 /-- The first block of `xmssTree`. -/
-abbrev entryCode (p : Params) : List Instr :=
-  Impl.SlhDsa.Arm.Xmss.pro ++ Impl.SlhDsa.Arm.Xmss.digits ⟨p.n, p.len⟩ ++ ([.mov .r7 (.imm 0)] : List Instr)
+abbrev entryCode (p : Params) : Prog isa :=
+  .seq (.block Impl.SlhDsa.Arm.Xmss.pro)
+    (.seq (Impl.SlhDsa.Arm.Xmss.digits ⟨p.n, p.len⟩) (.block ([.mov .r7 (.imm 0)] : List Instr)))
 
 theorem saved_len : Impl.SlhDsa.Arm.Xmss.saved.length = 5 := rfl
 
@@ -430,25 +431,26 @@ theorem saved_len : Impl.SlhDsa.Arm.Xmss.saved.length = 5 := rfl
 invariant before the first group. -/
 theorem entry_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byte} (hX : XE p σ S sig pk a)
     {sk : List Byte} (hsk : SkAt p σ.mem S sk) :
-    WP isa (.block (entryCode p)) σ
+    WP isa (entryCode p) σ
       (LInv p σ S sig pk a sk (bytesAt σ.mem (at' S Layout.oMsg) p.n) 0) := by
   have hz := hs.sz
   have hn32 := hz.n32
   have hl := hz.len
   have hf := hX.fit
-  rw [entryCode, Impl.SlhDsa.Arm.Xmss.pro, List.append_assoc, List.append_assoc]
+  rw [entryCode, Impl.SlhDsa.Arm.Xmss.pro]
+  refine WP.seq ?_
   refine WP.block_append (WP.mono (saveRegsAt_ok (s := σ) (o := Layout.oSave 1 0) (b := .r0)
     (rs := Impl.SlhDsa.Arm.Xmss.saved) (by decide) (by rw [hX.r0, saved_len, oSave1_eq]; omega)
     (by rw [hX.r0]; exact (hX.scr rfl).inW (by rw [saved_len, oSave1_eq]; omega))) fun t ht => ?_)
   rw [hX.r0] at ht
-  simp only [Impl.SlhDsa.Arm.mov, List.cons_append]
-  refine wp_movr fun t₁ u₁ => wp_movr fun t₂ u₂ => wp_movr fun t₃ u₃ => ?_
+  simp only [Impl.SlhDsa.Arm.mov]
+  refine wp_movr fun t₁ u₁ => wp_movr fun t₂ u₂ => wp_movr fun t₃ u₃ => WP.block_nil ?_
   have k₃ : Keep σ t₃ := ((ht.keep.trans (upd_keep u₁)).trans (upd_keep u₂)).trans (upd_keep u₃)
   have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
   have h4 : t₃.gpr .r4 = S := by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, ht.gpr, hX.r0]
   have hg₃ : ∀ r, r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → t₃.gpr r = σ.gpr r := fun r h4 h5 h6 => by
     rw [u₃.other _ h6, u₂.other _ h5, u₁.other _ h4, ht.gpr]
-  refine digits_ok hz.nv hl hz.lgw h4 (hX.scr k₃.wr) fun t₄ hdig hfd hg₄ k₄ => ?_
+  refine WP.seq (WP.mono (digits_ok hz.nv hl hz.lgw h4 (hX.scr k₃.wr)) fun t₄ ⟨hdig, hfd, hg₄, k₄⟩ => ?_)
   refine wp_movi (by decide) fun t₅ u₅ => WP.block_nil ?_
   rw [hm₃] at hdig hfd
   have hm₅ : t₅.mem = t₄.mem := u₅.mem
@@ -484,13 +486,13 @@ theorem entry_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byte
     · exact ⟨⟨at' S Layout.oVars, 4 * Layout.frameLen⟩, by simp [changes],
         Offset.sub _ (by rw [oSave1_eq]; simp [Layout.oVars]) (by rw [oSave1_eq]; simp [Layout.oVars, Layout.frameLen])⟩
     · exact ⟨⟨at' S Layout.oDigits, 128⟩, by simp [changes], Region.sub_prefix (by rw [hl]; omega)⟩
-  have hg₅ : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r7 → t₅.gpr r = t₃.gpr r :=
-    fun r h0 h1 h2 h3 h7 => by rw [u₅.other _ h7, hg₄ r h0 h1 h2 h3]
-  have k₅ : Keep σ t₅ := (k₃.trans k₄).trans (upd_keep u₅)
-  refine ⟨by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), h4],
-    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), u₃.other _ (by decide),
+  have hg₅ : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .r7 → t₅.gpr r = t₃.gpr r :=
+    fun r h0 h1 h2 h3 h12 h7 => by rw [u₅.other _ h7, hg₄ r h0 h1 h2 h3 h12]
+  have k₅ : KeepM σ t₅ := ((KeepM.of k₃).trans k₄).trans (KeepM.of (upd_keep u₅))
+  refine ⟨by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h4],
+    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), u₃.other _ (by decide),
       u₂.gpr, u₁.other _ (by decide), ht.gpr],
-    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), u₃.gpr, u₂.other _ (by decide),
+    by rw [hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), u₃.gpr, u₂.other _ (by decide),
       u₁.other _ (by decide), ht.gpr, hX.r2],
     by rw [u₅.gpr]; rfl,
     fun r hr => ?_, k₅.sp, k₅.rd, k₅.wr,
@@ -502,7 +504,7 @@ theorem entry_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byte
     fun k hk => absurd hk (by omega), fun hk => absurd hk (by omega), hF.sub hsub⟩
   · simp only [kept, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;>
-      exact (hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+      exact (hg₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
         (hg₃ _ (by decide) (by decide) (by decide))
   · unfold SkAt at hsk ⊢
     rw [← hsk]

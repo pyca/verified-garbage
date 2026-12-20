@@ -35,7 +35,8 @@ abbrev NOk (n : Nat) : Prop := n = 16 ∨ n = 24 ∨ n = 32
 abbrev Hps (hp : Nat) : Prop := hp = 3 ∨ hp = 8 ∨ hp = 9
 
 theorem ck_entry {n : Nat} (hn : NOk n) :
-    Ck [.r0] (.block (Xmss.pro ++ Xmss.digits ⟨n, 2 * n + 3⟩ ++ ([.mov .r7 (.imm 0)] : List Instr))) := by
+    Ck [.r0] (.seq (.block Xmss.pro) (.seq (Xmss.digits ⟨n, 2 * n + 3⟩)
+      (.block ([.mov .r7 (.imm 0)] : List Instr)))) := by
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_args : Ck [] (.block [mov .r0 .r4, mov .r1 .r7, mov .r2 .r5, mov .r3 .r6]) := ⟨_, by taint_decide⟩

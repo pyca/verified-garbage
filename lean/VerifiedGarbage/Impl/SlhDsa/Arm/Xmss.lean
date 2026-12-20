@@ -17,7 +17,8 @@ there, its WOTS⁺ signature and its authentication path, to the
 passes `2³¹ - 1`) the signature's bytes are unspecified; `idx < 2³¹`.
 
 It computes the `len` base-16 digits of `msg` and of its checksum
-(`wotsDigits`, lines 1–7 of Algorithm 7) at `oDigits`; the `2^h′` leaves,
+(`wotsDigits`, lines 1–7 of Algorithm 7) at `oDigits`, a byte of `msg` a
+step (`r3` at the byte, `r12` at its digits); the `2^h′` leaves,
 four at a time (`wotsLeaves4`), to the nodes at `oN`, which also writes the
 WOTS⁺ signature; then the heights of the tree and its authentication path
 (`levels`, with the type `TREE` and the key pair address 0), the root the
@@ -40,22 +41,31 @@ def saved : List Reg := [.r4, .r5, .r6, .r7, .lr]
 
 def pro : List Instr := saveRegs 1 .r0 saved ++ [mov .r4 .r0, mov .r5 .r1, mov .r6 .r2]
 
-/-- The digits of byte `b` of `msg`, its high and its low half, to digits
-`2b` and `2b + 1`; their sum added to `r2`. -/
-def digitByte (b : Nat) : List Instr :=
-  [.ldrb .r0 .r4 (Layout.oMsg + b), .mov .r1 (.shifted .r0 .lsr 4), .dp .and .r0 .r0 (.imm 15),
-    .strb .r1 .r4 (Layout.oDigits + 2 * b), .strb .r0 .r4 (Layout.oDigits + 2 * b + 1),
-    .dp .add .r2 .r2 (.reg .r1), .dp .add .r2 .r2 (.reg .r0)]
+/-- The sum `r2` zeroed, `r3` at `msg` and `r12` at the digits. -/
+def digitsPre : List Instr := [.mov .r2 (.imm 0)] ++ lea .r3 .r4 Layout.oMsg ++ lea .r12 .r4 Layout.oDigits
 
-/-- The digits: those of `msg`, then the three of the checksum
-`csum = Σ (15 - digit)`: `toByte(csum ≪ 4, 2)` in base 16, its first three
-digits, `csum ≫ 8`, `(csum ≫ 4) ∧ 15` and `csum ∧ 15`. -/
-def digits : List Instr :=
-  [.mov .r2 (.imm 0)] ++ (List.range L.n).flatMap digitByte ++
+/-- The digits of the byte of `msg` at `r3`, its high and its low half, to
+the two digits at `r12`; their sum added to `r2`; then `r3` and `r12` to the
+next byte and its digits, with Z set once `r3` is past `msg`'s `n` bytes:
+`r3 - r12` is `oMsg - oDigits - b` after `b` bytes. -/
+def digitStep : List Instr :=
+  [.ldrb .r0 .r3 0, .mov .r1 (.shifted .r0 .lsr 4), .dp .and .r0 .r0 (.imm 15),
+    .strb .r1 .r12 0, .strb .r0 .r12 1, .dp .add .r2 .r2 (.reg .r1), .dp .add .r2 .r2 (.reg .r0),
+    .dp .add .r3 .r3 (.imm 1), .dp .add .r12 .r12 (.imm 2), .dp .sub .r1 .r3 (.reg .r12),
+    .cmp .r1 (.imm (BitVec.ofNat 32 (Layout.oMsg - Layout.oDigits - L.n)))]
+
+/-- The three digits of the checksum `csum = Σ (15 - digit)`:
+`toByte(csum ≪ 4, 2)` in base 16, its first three digits, `csum ≫ 8`,
+`(csum ≫ 4) ∧ 15` and `csum ∧ 15`. -/
+def digitsTail : List Instr :=
   movI .r3 (15 * 2 * L.n) ++ [.dp .sub .r3 .r3 (.reg .r2),
     .mov .r1 (.shifted .r3 .lsr 8), .dp .and .r1 .r1 (.imm 15), .strb .r1 .r4 (Layout.oDigits + 2 * L.n),
     .mov .r1 (.shifted .r3 .lsr 4), .dp .and .r1 .r1 (.imm 15), .strb .r1 .r4 (Layout.oDigits + 2 * L.n + 1),
     .dp .and .r1 .r3 (.imm 15), .strb .r1 .r4 (Layout.oDigits + 2 * L.n + 2)]
+
+/-- The digits: those of `msg`, a byte a step, then the checksum's. -/
+def digits : Prog isa :=
+  .seq (.block digitsPre) (.seq (.loop (.block (digitStep L)) .ne) (.block (digitsTail L)))
 
 /-- A group of four leaves: `wotsLeaves4` on the key pairs from `r7`; then
 the next, with Z set after the last. -/
@@ -74,7 +84,7 @@ def heights : Prog isa :=
 
 /-- `xmssTree` for trees of height `h′`. -/
 def xmssTree : Prog isa :=
-  .seq (.block (pro ++ digits L ++ [.mov .r7 (.imm 0)]))
+  .seq (.seq (.block pro) (.seq (digits L) (.block [.mov .r7 (.imm 0)])))
     (.seq (.loop (leafBody L hp t4name wotsName t4) .ne)
       (.seq (heights L hp t4name levelsName t4)
         (.block (lea .r0 .r4 Layout.oN ++ copyWords .r4 Layout.oMsg .r0 0 (L.n / 4) ++ restoreRegs 1 saved))))

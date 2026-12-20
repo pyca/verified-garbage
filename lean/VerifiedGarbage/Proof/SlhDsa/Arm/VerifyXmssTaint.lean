@@ -81,8 +81,8 @@ section
 variable {p : Params} (hp : VSet' p)
 include hp
 
-theorem ck_xentry : Ck [.r0, .r1, .r2] (.block (Verify.xpro ++ Xmss.digits (Shake.layout p) ++
-    ([.mov .r7 (.imm 0), mov .r9 .r6] : List Instr))) := by
+theorem ck_xentry : Ck [.r0, .r1, .r2] (.seq (.block Verify.xpro) (.seq (Xmss.digits (Shake.layout p))
+    (.block ([.mov .r7 (.imm 0), mov .r9 .r6] : List Instr)))) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_head : Ck [.r4, .r5, .r7, .r9] (.block (headB p)) := by

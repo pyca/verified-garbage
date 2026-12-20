@@ -20,118 +20,21 @@ mov r4, r0
 mov r5, r1
 mov r6, r2
 mov r2, #0
-ldrb r0, [r4, #1664]
+add r3, r4, #1664
+add r12, r4, #1536
+20:
+ldrb r0, [r3, #0]
 lsr r1, r0, #4
 and r0, r0, #15
-strb r1, [r4, #1536]
-strb r0, [r4, #1537]
+strb r1, [r12, #0]
+strb r0, [r12, #1]
 add r2, r2, r1
 add r2, r2, r0
-ldrb r0, [r4, #1665]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1538]
-strb r0, [r4, #1539]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1666]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1540]
-strb r0, [r4, #1541]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1667]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1542]
-strb r0, [r4, #1543]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1668]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1544]
-strb r0, [r4, #1545]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1669]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1546]
-strb r0, [r4, #1547]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1670]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1548]
-strb r0, [r4, #1549]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1671]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1550]
-strb r0, [r4, #1551]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1672]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1552]
-strb r0, [r4, #1553]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1673]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1554]
-strb r0, [r4, #1555]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1674]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1556]
-strb r0, [r4, #1557]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1675]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1558]
-strb r0, [r4, #1559]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1676]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1560]
-strb r0, [r4, #1561]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1677]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1562]
-strb r0, [r4, #1563]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1678]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1564]
-strb r0, [r4, #1565]
-add r2, r2, r1
-add r2, r2, r0
-ldrb r0, [r4, #1679]
-lsr r1, r0, #4
-and r0, r0, #15
-strb r1, [r4, #1566]
-strb r0, [r4, #1567]
-add r2, r2, r1
-add r2, r2, r0
+add r3, r3, #1
+add r12, r12, #2
+sub r1, r3, r12
+cmp r1, #112
+bne 20b
 mov r3, #480
 sub r3, r3, r2
 lsr r1, r3, #8
@@ -143,7 +46,7 @@ strb r1, [r4, #1569]
 and r1, r3, #15
 strb r1, [r4, #1570]
 mov r7, #0
-20:
+21:
 mov r0, r4
 mov r1, r7
 mov r2, r5
@@ -151,7 +54,7 @@ mov r3, r6
 bl {vg_slhdsa_shake_wots4_n16}
 add r7, r7, #4
 subs r0, r7, #8
-bne 20b
+bne 21b
 mov r3, r6
 add r3, r3, #560
 mov r12, #0
