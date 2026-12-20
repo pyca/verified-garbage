@@ -424,6 +424,8 @@ vg_blowfish_expand_key:
 	.p2align 6
 
 vg_blowfish_ecb_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #256
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -539,10 +541,13 @@ vg_blowfish_ecb_encrypt:
 	mov v13.d[1], x6
 	mov v14.d[1], x6
 	mov v15.d[1], x6
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_blowfish_ecb_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #256
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -660,5 +665,6 @@ vg_blowfish_ecb_decrypt:
 	mov v13.d[1], x6
 	mov v14.d[1], x6
 	mov v15.d[1], x6
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

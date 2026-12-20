@@ -26,25 +26,25 @@ public def artifacts : List (Artifact AArch64.target) := [
   (VG.Proof.Variants.Sha256Compress.AArch64.variants.flatMap fun (v : Proof.Sha256.AArch64.Compress) => [
     Spec.Sha256.finalize224Api.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha256.AArch64.Stream.Fn.finalize224 v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha224.finalize224_scrubbed v },
+      code := Impl.Sha256.AArch64.Stream.Fn.finalize224.framed v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha224.finalize224_scrubbed.framed v },
     Spec.Sha256.digest224Api.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha256.AArch64.Stream.Fn.digest224 v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha224.digest224_scrubbed v }]) ++
+      code := Impl.Sha256.AArch64.Stream.Fn.digest224.framed v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha224.digest224_scrubbed.framed v }]) ++
   (VG.Proof.Variants.Sha256Compress.AArch64.variants.flatMap fun (v : Proof.Sha256.AArch64.Compress) => [
     Spec.Sha256.updateApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha256.AArch64.Stream.Fn.update v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha256.update_scrubbed v },
+      code := Impl.Sha256.AArch64.Stream.Fn.update.framed v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha256.update_scrubbed.framed v },
     Spec.Sha256.finalizeApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha256.AArch64.Stream.Fn.finalize v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha256.finalize_scrubbed v },
+      code := Impl.Sha256.AArch64.Stream.Fn.finalize.framed v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha256.finalize_scrubbed.framed v },
     Spec.Sha256.digest256Api.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha256.AArch64.Stream.Fn.digest256 v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha256.digest256_scrubbed v }])
+      code := Impl.Sha256.AArch64.Stream.Fn.digest256.framed v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha256.digest256_scrubbed.framed v }])
 
 spec_apis artifacts
 

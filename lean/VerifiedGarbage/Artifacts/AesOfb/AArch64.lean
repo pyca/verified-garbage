@@ -23,8 +23,8 @@ public def artifacts : List (Artifact AArch64.target) :=
       verified := Proof.AesOfb.AArch64.crypt_scrubbed v },
     Spec.Ofb.aesFinalApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.AesOfb.AArch64.Fn.cryptFinal v.enc v.suffix
-      verified := Proof.AesOfb.AArch64.cryptFinal_scrubbed v }]
+      code := Impl.AesOfb.AArch64.Fn.cryptFinal.framed v.enc v.suffix
+      verified := Proof.AesOfb.AArch64.cryptFinal_scrubbed.framed v }]
 
 spec_apis artifacts
 

@@ -61,6 +61,7 @@ public import VerifiedGarbage.Proof.TripleDes.Bytes
 public meta import VerifiedGarbage.Proof.TripleDes.Bytes
 public import VerifiedGarbage.Proof.TripleDes.Permutation
 public meta import VerifiedGarbage.Proof.TripleDes.Permutation
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.TripleDes.AArch64.FbFinalLit
@@ -93,6 +94,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed :
     (scrubAllOk_regs (sig := Spec.TripleDes.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.ecbPostOut_local _ .encrypt))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `ecbEncrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ecbEncrypt.framed
+      (Spec.TripleDes.ecbContract AArch64.abi Spec.TripleDes.Direction.encrypt (1024 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed :
@@ -101,6 +110,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed :
   verifiedScrubbedOfC (Proof.TripleDes.AArch64.ecb_framed Proof.TripleDes.AArch64.Short.ecbDecrypt_verified)
     (scrubAllOk_regs (sig := Spec.TripleDes.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.ecbPostOut_local _ .decrypt))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `ecbDecrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ecbDecrypt.framed
+      (Spec.TripleDes.ecbContract AArch64.abi Spec.TripleDes.Direction.decrypt (1024 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -111,6 +128,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scr
     (scrubAllOk_regs (sig := Spec.TripleDes.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.cbcEncChainedPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `cbcEncryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cbcEncryptChained.framed
+      (Spec.TripleDes.cbcEncryptChainedContract AArch64.abi (464 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed :
@@ -119,6 +144,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scr
   verifiedScrubbedOfC Proof.TripleDes.AArch64.Short.Cbc.cbcDecryptChained_framed
     (scrubAllOk_regs (sig := Spec.TripleDes.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.cbcDecChainedPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `cbcDecryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cbcDecryptChained.framed
+      (Spec.TripleDes.cbcDecryptChainedContract AArch64.abi (1120 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -129,6 +162,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
     (scrubAllOk_regs (sig := Spec.TripleDes.cfbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.cfbEncPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `cfbEncrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbEncrypt.framed
+      (Spec.TripleDes.cfbEncryptContract AArch64.abi (560 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfbEncPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
@@ -137,6 +178,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
   verifiedScrubbedOfC Proof.TripleDes.AArch64.Short.Cbc.Cfb.cfb64Decrypt_framed
     (scrubAllOk_regs (sig := Spec.TripleDes.cfbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.cfbDecPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `cfbDecrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbDecrypt.framed
+      (Spec.TripleDes.cfbDecryptContract AArch64.abi (1120 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfbDecPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -147,6 +196,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrub
     (scrubAllOk_regs (sig := Spec.TripleDes.cfbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Modes.encFinalPost_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `cfbEncryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbEncryptFinal.framed
+      (Spec.TripleDes.cfbEncryptFinalContract AArch64.abi (560 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.encFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed :
@@ -155,6 +212,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrub
   verifiedScrubbedOfC Proof.TripleDes.AArch64.cfbDecryptFinal_framed
     (scrubAllOk_regs (sig := Spec.TripleDes.cfbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Modes.decFinalPost_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `cfbDecryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbDecryptFinal.framed
+      (Spec.TripleDes.cfbDecryptFinalContract AArch64.abi (560 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.decFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -165,6 +230,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed 
     (scrubAllOk_regs (sig := Spec.TripleDes.cfb8Sig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.cfb8EncPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `cfb8Encrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfb8Encrypt.framed
+      (Spec.TripleDes.cfb8EncryptContract AArch64.abi (560 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfb8EncPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed :
@@ -173,6 +246,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed 
   verifiedScrubbedOfC Proof.TripleDes.AArch64.cfb8Decrypt_framed
     (scrubAllOk_regs (sig := Spec.TripleDes.cfb8Sig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.cfb8DecPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `cfb8Decrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfb8Decrypt.framed
+      (Spec.TripleDes.cfb8DecryptContract AArch64.abi (560 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfb8DecPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -183,6 +264,14 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed :
     (scrubAllOk_regs (sig := Spec.TripleDes.ofbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.TripleDes.ofbPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `ofb` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ofb.framed
+      (Spec.TripleDes.ofbContract AArch64.abi (560 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.ofbPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed :
@@ -191,5 +280,13 @@ theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed :
   verifiedScrubbedOfC Proof.TripleDes.AArch64.ofbFinal_framed
     (scrubAllOk_regs (sig := Spec.TripleDes.ofbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Modes.ofbFinalPost_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `ofbFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ofbFinal.framed
+      (Spec.TripleDes.ofbFinalContract AArch64.abi (560 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.ofbFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.TripleDes.AArch64.ModesResidue

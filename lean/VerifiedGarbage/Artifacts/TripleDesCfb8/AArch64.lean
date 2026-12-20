@@ -15,11 +15,11 @@ namespace VG.Artifacts.TripleDesCfb8.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.TripleDes.cfb8EncryptApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cfb8Encrypt
-    verified := Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed },
+    code := Impl.TripleDes.AArch64.Fn.cfb8Encrypt.framed
+    verified := Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed.framed },
   Spec.TripleDes.cfb8DecryptApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cfb8Decrypt
-    verified := Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed }]
+    code := Impl.TripleDes.AArch64.Fn.cfb8Decrypt.framed
+    verified := Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed.framed }]
 
 spec_apis artifacts
 

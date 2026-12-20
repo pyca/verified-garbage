@@ -5,6 +5,8 @@
 // gives.
 
 vg_triple_des_ofb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #560
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -93,10 +95,13 @@ vg_triple_des_ofb:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_triple_des_ofb_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #560
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -200,5 +205,6 @@ vg_triple_des_ofb_final:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

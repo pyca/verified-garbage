@@ -15,11 +15,11 @@ namespace VG.Artifacts.CamelliaCtr.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Camellia.ctrApi.artifact AArch64.target {
-    code := Impl.Camellia.AArch64.Fn.ctr
-    verified := Proof.Camellia.AArch64.Fn.ctr },
+    code := Impl.Camellia.AArch64.Fn.ctr.framed
+    verified := Proof.Camellia.AArch64.Fn.ctr.framed },
   Spec.Camellia.ctrFinalApi.artifact AArch64.target {
-    code := Impl.Camellia.AArch64.Fn.ctrFinal
-    verified := Proof.Camellia.AArch64.Fn.ctrFinal }]
+    code := Impl.Camellia.AArch64.Fn.ctrFinal.framed
+    verified := Proof.Camellia.AArch64.Fn.ctrFinal.framed }]
 
 spec_apis artifacts
 

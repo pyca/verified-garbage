@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_expand_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #512
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -170,10 +172,13 @@ vg_aes_expand_key:
 	movi v1.2d, #0
 	movi v2.2d, #0
 	movi v3.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_expand_key_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #512
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -688,5 +693,6 @@ vg_aes_expand_key_aes:
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	movi v1.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

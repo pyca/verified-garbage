@@ -18,18 +18,18 @@ namespace VG.Artifacts.Sm4Cbc.AArch64
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Sm4.cbcEncryptChainedApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.cbcEncryptChainedSm4
-    verified := Proof.Sm4.AArch64.ModesResidue.cbcEncryptChainedSm4Code_scrubbed },
+    code := Impl.Sm4.AArch64.Fn.cbcEncryptChainedSm4.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.cbcEncryptChainedSm4Code_scrubbed.framed },
   Spec.Sm4.cbcEncryptChainedApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.cbcEncryptChained
-    verified := Proof.Sm4.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed },
+    code := Impl.Sm4.AArch64.Fn.cbcEncryptChained.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed },
   Spec.Sm4.cbcDecryptChainedApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.cbcDecryptChainedSm4
-    verified := Proof.Sm4.AArch64.ModesResidue.cbcDecryptChainedSm4Code_scrubbed },
+    code := Impl.Sm4.AArch64.Fn.cbcDecryptChainedSm4.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.cbcDecryptChainedSm4Code_scrubbed.framed },
   Spec.Sm4.cbcDecryptChainedApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.cbcDecryptChained
-    verified := Proof.Sm4.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed }]
+    code := Impl.Sm4.AArch64.Fn.cbcDecryptChained.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.framed }]
 
 spec_apis artifacts
 

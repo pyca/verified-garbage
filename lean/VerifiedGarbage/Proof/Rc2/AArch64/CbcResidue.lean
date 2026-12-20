@@ -17,6 +17,7 @@ public import VerifiedGarbage.Proof.Rc2.AArch64.Stream.Frame
 public meta import VerifiedGarbage.Proof.Rc2.AArch64.Stream.Frame
 public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -67,6 +68,14 @@ theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed :
     Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
+/-- `cbcEncryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcEncryptChained.framed
+      (Spec.Rc2.cbcEncryptChainedContract AArch64.abi (512 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Rc2.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed :
@@ -75,5 +84,13 @@ theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed :
   ⟨Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_verified,
     Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `cbcDecryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcDecryptChained.framed
+      (Spec.Rc2.cbcDecryptChainedContract AArch64.abi (512 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Rc2.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Rc2.AArch64.CbcResidue

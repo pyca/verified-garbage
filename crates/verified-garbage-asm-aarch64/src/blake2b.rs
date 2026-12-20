@@ -50,13 +50,13 @@ cbnz x3, 21b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `count` must be the exact length of the data so far (the key block included), and `count + len` less than 2⁶⁴.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9001c93,0xf9002094,0xf9002495,0xf9002896
-.inst 0xf9002c97,0xf9003098,0x91000013,0x91000094,0x91000055,0x91000076,0x91000038,0xd1000717
-.inst 0xd2800fe9,0x8a0902f7,0x910006f7
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9001c93,0xf9002094
+.inst 0xf9002495,0xf9002896,0xf9002c97,0xf9003098,0x91000013,0x91000094,0x91000055,0x91000076
+.inst 0x91000038,0xd1000717,0xd2800fe9,0x8a0902f7,0x910006f7
 cbz x24, 20f
 b 21f
 20:
@@ -105,7 +105,7 @@ cbnz x11, 213b
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )
@@ -124,13 +124,13 @@ cbnz x11, 213b
 /// * `count` must be the exact length of the data (the key block included), less than 2⁶⁴.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9001c73,0xf9002074,0xf9002475,0xf9002876
-.inst 0xf9002c77,0xf9003078,0x91000013,0x91000074,0x91000055,0x91000038,0xd1000717,0xd2800fe9
-.inst 0x8a0902f7,0x910006f7
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9001c73,0xf9002074
+.inst 0xf9002475,0xf9002876,0xf9002c77,0xf9003078,0x91000013,0x91000074,0x91000055,0x91000038
+.inst 0xd1000717,0xd2800fe9,0x8a0902f7,0x910006f7
 cbz x24, 20f
 b 21f
 20:
@@ -151,7 +151,7 @@ bl {vg_blake2b_compress}
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )

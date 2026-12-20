@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Seed.AArch64.Frame
 public meta import VerifiedGarbage.Proof.Seed.AArch64.Frame
 public import VerifiedGarbage.Proof.Seed.AArch64.Verified
 public meta import VerifiedGarbage.Proof.Seed.AArch64.Verified
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -47,6 +48,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.expandKeyCode_scrubbed :
     (scrubAllOk_regs (sig := Spec.Seed.expandKeySig) (by decide) (by decide) (Nat.le_refl _) (Proof.Seed.expandKeyPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `expandKey` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.expandKeyCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.expandKey.framed
+      (Spec.Seed.expandKeyContract AArch64.abi (976 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.expandKeyCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.expandKey
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Seed.expandKeyPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed :
@@ -55,6 +68,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed
   verifiedScrubbedOfC Proof.Seed.AArch64.cbcEncryptChained_framed
     (scrubAllOk_regs (sig := Spec.Seed.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Seed.cbcEncChainedPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `cbcEncryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cbcEncryptChained.framed
+      (Spec.Seed.cbcEncryptChainedContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.cbcEncryptChained
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Seed.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -65,6 +90,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed
     (scrubAllOk_regs (sig := Spec.Seed.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Seed.cbcDecChainedPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `cbcDecryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cbcDecryptChained.framed
+      (Spec.Seed.cbcDecryptChainedContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.cbcDecryptChained
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Seed.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
@@ -73,6 +110,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
   verifiedScrubbedOfC Proof.Seed.AArch64.cfbEncrypt_framed
     (scrubAllOk_regs (sig := Spec.Seed.cfbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Seed.cfbEncPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `cfbEncrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cfbEncrypt.framed
+      (Spec.Seed.cfbEncryptContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cfbEncryptCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.cfbEncrypt
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Seed.cfbEncPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -83,6 +132,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
     (scrubAllOk_regs (sig := Spec.Seed.cfbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Seed.cfbDecPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `cfbDecrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cfbDecrypt.framed
+      (Spec.Seed.cfbDecryptContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.cfbDecrypt
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Seed.cfbDecPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed :
@@ -91,6 +152,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed :
   verifiedScrubbedOfC Proof.Seed.AArch64.cfbEncryptFinal_framed
     (scrubAllOk_regs (sig := Spec.Seed.cfbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Modes.encFinalPost_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `cfbEncryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cfbEncryptFinal.framed
+      (Spec.Seed.cfbEncryptFinalContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.cfbEncryptFinal
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.encFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -101,6 +174,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed :
     (scrubAllOk_regs (sig := Spec.Seed.cfbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Modes.decFinalPost_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `cfbDecryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cfbDecryptFinal.framed
+      (Spec.Seed.cfbDecryptFinalContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.cfbDecryptFinal
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.decFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.ofbCode_scrubbed :
@@ -110,6 +195,18 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.ofbCode_scrubbed :
     (scrubAllOk_regs (sig := Spec.Seed.ofbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Seed.ofbPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
+/-- `ofb` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.ofbCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.ofb.framed
+      (Spec.Seed.ofbContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.ofbCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.ofb
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Seed.ofbPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.ofbFinalCode_scrubbed :
@@ -118,5 +215,17 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.ofbFinalCode_scrubbed :
   verifiedScrubbedOfC Proof.Seed.AArch64.ofbFinal_framed
     (scrubAllOk_regs (sig := Spec.Seed.ofbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Modes.ofbFinalPost_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
+
+/-- `ofbFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.ofbFinal.framed
+      (Spec.Seed.ofbFinalContract AArch64.abi (1456 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.ofbFinalCode_scrubbed
+    (by
+      unfold Impl.Seed.AArch64.Fn.ofbFinal
+      exact AArch64.noIcall_scrubAllC (by lit_decide))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.ofbFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Seed.AArch64.ModesResidue

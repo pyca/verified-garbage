@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesOfb.AArch64
 public import VerifiedGarbage.Impl.AesCfb.AArch64.Final
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
@@ -72,6 +73,10 @@ cleared and its 64 bytes of stack zeroed. -/
 def cryptFinal (b : Blocks) (sfx : String) : Prog isa :=
   scrubAll 64 0 (cryptFinalOwn.union b.clear)
     (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (AesOfb.AArch64.cryptFinal b sfx))
+
+/-- `cryptFinal` in a frame that holds its frame record: the function as emitted. -/
+def cryptFinal.framed (b : VG.Impl.Aes.AArch64.Blocks) (sfx : String) : Prog AArch64.isa :=
+  Frame.AArch64.framed (cryptFinal b sfx)
 
 end Fn
 

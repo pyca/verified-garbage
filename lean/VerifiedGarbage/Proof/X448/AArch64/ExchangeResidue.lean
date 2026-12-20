@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.X448.AArch64.Fast.Verified
 public meta import VerifiedGarbage.Proof.X448.AArch64.Fast.Verified
 public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -87,5 +88,13 @@ theorem _root_.VG.Proof.X448.AArch64.ExchangeResidue.exchangeCode_scrubbed :
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) exchangeBase_verified ⟨by decide, by decide, by decide⟩ (by decide) exchangeScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
     (by lit_decide)
+
+/-- `exchange` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.X448.AArch64.ExchangeResidue.exchangeCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.X448.AArch64.Fn.exchange.framed
+      (Spec.X448.exchangeContract AArch64.abi (16 + 16)) 32 :=
+  AArch64.framed_sel .abi Proof.X448.AArch64.ExchangeResidue.exchangeCode_scrubbed (by lit_decide) (by decide)
+    (by decide) Proof.X448.AArch64.ExchangeResidue.exchangeScrubOk
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.X448.AArch64.ExchangeResidue

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sha1.AArch64
 public import VerifiedGarbage.Impl.MdStream.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
@@ -64,14 +65,26 @@ open VG.Impl.StackScratch.AArch64 (withStackScratch)
 def update (name : String) (code : Prog isa) : Prog isa :=
   scrubOf (16 + 160) 0 (withStackScratch 160 .x4 (MdStream.AArch64.update params name code))
 
+/-- `update` in a frame that holds its frame record: the function as emitted. -/
+def update.framed (name : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (update name code)
+
 /-- `vg_sha1_finalize` over the compression function `code`, its working space in a frame of its own. -/
 def finalize (name : String) (code : Prog isa) : Prog isa :=
   scrubOf (16 + 160) 0 (withStackScratch 160 .x3 (MdStream.AArch64.finalize params name code))
+
+/-- `finalize` in a frame that holds its frame record: the function as emitted. -/
+def finalize.framed (name : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize name code)
 
 /-- `vg_sha1_digest`, the one-shot digest over the compression function `code`, in its frame. -/
 def digest (name : String) (code : Prog isa) : Prog isa :=
   scrubOf (MdStream.AArch64.OneShot.frameBytes params) 0
     (MdStream.AArch64.OneShot.digest params init name code)
+
+/-- `digest` in a frame that holds its frame record: the function as emitted. -/
+def digest.framed (name : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (digest name code)
 
 end Fn
 

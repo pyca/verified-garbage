@@ -122,11 +122,11 @@ b 21f
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11003ff,0xf94003ff,0x910003e3,0x9100144d,0xd344fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11003ff,0xf94003ff,0x910003e3,0x9100144d,0xd344fdad
 cbz x13, 20f
 cbz x2, 22f
 23:
@@ -178,7 +178,7 @@ bl {vg_clear_regs}
 212:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 212b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x911003ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
@@ -198,11 +198,11 @@ cbnz x10, 212b
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11003ff,0xf94003ff,0x910003e3,0x9100144d,0xd344fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11003ff,0xf94003ff,0x910003e3,0x9100144d,0xd344fdad
 cbz x13, 20f
 cbz x2, 22f
 23:
@@ -254,7 +254,7 @@ bl {vg_clear_regs}
 212:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 212b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x911003ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,

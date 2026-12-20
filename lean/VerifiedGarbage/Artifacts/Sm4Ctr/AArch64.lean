@@ -18,16 +18,16 @@ namespace VG.Artifacts.Sm4Ctr.AArch64
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Sm4.ctrApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.ctrSm4
-    verified := Proof.Sm4.AArch64.CtrScrub.ctrSm4 },
+    code := Impl.Sm4.AArch64.Fn.ctrSm4.framed
+    verified := Proof.Sm4.AArch64.CtrScrub.ctrSm4.framed },
   Spec.Sm4.ctrApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.ctr
-    verified := Proof.Sm4.AArch64.CtrScrub.ctr }] ++
+    code := Impl.Sm4.AArch64.Fn.ctr.framed
+    verified := Proof.Sm4.AArch64.CtrScrub.ctr.framed }] ++
   Proof.Variants.Sm4Ctr.AArch64.variants.map fun (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) =>
     Spec.Sm4.ctrFinalApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sm4.AArch64.Fn.ctrFinal v.clear v.name v.code
-      verified := Proof.Sm4.AArch64.CtrScrub.ctrFinal v }
+      code := Impl.Sm4.AArch64.Fn.ctrFinal.framed v.clear v.name v.code
+      verified := Proof.Sm4.AArch64.CtrScrub.ctrFinal.framed v }
 
 spec_apis artifacts
 

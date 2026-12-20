@@ -5,6 +5,8 @@
 // gives.
 
 vg_cast5_cbc_encrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -96,6 +98,7 @@ vg_cast5_cbc_encrypt_chained:
 	add x9, sp, #0
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

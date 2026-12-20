@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_cbc_encrypt_chained_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -112,10 +114,13 @@ vg_sm4_cbc_encrypt_chained_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cbc_encrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -208,10 +213,13 @@ vg_sm4_cbc_encrypt_chained:
 	sub x10, x10, #1
 	cbnz x10, 24b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cbc_decrypt_chained_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -473,10 +481,13 @@ vg_sm4_cbc_decrypt_chained_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cbc_decrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -725,5 +736,6 @@ vg_sm4_cbc_decrypt_chained:
 	sub x10, x10, #1
 	cbnz x10, 220b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

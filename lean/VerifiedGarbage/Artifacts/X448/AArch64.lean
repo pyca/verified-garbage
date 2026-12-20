@@ -18,8 +18,8 @@ namespace VG.Artifacts.X448.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.X448.exchangeApi.artifact AArch64.target {
-    code := Impl.X448.AArch64.Fn.exchange
-    verified := Proof.X448.AArch64.ExchangeResidue.exchangeCode_scrubbed },
+    code := Impl.X448.AArch64.Fn.exchange.framed
+    verified := Proof.X448.AArch64.ExchangeResidue.exchangeCode_scrubbed.framed },
   Spec.X448.x448BaseApi.artifact AArch64.target {
     code := Impl.X448.AArch64.Base.Fn.x448Base
     verified := Proof.X448.AArch64.BaseScrub.x448Base }]

@@ -5,6 +5,8 @@
 // gives.
 
 vg_rc2_cbc_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #576
 	ldr xzr, [sp]
 	add x6, sp, #0
@@ -88,5 +90,6 @@ vg_rc2_cbc_init:
 	add x9, sp, #0
 	str q31, [x9, #0]
 	add sp, sp, #592
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

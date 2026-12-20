@@ -5,6 +5,8 @@
 // gives.
 
 vg_cast5_ofb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -89,10 +91,13 @@ vg_cast5_ofb:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cast5_ofb_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -192,5 +197,6 @@ vg_cast5_ofb_final:
 	stp q31, q31, [x9, #64]
 	str q31, [x9, #96]
 	add sp, sp, #112
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

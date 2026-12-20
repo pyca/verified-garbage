@@ -19,6 +19,7 @@ public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
 public import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
 public meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
 import VerifiedGarbage.Proof.Blowfish.AArch64.Lit
@@ -177,6 +178,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ecbEncryptCode_scrubbed :
     Proof.Blowfish.AArch64.ModesResidue.ecbEncryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
+/-- `ecbEncrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ecbEncryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.ecbEncrypt.framed
+      (Spec.Blowfish.ecbContract AArch64.abi Spec.Blowfish.Direction.encrypt (256 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.ecbEncryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Blowfish.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_scrubbed :
@@ -185,6 +194,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_scrubbed :
   ⟨Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_verified,
     Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `ecbDecrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.ecbDecrypt.framed
+      (Spec.Blowfish.ecbContract AArch64.abi Spec.Blowfish.Direction.decrypt (256 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Blowfish.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -195,6 +212,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cbcEncryptChainedCode_scru
     Proof.Blowfish.AArch64.ModesResidue.cbcEncryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
+/-- `cbcEncryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.cbcEncryptChained.framed
+      (Spec.Blowfish.cbcEncryptChainedContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Blowfish.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed :
@@ -203,6 +228,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_scru
   ⟨Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_verified,
     Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `cbcDecryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.cbcDecryptChained.framed
+      (Spec.Blowfish.cbcDecryptChainedContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Blowfish.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -213,6 +246,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
     Proof.Blowfish.AArch64.ModesResidue.cfbEncryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
+/-- `cfbEncrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.cfbEncrypt.framed
+      (Spec.Blowfish.cfbEncryptContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.cfbEncryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Blowfish.cfbEncPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
@@ -221,6 +262,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
   ⟨Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_verified,
     Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `cfbDecrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.cfbDecrypt.framed
+      (Spec.Blowfish.cfbDecryptContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Blowfish.cfbDecPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -231,6 +280,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbEncryptFinalCode_scrubb
     Proof.Blowfish.AArch64.ModesResidue.cfbEncryptFinalCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
+/-- `cfbEncryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.cfbEncryptFinal.framed
+      (Spec.Blowfish.cfbEncryptFinalContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.encFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed :
@@ -239,6 +296,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_scrubb
   ⟨Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_verified,
     Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `cfbDecryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.cfbDecryptFinal.framed
+      (Spec.Blowfish.cfbDecryptFinalContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.decFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -249,6 +314,14 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ofbCode_scrubbed :
     Proof.Blowfish.AArch64.ModesResidue.ofbCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
+/-- `ofb` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ofbCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.ofb.framed
+      (Spec.Blowfish.ofbContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.ofbCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Blowfish.ofbPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_scrubbed :
@@ -257,5 +330,13 @@ theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_scrubbed :
   ⟨Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_verified,
     Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `ofbFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Blowfish.AArch64.Fn.ofbFinal.framed
+      (Spec.Blowfish.ofbFinalContract AArch64.abi (224 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Modes.ofbFinalPost_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Blowfish.AArch64.ModesResidue

@@ -15,13 +15,13 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4,0xf90048b5,0xf9004cb6
-.inst 0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc,0x91000039,0x91000057
-.inst 0x91000078,0xf9400326,0xf90000a6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4
+.inst 0xf90048b5,0xf9004cb6,0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc
+.inst 0x91000039,0x91000057,0x91000078,0xf9400326,0xf90000a6
 cbz x24, 20f
 21:
 .inst 0x4e083d08,0x4e083d29,0x4e083d4a,0x4e083d6b,0x4e083d8c,0x4e083dad,0x4e083dce,0x4e083def
@@ -38,7 +38,7 @@ cbnz x24, 21b
 .inst 0xa90a4611,0xa90b4611,0xa90c4611,0xa90d4611,0x910383ff,0xd2800006,0xd2800007,0x6f00e400
 .inst 0x6f00e401,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xd65f03c0
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_blowfish_batch = sym super::blowfish::vg_blowfish_batch::vg_blowfish_batch,
     )
@@ -56,13 +56,13 @@ cbnz x24, 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb_final(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4,0xf90048b5,0xf9004cb6
-.inst 0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc,0x91000039,0x91000057
-.inst 0x91000078,0xf9400326,0xf90000a6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4
+.inst 0xf90048b5,0xf9004cb6,0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc
+.inst 0x91000039,0x91000057,0x91000078,0xf9400326,0xf90000a6
 cbz x24, 20f
 21:
 .inst 0x4e083d08,0x4e083d29,0x4e083d4a,0x4e083d6b,0x4e083d8c,0x4e083dad,0x4e083dce,0x4e083def
@@ -88,7 +88,7 @@ cbnz x24, 21b
 .inst 0xa90a4611,0xa90b4611,0xa90c4611,0xa90d4611,0x910383ff,0xd2800006,0xd2800007,0x6f00e400
 .inst 0x6f00e401,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xd65f03c0
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_blowfish_batch = sym super::blowfish::vg_blowfish_batch::vg_blowfish_batch,
     )

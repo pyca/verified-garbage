@@ -19,11 +19,11 @@ namespace VG.Artifacts.BlowfishOfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Blowfish.ofbApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.ofb
-    verified := Proof.Blowfish.AArch64.ModesResidue.ofbCode_scrubbed },
+    code := Impl.Blowfish.AArch64.Fn.ofb.framed
+    verified := Proof.Blowfish.AArch64.ModesResidue.ofbCode_scrubbed.framed },
   Spec.Blowfish.ofbFinalApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.ofbFinal
-    verified := Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_scrubbed }]
+    code := Impl.Blowfish.AArch64.Fn.ofbFinal.framed
+    verified := Proof.Blowfish.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed }]
 
 spec_apis artifacts
 

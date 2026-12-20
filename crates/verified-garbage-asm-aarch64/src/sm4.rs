@@ -178,11 +178,11 @@ cbnz x2, 23b
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3264 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 3280 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_encrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13303ff,0xf94003ff,0x910003e3,0x9100044d,0xd343fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13303ff,0xf94003ff,0x910003e3,0x9100044d,0xd343fdad
 cbz x13, 20f
 .inst 0x91000065,0xf90630b3,0xf90634b4,0xf90638b5,0xf9063cb6,0xf90640b7,0xf90644b8,0xf90648b9
 .inst 0xf9064cba,0xf90650bb,0xf90654bc,0x91000037,0x91000058,0x4e080fdc,0x4e080cbb,0x4e080efd
@@ -264,7 +264,7 @@ bl {vg_clear_regs}
 218:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 218b
-.inst 0x913303ff,0xd65f03c0
+.inst 0x913303ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -285,11 +285,11 @@ cbnz x10, 218b
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3264 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 3280 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_decrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13303ff,0xf94003ff,0x910003e3,0x9100044d,0xd343fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13303ff,0xf94003ff,0x910003e3,0x9100044d,0xd343fdad
 cbz x13, 20f
 .inst 0x91000065,0xf90630b3,0xf90634b4,0xf90638b5,0xf9063cb6,0xf90640b7,0xf90644b8,0xf90648b9
 .inst 0xf9064cba,0xf90650bb,0xf90654bc,0x91000037,0x91000058,0x4e080fdc,0x4e080cbb,0x4e080efd
@@ -371,7 +371,7 @@ bl {vg_clear_regs}
 218:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 218b
-.inst 0x913303ff,0xd65f03c0
+.inst 0x913303ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

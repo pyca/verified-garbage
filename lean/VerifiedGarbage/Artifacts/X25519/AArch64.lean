@@ -19,8 +19,8 @@ namespace VG.Artifacts.X25519.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.X25519.exchangeApi.artifact AArch64.target {
-    code := Impl.X25519.AArch64.Fn.exchange
-    verified := Proof.X25519.AArch64.ExchangeResidue.exchangeCode_scrubbed },
+    code := Impl.X25519.AArch64.Fn.exchange.framed
+    verified := Proof.X25519.AArch64.ExchangeResidue.exchangeCode_scrubbed.framed },
   Spec.X25519.x25519BaseApi.artifact AArch64.target {
     written := [("scratch", 1024)]
     code := Impl.X25519.AArch64.Fn.x25519Base

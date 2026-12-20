@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Poly1305.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -144,6 +145,10 @@ def update : Prog isa :=
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 128 .x4 Radix64.update)
 
+/-- `update` in a frame that holds its frame record: the function as emitted. -/
+def update.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed update
+
 /-- `finalize` as emitted, as `update`. -/
 def finalize : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAll 128 0
@@ -151,5 +156,9 @@ def finalize : Prog isa :=
      [],
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 128 .x3 Radix64.finalize)
+
+/-- `finalize` in a frame that holds its frame record: the function as emitted. -/
+def finalize.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed finalize
 
 end VG.Impl.Poly1305.AArch64.Fn

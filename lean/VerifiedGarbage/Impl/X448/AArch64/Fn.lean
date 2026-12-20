@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.X448.AArch64.Field56
@@ -29,5 +30,9 @@ def exchangeBase : Prog isa :=
 
 /-- `vg_x448_exchange`. -/
 def exchange : Prog isa := scrubSel 16 [0] exchangeBase
+
+/-- `exchange` in a frame that holds its frame record: the function as emitted. -/
+def exchange.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed exchange
 
 end VG.Impl.X448.AArch64.Fn

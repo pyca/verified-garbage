@@ -18,13 +18,14 @@ pub const VG_SM4_CBC_ENCRYPT_CHAINED_SM4_FEATURES: verified_garbage_cpu::Feature
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_cbc_encrypt_chained_sm4(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e4,0x91000085,0xf90008b3,0xf9000cb4,0xf90010b5,0xf90014b6
-.inst 0xf90018b7,0xf9001cb8,0xf90020b9,0xf90024ba,0xf90028bb,0xf9002cbc,0x91000033
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e4,0x91000085,0xf90008b3,0xf9000cb4
+.inst 0xf90010b5,0xf90014b6,0xf90018b7,0xf9001cb8,0xf90020b9,0xf90024ba,0xf90028bb,0xf9002cbc
+.inst 0x91000033
 cbz x3, 20f
 .inst 0xf9400046,0xf9400027,0xca0700c6,0xf9000046,0xf9400446,0xf9400427,0xca0700c6,0xf9000446
 20:
@@ -45,7 +46,8 @@ cbnz x24, 22b
 .inst 0xf94008b3,0xf9400cb4,0xf94010b5,0xf94014b6,0xf94018b7,0xf9401cb8,0xf94020b9,0xf94024ba
 .inst 0xf94028bb,0xf9402cbc,0xd2800011,0x910003f0,0xa9004611,0xa9014611,0xa9024611,0xa9034611
 .inst 0xa9044611,0xa9054611,0xa9064611,0x9101c3ff,0xd2800006,0xd2800007,0x6f00e400,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xd65f03c0
+.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
     )
 }
@@ -62,12 +64,13 @@ cbnz x24, 22b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3264 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3280 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13303ff,0xf94003ff,0x910003e4,0x91000085,0xf90630b3,0xf90634b4,0xf90638b5,0xf9063cb6
-.inst 0xf90640b7,0xf90644b8,0xf90648b9,0xf9064cba,0xf90650bb,0xf90654bc,0x91000033
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13303ff,0xf94003ff,0x910003e4,0x91000085,0xf90630b3,0xf90634b4
+.inst 0xf90638b5,0xf9063cb6,0xf90640b7,0xf90644b8,0xf90648b9,0xf9064cba,0xf90650bb,0xf90654bc
+.inst 0x91000033
 cbz x3, 20f
 .inst 0xf9400046,0xf9400027,0xca0700c6,0xf9000046,0xf9400446,0xf9400427,0xca0700c6,0xf9000446
 20:
@@ -93,7 +96,7 @@ bl {vg_clear_regs}
 24:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 24b
-.inst 0x913303ff,0xd65f03c0
+.inst 0x913303ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
         vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
@@ -116,14 +119,14 @@ pub const VG_SM4_CBC_DECRYPT_CHAINED_SM4_FEATURES: verified_garbage_cpu::Feature
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_cbc_decrypt_chained_sm4(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4,0xf90048b5,0xf9004cb6
-.inst 0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc,0xf9400026,0xf90068a6
-.inst 0xf9400426,0xf9006ca6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4
+.inst 0xf90048b5,0xf9004cb6,0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc
+.inst 0xf9400026,0xf90068a6,0xf9400426,0xf9006ca6
 cbz x3, 20f
 .inst 0xd1000467,0xd37cece7,0x8b0200e7,0xf94000e6,0xf9000026,0xf94004e6,0xf9000426
 20:
@@ -178,7 +181,7 @@ cbnz x24, 22b
 .inst 0xa9044611,0xa9054611,0xa9064611,0xa9074611,0xa9084611,0xa9094611,0xa90a4611,0xa90b4611
 .inst 0xa90c4611,0xa90d4611,0x910383ff,0xd2800006,0xd2800008,0xd2800009,0x6f00e400,0x6f00e401
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
-.inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xd65f03c0
+.inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xa8c17bfd,0xd65f03c0
 .p2align 6",
     )
 }
@@ -195,11 +198,11 @@ cbnz x24, 22b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3264 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3280 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13303ff,0xf94003ff,0x910003e4,0x9100046d,0xd343fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13303ff,0xf94003ff,0x910003e4,0x9100046d,0xd343fdad
 cbz x13, 20f
 .inst 0x91000085,0xf90630b3,0xf90634b4,0xf90638b5,0xf9063cb6,0xf90640b7,0xf90644b8,0xf90648b9
 .inst 0xf9064cba,0xf90650bb,0xf90654bc,0xf9400026,0xf90658a6,0xf9400426,0xf9065ca6
@@ -293,7 +296,7 @@ bl {vg_clear_regs}
 220:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 220b
-.inst 0x913303ff,0xd65f03c0
+.inst 0x913303ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

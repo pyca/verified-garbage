@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Cast5.AArch64.FbFinal
 public import VerifiedGarbage.Impl.Cast5.AArch64.Modes
 public import VerifiedGarbage.Impl.Cast5.AArch64.Tbl
@@ -35,10 +36,18 @@ def ofbBase : Prog isa :=
 
 def ofb : Prog isa := scrubSel 112 [0, 1, 2, 3, 4, 5, 6] ofbBase
 
+/-- `ofb` in a frame that holds its frame record: the function as emitted. -/
+def ofb.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ofb
+
 def ofbFinalBase : Prog isa :=
   ofbCleared (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x5 13 Impl.Cast5.AArch64.ofbFinal)
 
 def ofbFinal : Prog isa := scrubSel 112 [0, 1, 2, 3, 4, 5, 6] ofbFinalBase
+
+/-- `ofbFinal` in a frame that holds its frame record: the function as emitted. -/
+def ofbFinal.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ofbFinal
 
 def tblCleared (c : Prog isa) : Prog isa :=
   withClears [.x6, .x8, .x9] [.v0, .v1, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22,
@@ -52,6 +61,10 @@ def cbcEncryptChainedBase : Prog isa :=
 
 def cbcEncryptChained : Prog isa := scrubSel 112 [6] cbcEncryptChainedBase
 
+/-- `cbcEncryptChained` in a frame that holds its frame record: the function as emitted. -/
+def cbcEncryptChained.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcEncryptChained
+
 def cfbDecrypt : Prog isa :=
   tblCleared (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x5 28 Impl.Cast5.AArch64.Tbl.cfbDecrypt)
 
@@ -60,15 +73,27 @@ def cfbDecryptFinalBase : Prog isa :=
 
 def cfbDecryptFinal : Prog isa := scrubSel 112 [6] cfbDecryptFinalBase
 
+/-- `cfbDecryptFinal` in a frame that holds its frame record: the function as emitted. -/
+def cfbDecryptFinal.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecryptFinal
+
 def cfbEncryptBase : Prog isa :=
   ofbCleared (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x5 13 Impl.Cast5.AArch64.cfbEncrypt)
 
 def cfbEncrypt : Prog isa := scrubSel 112 [6] cfbEncryptBase
 
+/-- `cfbEncrypt` in a frame that holds its frame record: the function as emitted. -/
+def cfbEncrypt.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncrypt
+
 def cfbEncryptFinalBase : Prog isa :=
   ofbCleared (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x5 13 Impl.Cast5.AArch64.cfbEncryptFinal)
 
 def cfbEncryptFinal : Prog isa := scrubSel 112 [6] cfbEncryptFinalBase
+
+/-- `cfbEncryptFinal` in a frame that holds its frame record: the function as emitted. -/
+def cfbEncryptFinal.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncryptFinal
 
 /-- `c`, then the clears of what both directions leave. -/
 def ecbCleared (c : Prog isa) : Prog isa :=

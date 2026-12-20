@@ -17,8 +17,8 @@ public def artifacts : List (Artifact AArch64.target) := [
     code := Impl.Poly1305.AArch64.init
     verified := Proof.Poly1305.AArch64.Fn.init },
   Spec.Poly1305.updateApi.artifact AArch64.target {
-    code := Impl.Poly1305.AArch64.Fn.update
-    verified := Proof.Poly1305.AArch64.Fn.update },
+    code := Impl.Poly1305.AArch64.Fn.update.framed
+    verified := Proof.Poly1305.AArch64.Fn.update.framed },
   Spec.Poly1305.updateApi.artifact AArch64.target {
     suffix := "_neon"
     -- Faster on Apple's cores (about twice as fast), slower on Neoverse N2. It
@@ -27,11 +27,11 @@ public def artifacts : List (Artifact AArch64.target) := [
     -- elsewhere for the tests.
     extra := ["neon"]
     vendor := some "apple"
-    code := Impl.Poly1305.AArch64.Fn.updateNeon
-    verified := Proof.Poly1305.AArch64.Fn.updateNeon },
+    code := Impl.Poly1305.AArch64.Fn.updateNeon.framed
+    verified := Proof.Poly1305.AArch64.Fn.updateNeon.framed },
   Spec.Poly1305.finalizeApi.artifact AArch64.target {
-    code := Impl.Poly1305.AArch64.Fn.finalize
-    verified := Proof.Poly1305.AArch64.Fn.finalize }]
+    code := Impl.Poly1305.AArch64.Fn.finalize.framed
+    verified := Proof.Poly1305.AArch64.Fn.finalize.framed }]
 
 spec_apis artifacts
 

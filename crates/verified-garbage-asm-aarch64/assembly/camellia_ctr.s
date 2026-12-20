@@ -5,6 +5,8 @@
 // gives.
 
 vg_camellia_ctr:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -196,10 +198,13 @@ vg_camellia_ctr:
 	cbnz x10, 25b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_camellia_ctr_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -298,5 +303,6 @@ vg_camellia_ctr_final:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #3424
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

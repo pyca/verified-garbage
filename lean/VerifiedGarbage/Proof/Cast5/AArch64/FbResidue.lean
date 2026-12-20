@@ -17,6 +17,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public meta import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubSel
@@ -148,6 +149,14 @@ theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed :
     (by decide) ofbScrubOk (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
     (by lit_decide)
 
+/-- `ofb` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofb.framed
+      (Spec.Cast5.ofbContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed (by lit_decide) (by decide)
+    (by decide) Proof.Cast5.AArch64.FbResidue.ofbScrubOk
+    (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
+
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed :
@@ -156,5 +165,13 @@ theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed :
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) ofbFinalBase_verified ⟨by decide, by decide, by decide⟩
     (by decide) ofbFinalScrubOk (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
     (by lit_decide)
+
+/-- `ofbFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofbFinal.framed
+      (Spec.Cast5.ofbFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed (by lit_decide) (by decide)
+    (by decide) Proof.Cast5.AArch64.FbResidue.ofbFinalScrubOk
+    (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 
 end VG.Proof.Cast5.AArch64.FbResidue

@@ -186,14 +186,14 @@ pub const VG_AES_CFB128_ENCRYPT_FINAL_AES_FEATURES: verified_garbage_cpu::Featur
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_final_aes(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf94003ff,0x910003e6,0xf90000d3,0xf90004d4,0xf90008d5,0xf9000cd6,0xf90010d7
-.inst 0xf90014d8,0xf90018de,0xf9001cd9,0x91000013,0x91000034,0x91000055,0x910000b8,0x910000d9
-.inst 0xd344fc89,0xd37ced2a,0x8b0a0076,0xcb0a0097,0x91000124
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0x910003e6,0xf90000d3,0xf90004d4,0xf90008d5
+.inst 0xf9000cd6,0xf90010d7,0xf90014d8,0xf90018de,0xf9001cd9,0x91000013,0x91000034,0x91000055
+.inst 0x910000b8,0x910000d9,0xd344fc89,0xd37ced2a,0x8b0a0076,0xcb0a0097,0x91000124
 bl {vg_aes_cfb128_encrypt_aes_core}
 cbz x23, 20f
 .inst 0x91000260,0x91000281,0x910002a2,0xd2800023,0x91000304
@@ -210,7 +210,7 @@ cbnz x23, 21b
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
 .inst 0x6f00e41e,0xea01003f,0xd2800000,0xd10103ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f
-.inst 0xad017d3f,0x910103ff,0xd65f03c0
+.inst 0xad017d3f,0x910103ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_cfb128_encrypt_aes_core = sym super::aes::vg_aes_cfb128_encrypt_aes_core::vg_aes_cfb128_encrypt_aes_core,
         vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
@@ -476,13 +476,13 @@ cbnz x1, 235b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_final(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r".inst 0xd10103ff,0xf94003ff,0x910003e6,0xf90000d3,0xf90004d4,0xf90008d5,0xf9000cd6,0xf90010d7
-.inst 0xf90014d8,0xf90018de,0xf9001cd9,0x91000013,0x91000034,0x91000055,0x910000b8,0x910000d9
-.inst 0xd344fc89,0xd37ced2a,0x8b0a0076,0xcb0a0097,0x91000124
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0x910003e6,0xf90000d3,0xf90004d4,0xf90008d5
+.inst 0xf9000cd6,0xf90010d7,0xf90014d8,0xf90018de,0xf9001cd9,0x91000013,0x91000034,0x91000055
+.inst 0x910000b8,0x910000d9,0xd344fc89,0xd37ced2a,0x8b0a0076,0xcb0a0097,0x91000124
 bl {vg_aes_cfb128_encrypt_core}
 cbz x23, 20f
 .inst 0x91000260,0x91000281,0x910002a2,0xd2800023,0x91000304
@@ -499,7 +499,7 @@ cbnz x23, 21b
 .inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10103ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
+.inst 0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_cfb128_encrypt_core = sym super::aes::vg_aes_cfb128_encrypt_core::vg_aes_cfb128_encrypt_core,
         vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,

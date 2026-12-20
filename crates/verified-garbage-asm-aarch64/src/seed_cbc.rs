@@ -15,12 +15,13 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1472 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd116c3ff,0xf94003ff,0x910003e4,0x91000085,0xf902a8b3,0xf902acb4,0xf902b0b5,0xf902b4b6
-.inst 0xf902b8b7,0xf902bcb8,0xf902c0b9,0xf902c4ba,0xf902c8bb,0xf902ccbc,0x91000039
+        r".inst 0xa9bf7bfd,0x910003fd,0xd116c3ff,0xf94003ff,0x910003e4,0x91000085,0xf902a8b3,0xf902acb4
+.inst 0xf902b0b5,0xf902b4b6,0xf902b8b7,0xf902bcb8,0xf902c0b9,0xf902c4ba,0xf902c8bb,0xf902ccbc
+.inst 0x91000039
 cbz x3, 20f
 .inst 0xf9400046,0xf9400027,0xca0700c6,0xf9000046,0xf9400446,0xf9400427,0xca0700c6,0xf9000446
 20:
@@ -48,7 +49,7 @@ bl {vg_clear_regs}
 24:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 24b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
@@ -67,11 +68,11 @@ cbnz x10, 24b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1472 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd116c3ff,0xf94003ff,0x910003e4,0x9100046d,0xd343fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd116c3ff,0xf94003ff,0x910003e4,0x9100046d,0xd343fdad
 cbz x13, 20f
 .inst 0x91000085,0xf902a8b3,0xf902acb4,0xf902b0b5,0xf902b4b6,0xf902b8b7,0xf902bcb8,0xf902c0b9
 .inst 0xf902c4ba,0xf902c8bb,0xf902ccbc,0xf9400026,0xf902d0a6,0xf9400426,0xf902d4a6
@@ -169,7 +170,7 @@ bl {vg_clear_regs}
 220:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 220b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,

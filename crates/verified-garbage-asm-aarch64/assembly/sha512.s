@@ -181,6 +181,8 @@ vg_sha512_256_init:
 	.p2align 6
 
 vg_sha384_finalize_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -326,6 +328,7 @@ vg_sha384_finalize_sha512:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -573,6 +576,8 @@ vg_sha384_digest_sha512:
 	.p2align 6
 
 vg_sha384_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -708,6 +713,7 @@ vg_sha384_finalize:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -947,6 +953,8 @@ vg_sha384_digest:
 	.p2align 6
 
 vg_sha512_update_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -1137,10 +1145,13 @@ vg_sha512_update_sha512:
 	sub x10, x10, #1
 	cbnz x10, 227b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sha512_finalize_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -1292,6 +1303,7 @@ vg_sha512_finalize_sha512:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -1545,6 +1557,8 @@ vg_sha512_digest_sha512:
 	.p2align 6
 
 vg_sha512_update:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -1724,10 +1738,13 @@ vg_sha512_update:
 	sub x10, x10, #1
 	cbnz x10, 227b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sha512_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -1869,6 +1886,7 @@ vg_sha512_finalize:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -2114,6 +2132,8 @@ vg_sha512_digest:
 	.p2align 6
 
 vg_sha512_224_finalize_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -2253,6 +2273,7 @@ vg_sha512_224_finalize_sha512:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -2494,6 +2515,8 @@ vg_sha512_224_digest_sha512:
 	.p2align 6
 
 vg_sha512_224_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -2623,6 +2646,7 @@ vg_sha512_224_finalize:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -2856,6 +2880,8 @@ vg_sha512_224_digest:
 	.p2align 6
 
 vg_sha512_256_finalize_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -2995,6 +3021,7 @@ vg_sha512_256_finalize_sha512:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -3236,6 +3263,8 @@ vg_sha512_256_digest_sha512:
 	.p2align 6
 
 vg_sha512_256_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -3365,6 +3394,7 @@ vg_sha512_256_finalize:
 	sub x10, x10, #1
 	cbnz x10, 29b
 	add sp, sp, #704
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

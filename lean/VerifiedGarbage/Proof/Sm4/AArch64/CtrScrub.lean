@@ -6,6 +6,7 @@ public import VerifiedGarbage.Spec.Sm4.CtrFinal
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Sm4.AArch64.CtrFinal
 public import VerifiedGarbage.Impl.Sm4.AArch64.Serial.Key
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Sm4.AArch64.Serial.Key
 import VerifiedGarbage.Proof.Sm4.AArch64.CtrVerified
 import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Modes
@@ -68,11 +69,25 @@ theorem ctrSm4 :
     { code := Impl.Sm4.AArch64.ctrFramedSm4, verified := Proof.Sm4.AArch64.Sm4e.ctr_framed } _
     (ctrOk 224) (by dsimp only; lit_decide)
 
+/-- `ctrSm4` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem ctrSm4.framed :
+    VerifiedScrubbed target Impl.Sm4.AArch64.Fn.ctrSm4.framed (Spec.Sm4.ctrContract abi (224 + 16)) 0 :=
+  AArch64.framed_ok .abi ctrSm4 (by lit_decide) (by decide)
+    (by decide) (Proof.Sm4.AArch64.CtrScrub.ctrOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 theorem ctr :
     VerifiedScrubbed target Impl.Sm4.AArch64.Fn.ctr (Spec.Sm4.ctrContract abi 3264) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ctrApi)
     { code := Impl.Sm4.AArch64.ctrFramed, verified := Proof.Sm4.AArch64.ctr_framed } _
     (ctrOk 3264) (by dsimp only; lit_decide)
+
+/-- `ctr` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem ctr.framed :
+    VerifiedScrubbed target Impl.Sm4.AArch64.Fn.ctr.framed (Spec.Sm4.ctrContract abi (3264 + 16)) 0 :=
+  AArch64.framed_ok .abi ctr (by lit_decide) (by decide)
+    (by decide) (Proof.Sm4.AArch64.CtrScrub.ctrOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 private theorem ctrFinal_all {p : Instr → Bool} (name : String) (code : Prog isa)
     (h0 : sideAll p (Impl.StackScratch.AArch64.withStackScratchWiped 80 .x4 10
@@ -106,5 +121,17 @@ theorem ctrFinal (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
   verifiedScrubbedAll (api := Spec.Sm4.ctrFinalApi)
     { code := Impl.StackScratch.AArch64.withStackScratchWiped 80 .x4 10 (Impl.Sm4.AArch64.ctrFinal v.name v.code)
       verified := Proof.Sm4.AArch64.CtrFinal.ctrFinal_framed v } _ ctrFinalOk (ctrFinal_side v)
+
+/-- `ctrFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem ctrFinal.framed (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
+    VerifiedScrubbed target (Impl.Sm4.AArch64.Fn.ctrFinal.framed v.clear v.name v.code)
+      (Spec.Sm4.ctrFinalContract abi (3344 + 16)) 0 :=
+  AArch64.framed_ok .abi (ctrFinal v)
+    (by
+      unfold Impl.Sm4.AArch64.Fn.ctrFinal
+      exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (ctrFinal_side v)))
+    (by decide)
+    (by decide) Proof.Sm4.AArch64.CtrScrub.ctrFinalOk
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Sm4.AArch64.CtrScrub

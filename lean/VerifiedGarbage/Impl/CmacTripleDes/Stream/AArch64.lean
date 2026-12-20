@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.CmacTripleDes.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -169,6 +170,10 @@ def init : Prog isa :=
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 640 .x3 VG.Impl.CmacTripleDes.Stream.AArch64.streamInit)
 
+/-- `init` in a frame that holds its frame record: the function as emitted. -/
+def init.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed init
+
 /-- `absorb` as emitted, as `init`, with 688 bytes of stack. -/
 def absorb : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAllC 688 0
@@ -178,6 +183,10 @@ def absorb : Prog isa :=
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 688 .x4 VG.Impl.CmacTripleDes.Stream.AArch64.absorb)
 
+/-- `absorb` in a frame that holds its frame record: the function as emitted. -/
+def absorb.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed absorb
+
 /-- `finish` as emitted, as `init`. -/
 def finish : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAllC 640 0
@@ -186,5 +195,9 @@ def finish : Prog isa :=
       .v26, .v27, .v28, .v29, .v30, .v31],
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 640 .x3 VG.Impl.CmacTripleDes.Stream.AArch64.finish)
+
+/-- `finish` in a frame that holds its frame record: the function as emitted. -/
+def finish.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed finish
 
 end VG.Impl.CmacTripleDes.Stream.AArch64.Fn

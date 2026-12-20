@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Md5.AArch64
 public import VerifiedGarbage.Impl.MdStream.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -62,11 +63,19 @@ def update : Prog isa :=
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [], []⟩
     (Impl.StackScratch.AArch64.withStackScratch 112 .x4 Stream.update)
 
+/-- `update` in a frame that holds its frame record: the function as emitted. -/
+def update.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed update
+
 /-- `vg_md5_finalize`, as emitted. -/
 def finalize : Prog isa :=
   Scrub.AArch64.scrubAll 128 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x9, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [], []⟩
     (Impl.StackScratch.AArch64.withStackScratch 112 .x3 Stream.finalize)
+
+/-- `finalize` in a frame that holds its frame record: the function as emitted. -/
+def finalize.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed finalize
 
 end Fn
 

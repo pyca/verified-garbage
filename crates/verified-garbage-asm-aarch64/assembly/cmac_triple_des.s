@@ -5,6 +5,8 @@
 // gives.
 
 vg_cmac_triple_des_stream_init:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #640
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -75,10 +77,13 @@ vg_cmac_triple_des_stream_init:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	add sp, sp, #640
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cmac_triple_des_absorb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #688
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -252,10 +257,13 @@ vg_cmac_triple_des_absorb:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #688
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cmac_triple_des_finish:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #640
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -341,5 +349,6 @@ vg_cmac_triple_des_finish:
 	sub x10, x10, #1
 	cbnz x10, 25b
 	add sp, sp, #640
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

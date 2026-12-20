@@ -21,17 +21,17 @@ namespace VG.Artifacts.Cast5Cfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Cast5.cfbEncryptApi.artifact AArch64.target {
-    code := Impl.Cast5.AArch64.Fn.cfbEncrypt
-    verified := Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed },
+    code := Impl.Cast5.AArch64.Fn.cfbEncrypt.framed
+    verified := Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed },
   Spec.Cast5.cfbDecryptApi.artifact AArch64.target {
     code := Impl.Cast5.AArch64.Fn.cfbDecrypt
     verified := Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed },
   Spec.Cast5.cfbEncryptFinalApi.artifact AArch64.target {
-    code := Impl.Cast5.AArch64.Fn.cfbEncryptFinal
-    verified := Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed },
+    code := Impl.Cast5.AArch64.Fn.cfbEncryptFinal.framed
+    verified := Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed },
   Spec.Cast5.cfbDecryptFinalApi.artifact AArch64.target {
-    code := Impl.Cast5.AArch64.Fn.cfbDecryptFinal
-    verified := Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed }]
+    code := Impl.Cast5.AArch64.Fn.cfbDecryptFinal.framed
+    verified := Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed }]
 
 spec_apis artifacts
 

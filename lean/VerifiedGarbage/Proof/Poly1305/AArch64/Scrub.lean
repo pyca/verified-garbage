@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Poly1305.AArch64.Init
 public import VerifiedGarbage.Proof.Poly1305.AArch64.Radix64.Finalize
 public import VerifiedGarbage.Proof.Poly1305.AArch64.Radix64.Update
 public import VerifiedGarbage.Spec.Poly1305.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
@@ -369,16 +370,34 @@ theorem update : VerifiedScrubbed target Impl.Poly1305.AArch64.Fn.update (update
       verified := Radix64.update_framed }
     _ (Scrub.updateOk 128) (by dsimp only; lit_decide)
 
+/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem update.framed : VerifiedScrubbed target Impl.Poly1305.AArch64.Fn.update.framed (updateContract abi (128 + 16)) 0 :=
+  AArch64.framed_ok .abi update (by lit_decide) (by decide)
+    (by decide) (Proof.Poly1305.AArch64.Scrub.updateOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 theorem updateNeon : VerifiedScrubbed target Impl.Poly1305.AArch64.Fn.updateNeon (updateContract abi 128) 0 :=
   verifiedScrubbedAll (api := updateApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 128 .x4 Impl.Poly1305.AArch64.Vector.update,
       verified := Vector.update_framed }
     _ (Scrub.updateOk 128) (by dsimp only; lit_decide)
 
+/-- `updateNeon` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem updateNeon.framed : VerifiedScrubbed target Impl.Poly1305.AArch64.Fn.updateNeon.framed (updateContract abi (128 + 16)) 0 :=
+  AArch64.framed_ok .abi updateNeon (by lit_decide) (by decide)
+    (by decide) (Proof.Poly1305.AArch64.Scrub.updateOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 theorem finalize : VerifiedScrubbed target Impl.Poly1305.AArch64.Fn.finalize (finalizeContract abi 128) 0 :=
   verifiedScrubbedAll (api := finalizeApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 128 .x3 Impl.Poly1305.AArch64.Radix64.finalize,
       verified := Radix64.finalize_framed }
     _ (Scrub.finalizeOk 128) (by dsimp only; lit_decide)
+
+/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem finalize.framed : VerifiedScrubbed target Impl.Poly1305.AArch64.Fn.finalize.framed (finalizeContract abi (128 + 16)) 0 :=
+  AArch64.framed_ok .abi finalize (by lit_decide) (by decide)
+    (by decide) (Proof.Poly1305.AArch64.Scrub.finalizeOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Poly1305.AArch64.Fn

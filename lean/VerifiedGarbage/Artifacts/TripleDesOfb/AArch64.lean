@@ -19,11 +19,11 @@ namespace VG.Artifacts.TripleDesOfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.TripleDes.ofbApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.ofb
-    verified := Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed },
+    code := Impl.TripleDes.AArch64.Fn.ofb.framed
+    verified := Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed.framed },
   Spec.TripleDes.ofbFinalApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.ofbFinal
-    verified := Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed }]
+    code := Impl.TripleDes.AArch64.Fn.ofbFinal.framed
+    verified := Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed }]
 
 spec_apis artifacts
 

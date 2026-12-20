@@ -16,13 +16,13 @@
 /// * `key_len` must be 16, 24 or 32.
 /// * For a key of 16 bytes, the last 64 bytes of `schedule` are unspecified on return.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 272]) {
     core::arch::naked_asm!(
-        r".inst 0xd10283ff,0xf94003ff,0x910003e3,0x91000065,0x91000023,0xf90000b3,0xf90004b4,0xf90008b5
-.inst 0xf9000cb6,0xf90010b7,0xf90014b8,0xf90018b9,0xf9001cba,0xf90020bb,0xf90024bc,0xf9400015
-.inst 0xf90028b5,0xf9400415,0xf9002cb5,0xd1004076
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10283ff,0xf94003ff,0x910003e3,0x91000065,0x91000023,0xf90000b3
+.inst 0xf90004b4,0xf90008b5,0xf9000cb6,0xf90010b7,0xf90014b8,0xf90018b9,0xf9001cba,0xf90020bb
+.inst 0xf90024bc,0xf9400015,0xf90028b5,0xf9400415,0xf9002cb5,0xd1004076
 cbz x22, 20f
 .inst 0xf9400815,0xf90030b5,0xd1006076
 cbz x22, 22f
@@ -144,7 +144,7 @@ b 25f
 .inst 0xf94020bb,0xf94024bc,0xd2800011,0x910003f0,0xa9004611,0xa9014611,0xa9024611,0xa9034611
 .inst 0xa9044611,0xa9054611,0xa9064611,0xa9074611,0xa9084611,0xa9094611,0x910283ff,0xd2800006
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0x6f00e400
-.inst 0x6f00e401,0x6f00e402,0x6f00e403,0xd65f03c0
+.inst 0x6f00e401,0x6f00e402,0x6f00e403,0xa8c17bfd,0xd65f03c0
 .p2align 6",
     )
 }

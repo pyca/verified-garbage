@@ -15,17 +15,17 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1472 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd116c3ff,0xf94003ff,0x910003e4,0x91000085,0xf902a8b3,0xf902acb4,0xf902b0b5,0xf902b4b6
-.inst 0xf902b8b7,0xf902bcb8,0xf902c0b9,0xf902c4ba,0xf902c8bb,0xf902ccbc,0x91000039,0x91000057
-.inst 0x91000078,0xf9400006,0xf90268a6,0xf9400406,0xf9026ca6,0xf9400806,0xf90270a6,0xf9400c06
-.inst 0xf90274a6,0xf9401006,0xf90278a6,0xf9401406,0xf9027ca6,0xf9401806,0xf90280a6,0xf9401c06
-.inst 0xf90284a6,0xf9402006,0xf90288a6,0xf9402406,0xf9028ca6,0xf9402806,0xf90290a6,0xf9402c06
-.inst 0xf90294a6,0xf9403006,0xf90298a6,0xf9403406,0xf9029ca6,0xf9403806,0xf902a0a6,0xf9403c06
-.inst 0xf902a4a6,0xf9400326,0xf901e8a6,0xf9400726,0xf901eca6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd116c3ff,0xf94003ff,0x910003e4,0x91000085,0xf902a8b3,0xf902acb4
+.inst 0xf902b0b5,0xf902b4b6,0xf902b8b7,0xf902bcb8,0xf902c0b9,0xf902c4ba,0xf902c8bb,0xf902ccbc
+.inst 0x91000039,0x91000057,0x91000078,0xf9400006,0xf90268a6,0xf9400406,0xf9026ca6,0xf9400806
+.inst 0xf90270a6,0xf9400c06,0xf90274a6,0xf9401006,0xf90278a6,0xf9401406,0xf9027ca6,0xf9401806
+.inst 0xf90280a6,0xf9401c06,0xf90284a6,0xf9402006,0xf90288a6,0xf9402406,0xf9028ca6,0xf9402806
+.inst 0xf90290a6,0xf9402c06,0xf90294a6,0xf9403006,0xf90298a6,0xf9403406,0xf9029ca6,0xf9403806
+.inst 0xf902a0a6,0xf9403c06,0xf902a4a6,0xf9400326,0xf901e8a6,0xf9400726,0xf901eca6
 cbz x24, 20f
 21:
 .inst 0x911340b5,0xd2800114,0x910003d3
@@ -41,7 +41,7 @@ bl {vg_clear_regs}
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
@@ -60,17 +60,17 @@ cbnz x10, 22b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1472 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd116c3ff,0xf94003ff,0x910003e4,0x91000085,0xf902a8b3,0xf902acb4,0xf902b0b5,0xf902b4b6
-.inst 0xf902b8b7,0xf902bcb8,0xf902c0b9,0xf902c4ba,0xf902c8bb,0xf902ccbc,0x91000039,0x91000057
-.inst 0x91000078,0xf9400006,0xf90268a6,0xf9400406,0xf9026ca6,0xf9400806,0xf90270a6,0xf9400c06
-.inst 0xf90274a6,0xf9401006,0xf90278a6,0xf9401406,0xf9027ca6,0xf9401806,0xf90280a6,0xf9401c06
-.inst 0xf90284a6,0xf9402006,0xf90288a6,0xf9402406,0xf9028ca6,0xf9402806,0xf90290a6,0xf9402c06
-.inst 0xf90294a6,0xf9403006,0xf90298a6,0xf9403406,0xf9029ca6,0xf9403806,0xf902a0a6,0xf9403c06
-.inst 0xf902a4a6,0xf9400326,0xf901e8a6,0xf9400726,0xf901eca6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd116c3ff,0xf94003ff,0x910003e4,0x91000085,0xf902a8b3,0xf902acb4
+.inst 0xf902b0b5,0xf902b4b6,0xf902b8b7,0xf902bcb8,0xf902c0b9,0xf902c4ba,0xf902c8bb,0xf902ccbc
+.inst 0x91000039,0x91000057,0x91000078,0xf9400006,0xf90268a6,0xf9400406,0xf9026ca6,0xf9400806
+.inst 0xf90270a6,0xf9400c06,0xf90274a6,0xf9401006,0xf90278a6,0xf9401406,0xf9027ca6,0xf9401806
+.inst 0xf90280a6,0xf9401c06,0xf90284a6,0xf9402006,0xf90288a6,0xf9402406,0xf9028ca6,0xf9402806
+.inst 0xf90290a6,0xf9402c06,0xf90294a6,0xf9403006,0xf90298a6,0xf9403406,0xf9029ca6,0xf9403806
+.inst 0xf902a0a6,0xf9403c06,0xf902a4a6,0xf9400326,0xf901e8a6,0xf9400726,0xf901eca6
 cbz x24, 20f
 21:
 .inst 0x911340b5,0xd2800114,0x910003d3
@@ -95,7 +95,7 @@ bl {vg_clear_regs}
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,

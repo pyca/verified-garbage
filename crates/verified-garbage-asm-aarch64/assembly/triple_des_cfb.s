@@ -5,6 +5,8 @@
 // gives.
 
 vg_triple_des_cfb64_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #560
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -95,10 +97,13 @@ vg_triple_des_cfb64_encrypt:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_triple_des_cfb64_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1120
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -251,10 +256,13 @@ vg_triple_des_cfb64_decrypt:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #1120
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_triple_des_cfb64_encrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #560
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -360,10 +368,13 @@ vg_triple_des_cfb64_encrypt_final:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_triple_des_cfb64_decrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #560
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -471,5 +482,6 @@ vg_triple_des_cfb64_decrypt_final:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

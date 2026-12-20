@@ -17,11 +17,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_x448_exchange(out: *mut [u8; 56], scalar: *const [u8; 56], point: *const [u8; 56], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x910003e9,0xf9000520
+        r".inst 0xa9bf7bfd,0x910003fd,0xf81f0ffe,0x910003e9,0xf9000520
 bl {vg_x448}
 .inst 0x910003e9,0xf9400529,0xd280000a,0x3940012b,0xaa0b014a,0x3940052b,0xaa0b014a,0x3940092b
 .inst 0xaa0b014a,0x39400d2b,0xaa0b014a,0x3940112b,0xaa0b014a,0x3940152b,0xaa0b014a,0x3940192b
@@ -44,7 +44,7 @@ bl {vg_x448}
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
 .inst 0xea02005f,0x4e181c48,0x4e181c49,0x4e181c4a,0x4e181c4b,0x4e181c4c,0x4e181c4d,0x4e181c4e
 .inst 0x4e181c4f,0x11000000,0xd10043ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x910043ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_x448 = sym super::x448::vg_x448::vg_x448,
     )

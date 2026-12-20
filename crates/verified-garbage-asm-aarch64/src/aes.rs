@@ -16,11 +16,11 @@
 /// * `key_len` must be 16, 24 or 32.
 /// * The bytes of `schedule` after the key schedule are unspecified on return.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0xf94003ff,0x910003e3",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10803ff,0xf94003ff,0x910003e3",
         concat!("adrp x6, ", vg_sym_page!("{VG_AES_SBOX}")),
         concat!("add x6, x6, ", vg_sym_pageoff!("{VG_AES_SBOX}")),
         r".inst 0x3dc000d0,0x3dc004d1,0x3dc008d2,0x3dc00cd3,0x3dc010d4,0x3dc014d5,0x3dc018d6,0x3dc01cd7
@@ -61,7 +61,7 @@ cbnz x4, 21b
 .inst 0xa90c4611,0xa90d4611,0xa90e4611,0xa90f4611,0xa9104611,0xa9114611,0xa9124611,0xa9134611
 .inst 0xa9144611,0xa9154611,0xa9164611,0xa9174611,0xa9184611,0xa9194611,0xa91a4611,0xa91b4611
 .inst 0xa91c4611,0xa91d4611,0xa91e4611,0xa91f4611,0x910803ff,0xd2800006,0xd2800008,0x6f00e400
-.inst 0x6f00e401,0x6f00e402,0x6f00e403,0xd65f03c0
+.inst 0x6f00e401,0x6f00e402,0x6f00e403,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         VG_AES_SBOX = sym super::consts::VG_AES_SBOX,
     )
@@ -83,12 +83,12 @@ pub const VG_AES_EXPAND_KEY_AES_FEATURES: verified_garbage_cpu::Features = verif
 /// * `key_len` must be 16, 24 or 32.
 /// * The bytes of `schedule` after the key schedule are unspecified on return.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_expand_key_aes(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0xf94003ff,0x910003e3,0x6f00e400,0xd1006029,0xd100802a
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10803ff,0xf94003ff,0x910003e3,0x6f00e400,0xd1006029,0xd100802a
 cbz x9, 20f
 cbz x10, 22f
 .inst 0xb9400004,0xb9000044,0xb9400405,0xb9000445,0xb9400806,0xb9000846,0xb9400c07,0xb9000c47
@@ -160,7 +160,7 @@ b 21f
 .inst 0xa90e4611,0xa90f4611,0xa9104611,0xa9114611,0xa9124611,0xa9134611,0xa9144611,0xa9154611
 .inst 0xa9164611,0xa9174611,0xa9184611,0xa9194611,0xa91a4611,0xa91b4611,0xa91c4611,0xa91d4611
 .inst 0xa91e4611,0xa91f4611,0x910803ff,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000b,0xd280000c,0xd280000d,0x6f00e401,0xd65f03c0
+.inst 0xd2800009,0xd280000b,0xd280000c,0xd280000d,0x6f00e401,0xa8c17bfd,0xd65f03c0
 .p2align 6",
     )
 }

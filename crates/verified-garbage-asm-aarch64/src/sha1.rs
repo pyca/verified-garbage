@@ -36,13 +36,14 @@ pub const VG_SHA1_UPDATE_SHA2_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `state` must be valid for reads and writes of 84 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_update_sha2(state: *mut [u8; 84], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10283ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9003893,0xf9003c94,0xf9004095,0xf9004496
-.inst 0xf9004897,0xf9004c98,0x91000013,0x91000094,0x91000055,0x91000076,0xd28007e9,0x8a090037
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10283ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9003893,0xf9003c94
+.inst 0xf9004095,0xf9004496,0xf9004897,0xf9004c98,0x91000013,0x91000094,0x91000055,0x91000076
+.inst 0xd28007e9,0x8a090037
 cbz x22, 20f
 21:
 .inst 0xd280000a
@@ -124,7 +125,7 @@ cbnz x22, 21b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0xea01003f,0xd2800000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
-.inst 0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
+.inst 0x3d80253f,0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
     )
@@ -145,14 +146,14 @@ pub const VG_SHA1_FINALIZE_SHA2_FEATURES: verified_garbage_cpu::Features = verif
 /// * `out` must be valid for reads and writes of 20 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_finalize_sha2(state: *mut [u8; 84], count: u64, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r".inst 0xd10283ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9003873,0xf9003c74,0xf9004075,0xf9004476
-.inst 0xf9004877,0xf9004c78,0x91000013,0x91000074,0x91000055,0x91000036,0xd28007e9,0x8a0902d7
-.inst 0xd2801009,0x8b17026c,0x39005189,0x910006f7,0x91001ef8,0xd346ff18
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10283ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9003873,0xf9003c74
+.inst 0xf9004075,0xf9004476,0xf9004877,0xf9004c78,0x91000013,0x91000074,0x91000055,0x91000036
+.inst 0xd28007e9,0x8a0902d7,0xd2801009,0x8b17026c,0x39005189,0x910006f7,0x91001ef8,0xd346ff18
 20:
 .inst 0xd280080b
 cbz x24, 21f
@@ -188,7 +189,7 @@ cbz x24, 20b
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0xea01003f
 .inst 0xd2800000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x9102c3ff,0xd65f03c0
+.inst 0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
     )
@@ -208,15 +209,15 @@ pub const VG_SHA1_DIGEST_SHA2_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 20 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 272 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_digest_sha2(data: *const u8, len: usize, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r".inst 0xd10443ff,0xf94003ff,0x910343ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0x52846029,0x72ace8a9,0xb9000009,0x52957129,0x72bdf9a9
-.inst 0xb9000409,0x529b9fc9,0x72b31749,0xb9000809,0x528a8ec9,0x72a20649,0xb9000c09,0x529c3e09
-.inst 0x72b87a49,0xb9001009,0xd346ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10443ff,0xf94003ff,0x910343ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0x52846029,0x72ace8a9,0xb9000009
+.inst 0x52957129,0x72bdf9a9,0xb9000409,0x529b9fc9,0x72b31749,0xb9000809,0x528a8ec9,0x72a20649
+.inst 0xb9000c09,0x529c3e09,0x72b87a49,0xb9001009,0xd346ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910183e3
 bl {vg_sha1_compress_sha2}
@@ -267,7 +268,7 @@ bl {vg_sha1_compress_sha2}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x3d80013f,0x910443ff,0xd65f03c0
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
     )
@@ -284,12 +285,13 @@ cbnz x10, 29b
 /// * `state` must be valid for reads and writes of 84 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_update(state: *mut [u8; 84], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10283ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9003893,0xf9003c94,0xf9004095,0xf9004496
-.inst 0xf9004897,0xf9004c98,0x91000013,0x91000094,0x91000055,0x91000076,0xd28007e9,0x8a090037
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10283ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9003893,0xf9003c94
+.inst 0xf9004095,0xf9004496,0xf9004897,0xf9004c98,0x91000013,0x91000094,0x91000055,0x91000076
+.inst 0xd28007e9,0x8a090037
 cbz x22, 20f
 21:
 .inst 0xd280000a
@@ -371,7 +373,7 @@ cbnz x22, 21b
 .inst 0xd2800011,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0xea01003f,0xd2800000
 .inst 0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f
 .inst 0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )
@@ -389,13 +391,13 @@ cbnz x22, 21b
 /// * `out` must be valid for reads and writes of 20 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_finalize(state: *mut [u8; 84], count: u64, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r".inst 0xd10283ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9003873,0xf9003c74,0xf9004075,0xf9004476
-.inst 0xf9004877,0xf9004c78,0x91000013,0x91000074,0x91000055,0x91000036,0xd28007e9,0x8a0902d7
-.inst 0xd2801009,0x8b17026c,0x39005189,0x910006f7,0x91001ef8,0xd346ff18
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10283ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9003873,0xf9003c74
+.inst 0xf9004075,0xf9004476,0xf9004877,0xf9004c78,0x91000013,0x91000074,0x91000055,0x91000036
+.inst 0xd28007e9,0x8a0902d7,0xd2801009,0x8b17026c,0x39005189,0x910006f7,0x91001ef8,0xd346ff18
 20:
 .inst 0xd280080b
 cbz x24, 21f
@@ -430,7 +432,8 @@ cbz x24, 20b
 .inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0xea01003f,0xd2800000,0xd102c3ff
 .inst 0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
-.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
+.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )
@@ -447,14 +450,14 @@ cbz x24, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 20 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 272 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_digest(data: *const u8, len: usize, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r".inst 0xd10443ff,0xf94003ff,0x910343ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0x52846029,0x72ace8a9,0xb9000009,0x52957129,0x72bdf9a9
-.inst 0xb9000409,0x529b9fc9,0x72b31749,0xb9000809,0x528a8ec9,0x72a20649,0xb9000c09,0x529c3e09
-.inst 0x72b87a49,0xb9001009,0xd346ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10443ff,0xf94003ff,0x910343ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0x52846029,0x72ace8a9,0xb9000009
+.inst 0x52957129,0x72bdf9a9,0xb9000409,0x529b9fc9,0x72b31749,0xb9000809,0x528a8ec9,0x72a20649
+.inst 0xb9000c09,0x529c3e09,0x72b87a49,0xb9001009,0xd346ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910183e3
 bl {vg_sha1_compress}
@@ -505,7 +508,7 @@ bl {vg_sha1_compress}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x3d80013f,0x910443ff,0xd65f03c0
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )

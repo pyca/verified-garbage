@@ -5,6 +5,8 @@
 // gives.
 
 vg_blowfish_cfb64_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -116,10 +118,13 @@ vg_blowfish_cfb64_encrypt:
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_blowfish_cfb64_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -233,10 +238,13 @@ vg_blowfish_cfb64_decrypt:
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_blowfish_cfb64_encrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -363,10 +371,13 @@ vg_blowfish_cfb64_encrypt_final:
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_blowfish_cfb64_decrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -495,5 +506,6 @@ vg_blowfish_cfb64_decrypt_final:
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

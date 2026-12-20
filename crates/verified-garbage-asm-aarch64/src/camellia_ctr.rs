@@ -16,15 +16,15 @@
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ctr(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90658b3,0xf9065cb4,0xf90660b5,0xf90664b6
-.inst 0xf90668b7,0xf9066cb8,0xf90670b9,0xf90674ba,0xf90678bb,0xf9067cbc,0xf9400046,0xdac00cc6
-.inst 0xf9400447,0xdac00ce7,0xf90680a6,0xf90684a7,0xd280000a,0xab0400e7,0x9a0a00c6,0xdac00cc6
-.inst 0xdac00ce7,0xf9000447,0xf9000046,0x91000077,0x91000098,0x4e080fdc,0x4e080cbb,0x4e080efd
-.inst 0x4e080f1e,0x4e080c3a,0xd2800002,0x910000a3,0xd28032c4
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13443ff,0xf94003ff,0x910003e5,0x910000a5,0xf90658b3,0xf9065cb4
+.inst 0xf90660b5,0xf90664b6,0xf90668b7,0xf9066cb8,0xf90670b9,0xf90674ba,0xf90678bb,0xf9067cbc
+.inst 0xf9400046,0xdac00cc6,0xf9400447,0xdac00ce7,0xf90680a6,0xf90684a7,0xd280000a,0xab0400e7
+.inst 0x9a0a00c6,0xdac00cc6,0xdac00ce7,0xf9000447,0xf9000046,0x91000077,0x91000098,0x4e080fdc
+.inst 0x4e080cbb,0x4e080efd,0x4e080f1e,0x4e080c3a,0xd2800002,0x910000a3,0xd28032c4
 bl {vg_camellia_prepare_keys}
 .inst 0x4e083f65,0x4e083f9e,0x4e083fb7,0x4e083fd8,0x4e083f44
 cbz x24, 20f
@@ -61,7 +61,7 @@ cbnz x24, 21b
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x3d80013f,0x913443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
@@ -81,13 +81,13 @@ cbnz x10, 25b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3424 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10143ff,0xf94003ff,0x910003e5,0xf90000b3,0xf90004b4,0xf90008b5,0xf9000cb6,0xf90010b7
-.inst 0xf90014b8,0xf90018be,0xf9001cb9,0x91000013,0x91000034,0x91000055,0x910000b9,0xd344fc89
-.inst 0xd37ced2a,0x8b0a0076,0xcb0a0097,0x91000124
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10143ff,0xf94003ff,0x910003e5,0xf90000b3,0xf90004b4,0xf90008b5
+.inst 0xf9000cb6,0xf90010b7,0xf90014b8,0xf90018be,0xf9001cb9,0x91000013,0x91000034,0x91000055
+.inst 0x910000b9,0xd344fc89,0xd37ced2a,0x8b0a0076,0xcb0a0097,0x91000124
 bl {vg_camellia_ctr_core}
 cbz x23, 20f
 .inst 0xd2800009,0xf9002329,0xf9002729,0x91000260,0x91000281,0x910002a2,0x91010323,0xd2800024
@@ -106,7 +106,7 @@ cbnz x23, 21b
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
-.inst 0x3d80013f,0x3d80053f,0x913583ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913583ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
     )

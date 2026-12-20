@@ -16,13 +16,13 @@
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ofb(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e5,0x910000a5,0xf90004b3,0xf90008b4,0xf9000cb5,0xf90010b6
-.inst 0xf90014b7,0xf90018b8,0xf9001cb9,0xf90020ba,0xf90024bb,0xf90028bc,0x91000059,0x91000077
-.inst 0x91000098,0xf9400326,0xf90000a6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e5,0x910000a5,0xf90004b3,0xf90008b4
+.inst 0xf9000cb5,0xf90010b6,0xf90014b7,0xf90018b8,0xf9001cb9,0xf90020ba,0xf90024bb,0xf90028bc
+.inst 0x91000059,0x91000077,0x91000098,0xf9400326,0xf90000a6
 cbz x24, 20f
 21:
 .inst 0x910000b6,0x910000a2,0x910003da
@@ -36,7 +36,7 @@ cbnz x24, 21b
 .inst 0xd2800007,0xd280000a,0xd280000d,0xd280000e,0xd280000f,0x6f00e400,0x6f00e401,0x6f00e402
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0xea04009f
 .inst 0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f,0x3d80193f
-.inst 0x9101c3ff,0xd65f03c0
+.inst 0x9101c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cast5_encrypt_block = sym super::cast5::vg_cast5_encrypt_block::vg_cast5_encrypt_block,
     )
@@ -55,13 +55,13 @@ cbnz x24, 21b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ofb_final(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e5,0x910000a5,0xf90004b3,0xf90008b4,0xf9000cb5,0xf90010b6
-.inst 0xf90014b7,0xf90018b8,0xf9001cb9,0xf90020ba,0xf90024bb,0xf90028bc,0x91000059,0x91000077
-.inst 0x91000098,0xf9400326,0xf90000a6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e5,0x910000a5,0xf90004b3,0xf90008b4
+.inst 0xf9000cb5,0xf90010b6,0xf90014b7,0xf90018b8,0xf9001cb9,0xf90020ba,0xf90024bb,0xf90028bc
+.inst 0x91000059,0x91000077,0x91000098,0xf9400326,0xf90000a6
 cbz x24, 20f
 21:
 .inst 0x910000b6,0x910000a2,0x910003da
@@ -84,7 +84,7 @@ cbnz x24, 21b
 .inst 0xd2800007,0xd280000a,0xd280000d,0xd280000e,0xd280000f,0x6f00e400,0x6f00e401,0x6f00e402
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0xea04009f
 .inst 0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f,0x3d80193f
-.inst 0x9101c3ff,0xd65f03c0
+.inst 0x9101c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cast5_encrypt_block = sym super::cast5::vg_cast5_encrypt_block::vg_cast5_encrypt_block,
     )

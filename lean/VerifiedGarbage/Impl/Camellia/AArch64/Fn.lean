@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Camellia.AArch64.Cbc
 public import VerifiedGarbage.Impl.Camellia.AArch64.Ecb
 public import VerifiedGarbage.Impl.Camellia.AArch64.ExpandKey
@@ -63,6 +64,10 @@ def expandKey : Prog isa :=
   withClears [.x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13]
     [.v0, .v1, .v2, .v3] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 160 .x3 20 Impl.Camellia.AArch64.expandKey)
+
+/-- `expandKey` in a frame that holds its frame record: the function as emitted. -/
+def expandKey.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed expandKey
 
 /-- `vg_camellia_ofb`. -/
 def ofb : Prog isa :=

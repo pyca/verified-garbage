@@ -72,6 +72,8 @@ vg_blake2s_init:
 	.p2align 6
 
 vg_blake2s_update:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -208,10 +210,13 @@ vg_blake2s_update:
 	str q31, [x9, #96]
 	str q31, [x9, #112]
 	add sp, sp, #128
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_blake2s_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -301,5 +306,6 @@ vg_blake2s_finalize:
 	str q31, [x9, #96]
 	str q31, [x9, #112]
 	add sp, sp, #128
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

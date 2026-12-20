@@ -5,6 +5,8 @@
 // gives.
 
 vg_seed_expand_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #976
 	ldr xzr, [sp]
 	add x2, sp, #0
@@ -313,10 +315,13 @@ vg_seed_expand_key:
 	cbnz x10, 23b
 	str q31, [x9, #0]
 	add sp, sp, #976
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_seed_ecb_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -455,10 +460,13 @@ vg_seed_ecb_encrypt:
 	sub x10, x10, #1
 	cbnz x10, 210b
 	add sp, sp, #1472
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_seed_ecb_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -598,5 +606,6 @@ vg_seed_ecb_decrypt:
 	sub x10, x10, #1
 	cbnz x10, 210b
 	add sp, sp, #1472
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

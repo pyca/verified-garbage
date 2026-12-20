@@ -5,6 +5,8 @@
 // gives.
 
 vg_seed_cfb128_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -117,10 +119,13 @@ vg_seed_cfb128_encrypt:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1456
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_seed_cfb128_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -385,10 +390,13 @@ vg_seed_cfb128_decrypt:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1456
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_seed_cfb128_encrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -516,10 +524,13 @@ vg_seed_cfb128_encrypt_final:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1456
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_seed_cfb128_decrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -651,5 +662,6 @@ vg_seed_cfb128_decrypt_final:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1456
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.Registration
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Sm3.AArch64.Stream.Init
 public import VerifiedGarbage.Proof.Sm3.AArch64.Stream.Md
 public import VerifiedGarbage.Proof.Sm3.Scratch
@@ -167,6 +168,18 @@ theorem update_scrubbed (v : Compress) :
       code := Impl.StackScratch.AArch64.withStackScratch 112 .x4 v.update
       verified := update v } _ updateOk (update_side v)
 
+/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem update_scrubbed.framed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.update.framed v.impl)
+      (Spec.Sm3.updateContract AArch64.abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi (update_scrubbed v)
+    (by
+      unfold Impl.Sm3.AArch64.Stream.Fn.update
+      exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (update_side v)))
+    (by decide)
+    (by decide) Proof.Sm3.AArch64.Shared.updateOk
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- `vg_sm3_finalize` over `v` as emitted, cleanup included. -/
 theorem finalize_scrubbed (v : Compress) :
     VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.finalize v.impl)
@@ -175,6 +188,18 @@ theorem finalize_scrubbed (v : Compress) :
     { suffix := v.suffix
       code := Impl.StackScratch.AArch64.withStackScratch 112 .x3 v.finalize
       verified := finalize v } _ finalizeOk (finalize_side v)
+
+/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem finalize_scrubbed.framed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.finalize.framed v.impl)
+      (Spec.Sm3.finalizeContract AArch64.abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi (finalize_scrubbed v)
+    (by
+      unfold Impl.Sm3.AArch64.Stream.Fn.finalize
+      exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (finalize_side v)))
+    (by decide)
+    (by decide) Proof.Sm3.AArch64.Shared.finalizeOk
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/

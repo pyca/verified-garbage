@@ -18,15 +18,15 @@ pub const VG_SM4_CTR_SM4_FEATURES: verified_garbage_cpu::Features = verified_gar
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_sm4(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4,0xf90048b5,0xf9004cb6
-.inst 0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc,0xf9400026,0xdac00cc6
-.inst 0xf9400427,0xdac00ce7,0xf90068a6,0xf9006ca7,0xd280000a,0xab0300e7,0x9a0a00c6,0xdac00cc6
-.inst 0xdac00ce7,0xf9000427,0xf9000026,0x91000057,0x91000078
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10383ff,0xf94003ff,0x910003e4,0x91000085,0xf90040b3,0xf90044b4
+.inst 0xf90048b5,0xf9004cb6,0xf90050b7,0xf90054b8,0xf90058b9,0xf9005cba,0xf90060bb,0xf90064bc
+.inst 0xf9400026,0xdac00cc6,0xf9400427,0xdac00ce7,0xf90068a6,0xf9006ca7,0xd280000a,0xab0300e7
+.inst 0x9a0a00c6,0xdac00cc6,0xdac00ce7,0xf9000427,0xf9000026,0x91000057,0x91000078
 cbz x24, 20f
 21:
 .inst 0xf94068a6,0xf9406ca7,0xd2800029,0xd280000a,0xdac00cc8,0xf90000a8,0xdac00ce8,0xf90004a8
@@ -71,7 +71,7 @@ cbnz x24, 21b
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xea01003f
 .inst 0xd2800000,0xd10383ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xd65f03c0
+.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x910383ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
     )
 }
@@ -88,11 +88,11 @@ cbnz x24, 21b
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3264 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3280 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd13303ff,0xf94003ff,0x910003e4,0x9100086d,0xd343fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13303ff,0xf94003ff,0x910003e4,0x9100086d,0xd343fdad
 cbz x13, 20f
 .inst 0x91000085,0xf90630b3,0xf90634b4,0xf90638b5,0xf9063cb6,0xf90640b7,0xf90644b8,0xf90648b9
 .inst 0xf9064cba,0xf90650bb,0xf90654bc,0xf9400026,0xdac00cc6,0xf9400427,0xdac00ce7,0xf90658a6
@@ -175,7 +175,7 @@ cbnz x24, 28b
 212:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 212b
-.inst 0x913303ff,0xd65f03c0
+.inst 0x913303ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -199,14 +199,14 @@ pub const VG_SM4_CTR_FINAL_SM4_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_final_sm4(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10143ff,0xf94003ff,0x910003e4,0xf9000093,0xf9000494,0xf9000895,0xf9000c96,0xf9001097
-.inst 0xf9001498,0xf900189e,0xf9001c99,0x91000013,0x91000035,0x91000099,0xd344fc69,0xd37ced2a
-.inst 0x8b0a0056,0xcb0a0077,0x91000123
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10143ff,0xf94003ff,0x910003e4,0xf9000093,0xf9000494,0xf9000895
+.inst 0xf9000c96,0xf9001097,0xf9001498,0xf900189e,0xf9001c99,0x91000013,0x91000035,0x91000099
+.inst 0xd344fc69,0xd37ced2a,0x8b0a0056,0xcb0a0077,0x91000123
 bl {vg_sm4_ctr_sm4_core}
 cbz x23, 20f
 .inst 0xd2800009,0xf9002329,0xf9002729,0x91000260,0x910002a1,0x91010322,0xd2800023
@@ -226,7 +226,7 @@ cbnz x23, 21b
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x3d80013f,0x913443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_ctr_sm4_core = sym super::sm4_ctr::vg_sm4_ctr_sm4_core::vg_sm4_ctr_sm4_core,
     )
@@ -244,13 +244,13 @@ cbnz x10, 22b
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10143ff,0xf94003ff,0x910003e4,0xf9000093,0xf9000494,0xf9000895,0xf9000c96,0xf9001097
-.inst 0xf9001498,0xf900189e,0xf9001c99,0x91000013,0x91000035,0x91000099,0xd344fc69,0xd37ced2a
-.inst 0x8b0a0056,0xcb0a0077,0x91000123
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10143ff,0xf94003ff,0x910003e4,0xf9000093,0xf9000494,0xf9000895
+.inst 0xf9000c96,0xf9001097,0xf9001498,0xf900189e,0xf9001c99,0x91000013,0x91000035,0x91000099
+.inst 0xd344fc69,0xd37ced2a,0x8b0a0056,0xcb0a0077,0x91000123
 bl {vg_sm4_ctr_core}
 cbz x23, 20f
 .inst 0xd2800009,0xf9002329,0xf9002729,0x91000260,0x910002a1,0x91010322,0xd2800023
@@ -271,7 +271,7 @@ cbnz x23, 21b
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
-.inst 0x3d80013f,0x913443ff,0xd65f03c0
+.inst 0x3d80013f,0x913443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
     )

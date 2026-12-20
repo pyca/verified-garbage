@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.AesOfb.Spec
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Spec.Ofb.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
 import VerifiedGarbage.Proof.AesCbc.AArch64.CT
 import VerifiedGarbage.Proof.AesCbc.AArch64.Verified
@@ -247,5 +248,17 @@ theorem cryptFinal_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
     { code := Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (Impl.AesOfb.AArch64.cryptFinal v.enc v.suffix)
       verified := Proof.AesOfb.final_keyed (cryptFinal_framed v) } _
     Proof.Aes.AArch64.ModesScrub.ofbFinalOk (cryptFinal_side v)
+
+/-- `cryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem cryptFinal_scrubbed.framed (v : Proof.Aes.AArch64.BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesOfb.AArch64.Fn.cryptFinal.framed v.enc v.suffix)
+      (Spec.Ofb.aesFinalContract AArch64.abi (64 + 16)) 0 :=
+  AArch64.framed_ok .abi (cryptFinal_scrubbed v)
+    (by
+      unfold Impl.AesOfb.AArch64.Fn.cryptFinal
+      exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (cryptFinal_side v)))
+    (by decide)
+    (by decide) Proof.Aes.AArch64.ModesScrub.ofbFinalOk
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 end VG.Proof.AesOfb.AArch64

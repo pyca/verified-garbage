@@ -4,6 +4,7 @@ public import VerifiedGarbage.Spec.Blake2.Contract
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Blake2.AArch64.Stream.Verified
 public import VerifiedGarbage.Proof.Blake2.AArch64.Stream.CT
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Blake2.AArch64.Stream.Lit
 import VerifiedGarbage.Proof.Blake2.AArch64.Lit
 import VerifiedGarbage.Proof.Blake2.Scratch
@@ -67,12 +68,26 @@ theorem updateB :
       verified := Stream.updateB_framed }
     _ (Scrub.updateBOk 128) (by dsimp only; lit_decide)
 
+/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem updateB.framed :
+    VerifiedScrubbed target (Impl.Blake2.AArch64.Fn.update.framed b) (updateBContract abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi updateB (by lit_decide) (by decide)
+    (by decide) (Proof.Blake2.AArch64.Scrub.updateBOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 theorem finalizeB :
     VerifiedScrubbed target (Impl.Blake2.AArch64.Fn.finalize b) (finalizeBContract abi (16 + 112)) 0 :=
   verifiedScrubbedAll (api := finalizeBApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 112 .x3 (Impl.Blake2.AArch64.Stream.finalize b),
       verified := Stream.finalizeB_framed }
     _ (Scrub.finalizeBOk 128) (by dsimp only; lit_decide)
+
+/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem finalizeB.framed :
+    VerifiedScrubbed target (Impl.Blake2.AArch64.Fn.finalize.framed b) (finalizeBContract abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi finalizeB (by lit_decide) (by decide)
+    (by decide) (Proof.Blake2.AArch64.Scrub.finalizeBOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 theorem initS :
     VerifiedScrubbed target (Impl.Blake2.AArch64.Fn.init s) (initSContract abi) 0 :=
@@ -86,11 +101,25 @@ theorem updateS :
       verified := Stream.updateS_framed }
     _ (Scrub.updateSOk 128) (by dsimp only; lit_decide)
 
+/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem updateS.framed :
+    VerifiedScrubbed target (Impl.Blake2.AArch64.Fn.update.framed s) (updateSContract abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi updateS (by lit_decide) (by decide)
+    (by decide) (Proof.Blake2.AArch64.Scrub.updateSOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 theorem finalizeS :
     VerifiedScrubbed target (Impl.Blake2.AArch64.Fn.finalize s) (finalizeSContract abi (16 + 112)) 0 :=
   verifiedScrubbedAll (api := finalizeSApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 112 .x3 (Impl.Blake2.AArch64.Stream.finalize s),
       verified := Stream.finalizeS_framed }
     _ (Scrub.finalizeSOk 128) (by dsimp only; lit_decide)
+
+/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem finalizeS.framed :
+    VerifiedScrubbed target (Impl.Blake2.AArch64.Fn.finalize.framed s) (finalizeSContract abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi finalizeS (by lit_decide) (by decide)
+    (by decide) (Proof.Blake2.AArch64.Scrub.finalizeSOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Blake2.AArch64.Fn

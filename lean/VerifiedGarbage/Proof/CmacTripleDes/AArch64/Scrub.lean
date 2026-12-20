@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.Spec.Cmac.TripleDesContract
 public import VerifiedGarbage.TCB.AArch64.Target
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Cmac.Block
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Mem
@@ -1723,6 +1724,13 @@ theorem init :
       verified := Proof.CmacTripleDes.Stream.AArch64.init_framed }
     _ (Scrub.initOk 640) (by dsimp only; lit_decide)
 
+/-- `init` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem init.framed :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.init.framed (Spec.Cmac.tdesStreamInitContract abi (640 + 16)) 0 :=
+  AArch64.framed_ok .abi init (by lit_decide) (by decide)
+    (by decide) (Proof.CmacTripleDes.AArch64.Scrub.initOk _)
+    (AArch64.sat_regsOf (List.replicate 8 16) (by decide) (by decide) (by decide +kernel) (.inl rfl))
+
 theorem absorb :
     VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.absorb (Spec.Cmac.tdesAbsorbContract abi 688) 0 :=
   verifiedScrubbedAllC (api := Spec.Cmac.tdesAbsorbApi)
@@ -1730,11 +1738,25 @@ theorem absorb :
       verified := Proof.CmacTripleDes.Stream.AArch64.absorb_framed }
     _ (Scrub.absorbOk 688) (by dsimp only; lit_decide)
 
+/-- `absorb` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem absorb.framed :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.absorb.framed (Spec.Cmac.tdesAbsorbContract abi (688 + 16)) 0 :=
+  AArch64.framed_ok .abi absorb (by lit_decide) (by decide)
+    (by decide) (Proof.CmacTripleDes.AArch64.Scrub.absorbOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 theorem finish :
     VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.finish (Spec.Cmac.tdesFinishContract abi 640) 0 :=
   verifiedScrubbedAllC (api := Spec.Cmac.tdesFinishApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 640 .x3 Impl.CmacTripleDes.Stream.AArch64.finish,
       verified := Proof.CmacTripleDes.Stream.AArch64.finish_framed }
     _ (Scrub.finishOk 640) (by dsimp only; lit_decide)
+
+/-- `finish` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem finish.framed :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.finish.framed (Spec.Cmac.tdesFinishContract abi (640 + 16)) 0 :=
+  AArch64.framed_ok .abi finish (by lit_decide) (by decide)
+    (by decide) (Proof.CmacTripleDes.AArch64.Scrub.finishOk _)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.CmacTripleDes.AArch64.Fn

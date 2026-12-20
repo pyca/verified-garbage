@@ -5,6 +5,8 @@
 // gives.
 
 vg_rc2_cbc_encrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #512
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -82,10 +84,13 @@ vg_rc2_cbc_encrypt_chained:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_rc2_cbc_decrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #512
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -481,5 +486,6 @@ vg_rc2_cbc_decrypt_chained:
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

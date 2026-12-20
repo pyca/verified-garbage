@@ -5,6 +5,8 @@
 // gives.
 
 vg_camellia_expand_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #160
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -881,6 +883,7 @@ vg_camellia_expand_key:
 	movi v1.2d, #0
 	movi v2.2d, #0
 	movi v3.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

@@ -15,12 +15,12 @@
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16 or 24.
 /// * `state` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the 656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_stream_init(state: *mut [u64; 52], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10a03ff,0xf94003ff,0x910003e3,0xd2800009,0xf900c809,0x91000009,0x91000020,0x91000041
-.inst 0x91000122,0x9100006f,0x910003c9
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10a03ff,0xf94003ff,0x910003e3,0xd2800009,0xf900c809,0x91000009
+.inst 0x91000020,0x91000041,0x91000122,0x9100006f,0x910003c9
 bl {vg_triple_des_expand_key}
 .inst 0x9100013e,0x9100004e,0x91060042,0xd2800005,0x910003c9
 bl {vg_triple_des_prep}
@@ -35,7 +35,7 @@ bl {vg_clear_regs}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x910a03ff,0xd65f03c0
+.inst 0x910a03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_expand_key = sym super::triple_des::vg_triple_des_expand_key,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
@@ -55,12 +55,12 @@ cbnz x10, 20b
 /// * `state` must be valid for reads and writes of 416 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_absorb(state: *mut [u64; 52], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10ac3ff,0xf94003ff,0x910003e4,0xf9014093,0xf9014494,0xf9014895,0xf9014c96,0xf9015097
-.inst 0x91000013,0x91000055,0x91000076,0x91000097
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10ac3ff,0xf94003ff,0x910003e4,0xf9014093,0xf9014494,0xf9014895
+.inst 0xf9014c96,0xf9015097,0x91000013,0x91000055,0x91000076,0x91000097
 cbz x1, 20f
 .inst 0xd1000429,0xd28000ea,0x8a0a0129,0x91000529
 b 21f
@@ -130,7 +130,7 @@ bl {vg_clear_regs}
 215:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 215b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
@@ -150,12 +150,12 @@ cbnz x10, 215b
 /// * `out` must be valid for reads and writes of 8 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_finish(state: *mut [u64; 52], count: u64, out: *mut [u8; 8]) {
     core::arch::naked_asm!(
-        r".inst 0xd10a03ff,0xf94003ff,0x910003e3,0xf940c809,0xf9000049,0x91000064,0x91000023,0x91000041
-.inst 0x91066002
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10a03ff,0xf94003ff,0x910003e3,0xf940c809,0xf9000049,0x91000064
+.inst 0x91000023,0x91000041,0x91066002
 cbz x3, 20f
 .inst 0xd1000463,0xd28000e9,0x8a090063,0x91000463
 20:
@@ -183,7 +183,7 @@ bl {vg_clear_regs}
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x910a03ff,0xd65f03c0
+.inst 0x910a03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,

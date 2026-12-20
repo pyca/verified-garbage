@@ -5,6 +5,8 @@
 // gives.
 
 vg_seed_cbc_encrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -129,10 +131,13 @@ vg_seed_cbc_encrypt_chained:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1456
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_seed_cbc_decrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1456
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -436,5 +441,6 @@ vg_seed_cbc_decrypt_chained:
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	add sp, sp, #1456
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

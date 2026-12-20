@@ -35,13 +35,13 @@ pub(crate) unsafe extern "C" fn vg_poly1305_init(state: *mut [u64; 16], key: *co
 /// * `state` must be valid for reads and writes of 128 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_poly1305_update(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10203ff,0xf94003ff,0x910003e4,0xd29ffff0,0xf2a1fff0,0xf2dfff90,0xf2e1fff0,0xf9400c07
-.inst 0x8a1000e7,0xd29fff90,0xf2a1fff0,0xf2dfff90,0xf2e1fff0,0xf9401008,0x8a100108,0xd342fd11
-.inst 0x8b080231,0xf9400004,0xf9400405,0xf9400806,0xd28001e9,0x8a090029
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10203ff,0xf94003ff,0x910003e4,0xd29ffff0,0xf2a1fff0,0xf2dfff90
+.inst 0xf2e1fff0,0xf9400c07,0x8a1000e7,0xd29fff90,0xf2a1fff0,0xf2dfff90,0xf2e1fff0,0xf9401008
+.inst 0x8a100108,0xd342fd11,0x8b080231,0xf9400004,0xf9400405,0xf9400806,0xd28001e9,0x8a090029
 cbz x9, 20f
 .inst 0xd280020a,0xcb09014a,0xd344fc6b
 cbz x11, 21f
@@ -91,7 +91,8 @@ cbnz x10, 211b
 .inst 0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009
 .inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
 .inst 0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
     )
 }
@@ -107,13 +108,13 @@ cbnz x10, 211b
 /// * `state` must be valid for reads and writes of 128 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_poly1305_update_neon(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10203ff,0xf94003ff,0x910003e4,0xd29ffff0,0xf2a1fff0,0xf2dfff90,0xf2e1fff0,0xf9400c07
-.inst 0x8a1000e7,0xd29fff90,0xf2a1fff0,0xf2dfff90,0xf2e1fff0,0xf9401008,0x8a100108,0xd342fd11
-.inst 0x8b080231,0xf9400004,0xf9400405,0xf9400806,0xd28001e9,0x8a090029
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10203ff,0xf94003ff,0x910003e4,0xd29ffff0,0xf2a1fff0,0xf2dfff90
+.inst 0xf2e1fff0,0xf9400c07,0x8a1000e7,0xd29fff90,0xf2a1fff0,0xf2dfff90,0xf2e1fff0,0xf9401008
+.inst 0x8a100108,0xd342fd11,0x8b080231,0xf9400004,0xf9400405,0xf9400806,0xd28001e9,0x8a090029
 cbz x9, 20f
 .inst 0xd280020a,0xcb09014a,0xd344fc6b
 cbz x11, 21f
@@ -239,7 +240,7 @@ cbnz x10, 213b
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e
 .inst 0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
     )
 }
@@ -256,13 +257,14 @@ cbnz x10, 213b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_poly1305_finalize(state: *mut [u64; 16], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10203ff,0xf94003ff,0x910003e3,0x91000043,0xd28001e2,0x8a020022,0xd29ffff0,0xf2a1fff0
-.inst 0xf2dfff90,0xf2e1fff0,0xf9400c07,0x8a1000e7,0xd29fff90,0xf2a1fff0,0xf2dfff90,0xf2e1fff0
-.inst 0xf9401008,0x8a100108,0xd342fd11,0x8b080231,0xf9400004,0xf9400405,0xf9400806
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10203ff,0xf94003ff,0x910003e3,0x91000043,0xd28001e2,0x8a020022
+.inst 0xd29ffff0,0xf2a1fff0,0xf2dfff90,0xf2e1fff0,0xf9400c07,0x8a1000e7,0xd29fff90,0xf2a1fff0
+.inst 0xf2dfff90,0xf2e1fff0,0xf9401008,0x8a100108,0xd342fd11,0x8b080231,0xf9400004,0xf9400405
+.inst 0xf9400806
 cbz x2, 20f
 .inst 0xd280000b,0x8b020009,0xd280020a,0xcb02014a
 21:
@@ -281,7 +283,7 @@ cbnz x10, 21b
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
 .inst 0xd280000f,0xd2800010,0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f
 .inst 0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f
-.inst 0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x3d801d3f,0x910203ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
     )
 }

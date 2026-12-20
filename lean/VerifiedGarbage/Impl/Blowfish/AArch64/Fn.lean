@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Blowfish.AArch64
 public import VerifiedGarbage.Impl.Blowfish.AArch64.FbFinal
 public import VerifiedGarbage.Impl.Blowfish.AArch64.Modes
@@ -27,6 +28,10 @@ def cbcDecryptChained : Prog isa :=
   withClears [.x6, .x8, .x9] [.v0, .v1, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
      .v26, .v28, .v29, .v30, .v31] none (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.cbcDecryptChained)
 
+/-- `cbcDecryptChained` in a frame that holds its frame record: the function as emitted. -/
+def cbcDecryptChained.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcDecryptChained
+
 /-- `c`, then the registers a mode leaves secret cleared, the scratch register `xs` among them. -/
 def modeCleared (xs : Reg) (c : Prog isa) : Prog isa :=
   withClears [.x6, xs] [.v0, .v1, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
@@ -35,17 +40,37 @@ def modeCleared (xs : Reg) (c : Prog isa) : Prog isa :=
 def cbcEncryptChained : Prog isa :=
   modeCleared .x7 (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.cbcEncryptChained)
 
+/-- `cbcEncryptChained` in a frame that holds its frame record: the function as emitted. -/
+def cbcEncryptChained.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcEncryptChained
+
 def cfbDecrypt : Prog isa :=
   modeCleared .x7 (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.cfbDecrypt)
+
+/-- `cfbDecrypt` in a frame that holds its frame record: the function as emitted. -/
+def cfbDecrypt.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecrypt
 
 def cfbDecryptFinal : Prog isa :=
   modeCleared .x7 (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.cfbDecryptFinal)
 
+/-- `cfbDecryptFinal` in a frame that holds its frame record: the function as emitted. -/
+def cfbDecryptFinal.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecryptFinal
+
 def cfbEncrypt : Prog isa :=
   modeCleared .x7 (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.cfbEncrypt)
 
+/-- `cfbEncrypt` in a frame that holds its frame record: the function as emitted. -/
+def cfbEncrypt.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncrypt
+
 def cfbEncryptFinal : Prog isa :=
   modeCleared .x7 (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.cfbEncryptFinal)
+
+/-- `cfbEncryptFinal` in a frame that holds its frame record: the function as emitted. -/
+def cfbEncryptFinal.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncryptFinal
 
 def ecbCleared (c : Prog isa) : Prog isa :=
   withClearsHi [.x6, .x10] [.v0, .v1, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
@@ -54,14 +79,30 @@ def ecbCleared (c : Prog isa) : Prog isa :=
 def ecbDecrypt : Prog isa :=
   ecbCleared (Impl.StackScratch.AArch64.withStackScratchWiped 256 .x3 32 Impl.Blowfish.AArch64.decrypt)
 
+/-- `ecbDecrypt` in a frame that holds its frame record: the function as emitted. -/
+def ecbDecrypt.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ecbDecrypt
+
 def ecbEncrypt : Prog isa :=
   ecbCleared (Impl.StackScratch.AArch64.withStackScratchWiped 256 .x3 32 Impl.Blowfish.AArch64.encrypt)
+
+/-- `ecbEncrypt` in a frame that holds its frame record: the function as emitted. -/
+def ecbEncrypt.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ecbEncrypt
 
 def ofb : Prog isa :=
   modeCleared .x7 (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.ofb)
 
+/-- `ofb` in a frame that holds its frame record: the function as emitted. -/
+def ofb.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ofb
+
 def ofbFinal : Prog isa :=
   modeCleared .x7 (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Blowfish.AArch64.ofbFinal)
+
+/-- `ofbFinal` in a frame that holds its frame record: the function as emitted. -/
+def ofbFinal.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ofbFinal
 
 def expandKey : Prog isa :=
   withClears [.x6, .x8, .x13]

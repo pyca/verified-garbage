@@ -85,6 +85,8 @@ vg_aes_ofb_aes:
 	.p2align 6
 
 vg_aes_ofb_final_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	add x6, sp, #0
@@ -183,6 +185,7 @@ vg_aes_ofb_final_aes:
 	stp q31, q31, [x9, #0]
 	stp q31, q31, [x9, #32]
 	add sp, sp, #64
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -270,6 +273,8 @@ vg_aes_ofb:
 	.p2align 6
 
 vg_aes_ofb_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	add x6, sp, #0
@@ -371,5 +376,6 @@ vg_aes_ofb_final:
 	stp q31, q31, [x9, #0]
 	stp q31, q31, [x9, #32]
 	add sp, sp, #64
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

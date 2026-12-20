@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Poly1305.AArch64.Radix64
 
 /-!
@@ -230,5 +231,9 @@ def updateNeon : Prog isa :=
       .v26, .v27, .v28, .v29, .v30, .v31],
      [.v8, .v9, .v10, .v11, .v12, .v13, .v14]⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 128 .x4 Vector.update)
+
+/-- `updateNeon` in a frame that holds its frame record: the function as emitted. -/
+def updateNeon.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed updateNeon
 
 end VG.Impl.Poly1305.AArch64.Fn

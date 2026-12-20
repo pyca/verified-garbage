@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Camellia.AArch64.Ctr
 public import VerifiedGarbage.Impl.AesCtr.AArch64.Final
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -102,5 +103,9 @@ def ctrFinal : Prog isa :=
      [.v26, .v27, .v28, .v29, .v30],
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratchWiped 80 .x5 10 VG.Impl.Camellia.AArch64.ctrFinal)
+
+/-- `ctrFinal` in a frame that holds its frame record: the function as emitted. -/
+def ctrFinal.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ctrFinal
 
 end VG.Impl.Camellia.AArch64.Fn

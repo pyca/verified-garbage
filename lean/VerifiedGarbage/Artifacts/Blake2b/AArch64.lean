@@ -17,11 +17,11 @@ public def artifacts : List (Artifact AArch64.target) := [
     code := Impl.Blake2.AArch64.Fn.init Spec.Blake2.b
     verified := Proof.Blake2.AArch64.Fn.initB },
   Spec.Blake2.updateBApi.artifact AArch64.target {
-    code := Impl.Blake2.AArch64.Fn.update Spec.Blake2.b
-    verified := Proof.Blake2.AArch64.Fn.updateB },
+    code := Impl.Blake2.AArch64.Fn.update.framed Spec.Blake2.b
+    verified := Proof.Blake2.AArch64.Fn.updateB.framed },
   Spec.Blake2.finalizeBApi.artifact AArch64.target {
-    code := Impl.Blake2.AArch64.Fn.finalize Spec.Blake2.b
-    verified := Proof.Blake2.AArch64.Fn.finalizeB }]
+    code := Impl.Blake2.AArch64.Fn.finalize.framed Spec.Blake2.b
+    verified := Proof.Blake2.AArch64.Fn.finalizeB.framed }]
 
 spec_apis artifacts
 

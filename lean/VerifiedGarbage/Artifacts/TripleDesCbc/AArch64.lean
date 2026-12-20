@@ -17,11 +17,11 @@ namespace VG.Artifacts.TripleDesCbc.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.TripleDes.cbcEncryptChainedApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cbcEncryptChained
-    verified := Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed },
+    code := Impl.TripleDes.AArch64.Fn.cbcEncryptChained.framed
+    verified := Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed },
   Spec.TripleDes.cbcDecryptChainedApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cbcDecryptChained
-    verified := Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed }]
+    code := Impl.TripleDes.AArch64.Fn.cbcDecryptChained.framed
+    verified := Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.framed }]
 
 spec_apis artifacts
 

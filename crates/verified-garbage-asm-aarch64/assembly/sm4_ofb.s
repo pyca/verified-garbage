@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_ofb_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -96,10 +98,13 @@ vg_sm4_ofb_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_ofb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -176,10 +181,13 @@ vg_sm4_ofb:
 	sub x10, x10, #1
 	cbnz x10, 22b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_ofb_final_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -286,10 +294,13 @@ vg_sm4_ofb_final_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_ofb_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -381,5 +392,6 @@ vg_sm4_ofb_final:
 	sub x10, x10, #1
 	cbnz x10, 25b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

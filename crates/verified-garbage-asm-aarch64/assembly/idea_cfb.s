@@ -5,6 +5,8 @@
 // gives.
 
 vg_idea_cfb64_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #208
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -109,10 +111,13 @@ vg_idea_cfb64_encrypt:
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	movz x14, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_idea_cfb64_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #208
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -219,10 +224,13 @@ vg_idea_cfb64_decrypt:
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	movz x14, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_idea_cfb64_encrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #208
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -341,10 +349,13 @@ vg_idea_cfb64_encrypt_final:
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	movz x14, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_idea_cfb64_decrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #208
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -465,5 +476,6 @@ vg_idea_cfb64_decrypt_final:
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	movz x14, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

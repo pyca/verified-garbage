@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.Md5.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Md5.AArch64.Stream.Init
 import VerifiedGarbage.Proof.Md5.AArch64.Stream.Md
 public import VerifiedGarbage.Spec.Md5.Contract
@@ -94,6 +95,14 @@ theorem update_scrubbed :
     { code := Impl.StackScratch.AArch64.withStackScratch 112 .x4 Impl.Md5.AArch64.Stream.update
       verified := update } _ updateOk (by dsimp only; lit_decide)
 
+/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem update_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.update.framed
+      (Spec.Md5.updateContract AArch64.abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi update_scrubbed (by lit_decide) (by decide)
+    (by decide) updateOk
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- `finalize`'s postcondition reads the memory on return only within its buffers. -/
 theorem finalizeOk : AArch64.Scrub.ScrubAllOk (Spec.Md5.finalizeContract AArch64.abi (16 + 112)) (16 + 112)
     (Spec.Md5.finalizeSig.retBits AArch64.abi.ptrBits) :=
@@ -108,6 +117,14 @@ theorem finalize_scrubbed :
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.Md5.finalizeApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 112 .x3 Impl.Md5.AArch64.Stream.finalize
       verified := finalize } _ finalizeOk (by dsimp only; lit_decide)
+
+/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem finalize_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.finalize.framed
+      (Spec.Md5.finalizeContract AArch64.abi (16 + 112 + 16)) 0 :=
+  AArch64.framed_ok .abi finalize_scrubbed (by lit_decide) (by decide)
+    (by decide) finalizeOk
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/

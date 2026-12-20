@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Aes.AArch64.Aese
 public import VerifiedGarbage.Impl.Aes.AArch64.ExpandKey
 public import VerifiedGarbage.Impl.Scrub.AArch64
@@ -27,10 +28,18 @@ def expandKeyAes : Prog isa :=
     [.v1] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 512 .x3 64 Impl.Aes.AArch64.Aese.expandKey)
 
+/-- `expandKeyAes` in a frame that holds its frame record: the function as emitted. -/
+def expandKeyAes.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed expandKeyAes
+
 /-- `vg_aes_expand_key`. -/
 def expandKey : Prog isa :=
   withClears [.x6, .x8]
     [.v0, .v1, .v2, .v3] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 512 .x3 64 Impl.Aes.AArch64.expandKey)
+
+/-- `expandKey` in a frame that holds its frame record: the function as emitted. -/
+def expandKey.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed expandKey
 
 end VG.Impl.Aes.AArch64.Fn

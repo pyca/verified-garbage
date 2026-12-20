@@ -24,6 +24,8 @@ vg_sha1_init:
 	.p2align 6
 
 vg_sha1_update_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #160
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -208,10 +210,13 @@ vg_sha1_update_sha2:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	add sp, sp, #176
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sha1_finalize_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #160
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -345,10 +350,13 @@ vg_sha1_finalize_sha2:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	add sp, sp, #176
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sha1_digest_sha2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #272
 	ldr xzr, [sp]
 	add x10, sp, #208
@@ -545,10 +553,13 @@ vg_sha1_digest_sha2:
 	cbnz x10, 29b
 	str q31, [x9, #0]
 	add sp, sp, #272
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sha1_update:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #160
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -730,10 +741,13 @@ vg_sha1_update:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	add sp, sp, #176
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sha1_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #160
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -865,10 +879,13 @@ vg_sha1_finalize:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	add sp, sp, #176
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sha1_digest:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #272
 	ldr xzr, [sp]
 	add x10, sp, #208
@@ -1065,5 +1082,6 @@ vg_sha1_digest:
 	cbnz x10, 29b
 	str q31, [x9, #0]
 	add sp, sp, #272
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

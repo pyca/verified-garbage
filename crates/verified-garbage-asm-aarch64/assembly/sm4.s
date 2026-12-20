@@ -420,6 +420,8 @@ vg_sm4_ecb_decrypt_sm4:
 	.p2align 6
 
 vg_sm4_ecb_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -617,10 +619,13 @@ vg_sm4_ecb_encrypt:
 	sub x10, x10, #1
 	cbnz x10, 218b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_ecb_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -819,5 +824,6 @@ vg_sm4_ecb_decrypt:
 	sub x10, x10, #1
 	cbnz x10, 218b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -16,11 +16,11 @@
 /// * `ctx` must be valid for reads and writes of 144 bytes.
 /// * If the function returns nonzero, the contents of `ctx` on return are unspecified.
 /// * `ctx` must not overlap `key` or `iv` (distinct Rust objects never do).
-/// * None of `key`, `iv` and `ctx` may overlap the 592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `iv` and `ctx` may overlap the 608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_init(key: *const u8, key_len: usize, effective_bits: usize, iv: *const u8, iv_len: usize, ctx: *mut [u8; 144]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10903ff,0xf94003ff,0x910003e6,0xd1000428,0xd347fd08
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10903ff,0xf94003ff,0x910003e6,0xd1000428,0xd347fd08
 cbnz x8, 20f
 .inst 0xd1000448,0xd34afd08
 cbnz x8, 22f
@@ -47,7 +47,7 @@ b 21f
 .inst 0xa9164611,0xa9174611,0xa9184611,0xa9194611,0xa91a4611,0xa91b4611,0xa91c4611,0xa91d4611
 .inst 0xa91e4611,0xa91f4611,0x910803f0,0xa9004611,0xa9014611,0xa9024611,0xa9034611,0x910903ff
 .inst 0xd2800003,0xd2800008,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0xd10943ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x910943ff,0xd65f03c0
+.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x910943ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
     )

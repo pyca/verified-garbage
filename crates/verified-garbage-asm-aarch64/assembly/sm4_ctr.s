@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_ctr_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -290,10 +292,13 @@ vg_sm4_ctr_sm4:
 	str q31, [x9, #192]
 	str q31, [x9, #208]
 	add sp, sp, #224
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_ctr:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -637,10 +642,13 @@ vg_sm4_ctr:
 	sub x10, x10, #1
 	cbnz x10, 212b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_ctr_final_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -745,10 +753,13 @@ vg_sm4_ctr_final_sm4:
 	cbnz x10, 22b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_ctr_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -862,5 +873,6 @@ vg_sm4_ctr_final:
 	cbnz x10, 22b
 	str q31, [x9, #0]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

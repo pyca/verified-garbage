@@ -5,6 +5,8 @@
 // gives.
 
 vg_x25519_exchange:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [sp, #-16]!
 	add x9, sp, #0
 	str x0, [x9, #8]
@@ -134,6 +136,7 @@ vg_x25519_exchange:
 	add x9, sp, #0
 	str q31, [x9, #0]
 	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

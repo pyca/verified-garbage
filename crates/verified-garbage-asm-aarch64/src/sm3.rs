@@ -38,13 +38,14 @@ pub const VG_SM3_UPDATE_SM3_FEATURES: verified_garbage_cpu::Features = verified_
 /// * `state` must be valid for reads and writes of 96 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm3_update_sm3(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9002093,0xf9002494,0xf9002895,0xf9002c96
-.inst 0xf9003097,0xf9003498,0x91000013,0x91000094,0x91000055,0x91000076,0xd28007e9,0x8a090037
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9002093,0xf9002494
+.inst 0xf9002895,0xf9002c96,0xf9003097,0xf9003498,0x91000013,0x91000094,0x91000055,0x91000076
+.inst 0xd28007e9,0x8a090037
 cbz x22, 20f
 21:
 .inst 0xd280000a
@@ -126,7 +127,7 @@ cbnz x22, 21b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
-.inst 0x910203ff,0xd65f03c0
+.inst 0x910203ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm3_compress_sm3 = sym super::sm3::vg_sm3_compress_sm3::vg_sm3_compress_sm3,
     )
@@ -147,14 +148,14 @@ pub const VG_SM3_FINALIZE_SM3_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm3_finalize_sm3(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9002073,0xf9002474,0xf9002875,0xf9002c76
-.inst 0xf9003077,0xf9003478,0x91000013,0x91000074,0x91000055,0x91000036,0xd28007e9,0x8a0902d7
-.inst 0xd2801009,0x8b17026c,0x39008189,0x910006f7,0x91001ef8,0xd346ff18
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9002073,0xf9002474
+.inst 0xf9002875,0xf9002c76,0xf9003077,0xf9003478,0x91000013,0x91000074,0x91000055,0x91000036
+.inst 0xd28007e9,0x8a0902d7,0xd2801009,0x8b17026c,0x39008189,0x910006f7,0x91001ef8,0xd346ff18
 20:
 .inst 0xd280080b
 cbz x24, 21f
@@ -191,7 +192,7 @@ cbz x24, 20b
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm3_compress_sm3 = sym super::sm3::vg_sm3_compress_sm3::vg_sm3_compress_sm3,
     )
@@ -208,12 +209,13 @@ cbz x24, 20b
 /// * `state` must be valid for reads and writes of 96 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm3_update(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9002093,0xf9002494,0xf9002895,0xf9002c96
-.inst 0xf9003097,0xf9003498,0x91000013,0x91000094,0x91000055,0x91000076,0xd28007e9,0x8a090037
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e4,0xf81f0ffe,0xf9002093,0xf9002494
+.inst 0xf9002895,0xf9002c96,0xf9003097,0xf9003498,0x91000013,0x91000094,0x91000055,0x91000076
+.inst 0xd28007e9,0x8a090037
 cbz x22, 20f
 21:
 .inst 0xd280000a
@@ -294,7 +296,7 @@ cbnz x22, 21b
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )
@@ -312,13 +314,13 @@ cbnz x22, 21b
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm3_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd101c3ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9002073,0xf9002474,0xf9002875,0xf9002c76
-.inst 0xf9003077,0xf9003478,0x91000013,0x91000074,0x91000055,0x91000036,0xd28007e9,0x8a0902d7
-.inst 0xd2801009,0x8b17026c,0x39008189,0x910006f7,0x91001ef8,0xd346ff18
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101c3ff,0xf94003ff,0x910003e3,0xf81f0ffe,0xf9002073,0xf9002474
+.inst 0xf9002875,0xf9002c76,0xf9003077,0xf9003478,0x91000013,0x91000074,0x91000055,0x91000036
+.inst 0xd28007e9,0x8a0902d7,0xd2801009,0x8b17026c,0x39008189,0x910006f7,0x91001ef8,0xd346ff18
 20:
 .inst 0xd280080b
 cbz x24, 21f
@@ -354,7 +356,7 @@ cbz x24, 20b
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )

@@ -15,13 +15,13 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_encrypt(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd108c3ff,0xf94003ff,0x910003e4,0x91000085,0xf900e8b3,0xf900ecb4,0xf900f0b5,0xf900f4b6
-.inst 0xf900f8b7,0xf900fcb8,0xf90100b9,0xf90104ba,0xf90108bb,0xf9010cbc,0x9100003c,0x91000042
-.inst 0x91000063,0x91000004,0xf9400386,0xf900e4a6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd108c3ff,0xf94003ff,0x910003e4,0x91000085,0xf900e8b3,0xf900ecb4
+.inst 0xf900f0b5,0xf900f4b6,0xf900f8b7,0xf900fcb8,0xf90100b9,0xf90104ba,0xf90108bb,0xf9010cbc
+.inst 0x9100003c,0x91000042,0x91000063,0x91000004,0xf9400386,0xf900e4a6
 cbz x3, 20f
 21:
 .inst 0x9100008e,0x910000af,0xf940e5e5,0xdac00ca5,0x910003c9
@@ -40,7 +40,7 @@ bl {vg_clear_regs}
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
@@ -60,11 +60,11 @@ cbnz x10, 22b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_decrypt(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11183ff,0xf94003ff,0x910003e4,0x9100146d,0xd344fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11183ff,0xf94003ff,0x910003e4,0x9100146d,0xd344fdad
 cbz x13, 20f
 .inst 0x91000085,0xf90200b3,0xf90204b4,0xf90208b5,0xf9020cb6,0xf90210b7,0xf90214b8,0xf90218b9
 .inst 0xf9021cba,0xf90220bb,0xf90224bc,0xf9400026,0xf90228a6
@@ -127,7 +127,7 @@ bl {vg_clear_regs}
 214:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 214b
-.inst 0x3d80013f,0x3d80053f,0x911183ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911183ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
@@ -148,13 +148,13 @@ cbnz x10, 214b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_encrypt_final(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd108c3ff,0xf94003ff,0x910003e4,0x91000085,0xf900e8b3,0xf900ecb4,0xf900f0b5,0xf900f4b6
-.inst 0xf900f8b7,0xf900fcb8,0xf90100b9,0xf90104ba,0xf90108bb,0xf9010cbc,0x9100003c,0x91000042
-.inst 0x91000063,0x91000004,0xf9400386,0xf900e4a6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd108c3ff,0xf94003ff,0x910003e4,0x91000085,0xf900e8b3,0xf900ecb4
+.inst 0xf900f0b5,0xf900f4b6,0xf900f8b7,0xf900fcb8,0xf90100b9,0xf90104ba,0xf90108bb,0xf9010cbc
+.inst 0x9100003c,0x91000042,0x91000063,0x91000004,0xf9400386,0xf900e4a6
 cbz x3, 20f
 21:
 .inst 0x9100008e,0x910000af,0xf940e5e5,0xdac00ca5,0x910003c9
@@ -181,7 +181,7 @@ bl {vg_clear_regs}
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
@@ -201,13 +201,13 @@ cbnz x10, 25b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cfb64_decrypt_final(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd108c3ff,0xf94003ff,0x910003e4,0x91000085,0xf900e8b3,0xf900ecb4,0xf900f0b5,0xf900f4b6
-.inst 0xf900f8b7,0xf900fcb8,0xf90100b9,0xf90104ba,0xf90108bb,0xf9010cbc,0x9100003c,0x91000042
-.inst 0x91000063,0x91000004,0xf9400386,0xf900e4a6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd108c3ff,0xf94003ff,0x910003e4,0x91000085,0xf900e8b3,0xf900ecb4
+.inst 0xf900f0b5,0xf900f4b6,0xf900f8b7,0xf900fcb8,0xf90100b9,0xf90104ba,0xf90108bb,0xf9010cbc
+.inst 0x9100003c,0x91000042,0x91000063,0x91000004,0xf9400386,0xf900e4a6
 cbz x3, 20f
 21:
 .inst 0x9100008e,0x910000af,0xf940e5e5,0xdac00ca5,0x910003c9
@@ -235,7 +235,7 @@ bl {vg_clear_regs}
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,

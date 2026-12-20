@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.Proof.Sha256.AArch64.Shared
 public import VerifiedGarbage.Proof.Sha256.AArch64.Stream.Init
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Hmac.Generic.Implies
 import VerifiedGarbage.Proof.Framework.TaintBatch
@@ -208,6 +209,18 @@ theorem update_scrubbed (v : Compress) :
     (by decide) (depth_frame_le (mdUpdate_depth _ _ _ v.updateDepth))
     (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl (mdUpdate_side _ _ (by kernel_rfl) v.side)) (Or.inl rfl)
 
+/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem update_scrubbed.framed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha256.AArch64.Stream.Fn.update.framed v.name v.code)
+      (Spec.Sha256.updateContract AArch64.abi (16 + 160 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi (update_scrubbed v)
+    (by
+      unfold Impl.Sha256.AArch64.Stream.Fn.update
+      exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl (mdUpdate_side _ _ (by kernel_rfl) v.side))))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Sha256.updatePost_out _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- `Impl.Sha256.AArch64.Stream.Fn.finalize`, the function as emitted, cleanup included: it meets its
 contract in constant time and returns without secret residue. -/
 theorem finalize_scrubbed (v : Compress) :
@@ -219,6 +232,18 @@ theorem finalize_scrubbed (v : Compress) :
     (by decide) (depth_frame_le (mdFinalize_depth _ _ _ v.finalizeDepth))
     (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl (mdFinalize_side _ _ (by kernel_rfl) v.side)) (Or.inl rfl)
 
+/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem finalize_scrubbed.framed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha256.AArch64.Stream.Fn.finalize.framed v.name v.code)
+      (Spec.Sha256.finalizeContract AArch64.abi (16 + 160 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi (finalize_scrubbed v)
+    (by
+      unfold Impl.Sha256.AArch64.Stream.Fn.finalize
+      exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl (mdFinalize_side _ _ (by kernel_rfl) v.side))))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Sha256.finalizePost_out _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- `Impl.Sha256.AArch64.Stream.Fn.digest256`, the function as emitted, cleanup included: it meets its
 contract in constant time and returns without secret residue. -/
 theorem digest256_scrubbed (v : Compress) :
@@ -229,6 +254,18 @@ theorem digest256_scrubbed (v : Compress) :
     (AArch64.Scrub.scrubAllOk_regs (sig := (Spec.Sha256.digestSig 32)) (by decide) (by decide) (Nat.le_refl _) (Proof.Sha256.digestPost_out _ _ _ (by decide)))
     (by decide) (mdDigest_depth _ _ _ _ (by decide) v.noFrames)
     (mdDigest_side _ _ _ (by kernel_rfl) v.side) (Or.inl rfl)
+
+/-- `digest256` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem digest256_scrubbed.framed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha256.AArch64.Stream.Fn.digest256.framed v.name v.code)
+      (Spec.Sha256.digestContract AArch64.abi 32 Spec.Sha256.hash (Proof.Sha256.AArch64.OneShot.stack + 16)) 0 :=
+  AArch64.framed_scrubbed .abi (digest256_scrubbed v)
+    (by
+      unfold Impl.Sha256.AArch64.Stream.Fn.digest256
+      exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll (mdDigest_side _ _ _ (by kernel_rfl) v.side)))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Sha256.digestPost_out _ _ _ (by decide) vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- HMAC's buffers fit in the right-sized working space (`MdHash.initW`, `MdHash.finW`). -/
 theorem fitI (v : Compress) : (hash v).stream.buf ≤ 8 * 28 := by

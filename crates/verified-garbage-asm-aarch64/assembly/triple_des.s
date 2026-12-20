@@ -660,6 +660,8 @@ vg_triple_des_expand_key:
 	.p2align 6
 
 vg_triple_des_ecb_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1024
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -761,10 +763,13 @@ vg_triple_des_ecb_encrypt:
 	sub x10, x10, #1
 	cbnz x10, 212b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_triple_des_ecb_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1024
 	ldr xzr, [sp]
 	add x3, sp, #0
@@ -868,5 +873,6 @@ vg_triple_des_ecb_decrypt:
 	sub x10, x10, #1
 	cbnz x10, 212b
 	add sp, sp, #1024
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

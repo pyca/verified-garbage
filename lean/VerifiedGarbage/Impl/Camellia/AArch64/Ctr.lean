@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Camellia.AArch64.Prepared
 public import VerifiedGarbage.Impl.Modes.AArch64.Ctr
 public import VerifiedGarbage.Impl.Modes.AArch64.Ecb
@@ -75,5 +76,9 @@ def ctr : Prog isa :=
      [.v26, .v27, .v28, .v29, .v30],
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 3344 .x5 VG.Impl.Camellia.AArch64.ctr)
+
+/-- `ctr` in a frame that holds its frame record: the function as emitted. -/
+def ctr.framed : Prog AArch64.isa :=
+  Frame.AArch64.framed ctr
 
 end VG.Impl.Camellia.AArch64.Fn

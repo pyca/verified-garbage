@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_cfb128_encrypt_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -100,10 +102,13 @@ vg_sm4_cfb128_encrypt_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cfb128_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -184,10 +189,13 @@ vg_sm4_cfb128_encrypt:
 	sub x10, x10, #1
 	cbnz x10, 22b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cfb128_decrypt_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -435,10 +443,13 @@ vg_sm4_cfb128_decrypt_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cfb128_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -647,10 +658,13 @@ vg_sm4_cfb128_decrypt:
 	sub x10, x10, #1
 	cbnz x10, 214b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cfb128_encrypt_final_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -761,10 +775,13 @@ vg_sm4_cfb128_encrypt_final_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cfb128_encrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -860,10 +877,13 @@ vg_sm4_cfb128_encrypt_final:
 	sub x10, x10, #1
 	cbnz x10, 25b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cfb128_decrypt_final_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -978,10 +998,13 @@ vg_sm4_cfb128_decrypt_final_sm4:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_cfb128_decrypt_final:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -1081,5 +1104,6 @@ vg_sm4_cfb128_decrypt_final:
 	sub x10, x10, #1
 	cbnz x10, 25b
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

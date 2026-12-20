@@ -15,12 +15,12 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0xf94003ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e,0x91000037,0x91000078
-.inst 0x91000041,0x91000082
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10803ff,0xf94003ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e
+.inst 0x91000037,0x91000078,0x91000041,0x91000082
 cbz x24, 20f
 21:
 .inst 0xf9400028,0xf94002e9,0xca090108,0xf9000028
@@ -34,7 +34,7 @@ cbnz x24, 21b
 .inst 0xa9134611,0xa9144611,0xa9154611,0xa9164611,0xa9174611,0xa9184611,0xa9194611,0xa91a4611
 .inst 0xa91b4611,0xa91c4611,0xa91d4611,0xa91e4611,0xa91f4611,0x910803ff,0xd2800003,0xd2800004
 .inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0x6f00e400,0x6f00e401,0x6f00e410,0x6f00e411
-.inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xd65f03c0
+.inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rc2_encrypt_block = sym super::rc2::vg_rc2_encrypt_block::vg_rc2_encrypt_block,
     )
@@ -52,12 +52,12 @@ cbnz x24, 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10803ff,0xf94003ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e,0x91000037,0x91000078
-.inst 0x91000041,0x91000082,0xd343ff0a
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10803ff,0xf94003ff,0x910003e4,0xf9008497,0xf9008898,0xf9008c9e
+.inst 0x91000037,0x91000078,0x91000041,0x91000082,0xd343ff0a
 cbz x10, 20f
 .inst 0x3dc00010,0x3dc00411,0x3dc00812,0x3dc00c13,0x3dc01014,0x3dc01415,0x3dc01816,0x3dc01c17
 .inst 0xd29fffe9,0x4e040d26,0xf94002eb
@@ -123,7 +123,7 @@ cbnz x24, 26b
 .inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000b,0x6f00e400,0x6f00e401
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xd65f03c0
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rc2_decrypt_block = sym super::rc2::vg_rc2_decrypt_block::vg_rc2_decrypt_block,
     )

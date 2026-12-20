@@ -15,11 +15,11 @@ namespace VG.Artifacts.IdeaCbc.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Idea.cbcEncryptChainedApi.artifact AArch64.target {
-    code := Impl.Idea.AArch64.Fn.cbcEncryptChained
-    verified := Proof.Idea.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed },
+    code := Impl.Idea.AArch64.Fn.cbcEncryptChained.framed
+    verified := Proof.Idea.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed },
   Spec.Idea.cbcDecryptChainedApi.artifact AArch64.target {
-    code := Impl.Idea.AArch64.Fn.cbcDecryptChained
-    verified := Proof.Idea.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed }]
+    code := Impl.Idea.AArch64.Fn.cbcDecryptChained.framed
+    verified := Proof.Idea.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.framed }]
 
 spec_apis artifacts
 

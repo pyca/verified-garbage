@@ -5,6 +5,8 @@
 // gives.
 
 vg_idea_cbc_encrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #208
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -117,10 +119,13 @@ vg_idea_cbc_encrypt_chained:
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	movz x14, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_idea_cbc_decrypt_chained:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #208
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -263,5 +268,6 @@ vg_idea_cbc_decrypt_chained:
 	movz x10, #0, lsl #0
 	movz x11, #0, lsl #0
 	movz x12, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

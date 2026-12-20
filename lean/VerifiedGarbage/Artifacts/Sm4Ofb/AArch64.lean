@@ -21,18 +21,18 @@ namespace VG.Artifacts.Sm4Ofb.AArch64
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Sm4.ofbApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.ofbSm4
-    verified := Proof.Sm4.AArch64.ModesResidue.ofbSm4Code_scrubbed },
+    code := Impl.Sm4.AArch64.Fn.ofbSm4.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.ofbSm4Code_scrubbed.framed },
   Spec.Sm4.ofbApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.ofb
-    verified := Proof.Sm4.AArch64.ModesResidue.ofbCode_scrubbed },
+    code := Impl.Sm4.AArch64.Fn.ofb.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.ofbCode_scrubbed.framed },
   Spec.Sm4.ofbFinalApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.ofbFinalSm4
-    verified := Proof.Sm4.AArch64.ModesResidue.ofbFinalSm4Code_scrubbed },
+    code := Impl.Sm4.AArch64.Fn.ofbFinalSm4.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.ofbFinalSm4Code_scrubbed.framed },
   Spec.Sm4.ofbFinalApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.ofbFinal
-    verified := Proof.Sm4.AArch64.ModesResidue.ofbFinalCode_scrubbed }]
+    code := Impl.Sm4.AArch64.Fn.ofbFinal.framed
+    verified := Proof.Sm4.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed }]
 
 spec_apis artifacts
 

@@ -19,6 +19,7 @@ public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
 public import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
 public meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
@@ -69,6 +70,14 @@ theorem _root_.VG.Proof.Camellia.AArch64.Residue.expandKeyCode_scrubbed :
   ⟨Proof.Camellia.AArch64.Residue.expandKeyCode_verified,
     Proof.Camellia.AArch64.Residue.expandKeyCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `expandKey` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
+theorem _root_.VG.Proof.Camellia.AArch64.Residue.expandKeyCode_scrubbed.framed :
+    VerifiedScrubbed AArch64.target Impl.Camellia.AArch64.Fn.expandKey.framed
+      (Spec.Camellia.expandKeyContract AArch64.abi (160 + 16)) 0 :=
+  AArch64.framed_scrubbed .abi Proof.Camellia.AArch64.Residue.expandKeyCode_scrubbed (by lit_decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Camellia.expandKeyPostOut_local _ vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 16) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 /-! ## The modes
 
