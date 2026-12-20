@@ -51,24 +51,34 @@ def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .lr]
 def pro : List Instr :=
   saveRegs 0 .r0 saved ++ [mov .r4 .r0, mov .r5 .r1, mov .r8 .r2, mov .r9 .r3]
 
-/-- The key pair addresses `kp + k` in lanes `A` and `B`, and lane `B`'s
-type `WOTS_PK` and zero chain and hash addresses (through `r1`, lane `B`'s
-address); `i ← 0`. -/
-def setup : List Instr :=
-  (List.range 4).flatMap (fun k =>
-    [.dp .add .r0 .r5 (.imm (BitVec.ofNat 32 k))] ++ lea .r1 .r4 (Layout.laneB k) ++
-      setFieldR .r4 (Layout.laneA k + L.adrsOff + 20) .r0 ++ setFieldR .r1 (L.adrsOff + 20) .r0 ++
-      setField .r1 (L.adrsOff + 16) 1 ++ setField .r1 (L.adrsOff + 24) 0 ++ setField .r1 (L.adrsOff + 28) 0) ++
-  [.mov .r6 (.imm 0)]
+/-- The key pair address `kp + k` (`r0`) in lanes `k` of `A` (at `r2`) and
+`B` (at `r1`), and lane `B`'s type `WOTS_PK` and zero chain and hash
+addresses; then the next lane, and the count `r3` less one, with Z set after
+the last. -/
+def setupStep : List Instr :=
+  setFieldR .r2 (L.adrsOff + 20) .r0 ++ setFieldR .r1 (L.adrsOff + 20) .r0 ++
+    setField .r1 (L.adrsOff + 16) 1 ++ setField .r1 (L.adrsOff + 24) 0 ++ setField .r1 (L.adrsOff + 28) 0 ++
+    [.dp .add .r0 .r0 (.imm 1), .dp .add .r1 .r1 (.imm (BitVec.ofNat 32 Layout.strideB)),
+      .dp .add .r2 .r2 (.imm (BitVec.ofNat 32 Layout.strideA)), .subs .r3 .r3 (.imm 1)]
 
-/-- Lane `k`'s address for `PRF`: the type `WOTS_PRF`, chain address `i`,
-hash address 0; and its message `SK.seed`. -/
-def prfLane (k : Nat) : List Instr :=
-  setField .r4 (Layout.laneA k + L.adrsOff + 16) 5 ++ setFieldR .r4 (Layout.laneA k + L.adrsOff + 24) .r6 ++
-    setField .r4 (Layout.laneA k + L.adrsOff + 28) 0 ++
-    copyWords .r4 (Layout.laneA k + L.msgOff) .r4 Layout.oSkSeed (L.n / 4)
+/-- Save the registers, keep the arguments, and the lanes' addresses, a lane
+a step (`setupStep`); `i ← 0`. -/
+def start : Prog isa :=
+  .seq (.block (pro ++ [mov .r0 .r5] ++ lea .r1 .r4 (Layout.laneB 0) ++ lea .r2 .r4 (Layout.laneA 0) ++
+      [.mov .r3 (.imm 4)]))
+    (.seq (.loop (.block (setupStep L)) .ne) (.block [.mov .r6 (.imm 0)]))
 
-def prfLanes : List Instr := (List.range 4).flatMap (prfLane L)
+/-- Lane `k`'s address for `PRF` (the lane at `r0`): the type `WOTS_PRF`,
+chain address `i`, hash address 0; and its message `SK.seed`; then `r0` to
+the next lane and the count `r1` less one, with Z set after the last. -/
+def prfStep : List Instr :=
+  setField .r0 (L.adrsOff + 16) 5 ++ setFieldR .r0 (L.adrsOff + 24) .r6 ++ setField .r0 (L.adrsOff + 28) 0 ++
+    copyWords .r0 L.msgOff .r4 Layout.oSkSeed (L.n / 4) ++
+    [.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 Layout.strideA)), .subs .r1 .r1 (.imm 1)]
+
+/-- Every lane's address for `PRF` and its message, a lane a step. -/
+def prfLanes : Prog isa :=
+  .seq (.block (lea .r0 .r4 (Layout.laneA 0) ++ [.mov .r1 (.imm 4)])) (.loop (.block (prfStep L)) .ne)
 
 /-- Each lane's address gets the type `WOTS_HASH`; `j ← 0`. -/
 def hashType : List Instr :=
@@ -121,34 +131,49 @@ def stepBody : Prog isa :=
         (.block []))
       (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 16)]))
 
-/-- The end of chain `i` of each lane to its `B` message at `i·n`, through
-`r1`. -/
-def toB : List Instr :=
-  [mov .r0 .r6] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++
-    (List.range 4).flatMap fun k =>
-      lea .r1 .r0 (Layout.laneB k + L.msgOff) ++ copyWords .r1 0 .r4 (Layout.laneA k + L.msgOff) (L.n / 4)
+/-- The end of chain `i` of the lane at `r2` to its `B` message at `r1`;
+then both to the next lane, and the count `r3` less one, with Z set after
+the last. -/
+def toBStep : List Instr :=
+  copyWords .r1 0 .r2 0 (L.n / 4) ++
+    [.dp .add .r1 .r1 (.imm (BitVec.ofNat 32 Layout.strideB)), .dp .add .r2 .r2 (.imm (BitVec.ofNat 32 Layout.strideA)),
+      .subs .r3 .r3 (.imm 1)]
+
+/-- The end of chain `i` of each lane to its `B` message at `i·n`, a lane a
+step. -/
+def toB : Prog isa :=
+  .seq (.block ([mov .r0 .r6] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++
+      lea .r1 .r0 (Layout.laneB 0 + L.msgOff) ++ lea .r2 .r4 (Layout.laneA 0 + L.msgOff) ++ [.mov .r3 (.imm 4)]))
+    (.loop (.block (toBStep L)) .ne)
 
 /-- Chain `i` of the four lanes: the private key values, then the 16 steps,
 and `i + 1`, with Z set after the last chain. -/
 def chainBody : Prog isa :=
-  .seq (.block (prfLanes L))
+  .seq (prfLanes L)
     (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
       (.seq (.block (hashType L))
         (.seq (.loop (stepBody L t4name t4) .ne)
-          (.block (toB L ++ [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))])))))
+          (.seq (toB L) (.block [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))])))))
 
 /-- `r0 ← scratch + oN + kp·n`, the node of key pair `kp`. -/
 def leafPtr : List Instr := [mov .r0 .r5] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++ addI .r0 Layout.oN .r1
 
-/-- The public keys, `T_len` of the lanes `B`, to the nodes. -/
+/-- The public key of the lane at `r1` to the node at `r0`; then both to the
+next lane, and the count `r2` less one, with Z set after the last. -/
+def leafStep : List Instr :=
+  copyWords .r0 0 .r1 0 (L.n / 4) ++
+    [.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 L.n)), .dp .add .r1 .r1 (.imm (BitVec.ofNat 32 Layout.strideB)),
+      .subs .r2 .r2 (.imm 1)]
+
+/-- The public keys, `T_len` of the lanes `B`, to the nodes, a lane a step. -/
 def leaves : Prog isa :=
   .seq (thashCall t4name t4 Layout.oB Layout.strideB (L.n + 32 + L.len * L.n))
-    (.block (leafPtr L ++ (List.range 4).flatMap fun k =>
-      lea .r1 .r4 (Layout.laneB k + L.msgOff) ++ copyWords .r0 (L.n * k) .r1 0 (L.n / 4)))
+    (.seq (.block (leafPtr L ++ lea .r1 .r4 (Layout.laneB 0 + L.msgOff) ++ [.mov .r2 (.imm 4)]))
+      (.loop (.block (leafStep L)) .ne))
 
 /-- `wotsLeaves4`, calling the `thash4` named `t4name`, whose code is `t4`. -/
 def wotsLeaves4 : Prog isa :=
-  .seq (.block (pro ++ setup L))
+  .seq (start L)
     (.seq (.loop (chainBody L t4name t4) .ne)
       (.seq (leaves L t4name t4) (.block (restoreRegs 0 saved))))
 

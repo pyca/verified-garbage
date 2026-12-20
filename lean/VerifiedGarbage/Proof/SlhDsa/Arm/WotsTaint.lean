@@ -41,10 +41,10 @@ section
 variable {L : Layout} (hL : Lays L)
 include hL
 
-theorem ck_start : Ck [.r0, .r1, .r3] (.block (Wots.pro ++ Wots.setup L)) := by
+theorem ck_start : Ck [.r0, .r1, .r3] (Wots.start L) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_prf : Ck chainR (.block (Wots.prfLanes L)) := by
+theorem ck_prf : Ck chainR (Wots.prfLanes L) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_argsA : Ck baseR (.block (thashArgs Layout.oA Layout.strideA (2 * L.n + 32) 4)) := by
@@ -62,12 +62,12 @@ theorem ck_cap : Ck chainR (Wots.capture L) := by
 theorem ck_hashAdrs : Ck chainR (.block (Wots.hashAdrs L)) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_end : Ck chainR (.block (Wots.toB L ++
-    ([.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))] : List Instr))) := by
+theorem ck_end : Ck chainR (.seq (Wots.toB L)
+    (.block ([.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))] : List Instr))) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_leaf : Ck baseR (.block (Wots.leafPtr L ++ (List.range 4).flatMap fun k =>
-    lea .r1 .r4 (Layout.laneB k + L.msgOff) ++ copyWords .r0 (L.n * k) .r1 0 (L.n / 4))) := by
+theorem ck_leaf : Ck baseR (.seq (.block (Wots.leafPtr L ++ lea .r1 .r4 (Layout.laneB 0 + L.msgOff) ++
+    ([.mov .r2 (.imm 4)] : List Instr))) (.loop (.block (Wots.leafStep L)) .ne)) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 end

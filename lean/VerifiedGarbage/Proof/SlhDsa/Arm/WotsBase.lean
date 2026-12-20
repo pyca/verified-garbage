@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.SlhDsa.Arm.Contracts
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Impl
 public import VerifiedGarbage.Proof.Framework.Arm.RelCT
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Wots
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
@@ -600,40 +601,36 @@ theorem tB_of (hz : Sz p) {k o : Nat} (hk : k < 4) (h₁ : 16 ≤ o) (h₂ : o �
     InTail p (Layout.laneB k + p.n + o) :=
   ⟨k, hk, Or.inr ⟨by omega_using [h₁], by rw [strideB_eq]; have := hz.n32; omega_using [h₂, this]⟩⟩
 
-theorem setupLane_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {k : Nat} (hk : k < 4)
-    {t : State} (hb : Base hE t) (hl : ∀ k' < k, LaneSet p t.mem S kp k') :
-    WP isa (.block (([.dp .add .r0 .r5 (.imm (BitVec.ofNat 32 k))] : List Instr) ++ lea .r1 .r4 (Layout.laneB k) ++
-      setFieldR .r4 (Layout.laneA k + (L p).adrsOff + 20) .r0 ++ setFieldR .r1 ((L p).adrsOff + 20) .r0 ++
-      setField .r1 ((L p).adrsOff + 16) 1 ++ setField .r1 ((L p).adrsOff + 24) 0 ++
-      setField .r1 ((L p).adrsOff + 28) 0)) t
+theorem setupStep_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {k : Nat} (hk : k < 4)
+    {t : State} (hb : Base hE t) (hl : ∀ k' < k, LaneSet p t.mem S kp k')
+    (hr0 : t.gpr .r0 = BitVec.ofNat 32 (kp + k)) (hr1 : t.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB k))
+    (hr2 : t.gpr .r2 = S + BitVec.ofNat 32 (Layout.laneA k)) (hr3 : t.gpr .r3 = BitVec.ofNat 32 (4 - k)) :
+    WP isa (.block (Wots.setupStep (L p))) t
       (fun t' => (Base hE t' ∧ ∀ k' < k + 1, LaneSet p t'.mem S kp k') ∧
-        Frame ((setupOffs p k).map fun a => (⟨at' S a, 4⟩ : Region)) t.mem t'.mem) := by
+        Frame ((setupOffs p k).map fun a => (⟨at' S a, 4⟩ : Region)) t.mem t'.mem ∧
+        t'.gpr .r0 = BitVec.ofNat 32 (kp + (k + 1)) ∧ t'.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB (k + 1)) ∧
+        t'.gpr .r2 = S + BitVec.ofNat 32 (Layout.laneA (k + 1)) ∧ t'.gpr .r3 = BitVec.ofNat 32 (4 - (k + 1)) ∧
+        t'.z = decide (k + 1 = 4)) := by
   have hn := hz.n32
   have hkp := hE.kp_lt hz
   have hf := hE.scr_fit
-  simp only [List.append_assoc, List.cons_append, List.nil_append, Layout.adrsOff]
-  refine wp_dp (op := .add) (eval_imm (enc_small (by omega_using [hk]))) fun t₁ u₁ => ?_
-  refine lea_ok (Or.inl (by decide)) fun t₂ u₂ => ?_
-  have hr0 : t₂.gpr .r0 = BitVec.ofNat 32 (kp + k) := by
-    rw [u₂.other _ (by decide), u₁.gpr, hb.r5]; simp only [dpAp, BitVec.ofNat_add]
-  have hr1 : t₂.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB k) := by
-    rw [u₂.gpr, u₁.other _ (by decide), hb.r4]
-  have hb₂ : Base hE t₂ := hb.regs (by rw [u₂.mem, u₁.mem]) (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr])
-    (by rw [u₂.sp, u₁.sp]) (fun g hg => by rw [u₂.other _ (ne_of_mem hg (by decide)), u₁.other _ (ne_of_mem hg (by decide))])
-  have hv : (t₂.gpr .r0).toNat = kp + k := by rw [hr0, toNat_small (by omega_using [hkp, hk])]
-  have hlt : kp + k < 2 ^ 32 := by omega_using [hkp, hk]
+  simp only [Wots.setupStep, List.append_assoc, Layout.adrsOff]
+  have hv : (t.gpr .r0).toNat = kp + k := by rw [hr0, toNat_small (by omega_using [hkp, hk])]
   have hBk : S.toNat + Layout.laneB k < 2 ^ 32 := by rw [laneB_eq]; omega_using [hf, hk]
+  have hAk : S.toNat + Layout.laneA k < 2 ^ 32 := by rw [laneA_eq]; omega_using [hf, hk]
   have hr1n : (S + BitVec.ofNat 32 (Layout.laneB k)).toNat = S.toNat + Layout.laneB k := toNat_reg hBk
+  have hr2n : (S + BitVec.ofNat 32 (Layout.laneA k)).toNat = S.toNat + Layout.laneA k := toNat_reg hAk
   have hat : ∀ d, at' (S + BitVec.ofNat 32 (Layout.laneB k)) d = at' S (Layout.laneB k + d) := fun d => at'_reg d hBk
-  rw [← List.append_nil (setField .r1 (p.n + 28) 0)]
-  refine setFieldR_base hE hb₂ (b := .r4) (r := .r0) (a := Layout.laneA k + p.n + 20) (by decide)
-    (by rw [laneA_eq]; omega_using [hk, hn]) (by rw [hb₂.r4, laneA_eq]; omega_using [hf, hk, hn])
-    (by rw [hb₂.r4]) (tA_of hz hk (by decide) (by decide)) fun t₃ b₃ g₃ y₃ f₃ => ?_
-  have hr3 : t₃.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB k) := by rw [g₃ _ (by decide), hr1]
+  have hatA : ∀ d, at' (S + BitVec.ofNat 32 (Layout.laneA k)) d = at' S (Layout.laneA k + d) := fun d =>
+    at'_reg d hAk
+  refine setFieldR_base hE hb (b := .r2) (r := .r0) (a := Layout.laneA k + (p.n + 20)) (by decide)
+    (by omega_using [hn]) (by rw [hr2, hr2n, laneA_eq]; omega_using [hf, hk, hn]) (by rw [hr2, hatA])
+    (by rw [← Nat.add_assoc]; exact tA_of hz hk (by decide) (by decide)) fun t₃ b₃ g₃ y₃ f₃ => ?_
+  have hr3' : t₃.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB k) := by rw [g₃ _ (by decide), hr1]
   refine setFieldR_base hE b₃ (b := .r1) (r := .r0) (a := Layout.laneB k + (p.n + 20)) (by decide)
-    (by omega_using [hn]) (by rw [hr3, hr1n, laneB_eq]; omega_using [hf, hk, hn]) (by rw [hr3, hat])
+    (by omega_using [hn]) (by rw [hr3', hr1n, laneB_eq]; omega_using [hf, hk, hn]) (by rw [hr3', hat])
     (by rw [← Nat.add_assoc]; exact tB_of hz hk (by decide) (by decide)) fun t₄ b₄ g₄ y₄ f₄ => ?_
-  have hr4 : t₄.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB k) := by rw [g₄ _ (by decide), hr3]
+  have hr4 : t₄.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB k) := by rw [g₄ _ (by decide), hr3']
   refine setField_base hE b₄ (b := .r1) (a := Layout.laneB k + (p.n + 16)) (by decide)
     (by omega_using [hn]) (by rw [hr4, hr1n, laneB_eq]; omega_using [hf, hk, hn]) (by rw [hr4, hat])
     (by rw [← Nat.add_assoc]; exact tB_of hz hk (by decide) (by decide)) (by decide) fun t₅ b₅ g₅ y₅ f₅ => ?_
@@ -644,30 +641,53 @@ theorem setupLane_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   have hr6 : t₆.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB k) := by rw [g₆ _ (by decide), hr5]
   refine setField_base hE b₆ (b := .r1) (a := Layout.laneB k + (p.n + 28)) (by decide)
     (by omega_using [hn]) (by rw [hr6, hr1n, laneB_eq]; omega_using [hf, hk, hn]) (by rw [hr6, hat])
-    (by rw [← Nat.add_assoc]; exact tB_of hz hk (by decide) (by decide)) (by decide) fun t₇ b₇ _ y₇ f₇ => ?_
-  simp only [← Nat.add_assoc] at y₄ y₅ y₆ y₇ f₄ f₅ f₆ f₇
-  have g₄0 : t₃.gpr .r0 = t₂.gpr .r0 := g₃ _ (by decide)
+    (by rw [← Nat.add_assoc]; exact tB_of hz hk (by decide) (by decide)) (by decide) fun t₇ b₇ g₇ y₇ f₇ => ?_
+  simp only [← Nat.add_assoc] at y₃ y₄ y₅ y₆ y₇ f₃ f₄ f₅ f₆ f₇
+  have g₄0 : t₃.gpr .r0 = t.gpr .r0 := g₃ _ (by decide)
   rw [g₄0, hv] at y₄
   rw [hv] at y₃
-  have hf' : Frame ((setupOffs p k).map fun a => (⟨at' S a, 4⟩ : Region)) t.mem t₇.mem := by
-    have := frame_cat (frame_cat (frame_cat (frame_cat f₃ f₄) f₅) f₆) f₇
-    rw [u₂.mem, u₁.mem] at this; exact this
-  refine WP.block_nil ⟨⟨b₇, ?_⟩, hf'⟩
-  intro k' hk'
-  rcases Nat.lt_succ_iff_lt_or_eq.mp hk' with hlt' | rfl
-  · exact (hl k' hlt').keep hz hk hlt' hf'
-  · have far : ∀ (as : List Nat) {m m' : Mem}, Frame (as.map fun a => (⟨at' S a, 4⟩ : Region)) m m' →
-        ∀ b, (∀ a ∈ as, (a + 4 ≤ b ∨ b + 4 ≤ a) ∧ a + 4 ≤ 65536) → b + 4 ≤ 65536 →
-        bytesAt m' (at' S b) 4 = bytesAt m (at' S b) 4 := fun _ _ _ hf' _ h hb' => keep4 hf' h hb'
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [fA, far [Layout.laneB k' + p.n + 20, Layout.laneB k' + p.n + 16, Layout.laneB k' + p.n + 24,
-        Layout.laneB k' + p.n + 28] (frame_cat (frame_cat (frame_cat f₄ f₅) f₆) f₇) _ (by lane_far) (by lane_bnd), y₃]
-    · rw [fB, far [Layout.laneB k' + p.n + 24, Layout.laneB k' + p.n + 28] (frame_cat f₆ f₇) _ (by lane_far)
-        (by lane_bnd), y₅]
-    · rw [fB, far [Layout.laneB k' + p.n + 16, Layout.laneB k' + p.n + 24, Layout.laneB k' + p.n + 28]
-        (frame_cat (frame_cat f₅ f₆) f₇) _ (by lane_far) (by lane_bnd), y₄]
-    · rw [fB, far [Layout.laneB k' + p.n + 28] f₇ _ (by lane_far) (by lane_bnd), y₆]
-    · rw [fB, y₇]
+  have hf' : Frame ((setupOffs p k).map fun a => (⟨at' S a, 4⟩ : Region)) t.mem t₇.mem :=
+    frame_cat (frame_cat (frame_cat (frame_cat f₃ f₄) f₅) f₆) f₇
+  have gg : ∀ g, g ≠ .r12 → t₇.gpr g = t.gpr g := fun g h => by
+    rw [g₇ g h, g₆ g h, g₅ g h, g₄ g h, g₃ g h]
+  refine wp_addi (by decide) fun w₁ v₁ => wp_addi (by decide) fun w₂ v₂ => wp_addi (by decide) fun w₃ v₃ =>
+    wp_subs (eval_imm (by decide)) fun w₄ v₄ => WP.block_nil ?_
+  have m₄ : w₄.mem = t₇.mem := by rw [v₄.fl.mem, v₃.mem, v₂.mem, v₁.mem]
+  have hls : ∀ k' < k + 1, LaneSet p t₇.mem S kp k' := by
+    intro k' hk'
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hk' with hlt' | rfl
+    · exact (hl k' hlt').keep hz hk hlt' hf'
+    · have far : ∀ (as : List Nat) {m m' : Mem}, Frame (as.map fun a => (⟨at' S a, 4⟩ : Region)) m m' →
+          ∀ b, (∀ a ∈ as, (a + 4 ≤ b ∨ b + 4 ≤ a) ∧ a + 4 ≤ 65536) → b + 4 ≤ 65536 →
+          bytesAt m' (at' S b) 4 = bytesAt m (at' S b) 4 := fun _ _ _ hf' _ h hb' => keep4 hf' h hb'
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rw [fA, far [Layout.laneB k' + p.n + 20, Layout.laneB k' + p.n + 16, Layout.laneB k' + p.n + 24,
+          Layout.laneB k' + p.n + 28] (frame_cat (frame_cat (frame_cat f₄ f₅) f₆) f₇) _ (by lane_far) (by lane_bnd), y₃]
+      · rw [fB, far [Layout.laneB k' + p.n + 24, Layout.laneB k' + p.n + 28] (frame_cat f₆ f₇) _ (by lane_far)
+          (by lane_bnd), y₅]
+      · rw [fB, far [Layout.laneB k' + p.n + 16, Layout.laneB k' + p.n + 24, Layout.laneB k' + p.n + 28]
+          (frame_cat (frame_cat f₅ f₆) f₇) _ (by lane_far) (by lane_bnd), y₄]
+      · rw [fB, far [Layout.laneB k' + p.n + 28] f₇ _ (by lane_far) (by lane_bnd), y₆]
+      · rw [fB, y₇]
+  refine ⟨⟨b₇.regs m₄ (by rw [v₄.fl.rd, v₃.rd, v₂.rd, v₁.rd]) (by rw [v₄.fl.wr, v₃.wr, v₂.wr, v₁.wr])
+      (by rw [v₄.fl.sp, v₃.sp, v₂.sp, v₁.sp]) (fun g hg => by
+        rw [v₄.other _ (ne_of_mem hg (by decide)), v₃.other _ (ne_of_mem hg (by decide)),
+          v₂.other _ (ne_of_mem hg (by decide)), v₁.other _ (ne_of_mem hg (by decide))]),
+      fun k' hk' => by rw [m₄]; exact hls k' hk'⟩, by rw [m₄]; exact hf', ?_, ?_, ?_, ?_, ?_⟩
+  · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.other _ (by decide), v₁.gpr, gg _ (by decide), hr0,
+      ← Nat.add_assoc, BitVec.ofNat_add (kp + k) 1]
+    rfl
+  · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, v₁.other _ (by decide), gg _ (by decide), hr1,
+      BitVec.add_assoc, ← BitVec.ofNat_add, show Layout.laneB k + Layout.strideB = Layout.laneB (k + 1) by
+        rw [laneB_eq, laneB_eq, strideB_eq]; omega_using []]
+  · rw [v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), v₁.other _ (by decide), gg _ (by decide), hr2,
+      BitVec.add_assoc, ← BitVec.ofNat_add, show Layout.laneA k + Layout.strideA = Layout.laneA (k + 1) by
+        rw [laneA_eq, laneA_eq, strideA_eq]; omega_using []]
+  · rw [v₄.gpr, v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), gg _ (by decide), hr3]
+    exact VG.Arm.ZeroLoop.count_pred hk
+  · rw [v₄.fl.z, v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), gg _ (by decide), hr3,
+      VG.Arm.ZeroLoop.count_pred hk]
+    exact VG.Arm.ZeroLoop.count_z (by decide) hk
 
 /-- What holds after the setup. -/
 structure SetupPost (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (t : State) : Prop where
@@ -676,30 +696,67 @@ structure SetupPost (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (t : State)
   lanes : ∀ k < 4, LaneSet p t.mem S kp k
   scr : Frame [⟨State.addr S, Layout.oSigTmp⟩] σ.mem t.mem
 
+/-- Before step `j` of the setup's loop. -/
+structure SU (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (j : Nat) (t : State) : Prop where
+  base : Base hE t
+  lanes : ∀ k' < j, LaneSet p t.mem S kp k'
+  scr : Frame [⟨State.addr S, Layout.oSigTmp⟩] σ.mem t.mem
+  r0 : t.gpr .r0 = BitVec.ofNat 32 (kp + j)
+  r1 : t.gpr .r1 = S + BitVec.ofNat 32 (Layout.laneB j)
+  r2 : t.gpr .r2 = S + BitVec.ofNat 32 (Layout.laneA j)
+  r3 : t.gpr .r3 = BitVec.ofNat 32 (4 - j)
+
 theorem setup_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) :
-    WP isa (.block (Wots.pro ++ Wots.setup (L p))) σ (SetupPost hE) := by
+    WP isa (Wots.start (L p)) σ (SetupPost hE) := by
+  unfold Wots.start
+  refine WP.seq ?_
+  simp only [List.append_assoc]
   refine WP.block_append (WP.mono (saves_ok hE) fun t ht => ?_)
   obtain ⟨hrd, hwr, hsp, h4, h5, h8, h9, hkeep, hsv, hfr⟩ := ht
   have hb : Base hE t := ⟨hrd, hwr, hsp, h4, h5, h8, h9, hkeep, hsv,
     hfr.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact frame0_mem S sig kp⟩
-  rw [Wots.setup]
   have hn := hz.n32
   have hsub : ∀ {a l : Nat}, a + l ≤ Layout.oSigTmp → Region.Sub ⟨at' S a, l⟩ ⟨State.addr S, Layout.oSigTmp⟩ :=
     fun h => Offset.sub_base _ h
-  refine WP.block_append (WP.mono (wp_range_flatMap 4 (P := fun j t => (Base hE t ∧ ∀ k' < j, LaneSet p t.mem S kp k') ∧
-      Frame [⟨State.addr S, Layout.oSigTmp⟩] σ.mem t.mem)
-    ⟨⟨hb, fun _ h => absurd h (by omega_using [])⟩, hfr.sub fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_singleton_self _, hsub (by rw [oFrame0_eq, frameLen_eq, oSigTmp_eq]; decide)⟩⟩
-    fun j hj t ht => WP.mono (setupLane_ok hE hz hj ht.1.1 ht.1.2) fun t' h => ⟨h.1, ht.2.trans (h.2.sub fun r hr => by
-      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hr
-      refine ⟨_, List.mem_singleton_self _, hsub ?_⟩
-      simp only [setupOffs, List.mem_cons, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl | rfl | rfl | rfl <;> simp only [laneA_eq, laneB_eq, oSigTmp_eq] <;>
-        omega_using [hj, hn])⟩) fun t ht => ?_)
-  refine wp_movi (by decide) fun t' u => WP.block_nil ⟨ht.1.1.regs u.mem u.rd u.wr u.sp
-    (fun g hg => u.other g (ne_of_mem hg (by decide))), u.gpr, by rw [u.mem]; exact ht.1.2,
-    by rw [u.mem]; exact ht.2⟩
+  simp only [mov, List.cons_append]
+  refine wp_movr fun t₁ u₁ => lea_ok (d := .r1) (b := .r4) (.inl (by decide)) fun t₂ u₂ =>
+    lea_ok (d := .r2) (b := .r4) (.inl (by decide)) fun t₃ u₃ => wp_mov (eval_imm (by decide)) fun t₄ u₄ =>
+    WP.block_nil ?_
+  have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  have g₄ : ∀ g, g ≠ .r0 → g ≠ .r1 → g ≠ .r2 → g ≠ .r3 → t₄.gpr g = t.gpr g := fun g h0 h1 h2 h3 => by
+    rw [u₄.other _ h3, u₃.other _ h2, u₂.other _ h1, u₁.other _ h0]
+  have fin : ∀ u, SU hE 4 u → WP isa (.block [.mov .r6 (.imm 0)]) u (SetupPost hE) := fun u hu =>
+    wp_movi (by decide) fun t' u' => WP.block_nil ⟨hu.base.regs u'.mem u'.rd u'.wr u'.sp
+      (fun g hg => u'.other g (ne_of_mem hg (by decide))), u'.gpr, by rw [u'.mem]; exact hu.lanes,
+      by rw [u'.mem]; exact hu.scr⟩
+  refine WP.seq (WP.loop (M := isa) (fun m u => ∃ j, j < 4 ∧ m = 4 - j ∧ SU hE j u) ?_ 4 t₄
+    ⟨0, by decide, rfl, ⟨hb.regs hm₄ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr])
+        (by rw [u₄.sp, u₃.sp, u₂.sp, u₁.sp]) (fun g hg => g₄ g (ne_of_mem hg (by decide)) (ne_of_mem hg (by decide))
+          (ne_of_mem hg (by decide)) (ne_of_mem hg (by decide))),
+      fun _ h => absurd h (by omega_using []), by
+        rw [hm₄]
+        exact hfr.sub fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr
+          exact ⟨_, List.mem_singleton_self _, hsub (by rw [oFrame0_eq, frameLen_eq, oSigTmp_eq]; decide)⟩,
+      by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hb.r5]; rfl,
+      by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), hb.r4],
+      by rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), hb.r4],
+      by rw [u₄.gpr]; rfl⟩⟩)
+  rintro m u ⟨j, hj, rfl, hu⟩
+  refine WP.mono (setupStep_ok hE hz hj hu.base hu.lanes hu.r0 hu.r1 hu.r2 hu.r3) fun t' ⟨⟨hb', hl'⟩, hf', r0', r1',
+    r2', r3', z'⟩ => ?_
+  have S' : SU hE (j + 1) t' := ⟨hb', hl', hu.scr.trans (hf'.sub fun r hr => by
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hr
+    refine ⟨_, List.mem_singleton_self _, hsub ?_⟩
+    simp only [setupOffs, List.mem_cons, List.not_mem_nil, or_false] at ha
+    rcases ha with rfl | rfl | rfl | rfl | rfl <;> simp only [laneA_eq, laneB_eq, oSigTmp_eq] <;>
+      omega_using [hj, hn]), r0', r1', r2', r3'⟩
+  by_cases e : j + 1 = 4
+  · refine .inl ⟨by show some (!t'.z) = some false; rw [z', decide_eq_true e]; rfl, ?_⟩
+    rw [e] at S'
+    exact fin t' S'
+  · exact .inr ⟨by show some (!t'.z) = some true; rw [z', decide_eq_false e]; rfl, 4 - (j + 1),
+      by omega_using [hj], j + 1, by omega_using [hj, e], rfl, S'⟩
 
 /-! ## What `wotsLeaves4` never changes -/
 

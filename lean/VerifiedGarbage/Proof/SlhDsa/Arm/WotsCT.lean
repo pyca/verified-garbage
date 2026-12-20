@@ -250,7 +250,7 @@ def H2 (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (i : Nat) (t : Stat
 
 theorem h1_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {i : Nat} (hi : i < p.len) {t : State} (h : ChainInv hE i t) :
-    WP isa (.block (Wots.prfLanes (L p))) t (H1 hE name T i) := by
+    WP isa (Wots.prfLanes (L p)) t (H1 hE name T i) := by
   have W := chainHead_ok hE hz T name hi h.base h.r6 (fun k hk => (h.lanes k hk).a20)
     (X := .block []) (Q := StepInv hE t.mem i 0) fun u hu => WP.block_nil hu
   exact WP.mono (WP.and (prfs_ok hE hz hi h.base h.r6 fun k hk => (h.lanes k hk).a20) (WP.seq_iff.mp W))
@@ -427,7 +427,8 @@ theorem wots4_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (n
 /-- `wotsLeaves4` has no frames, as `thash4`. -/
 theorem wots4_noFrames (L : Layout) (name : String) {t4 : Prog isa} (h : t4.noFrames = true) :
     (Wots.wotsLeaves4 L name t4).noFrames = true := by
-  simp [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.capture, Wots.leaves, thashCall, Code.noFrames, h]
+  simp [Wots.wotsLeaves4, Wots.start, Wots.chainBody, Wots.stepBody, Wots.capture, Wots.prfLanes, Wots.toB, Wots.leaves, thashCall,
+    Code.noFrames, h]
 
 /-- What the cleanup of its callers needs of `wotsLeaves4`: no frame and no
 indirect call, given the same of `thash4`. -/
@@ -439,10 +440,13 @@ theorem wots4_codeOk (L : Layout) (name : String) {t4 : Prog isa} (h : Arm.Scrub
     CodeOk.seq (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _))
       (CodeOk.seq (CodeOk.ite (CodeOk.seq (CodeOk.block _) (hcl _ _ _)) (CodeOk.block _)) (CodeOk.block _))
   have chain : CodeOk (Wots.chainBody L name t4) 0 :=
-    CodeOk.seq (CodeOk.block _) (CodeOk.seq (hcl _ _ _) (CodeOk.seq (CodeOk.block _)
-      (CodeOk.seq (CodeOk.loop step) (CodeOk.block _))))
-  have leaves : CodeOk (Wots.leaves L name t4) 0 := CodeOk.seq (hcl _ _ _) (CodeOk.block _)
-  exact CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop chain) (CodeOk.seq leaves (CodeOk.block _)))
+    CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.seq (hcl _ _ _)
+      (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop step)
+        (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))))
+  have leaves : CodeOk (Wots.leaves L name t4) 0 :=
+    CodeOk.seq (hcl _ _ _) (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _)))
+  exact CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop (CodeOk.block _)) (CodeOk.block _)))
+    (CodeOk.seq (CodeOk.loop chain) (CodeOk.seq leaves (CodeOk.block _)))
 
 /-- A call of `wotsLeaves4`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`): it calls `thash4`, and has no
