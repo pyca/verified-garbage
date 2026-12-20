@@ -15,11 +15,11 @@ namespace VG.Artifacts.BlowfishCbc.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Blowfish.cbcEncryptChainedApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.cbcEncryptChained.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed },
+    code := Impl.Blowfish.AArch64.Fn.cbcEncryptChained
+    verified := Proof.Blowfish.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed },
   Spec.Blowfish.cbcDecryptChainedApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.cbcDecryptChained.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.framed }]
+    code := Impl.Blowfish.AArch64.Fn.cbcDecryptChained
+    verified := Proof.Blowfish.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed }]
 
 spec_apis artifacts
 

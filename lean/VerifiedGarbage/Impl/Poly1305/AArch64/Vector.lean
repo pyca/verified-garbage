@@ -221,10 +221,8 @@ namespace VG.Impl.Poly1305.AArch64.Fn
 
 open VG.AArch64
 
-/-- `update` with the vector code as emitted, as `Fn.update`: it clears the
-vector registers too, and the high halves of those it writes that the calling
-convention preserves the low halves of. -/
-def updateNeon : Prog isa :=
+/-- The code of `updateNeon`, cleanup included, before its frame. -/
+def updateNeon.body : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAll 128 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
@@ -232,8 +230,10 @@ def updateNeon : Prog isa :=
      [.v8, .v9, .v10, .v11, .v12, .v13, .v14]⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 128 .x4 Vector.update)
 
-/-- `updateNeon` in a frame that holds its frame record: the function as emitted. -/
-def updateNeon.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed updateNeon
+/-- `update` with the vector code as emitted, as `Fn.update`: it clears the
+vector registers too, and the high halves of those it writes that the calling
+convention preserves the low halves of. -/
+def updateNeon : Prog AArch64.isa :=
+  Frame.AArch64.framed updateNeon.body
 
 end VG.Impl.Poly1305.AArch64.Fn

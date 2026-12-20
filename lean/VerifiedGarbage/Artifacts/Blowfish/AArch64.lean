@@ -21,11 +21,11 @@ public def artifacts : List (Artifact AArch64.target) := [
     code := Impl.Blowfish.AArch64.Fn.expandKey
     verified := Proof.Blowfish.AArch64.expandKeyCleared_scrubbed },
   Spec.Blowfish.ecbEncryptApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.ecbEncrypt.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.ecbEncryptCode_scrubbed.framed },
+    code := Impl.Blowfish.AArch64.Fn.ecbEncrypt
+    verified := Proof.Blowfish.AArch64.ModesResidue.ecbEncryptCode_scrubbed },
   Spec.Blowfish.ecbDecryptApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.ecbDecrypt.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_scrubbed.framed }]
+    code := Impl.Blowfish.AArch64.Fn.ecbDecrypt
+    verified := Proof.Blowfish.AArch64.ModesResidue.ecbDecryptCode_scrubbed }]
 
 spec_apis artifacts
 

@@ -21,16 +21,16 @@ public def artifacts : List (Artifact AArch64.target) := [
   (VG.Proof.Variants.Sha1Compress.AArch64.variants.flatMap fun (v : Proof.Sha1.AArch64.Compress) => [
     Spec.Sha1.updateApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha1.AArch64.Stream.Fn.update.framed v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha1.update_scrubbed.framed v },
+      code := Impl.Sha1.AArch64.Stream.Fn.update v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha1.update_scrubbed v },
     Spec.Sha1.finalizeApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha1.AArch64.Stream.Fn.finalize.framed v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha1.finalize_scrubbed.framed v },
+      code := Impl.Sha1.AArch64.Stream.Fn.finalize v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha1.finalize_scrubbed v },
     Spec.Sha1.digestApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sha1.AArch64.Stream.Fn.digest.framed v.name v.code
-      verified := Proof.Pbkdf2.Md.AArch64.Sha1.digest_scrubbed.framed v }])
+      code := Impl.Sha1.AArch64.Stream.Fn.digest v.name v.code
+      verified := Proof.Pbkdf2.Md.AArch64.Sha1.digest_scrubbed v }])
 
 spec_apis artifacts
 

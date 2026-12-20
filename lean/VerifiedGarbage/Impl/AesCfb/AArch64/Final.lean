@@ -115,15 +115,15 @@ def encrypt (b : Blocks) : Prog isa :=
 /-- The registers `vg_aes_cfb128_encrypt_final`'s own instructions write. -/
 def encryptFinalOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x6, .x7, .x9, .x10, .x16, .x17], [], []⟩
 
-/-- `vg_aes_cfb128_encrypt_final`: `encryptFinal` with `save` in its frame,
-its registers cleared and its 64 bytes of stack zeroed. -/
-def encryptFinal (b : Blocks) (sfx : String) : Prog isa :=
+/-- The code of `encryptFinal`, cleanup included, before its frame. -/
+def encryptFinal.body (b : Blocks) (sfx : String) : Prog isa :=
   scrubAll 64 0 (encryptFinalOwn.union b.clear)
     (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (AesCfb.AArch64.encryptFinal b sfx))
 
-/-- `encryptFinal` in a frame that holds its frame record: the function as emitted. -/
-def encryptFinal.framed (b : VG.Impl.Aes.AArch64.Blocks) (sfx : String) : Prog AArch64.isa :=
-  Frame.AArch64.framed (encryptFinal b sfx)
+/-- `vg_aes_cfb128_encrypt_final`: `encryptFinal` with `save` in its frame,
+its registers cleared and its 64 bytes of stack zeroed. -/
+def encryptFinal (b : VG.Impl.Aes.AArch64.Blocks) (sfx : String) : Prog AArch64.isa :=
+  Frame.AArch64.framed (encryptFinal.body b sfx)
 
 /-- `vg_aes_cfb128_decrypt`: `whole`, the code of an implementation of its
 whole blocks, its registers cleared; it uses no stack. -/

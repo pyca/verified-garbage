@@ -140,37 +140,37 @@ theorem ofbFinalBase_verified : Verified AArch64.target ofbFinalBase
   Clears.Verified.withClears_of (Proof.Cast5.ofbFinal_keyed Proof.Cast5.AArch64.ofbFinal_framed)
     (fun hq hm hx => post_consts.mpr (Clears.post_congr (post_consts.mp hq) hm hx)) (by decide)
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofb
+/-- `ofbCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofb.body
       (Spec.Cast5.ofbContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) ofbBase_verified ⟨by decide, by decide, by decide⟩
     (by decide) ofbScrubOk (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
     (by lit_decide)
 
-/-- `ofb` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofb.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofb
       (Spec.Cast5.ofbContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
-  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed.body (by lit_decide) (by decide)
     (by decide) Proof.Cast5.AArch64.FbResidue.ofbScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofbFinal
+/-- `ofbFinalCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofbFinal.body
       (Spec.Cast5.ofbFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) ofbFinalBase_verified ⟨by decide, by decide, by decide⟩
     (by decide) ofbFinalScrubOk (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
     (by lit_decide)
 
-/-- `ofbFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofbFinal.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ofbFinal
       (Spec.Cast5.ofbFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
-  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed.body (by lit_decide) (by decide)
     (by decide) Proof.Cast5.AArch64.FbResidue.ofbFinalScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 

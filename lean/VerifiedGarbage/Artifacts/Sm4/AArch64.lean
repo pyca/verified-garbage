@@ -34,11 +34,11 @@ public def artifacts : List (Artifact AArch64.target) := [
     code := Impl.Sm4.AArch64.Fn.ecb .decrypt
     verified := Proof.Sm4.AArch64.Sm4e.ecbDecrypt_scrubbed },
   Spec.Sm4.ecbEncryptApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.ecbEncrypt.framed
-    verified := Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.ecbEncrypt
+    verified := Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed },
   Spec.Sm4.ecbDecryptApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.ecbDecrypt.framed
-    verified := Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed.framed }]
+    code := Impl.Sm4.AArch64.Fn.ecbDecrypt
+    verified := Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed }]
 
 spec_apis artifacts
 

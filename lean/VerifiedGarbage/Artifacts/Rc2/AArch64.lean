@@ -19,14 +19,14 @@ namespace VG.Artifacts.Rc2.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Rc2.cbcInitApi.artifact AArch64.target {
-    code := Impl.Rc2.AArch64.Fn.cbcInit.framed
-    verified := Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed.framed },
+    code := Impl.Rc2.AArch64.Fn.cbcInit
+    verified := Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed },
   Spec.Rc2.cbcEncryptChainedApi.artifact AArch64.target {
-    code := Impl.Rc2.AArch64.Fn.cbcEncryptChained.framed
-    verified := Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed.framed },
+    code := Impl.Rc2.AArch64.Fn.cbcEncryptChained
+    verified := Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed },
   Spec.Rc2.cbcDecryptChainedApi.artifact AArch64.target {
-    code := Impl.Rc2.AArch64.Fn.cbcDecryptChained.framed
-    verified := Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed.framed }]
+    code := Impl.Rc2.AArch64.Fn.cbcDecryptChained
+    verified := Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed }]
 
 spec_apis artifacts
 

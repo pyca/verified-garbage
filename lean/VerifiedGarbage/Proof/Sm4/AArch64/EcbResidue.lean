@@ -53,43 +53,43 @@ namespace VG.Proof.Sm4.AArch64.EcbResidue
 
 open VG VG.AArch64 VG.AArch64.Scrub VG.Impl.Scrub.AArch64
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbEncrypt
+/-- `ecbEncryptCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbEncrypt.body
       (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.encrypt 3264) 0 :=
   verifiedScrubbedOfC (Proof.Sm4.AArch64.ecbFew_framed .encrypt)
     (scrubAllOk_regs (sig := Spec.Sm4.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Sm4.ecbPostOut_local _ .encrypt))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
-/-- `ecbEncrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbEncrypt.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbEncrypt
       (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.encrypt (3264 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed
+  AArch64.framed_scrubbed .abi Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed.body
     (by
-      unfold Impl.Sm4.AArch64.Fn.ecbEncrypt
+      unfold Impl.Sm4.AArch64.Fn.ecbEncrypt.body
       exact AArch64.noIcall_scrubAllC (by lit_decide))
     (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Sm4.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbDecrypt
+/-- `ecbDecryptCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbDecrypt.body
       (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.decrypt 3264) 0 :=
   verifiedScrubbedOfC (Proof.Sm4.AArch64.ecbFew_framed .decrypt)
     (scrubAllOk_regs (sig := Spec.Sm4.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Sm4.ecbPostOut_local _ .decrypt))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
 
-/-- `ecbDecrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbDecrypt.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbDecrypt
       (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.decrypt (3264 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed
+  AArch64.framed_scrubbed .abi Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed.body
     (by
-      unfold Impl.Sm4.AArch64.Fn.ecbDecrypt
+      unfold Impl.Sm4.AArch64.Fn.ecbDecrypt.body
       exact AArch64.noIcall_scrubAllC (by lit_decide))
     (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Sm4.ecbPostOut_local _ _ vs m m₁ m₂ r hl)

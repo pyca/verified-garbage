@@ -109,60 +109,60 @@ namespace Fn
 open VG.Impl.Scrub.AArch64 (scrubOf)
 open VG.Impl.StackScratch.AArch64 (withStackScratch)
 
-/-- `vg_sha512_update` over the compression function `code`, its working space in a frame of its own. -/
-def update (suffix : String) (code : Prog isa) : Prog isa :=
+/-- The code of `update`, cleanup included, before its frame. -/
+def update.body (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (16 + 688) 0 (withStackScratch 688 .x4 (updateWith suffix code))
 
-/-- `update` in a frame that holds its frame record: the function as emitted. -/
-def update.framed (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
-  Frame.AArch64.framed (update suffix code)
+/-- `vg_sha512_update` over the compression function `code`, its working space in a frame of its own. -/
+def update (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (update.body suffix code)
 
-/-- `vg_sha512_finalize` over the compression function `code`, its working space in a frame of its own. -/
-def finalize (suffix : String) (code : Prog isa) : Prog isa :=
+/-- The code of `finalize`, cleanup included, before its frame. -/
+def finalize.body (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (16 + 688) 0 (withStackScratch 688 .x3 (finalizeWith suffix code))
 
-/-- `finalize` in a frame that holds its frame record: the function as emitted. -/
-def finalize.framed (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
-  Frame.AArch64.framed (finalize suffix code)
+/-- `vg_sha512_finalize` over the compression function `code`, its working space in a frame of its own. -/
+def finalize (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize.body suffix code)
 
 /-- `vg_sha512_digest`, the one-shot digest over the compression function `code`, in its frame. -/
 def digest512 (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (MdStream.AArch64.OneShot.frameBytes params) 0
     (MdStream.AArch64.OneShot.digest { params with out := out64 8 } (initPairs Spec.Sha512.H0_512) (compressName suffix) code)
 
-/-- `vg_sha384_finalize` over the compression function `code`, its working space in a frame of its own. -/
-def finalize384 (suffix : String) (code : Prog isa) : Prog isa :=
+/-- The code of `finalize384`, cleanup included, before its frame. -/
+def finalize384.body (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (16 + 688) 0 (withStackScratch 688 .x3 (finalizeDigestWith params384 suffix code))
 
-/-- `finalize384` in a frame that holds its frame record: the function as emitted. -/
-def finalize384.framed (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
-  Frame.AArch64.framed (finalize384 suffix code)
+/-- `vg_sha384_finalize` over the compression function `code`, its working space in a frame of its own. -/
+def finalize384 (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize384.body suffix code)
 
 /-- `vg_sha384_digest`, the one-shot digest over the compression function `code`, in its frame. -/
 def digest384 (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (MdStream.AArch64.OneShot.frameBytes params) 0
     (MdStream.AArch64.OneShot.digest { params with out := out64 6 } (initPairs Spec.Sha512.H0_384) (compressName suffix) code)
 
-/-- `vg_sha512_256_finalize` over the compression function `code`, its working space in a frame of its own. -/
-def finalize512_256 (suffix : String) (code : Prog isa) : Prog isa :=
+/-- The code of `finalize512_256`, cleanup included, before its frame. -/
+def finalize512_256.body (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (16 + 688) 0 (withStackScratch 688 .x3 (finalizeDigestWith params512_256 suffix code))
 
-/-- `finalize512_256` in a frame that holds its frame record: the function as emitted. -/
-def finalize512_256.framed (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
-  Frame.AArch64.framed (finalize512_256 suffix code)
+/-- `vg_sha512_256_finalize` over the compression function `code`, its working space in a frame of its own. -/
+def finalize512_256 (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize512_256.body suffix code)
 
 /-- `vg_sha512_256_digest`, the one-shot digest over the compression function `code`, in its frame. -/
 def digest512_256 (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (MdStream.AArch64.OneShot.frameBytes params) 0
     (MdStream.AArch64.OneShot.digest { params with out := out64 4 } (initPairs Spec.Sha512.H0_512_256) (compressName suffix) code)
 
-/-- `vg_sha512_224_finalize` over the compression function `code`, its working space in a frame of its own. -/
-def finalize512_224 (suffix : String) (code : Prog isa) : Prog isa :=
+/-- The code of `finalize512_224`, cleanup included, before its frame. -/
+def finalize512_224.body (suffix : String) (code : Prog isa) : Prog isa :=
   scrubOf (16 + 688) 0 (withStackScratch 688 .x3 (finalizeDigestWith params512_224 suffix code))
 
-/-- `finalize512_224` in a frame that holds its frame record: the function as emitted. -/
-def finalize512_224.framed (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
-  Frame.AArch64.framed (finalize512_224 suffix code)
+/-- `vg_sha512_224_finalize` over the compression function `code`, its working space in a frame of its own. -/
+def finalize512_224 (suffix : String) (code : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize512_224.body suffix code)
 
 /-- `vg_sha512_224_digest`, the one-shot digest over the compression function `code`, in its frame. -/
 def digest512_224 (suffix : String) (code : Prog isa) : Prog isa :=

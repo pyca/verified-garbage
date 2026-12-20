@@ -20,17 +20,17 @@ namespace VG.Artifacts.TripleDesCfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.TripleDes.cfbEncryptApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cfbEncrypt.framed
-    verified := Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed },
+    code := Impl.TripleDes.AArch64.Fn.cfbEncrypt
+    verified := Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed },
   Spec.TripleDes.cfbDecryptApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cfbDecrypt.framed
-    verified := Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed.framed },
+    code := Impl.TripleDes.AArch64.Fn.cfbDecrypt
+    verified := Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed },
   Spec.TripleDes.cfbEncryptFinalApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cfbEncryptFinal.framed
-    verified := Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed },
+    code := Impl.TripleDes.AArch64.Fn.cfbEncryptFinal
+    verified := Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed },
   Spec.TripleDes.cfbDecryptFinalApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.cfbDecryptFinal.framed
-    verified := Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed }]
+    code := Impl.TripleDes.AArch64.Fn.cfbDecryptFinal
+    verified := Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed }]
 
 spec_apis artifacts
 

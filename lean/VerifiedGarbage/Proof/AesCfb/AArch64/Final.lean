@@ -1010,22 +1010,22 @@ theorem encryptFinal_side (v : Proof.Aes.AArch64.BlocksImpl) :
     Code.aarch64Depth, AArch64.Instr.frameUnits, Proof.Aes.AArch64.depth_of_noFrames v.encNoFrames]
   decide
 
-/-- `vg_aes_cfb128_encrypt_final` as emitted, cleanup included. -/
-theorem encryptFinal_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encryptFinal v.enc v.suffix)
+/-- `encryptFinal_scrubbed`, before the function is put in its frame. -/
+theorem encryptFinal_scrubbed.body (v : Proof.Aes.AArch64.BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encryptFinal.body v.enc v.suffix)
       (Spec.Cfb.aesEncryptFinalContract AArch64.abi 64) 0 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.Cfb.aesEncryptFinalApi)
     { code := Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (Impl.AesCfb.AArch64.encryptFinal v.enc v.suffix)
       verified := Proof.AesCfb.encryptFinal_keyed (encryptFinal_framed v) } _
     Proof.Aes.AArch64.ModesScrub.cfbEncryptFinalOk (encryptFinal_side v)
 
-/-- `encryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem encryptFinal_scrubbed.framed (v : Proof.Aes.AArch64.BlocksImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encryptFinal.framed v.enc v.suffix)
+/-- `vg_aes_cfb128_encrypt_final` as emitted, cleanup included. -/
+theorem encryptFinal_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encryptFinal v.enc v.suffix)
       (Spec.Cfb.aesEncryptFinalContract AArch64.abi (64 + 16)) 0 :=
-  AArch64.framed_ok .abi (encryptFinal_scrubbed v)
+  AArch64.framed_ok .abi (encryptFinal_scrubbed.body v)
     (by
-      unfold Impl.AesCfb.AArch64.Fn.encryptFinal
+      unfold Impl.AesCfb.AArch64.Fn.encryptFinal.body
       exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (encryptFinal_side v)))
     (by decide)
     (by decide) Proof.Aes.AArch64.ModesScrub.cfbEncryptFinalOk

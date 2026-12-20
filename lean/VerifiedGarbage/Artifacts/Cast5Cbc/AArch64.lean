@@ -17,8 +17,8 @@ namespace VG.Artifacts.Cast5Cbc.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Cast5.cbcEncryptChainedApi.artifact AArch64.target {
-    code := Impl.Cast5.AArch64.Fn.cbcEncryptChained.framed
-    verified := Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed },
+    code := Impl.Cast5.AArch64.Fn.cbcEncryptChained
+    verified := Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed },
   Spec.Cast5.cbcDecryptChainedApi.artifact AArch64.target {
     code := Impl.Cast5.AArch64.Fn.cbcDecryptChained
     verified := Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed }]

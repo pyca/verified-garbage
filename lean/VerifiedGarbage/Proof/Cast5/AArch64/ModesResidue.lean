@@ -117,7 +117,7 @@ theorem cbcEncryptChainedScrubOk : ScrubOk (Spec.Cast5.cbcEncryptChainedContract
 
 abbrev cbcEncryptChainedBase : Prog isa := Impl.Cast5.AArch64.Fn.cbcEncryptChainedBase
 
-abbrev cbcEncryptChainedCode : Prog isa := Impl.Cast5.AArch64.Fn.cbcEncryptChained
+abbrev cbcEncryptChainedCode : Prog isa := Impl.Cast5.AArch64.Fn.cbcEncryptChained.body
 
 theorem cbcEncryptChainedBase_verified : Verified AArch64.target cbcEncryptChainedBase (Spec.Cast5.cbcEncryptChainedContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) :=
   Clears.Verified.withClears_of (Proof.Cast5.cbcEncryptChained_keyed Proof.Cast5.AArch64.cbcEncryptChained_framed)
@@ -138,7 +138,7 @@ theorem cfbEncryptScrubOk : ScrubOk (Spec.Cast5.cfbEncryptContract (AArch64.abi.
 
 abbrev cfbEncryptBase : Prog isa := Impl.Cast5.AArch64.Fn.cfbEncryptBase
 
-abbrev cfbEncryptCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbEncrypt
+abbrev cfbEncryptCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbEncrypt.body
 
 theorem cfbEncryptBase_verified : Verified AArch64.target cfbEncryptBase (Spec.Cast5.cfbEncryptContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) :=
   Clears.Verified.withClears_of (Proof.Cast5.cfbEncrypt_keyed Proof.Cast5.AArch64.cfbEncrypt_framed)
@@ -159,7 +159,7 @@ theorem cfbEncryptFinalScrubOk : ScrubOk (Spec.Cast5.cfbEncryptFinalContract (AA
 
 abbrev cfbEncryptFinalBase : Prog isa := Impl.Cast5.AArch64.Fn.cfbEncryptFinalBase
 
-abbrev cfbEncryptFinalCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbEncryptFinal
+abbrev cfbEncryptFinalCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbEncryptFinal.body
 
 theorem cfbEncryptFinalBase_verified : Verified AArch64.target cfbEncryptFinalBase (Spec.Cast5.cfbEncryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) :=
   Clears.Verified.withClears_of (Proof.Cast5.cfbEncryptFinal_keyed Proof.Cast5.AArch64.cfbEncryptFinal_framed)
@@ -180,26 +180,26 @@ theorem cfbDecryptFinalScrubOk : ScrubOk (Spec.Cast5.cfbDecryptFinalContract (AA
 
 abbrev cfbDecryptFinalBase : Prog isa := Impl.Cast5.AArch64.Fn.cfbDecryptFinalBase
 
-abbrev cfbDecryptFinalCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbDecryptFinal
+abbrev cfbDecryptFinalCode : Prog isa := Impl.Cast5.AArch64.Fn.cfbDecryptFinal.body
 
 theorem cfbDecryptFinalBase_verified : Verified AArch64.target cfbDecryptFinalBase (Spec.Cast5.cfbDecryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) :=
   Clears.Verified.withClears_of (Proof.Cast5.cfbDecryptFinal_keyed Proof.Cast5.AArch64.cfbDecryptFinal_framed)
     (fun hq hm hx => post_consts.mpr (Clears.post_congr (post_consts.mp hq) hm hx)) (by decide)
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cbcEncryptChained
+/-- `cbcEncryptChainedCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cbcEncryptChained.body
       (Spec.Cast5.cbcEncryptChainedContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cbcEncryptChainedBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cbcEncryptChainedScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.1
     (by lit_decide)
 
-/-- `cbcEncryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cbcEncryptChained.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cbcEncryptChained
       (Spec.Cast5.cbcEncryptChainedContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
-  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.body (by lit_decide) (by decide)
     (by decide) Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 
@@ -212,20 +212,20 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbe
     Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncrypt
+/-- `cfbEncryptCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncrypt.body
       (Spec.Cast5.cfbEncryptContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cfbEncryptBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cfbEncryptScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.2.1
     (by lit_decide)
 
-/-- `cfbEncrypt` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncrypt.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncrypt
       (Spec.Cast5.cfbEncryptContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
-  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed.body (by lit_decide) (by decide)
     (by decide) Proof.Cast5.AArch64.ModesResidue.cfbEncryptScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 
@@ -238,37 +238,37 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
     Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncryptFinal
+/-- `cfbEncryptFinalCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncryptFinal.body
       (Spec.Cast5.cfbEncryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cfbEncryptFinalBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cfbEncryptFinalScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.2.2.1
     (by lit_decide)
 
-/-- `cfbEncryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncryptFinal.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbEncryptFinal
       (Spec.Cast5.cfbEncryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
-  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.body (by lit_decide) (by decide)
     (by decide) Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbDecryptFinal
+/-- `cfbDecryptFinalCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbDecryptFinal.body
       (Spec.Cast5.cfbDecryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cfbDecryptFinalBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cfbDecryptFinalScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.2.2.2
     (by lit_decide)
 
-/-- `cfbDecryptFinal` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbDecryptFinal.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.cfbDecryptFinal
       (Spec.Cast5.cfbDecryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) (112 + 16)) 0 :=
-  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_sel (.withConsts .abi _) Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.body (by lit_decide) (by decide)
     (by decide) Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalScrubOk
     (AArch64.sat_constsOf (List.replicate 8 12) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (.inl rfl))
 

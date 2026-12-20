@@ -22,32 +22,32 @@ namespace VG.Artifacts.Sm4Cfb.AArch64
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Sm4.cfbEncryptApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.cfbEncryptSm4.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptSm4Code_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.cfbEncryptSm4
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptSm4Code_scrubbed },
   Spec.Sm4.cfbEncryptApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.cfbEncrypt.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.cfbEncrypt
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptCode_scrubbed },
   Spec.Sm4.cfbDecryptApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.cfbDecryptSm4.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptSm4Code_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.cfbDecryptSm4
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptSm4Code_scrubbed },
   Spec.Sm4.cfbDecryptApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.cfbDecrypt.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptCode_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.cfbDecrypt
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptCode_scrubbed },
   Spec.Sm4.cfbEncryptFinalApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.cfbEncryptFinalSm4.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptFinalSm4Code_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.cfbEncryptFinalSm4
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptFinalSm4Code_scrubbed },
   Spec.Sm4.cfbEncryptFinalApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.cfbEncryptFinal.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.cfbEncryptFinal
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed },
   Spec.Sm4.cfbDecryptFinalApi.artifact AArch64.target {
     suffix := "_sm4"
-    code := Impl.Sm4.AArch64.Fn.cfbDecryptFinalSm4.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptFinalSm4Code_scrubbed.framed },
+    code := Impl.Sm4.AArch64.Fn.cfbDecryptFinalSm4
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptFinalSm4Code_scrubbed },
   Spec.Sm4.cfbDecryptFinalApi.artifact AArch64.target {
-    code := Impl.Sm4.AArch64.Fn.cfbDecryptFinal.framed
-    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed }]
+    code := Impl.Sm4.AArch64.Fn.cfbDecryptFinal
+    verified := Proof.Sm4.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed }]
 
 spec_apis artifacts
 

@@ -65,20 +65,20 @@ namespace VG.Impl.Camellia.AArch64.Fn
 
 open VG.AArch64
 
-/-- Camellia-CTR as emitted: its code with its scratch space on the stack
-(`Impl.StackScratch.AArch64.withStackScratch`), then the registers it writes
-that the calling convention does not preserve cleared and its 3344 bytes of
-stack zeroed (`Impl.Scrub.AArch64.scrubAll`), so that it returns without
-secret residue. -/
-def ctr : Prog isa :=
+/-- The code of `ctr`, cleanup included, before its frame. -/
+def ctr.body : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAll 3344 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v26, .v27, .v28, .v29, .v30],
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 3344 .x5 VG.Impl.Camellia.AArch64.ctr)
 
-/-- `ctr` in a frame that holds its frame record: the function as emitted. -/
-def ctr.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed ctr
+/-- Camellia-CTR as emitted: its code with its scratch space on the stack
+(`Impl.StackScratch.AArch64.withStackScratch`), then the registers it writes
+that the calling convention does not preserve cleared and its 3344 bytes of
+stack zeroed (`Impl.Scrub.AArch64.scrubAll`), so that it returns without
+secret residue. -/
+def ctr : Prog AArch64.isa :=
+  Frame.AArch64.framed ctr.body
 
 end VG.Impl.Camellia.AArch64.Fn

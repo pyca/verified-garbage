@@ -22,24 +22,24 @@ namespace VG.Impl.Aes.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64
 
-/-- `vg_aes_expand_key_aes`. -/
-def expandKeyAes : Prog isa :=
+/-- The code of `expandKeyAes`, cleanup included, before its frame. -/
+def expandKeyAes.body : Prog isa :=
   withClears [.x4, .x5, .x6, .x7, .x8, .x9, .x11, .x12, .x13]
     [.v1] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 512 .x3 64 Impl.Aes.AArch64.Aese.expandKey)
 
-/-- `expandKeyAes` in a frame that holds its frame record: the function as emitted. -/
-def expandKeyAes.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed expandKeyAes
+/-- `vg_aes_expand_key_aes`. -/
+def expandKeyAes : Prog AArch64.isa :=
+  Frame.AArch64.framed expandKeyAes.body
 
-/-- `vg_aes_expand_key`. -/
-def expandKey : Prog isa :=
+/-- The code of `expandKey`, cleanup included, before its frame. -/
+def expandKey.body : Prog isa :=
   withClears [.x6, .x8]
     [.v0, .v1, .v2, .v3] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 512 .x3 64 Impl.Aes.AArch64.expandKey)
 
-/-- `expandKey` in a frame that holds its frame record: the function as emitted. -/
-def expandKey.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed expandKey
+/-- `vg_aes_expand_key`. -/
+def expandKey : Prog AArch64.isa :=
+  Frame.AArch64.framed expandKey.body
 
 end VG.Impl.Aes.AArch64.Fn

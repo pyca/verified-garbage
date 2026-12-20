@@ -20,12 +20,12 @@ public def artifacts : List (Artifact AArch64.target) := [
   (Proof.Variants.Sm3Compress.AArch64.variants.flatMap fun (v : Proof.Sm3.AArch64.Compress) => [
     Spec.Sm3.updateApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sm3.AArch64.Stream.Fn.update.framed v.impl
-      verified := Proof.Sm3.AArch64.Shared.update_scrubbed.framed v },
+      code := Impl.Sm3.AArch64.Stream.Fn.update v.impl
+      verified := Proof.Sm3.AArch64.Shared.update_scrubbed v },
     Spec.Sm3.finalizeApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.Sm3.AArch64.Stream.Fn.finalize.framed v.impl
-      verified := Proof.Sm3.AArch64.Shared.finalize_scrubbed.framed v }])
+      code := Impl.Sm3.AArch64.Stream.Fn.finalize v.impl
+      verified := Proof.Sm3.AArch64.Shared.finalize_scrubbed v }])
 
 spec_apis artifacts
 

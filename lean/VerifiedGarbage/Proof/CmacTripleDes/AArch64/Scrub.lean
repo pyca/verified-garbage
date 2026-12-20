@@ -1717,45 +1717,48 @@ namespace VG.Proof.CmacTripleDes.AArch64.Fn
 
 open VG.AArch64 VG.AArch64.Scrub
 
-theorem init :
-    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.init (Spec.Cmac.tdesStreamInitContract abi 640) 0 :=
+/-- `init`, before the function is put in its frame. -/
+theorem init.body :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.init.body (Spec.Cmac.tdesStreamInitContract abi 640) 0 :=
   verifiedScrubbedAllC (api := Spec.Cmac.tdesStreamInitApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 640 .x3 Impl.CmacTripleDes.Stream.AArch64.streamInit,
       verified := Proof.CmacTripleDes.Stream.AArch64.init_framed }
     _ (Scrub.initOk 640) (by dsimp only; lit_decide)
 
-/-- `init` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem init.framed :
-    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.init.framed (Spec.Cmac.tdesStreamInitContract abi (640 + 16)) 0 :=
-  AArch64.framed_ok .abi init (by lit_decide) (by decide)
+/-- `init`, in its frame. -/
+theorem init :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.init (Spec.Cmac.tdesStreamInitContract abi (640 + 16)) 0 :=
+  AArch64.framed_ok .abi init.body (by lit_decide) (by decide)
     (by decide) (Proof.CmacTripleDes.AArch64.Scrub.initOk _)
     (AArch64.sat_regsOf (List.replicate 8 16) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
-theorem absorb :
-    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.absorb (Spec.Cmac.tdesAbsorbContract abi 688) 0 :=
+/-- `absorb`, before the function is put in its frame. -/
+theorem absorb.body :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.absorb.body (Spec.Cmac.tdesAbsorbContract abi 688) 0 :=
   verifiedScrubbedAllC (api := Spec.Cmac.tdesAbsorbApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 688 .x4 Impl.CmacTripleDes.Stream.AArch64.absorb,
       verified := Proof.CmacTripleDes.Stream.AArch64.absorb_framed }
     _ (Scrub.absorbOk 688) (by dsimp only; lit_decide)
 
-/-- `absorb` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem absorb.framed :
-    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.absorb.framed (Spec.Cmac.tdesAbsorbContract abi (688 + 16)) 0 :=
-  AArch64.framed_ok .abi absorb (by lit_decide) (by decide)
+/-- `absorb`, in its frame. -/
+theorem absorb :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.absorb (Spec.Cmac.tdesAbsorbContract abi (688 + 16)) 0 :=
+  AArch64.framed_ok .abi absorb.body (by lit_decide) (by decide)
     (by decide) (Proof.CmacTripleDes.AArch64.Scrub.absorbOk _)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-theorem finish :
-    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.finish (Spec.Cmac.tdesFinishContract abi 640) 0 :=
+/-- `finish`, before the function is put in its frame. -/
+theorem finish.body :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.finish.body (Spec.Cmac.tdesFinishContract abi 640) 0 :=
   verifiedScrubbedAllC (api := Spec.Cmac.tdesFinishApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 640 .x3 Impl.CmacTripleDes.Stream.AArch64.finish,
       verified := Proof.CmacTripleDes.Stream.AArch64.finish_framed }
     _ (Scrub.finishOk 640) (by dsimp only; lit_decide)
 
-/-- `finish` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem finish.framed :
-    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.finish.framed (Spec.Cmac.tdesFinishContract abi (640 + 16)) 0 :=
-  AArch64.framed_ok .abi finish (by lit_decide) (by decide)
+/-- `finish`, in its frame. -/
+theorem finish :
+    VerifiedScrubbed target Impl.CmacTripleDes.Stream.AArch64.Fn.finish (Spec.Cmac.tdesFinishContract abi (640 + 16)) 0 :=
+  AArch64.framed_ok .abi finish.body (by lit_decide) (by decide)
     (by decide) (Proof.CmacTripleDes.AArch64.Scrub.finishOk _)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

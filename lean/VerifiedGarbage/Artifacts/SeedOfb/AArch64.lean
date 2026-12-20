@@ -19,11 +19,11 @@ namespace VG.Artifacts.SeedOfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Seed.ofbApi.artifact AArch64.target {
-    code := Impl.Seed.AArch64.Fn.ofb.framed
-    verified := Proof.Seed.AArch64.ModesResidue.ofbCode_scrubbed.framed },
+    code := Impl.Seed.AArch64.Fn.ofb
+    verified := Proof.Seed.AArch64.ModesResidue.ofbCode_scrubbed },
   Spec.Seed.ofbFinalApi.artifact AArch64.target {
-    code := Impl.Seed.AArch64.Fn.ofbFinal.framed
-    verified := Proof.Seed.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed }]
+    code := Impl.Seed.AArch64.Fn.ofbFinal
+    verified := Proof.Seed.AArch64.ModesResidue.ofbFinalCode_scrubbed }]
 
 spec_apis artifacts
 

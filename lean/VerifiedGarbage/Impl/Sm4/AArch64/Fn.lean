@@ -31,165 +31,165 @@ namespace VG.Impl.Sm4.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64
 
-/-- `vg_sm4_ecb_decrypt`. -/
-def ecbDecrypt : Prog isa :=
+/-- The code of `ecbDecrypt`, cleanup included, before its frame. -/
+def ecbDecrypt.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x3 (Impl.Sm4.AArch64.ecbFew .decrypt))
 
-/-- `ecbDecrypt` in a frame that holds its frame record: the function as emitted. -/
-def ecbDecrypt.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed ecbDecrypt
+/-- `vg_sm4_ecb_decrypt`. -/
+def ecbDecrypt : Prog AArch64.isa :=
+  Frame.AArch64.framed ecbDecrypt.body
 
-/-- `vg_sm4_ecb_encrypt`. -/
-def ecbEncrypt : Prog isa :=
+/-- The code of `ecbEncrypt`, cleanup included, before its frame. -/
+def ecbEncrypt.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x3 (Impl.Sm4.AArch64.ecbFew .encrypt))
 
-/-- `ecbEncrypt` in a frame that holds its frame record: the function as emitted. -/
-def ecbEncrypt.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed ecbEncrypt
+/-- `vg_sm4_ecb_encrypt`. -/
+def ecbEncrypt : Prog AArch64.isa :=
+  Frame.AArch64.framed ecbEncrypt.body
 
-/-- `vg_sm4_cbc_decrypt_chained`. -/
-def cbcDecryptChained : Prog isa :=
+/-- The code of `cbcDecryptChained`, cleanup included, before its frame. -/
+def cbcDecryptChained.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.cbcDecryptChained)
 
-/-- `cbcDecryptChained` in a frame that holds its frame record: the function as emitted. -/
-def cbcDecryptChained.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcDecryptChained
+/-- `vg_sm4_cbc_decrypt_chained`. -/
+def cbcDecryptChained : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcDecryptChained.body
 
-/-- `vg_sm4_cbc_decrypt_chained_sm4`. -/
-def cbcDecryptChainedSm4 : Prog isa :=
+/-- The code of `cbcDecryptChainedSm4`, cleanup included, before its frame. -/
+def cbcDecryptChainedSm4.body : Prog isa :=
   withClears [.x6, .x8, .x9]
     [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Sm4.AArch64.Sm4e.cbcDecryptChained)
 
-/-- `cbcDecryptChainedSm4` in a frame that holds its frame record: the function as emitted. -/
-def cbcDecryptChainedSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcDecryptChainedSm4
+/-- `vg_sm4_cbc_decrypt_chained_sm4`. -/
+def cbcDecryptChainedSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcDecryptChainedSm4.body
 
-/-- `vg_sm4_cbc_encrypt_chained`. -/
-def cbcEncryptChained : Prog isa :=
+/-- The code of `cbcEncryptChained`, cleanup included, before its frame. -/
+def cbcEncryptChained.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.cbcEncryptChained)
 
-/-- `cbcEncryptChained` in a frame that holds its frame record: the function as emitted. -/
-def cbcEncryptChained.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcEncryptChained
+/-- `vg_sm4_cbc_encrypt_chained`. -/
+def cbcEncryptChained : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcEncryptChained.body
 
-/-- `vg_sm4_cbc_encrypt_chained_sm4`. -/
-def cbcEncryptChainedSm4 : Prog isa :=
+/-- The code of `cbcEncryptChainedSm4`, cleanup included, before its frame. -/
+def cbcEncryptChainedSm4.body : Prog isa :=
   withClears [.x6, .x7]
     [.v0, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x4 14 Impl.Sm4.AArch64.Sm4e.cbcEncryptChained)
 
-/-- `cbcEncryptChainedSm4` in a frame that holds its frame record: the function as emitted. -/
-def cbcEncryptChainedSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcEncryptChainedSm4
+/-- `vg_sm4_cbc_encrypt_chained_sm4`. -/
+def cbcEncryptChainedSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcEncryptChainedSm4.body
 
-/-- `vg_sm4_cfb128_decrypt`. -/
-def cfbDecrypt : Prog isa :=
+/-- The code of `cfbDecrypt`, cleanup included, before its frame. -/
+def cfbDecrypt.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.cfbDecrypt)
 
-/-- `cfbDecrypt` in a frame that holds its frame record: the function as emitted. -/
-def cfbDecrypt.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbDecrypt
+/-- `vg_sm4_cfb128_decrypt`. -/
+def cfbDecrypt : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecrypt.body
 
-/-- `vg_sm4_cfb128_decrypt_final`. -/
-def cfbDecryptFinal : Prog isa :=
+/-- The code of `cfbDecryptFinal`, cleanup included, before its frame. -/
+def cfbDecryptFinal.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.cfbDecryptFinal)
 
-/-- `cfbDecryptFinal` in a frame that holds its frame record: the function as emitted. -/
-def cfbDecryptFinal.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbDecryptFinal
+/-- `vg_sm4_cfb128_decrypt_final`. -/
+def cfbDecryptFinal : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecryptFinal.body
 
-/-- `vg_sm4_cfb128_decrypt_final_sm4`. -/
-def cfbDecryptFinalSm4 : Prog isa :=
+/-- The code of `cfbDecryptFinalSm4`, cleanup included, before its frame. -/
+def cfbDecryptFinalSm4.body : Prog isa :=
   withClears [.x6, .x7]
     [.v0, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x4 14 (Impl.Sm4.AArch64.Sm4e.fbFinal .cfbDec))
 
-/-- `cfbDecryptFinalSm4` in a frame that holds its frame record: the function as emitted. -/
-def cfbDecryptFinalSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbDecryptFinalSm4
+/-- `vg_sm4_cfb128_decrypt_final_sm4`. -/
+def cfbDecryptFinalSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecryptFinalSm4.body
 
-/-- `vg_sm4_cfb128_decrypt_sm4`. -/
-def cfbDecryptSm4 : Prog isa :=
+/-- The code of `cfbDecryptSm4`, cleanup included, before its frame. -/
+def cfbDecryptSm4.body : Prog isa :=
   withClears [.x6, .x8, .x9]
     [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 224 .x4 28 Impl.Sm4.AArch64.Sm4e.cfbDecrypt)
 
-/-- `cfbDecryptSm4` in a frame that holds its frame record: the function as emitted. -/
-def cfbDecryptSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbDecryptSm4
+/-- `vg_sm4_cfb128_decrypt_sm4`. -/
+def cfbDecryptSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbDecryptSm4.body
 
-/-- `vg_sm4_cfb128_encrypt`. -/
-def cfbEncrypt : Prog isa :=
+/-- The code of `cfbEncrypt`, cleanup included, before its frame. -/
+def cfbEncrypt.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.cfbEncrypt)
 
-/-- `cfbEncrypt` in a frame that holds its frame record: the function as emitted. -/
-def cfbEncrypt.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbEncrypt
+/-- `vg_sm4_cfb128_encrypt`. -/
+def cfbEncrypt : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncrypt.body
 
-/-- `vg_sm4_cfb128_encrypt_final`. -/
-def cfbEncryptFinal : Prog isa :=
+/-- The code of `cfbEncryptFinal`, cleanup included, before its frame. -/
+def cfbEncryptFinal.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.cfbEncryptFinal)
 
-/-- `cfbEncryptFinal` in a frame that holds its frame record: the function as emitted. -/
-def cfbEncryptFinal.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbEncryptFinal
+/-- `vg_sm4_cfb128_encrypt_final`. -/
+def cfbEncryptFinal : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncryptFinal.body
 
-/-- `vg_sm4_cfb128_encrypt_final_sm4`. -/
-def cfbEncryptFinalSm4 : Prog isa :=
+/-- The code of `cfbEncryptFinalSm4`, cleanup included, before its frame. -/
+def cfbEncryptFinalSm4.body : Prog isa :=
   withClears [.x6, .x7]
     [.v0, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x4 14 (Impl.Sm4.AArch64.Sm4e.fbFinal .cfbEnc))
 
-/-- `cfbEncryptFinalSm4` in a frame that holds its frame record: the function as emitted. -/
-def cfbEncryptFinalSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbEncryptFinalSm4
+/-- `vg_sm4_cfb128_encrypt_final_sm4`. -/
+def cfbEncryptFinalSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncryptFinalSm4.body
 
-/-- `vg_sm4_cfb128_encrypt_sm4`. -/
-def cfbEncryptSm4 : Prog isa :=
+/-- The code of `cfbEncryptSm4`, cleanup included, before its frame. -/
+def cfbEncryptSm4.body : Prog isa :=
   withClears [.x6, .x7]
     [.v0, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x4 14 (Impl.Sm4.AArch64.Sm4e.fb .cfbEnc))
 
-/-- `cfbEncryptSm4` in a frame that holds its frame record: the function as emitted. -/
-def cfbEncryptSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbEncryptSm4
+/-- `vg_sm4_cfb128_encrypt_sm4`. -/
+def cfbEncryptSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed cfbEncryptSm4.body
 
-/-- `vg_sm4_ofb`. -/
-def ofb : Prog isa :=
+/-- The code of `ofb`, cleanup included, before its frame. -/
+def ofb.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.ofb)
 
-/-- `ofb` in a frame that holds its frame record: the function as emitted. -/
-def ofb.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed ofb
+/-- `vg_sm4_ofb`. -/
+def ofb : Prog AArch64.isa :=
+  Frame.AArch64.framed ofb.body
 
-/-- `vg_sm4_ofb_final`. -/
-def ofbFinal : Prog isa :=
+/-- The code of `ofbFinal`, cleanup included, before its frame. -/
+def ofbFinal.body : Prog isa :=
   scrubOfC 3264 0 (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 Impl.Sm4.AArch64.ofbFinal)
 
-/-- `ofbFinal` in a frame that holds its frame record: the function as emitted. -/
-def ofbFinal.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed ofbFinal
+/-- `vg_sm4_ofb_final`. -/
+def ofbFinal : Prog AArch64.isa :=
+  Frame.AArch64.framed ofbFinal.body
 
-/-- `vg_sm4_ofb_final_sm4`. -/
-def ofbFinalSm4 : Prog isa :=
+/-- The code of `ofbFinalSm4`, cleanup included, before its frame. -/
+def ofbFinalSm4.body : Prog isa :=
   withClears [.x6, .x7]
     [.v0, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x4 14 (Impl.Sm4.AArch64.Sm4e.fbFinal .ofb))
 
-/-- `ofbFinalSm4` in a frame that holds its frame record: the function as emitted. -/
-def ofbFinalSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed ofbFinalSm4
+/-- `vg_sm4_ofb_final_sm4`. -/
+def ofbFinalSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed ofbFinalSm4.body
 
-/-- `vg_sm4_ofb_sm4`. -/
-def ofbSm4 : Prog isa :=
+/-- The code of `ofbSm4`, cleanup included, before its frame. -/
+def ofbSm4.body : Prog isa :=
   withClears [.x6, .x7]
     [.v0, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 112 .x4 14 (Impl.Sm4.AArch64.Sm4e.fb .ofb))
 
-/-- `ofbSm4` in a frame that holds its frame record: the function as emitted. -/
-def ofbSm4.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed ofbSm4
+/-- `vg_sm4_ofb_sm4`. -/
+def ofbSm4 : Prog AArch64.isa :=
+  Frame.AArch64.framed ofbSm4.body
 
 /-- The vector registers `ecb` leaves secrets in. -/
 def ecbLeft : List VReg :=

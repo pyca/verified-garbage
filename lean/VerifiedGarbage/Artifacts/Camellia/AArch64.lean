@@ -18,8 +18,8 @@ namespace VG.Artifacts.Camellia.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Camellia.expandKeyApi.artifact AArch64.target {
-    code := Impl.Camellia.AArch64.Fn.expandKey.framed
-    verified := Proof.Camellia.AArch64.Residue.expandKeyCode_scrubbed.framed },
+    code := Impl.Camellia.AArch64.Fn.expandKey
+    verified := Proof.Camellia.AArch64.Residue.expandKeyCode_scrubbed },
   Spec.Camellia.ecbEncryptApi.artifact AArch64.target {
     code := Impl.Camellia.AArch64.Fn.ecbEncrypt
     verified := Proof.Camellia.AArch64.Residue.ecbEncryptCode_scrubbed },

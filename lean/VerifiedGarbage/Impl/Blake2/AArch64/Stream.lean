@@ -223,32 +223,32 @@ residue. -/
 def init : Prog isa :=
   VG.Impl.Scrub.AArch64.withClears [.x9] [] none (Stream.init P)
 
-/-- `update` as emitted: its code with its scratch space on the stack
-(`Impl.StackScratch.AArch64.withStackScratch`), then the registers it writes
-that the calling convention does not preserve cleared and its 128 bytes of
-stack zeroed (`Impl.Scrub.AArch64.scrubAll`), so that it returns without
-secret residue. -/
-def update : Prog isa :=
+/-- The code of `update`, cleanup included, before its frame. -/
+def update.body : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAll 128 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [],
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 112 .x4 (Stream.update P))
 
-/-- `update` in a frame that holds its frame record: the function as emitted. -/
-def update.framed {w : Nat} (P : VG.Spec.Blake2.Params w) : Prog AArch64.isa :=
-  Frame.AArch64.framed (update P)
+/-- `update` as emitted: its code with its scratch space on the stack
+(`Impl.StackScratch.AArch64.withStackScratch`), then the registers it writes
+that the calling convention does not preserve cleared and its 128 bytes of
+stack zeroed (`Impl.Scrub.AArch64.scrubAll`), so that it returns without
+secret residue. -/
+def update {w : Nat} (P : VG.Spec.Blake2.Params w) : Prog AArch64.isa :=
+  Frame.AArch64.framed (update.body P)
 
-/-- `finalize` as emitted, as `update`. -/
-def finalize : Prog isa :=
+/-- The code of `finalize`, cleanup included, before its frame. -/
+def finalize.body : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAll 128 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [],
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 112 .x3 (Stream.finalize P))
 
-/-- `finalize` in a frame that holds its frame record: the function as emitted. -/
-def finalize.framed {w : Nat} (P : VG.Spec.Blake2.Params w) : Prog AArch64.isa :=
-  Frame.AArch64.framed (finalize P)
+/-- `finalize` as emitted, as `update`. -/
+def finalize {w : Nat} (P : VG.Spec.Blake2.Params w) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize.body P)
 
 end VG.Impl.Blake2.AArch64.Fn

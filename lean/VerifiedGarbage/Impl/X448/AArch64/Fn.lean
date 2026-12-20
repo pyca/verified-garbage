@@ -28,11 +28,11 @@ def exchangeBase : Prog isa :=
     [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v19, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28, .v29] (some .x2) .x2 [.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]
     (Impl.Xdh.AArch64.exchange "vg_x448" Impl.X448.AArch64.Fast.x448 56))
 
-/-- `vg_x448_exchange`. -/
-def exchange : Prog isa := scrubSel 16 [0] exchangeBase
+/-- The code of `exchange`, cleanup included, before its frame. -/
+def exchange.body : Prog isa := scrubSel 16 [0] exchangeBase
 
-/-- `exchange` in a frame that holds its frame record: the function as emitted. -/
-def exchange.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed exchange
+/-- `vg_x448_exchange`. -/
+def exchange : Prog AArch64.isa :=
+  Frame.AArch64.framed exchange.body
 
 end VG.Impl.X448.AArch64.Fn

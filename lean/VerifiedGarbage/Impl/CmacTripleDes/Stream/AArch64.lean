@@ -157,12 +157,8 @@ namespace VG.Impl.CmacTripleDes.Stream.AArch64.Fn
 
 open VG.AArch64
 
-/-- `init` as emitted: its code with its scratch space on the stack
-(`Impl.StackScratch.AArch64.withStackScratch`), then the registers it writes
-that the calling convention does not preserve cleared and its 640 bytes of
-stack zeroed (`Impl.Scrub.AArch64.scrubAllC`), so that it returns without
-secret residue. -/
-def init : Prog isa :=
+/-- The code of `init`, cleanup included, before its frame. -/
+def init.body : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAllC 640 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
@@ -170,12 +166,16 @@ def init : Prog isa :=
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 640 .x3 VG.Impl.CmacTripleDes.Stream.AArch64.streamInit)
 
-/-- `init` in a frame that holds its frame record: the function as emitted. -/
-def init.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed init
+/-- `init` as emitted: its code with its scratch space on the stack
+(`Impl.StackScratch.AArch64.withStackScratch`), then the registers it writes
+that the calling convention does not preserve cleared and its 640 bytes of
+stack zeroed (`Impl.Scrub.AArch64.scrubAllC`), so that it returns without
+secret residue. -/
+def init : Prog AArch64.isa :=
+  Frame.AArch64.framed init.body
 
-/-- `absorb` as emitted, as `init`, with 688 bytes of stack. -/
-def absorb : Prog isa :=
+/-- The code of `absorb`, cleanup included, before its frame. -/
+def absorb.body : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAllC 688 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
@@ -183,12 +183,12 @@ def absorb : Prog isa :=
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 688 .x4 VG.Impl.CmacTripleDes.Stream.AArch64.absorb)
 
-/-- `absorb` in a frame that holds its frame record: the function as emitted. -/
-def absorb.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed absorb
+/-- `absorb` as emitted, as `init`, with 688 bytes of stack. -/
+def absorb : Prog AArch64.isa :=
+  Frame.AArch64.framed absorb.body
 
-/-- `finish` as emitted, as `init`. -/
-def finish : Prog isa :=
+/-- The code of `finish`, cleanup included, before its frame. -/
+def finish.body : Prog isa :=
   VG.Impl.Scrub.AArch64.scrubAllC 640 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
@@ -196,8 +196,8 @@ def finish : Prog isa :=
      []⟩
     (VG.Impl.StackScratch.AArch64.withStackScratch 640 .x3 VG.Impl.CmacTripleDes.Stream.AArch64.finish)
 
-/-- `finish` in a frame that holds its frame record: the function as emitted. -/
-def finish.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed finish
+/-- `finish` as emitted, as `init`. -/
+def finish : Prog AArch64.isa :=
+  Frame.AArch64.framed finish.body
 
 end VG.Impl.CmacTripleDes.Stream.AArch64.Fn

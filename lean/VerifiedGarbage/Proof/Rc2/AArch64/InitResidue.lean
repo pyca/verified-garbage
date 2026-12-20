@@ -51,22 +51,22 @@ theorem cbcInitScrubOk : RTaintF.ScrubOk (Spec.Rc2.cbcInitContract AArch64.abi 5
     (Proof.Rc2.cbcInitPostOut_local _)
 
 /-- `vg_rc2_cbc_init`. -/
-abbrev cbcInitCode : Prog isa := Impl.Rc2.AArch64.Fn.cbcInit
+abbrev cbcInitCode : Prog isa := Impl.Rc2.AArch64.Fn.cbcInit.body
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcInit
+/-- `cbcInitCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcInit.body
       (Spec.Rc2.cbcInitContract AArch64.abi 592) 32 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cbcInitBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cbcInitScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
     (by lit_decide)
 
-/-- `cbcInit` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcInit.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcInit
       (Spec.Rc2.cbcInitContract AArch64.abi (592 + 16)) 32 :=
-  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.InitResidue.cbcInitCode_scrubbed.body (by lit_decide) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Rc2.cbcInitPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

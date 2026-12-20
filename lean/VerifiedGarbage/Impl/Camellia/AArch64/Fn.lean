@@ -59,15 +59,15 @@ def ecbDecrypt : Prog isa :=
 def ecbEncrypt : Prog isa :=
   scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x4 (Impl.Camellia.AArch64.ecb .encrypt))
 
-/-- `vg_camellia_expand_key`. -/
-def expandKey : Prog isa :=
+/-- The code of `expandKey`, cleanup included, before its frame. -/
+def expandKey.body : Prog isa :=
   withClears [.x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13]
     [.v0, .v1, .v2, .v3] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 160 .x3 20 Impl.Camellia.AArch64.expandKey)
 
-/-- `expandKey` in a frame that holds its frame record: the function as emitted. -/
-def expandKey.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed expandKey
+/-- `vg_camellia_expand_key`. -/
+def expandKey : Prog AArch64.isa :=
+  Frame.AArch64.framed expandKey.body
 
 /-- `vg_camellia_ofb`. -/
 def ofb : Prog isa :=

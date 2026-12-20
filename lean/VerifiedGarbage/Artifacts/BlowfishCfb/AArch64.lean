@@ -19,17 +19,17 @@ namespace VG.Artifacts.BlowfishCfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Blowfish.cfbEncryptApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.cfbEncrypt.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed },
+    code := Impl.Blowfish.AArch64.Fn.cfbEncrypt
+    verified := Proof.Blowfish.AArch64.ModesResidue.cfbEncryptCode_scrubbed },
   Spec.Blowfish.cfbDecryptApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.cfbDecrypt.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_scrubbed.framed },
+    code := Impl.Blowfish.AArch64.Fn.cfbDecrypt
+    verified := Proof.Blowfish.AArch64.ModesResidue.cfbDecryptCode_scrubbed },
   Spec.Blowfish.cfbEncryptFinalApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.cfbEncryptFinal.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed },
+    code := Impl.Blowfish.AArch64.Fn.cfbEncryptFinal
+    verified := Proof.Blowfish.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed },
   Spec.Blowfish.cfbDecryptFinalApi.artifact AArch64.target {
-    code := Impl.Blowfish.AArch64.Fn.cfbDecryptFinal.framed
-    verified := Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed }]
+    code := Impl.Blowfish.AArch64.Fn.cfbDecryptFinal
+    verified := Proof.Blowfish.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed }]
 
 spec_apis artifacts
 

@@ -40,7 +40,7 @@ namespace VG.Proof.Rc2.AArch64.CbcResidue
 open VG VG.AArch64 VG.Impl.Scrub.AArch64 VG.AArch64.RTaintG
 
 /-- `vg_rc2_cbc_encrypt_chained`. -/
-abbrev cbcEncryptChainedCode : Prog isa := Impl.Rc2.AArch64.Fn.cbcEncryptChained
+abbrev cbcEncryptChainedCode : Prog isa := Impl.Rc2.AArch64.Fn.cbcEncryptChained.body
 
 theorem cbcEncryptChainedCode_verified : Verified AArch64.target cbcEncryptChainedCode (Spec.Rc2.cbcEncryptChainedContract AArch64.abi 512) :=
   Clears.Verified.withClears (Proof.Rc2.AArch64.Cbc.encryptChained_framed) (by decide)
@@ -50,7 +50,7 @@ theorem cbcEncryptChainedCode_noResidue : NoResidue cbcEncryptChainedCode (Spec.
     (sp_of_pre (sig := Spec.Rc2.cbcEncryptChainedApi.sig) (by decide) (by decide) (Nat.le_refl _)) ⟨_, by taint_decide_ct⟩
 
 /-- `vg_rc2_cbc_decrypt_chained`. -/
-abbrev cbcDecryptChainedCode : Prog isa := Impl.Rc2.AArch64.Fn.cbcDecryptChained
+abbrev cbcDecryptChainedCode : Prog isa := Impl.Rc2.AArch64.Fn.cbcDecryptChained.body
 
 theorem cbcDecryptChainedCode_verified : Verified AArch64.target cbcDecryptChainedCode (Spec.Rc2.cbcDecryptChainedContract AArch64.abi 512) :=
   Clears.Verified.withClears (Proof.Rc2.AArch64.Cbc.decryptChained_framed) (by decide)
@@ -59,37 +59,37 @@ theorem cbcDecryptChainedCode_noResidue : NoResidue cbcDecryptChainedCode (Spec.
   noResidue_of_doneG cbcDecryptChainedCode_verified ⟨by decide, by decide, by decide⟩
     (sp_of_pre (sig := Spec.Rc2.cbcDecryptChainedApi.sig) (by decide) (by decide) (Nat.le_refl _)) ⟨_, by taint_decide_ct⟩
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcEncryptChained
+/-- `cbcEncryptChainedCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcEncryptChained.body
       (Spec.Rc2.cbcEncryptChainedContract AArch64.abi 512) 0 :=
   ⟨Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_verified,
     Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
-/-- `cbcEncryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcEncryptChained.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcEncryptChained
       (Spec.Rc2.cbcEncryptChainedContract AArch64.abi (512 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.CbcResidue.cbcEncryptChainedCode_scrubbed.body (by lit_decide) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Rc2.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcDecryptChained
+/-- `cbcDecryptChainedCode_scrubbed`, before the function is put in its frame. -/
+theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcDecryptChained.body
       (Spec.Rc2.cbcDecryptChainedContract AArch64.abi 512) 0 :=
   ⟨Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_verified,
     Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
-/-- `cbcDecryptChained` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcDecryptChained.framed
+/-- The function as its registration binds it: it meets its contract in constant time and returns
+without secret residue. -/
+theorem _root_.VG.Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Rc2.AArch64.Fn.cbcDecryptChained
       (Spec.Rc2.cbcDecryptChainedContract AArch64.abi (512 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.Rc2.AArch64.CbcResidue.cbcDecryptChainedCode_scrubbed.body (by lit_decide) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Rc2.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

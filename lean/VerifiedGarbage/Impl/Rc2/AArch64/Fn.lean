@@ -23,25 +23,25 @@ namespace VG.Impl.Rc2.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64
 
-/-- `vg_rc2_cbc_decrypt_chained`. -/
-def cbcDecryptChained : Prog isa :=
+/-- The code of `cbcDecryptChained`, cleanup included, before its frame. -/
+def cbcDecryptChained.body : Prog isa :=
   withClears [.x3, .x4, .x5, .x6, .x7, .x8, .x9, .x11]
     [.v0, .v1, .v2, .v3, .v4, .v5, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30, .v31] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 512 .x4 64 Impl.Rc2.AArch64.Cbc.decrypt)
 
-/-- `cbcDecryptChained` in a frame that holds its frame record: the function as emitted. -/
-def cbcDecryptChained.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcDecryptChained
+/-- `vg_rc2_cbc_decrypt_chained`. -/
+def cbcDecryptChained : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcDecryptChained.body
 
-/-- `vg_rc2_cbc_encrypt_chained`. -/
-def cbcEncryptChained : Prog isa :=
+/-- The code of `cbcEncryptChained`, cleanup included, before its frame. -/
+def cbcEncryptChained.body : Prog isa :=
   withClears [.x3, .x4, .x5, .x6, .x7, .x8]
     [.v0, .v1, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 512 .x4 64 Impl.Rc2.AArch64.Cbc.encrypt)
 
-/-- `cbcEncryptChained` in a frame that holds its frame record: the function as emitted. -/
-def cbcEncryptChained.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcEncryptChained
+/-- `vg_rc2_cbc_encrypt_chained`. -/
+def cbcEncryptChained : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcEncryptChained.body
 
 /-- `vg_rc2_cbc_init`, before its granules [0] are zeroed. -/
 def cbcInitBase : Prog isa :=
@@ -49,11 +49,11 @@ def cbcInitBase : Prog isa :=
     [.v0, .v1, .v2, .v3] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 576 .x6 72 Impl.Rc2.AArch64.Stream.init)
 
-/-- `vg_rc2_cbc_init`. -/
-def cbcInit : Prog isa := scrubSel 592 [0] cbcInitBase
+/-- The code of `cbcInit`, cleanup included, before its frame. -/
+def cbcInit.body : Prog isa := scrubSel 592 [0] cbcInitBase
 
-/-- `cbcInit` in a frame that holds its frame record: the function as emitted. -/
-def cbcInit.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcInit
+/-- `vg_rc2_cbc_init`. -/
+def cbcInit : Prog AArch64.isa :=
+  Frame.AArch64.framed cbcInit.body
 
 end VG.Impl.Rc2.AArch64.Fn

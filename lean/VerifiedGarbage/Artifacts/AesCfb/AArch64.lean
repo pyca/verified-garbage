@@ -29,8 +29,8 @@ public def artifacts : List (Artifact AArch64.target) :=
       writtenOk := Proof.AesCfb.AArch64.Final.decrypt_written v },
     Spec.Cfb.aesEncryptFinalApi.artifact AArch64.target {
       suffix := v.suffix
-      code := Impl.AesCfb.AArch64.Fn.encryptFinal.framed v.enc v.suffix
-      verified := Proof.AesCfb.AArch64.Final.encryptFinal_scrubbed.framed v.blocks },
+      code := Impl.AesCfb.AArch64.Fn.encryptFinal v.enc v.suffix
+      verified := Proof.AesCfb.AArch64.Final.encryptFinal_scrubbed v.blocks },
     Spec.Cfb.aesDecryptFinalApi.artifact AArch64.target {
       suffix := v.suffix
       code := Impl.AesCfb.AArch64.Fn.decryptFinal v.enc v.suffix v.dec

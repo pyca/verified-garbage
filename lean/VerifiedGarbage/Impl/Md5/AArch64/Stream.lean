@@ -57,25 +57,25 @@ zeroed, so that they return without secret residue. -/
 
 namespace Fn
 
-/-- `vg_md5_update`, as emitted. -/
-def update : Prog isa :=
+/-- The code of `update`, cleanup included, before its frame. -/
+def update.body : Prog isa :=
   Scrub.AArch64.scrubAll 128 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [], []⟩
     (Impl.StackScratch.AArch64.withStackScratch 112 .x4 Stream.update)
 
-/-- `update` in a frame that holds its frame record: the function as emitted. -/
-def update.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed update
+/-- `vg_md5_update`, as emitted. -/
+def update : Prog AArch64.isa :=
+  Frame.AArch64.framed update.body
 
-/-- `vg_md5_finalize`, as emitted. -/
-def finalize : Prog isa :=
+/-- The code of `finalize`, cleanup included, before its frame. -/
+def finalize.body : Prog isa :=
   Scrub.AArch64.scrubAll 128 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x9, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [], []⟩
     (Impl.StackScratch.AArch64.withStackScratch 112 .x3 Stream.finalize)
 
-/-- `finalize` in a frame that holds its frame record: the function as emitted. -/
-def finalize.framed : Prog AArch64.isa :=
-  Frame.AArch64.framed finalize
+/-- `vg_md5_finalize`, as emitted. -/
+def finalize : Prog AArch64.isa :=
+  Frame.AArch64.framed finalize.body
 
 end Fn
 

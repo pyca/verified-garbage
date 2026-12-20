@@ -19,11 +19,11 @@ namespace VG.Artifacts.IdeaOfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Idea.ofbApi.artifact AArch64.target {
-    code := Impl.Idea.AArch64.Fn.ofb.framed
-    verified := Proof.Idea.AArch64.ModesResidue.ofbCode_scrubbed.framed },
+    code := Impl.Idea.AArch64.Fn.ofb
+    verified := Proof.Idea.AArch64.ModesResidue.ofbCode_scrubbed },
   Spec.Idea.ofbFinalApi.artifact AArch64.target {
-    code := Impl.Idea.AArch64.Fn.ofbFinal.framed
-    verified := Proof.Idea.AArch64.ModesResidue.ofbFinalCode_scrubbed.framed }]
+    code := Impl.Idea.AArch64.Fn.ofbFinal
+    verified := Proof.Idea.AArch64.ModesResidue.ofbFinalCode_scrubbed }]
 
 spec_apis artifacts
 

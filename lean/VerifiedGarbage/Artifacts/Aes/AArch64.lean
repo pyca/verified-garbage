@@ -17,12 +17,12 @@ namespace VG.Artifacts.Aes.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Aes.expandKeyApi.artifact AArch64.target {
-    code := Impl.Aes.AArch64.Fn.expandKey.framed
-    verified := Proof.Aes.AArch64.KeyResidue.expandKeyCode_scrubbed.framed },
+    code := Impl.Aes.AArch64.Fn.expandKey
+    verified := Proof.Aes.AArch64.KeyResidue.expandKeyCode_scrubbed },
   Spec.Aes.expandKeyApi.artifact AArch64.target {
     suffix := "_aes"
-    code := Impl.Aes.AArch64.Fn.expandKeyAes.framed
-    verified := Proof.Aes.AArch64.KeyResidue.expandKeyAesCode_scrubbed.framed }]
+    code := Impl.Aes.AArch64.Fn.expandKeyAes
+    verified := Proof.Aes.AArch64.KeyResidue.expandKeyAesCode_scrubbed }]
 
 spec_apis artifacts
 

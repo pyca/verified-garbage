@@ -14,14 +14,14 @@ namespace VG.Artifacts.CmacTripleDes.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Cmac.tdesStreamInitApi.artifact AArch64.target {
-    code := Impl.CmacTripleDes.Stream.AArch64.Fn.init.framed
-    verified := Proof.CmacTripleDes.AArch64.Fn.init.framed },
+    code := Impl.CmacTripleDes.Stream.AArch64.Fn.init
+    verified := Proof.CmacTripleDes.AArch64.Fn.init },
   Spec.Cmac.tdesAbsorbApi.artifact AArch64.target {
-    code := Impl.CmacTripleDes.Stream.AArch64.Fn.absorb.framed
-    verified := Proof.CmacTripleDes.AArch64.Fn.absorb.framed },
+    code := Impl.CmacTripleDes.Stream.AArch64.Fn.absorb
+    verified := Proof.CmacTripleDes.AArch64.Fn.absorb },
   Spec.Cmac.tdesFinishApi.artifact AArch64.target {
-    code := Impl.CmacTripleDes.Stream.AArch64.Fn.finish.framed
-    verified := Proof.CmacTripleDes.AArch64.Fn.finish.framed }]
+    code := Impl.CmacTripleDes.Stream.AArch64.Fn.finish
+    verified := Proof.CmacTripleDes.AArch64.Fn.finish }]
 
 spec_apis artifacts
 

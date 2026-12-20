@@ -41,11 +41,11 @@ public def artifacts : List (Artifact AArch64.target) := [
     code := Impl.TripleDes.AArch64.Fn.expandKey
     verified := Proof.TripleDes.AArch64.expandKeyCleared_scrubbed },
   Spec.TripleDes.ecbEncryptApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.ecbEncrypt.framed
-    verified := Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed.framed },
+    code := Impl.TripleDes.AArch64.Fn.ecbEncrypt
+    verified := Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed },
   Spec.TripleDes.ecbDecryptApi.artifact AArch64.target {
-    code := Impl.TripleDes.AArch64.Fn.ecbDecrypt.framed
-    verified := Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed.framed }]
+    code := Impl.TripleDes.AArch64.Fn.ecbDecrypt
+    verified := Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed }]
 
 spec_apis artifacts
 

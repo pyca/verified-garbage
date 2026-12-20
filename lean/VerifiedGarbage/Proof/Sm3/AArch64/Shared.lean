@@ -159,43 +159,43 @@ theorem finalize_side (v : Compress) :
     Code.aarch64Depth, Instr.frameUnits, v.finalizeDepth]
   decide
 
-/-- `vg_sm3_update` over `v` as emitted, cleanup included. -/
-theorem update_scrubbed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.update v.impl)
+/-- `update_scrubbed`, before the function is put in its frame. -/
+theorem update_scrubbed.body (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.update.body v.impl)
       (Spec.Sm3.updateContract AArch64.abi (16 + 112)) 0 :=
   verifiedScrubbedAll (api := Spec.Sm3.updateApi)
     { suffix := v.suffix
       code := Impl.StackScratch.AArch64.withStackScratch 112 .x4 v.update
       verified := update v } _ updateOk (update_side v)
 
-/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem update_scrubbed.framed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.update.framed v.impl)
+/-- `vg_sm3_update` over `v` as emitted, cleanup included. -/
+theorem update_scrubbed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.update v.impl)
       (Spec.Sm3.updateContract AArch64.abi (16 + 112 + 16)) 0 :=
-  AArch64.framed_ok .abi (update_scrubbed v)
+  AArch64.framed_ok .abi (update_scrubbed.body v)
     (by
-      unfold Impl.Sm3.AArch64.Stream.Fn.update
+      unfold Impl.Sm3.AArch64.Stream.Fn.update.body
       exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (update_side v)))
     (by decide)
     (by decide) Proof.Sm3.AArch64.Shared.updateOk
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- `vg_sm3_finalize` over `v` as emitted, cleanup included. -/
-theorem finalize_scrubbed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.finalize v.impl)
+/-- `finalize_scrubbed`, before the function is put in its frame. -/
+theorem finalize_scrubbed.body (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.finalize.body v.impl)
       (Spec.Sm3.finalizeContract AArch64.abi (16 + 112)) 0 :=
   verifiedScrubbedAll (api := Spec.Sm3.finalizeApi)
     { suffix := v.suffix
       code := Impl.StackScratch.AArch64.withStackScratch 112 .x3 v.finalize
       verified := finalize v } _ finalizeOk (finalize_side v)
 
-/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem finalize_scrubbed.framed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.finalize.framed v.impl)
+/-- `vg_sm3_finalize` over `v` as emitted, cleanup included. -/
+theorem finalize_scrubbed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sm3.AArch64.Stream.Fn.finalize v.impl)
       (Spec.Sm3.finalizeContract AArch64.abi (16 + 112 + 16)) 0 :=
-  AArch64.framed_ok .abi (finalize_scrubbed v)
+  AArch64.framed_ok .abi (finalize_scrubbed.body v)
     (by
-      unfold Impl.Sm3.AArch64.Stream.Fn.finalize
+      unfold Impl.Sm3.AArch64.Stream.Fn.finalize.body
       exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (finalize_side v)))
     (by decide)
     (by decide) Proof.Sm3.AArch64.Shared.finalizeOk

@@ -19,17 +19,17 @@ namespace VG.Artifacts.SeedCfb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Seed.cfbEncryptApi.artifact AArch64.target {
-    code := Impl.Seed.AArch64.Fn.cfbEncrypt.framed
-    verified := Proof.Seed.AArch64.ModesResidue.cfbEncryptCode_scrubbed.framed },
+    code := Impl.Seed.AArch64.Fn.cfbEncrypt
+    verified := Proof.Seed.AArch64.ModesResidue.cfbEncryptCode_scrubbed },
   Spec.Seed.cfbDecryptApi.artifact AArch64.target {
-    code := Impl.Seed.AArch64.Fn.cfbDecrypt.framed
-    verified := Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed.framed },
+    code := Impl.Seed.AArch64.Fn.cfbDecrypt
+    verified := Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed },
   Spec.Seed.cfbEncryptFinalApi.artifact AArch64.target {
-    code := Impl.Seed.AArch64.Fn.cfbEncryptFinal.framed
-    verified := Proof.Seed.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.framed },
+    code := Impl.Seed.AArch64.Fn.cfbEncryptFinal
+    verified := Proof.Seed.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed },
   Spec.Seed.cfbDecryptFinalApi.artifact AArch64.target {
-    code := Impl.Seed.AArch64.Fn.cfbDecryptFinal.framed
-    verified := Proof.Seed.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.framed }]
+    code := Impl.Seed.AArch64.Fn.cfbDecryptFinal
+    verified := Proof.Seed.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed }]
 
 spec_apis artifacts
 

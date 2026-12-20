@@ -19,11 +19,11 @@ namespace VG.Artifacts.Cast5Ofb.AArch64
 
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Cast5.ofbApi.artifact AArch64.target {
-    code := Impl.Cast5.AArch64.Fn.ofb.framed
-    verified := Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed.framed },
+    code := Impl.Cast5.AArch64.Fn.ofb
+    verified := Proof.Cast5.AArch64.FbResidue.ofbCode_scrubbed },
   Spec.Cast5.ofbFinalApi.artifact AArch64.target {
-    code := Impl.Cast5.AArch64.Fn.ofbFinal.framed
-    verified := Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed.framed }]
+    code := Impl.Cast5.AArch64.Fn.ofbFinal
+    verified := Proof.Cast5.AArch64.FbResidue.ofbFinalCode_scrubbed }]
 
 spec_apis artifacts
 

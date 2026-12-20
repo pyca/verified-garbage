@@ -74,26 +74,26 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 /-- The registers `vg_sm3_update`'s own instructions write. -/
 def updateOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x9, .x10, .x11, .x12, .x13, .x16, .x17], [], []⟩
 
-/-- `vg_sm3_update`, as emitted. -/
-def update (c : Compress) : Prog isa :=
+/-- The code of `update`, cleanup included, before its frame. -/
+def update.body (c : Compress) : Prog isa :=
   scrubAll 128 0 (updateOwn.union c.clear)
     (Impl.StackScratch.AArch64.withStackScratch 112 .x4 (MdStream.AArch64.update params c.name c.code))
 
-/-- `update` in a frame that holds its frame record: the function as emitted. -/
-def update.framed (c : VG.Impl.Sm3.AArch64.Stream.Compress) : Prog AArch64.isa :=
-  Frame.AArch64.framed (update c)
+/-- `vg_sm3_update`, as emitted. -/
+def update (c : VG.Impl.Sm3.AArch64.Stream.Compress) : Prog AArch64.isa :=
+  Frame.AArch64.framed (update.body c)
 
 /-- The registers `vg_sm3_finalize`'s own instructions write. -/
 def finalizeOwn : Clear := ⟨[.x1, .x2, .x3, .x9, .x11, .x12, .x13, .x16, .x17], [], []⟩
 
-/-- `vg_sm3_finalize`, as emitted. -/
-def finalize (c : Compress) : Prog isa :=
+/-- The code of `finalize`, cleanup included, before its frame. -/
+def finalize.body (c : Compress) : Prog isa :=
   scrubAll 128 0 (finalizeOwn.union c.clear)
     (Impl.StackScratch.AArch64.withStackScratch 112 .x3 (MdStream.AArch64.finalize params c.name c.code))
 
-/-- `finalize` in a frame that holds its frame record: the function as emitted. -/
-def finalize.framed (c : VG.Impl.Sm3.AArch64.Stream.Compress) : Prog AArch64.isa :=
-  Frame.AArch64.framed (finalize c)
+/-- `vg_sm3_finalize`, as emitted. -/
+def finalize (c : VG.Impl.Sm3.AArch64.Stream.Compress) : Prog AArch64.isa :=
+  Frame.AArch64.framed (finalize.body c)
 
 end Fn
 

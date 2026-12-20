@@ -84,22 +84,22 @@ theorem updateOk : AArch64.Scrub.ScrubAllOk (Spec.Md5.updateContract AArch64.abi
   AArch64.Scrub.scrubAllOk_regs (sig := Spec.Md5.updateSig) (by decide) (by decide) (Nat.le_refl _)
     (Proof.Md5.updatePost_out _)
 
+/-- `update_scrubbed`, before the function is put in its frame. -/
+theorem update_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.update.body
+      (Spec.Md5.updateContract AArch64.abi (16 + 112)) 0 :=
+  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Md5.updateApi)
+    { code := Impl.StackScratch.AArch64.withStackScratch 112 .x4 Impl.Md5.AArch64.Stream.update
+      verified := update } _ updateOk (by dsimp only; lit_decide)
+
 /-- `vg_md5_update` as emitted, cleanup included
 (`Impl.Md5.AArch64.Stream.Fn.update`): it meets its contract in constant time
 and returns without secret residue. What the cleanup needs of the code
 (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem update_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.update
-      (Spec.Md5.updateContract AArch64.abi (16 + 112)) 0 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Md5.updateApi)
-    { code := Impl.StackScratch.AArch64.withStackScratch 112 .x4 Impl.Md5.AArch64.Stream.update
-      verified := update } _ updateOk (by dsimp only; lit_decide)
-
-/-- `update` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem update_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.update.framed
       (Spec.Md5.updateContract AArch64.abi (16 + 112 + 16)) 0 :=
-  AArch64.framed_ok .abi update_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_ok .abi update_scrubbed.body (by lit_decide) (by decide)
     (by decide) updateOk
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -109,20 +109,20 @@ theorem finalizeOk : AArch64.Scrub.ScrubAllOk (Spec.Md5.finalizeContract AArch64
   AArch64.Scrub.scrubAllOk_regs (sig := Spec.Md5.finalizeSig) (by decide) (by decide) (Nat.le_refl _)
     (Proof.Md5.finalizePost_out _)
 
-/-- `vg_md5_finalize` as emitted, cleanup included
-(`Impl.Md5.AArch64.Stream.Fn.finalize`), as `update_scrubbed`. -/
-theorem finalize_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.finalize
+/-- `finalize_scrubbed`, before the function is put in its frame. -/
+theorem finalize_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.finalize.body
       (Spec.Md5.finalizeContract AArch64.abi (16 + 112)) 0 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.Md5.finalizeApi)
     { code := Impl.StackScratch.AArch64.withStackScratch 112 .x3 Impl.Md5.AArch64.Stream.finalize
       verified := finalize } _ finalizeOk (by dsimp only; lit_decide)
 
-/-- `finalize` in its frame, as emitted: its frame record costs 16 bytes of stack. -/
-theorem finalize_scrubbed.framed :
-    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.finalize.framed
+/-- `vg_md5_finalize` as emitted, cleanup included
+(`Impl.Md5.AArch64.Stream.Fn.finalize`), as `update_scrubbed`. -/
+theorem finalize_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Md5.AArch64.Stream.Fn.finalize
       (Spec.Md5.finalizeContract AArch64.abi (16 + 112 + 16)) 0 :=
-  AArch64.framed_ok .abi finalize_scrubbed (by lit_decide) (by decide)
+  AArch64.framed_ok .abi finalize_scrubbed.body (by lit_decide) (by decide)
     (by decide) finalizeOk
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
