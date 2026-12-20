@@ -247,15 +247,6 @@ nothing is worked out of the code when the emitter runs: it only prints,
 and the kernel has checked what the cleanup needs of the code (its side
 condition, by `lit_decide`) when the proof module was built.
 
-On AArch64, a function that makes a call or has a frame of its own also
-saves a frame record, so that profilers can follow the frame pointer through
-it. `f.body` is its code and cleanup, and its `Fn` definition
-`f := Frame.AArch64.framed f.body` (`Impl/Frame/AArch64.lean`) is the
-function as emitted: `f_scrubbed` proves it from `f_scrubbed.body`, whose
-contract has 16 bytes less of stack, by `framed_ok`, `framed_sel` or
-`framed_scrubbed` (`Proof/Framework/AArch64/Framed.lean`). The registration
-binds `f` and `f_scrubbed`, and does not mention the frame.
-
 There are three kinds of cleanup. Each target has the forms the table below
 names, and no others:
 
