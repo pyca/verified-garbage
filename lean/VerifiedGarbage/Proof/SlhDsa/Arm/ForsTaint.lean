@@ -47,23 +47,24 @@ theorem ck_tree0 : Ck [.r4, .r7, .r8] (.seq (.block ([.dp .add .r0 .r4 (.shifted
     (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (p.n / 4) (p.a + 1)) (.block ([.mov .r9 (.imm 0)] : List Instr)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_leaf1 : Ck [.r4, .r9, .r10, .r11] (.block (([.dp .add .r0 .r11 (.reg .r9), .dp .add .r0 .r0 (.reg .r10)] : List Instr) ++
-    (List.range 4).flatMap (fun k' => Fors.leafAdrs ⟨p.n, p.len⟩ 6 k' ++
-      copyWords .r4 (Layout.laneA k' + (⟨p.n, p.len⟩ : Layout).msgOff) .r4 Layout.oSkSeed (p.n / 4)))) := by
+theorem ck_leaf1 : Ck [.r4, .r9, .r10, .r11] (.seq (.block (([.dp .add .r0 .r11 (.reg .r9),
+      .dp .add .r0 .r0 (.reg .r10)] : List Instr) ++ lea .r2 .r4 (Layout.laneA 0) ++ ([.mov .r3 (.imm 4)] : List Instr)))
+    (.loop (.block (Fors.setupStep ⟨p.n, p.len⟩)) .ne)) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_argsA : Ck [.r4] (.block (thashArgs Layout.oA Layout.strideA (2 * p.n + 32) 4)) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_leaf2 : Ck [.r4, .r8, .r9, .r10] (.block (([.dp .add .r1 .r9 (.reg .r10)] : List Instr) ++
-    (List.range 4).flatMap (Fors.captureSk ⟨p.n, p.len⟩) ++
-    (List.range 4).flatMap (fun k' => setField .r4 (Layout.laneA k' + (⟨p.n, p.len⟩ : Layout).adrsOff + 16) 3))) := by
+theorem ck_leaf2 : Ck [.r4, .r8, .r9, .r10] (.seq (.block (([.dp .add .r1 .r9 (.reg .r10)] : List Instr) ++
+      lea .lr .r4 (Layout.laneA 0) ++ ([.mov .r0 (.imm 4)] : List Instr)))
+    (.loop (.block (Fors.capStep ⟨p.n, p.len⟩)) .ne)) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_leaf3 : Ck [.r4, .r10] (.block (([mov .r0 .r10] : List Instr) ++ mulN p.n .r0 ++ ([.dp .add .r0 .r0 (.reg .r4)] : List Instr) ++
-    addI .r0 Layout.oN .r1 ++
-    (List.range 4).flatMap (fun k' => copyWords .r0 (p.n * k') .r4 (Layout.laneA k' + (⟨p.n, p.len⟩ : Layout).msgOff) (p.n / 4)) ++
-    ([.dp .add .r10 .r10 (.imm 4)] : List Instr) ++ subsI .r1 .r10 (2 ^ Fors.s p.a) .r2)) := by
+theorem ck_leaf3 : Ck [.r4, .r10] (.seq (.block (([mov .r0 .r10] : List Instr) ++ mulN p.n .r0 ++
+      ([.dp .add .r0 .r0 (.reg .r4)] : List Instr) ++ addI .r0 Layout.oN .r1 ++
+      lea .r1 .r4 (Layout.laneA 0 + (⟨p.n, p.len⟩ : Layout).msgOff) ++ ([.mov .r2 (.imm 4)] : List Instr)))
+    (.seq (.loop (.block (Fors.outStep ⟨p.n, p.len⟩)) .ne)
+      (.block (([.dp .add .r10 .r10 (.imm 4)] : List Instr) ++ subsI .r1 .r10 (2 ^ Fors.s p.a) .r2)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_subA : Ck [.r4, .r8, .r9, .r11] (.block (([.dp .add .r3 .r8 (.imm (BitVec.ofNat 32 p.n)),

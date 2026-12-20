@@ -87,35 +87,48 @@ def indices : Prog isa :=
       [.mov .r12 (.imm (BitVec.ofNat 32 ((k + grp a - 1) / grp a)))]))
     (.loop (.block (idxStep a)) .ne)
 
-/-- Lane `k'`'s address for leaf `j + k'` of the subtree (`r0` its index in
-the sequence of all trees' leaves) with the type `ty`. -/
-def leafAdrs (ty : Nat) (k' : Nat) : List Instr :=
-  setField .r4 (Layout.laneA k' + L.adrsOff + 16) ty ++ setFieldR .r4 (Layout.laneA k' + L.adrsOff + 20) .r5 ++
-    setField .r4 (Layout.laneA k' + L.adrsOff + 24) 0 ++ [.dp .add .r1 .r0 (.imm (BitVec.ofNat 32 k'))] ++
-    setFieldR .r4 (Layout.laneA k' + L.adrsOff + 28) .r1
+/-- The lane at `r2`'s address for leaf `r0` of the sequence of all trees'
+leaves, with the type `PRF`, and its message `SK.seed`; then `r0` to the
+next leaf, `r2` to the next lane, and the count `r3` less one, with Z set
+after the last. -/
+def setupStep : List Instr :=
+  setField .r2 (L.adrsOff + 16) 6 ++ setFieldR .r2 (L.adrsOff + 20) .r5 ++ setField .r2 (L.adrsOff + 24) 0 ++
+    setFieldR .r2 (L.adrsOff + 28) .r0 ++ copyWords .r2 L.msgOff .r4 Layout.oSkSeed (L.n / 4) ++
+    [.dp .add .r0 .r0 (.imm 1), .dp .add .r2 .r2 (.imm (BitVec.ofNat 32 Layout.strideA)), .subs .r3 .r3 (.imm 1)]
 
-/-- Lane `k'`'s private key value XORed into the signature's (at `r8`)
-under the mask of `u·2^s + j + k' = index` (`r1` = `u·2^s + j`). -/
-def captureSk (k' : Nat) : List Instr :=
-  [.dp .add .r2 .r1 (.imm (BitVec.ofNat 32 k')), .dp .eor .r2 .r2 (.reg .r6)] ++ maskZero .r2 ++
-  (List.range (L.n / 4)).flatMap fun w =>
-    [.ldr .r3 .r4 (Layout.laneA k' + L.msgOff + 4 * w), .dp .and .r3 .r3 (.reg .r2),
-      .ldr .r12 .r8 (4 * w), .dp .eor .r12 .r12 (.reg .r3), .str .r12 .r8 (4 * w)]
+/-- The private key value of the lane at `lr`, leaf `r1 = u·2^s + j + k'` of
+the tree, XORed into the signature's (at `r8`) under the mask of
+`r1 = index`, and the lane's type `FORS_TREE`; then the next leaf and lane,
+and the count `r0` less one, with Z set after the last. -/
+def capStep : List Instr :=
+  [.dp .eor .r2 .r1 (.reg .r6)] ++ maskZero .r2 ++
+  ((List.range (L.n / 4)).flatMap fun w =>
+    [.ldr .r3 .lr (L.msgOff + 4 * w), .dp .and .r3 .r3 (.reg .r2),
+      .ldr .r12 .r8 (4 * w), .dp .eor .r12 .r12 (.reg .r3), .str .r12 .r8 (4 * w)]) ++
+  setField .lr (L.adrsOff + 16) 3 ++
+  [.dp .add .r1 .r1 (.imm 1), .dp .add .lr .lr (.imm (BitVec.ofNat 32 Layout.strideA)), .subs .r0 .r0 (.imm 1)]
 
-/-- Four leaves `j` to `j + 3` of the subtree: the private key values, their
-capture, the leaves to the nodes; then `j + 4`, with Z set after the last. -/
+/-- The leaf of the lane at `r1` to the node at `r0`; then both to the next,
+and the count `r2` less one, with Z set after the last. -/
+def outStep : List Instr :=
+  copyWords .r0 0 .r1 0 (L.n / 4) ++
+    [.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 L.n)), .dp .add .r1 .r1 (.imm (BitVec.ofNat 32 Layout.strideA)),
+      .subs .r2 .r2 (.imm 1)]
+
+/-- Four leaves `j` to `j + 3` of the subtree, a lane a step: the private key
+values, their capture, the leaves to the nodes; then `j + 4`, with Z set after
+the last. -/
 def leafBody : Prog isa :=
-  .seq (.block ([.dp .add .r0 .r11 (.reg .r9), .dp .add .r0 .r0 (.reg .r10)] ++
-      (List.range 4).flatMap (fun k' => leafAdrs L 6 k' ++
-        copyWords .r4 (Layout.laneA k' + L.msgOff) .r4 Layout.oSkSeed (L.n / 4))))
+  .seq (.seq (.block ([.dp .add .r0 .r11 (.reg .r9), .dp .add .r0 .r0 (.reg .r10)] ++ lea .r2 .r4 (Layout.laneA 0) ++
+      [.mov .r3 (.imm 4)])) (.loop (.block (setupStep L)) .ne))
     (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-      (.seq (.block ([.dp .add .r1 .r9 (.reg .r10)] ++ (List.range 4).flatMap (captureSk L) ++
-          (List.range 4).flatMap (fun k' => setField .r4 (Layout.laneA k' + L.adrsOff + 16) 3)))
+      (.seq (.seq (.block ([.dp .add .r1 .r9 (.reg .r10)] ++ lea .lr .r4 (Layout.laneA 0) ++ [.mov .r0 (.imm 4)]))
+          (.loop (.block (capStep L)) .ne))
         (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-          (.block ([mov .r0 .r10] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++ addI .r0 Layout.oN .r1 ++
-            (List.range 4).flatMap (fun k' =>
-              copyWords .r0 (L.n * k') .r4 (Layout.laneA k' + L.msgOff) (L.n / 4)) ++
-            [.dp .add .r10 .r10 (.imm 4)] ++ subsI .r1 .r10 (2 ^ s a) .r2)))))
+          (.seq (.block ([mov .r0 .r10] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++ addI .r0 Layout.oN .r1 ++
+              lea .r1 .r4 (Layout.laneA 0 + L.msgOff) ++ [.mov .r2 (.imm 4)]))
+            (.seq (.loop (.block (outStep L)) .ne)
+              (.block ([.dp .add .r10 .r10 (.imm 4)] ++ subsI .r1 .r10 (2 ^ s a) .r2)))))))
 
 /-- The heights of the subtree from `u·2^s` (`levels` from its `2^s` leaves),
 its root to the subtree roots. -/

@@ -720,8 +720,9 @@ theorem fors_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
   have lv : CodeOk (.call f.levelsName (Impl.SlhDsa.Arm.Tree.levels (Impl.SlhDsa.Arm.Shake.layout p) f.t4name f.t4))
       0 := CodeOk.call (Levels.levels_codeOk _ _ h)
   have leaf : CodeOk (Impl.SlhDsa.Arm.Fors.leafBody (Impl.SlhDsa.Arm.Shake.layout p) p.a f.t4name f.t4) 0 :=
-    CodeOk.seq (CodeOk.block _) (CodeOk.seq (tc _ _ _ _) (CodeOk.seq (CodeOk.block _)
-      (CodeOk.seq (tc _ _ _ _) (CodeOk.block _))))
+    CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.seq (tc _ _ _ _)
+      (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.seq (tc _ _ _ _)
+        (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop (CodeOk.block _)) (CodeOk.block _))))))
   have subH : CodeOk (Impl.SlhDsa.Arm.Fors.subtreeHeights (Impl.SlhDsa.Arm.Shake.layout p) p.a f.t4name
       f.levelsName f.t4) 0 := CodeOk.seq (CodeOk.block _) (CodeOk.seq lv (CodeOk.block _))
   have sub : CodeOk (Impl.SlhDsa.Arm.Fors.subtreeBody (Impl.SlhDsa.Arm.Shake.layout p) p.a f.t4name
