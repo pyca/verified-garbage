@@ -23,20 +23,20 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES: verified_garbage_cpu::Featu
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen_shani(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "jWQk5PYEJACLRCQgiQQki0QkJIlEJASLRCQoiUQkCItEJCyJRCQM"
+        r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQM"
 call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
 .long {vg_sha256_compress_shani} - 2b
-.base64 "WYlEJBA="
+.base64 "WYlEJCA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "jWQkHGYP78C5AAAAAI2kJFj////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAACJjCSgAAAAiYwkpAAAAI2kJKgAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "jWQkLGYP78C5AAAAAI2kJEj////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAACJjCSwAAAAiYwktAAAAI2kJLgAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -205,19 +205,19 @@ call {vg_slhdsa_sha2_128s_verify_shared}
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "jWQk5PYEJACLRCQgiQQki0QkJIlEJASLRCQoiUQkCItEJCyJRCQM"
+        r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQM"
 call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
 .long {vg_sha256_compress} - 2b
-.base64 "WYlEJBA="
+.base64 "WYlEJCA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "jWQkHGYP78C5AAAAAI2kJFj////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAACJjCSgAAAAiYwkpAAAAI2kJKgAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "jWQkLGYP78C5AAAAAI2kJEj////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAACJjCSwAAAAiYwktAAAAI2kJLgAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -402,24 +402,12 @@ pub(crate) mod vg_slhdsa_sha2_forspk_128s_s64;
 pub(crate) mod vg_slhdsa_sha2_levels_n16_s100;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_levels_n16_s84.rs"]
-pub(crate) mod vg_slhdsa_sha2_levels_n16_s84;
-
-#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_thash1_n16_s100.rs"]
 pub(crate) mod vg_slhdsa_sha2_thash1_n16_s100;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_thash4_n16_s100.rs"]
 pub(crate) mod vg_slhdsa_sha2_thash4_n16_s100;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_thash4_n16_s116.rs"]
-pub(crate) mod vg_slhdsa_sha2_thash4_n16_s116;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_thash4_n16_s120.rs"]
-pub(crate) mod vg_slhdsa_sha2_thash4_n16_s120;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_thash4_n16_s132.rs"]
@@ -430,16 +418,8 @@ pub(crate) mod vg_slhdsa_sha2_thash4_n16_s132;
 pub(crate) mod vg_slhdsa_sha2_thash4_n16_s136;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_wots4_n16_s80.rs"]
-pub(crate) mod vg_slhdsa_sha2_wots4_n16_s80;
-
-#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_wots4_n16_s96.rs"]
 pub(crate) mod vg_slhdsa_sha2_wots4_n16_s96;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmss_128s_s48.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmss_128s_s48;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_xmss_128s_s64.rs"]

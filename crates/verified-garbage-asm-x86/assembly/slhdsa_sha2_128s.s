@@ -5,15 +5,15 @@
 // gives.
 
 vg_slhdsa_sha2_128s_keygen_shani:
-	lea esp, [esp-28]
+	lea esp, [esp-44]
 	test byte ptr [esp], 0
-	mov eax, DWORD PTR [esp+32]
+	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
-	mov eax, DWORD PTR [esp+36]
+	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
-	mov eax, DWORD PTR [esp+40]
+	mov eax, DWORD PTR [esp+56]
 	mov DWORD PTR [esp+8], eax
-	mov eax, DWORD PTR [esp+44]
+	mov eax, DWORD PTR [esp+60]
 	mov DWORD PTR [esp+12], eax
 	call 2f
 2:
@@ -21,12 +21,12 @@ vg_slhdsa_sha2_128s_keygen_shani:
 	.byte 0x81, 192
 	.long {vg_sha256_compress_shani}
 	pop ecx
-	mov DWORD PTR [esp+16], eax
+	mov DWORD PTR [esp+32], eax
 	call {vg_slhdsa_sha2_128s_keygen_shared}
-	lea esp, [esp+28]
+	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-168]
+	lea esp, [esp-184]
 	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -38,9 +38,10 @@ vg_slhdsa_sha2_128s_keygen_shani:
 	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	movdqu XMMWORD PTR [esp+144], xmm0
-	mov DWORD PTR [esp+160], ecx
-	mov DWORD PTR [esp+164], ecx
-	lea esp, [esp+168]
+	movdqu XMMWORD PTR [esp+160], xmm0
+	mov DWORD PTR [esp+176], ecx
+	mov DWORD PTR [esp+180], ecx
+	lea esp, [esp+184]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -255,15 +256,15 @@ vg_slhdsa_sha2_128s_verify_shani:
 	.p2align 6
 
 vg_slhdsa_sha2_128s_keygen:
-	lea esp, [esp-28]
+	lea esp, [esp-44]
 	test byte ptr [esp], 0
-	mov eax, DWORD PTR [esp+32]
+	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
-	mov eax, DWORD PTR [esp+36]
+	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [esp+4], eax
-	mov eax, DWORD PTR [esp+40]
+	mov eax, DWORD PTR [esp+56]
 	mov DWORD PTR [esp+8], eax
-	mov eax, DWORD PTR [esp+44]
+	mov eax, DWORD PTR [esp+60]
 	mov DWORD PTR [esp+12], eax
 	call 2f
 2:
@@ -271,12 +272,12 @@ vg_slhdsa_sha2_128s_keygen:
 	.byte 0x81, 192
 	.long {vg_sha256_compress}
 	pop ecx
-	mov DWORD PTR [esp+16], eax
+	mov DWORD PTR [esp+32], eax
 	call {vg_slhdsa_sha2_128s_keygen_shared}
-	lea esp, [esp+28]
+	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-168]
+	lea esp, [esp-184]
 	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -288,9 +289,10 @@ vg_slhdsa_sha2_128s_keygen:
 	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	movdqu XMMWORD PTR [esp+144], xmm0
-	mov DWORD PTR [esp+160], ecx
-	mov DWORD PTR [esp+164], ecx
-	lea esp, [esp+168]
+	movdqu XMMWORD PTR [esp+160], xmm0
+	mov DWORD PTR [esp+176], ecx
+	mov DWORD PTR [esp+180], ecx
+	lea esp, [esp+184]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx

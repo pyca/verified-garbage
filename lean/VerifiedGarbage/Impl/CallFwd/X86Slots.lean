@@ -5,10 +5,13 @@ public import VerifiedGarbage.Impl.CallFwd.X86
 /-!
 # A call that forwards a function's arguments and the addresses of functions (x86, 32-bit)
 
-`callFwdS m fns name body` is `callFwd m name body` that also stores the
-addresses of the functions `fns` in the frame's words above the copies of
-the `m` argument slots: the callee, which calls them indirectly through
-those words (`slotCall`), finds them there, just above its arguments. Each
+`callFwdS m k fns name body` is `callFwd m name body`, in the frame of
+`callFwd k` (`m ≤ k`), that also stores the addresses of the functions `fns`
+in the frame's words from word `k` up, above the copies of the `m` argument
+slots: the callee, which calls them indirectly through those words
+(`slotCall`), finds them there, `4 (k + 1)` bytes above its stack pointer on
+entry. Callers whose arguments take fewer words than others' can so put the
+slots where the others do, and call the same code. Each
 address is taken by the balanced frame of `symPush` (`storeAddr`) and stored
 from `eax`, as the copies are.
 
@@ -44,12 +47,14 @@ def storeAddrs : Nat → List String → Prog isa
   | j, n :: ns => .seq (storeAddr j n) (storeAddrs (j + 1) ns)
 
 /-- A call of `name`, whose code is `body`, with the `m` argument slots
-the caller was given copied into a frame of `frameSize m` bytes, and above
-them the addresses of `fns`, which must fit in the frame. -/
-def callFwdS (m : Nat) (fns : List String) (name : String) (body : Prog isa) : Prog isa :=
-  .frame (.alloc (frameSize m))
-    (.seq (.block (copyArgs (frameSize m) m)) (.seq (storeAddrs m fns) (.call name body)))
-    (.free (frameSize m))
+the caller was given copied into a frame of `frameSize k` bytes (`m ≤ k`),
+and from its word `k` up the addresses of `fns`, which must fit in the
+frame: callers with fewer arguments than `k` thus place the slots where
+callers with `k` do, so that they can call the same code. -/
+def callFwdS (m k : Nat) (fns : List String) (name : String) (body : Prog isa) : Prog isa :=
+  .frame (.alloc (frameSize k))
+    (.seq (.block (copyArgs (frameSize k) m)) (.seq (storeAddrs k fns) (.call name body)))
+    (.free (frameSize k))
 
 /-- Whether reading `src` reads `eax`. -/
 def srcFree : Src → Bool

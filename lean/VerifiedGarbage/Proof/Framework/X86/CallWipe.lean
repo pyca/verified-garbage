@@ -224,6 +224,8 @@ theorem frameSize_args (m : Nat) : 4 * argWords m + 8 ≤ frameSize m := by
 
 /-- The frame and a return address take a multiple of 16 bytes, so each
 callee is entered with `esp` as aligned as `callWipe` was. -/
+theorem frameSize_bound (m : Nat) : 4 * m + 8 ≤ frameSize m := (frameSize_ge m).1
+
 theorem frameSize_align (m : Nat) : (frameSize m + 4) % 16 = 0 := by
   simp only [frameSize, argWords]; omega_using []
 
@@ -244,74 +246,74 @@ theorem stackArgs_congr (sig : Sig) {s s' : State} (h : ∀ k < slots sig, arg s
 
 /-! ## The frame and the copies -/
 
-/-- The state the first call is made from: the frame allocated, the
-arguments copied. -/
-def cwW (sig : Sig) (s : State) : State :=
-  cwCopied (frameSize (slots sig)) (allocFrame (frameSize (slots sig)) s) (slots sig)
+/-- The state the first call is made from: the frame of `F` bytes (by
+default `callWipe`'s) allocated, the arguments copied. -/
+def cwW (sig : Sig) (s : State) (F : Nat := frameSize (slots sig)) : State :=
+  cwCopied F (allocFrame F s) (slots sig)
 
-theorem cwW_esp (sig : Sig) (s : State) :
-    (cwW sig s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig)) := by
+theorem cwW_esp (sig : Sig) (s : State) {F : Nat} :
+    (cwW sig s F).gpr .esp = s.gpr .esp - BitVec.ofNat 32 F := by
   rw [cwW, cwCopied_esp, allocFrame_esp]
-theorem cwW_gpr (sig : Sig) (s : State) {q : Reg} (h₁ : q ≠ .eax) (h₂ : q ≠ .esp) :
-    (cwW sig s).gpr q = s.gpr q := by
+theorem cwW_gpr (sig : Sig) (s : State) {F : Nat} {q : Reg} (h₁ : q ≠ .eax) (h₂ : q ≠ .esp) :
+    (cwW sig s F).gpr q = s.gpr q := by
   rw [cwW, cwCopied_gpr _ _ h₁, allocFrame_gpr _ _ h₂]
-@[simp] theorem cwW_rd (sig : Sig) (s : State) : (cwW sig s).rd = s.rd := by
+@[simp] theorem cwW_rd (sig : Sig) (s : State) {F : Nat} : (cwW sig s F).rd = s.rd := by
   rw [cwW, cwCopied_rd, allocFrame_rd]
-@[simp] theorem cwW_wr (sig : Sig) (s : State) :
-    (cwW sig s).wr = ⟨(s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).setWidth 64,
-      frameSize (slots sig)⟩ :: s.wr := by
+@[simp] theorem cwW_wr (sig : Sig) (s : State) {F : Nat} :
+    (cwW sig s F).wr = ⟨(s.gpr .esp - BitVec.ofNat 32 F).setWidth 64,
+      F⟩ :: s.wr := by
   rw [cwW, cwCopied_wr, allocFrame_wr]
 
 /-- The regions of the first function's contract, at its entry from the
 caller's state `s`: the buffers, and its arguments in the frame. -/
-def bodyRegions (sig : Sig) (wa : Bool) (s : State) : List (Region × Bool) :=
+def bodyRegions (sig : Sig) (wa : Bool) (s : State) (F : Nat := frameSize (slots sig)) : List (Region × Bool) :=
   Sig.bufs sig.params (stackArgs sig s) ++
     (if slots sig = 0 then [] else
-      [(⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig)), 4 * slots sig⟩, wa)])
+      [(⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 F, 4 * slots sig⟩, wa)])
 
 /-- The state the first function runs from, with the permissions of its
 contract: after the call. -/
-def cwEntry (sig : Sig) (wa : Bool) (s : State) : State :=
-  (cwW sig s).callEntry.withRegions (((bodyRegions sig wa s).filter (!·.2)).map (·.1))
-    (((bodyRegions sig wa s).filter (·.2)).map (·.1))
+def cwEntry (sig : Sig) (wa : Bool) (s : State) (F : Nat := frameSize (slots sig)) : State :=
+  (cwW sig s F).callEntry.withRegions (((bodyRegions sig wa s F).filter (!·.2)).map (·.1))
+    (((bodyRegions sig wa s F).filter (·.2)).map (·.1))
 
-theorem cwEntry_esp (sig : Sig) (wa : Bool) (s : State) :
-    (cwEntry sig wa s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig)) - 4 := by
+theorem cwEntry_esp (sig : Sig) (wa : Bool) (s : State) {F : Nat} :
+    (cwEntry sig wa s F).gpr .esp = s.gpr .esp - BitVec.ofNat 32 F - 4 := by
   rw [cwEntry, State.withRegions_gpr, State.callEntry_esp, cwW_esp]
-theorem cwEntry_gpr (sig : Sig) (wa : Bool) (s : State) {q : Reg} (h₁ : q ≠ .eax) (h₂ : q ≠ .esp) :
-    (cwEntry sig wa s).gpr q = s.gpr q := by
+theorem cwEntry_gpr (sig : Sig) (wa : Bool) (s : State) {F : Nat} {q : Reg} (h₁ : q ≠ .eax) (h₂ : q ≠ .esp) :
+    (cwEntry sig wa s F).gpr q = s.gpr q := by
   rw [cwEntry, State.withRegions_gpr, State.callEntry_gpr _ h₂, cwW_gpr sig s h₁ h₂]
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
-  {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+  {wa : Bool} {stack F : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
 /-- The caller's stack: the frame, the first function's return address and
 its stack, and the caller's arguments above, without wrapping. -/
 theorem cw_sp (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    stack + frameSize (slots sig) + 4 ≤ (s.gpr .esp).toNat ∧
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    stack + F + 4 ≤ (s.gpr .esp).toNat ∧
       (s.gpr .esp).toNat + 4 + 4 * slots sig ≤ 2 ^ 32 := by
   rw [pre_stack hl] at hs
   exact hs.1
 
 /-- The reserved stack: the return address, and the stack below `esp`. -/
 theorem cw_res (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
     ∀ a ∈ allRegions sig wa s,
       (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint a.1 ∧
-      (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (stack + frameSize (slots sig) + 4),
-        stack + frameSize (slots sig) + 4⟩ : Region).Disjoint a.1 := by
+      (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (stack + F + 4),
+        stack + F + 4⟩ : Region).Disjoint a.1 := by
   rw [pre_stack hl] at hs
   obtain ⟨-, -, -, -, hres, -, -⟩ := hs
   intro a ha
   refine ⟨hres _ (List.mem_cons_self ..) a ha, hres _ (List.mem_cons_of_mem _ ?_) a ha⟩
-  rw [show stack + frameSize (slots sig) + 4 = (stack + frameSize (slots sig) + 3) + 1 by omega_using []]
+  rw [show stack + F + 4 = (stack + F + 3) + 1 by omega_using []]
   exact List.mem_singleton_self _
 
 /-- Each of the caller's regions is one it may access. -/
 theorem cw_regions (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
     ∀ x ∈ allRegions sig wa s, x.1 ∈ s.rd ++ s.wr ∧ (x.2 = true → x.1 ∈ s.wr) := by
   rw [pre_stack hl] at hs
   obtain ⟨-, hrd, hwr, -⟩ := hs
@@ -331,32 +333,31 @@ theorem bufs_mem {s : State} {b : Region × Bool} (hb : b ∈ Sig.bufs sig.param
 
 /-- The copies in the frame are the caller's arguments; the frame's
 allocation and the copies change memory only in the copies' slots. -/
-theorem cwW_mem (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    execBlock isa (copyArgs (frameSize (slots sig)) (slots sig))
-        (allocFrame (frameSize (slots sig)) s) =
-      some (cwW sig s, cwCopyTrace (frameSize (slots sig))
-        (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))) (slots sig)) ∧
-    Frame [⟨(s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).setWidth 64, 4 * slots sig⟩]
-      s.mem (cwW sig s).mem ∧
-    ∀ k < slots sig, (cwW sig s).mem.readW
-      (addr (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))) (4 * k)) 32 = arg s k := by
+theorem cwW_mem (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    execBlock isa (copyArgs F (slots sig))
+        (allocFrame F s) =
+      some (cwW sig s F, cwCopyTrace F
+        (s.gpr .esp - BitVec.ofNat 32 F) (slots sig)) ∧
+    Frame [⟨(s.gpr .esp - BitVec.ofNat 32 F).setWidth 64, 4 * slots sig⟩]
+      s.mem (cwW sig s F).mem ∧
+    ∀ k < slots sig, (cwW sig s F).mem.readW
+      (addr (s.gpr .esp - BitVec.ofNat 32 F) (4 * k)) 32 = arg s k := by
   have ⟨hsb, hfit⟩ := cw_sp hl hs
-  have hB := frameSize_ge (slots sig)
   have hreg := cw_regions hl hs
-  have hE : (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).toNat =
-      (s.gpr .esp).toNat - frameSize (slots sig) := sub_toNat (by omega_using [hsb])
-  have hA : ∀ d, d < frameSize (slots sig) + 4 + 4 * slots sig →
-      addr (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))) d =
-        (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).setWidth 64 + BitVec.ofNat 64 d :=
+  have hE : (s.gpr .esp - BitVec.ofNat 32 F).toNat =
+      (s.gpr .esp).toNat - F := sub_toNat (by omega_using [hsb])
+  have hA : ∀ d, d < F + 4 + 4 * slots sig →
+      addr (s.gpr .esp - BitVec.ofNat 32 F) d =
+        (s.gpr .esp - BitVec.ofNat 32 F).setWidth 64 + BitVec.ofNat 64 d :=
     fun d hd => addr_eq (by rw [hE]; omega_using [hsb, hfit, hd])
-  have hsrc : ∀ k, addr (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig)))
-      (frameSize (slots sig) + 4 + 4 * k) = argAddr s k := fun k => by
-    rw [addr, argAddr, show frameSize (slots sig) + 4 + 4 * k = frameSize (slots sig) + (4 + 4 * k) by omega_using [],
+  have hsrc : ∀ k, addr (s.gpr .esp - BitVec.ofNat 32 F)
+      (F + 4 + 4 * k) = argAddr s k := fun k => by
+    rw [addr, argAddr, show F + 4 + 4 * k = F + (4 + 4 * k) by omega_using [],
       sub_add_ofNat]
   have hargA : ∀ k < slots sig, argAddr s k = (s.gpr .esp).setWidth 64 + BitVec.ofNat 64 (4 + 4 * k) :=
     fun k hk => addr_eq (x := s.gpr .esp) (by omega_using [hfit, hk])
-  have hrun := cwCopies_run (bytes := frameSize (slots sig)) (u := allocFrame (frameSize (slots sig)) s)
+  have hrun := cwCopies_run (bytes := F) (u := allocFrame F s)
     (slots sig) (fun k hk => ?_) (fun k hk => ?_)
   rotate_left
   · have h0 : slots sig ≠ 0 := by omega_using [hk]
@@ -368,10 +369,10 @@ theorem cwW_mem (hl : Sig.noLists sig.params = true) {s : State}
     · rw [allocFrame_esp, hsrc, hargA k hk, hargA 0 (by omega_using [hk])]
       exact Offset.contains _ (by omega_using []) (by omega_using [hk]) (by omega_using [hfit])
   · refine ⟨_, List.mem_cons_self .., ?_⟩
-    rw [allocFrame_esp, hA _ (by omega_using [hk, hB])]
-    exact Offset.contains_base _ (by omega_using [hk, hB]) (by omega_using [hfit, hB, hk])
-  obtain ⟨f, hv⟩ := cwCopied_mem (bytes := frameSize (slots sig)) (u := allocFrame (frameSize (slots sig)) s)
-    (slots sig) (by rw [allocFrame_esp, hE]; omega_using [hsb, hfit]) (by omega_using [hB])
+    rw [allocFrame_esp, hA _ (by omega_using [hk, hF])]
+    exact Offset.contains_base _ (by omega_using [hk, hF]) (by omega_using [hfit, hF, hk])
+  obtain ⟨f, hv⟩ := cwCopied_mem (bytes := F) (u := allocFrame F s)
+    (slots sig) (by rw [allocFrame_esp, hE]; omega_using [hsb, hfit]) (by omega_using [hF])
   rw [allocFrame_esp] at hrun f hv
   refine ⟨hrun, f, fun k hk => ?_⟩
   rw [cwW, hv k hk, allocFrame_mem, hsrc]
@@ -383,87 +384,85 @@ end
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
-  {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+  {wa : Bool} {stack F : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
 /-- The caller's regions lie apart from the stack below its `esp` that its
 contract reserves. -/
 theorem cw_low (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    ∀ a ∈ allRegions sig wa s, ∀ (d n : Nat), n ≤ d → d ≤ stack + frameSize (slots sig) + 4 →
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    ∀ a ∈ allRegions sig wa s, ∀ (d n : Nat), n ≤ d → d ≤ stack + F + 4 →
       Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 d, n⟩ a.1 :=
   fun a ha _ _ hn hd => ((cw_res hl hs) a ha).2.sub_left (Offset.sub_below _ hd (by omega_using [hn, hd]))
 
 theorem cw_esp64 (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).setWidth 64 =
-        (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig)) ∧
-      ((cwEntry sig wa s).gpr .esp).setWidth 64 =
-        (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig) + 4) ∧
-      ((cwEntry sig wa s).gpr .esp).toNat = (s.gpr .esp).toNat - (frameSize (slots sig) + 4) := by
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    (s.gpr .esp - BitVec.ofNat 32 F).setWidth 64 =
+        (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 F ∧
+      ((cwEntry sig wa s F).gpr .esp).setWidth 64 =
+        (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (F + 4) ∧
+      ((cwEntry sig wa s F).gpr .esp).toNat = (s.gpr .esp).toNat - (F + 4) := by
   obtain ⟨hsb, -⟩ := cw_sp hl hs
-  have e : s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig)) - 4 =
-      s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig) + 4) := by
+  have e : s.gpr .esp - BitVec.ofNat 32 F - 4 =
+      s.gpr .esp - BitVec.ofNat 32 (F + 4) := by
     rw [BitVec.sub_sub, BitVec.ofNat_add]; rfl
   rw [cwEntry_esp, e]
   exact ⟨Taint.sub_setWidth (by omega_using [hsb]), Taint.sub_setWidth (by omega_using [hsb]),
     sub_toNat (by omega_using [hsb])⟩
 
 /-- The first function's arguments are the caller's. -/
-theorem cwEntry_args (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    stackArgs sig (cwEntry sig wa s) = stackArgs sig s := by
+theorem cwEntry_args (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    stackArgs sig (cwEntry sig wa s F) = stackArgs sig s := by
   have ⟨hsb, hfit⟩ := cw_sp hl hs
-  have hB := frameSize_ge (slots sig)
-  have hE : (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).toNat =
-      (s.gpr .esp).toNat - frameSize (slots sig) := sub_toNat (by omega_using [hsb])
-  obtain ⟨-, -, hv⟩ := cwW_mem hl hs
+  have hE : (s.gpr .esp - BitVec.ofNat 32 F).toNat =
+      (s.gpr .esp).toNat - F := sub_toNat (by omega_using [hsb])
+  obtain ⟨-, -, hv⟩ := cwW_mem hl hF hs
   refine stackArgs_congr sig fun k hk => ?_
-  rw [cwEntry, arg_withRegions, arg_callEntry (by rw [cwW_esp, hE]; omega_using [hsb, hB])
-    (by rw [cwW_esp, hE]; omega_using [hsb, hfit, hB, hk]), cwW_esp]
+  rw [cwEntry, arg_withRegions, arg_callEntry (by rw [cwW_esp, hE]; omega_using [hsb, hF])
+    (by rw [cwW_esp, hE]; omega_using [hsb, hfit, hF, hk]), cwW_esp]
   exact hv k hk
 
 /-- The first function's regions, at its entry. -/
-theorem cwEntry_regions (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    allRegions sig wa (cwEntry sig wa s) = bodyRegions sig wa s := by
+theorem cwEntry_regions (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    allRegions sig wa (cwEntry sig wa s F) = bodyRegions sig wa s F := by
   obtain ⟨hsb, -⟩ := cw_sp hl hs
-  have hA : argAddr (cwEntry sig wa s) 0 = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig)) := by
+  have hA : argAddr (cwEntry sig wa s F) 0 = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 F := by
     rw [argAddr, cwEntry_esp, show 4 + 4 * 0 = 4 by rfl,
       show (BitVec.ofNat 32 4 : BitVec 32) = 4 from rfl, BitVec.sub_add_cancel]
     exact Taint.sub_setWidth (by omega_using [hsb])
-  rw [allRegions, bodyRegions, cwEntry_args hl hs, hA]
+  rw [allRegions, bodyRegions, cwEntry_args hl hF hs, hA]
 
 /-- What the frame, the copies and the return address change: the
 `frameSize + 4` bytes below `esp`. -/
-theorem cwEntry_frame (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    Frame [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig) + 4), frameSize (slots sig) + 4⟩]
-      s.mem (cwEntry sig wa s).mem := by
+theorem cwEntry_frame (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    Frame [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (F + 4), F + 4⟩]
+      s.mem (cwEntry sig wa s F).mem := by
   have ⟨hsb, hfit⟩ := cw_sp hl hs
-  have hB := frameSize_ge (slots sig)
-  obtain ⟨hF, -⟩ := cw_esp64 (wa := wa) hl hs
-  obtain ⟨-, f, -⟩ := cwW_mem hl hs
-  rw [hF] at f
-  have e4 : (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig)) - 4).setWidth 64 =
-      (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig) + 4) := by
+  obtain ⟨hF64, -⟩ := cw_esp64 (wa := wa) hl hs
+  obtain ⟨-, f, -⟩ := cwW_mem hl hF hs
+  rw [hF64] at f
+  have e4 : (s.gpr .esp - BitVec.ofNat 32 F - 4).setWidth 64 =
+      (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (F + 4) := by
     rw [BitVec.sub_sub, show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, ← BitVec.ofNat_add]
     exact Taint.sub_setWidth (by omega_using [hsb])
-  show Frame _ s.mem ((cwW sig s).mem.writeW (((cwW sig s).gpr .esp - 4).setWidth 64) _)
+  show Frame _ s.mem ((cwW sig s F).mem.writeW (((cwW sig s F).gpr .esp - 4).setWidth 64) _)
   rw [cwW_esp, e4]
   refine Frame.writeW (Frame.sub f fun r hr => ?_) (List.mem_singleton_self _) _
-    (Offset.contains_below _ (a := frameSize (slots sig) + 4) (n := 4) (by omega_using []) (by omega_using [hB])
+    (Offset.contains_below _ (a := F + 4) (n := 4) (by omega_using []) (by omega_using [hF])
       (by omega_using [hsb, hfit]))
   simp only [List.mem_singleton] at hr; subst hr
-  exact ⟨_, List.mem_singleton_self _, Offset.sub_below _ (by omega_using []) (by omega_using [hB])⟩
+  exact ⟨_, List.mem_singleton_self _, Offset.sub_below _ (by omega_using []) (by omega_using [hF])⟩
 
 /-- The entry's memory is the caller's in the buffers. -/
-theorem cw_agree (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
+theorem cw_agree (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
     ∀ b ∈ Sig.bufs sig.params (stackArgs sig s), ∀ x, b.1.Contains x 1 →
-      (cwEntry sig wa s).mem x = s.mem x := by
+      (cwEntry sig wa s F).mem x = s.mem x := by
   have hlow := cw_low hl hs
   intro b hb x hx
-  exact cwEntry_frame hl hs x fun R hR hc => by
+  exact cwEntry_frame hl hF hs x fun R hR hc => by
     simp only [List.mem_singleton] at hR; subst hR
     exact hlow b (bufs_mem hb) _ _ (by omega_using []) (by omega_using []) x hc hx
 
@@ -482,16 +481,15 @@ theorem mem_filter_map {L : List (Region × Bool)} {p : Region × Bool → Bool}
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
-  {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+  {wa : Bool} {stack F : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
 /-- The stack below the first function's arguments lies apart from its
 regions. -/
-theorem cw_bodyLow (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    ∀ (d n : Nat), n ≤ d → frameSize (slots sig) + n ≤ d → d ≤ stack + frameSize (slots sig) + 4 →
-      ∀ a ∈ bodyRegions sig wa s, Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 d, n⟩ a.1 := by
+theorem cw_bodyLow (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    ∀ (d n : Nat), n ≤ d → F + n ≤ d → d ≤ stack + F + 4 →
+      ∀ a ∈ bodyRegions sig wa s F, Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 d, n⟩ a.1 := by
   obtain ⟨hsb, hfit⟩ := cw_sp hl hs
-  have hB := frameSize_ge (slots sig)
   have hE := (s.gpr .esp).isLt
   have hlow := cw_low hl hs
   intro d n hn hd hdT a ha
@@ -500,36 +498,35 @@ theorem cw_bodyLow (hl : Sig.noLists sig.params = true) {s : State}
   · split at ha
     · simp at ha
     · simp only [List.mem_singleton] at ha; subst ha
-      exact below_disjoint _ (stack + frameSize (slots sig) + 4) hdT (by omega_using [])
+      exact below_disjoint _ (stack + F + 4) hdT (by omega_using [])
         (.inl (by omega_using [hd, hdT])) (by omega_using [hsb, hfit, hE, hdT, hn])
-        (by omega_using [hsb, hfit, hE, hB])
+        (by omega_using [hsb, hfit, hE, hF])
 
 /-- The caller's precondition gives the first function's at its entry. -/
-theorem cw_bodyPre (hl : Sig.noLists sig.params = true)
+theorem cw_bodyPre (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
-    {s : State} (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    (sig.contract abi pre post wa stack leak).pre (cwEntry sig wa s) := by
+    {s : State} (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    (sig.contract abi pre post wa stack leak).pre (cwEntry sig wa s F) := by
   obtain ⟨hsb, hfit⟩ := cw_sp hl hs
-  have hB := frameSize_ge (slots sig)
   obtain ⟨-, hX64, hXn⟩ := cw_esp64 (wa := wa) hl hs
   have hlow := cw_low hl hs
-  have hblow := cw_bodyLow hl hs
-  have hag := cw_agree (wa := wa) hl hs
-  have hreg := cwEntry_regions (wa := wa) hl hs
-  have hargs := cwEntry_args (wa := wa) hl hs
+  have hblow := cw_bodyLow hl hF hs
+  have hag := cw_agree (wa := wa) hl hF hs
+  have hreg := cwEntry_regions (wa := wa) hl hF hs
+  have hargs := cwEntry_args (wa := wa) hl hF hs
   have hs' := hs
   rw [pre_stack hl] at hs'
   obtain ⟨-, -, -, hpw, -, hnw, hpr⟩ := hs'
-  refine (pre_stack hl).mpr ⟨⟨by rw [hXn]; omega_using [hsb], by rw [hXn]; omega_using [hsb, hfit, hB]⟩,
+  refine (pre_stack hl).mpr ⟨⟨by rw [hXn]; omega_using [hsb], by rw [hXn]; omega_using [hsb, hfit, hF]⟩,
     by rw [hreg]; rfl, by rw [hreg]; rfl, ?_, ?_, by rw [hargs]; exact hnw, ?_⟩
   · rw [hreg, bodyRegions, List.pairwise_append]
     refine ⟨hpw.sublist (List.sublist_append_left _ _), by split <;> simp, fun a ha b hb _ => ?_⟩
     split at hb
     · simp at hb
     · simp only [List.mem_singleton] at hb; subst hb
-      exact (hlow a (bufs_mem ha) (frameSize (slots sig)) _ (by omega_using [hB]) (by omega_using [])).symm
+      exact (hlow a (bufs_mem ha) F _ (by omega_using [hF]) (by omega_using [])).symm
   · rw [hreg, hX64, stackBelow_sp']
     intro r hr a ha
     rcases List.mem_cons.mp hr with rfl | hr
@@ -542,41 +539,40 @@ theorem cw_bodyPre (hl : Sig.noLists sig.params = true)
     exact hpre _ _ _ (stackArgs_length sig s) (fun b hb x hx => (hag b hb x hx).symm) hpr
 
 /-- The caller's public data is the first function's at its entry. -/
-theorem cw_bodyPub (hl : Sig.noLists sig.params = true) {s₁ s₂ : State}
-    (h₁ : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s₁)
-    (h₂ : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s₂)
-    (hp : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pub s₁ s₂)
+theorem cw_bodyPub (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s₁ s₂ : State}
+    (h₁ : (sig.contract abi pre post wa (stack + F + 4) leak).pre s₁)
+    (h₂ : (sig.contract abi pre post wa (stack + F + 4) leak).pre s₂)
+    (hp : (sig.contract abi pre post wa (stack + F + 4) leak).pub s₁ s₂)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak) :
-    (sig.contract abi pre post wa stack leak).pub (cwEntry sig wa s₁) (cwEntry sig wa s₂) := by
+    (sig.contract abi pre post wa stack leak).pub (cwEntry sig wa s₁ F) (cwEntry sig wa s₂ F) := by
   rw [pubL_stack hl] at hp ⊢
   obtain ⟨⟨hsp, hlk⟩, hpa⟩ := hp
-  rw [cwEntry_args hl h₁, cwEntry_args hl h₂, cwEntry_esp, cwEntry_esp, hsp]
+  rw [cwEntry_args hl hF h₁, cwEntry_args hl hF h₂, cwEntry_esp, cwEntry_esp, hsp]
   refine ⟨⟨rfl, ?_⟩, hpa⟩
   cases leak with
   | none => trivial
   | some f =>
-    show Curry.apply _ f (stackArgs sig s₁) (cwEntry sig wa s₁).mem =
-      Curry.apply _ f (stackArgs sig s₂) (cwEntry sig wa s₂).mem
-    rw [hleak _ _ _ (stackArgs_length sig s₁) (cw_agree hl h₁),
-      hleak _ _ _ (stackArgs_length sig s₂) (cw_agree hl h₂)]
+    show Curry.apply _ f (stackArgs sig s₁) (cwEntry sig wa s₁ F).mem =
+      Curry.apply _ f (stackArgs sig s₂) (cwEntry sig wa s₂ F).mem
+    rw [hleak _ _ _ (stackArgs_length sig s₁) (cw_agree hl hF h₁),
+      hleak _ _ _ (stackArgs_length sig s₂) (cw_agree hl hF h₂)]
     exact hlk
 
 /-- The first function's regions are among those the call is made with. -/
-theorem cw_bodyCovers (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) :
-    Covers ((((bodyRegions sig wa s).filter (!·.2)).map (·.1)) ++
-        (((bodyRegions sig wa s).filter (·.2)).map (·.1))) ((cwW sig s).rd ++ (cwW sig s).wr) ∧
-      Covers (((bodyRegions sig wa s).filter (·.2)).map (·.1)) (cwW sig s).wr := by
+theorem cw_bodyCovers (hl : Sig.noLists sig.params = true) (hF : 4 * slots sig + 8 ≤ F) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) :
+    Covers ((((bodyRegions sig wa s F).filter (!·.2)).map (·.1)) ++
+        (((bodyRegions sig wa s F).filter (·.2)).map (·.1))) ((cwW sig s F).rd ++ (cwW sig s F).wr) ∧
+      Covers (((bodyRegions sig wa s F).filter (·.2)).map (·.1)) (cwW sig s F).wr := by
   obtain ⟨hsb, -⟩ := cw_sp hl hs
-  have hB := frameSize_ge (slots sig)
-  obtain ⟨hF, -⟩ := cw_esp64 (wa := wa) hl hs
+  obtain ⟨hF64, -⟩ := cw_esp64 (wa := wa) hl hs
   have hreg := cw_regions hl hs
-  have hfr : Covers [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig)), 4 * slots sig⟩]
-      (cwW sig s).wr :=
-    Covers.one ⟨_, by rw [cwW_wr, hF]; exact List.mem_cons_self .., by
-      simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; omega_using [hB]⟩
-  have key : ∀ y ∈ bodyRegions sig wa s, Covers [y.1] ((cwW sig s).rd ++ (cwW sig s).wr) ∧
-      (y.2 = true → Covers [y.1] (cwW sig s).wr) := by
+  have hfr : Covers [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 F, 4 * slots sig⟩]
+      (cwW sig s F).wr :=
+    Covers.one ⟨_, by rw [cwW_wr, hF64]; exact List.mem_cons_self .., by
+      simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; omega_using [hF]⟩
+  have key : ∀ y ∈ bodyRegions sig wa s F, Covers [y.1] ((cwW sig s F).rd ++ (cwW sig s F).wr) ∧
+      (y.2 = true → Covers [y.1] (cwW sig s F).wr) := by
     intro y hy
     rcases List.mem_append.mp hy with hy | hy
     · obtain ⟨h₁, h₂⟩ := hreg y (bufs_mem hy)
@@ -598,28 +594,33 @@ theorem cw_bodyCovers (hl : Sig.noLists sig.params = true) {s : State}
     · obtain ⟨y, hy, -, rfl⟩ := mem_filter_map hx; exact (key y hy).1
   · obtain ⟨y, hy, h2, rfl⟩ := mem_filter_map hx; exact (key y hy).2 h2
 
-/-- What the run of the first function leaves, from the caller's state `s`. -/
-def AfterBody (sig : Sig) (post : sig.Post abi.ptrBits) (stack : Nat) (s c : State) : Prop :=
+/-- What the run of the first function leaves, from the caller's state `s`,
+with a frame of `F` bytes. -/
+def AfterBodyF (sig : Sig) (post : sig.Post abi.ptrBits) (stack F : Nat) (s c : State) : Prop :=
   c.rd = s.rd ∧
-  c.wr = ⟨(s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).setWidth 64, frameSize (slots sig)⟩ :: s.wr ∧
-  c.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig)) ∧
+  c.wr = ⟨(s.gpr .esp - BitVec.ofNat 32 F).setWidth 64, F⟩ :: s.wr ∧
+  c.gpr .esp = s.gpr .esp - BitVec.ofNat 32 F ∧
   (∀ q ∈ calleeSaved, c.gpr q = s.gpr q ∨ q = .esp) ∧
-  Frame (wbufs sig s ++ [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (stack + frameSize (slots sig) + 4),
-    stack + frameSize (slots sig) + 4⟩]) s.mem c.mem ∧
+  Frame (wbufs sig s ++ [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (stack + F + 4),
+    stack + F + 4⟩]) s.mem c.mem ∧
   Curry.apply (sig.words abi.ptrBits) post (stackArgs sig s) s.mem c.mem ((c.gpr .edx ++ c.gpr .eax).setWidth _)
+
+/-- What the run of the first function leaves, with `callWipe`'s frame. -/
+abbrev AfterBody (sig : Sig) (post : sig.Post abi.ptrBits) (stack : Nat) : State → State → Prop :=
+  AfterBodyF sig post stack (frameSize (slots sig))
 
 end
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
-  {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+  {wa : Bool} {stack F : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
 /-- The `n` bytes below the frame, in 64 bits. -/
 theorem below_frame64 (hl : Sig.noLists sig.params = true) {s : State}
-    (hs : (sig.contract abi pre post wa (stack + frameSize (slots sig) + 4) leak).pre s) {n : Nat}
+    (hs : (sig.contract abi pre post wa (stack + F + 4) leak).pre s) {n : Nat}
     (hn : n ≤ stack + 4) :
-    below (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))) n =
-      ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (frameSize (slots sig) + n), n⟩ := by
+    below (s.gpr .esp - BitVec.ofNat 32 F) n =
+      ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (F + n), n⟩ := by
   obtain ⟨hsb, -⟩ := cw_sp hl hs
   rw [below, BitVec.sub_sub, ← BitVec.ofNat_add, Taint.sub_setWidth (by omega_using [hsb, hn])]
 
@@ -639,13 +640,13 @@ theorem cw_body_wp {name : String} {body : Prog isa}
   obtain ⟨hsb, hfit⟩ := cw_sp hl hs
   have hB := frameSize_ge (slots sig)
   obtain ⟨hF, -⟩ := cw_esp64 (wa := wa) hl hs
-  have hag := cw_agree (wa := wa) hl hs
-  obtain ⟨-, f₀, -⟩ := cwW_mem hl hs
-  obtain ⟨hcv, hcw⟩ := cw_bodyCovers (wa := wa) hl hs
+  have hag := cw_agree (wa := wa) hl (frameSize_bound _) hs
+  obtain ⟨-, f₀, -⟩ := cwW_mem hl (frameSize_bound _) hs
+  obtain ⟨hcv, hcw⟩ := cw_bodyCovers (wa := wa) hl (frameSize_bound _) hs
   have hE : (s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig))).toNat =
       (s.gpr .esp).toNat - frameSize (slots sig) := sub_toNat (by omega_using [hsb])
   refine WP.call (k := sig.contract abi pre post wa stack leak) h.1 hsp
-    (by rw [cwW_esp, hE]; omega_using [hd, hsb]) (cw_bodyPre hl hpre hs) hcv hcw ?_
+    (by rw [cwW_esp, hE]; omega_using [hd, hsb]) (cw_bodyPre hl (frameSize_bound _) hpre hs) hcv hcw ?_
   intro c hrd hwr hcs hfr _ ⟨s₂, hm, hg, hq⟩
   have hesp : c.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (frameSize (slots sig)) := by
     rw [hcs .esp (by decide), cwW_esp]
@@ -676,7 +677,7 @@ theorem cw_body_wp {name : String} {body : Prog isa}
           Offset.sub_below _ (by omega_using [hd]) (by omega_using [hd])⟩
   · -- The postcondition, which reads the memory on entry only within the buffers.
     rw [post_stack, show (cwW sig s).callEntry.withRegions _ _ = cwEntry sig wa s from rfl,
-      cwEntry_args hl hs, hm, hg .edx (by decide), hg .eax (by decide)] at hq
+      cwEntry_args hl (frameSize_bound _) hs, hm, hg .edx (by decide), hg .eax (by decide)] at hq
     exact hpost _ _ _ _ _ (stackArgs_length sig s) hag hq
 
 end
@@ -1211,7 +1212,7 @@ theorem cw_wp {name zname : String} {body zcode : Prog isa} {zst : Nat}
   have hres := cw_res hl hs
   refine WP.frameAlloc (by omega_using [hB']) hB (by simp only [frameSize]; omega_using []) (by omega_using [hsb])
     (cw_main_noSp hsp hzsp) ?_
-  refine WP.seq (WP.block ⟨_, (cwW_mem hl hs).1, ?_⟩)
+  refine WP.seq (WP.block ⟨_, (cwW_mem hl (frameSize_bound _) hs).1, ?_⟩)
   refine WP.seq (WP.mono (cw_body_wp h hl hsp hd hpre hpost hs) fun c hc => ?_)
   refine WP.seq (WP.block ⟨_, (cw_zeroArgs (n := n) hl hs hc hj).1, ?_⟩)
   refine WP.seq (WP.mono (cw_zero_wp hz hzsp hzd hzs hl hs hj harr hn hn32 hc) fun g hg => ?_)
@@ -1460,16 +1461,18 @@ theorem Verified.callWipeTail' {post' : sig.Post abi.ptrBits} {name zname : Stri
     refine RelCT.seq (R := fun a b => a = cwW sig σ₁ ∧ b = cwW sig σ₂)
       (RelCT.block_of fun a b hab => ?_) ?_
     · obtain ⟨rfl, rfl⟩ := hab
-      exact ⟨_, _, _, (cwW_mem hl h₁').1, by rw [(cwW_mem hl h₂').1, hsp12], rfl, rfl⟩
+      exact ⟨_, _, _, (cwW_mem hl (frameSize_bound _) h₁').1, by rw [(cwW_mem hl (frameSize_bound _) h₂').1, hsp12],
+        rfl, rfl⟩
     -- The first function.
     refine RelCT.seq (R := fun c₁ c₂ => AfterBody sig post stack σ₁ c₁ ∧ AfterBody sig post stack σ₂ c₂)
       ?_ ?_
     · refine RelCT.mono (RelCT.wp (F₁ := AfterBody sig post stack σ₁) (F₂ := AfterBody sig post stack σ₂)
         (RelCT.callEx h.1 h.2.1 fun a b hab => ?_) fun a b hab => ?_) (fun _ _ h => h) (fun _ _ h => h.2)
       · obtain ⟨rfl, rfl⟩ := hab
-        obtain ⟨c₁, w₁⟩ := cw_bodyCovers (wa := wa) hl h₁'
-        obtain ⟨c₂, w₂⟩ := cw_bodyCovers (wa := wa) hl h₂'
-        exact ⟨_, _, _, _, cw_bodyPre hl hpre h₁', cw_bodyPre hl hpre h₂', cw_bodyPub hl h₁' h₂' hp' hleak,
+        obtain ⟨c₁, w₁⟩ := cw_bodyCovers (wa := wa) hl (frameSize_bound _) h₁'
+        obtain ⟨c₂, w₂⟩ := cw_bodyCovers (wa := wa) hl (frameSize_bound _) h₂'
+        exact ⟨_, _, _, _, cw_bodyPre hl (frameSize_bound _) hpre h₁', cw_bodyPre hl (frameSize_bound _) hpre h₂',
+          cw_bodyPub hl (frameSize_bound _) h₁' h₂' hp' hleak,
           c₁, w₁, c₂, w₂, by rw [cwW_esp, cwW_esp, hsp12]⟩
       · obtain ⟨rfl, rfl⟩ := hab
         exact ⟨cw_body_wp h hl hsp hd hpre hpost h₁', cw_body_wp h hl hsp hd hpre hpost h₂'⟩

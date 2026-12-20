@@ -90,7 +90,7 @@ theorem fwd_wp {name : String} {body : Prog isa}
   have hres := cw_res hl hs
   refine WP.frameAlloc (by omega_using [hB']) hB (by simp only [frameSize]; omega_using []) (by omega_using [hsb])
     (fwd_main_noSp hsp) ?_
-  refine WP.seq (WP.block ⟨_, (cwW_mem hl hs).1, ?_⟩)
+  refine WP.seq (WP.block ⟨_, (cwW_mem hl (frameSize_bound _) hs).1, ?_⟩)
   refine WP.mono (cw_body_wp h hl hsp hd hpre hpost hs) fun c hc mm u fl => ?_
   obtain ⟨-, -, hspc, hcsc, hfs, hq⟩ := hc
   -- The `free` loses the frame's bytes, which lie apart from the buffers and
@@ -166,13 +166,15 @@ theorem fwd_ct {name : String} {body : Prog isa}
   refine RelCT.seq (R := fun a b => a = cwW sig σ₁ ∧ b = cwW sig σ₂)
     (RelCT.block_of fun a b hab => ?_) ?_
   · obtain ⟨rfl, rfl⟩ := hab
-    exact ⟨_, _, _, (cwW_mem hl h₁).1, by rw [(cwW_mem hl h₂).1, hsp12], rfl, rfl⟩
+    exact ⟨_, _, _, (cwW_mem hl (frameSize_bound _) h₁).1, by rw [(cwW_mem hl (frameSize_bound _) h₂).1, hsp12], rfl,
+      rfl⟩
   -- The call.
   refine RelCT.callEx h.1 h.2.1 fun a b hab => ?_
   obtain ⟨rfl, rfl⟩ := hab
-  obtain ⟨c₁, w₁⟩ := cw_bodyCovers (wa := wa) hl h₁
-  obtain ⟨c₂, w₂⟩ := cw_bodyCovers (wa := wa) hl h₂
-  exact ⟨_, _, _, _, cw_bodyPre hl hpre h₁, cw_bodyPre hl hpre h₂, cw_bodyPub hl h₁ h₂ hp hleak,
+  obtain ⟨c₁, w₁⟩ := cw_bodyCovers (wa := wa) hl (frameSize_bound _) h₁
+  obtain ⟨c₂, w₂⟩ := cw_bodyCovers (wa := wa) hl (frameSize_bound _) h₂
+  exact ⟨_, _, _, _, cw_bodyPre hl (frameSize_bound _) hpre h₁, cw_bodyPre hl (frameSize_bound _) hpre h₂,
+    cw_bodyPub hl (frameSize_bound _) h₁ h₂ hp hleak,
     c₁, w₁, c₂, w₂, by rw [cwW_esp, cwW_esp, hsp12]⟩
 
 /-- Code verified against a contract whose arguments take `slots sig` slots

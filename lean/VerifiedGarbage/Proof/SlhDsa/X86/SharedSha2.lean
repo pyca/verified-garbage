@@ -87,10 +87,11 @@ theorem keyGen_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
     b.cmpSp b.cmpStack (InstSha2.xmss_verified T "128s") (InstSha2.xmss_nosp T "128s")
     (InstSha2.xmss_stackUse T "128s")
   refine verifiedScrubbedSlotted (sig := keyGenSig sha2_128s) (stack := 136) hv
-    ((targets_slots _ 4) ▸ slotted_slotted _ _ _ 0) rfl
+    ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (by decide)
     (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s"))
     (by have := (of_scrubFSide (KeyGenSha2.keyGen_side T b "128s")).2.1
-        exact List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using this)) hd hm (by decide) (by show 4 * (4 + 1) ≤ 28; decide) ?_ ?_ ?_ (keyGen_sat _ _) ?_ rfl
+        exact List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using this)) hd hm (by decide)
+    (by show 4 * (8 + 1) ≤ 44; decide) ?_ ?_ ?_ (keyGen_sat _ _) ?_ rfl
     (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
@@ -150,7 +151,7 @@ theorem sign_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.B
         Impl.SlhDsa.X86.SharedSha2.stackS) 32 := by
   obtain ⟨hd, hn, hm, -⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
   refine verifiedScrubbedSlotted (sig := signSig sha2_128s) (stack := 136) (SignSha2.sign_verified T b "128s")
-    ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (Sign.sign2_nosp (SignSha2.hyp T b "128s"))
+    ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (Nat.le_refl _) (Sign.sign2_nosp (SignSha2.hyp T b "128s"))
     (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm (by decide)
     (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (sign_sat _ _) ?_ rfl (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
@@ -248,7 +249,7 @@ theorem verify_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
         Impl.SlhDsa.X86.SharedSha2.stackV) 32 := by
   obtain ⟨hd, hn, hm, -⟩ := of_scrubFSide (VerifySha2.verify_side T b "128s")
   refine verifiedScrubbedSlotted (sig := verifySig sha2_128s) (stack := 100) (verify_verified T b)
-    ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl
+    ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (Nat.le_refl _)
     (VerifyTop.verifyWith_nosp (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream)
       (InstSha2.forsPk_nosp T "128s") (InstSha2.xmssPk_nosp T "128s")))
     (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm (by decide)
@@ -291,16 +292,16 @@ open VG.Impl.SlhDsa.X86.SharedSha2 (share)
 open VG.Impl.CallFwd.X86 (callFwdS)
 
 /-- An entry writes `esp` only in its frames and calls, as its code does. -/
-theorem entry_spSafe {m rb W : Nat} {name sfx : String} {ns : List String} {c : Prog isa}
+theorem entry_spSafe {m k rb W : Nat} {name sfx : String} {ns : List String} {c : Prog isa}
     (hc : NoSp c) :
-    (Impl.Scrub.X86.scrubAll rb W (callFwdS m ns name (share ns sfx m c))).all
+    (Impl.Scrub.X86.scrubAll rb W (callFwdS m k ns name (share ns sfx k c))).all
       (fun i => !isa.writesSp i) = true :=
   scrubAll_spSafe (writesSp_of_noSp (callFwdS_noSp ((slotted_slotted _ _ c 0).noSp hc)))
 
 /-- An entry calls only the slots' functions indirectly. -/
-theorem entry_inames {m rb W : Nat} {name sfx : String} {ns : List String} {c : Prog isa}
+theorem entry_inames {m k rb W : Nat} {name sfx : String} {ns : List String} {c : Prog isa}
     (hn : inames c = []) (hw : inames (Impl.Scrub.X86.wipeBelow W) = []) :
-    ∀ n ∈ inames (Impl.Scrub.X86.scrubAll rb W (callFwdS m ns name (share ns sfx m c))), n ∈ ns := by
+    ∀ n ∈ inames (Impl.Scrub.X86.scrubAll rb W (callFwdS m k ns name (share ns sfx k c))), n ∈ ns := by
   intro n hn'
   simp only [Impl.Scrub.X86.scrubAll, inames, inames_callFwdS, hw, List.append_nil] at hn'
   have := (slotted_slotted _ _ c 0).inames_sub hn n hn'
@@ -309,12 +310,12 @@ theorem entry_inames {m rb W : Nat} {name sfx : String} {ns : List String} {c : 
   exact (mem_slotsOf hq).2.2
 
 /-- An entry has no MMX instruction where its code has none. -/
-theorem entry_noMmx {m rb W : Nat} {name sfx : String} {ns : List String} {c : Prog isa}
+theorem entry_noMmx {m k rb W : Nat} {name sfx : String} {ns : List String} {c : Prog isa}
     (hm : c.allInstrs (fun i => !i.isMmx) = true)
     (hw : (Impl.Scrub.X86.scrubAll rb W (.block [])).allInstrs (fun i => !i.isMmx) = true) :
-    (Impl.Scrub.X86.scrubAll rb W (callFwdS m ns name (share ns sfx m c))).allInstrs
+    (Impl.Scrub.X86.scrubAll rb W (callFwdS m k ns name (share ns sfx k c))).allInstrs
       (fun i => !i.isMmx) = true := by
-  have hm' : ∀ i ∈ instrs (share ns sfx m c), i.isMmx = false := fun i hi => by
+  have hm' : ∀ i ∈ instrs (share ns sfx k c), i.isMmx = false := fun i hi => by
     rcases (slotted_slotted _ _ c 0).instrs_sub i hi with h' | ⟨d, rfl⟩ | rfl
     · rw [Code.allInstrs_eq] at hm
       simpa using List.all_eq_true.mp hm i h'
@@ -581,7 +582,7 @@ theorem signDet_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variant
             rw [← bytesAt_of' (Nat.le_refl _) hb'.2.2.2.1] at h'
             exact h'))
   · exact ⟨r.1, r.2, fun ty _ h => by cases ty <;> cases h⟩
-  · have := entry_noMmx (m := 8) (rb := 32) (W := Impl.SlhDsa.X86.SharedSha2.stackS)
+  · have := entry_noMmx (m := 8) (k := 8) (rb := 32) (W := Impl.SlhDsa.X86.SharedSha2.stackS)
       (name := "vg_slhdsa_sha2_128s_sign_shared") (sfx := T.sfx) (ns := slotNames (fnsOf T b "128s")) hm₀ (by decide)
     simp only [Impl.SlhDsa.X86.Fn.signDetBody, Code.allInstrs, Bool.and_eq_true]
     exact ⟨⟨rfl, by decide, this⟩, rfl⟩

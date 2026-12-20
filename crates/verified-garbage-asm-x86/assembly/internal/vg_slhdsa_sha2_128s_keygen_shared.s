@@ -67,7 +67,7 @@ vg_slhdsa_sha2_128s_keygen_shared:
 	push edx
 	push ecx
 	push eax
-	mov eax, DWORD PTR [esp+52]
+	mov eax, DWORD PTR [esp+68]
 	call eax
 	pop eax
 	pop eax
@@ -170,7 +170,7 @@ vg_slhdsa_sha2_128s_keygen_shared:
 	mov ecx, 1073741824
 	push ecx
 	push eax
-	call {vg_slhdsa_sha2_xmss_128s_s48}
+	call {vg_slhdsa_sha2_xmss_128s_s64}
 	pop eax
 	pop eax
 	movdqu xmm1, XMMWORD PTR [ebx+30496]

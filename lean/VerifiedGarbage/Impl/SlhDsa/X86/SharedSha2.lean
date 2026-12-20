@@ -19,7 +19,11 @@ one of the function it replaces, over the stack its frame and its call add.
 The functions above them keep the names of `Sha2.Fns.ofVariant` without the
 implementation's suffix (`stripSfx`), and with `_s` and how far their stack
 pointer on entry is below the first slot: their code depends on that and on
-nothing else of where they are called from.
+nothing else of where they are called from. Key generation, whose
+arguments take four words, puts its slot where signing's and verification's,
+whose arguments take eight, have their first (a frame of `frameSize 8` bytes,
+`Impl.CallFwd.X86.callFwdS 4 8`), so that it calls the same code of the
+trees (`xmss`, `levels`, `wots4`, `thash4`) as signing does.
 
 Deterministic signing stays a function of each implementation: it calls
 that implementation's entry of signing, as before.
@@ -65,25 +69,25 @@ def share (ns : List String) (sfx : String) (m : Nat) (c : Prog isa) : Prog isa 
 variable (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String)
 
 /-- The stack of each entry: the shared code's, the frame and the return address. -/
-def stackKg : Nat := FnSha2.stackKgSha2 + frameSize 4 + 4
+def stackKg : Nat := FnSha2.stackKgSha2 + frameSize 8 + 4
 def stackS : Nat := FnSha2.stackSSha2 + frameSize 8 + 4
 def stackV : Nat := FnSha2.stackVSha2 + frameSize 8 + 4
 def stackSd : Nat := 36 + stackS
 
 /-- `vg_slhdsa_sha2_{set}_keygen{sfx}`, as emitted. -/
 def keyGen : Prog isa :=
-  scrubAll 0 stackKg (callFwdS 4 (slotNamesKg f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
-    (share (slotNamesKg f) sfx 4 (FnSha2.keyGenBody p f)))
+  scrubAll 0 stackKg (callFwdS 4 8 (slotNamesKg f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
+    (share (slotNamesKg f) sfx 8 (FnSha2.keyGenBody p f)))
 
 /-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted. -/
 def sign : Prog isa :=
-  scrubAll 32 stackS (callFwdS 8 (slotNames f) s!"vg_slhdsa_sha2_{set}_sign_shared"
+  scrubAll 32 stackS (callFwdS 8 8 (slotNames f) s!"vg_slhdsa_sha2_{set}_sign_shared"
     (share (slotNames f) sfx 8 (FnSha2.signCode p f)))
 
 /-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted, with the names `g` of
 the functions verification calls besides `f`'s. -/
 def verify (g : Verify.VFns) : Prog isa :=
-  scrubAll 32 stackV (callFwdS 8 (slotNames f) s!"vg_slhdsa_sha2_{set}_verify_shared"
+  scrubAll 32 stackV (callFwdS 8 8 (slotNames f) s!"vg_slhdsa_sha2_{set}_verify_shared"
     (share (slotNames f) sfx 8 (FnSha2.verifyCode p f g)))
 
 /-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: it calls
