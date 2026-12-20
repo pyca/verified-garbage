@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
@@ -130,8 +131,10 @@ theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
     dsimp only [Nat.reduceDiv]
   case popPair hc =>
+    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ s₁.sp hc.2.1
     refine ⟨_, hc.2.2.2.2.2.2, ?_⟩
-    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
+    have := hc.2.2.1
+    rw [hr, show (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat + n = k + n by bv_omega, hk]
   case free hc =>
     refine ⟨_, hc.2.2.2.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
@@ -147,7 +150,9 @@ theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s
   cases i <;> simp only [isa, push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;>
     simp only [List.head?_cons, Option.some.injEq] at hr <;> subst hr <;> rename_i hc
   · have := hc; bv_omega
-  · have := hc.2.2.2; bv_omega
+  · obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ (s.sp - BitVec.ofNat 64 _) hc.1
+    have := hc.2.2.2
+    rw [hr]; bv_omega
   · have := hc.2.2.2; bv_omega
   · have := hc.2.2.2.1; bv_omega
 

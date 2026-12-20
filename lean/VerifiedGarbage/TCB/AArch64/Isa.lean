@@ -29,7 +29,8 @@ Modelling choices:
   (`FpSafe`, `isa.fp`): only a frame that saved it and `x30`
   as a frame record (`pushPair .x29 .x30`) sets it, to that record, with its
   first instruction (`addSp .x29 0`, `mov x29, sp`), and the frame's pop
-  loads it back. AAPCS64 section 6.4.6 delegates
+  loads it back. The push gives the code no access to the record it stored
+  (`pairRegion`). AAPCS64 section 6.4.6 delegates
   frame-chain requirements to the platform; Apple requires `x29` to always
   address a valid frame record, even when a leaf function omits its own
   record (*Writing ARM64 code for Apple platforms*, "Respect the purpose of
@@ -1593,6 +1594,14 @@ stack: a page, since every push and call accesses the stack at the stack
 pointer it leaves (`emitter.frameAccesses`, "Probes" in `Print.lean`). -/
 def probeStep : Nat := 4096
 
+/-- The bytes of the frame of `pushPair t1 t2 bytes`, whose bottom is `sp`, that
+the code in it may read and write: all of them, but not the frame record of a
+frame that saves the frame pointer (`t1` is `x29`), its lowest 16. So the record
+is as the push stored it for as long as the frame is open, and a profiler that
+follows the frame pointer finds it at every instruction. -/
+def pairRegion (t1 : Reg) (sp : Addr) (bytes : Nat) : Region :=
+  if t1 = .x29 then ⟨sp + 16, bytes - 16⟩ else ⟨sp, bytes⟩
+
 /-- The push of a frame, DDI 0487 C6.2 "STR (immediate)", 64-bit, pre-index
 (`str xr, [sp, #-16]!`): `address = SP[] + offset` with `offset = -16`;
 `Mem[address, 8] = X[t]`; `SP[] = address`. The 16 bytes (the register,
@@ -1636,7 +1645,8 @@ requires the matching region and unchanged SP and permissions.
 (`imm7` scaled by 8, so `-512 ≤ offset ≤ 504`); `Mem[address, 8] = X[t]`;
 `Mem[address + 8, 8] = X[t2]`; `SP[] = address`. The frame is the `bytes`
 bytes from the new stack pointer, the two registers at its bottom and above
-them bytes it does not write, as `alloc`'s; `bytes` is a multiple of 16
+them bytes it does not write, as `alloc`'s; the code in it may access them all,
+but not a frame record (`pairRegion`); `bytes` is a multiple of 16
 (the stack pointer stays aligned) from 16 to 496, the largest that
 `popPair`'s post-index offset (at most 504) can release. Faults if the
 frame would wrap around the address space. This is the shape of a frame
@@ -1690,7 +1700,7 @@ def push : Instr → State → Option State
     if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 64 bytes
       let mem := (s.mem.write sp 8 (s.gpr t1)).write (sp + 8) 8 (s.gpr t2)
-      some { s with sp := sp, mem := mem, wr := ⟨sp, bytes⟩ :: s.wr }
+      some { s with sp := sp, mem := mem, wr := pairRegion t1 sp bytes :: s.wr }
     else none
   | _, _ => none
 
@@ -1768,7 +1778,7 @@ def pop : Instr → State → State → Option State
     else none
   | .popPair t1 t2 bytes, s₁, s₂ =>
     if t1 ≠ t2 ∧ 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 ∧
-        s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, bytes⟩ then
+        s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some (pairRegion t1 s₁.sp bytes) then
       let s₃ := (s₂.write .x t1 (s₂.mem.read s₂.sp 8)).write .x t2 (s₂.mem.read (s₂.sp + 8) 8)
       some { s₃ with
         sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,

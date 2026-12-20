@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
@@ -157,11 +158,14 @@ def poppedPair (t1 t2 : Reg) (bytes : Nat) (s : State) : State :=
     sp := s.sp + BitVec.ofNat 64 bytes, wr := s.wr.tail }
 
 theorem push_pushedPair {t1 t2 : Reg} {bytes : Nat} {s : State}
-    (hn : 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0) (hsp : bytes ≤ s.sp.toNat) :
+    (hn : 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0) (hsp : bytes ≤ s.sp.toNat)
+    (h29 : t1 ≠ .x29 := by decide) :
     isa.push (.pushPair t1 t2 bytes) s = some (pushedPair t1 t2 bytes s) := by
   show push (.pushPair t1 t2 bytes) s = some (pushedPair t1 t2 bytes s)
   unfold push
-  exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hn.1, hn.2.1, hn.2.2, hsp⟩) |>.trans rfl
+  refine (ite_eq_left_of_eq_true _ _ (eq_true ⟨hn.1, hn.2.1, hn.2.2, hsp⟩)).trans ?_
+  dsimp only
+  rw [pairRegion_of_ne h29]; rfl
 
 /-- A pair frame: its body runs from `pushedPair t1 t2 bytes s`, and the pop
 leads to `poppedPair t1' t2' bytes s₂`, of which the postcondition, as
@@ -172,7 +176,8 @@ theorem WP.framePair {t1 t2 t1' t2' : Reg} {bytes : Nat} {body : Prog isa} {s : 
     (hsp : bytes ≤ s.sp.toNat)
     (hb : WP isa body (pushedPair t1 t2 bytes s) fun s₂ => ∀ m u,
       Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₂.mem m →
-        Q { poppedPair t1' t2' bytes s₂ with mem := m, unknowns := u }) :
+        Q { poppedPair t1' t2' bytes s₂ with mem := m, unknowns := u })
+    (h29 : t1 ≠ .x29 := by decide) (h29' : t1' ≠ .x29 := by decide) :
     WP isa (.frame (.pushPair t1 t2 bytes) body (.popPair t1' t2' bytes)) s Q := by
   obtain ⟨t, s₂, he, hq⟩ := hb
   obtain ⟨-, hw, hp⟩ := Exec.rdwr he
@@ -181,10 +186,11 @@ theorem WP.framePair {t1 t2 t1' t2' : Reg} {bytes : Nat} {body : Prog isa} {s : 
         mem := lose s₂.mem s₂.sp bytes s₂.unknowns, unknowns := fun k => s₂.unknowns (k + bytes / 4) } := by
     show pop (.popPair t1' t2' bytes) (pushedPair t1 t2 bytes s) s₂ = _
     unfold pop
+    rw [pairRegion_of_ne h29']
     exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hne, hn.1, hn.2.1, hn.2.2, hp, hw, rfl⟩) |>.trans rfl
   have hl : Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₂.mem (lose s₂.mem s₂.sp bytes s₂.unknowns) := by
     rw [show s.sp - BitVec.ofNat 64 bytes = s₂.sp from hp.symm]; exact lose_frame _ _ _ _
-  exact ⟨_, _, Exec.frame (push_pushedPair hn hsp) he hpop, hq _ _ hl⟩
+  exact ⟨_, _, Exec.frame (push_pushedPair hn hsp h29) he hpop, hq _ _ hl⟩
 
 /-- State after reserving a contiguous stack buffer. Its contents are unspecified. -/
 def allocated (bytes : Nat) (s : State) : State :=
@@ -314,8 +320,11 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
     refine ⟨_, hc.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.1]; exact lose_frame _ _ _ _
   case popPair hc =>
+    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ s₁.sp hc.2.1
     refine ⟨_, hc.2.2.2.2.2.2, ?_⟩
-    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.2.2.2.2.1]; exact lose_frame _ _ _ _
+    have := hc.2.2.1
+    rw [hr, show (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat + n = k + n by bv_omega, hk, ← hc.2.2.2.2.1]
+    exact lose_frame _ _ _ _
   case free hc =>
     refine ⟨_, hc.2.2.2.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.2.2.2.1]; exact lose_frame _ _ _ _
@@ -328,6 +337,25 @@ theorem pop_mem_sp {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s
   rw [hb, Option.some.injEq] at hr
   subst hr
   simpa only [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add] using f
+
+/-- The bytes of a pair frame the code in it may access are among the frame's. -/
+theorem pairRegion_sub {t1 : Reg} {sp : Addr} {n : Nat} (hn : 16 ≤ n) (hn' : n < 2 ^ 64) :
+    ∀ x, (pairRegion t1 sp n).Contains x 1 → (Region.mk sp n).Contains x 1 := by
+  obtain ⟨k, m, hk, hr⟩ := pairRegion_eq t1 sp hn
+  intro x hx
+  rw [hr] at hx
+  simp only [Region.Contains] at hx ⊢
+  bv_omega
+
+/-- `pop_mem_sp` of a pair frame. -/
+theorem pop_mem_pair {j : Instr} {s₁ s₂ s' : State} {t1 : Reg} {n : Nat} (h : isa.pop j s₁ s₂ = some s')
+    (hb : s₁.wr.head? = some (pairRegion t1 s₁.sp n)) (hn : 16 ≤ n) (hn' : n < 2 ^ 64) :
+    Frame [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
+  obtain ⟨r, hr, f⟩ := pop_mem h
+  obtain ⟨k, m, hk, he⟩ := pairRegion_eq t1 s₁.sp hn
+  rw [hb, Option.some.injEq] at hr
+  subst hr
+  rwa [he, show (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat + m = n by bv_omega] at f
 
 /-- A word at offset `d` of a pair frame's `bytes` bytes is in the
 `n + bytes` bytes below the stack pointer. -/
@@ -412,7 +440,7 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
       cases hp
       have heq : 16 * (bytes / 16) = bytes := by omega_using [hc]
       simp only [Code.aarch64Depth, Instr.frameUnits, Nat.mul_add, heq] at hd ⊢
-      have f₂ := pop_mem_sp (n := bytes) hq rfl
+      have f₂ := pop_mem_pair (t1 := t1) (n := bytes) hq rfl hc.1 (by omega_using [hc.2.1])
       have f₁ := ih (by omega_using [hd])
       have h₀ := below_pair_contains s₀.sp (d := 0) (by omega_using [hc]) hd
       rw [show s₀.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 0 = s₀.sp - BitVec.ofNat 64 bytes from
@@ -426,7 +454,7 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
           List.not_mem_nil, or_false] at hr
         rcases hr with rfl | hr | rfl
         · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
-            below_sub (by omega_using []) hd⟩
+            fun x hx => below_sub (by omega_using []) hd x (pairRegion_sub hc.1 (by omega_using [hc.2.1]) x hx)⟩
         · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
         · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
           intro x hx
@@ -619,10 +647,10 @@ theorem WP.frameRegPair {r₁ r₂ : Reg} {main : Prog isa} {s₀ : State} {Q : 
       { s₀ with sp := s₀.sp - 16, mem := (s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr r₁)).write (s₀.sp - 16 + 8) 8 (s₀.gpr r₂) }
       fun s₂ => ∀ m u, Frame [⟨s₀.sp - 16, 16⟩] s₂.mem m →
         Q { (s₂.write .x r₁ (s₀.gpr r₁)).write .x r₂ (s₀.gpr r₂) with sp := s₀.sp, mem := m, unknowns := u })
-    (hn : 16 * main.aarch64Depth + 16 < 2 ^ 64 := by decide +kernel) :
+    (hn : 16 * main.aarch64Depth + 16 < 2 ^ 64 := by decide +kernel) (h29 : r₁ ≠ .x29 := by decide) :
     WP isa (.frame (.pushPair r₁ r₂ 16) main (.popPair r₁ r₂ 16)) s₀ Q := by
   refine WP.framePair (by decide) hne hsp
-    (WP.narrowF (rd := s₀.rd) (wr := s₀.wr) hmain ?_ ?_ ?_ (by omega_using [hn]))
+    (WP.narrowF (rd := s₀.rd) (wr := s₀.wr) hmain ?_ ?_ ?_ (by omega_using [hn])) h29 h29
   · intro a n hi
     exact InRegions_append_cons.mpr (.inr hi)
   · intro a n hi

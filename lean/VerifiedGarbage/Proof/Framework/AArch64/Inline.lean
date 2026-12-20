@@ -399,6 +399,9 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     have hq' := dstOf_ne_of_clobbers hq
     simp only [dstOf, ne_eq, Option.some.injEq] at hq'
     simp [State.flagsAdd, State.write, Ne.symm hq']
+  case pushPair t1 _ _ hc =>
+    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 _) hc.1
+    exact ⟨_, rfl, rfl, fun _ _ => rfl, k, by rw [hr, ← BitVec.ofNat_add, hk], by rw [hr]⟩
   all_goals exact ⟨_, rfl, rfl, fun _ _ => rfl, 0, by rw [BitVec.zero_add] <;> rfl,
     by rw [BitVec.add_zero]⟩
 
@@ -430,10 +433,11 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
     refine ⟨hc.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.1, 0, ?_⟩
     simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2, Option.getD_some, BitVec.zero_add]
   case popPair t1 t2 bytes hc =>
-    refine ⟨hc.2.2.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.2.2.1, 0, ?_⟩
+    obtain ⟨k, n, hk, hr'⟩ := pairRegion_eq t1 s₁.sp hc.2.1
+    refine ⟨hc.2.2.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.2.2.1, k, ?_⟩
     · simp only [clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hr
       simp [State.write, hr.1, hr.2]
-    · simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2.2, Option.getD_some, BitVec.zero_add]
+    · simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2.2, Option.getD_some, hr', ← BitVec.ofNat_add, hk]
 
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :

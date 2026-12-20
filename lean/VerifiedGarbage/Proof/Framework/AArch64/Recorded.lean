@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.AArch64.Framed
 public import VerifiedGarbage.Proof.Framework.EntryLocal
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -450,13 +451,14 @@ theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 
     split at h <;> [rename_i hc; cases h]
     cases h
     have hc' : 16 ≤ n ∧ n ≤ 496 ∧ n % 16 = 0 ∧ n ≤ τ.sp.toNat := hc
+    obtain ⟨k, m, hk, hr⟩ := pairRegion_eq t₁ (τ.sp - BitVec.ofNat 64 n) hc'.1
     refine ⟨_, n, _, ite_eq_left hc, ?_, hc.2.2.1, hc.2.2.2, by simp only [Instr.frameUnits]; omega_using [hc'],
-      rfl, rfl, rfl, fun x hx => ?_, by bv_omega⟩
+      rfl, rfl, rfl, fun x hx => ?_, by rw [hr]; bv_omega⟩
     · simp only [State.gh]
       congr 1
       rw [hw₀ (by omega_using [hc']) hc'.2.2.2 hα]
       exact hw (k := 8) (by omega_using [hc']) hc'.2.2.2 hα
-    · simp only [Region.Contains] at hx; bv_omega
+    · rw [hr] at hx; simp only [Region.Contains] at hx; bv_omega
   case alloc n =>
     split at h <;> [rename_i hc; cases h]
     cases h
@@ -535,7 +537,9 @@ theorem pop_gh {j : Instr} {τ₁ τ₂ σ₁ σ' : State} {β : Ghost} {W V : N
     cases h
     obtain ⟨h₀, h₁, h₁', h₂, h₃, h₄, h₅⟩ := hc
     cases h₅
-    have hn' : bytes = n := by rw [← hn, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
+    have hn' : bytes = n := by
+      obtain ⟨k, m, hk, hr⟩ := pairRegion_eq t₁ τ₁.sp h₁
+      rw [← hn, hr]; bv_omega
     subst hn'
     have h₃' : τ₂.sp = τ₁.sp := h₃
     refine ⟨_, ite_eq_left ⟨h₀, h₁, h₁', h₂, h₃, h₄, rfl⟩, ?_, rfl⟩

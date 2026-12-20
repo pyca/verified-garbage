@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.AArch64.ResidueScrub
 public import VerifiedGarbage.Proof.Framework.AArch64.Unreached
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -83,10 +84,10 @@ the stack pointer, and writes only there. -/
 theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm : AgreeOff X s.mem m)
     (h : push i s = some s₁) :
     ∃ m₁, push i (s.withMem m) = some (s₁.withMem m₁) ∧ AgreeOff X s₁.mem m₁ ∧ Above X s₁ ∧
-      (∀ x, X x → s₁.mem x = s.mem x) ∧ ∀ x, (Region.mk s₁.sp 8).Contains x 1 → ¬ X x := by
-  have hw8 : ∀ {n : Nat} (_ : 8 ≤ n) (_ : n ≤ s.sp.toNat) (x : Addr),
-      (Region.mk (s.sp - BitVec.ofNat 64 n) 8).Contains x 1 → ¬ X x := fun h8 hn x hx =>
-    hA.below hn x (Nat.le_trans hx h8)
+      (∀ x, X x → s₁.mem x = s.mem x) ∧ ∀ x, (Region.mk s₁.sp 16).Contains x 1 → ¬ X x := by
+  have hw16 : ∀ {n : Nat} (_ : 16 ≤ n) (_ : n ≤ s.sp.toNat) (x : Addr),
+      (Region.mk (s.sp - BitVec.ofNat 64 n) 16).Contains x 1 → ¬ X x := fun h16 hn x hx =>
+    hA.below hn x (Nat.le_trans hx h16)
   have hwr : ∀ {n k : Nat} (_ : k + 8 ≤ n) (_ : n ≤ s.sp.toNat) (m' : Mem) (v : BitVec (8 * 8)) (x : Addr),
       X x → (m'.write (s.sp - BitVec.ofNat 64 n + BitVec.ofNat 64 k) 8 v) x = m' x := fun {n k} hk hn m' v x hx => by
     simp only [Mem.write]
@@ -100,7 +101,7 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
     split at h <;> [rename_i hc; cases h]
     cases h
     exact ⟨m, by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl, hm,
-      hA.frame hc.2.2.2 rfl rfl rfl (fun _ hx => hx), fun _ _ => rfl, hw8 (by omega_using [hc]) hc.2.2.2⟩
+      hA.frame hc.2.2.2 rfl rfl rfl (fun _ hx => hx), fun _ _ => rfl, hw16 (by omega_using [hc]) hc.2.2.2⟩
   | pushPair t1 t2 bytes =>
     simp only [push] at h ⊢
     split at h <;> [rename_i hc; cases h]
@@ -108,8 +109,8 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
     refine ⟨(m.write (s.sp - BitVec.ofNat 64 bytes) 8 (s.gpr t1)).write
         (s.sp - BitVec.ofNat 64 bytes + 8) 8 (s.gpr t2),
       by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl,
-      (hm.write _ _ _).write _ _ _, hA.frame hc.2.2.2 rfl rfl rfl (fun _ hx => hx), fun x hx => ?_,
-      hw8 (by omega_using [hc]) hc.2.2.2⟩
+      (hm.write _ _ _).write _ _ _, hA.frame hc.2.2.2 rfl rfl rfl (pairRegion_sub hc.1 (by omega_using [hc.2.1])),
+      fun x hx => ?_, hw16 hc.1 hc.2.2.2⟩
     refine (hwr (k := 8) (by omega_using [hc]) hc.2.2.2 _ _ x hx).trans ?_
     have := hwr (k := 0) (by omega_using [hc]) hc.2.2.2 s.mem (s.gpr t1) x hx
     rwa [BitVec.add_zero] at this
@@ -118,7 +119,7 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
     split at h <;> [rename_i hc; cases h]
     cases h
     refine ⟨m.write (s.sp - 16) 8 (s.gpr r), by simp only [State.withMem_sp, hc, ite_true]; rfl,
-      hm.write _ _ _, hA.frame hc rfl rfl rfl (fun _ hx => hx), fun x hx => ?_, hw8 (n := 16) (by decide) hc⟩
+      hm.write _ _ _, hA.frame hc rfl rfl rfl (fun _ hx => hx), fun x hx => ?_, hw16 (n := 16) (by decide) hc⟩
     have := hwr (n := 16) (k := 0) (by decide) hc s.mem (s.gpr r) x hx
     rwa [BitVec.add_zero] at this
   | allocDyn r tmp max =>
@@ -127,7 +128,7 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
     cases h
     refine ⟨m.write (s.sp - BitVec.ofNat 64 ((s.gpr r).toNat + 16)) 8 s.sp, (ite_eq_left hc).trans rfl,
       hm.write _ _ _, hA.frame hc.2.2.2.1 rfl rfl rfl (fun x hx => ?_), fun x hx => ?_,
-      hw8 (by omega) hc.2.2.2.1⟩
+      hw16 (by omega) hc.2.2.2.1⟩
     · have := hc.2.2.2.1
       have := s.sp.isLt
       simp only [Region.Contains] at hx ⊢; bv_omega
@@ -144,7 +145,9 @@ theorem pop_above {i j : Instr} {s s₁ s₂ s' : State} (hA : Above X s) (hp : 
     cases i <;> simp only [push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;>
       simp only [List.head?_cons, Option.some.injEq] at hr <;> subst hr <;> rename_i hc
     · exact ⟨16, hc, rfl, by bv_omega⟩
-    · exact ⟨_, hc.2.2.2, rfl, by bv_omega⟩
+    · obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ (s.sp - BitVec.ofNat 64 _) hc.1
+      have := hc.2.2.2
+      exact ⟨_, this, rfl, by rw [hr]; bv_omega⟩
     · exact ⟨_, hc.2.2.2, rfl, by bv_omega⟩
     · exact ⟨_, hc.2.2.2.1, rfl, by have := hc.2.2.2.1; bv_omega⟩
   intro x hx
@@ -237,6 +240,13 @@ abbrev record (s : State) : Region := ⟨s.sp - BitVec.ofNat 64 16, 16⟩
 def withRecord (s : State) : Mem :=
   (s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x29)).write (s.sp - BitVec.ofNat 64 16 + 8) 8 (s.gpr .x30)
 
+/-- What the code in `framed`'s frame may access of it: nothing. -/
+abbrev noBytes (s : State) : Region := pairRegion .x29 (s.sp - BitVec.ofNat 64 16) 16
+
+/-- The state `framed`'s push leaves, when it is called from `s`. -/
+def recordPushed (s : State) : State :=
+  { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecord s, wr := noBytes s :: s.wr }
+
 /-- The state `framed` returns in, called from `s`, when its code ends in `u`
 from `inner s`, with the memory `m`. -/
 def framedEnd (s u : State) (m : Mem) : State :=
@@ -272,15 +282,15 @@ theorem framed_run {c : Prog isa} {s u : State} {t : List Leak} (hsp : 16 ≤ s.
     (Exec.above e (hA.congr rfl rfl rfl) (m := withRecord s) fun _ _ => rfl).choose_spec.2.2
   obtain ⟨hr, hw, hs⟩ := Exec.rdwr he
   have hs' : u.sp = s.sp - BitVec.ofNat 64 16 := hs
-  have hpush : isa.push (.pushPair .x29 .x30 16) s = some (pushedPair .x29 .x30 16 s) :=
-    push_pushedPair (by decide) hsp
-  have hblk : Exec isa (.block [.addSp .x29 0]) (pushedPair .x29 .x30 16 s) []
-      (((inner s).withMem (withRecord s)).withRegions s.rd (record s :: s.wr)) :=
+  have hpush : isa.push (.pushPair .x29 .x30 16) s = some (recordPushed s) :=
+    ite_eq_left ⟨by decide, by decide, by decide, hsp⟩
+  have hblk : Exec isa (.block [.addSp .x29 0]) (recordPushed s) []
+      (((inner s).withMem (withRecord s)).withRegions s.rd (noBytes s :: s.wr)) :=
     .block (by
       simp only [execBlock, isa, reduceExec, show (0 : Nat) < 4096 by decide, ite_true, Option.map_some,
-        addrs, List.map_nil, List.append_nil, State.write, pushedPair, BitVec.add_zero, BitVec.setWidth_eq]
+        addrs, List.map_nil, List.append_nil, State.write, recordPushed, noBytes, BitVec.add_zero, BitVec.setWidth_eq]
       rfl)
-  have hwid := Exec.widen e (rd := s.rd) (wr := record s :: s.wr)
+  have hwid := Exec.widen e (rd := s.rd) (wr := noBytes s :: s.wr)
     (Covers.append (Covers.refl _) (Covers.of_mem fun r hr => List.mem_cons_of_mem _ hr))
     (Covers.of_mem fun r hr => List.mem_cons_of_mem _ hr)
   have hread₁ : m.read (s.sp - BitVec.ofNat 64 16) 8 = s.gpr .x29 := by
@@ -294,10 +304,10 @@ theorem framed_run {c : Prog isa} {s u : State} {t : List Leak} (hsp : 16 ≤ s.
     simp only [withRecord, Mem.write]
     rw [Mem.sub_ofNat_toNat _ (by omega_using [hi]), ite_eq_left hi]
   refine ⟨lose m (s.sp - BitVec.ofNat 64 16) 16 u.unknowns, ?_, fun x => ?_⟩
-  · have hpop : isa.pop (.popPair .x29 .x30 16) (pushedPair .x29 .x30 16 s)
-        ((u.withMem m).withRegions s.rd (record s :: s.wr)) =
+  · have hpop : isa.pop (.popPair .x29 .x30 16) (recordPushed s)
+        ((u.withMem m).withRegions s.rd (noBytes s :: s.wr)) =
         some (framedEnd s u (lose m (s.sp - BitVec.ofNat 64 16) 16 u.unknowns)) := by
-      simp only [isa, pop, State.withRegions, State.withMem, pushedPair, hs', List.head?_cons, List.tail_cons,
+      simp only [isa, pop, State.withRegions, State.withMem, recordPushed, noBytes, hs', List.head?_cons, List.tail_cons,
         ne_eq, reduceCtorEq, not_false_eq_true, Nat.le_refl, Nat.reduceLeDiff, Nat.reduceMod, and_self, ite_true,
         BitVec.sub_add_cancel, hread₁, hread₂, State.write, BitVec.setWidth_eq, framedEnd, Nat.reduceDiv]
     have hex := Exec.frame hpush (Exec.seq hblk hwid) hpop

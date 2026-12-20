@@ -286,14 +286,14 @@ def pushF (W : Nat) (τ : T) (i : Instr) : Option T :=
   match τ.2, i with
   | some d, .alloc b => if d + b ≤ W then some (τ.1, some (d + b)) else none
   | some d, .push _ => if d + 16 ≤ W then some (τ.1, some (d + 16)) else none
-  | some d, .pushPair _ _ b => if d + b ≤ W then some (τ.1, some (d + b)) else none
+  | some d, .pushPair t1 _ b => if t1 = .x29 then none else if d + b ≤ W then some (τ.1, some (d + b)) else none
   | _, _ => none
 
 def popF (τ : T) (j : Instr) : Option T :=
   match τ.2, j with
   | some d, .free b => if b ≤ d then some (τ.1, some (d - b)) else none
   | some d, .pop r => if 16 ≤ d then some (eraseT τ.1 r, some (d - 16)) else none
-  | some d, .popPair t1 t2 b => if b ≤ d then some (eraseT (eraseT τ.1 t1) t2, some (d - b)) else none
+  | some d, .popPair t1 t2 b => if t1 = .x29 then none else if b ≤ d then some (eraseT (eraseT τ.1 t1) t2, some (d - b)) else none
   | _, _ => none
 
 def meetF (τ σ : T) : T := (rtaintB.meet τ.1 σ.1, if τ.2 = σ.2 then τ.2 else none)
@@ -432,9 +432,10 @@ theorem pushF_sound {W : Nat} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : 
           · exact Or.inl hr
           · exact Or.inr (Or.inr hr))) hw
     case pushPair t1 t2 b =>
+      split at hs <;> [cases hs; rename_i h29]
       split at hs <;> [rename_i hle; cases hs]
       obtain rfl := Option.some.inj hs
-      simp only [push] at e₁ e₂
+      simp only [push, pairRegion_of_ne h29] at e₁ e₂
       split at e₁ <;> [skip; cases e₁]
       split at e₂ <;> [rename_i hc₂; cases e₂]
       obtain rfl := Option.some.inj e₁
@@ -523,9 +524,10 @@ theorem popF_sound {W : Nat} {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ 
         rw [lose_out (by rw [hsp]; exact hnx), lose_out hnx]
         exact hm
     case popPair t1 t2 n =>
+      split at hs <;> [cases hs; rename_i h29]
       split at hs <;> [rename_i hle; cases hs]
       obtain rfl := Option.some.inj hs
-      simp only [pop] at e₁ e₂
+      simp only [pop, pairRegion_of_ne h29] at e₁ e₂
       split at e₁ <;> [rename_i h₁; cases e₁]
       split at e₂ <;> [rename_i h₂; cases e₂]
       obtain rfl := Option.some.inj e₁

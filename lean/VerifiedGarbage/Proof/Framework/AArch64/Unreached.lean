@@ -198,18 +198,18 @@ theorem Unreached.withRegions {D : Nat} {s s' : State} (h : Unreached X D s) (hr
     (hs : s'.sp = s.sp) : Unreached X D s' :=
   ⟨by rw [hr, hw]; exact h.regions, by rw [hs]; exact h.room, by rw [hs]; exact h.stack⟩
 
-/-- The word at the bottom of a frame of `n` bytes below the stack pointer is
+/-- The two words at the bottom of a frame of `n` bytes below the stack pointer are
 not in `X`. -/
-theorem Unreached.word {D n : Nat} {s : State} (hA : Unreached X D s) (h8 : 8 ≤ n) (hn : n ≤ D) :
-    ∀ x, (Region.mk (s.sp - BitVec.ofNat 64 n) 8).Contains x 1 → ¬ X x := fun x hx =>
-  hA.stack x (below_sub hn (Nat.lt_of_le_of_lt hA.room s.sp.isLt) x (Nat.le_trans hx h8))
+theorem Unreached.word {D n : Nat} {s : State} (hA : Unreached X D s) (h16 : 16 ≤ n) (hn : n ≤ D) :
+    ∀ x, (Region.mk (s.sp - BitVec.ofNat 64 n) 16).Contains x 1 → ¬ X x := fun x hx =>
+  hA.stack x (below_sub hn (Nat.lt_of_le_of_lt hA.room s.sp.isLt) x (Nat.le_trans hx h16))
 
 /-- Opening a frame, with other bytes in `X`; the frame's bytes are not in
 `X`, and those its body may use are below them. -/
 theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X D s) (hd : 16 * i.frameUnits ≤ D)
     {m : Mem} (hm : AgreeOff X s.mem m) (h : push i s = some s₁) :
     ∃ m₁, push i (s.withMem m) = some (s₁.withMem m₁) ∧ AgreeOff X s₁.mem m₁ ∧
-      Unreached X (D - 16 * i.frameUnits) s₁ ∧ ∀ x, (Region.mk s₁.sp 8).Contains x 1 → ¬ X x := by
+      Unreached X (D - 16 * i.frameUnits) s₁ ∧ ∀ x, (Region.mk s₁.sp 16).Contains x 1 → ¬ X x := by
   have hlt : D < 2 ^ 64 := Nat.lt_of_le_of_lt hA.room s.sp.isLt
   cases i with
   | alloc bytes =>
@@ -252,8 +252,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
       simp only [List.mem_append, List.mem_cons] at hr
       rcases hr with hr | rfl | hr
       · exact hA.regions r (List.mem_append_left _ hr) x hx
-      · refine hA.stack x (below_sub hd hlt x ?_)
-        exact hx
+      · exact hA.stack x (below_sub hd hlt x (pairRegion_sub hc.1 (by omega_using [hc.2.1]) x hx))
       · exact hA.regions r (List.mem_append_right _ hr) x hx
     · change D - bytes ≤ (s.sp - BitVec.ofNat 64 bytes).toNat
       have hb64 : (BitVec.ofNat 64 bytes).toNat = bytes :=
@@ -319,7 +318,7 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
 
 /-- Closing a frame, with other bytes in `X`. -/
 theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreached X D s₂) {m₁ m₂ : Mem}
-    (hm : AgreeOff X s₂.mem m₂) (hX : ∀ x, (Region.mk s₁.sp 8).Contains x 1 → ¬ X x)
+    (hm : AgreeOff X s₂.mem m₂) (hX : ∀ x, (Region.mk s₁.sp 16).Contains x 1 → ¬ X x)
     (h : pop j s₁ s₂ = some s') :
     ∃ m', pop j (s₁.withMem m₁) (s₂.withMem m₂) = some (s'.withMem m') ∧ AgreeOff X s'.mem m' := by
   cases j with
@@ -345,19 +344,10 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     simp only [pop] at h ⊢
     split at h <;> [rename_i hc; cases h]
     cases h
-    have hw : (⟨s₁.sp, bytes⟩ : Region) ∈ s₂.rd ++ s₂.wr := by
-      rw [hc.2.2.2.2.2.1]
-      exact List.mem_append_right _ (List.mem_of_mem_head? hc.2.2.2.2.2.2)
-    have hread₁ : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 := by
-      refine read_unreached hA hm ⟨⟨s₁.sp, bytes⟩, hw, ?_⟩
-      rw [hc.2.2.2.2.1]; simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]
-      omega_using [hc.2.1]
-    have hread₂ : s₂.mem.read (s₂.sp + 8) 8 = m₂.read (s₂.sp + 8) 8 := by
-      refine read_unreached hA hm ⟨⟨s₁.sp, bytes⟩, hw, ?_⟩
-      rw [hc.2.2.2.2.1]; simp only [Region.Contains]
-      rw [show s₁.sp + 8 - s₁.sp = 8 by rw [BitVec.add_comm, BitVec.add_sub_cancel],
-        show (8 : Addr).toNat = 8 from rfl]
-      omega_using [hc.2.1]
+    have hread₁ : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 := read_agree hm fun x hx =>
+      hX x (hc.2.2.2.2.1 ▸ Nat.le_trans hx (by decide : 8 ≤ 16))
+    have hread₂ : s₂.mem.read (s₂.sp + 8) 8 = m₂.read (s₂.sp + 8) 8 := read_agree hm fun x hx =>
+      hX x (by rw [hc.2.2.2.2.1] at hx; simp only [Region.Contains] at hx ⊢; bv_omega)
     rw [hc.2.2.2.2.1] at hread₁ hread₂
     refine ⟨_, ?_, hm.lose _ _ _⟩
     simp only [State.withMem_sp, State.withMem_wr, hc, ne_eq, not_false_eq_true, and_self, ite_true,
@@ -369,7 +359,7 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     · rename_i b v hd
       split at h <;> [rename_i hc; cases h]
       cases h
-      have hread : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 := read_agree hm (hc.2.1 ▸ hX)
+      have hread : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 := read_agree hm fun x hx => hX x (hc.2.1 ▸ Nat.le_trans hx (by decide : 8 ≤ 16))
       simp only [State.withMem_wr, hd]
       refine ⟨_, (ite_eq_left ?_).trans rfl, hm.lose _ _ _⟩
       simp only [State.withMem_sp, State.withMem_mem]; rw [← hread]; exact hc

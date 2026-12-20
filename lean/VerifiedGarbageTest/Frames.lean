@@ -353,13 +353,22 @@ def a64Dyn : Option AArch64.State := AArch64.push (.allocDyn .x0 .x9 0x4000) a64
 
 -- A frame record: `stp x29, x30, [sp, #-32]!`, the caller's frame pointer below
 -- the return address at the new `sp`, then `mov x29, sp`, which makes it the
--- frame pointer's, and `ldp x29, x30, [sp], #32`, which loads both back.
+-- frame pointer's, and `ldp x29, x30, [sp], #32`, which loads both back. The
+-- code in the frame may access the 16 bytes above the record, not the record.
 def a64r : AArch64.State :=
   { a64d with gpr := fun r => if r = .x30 then 0x4444 else if r = .x29 then 0x12340 else 0 }
 def a64Fp : Option AArch64.State := (AArch64.push (.pushPair .x29 .x30 32) a64r).bind (AArch64.exec (.addSp .x29 0))
 
 #guard (a64Fp.map fun s => (s.sp, AArch64.isa.fp s, s.mem.read 0xffe0 8, s.mem.read 0xffe8 8, s.wr.map (·.len))) ==
-  some (0xffe0, 0xffe0, 0x12340, 0x4444, [32, 8])
+  some (0xffe0, 0xffe0, 0x12340, 0x4444, [16, 8])
+#guard (a64Fp.map fun s => s.wr.map (·.base)) == some [0xfff0, 0x8000]
+#guard [0, 8, 16, 24].map (fun off => (a64Fp.bind (AArch64.exec (.strSp .x0 off))).isSome) ==
+  [false, false, true, true]
+#guard [0, 8, 16, 24].map (fun off => (a64Fp.bind (AArch64.exec (.ldrSp .x0 off))).isSome) ==
+  [false, false, true, true]
+-- A pair without the frame pointer is no record: all of its frame is the code's.
+#guard ((AArch64.push (.pushPair .x30 .x19 32) a64r).map fun s => (s.wr.map (·.base), s.wr.map (·.len))) ==
+  some ([0xffe0, 0x8000], [32, 8])
 #guard ((a64Fp.bind fun s => AArch64.pop (.popPair .x29 .x30 32) s (s.write .x .x30 1)).map fun s =>
     (s.sp, AArch64.isa.fp s, s.gpr .x30, s.wr.map (·.len))) == some (0x10000, 0x12340, 0x4444, [8])
 

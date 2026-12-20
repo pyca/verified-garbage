@@ -1232,7 +1232,7 @@ def pushG (W : Nat) (τ : T) (i : Instr) : Option T :=
         ptrs))
     else none
   | some (d, P, ptrs), .pushPair t1 t2 b =>
-    if d + b ≤ W then
+    if t1 = .x29 then none else if d + b ≤ W then
       some (τ.1, some (d + b,
         setWinSlot (setWinSlot P (W - d - b) (τ.1.1.1.1.1.mem t1)) (W - d - b + 8) (τ.1.1.1.1.1.mem t2), ptrs))
     else none
@@ -1244,7 +1244,7 @@ def popG (τ : T) (j : Instr) : Option T :=
   | some (d, P, ptrs), .pop r =>
     if 16 ≤ d then some (eraseT τ.1 r, some (d - 16, P, ptrs.filter (·.1 != r))) else none
   | some (d, P, ptrs), .popPair t1 t2 b =>
-    if b ≤ d then
+    if t1 = .x29 then none else if b ≤ d then
       some (eraseT (eraseT τ.1 t1) t2, some (d - b, P, ptrs.filter (fun e => e.1 != t1 && e.1 != t2)))
     else none
   | _, _ => none
@@ -1394,17 +1394,18 @@ theorem pushG_sound {W : Nat} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : 
     · show PtrsOk (wbase (s₂.sp - 16) (d + 16) W) ptrs _ _
       rw [wbase_sub16]; exact hp
   case pushPair t1 t2 b =>
+    split at hs <;> [cases hs; rename_i h29]
     split at hs <;> [rename_i hle; cases hs]
     obtain rfl := Option.some.inj hs
     obtain ⟨d', hd', hD'⟩ := pushF_sound (τ := (τb, some d)) (τ' := (τb, some (d + b)))
-      ⟨d, Or.inl rfl, hD⟩ (by simp only [pushF, hle, ↓reduceIte]) e₁ e₂
+      ⟨d, Or.inl rfl, hD⟩ (by simp only [pushF, h29, hle, ↓reduceIte]) e₁ e₂
     have : d' = d + b := by
       rcases hd' with h | h
       · exact (Option.some.inj h).symm
       · cases h
     subst this
     have hW := hD.2.2.1
-    simp only [push] at e₁ e₂
+    simp only [push, pairRegion_of_ne h29] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]
     split at e₂ <;> [rename_i hc; cases e₂]
     obtain rfl := Option.some.inj e₁
@@ -1487,17 +1488,18 @@ theorem popG_sound {W : Nat} {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ 
       rw [RegUpd.gpr_write_of_ne b₁ .x _ hne', RegUpd.gpr_write_of_ne b₂ .x _ hne']
       exact hp e he
   case popPair t1 t2 n =>
+    split at hs <;> [cases hs; rename_i h29]
     split at hs <;> [rename_i hle; cases hs]
     obtain rfl := Option.some.inj hs
     obtain ⟨d', hd', hD'⟩ := popF_sound (τ := (τb, some d))
       (τ' := (eraseT (eraseT τb t1) t2, some (d - n)))
-      ⟨d, Or.inl rfl, hD⟩ (by simp only [popF, hle, ↓reduceIte]) e₁ e₂
+      ⟨d, Or.inl rfl, hD⟩ (by simp only [popF, h29, hle, ↓reduceIte]) e₁ e₂
     have : d' = d - n := by
       rcases hd' with h | h
       · exact (Option.some.inj h).symm
       · cases h
     subst this
-    simp only [pop] at e₁ e₂
+    simp only [pop, pairRegion_of_ne h29] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]
     split at e₂ <;> [skip; cases e₂]
     obtain rfl := Option.some.inj e₁

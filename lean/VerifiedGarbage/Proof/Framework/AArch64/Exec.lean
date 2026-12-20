@@ -246,6 +246,17 @@ theorem execBlock_sp {is : List Instr} {s s' : State} {t : List Leak}
       obtain ⟨rfl, -⟩ := he'
       rw [ih h]; exact exec_sp he
 
+theorem pairRegion_of_ne {t1 : Reg} (h : t1 ≠ .x29) (sp : Addr) (bytes : Nat) :
+    pairRegion t1 sp bytes = ⟨sp, bytes⟩ := ite_eq_right h
+
+/-- The region of a pair frame of `bytes` bytes at `sp` ends where the frame
+does, and starts at `sp` or above the frame record. -/
+theorem pairRegion_eq (t1 : Reg) (sp : Addr) {bytes : Nat} (h : 16 ≤ bytes) :
+    ∃ k n, k + n = bytes ∧ pairRegion t1 sp bytes = ⟨sp + BitVec.ofNat 64 k, n⟩ := by
+  by_cases h' : t1 = .x29
+  · exact ⟨16, bytes - 16, Nat.add_sub_cancel' h, ite_eq_left h'⟩
+  · exact ⟨0, bytes, Nat.zero_add _, by rw [pairRegion_of_ne h', BitVec.add_zero]⟩
+
 /-- Opening a frame subtracts its size from SP: its region's, `k` bytes
 above the new SP, and those `k` bytes. -/
 theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
@@ -254,6 +265,9 @@ theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
   cases i <;> simp only [push, reduceCtorEq] at h
   all_goals split at h <;> cases h
   case allocDyn => exact ⟨16, _, rfl, by rw [← BitVec.ofNat_add, Nat.add_comm] <;> rfl⟩
+  case pushPair t1 _ _ hc =>
+    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 _) hc.1
+    exact ⟨k, n, congrArg some hr, by rw [← BitVec.ofNat_add, hk]⟩
   all_goals exact ⟨0, _, by rw [BitVec.add_zero] <;> rfl, by rw [BitVec.zero_add] <;> rfl⟩
 
 /-- Closing a frame adds back exactly its region's size. -/
@@ -274,7 +288,8 @@ theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s'
   case free bytes hc =>
     exact ⟨hc.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
   case popPair bytes hc =>
-    exact ⟨hc.2.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
+    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ s₁.sp hc.2.1
+    exact ⟨hc.2.2.2.2.1, k, n, hc.2.2.2.2.2.2.trans (congrArg some hr), by rw [← BitVec.ofNat_add, hk]⟩
 
 theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c s t s') :
     s'.sp = s.sp := by

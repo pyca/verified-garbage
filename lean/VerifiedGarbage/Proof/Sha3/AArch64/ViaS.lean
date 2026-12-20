@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Sha3.AArch64.ViaD8At
 public import VerifiedGarbage.Proof.Framework.AArch64.MemIn
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFillI
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipe
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
@@ -101,27 +102,31 @@ theorem execBlock_memOff : ∀ {is : List Instr} {s s' : State} {t : List Leak},
       rw [hw] at o w
       exact ⟨fun x hx => by have := ho x hx; rw [← hm] at this; exact this.trans (o x hx), w⟩
 
-/-- What a push does. -/
+/-- What a push does: the frame's region starts `k` bytes above the new `sp`
+(16 for a frame record, which the code may not access). -/
 theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hi : fixedFrame i = true) :
     pushBytes i ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 (pushBytes i) ∧
-      s₁.wr = ⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩ :: s.wr ∧ s₁.rd = s.rd ∧
+      (∃ k ≤ pushBytes i, s₁.wr =
+        ⟨s.sp - BitVec.ofNat 64 (pushBytes i) + BitVec.ofNat 64 k, pushBytes i - k⟩ :: s.wr) ∧ s₁.rd = s.rd ∧
       s₁.syms = s.syms ∧ MemOff [⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩] s.mem s₁.mem := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   case allocDyn => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
     rename_i hb
-    exact ⟨hb.2.2.2, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
+    exact ⟨hb.2.2.2, rfl, ⟨0, Nat.zero_le _, by rw [BitVec.add_zero]; rfl⟩, rfl, rfl, fun _ _ => rfl⟩
   case push r =>
     split at h <;> cases h
     rename_i hb
-    refine ⟨hb, rfl, rfl, rfl, rfl, ?_⟩
+    refine ⟨hb, rfl, ⟨0, Nat.zero_le _, by rw [BitVec.add_zero]; rfl⟩, rfl, rfl, ?_⟩
     exact memOff_write_in ⟨_, List.mem_singleton_self _, by
       simp [Region.Contains, pushBytes, frameBytes]⟩ _ _
   case pushPair t1 t2 b =>
     split at h <;> cases h
     rename_i hb
-    refine ⟨hb.2.2.2, rfl, rfl, rfl, rfl, ?_⟩
+    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 b) hb.1
+    refine ⟨hb.2.2.2, rfl, ⟨k, Nat.le.intro hk, congrArg (· :: s.wr) (hr.trans ?_)⟩, rfl, rfl, ?_⟩
+    · rw [show n = pushBytes (.pushPair t1 t2 b) - k from Nat.eq_sub_of_add_eq' hk]; rfl
     have hw₁ : InRegions [⟨s.sp - BitVec.ofNat 64 b, b⟩] (s.sp - BitVec.ofNat 64 b) 8 :=
       ⟨_, List.mem_singleton_self _, by
         simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩
@@ -152,7 +157,8 @@ theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (
 
 /-- What a push leaves, for frames of every size: it moves `sp` down by `n`
 bytes, changing memory only in them, and gives the frame the bytes from `k`
-above the new `sp` (16 for `allocDyn`, the back chain below them). -/
+above the new `sp` (16 for `allocDyn` and for a frame record, the back chain or
+the record below them). -/
 theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ n k, k ≤ n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
       s₁.wr = ⟨s₁.sp + BitVec.ofNat 64 k, n - k⟩ :: s.wr ∧ MemOff [⟨s₁.sp, n⟩] s.mem s₁.mem := by
@@ -166,8 +172,8 @@ theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
         by rw [Nat.add_sub_cancel]; rfl, ?_⟩
       exact memOff_write_in ⟨_, List.mem_singleton_self _, by
         simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩ _ _
-  · obtain ⟨hn, h₁, hw, -, -, ho⟩ := push_spec h hf
-    exact ⟨pushBytes i, 0, Nat.zero_le _, hn, h₁, by rw [hw, BitVec.add_zero, h₁, Nat.sub_zero],
+  · obtain ⟨hn, h₁, ⟨k, hk, hw⟩, -, -, ho⟩ := push_spec h hf
+    exact ⟨pushBytes i, k, hk, hn, h₁, by rw [hw, h₁],
       by rwa [h₁]⟩
 
 theorem frame_notIn {sp x : Addr} {n : Nat} (hn : n ≤ sp.toNat) (hx : sp.toNat ≤ x.toNat) :
@@ -264,7 +270,7 @@ theorem SL.call {L : List String} {d : Nat} {s s' : State} (hc : isa.call s = so
 
 theorem SL.push {L : List String} {d : Nat} {i : Instr} {s s' : State} (hc : isa.push i s = some s')
     (hi : fixedFrame i = true) (h : SL L d s) : SL L (d + pushBytes i) s' := by
-  obtain ⟨hn, h₁, hw, hr, hy, ho⟩ := push_spec hc hi
+  obtain ⟨hn, h₁, ⟨k, hk, hw⟩, hr, hy, ho⟩ := push_spec hc hi
   have hsp : s'.sp.toNat = s.sp.toNat - pushBytes i := by
     rw [h₁, BitVec.toNat_sub, BitVec.toNat_ofNat]; have := s.sp.isLt; omega
   have hd : ∀ x, s.sp.toNat + d ≤ x.toNat → ¬ Region.Contains ⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩ x 1 :=
@@ -274,7 +280,11 @@ theorem SL.push {L : List String} {d : Nat} {i : Instr} {s s' : State} (hc : isa
   · rw [hw] at hr
     rcases List.mem_cons.mp hr with rfl | hr
     · intro x hx
-      refine hd x ?_
+      refine fun hc => hd x ?_ (?_ : Region.Contains _ _ _)
+      rotate_left
+      · generalize pushBytes i = n at hk hn hc ⊢
+        simp only [Region.Contains] at hc ⊢
+        bv_omega
       have := h.1
       simp only [Region.Contains, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at hx
       have := x.isLt; have := s.sp.isLt
