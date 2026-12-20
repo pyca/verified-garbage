@@ -91,8 +91,8 @@ theorem ct_argsA (hr : Agree P [.s2]) :
 
 /-- The capture of the private key values, and the type of the leaves. -/
 theorem ct_cap (hr : Agree P [.s2, .s6, .s7, .s8]) :
-    RelCT isa P (.block (([.add .t3 .s7 .s8] : List Instr) ++ (List.range 4).flatMap (Fors.captureSk ⟨p.n, p.len⟩) ++
-      (List.range 4).flatMap (fun k' => setField .s2 (Layout.laneA k' + (⟨p.n, p.len⟩ : Layout).adrsOff + 16) 3)))
+    RelCT isa P (.seq (Fors.caps ⟨p.n, p.len⟩)
+      (.block ((List.range 4).flatMap (fun k' => setField .s2 (Layout.laneA k' + (⟨p.n, p.len⟩ : Layout).adrsOff + 16) 3))))
       fun _ _ => True := by
   have hl := hz.len
   rcases hN with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
