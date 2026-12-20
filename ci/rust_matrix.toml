@@ -32,8 +32,10 @@ rust = "stable"
 
 # ARMv7: cross-compiled on the ARM64 host, in the same Dockerfile's 64-bit
 # image for it, whose Cargo runs the tests (ci/arm32-run) natively when the
-# CPU has AArch32 and under QEMU when it doesn't: some runners are Neoverse
-# V3, which has none, and on which a 32-bit container can't even start.
+# CPU has AArch32 and under QEMU when it doesn't (the qemu-arm that
+# ci/qemu.toml pins, which ci.yml installs ahead of the image's own): some
+# runners are Neoverse V3, which has none, and on which a 32-bit container
+# can't even start.
 [[rust]]
 name = "Linux, ARMv7"
 os = "ubuntu-26.04-arm"

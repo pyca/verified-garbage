@@ -576,9 +576,17 @@ jobs:
 
       - name: Install Rust
         run: rustup toolchain install ${{ matrix.rust }} --profile minimal --component llvm-tools ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+      # The QEMU that ci/qemu.toml pins: the runner of the entries with `qemu`
+      # (below), and ARMv7's fallback, ci/arm32-run's on an ARM64 runner whose
+      # cores have no AArch32 (before the armv7-cross image's own qemu-arm).
+      - if: ${{ matrix.qemu || matrix.arch == 'arm' }}
+        uses: ./.github/actions/qemu
+        with:
+          guest: ${{ matrix.qemu || 'arm' }}
       # PPC64LE and RISC-V (ci/rust_matrix.toml's entries with `qemu`):
       # cross-compiled for `target`, linked with the GNU cross-compiler of
-      # `cross`, and run by QEMU's user-mode emulation (ci/qemu.toml's), which finds the
+      # `cross`, and run by QEMU's user-mode emulation (ci/qemu.toml's, which
+      # the step above installed), which finds the
       # target's dynamic loader and libc in the cross-compiler's sysroot (-L),
       # presenting the CPU `qemu_cpu` if the entry names one. In the lint
       # image (Debian trixie, as root, without sudo), whose cross toolchains
@@ -599,10 +607,6 @@ jobs:
           $sudo apt-get -qq update
           $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
             "gcc-$CROSS" "libc6-dev-$LIBC-cross"
-          # The emulator ci/qemu.toml pins, checked against its SHA-256.
-          python3 ci/qemu_fetch.py "$QEMU" "$RUNNER_TEMP/qemu"
-          echo "$RUNNER_TEMP/qemu" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/qemu/qemu-$QEMU" --version
           var=$(echo "$TARGET" | tr a-z- A-Z_)
           {
             echo "CARGO_BUILD_TARGET=$TARGET"
@@ -884,6 +888,10 @@ jobs:
 
       - name: Install Rust
         run: rustup toolchain install ${{ matrix.rust }} --profile minimal --target thumbv7neon-unknown-linux-gnueabihf
+      # As `rust`'s ARMv7: ci/arm32-run's QEMU, the one ci/qemu.toml pins.
+      - uses: ./.github/actions/qemu
+        with:
+          guest: arm
       # As `rust`'s: nothing to build on a push whose cache entry exists.
       - id: cached
         if: ${{ github.event_name == 'push' }}
@@ -1126,6 +1134,11 @@ jobs:
         uses: ./.github/actions/sde
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --component llvm-tools
+      # As `rust`'s ARMv7: ci/arm32-run's QEMU, the one ci/qemu.toml pins.
+      - if: ${{ matrix.arch == 'arm' }}
+        uses: ./.github/actions/qemu
+        with:
+          guest: arm
       # As `rust`'s: nothing to build on a push whose cache entry exists.
       - id: cached
         if: ${{ github.event_name == 'push' }}

@@ -234,9 +234,21 @@ class Workflow(unittest.TestCase):
         pins = tomllib.loads((CI / "qemu.toml").read_text())
         guests = {e["qemu"] for e in matrix["rust"] if "qemu" in e}
         self.assertTrue(guests)
-        self.assertEqual(set(pins["sha256"]), guests)
+        # Their runners are x86-64 (`qemu-<guest>`, ci/qemu_fetch.py).
+        self.assertTrue(all(f"qemu-{g}" in pins["sha256"] for g in guests))
         self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", h) for h in pins["sha256"].values()))
-        self.assertIn("python3 ci/qemu_fetch.py \"$QEMU\"", job("rust"))
+        self.assertIn("guest: ${{ matrix.qemu || 'arm' }}", job("rust"))
+        self.assertIn('python3 ci/qemu_fetch.py "$GUEST"', (CI.parent / ".github/actions/qemu/action.yml").read_text())
+
+    def test_arm_jobs_take_the_pinned_qemu_arm(self):
+        # ci/arm32-run's qemu-arm, on an ARM64 runner without AArch32: the
+        # emulator ci/qemu.toml pins, for the ARM64 host and the x86-64 one.
+        pins = tomllib.loads((CI / "qemu.toml").read_text())["sha256"]
+        self.assertIn("qemu-arm", pins)
+        self.assertIn("qemu-arm-aarch64", pins)
+        self.assertIn("if: ${{ matrix.qemu || matrix.arch == 'arm' }}", job("rust"))
+        self.assertIn("uses: ./.github/actions/qemu\n        with:\n          guest: arm", job("rust-thumb"))
+        self.assertIn("if: ${{ matrix.arch == 'arm' }}\n        uses: ./.github/actions/qemu", job("rust-cpu-features"))
 
     def test_matrix_arches(self):
         matrix = tomllib.loads((CI / "rust_matrix.toml").read_text())

@@ -1,0 +1,22 @@
+# The QEMU user-mode emulator of a guest that ci/qemu.toml pins, built for
+# this runner's architecture, checked against its SHA-256 (ci/qemu_fetch.py)
+# and installed as `qemu-<guest>`, first on PATH for the job's later steps:
+# the runner of the `rust` job's entries with `qemu` (ci.yml's "Set up
+# cross-compilation under QEMU"), and ci/arm32-run's on an ARM64 runner whose
+# cores have no AArch32, in place of the armv7-cross image's own qemu-arm.
+name: QEMU
+description: Install the pinned QEMU user-mode emulator of a guest
+inputs:
+  guest:
+    description: The guest, as QEMU names its emulator (qemu-<guest>)
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        GUEST: ${{ inputs.guest }}
+      run: |
+        python3 ci/qemu_fetch.py "$GUEST" "$RUNNER_TEMP/qemu"
+        echo "$RUNNER_TEMP/qemu" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/qemu/qemu-$GUEST" --version

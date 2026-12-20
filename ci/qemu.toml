@@ -1,13 +1,20 @@
-# The QEMU user-mode emulators that ci.yml's `rust` job runs the PPC64LE and
-# RISC-V tests under (ci/rust_matrix.toml's entries with `qemu`, the guest
-# named here): static x86-64-v3 builds of a QEMU fork, faster than the
-# distributions' QEMU at running these tests, from one immutable release.
-# ci/qemu_fetch.py downloads the guest's binary and checks it against its
-# SHA-256 here before the job runs it. The runners are x86-64-v3 (the
-# ubuntu-26.04 userspace already needs AVX2: see `p4p` in rust_matrix.toml).
-tag = "vg-20261219.1"
-url = "https://github.com/reaperhulk/qemu/releases/download/{tag}/qemu-{guest}"
+# The QEMU user-mode emulators that CI runs the tests of other architectures
+# under: PPC64LE's and RISC-V's (ci/rust_matrix.toml's entries with `qemu`,
+# on x86-64 runners), and ARMv7's and Thumb's on an ARM64 runner whose cores
+# have no AArch32 (ci/arm32-run). Static builds of a QEMU fork, faster than
+# the distributions' QEMU at running these tests, from one immutable
+# release, whose SHA256SUMS gives the hashes below. Each runner's job takes
+# the guest's emulator built for its host (`qemu-<guest>` for x86-64,
+# `qemu-<guest>-aarch64` for ARM64) through .github/actions/qemu, which
+# installs it as `qemu-<guest>` first on PATH after ci/qemu_fetch.py checks
+# it against its SHA-256 here. The x86-64 builds need x86-64-v3, which every
+# x86-64 runner has (the ubuntu-26.04 userspace already needs AVX2: see `p4p`
+# in rust_matrix.toml); the ARM64 one needs only Armv8.0-A.
+tag = "vg-20261220.3"
+url = "https://github.com/reaperhulk/qemu/releases/download/{tag}/{asset}"
 
 [sha256]
-ppc64le = "7a9edbd5e9c0de262abc23f2bba45886a538700fc4517922f6e0ea2e91340eba"
-riscv64 = "776ccef2660f4145efc8ff2537e4e6180817f0c0516650d6fe69685d83b26e49"
+qemu-arm = "71b9337c64b7584cf21d337c2a600b8cb0cb6ddc72be4adf6a9f06a70b9a5413"
+qemu-arm-aarch64 = "b8e705928ecb0b7c96f5e08d7da81a9b9ef92f8ffaa24e334a6904795cb8faf6"
+qemu-ppc64le = "d5bebb9da982cf430d077df2338b45357ecc41322053b8d95ad9d5a7da0be818"
+qemu-riscv64 = "3ba5f7e720d160422b2cb5134d5c79e8f2b242b513a75c1a17e4ed73da152476"

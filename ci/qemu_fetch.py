@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Downloads the QEMU user-mode emulator of a guest that ci/qemu.toml pins,
-checks it against its SHA-256 there, and installs it as `<dir>/qemu-<guest>`
-(ci.yml's `rust` job, for its entries with `qemu`).
+built for this machine (`qemu-<guest>` on x86-64, `qemu-<guest>-aarch64` on
+ARM64), checks it against its SHA-256 there, and installs it as
+`<dir>/qemu-<guest>` (.github/actions/qemu).
 
   qemu_fetch.py GUEST DIR
 """
@@ -9,26 +10,38 @@ checks it against its SHA-256 there, and installs it as `<dir>/qemu-<guest>`
 import hashlib
 import os
 from pathlib import Path
+import platform
 import sys
 import tomllib
 import urllib.request
 
 PINS = Path(__file__).resolve().parent / "qemu.toml"
 
+# The suffix of the release's assets built for each host (`platform.machine()`).
+HOSTS = {"x86_64": "", "aarch64": "-aarch64"}
 
-def pin(guest):
-    """The URL of the guest's emulator and its SHA-256."""
+
+def asset(guest, machine):
+    """The name of the release's emulator of `guest` for a `machine` host."""
+    if machine not in HOSTS:
+        sys.exit(f"ci/qemu.toml has no emulators for {machine} hosts")
+    return f"qemu-{guest}{HOSTS[machine]}"
+
+
+def pin(guest, machine):
+    """The URL of the emulator of `guest` for a `machine` host, and its SHA-256."""
     pins = tomllib.loads(PINS.read_text())
-    if guest not in pins["sha256"]:
-        sys.exit(f"ci/qemu.toml pins no emulator for {guest}")
-    return pins["url"].format(tag=pins["tag"], guest=guest), pins["sha256"][guest]
+    name = asset(guest, machine)
+    if name not in pins["sha256"]:
+        sys.exit(f"ci/qemu.toml pins no {name}")
+    return pins["url"].format(tag=pins["tag"], asset=name), pins["sha256"][name]
 
 
 def main(argv):
     if len(argv) != 2:
         sys.exit(__doc__)
     guest, directory = argv
-    url, sha256 = pin(guest)
+    url, sha256 = pin(guest, platform.machine())
     with urllib.request.urlopen(url) as response:
         data = response.read()
     digest = hashlib.sha256(data).hexdigest()
