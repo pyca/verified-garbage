@@ -288,7 +288,7 @@ half-rounds are one kernel evaluation, which runs each schedule once. -/
 theorem same_group_expressions (diagonal : Bool) : ∀ r : Reg,
     let qs := if diagonal then diagonals else columns
     symRun (groupOps qs) Expr.reg r = symRun (qs.flatMap gbOps) Expr.reg r := by
-  have h : ∀ diagonal : Bool, ∀ i < 29,
+  have h : ∀ diagonal : Bool, ∀ i < 30,
       (symRun (groupOps (if diagonal then diagonals else columns)) Expr.reg (Reg.ofNat i)).same
         (symRun ((if diagonal then diagonals else columns).flatMap gbOps) Expr.reg (Reg.ofNat i)) =
           true := by decide +kernel

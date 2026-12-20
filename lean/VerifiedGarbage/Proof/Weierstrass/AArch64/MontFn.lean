@@ -816,6 +816,10 @@ theorem minv_lt (m : Nat) : minv m < 2 ^ 64 := Nat.mod_lt _ (by decide)
 
 /-! ## Facts of the registers, for each number of words -/
 
+/-- What a caller of these functions may rely on of its registers: what the
+calling convention preserves, and the frame pointer, which they do not write. -/
+def KeepsAbi (s s' : State) : Prop := abiPreserved s s' ∧ s'.gpr .x29 = s.gpr .x29
+
 /-- What the code needs of its registers. -/
 structure Regs (n : Nat) : Prop where
   n10 : n < 10
@@ -840,7 +844,7 @@ structure Regs (n : Nat) : Prop where
   snd : (saved n).Nodup
   spres : ∀ r ∈ saved n, r ∈ preserved
   pres : ∀ r ∈ preserved, r ∉ saved n → r ∉ bodyW n ∧ r ≠ roF n ∧ r ≠ raF n
-  keep0 : ∀ r ∈ [Reg.x0, .x20], r ∉ bodyW n ∧ r ∉ saved n ∧ r ≠ roF n ∧ r ≠ raF n
+  keep0 : ∀ r ∈ [Reg.x0, .x20, .x29], r ∉ bodyW n ∧ r ∉ saved n ∧ r ≠ roF n ∧ r ≠ raF n
   nro : roF n ∉ bodyW n
 
 theorem regs_ok : ∀ n, (n = 6 ∨ n = 9) → Regs n := by
@@ -1237,7 +1241,7 @@ theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre
     {s : State} (hp : Pre n W s)
     (hb : pre (wordsVal s.mem (s.gpr .x0) (arg s .x2) n) (wordsVal s.mem (s.gpr .x0) (arg s .x3) n)) :
     WP isa (.block (zextCode ++ (saveCode n ++ (ptrsCode n ++ (body ++ restoreCode n))))) s fun s' =>
-      abiPreserved s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
+      KeepsAbi s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
       (wordsVal s'.mem (s.gpr .x0) (arg s .x1) n < m ∧
       wordsVal s'.mem (s.gpr .x0) (arg s .x1) n * 2 ^ (64 * n) % m =
         F (wordsVal s.mem (s.gpr .x0) (arg s .x2) n) (wordsVal s.mem (s.gpr .x0) (arg s .x3) n) % m) ∧
@@ -1253,6 +1257,7 @@ theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre
   have ha := hp.a
   have hb' := hp.b
   obtain k0 := R.keep0 .x0 (by simp)
+  obtain k29 := R.keep0 .x29 (by simp)
   obtain hn4 : 4 ≤ n := by rcases hn with rfl | rfl <;> decide
   obtain ⟨hmo1, hmo2, hmo8⟩ := moAt_facts hn9 hn4
   rw [WP.block_append_iff]
@@ -1305,7 +1310,8 @@ theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre
       exact ⟨h5, fun e => h3 (by simp [e]), h4⟩), off0, K₁.gpr r h3]
   obtain ev : ∀ d, wordsVal s₃.mem (off (s.gpr .x0) d) 0 n = wordsVal s.mem (s.gpr .x0) d n := fun d => by
     rw [wordsVal_off, Nat.add_zero, hmem₃]
-  refine ⟨⟨fun r hr => ?_, by rw [K₅.sp, sp₄, K₃.sp, K₂.sp, K₁.sp], fun d hd => ?_⟩, fun x hx _ => ?_, ⟨?_, ?_⟩,
+  refine ⟨⟨⟨fun r hr => ?_, by rw [K₅.sp, sp₄, K₃.sp, K₂.sp, K₁.sp], fun d hd => ?_⟩,
+    keep .x29 k29.2.1 k29.1 (by decide) k29.2.2.1 k29.2.2.2⟩, fun x hx _ => ?_, ⟨?_, ?_⟩,
     keep .x0 k0.2.1 k0.1 (by decide) (Ne.symm ro0) (Ne.symm ra0), by rw [K₅.rd, rd₄, K₃.rd, K₂.rd, K₁.rd],
     by rw [K₅.wr, wr₄, K₃.wr, K₂.wr, K₁.wr], fun d hd => by rw [V₅, Vv, V₃, V₂ d hd, V₁]⟩
   · by_cases hs : r ∈ saved n
@@ -1338,7 +1344,7 @@ theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre
 /-- `vg_<curve>_mul_mod_<p|n>`: `[o] = [a] [b] R⁻¹ mod m`. -/
 theorem mulFnS_ok {n m W : Nat} (hM : ModOkS n m) {s : State} (hp : Pre n W s)
     (hb : wordsVal s.mem (s.gpr .x0) (arg s .x3) n < m) :
-    WP isa (mulFnS n m) s fun s' => abiPreserved s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
+    WP isa (mulFnS n m) s fun s' => KeepsAbi s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
       (wordsVal s'.mem (s.gpr .x0) (arg s .x1) n < m ∧
       wordsVal s'.mem (s.gpr .x0) (arg s .x1) n * 2 ^ (64 * n) % m =
         wordsVal s.mem (s.gpr .x0) (arg s .x2) n * wordsVal s.mem (s.gpr .x0) (arg s .x3) n % m) ∧

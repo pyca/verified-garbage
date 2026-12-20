@@ -168,7 +168,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.cbcEncryptChainedSm4Code_scrubb
       (Spec.Sm4.cbcEncryptChainedContract AArch64.abi 112) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.cbcEncryptChainedSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.cbcEncryptChainedSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -186,7 +186,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.cbcDecryptChainedSm4Code_scrubb
       (Spec.Sm4.cbcDecryptChainedContract AArch64.abi 224) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.cbcDecryptChainedSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.cbcDecryptChainedSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -204,7 +204,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.cfbEncryptSm4Code_scrubbed :
       (Spec.Sm4.cfbEncryptContract AArch64.abi 112) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.cfbEncryptSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.cfbEncryptSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -222,7 +222,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.cfbDecryptSm4Code_scrubbed :
       (Spec.Sm4.cfbDecryptContract AArch64.abi 224) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.cfbDecryptSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.cfbDecryptSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -240,7 +240,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.cfbEncryptFinalSm4Code_scrubbed
       (Spec.Sm4.cfbEncryptFinalContract AArch64.abi 112) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.cfbEncryptFinalSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.cfbEncryptFinalSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -258,7 +258,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.cfbDecryptFinalSm4Code_scrubbed
       (Spec.Sm4.cfbDecryptFinalContract AArch64.abi 112) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.cfbDecryptFinalSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.cfbDecryptFinalSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -276,7 +276,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.ofbSm4Code_scrubbed :
       (Spec.Sm4.ofbContract AArch64.abi 112) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.ofbSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.ofbSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -294,7 +294,7 @@ theorem _root_.VG.Proof.Sm4.AArch64.ModesResidue.ofbFinalSm4Code_scrubbed :
       (Spec.Sm4.ofbFinalContract AArch64.abi 112) 0 :=
   ⟨Proof.Sm4.AArch64.ModesResidue.ofbFinalSm4Code_verified,
     Proof.Sm4.AArch64.ModesResidue.ofbFinalSm4Code_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/

@@ -42,8 +42,8 @@ addresses of their statics. -/
 def Off (s₁ s₂ : State) : Prop :=
   s₂ = s₁.withMS s₂.mem s₂.syms ∧ MemOff (s₁.rd ++ s₁.wr) s₁.mem s₂.mem
 
-theorem off_of_outside {s₁ s₂ : State} (h : Outside 0 s₁ s₂) (hu : s₁.unknowns = s₂.unknowns)
-    (hf : s₁.fp = s₂.fp) : Off s₁ s₂ := by
+theorem off_of_outside {s₁ s₂ : State} (h : Outside 0 s₁ s₂) (hu : s₁.unknowns = s₂.unknowns) :
+    Off s₁ s₂ := by
   obtain ⟨hrd, hwr, hg, hx0, hsp, hc, hn, hz, hv, hd, hvr, hm⟩ := h
   refine ⟨?_, hm⟩
   have hg' : s₂.gpr = s₁.gpr := by
@@ -52,8 +52,8 @@ theorem off_of_outside {s₁ s₂ : State} (h : Outside 0 s₁ s₂) (hu : s₁.
     · subst hr; simpa using hx0.symm
     · exact (hg r hr).symm
   cases s₁; cases s₂
-  simp only at hrd hwr hsp hc hn hz hv hd hvr hu hf hg' ⊢
-  subst hrd hwr hsp hc hn hz hv hd hvr hu hf hg'
+  simp only at hrd hwr hsp hc hn hz hv hd hvr hu hg' ⊢
+  subst hrd hwr hsp hc hn hz hv hd hvr hu hg'
   rfl
 
 theorem outside_of_off {s₁ s₂ : State} (h : Off s₁ s₂) (r : Nat) : Outside r s₁ s₂ := by
@@ -61,15 +61,15 @@ theorem outside_of_off {s₁ s₂ : State} (h : Off s₁ s₂) (r : Nat) : Outsi
   rw [he]
   exact ⟨rfl, rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hm⟩
 
-/-- The instructions whose run reads and writes only registers, `sp` and the frame pointer
-included, the flags, PSTATE.DIT and the vector registers, never memory or `syms`. -/
+/-- The instructions whose run reads and writes only registers, the flags,
+PSTATE.DIT and the vector registers, never memory or `syms`. -/
 def regOnly : Instr → Bool
   | .add .. | .sub .. | .adds .. | .adcs .. | .subs .. | .sbcs .. | .adc .. | .sbc ..
   | .csel .. | .tst .. | .cselc .. | .csneg .. | .addImm .. | .subImm .. | .andImm ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
   | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .vop .. | .umov .. | .align ..
-  | .mrsDit .. | .msrDitImm .. | .barrier .. | .setFp => true
+  | .mrsDit .. | .msrDitImm .. | .barrier .. => true
   | _ => false
 
 /-- The stores, which write memory from registers. -/
@@ -200,14 +200,14 @@ theorem off_step {i : Instr} (hi : blind i = true) {s₁ s₂ a b : State} (h : 
 secret residue, whatever its contract. -/
 theorem noResidue_of_blind {c : Prog isa} (hc : c.plainAll blind = true) (k : Contract isa)
     (r : Nat) : NoResidue c k r := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' _ _ _ ho hu hf e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' _ _ _ ho hu e₁ e₂
   have hrel : RelCT isa Off c Off :=
     RelCT.of_steps (p := blind) (fun _ hi _ _ _ _ h h₁ h₂ => off_step hi h h₁ h₂)
       (fun c s₁ s₂ h => by
         obtain ⟨he, -⟩ := h
         rw [he]
         exact (eval_withMS c s₁ _ _).symm) hc
-  exact outside_of_off (hrel _ _ _ _ _ _ (off_of_outside ho hu hf) e₁ e₂).2 r
+  exact outside_of_off (hrel _ _ _ _ _ _ (off_of_outside ho hu) e₁ e₂).2 r
 
 end Residue
 

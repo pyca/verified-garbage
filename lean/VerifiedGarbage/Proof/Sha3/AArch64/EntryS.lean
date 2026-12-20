@@ -1076,7 +1076,7 @@ theorem verifiedScrubbedEntryS {S : List String} {name : String} {c c' : Prog is
         (inames_of_noIcall (noIcall_of_sideAll hs)) m (by
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) hrb,
     (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit (Code.all_of_allInstrs ha))⟩
+    fpSafe_scrubAllC (Code.all_of_allInstrs ha)⟩
 
 open VG.AArch64.Scrub in
 /-- A function as emitted: the entry of the code of which `c` is the form that

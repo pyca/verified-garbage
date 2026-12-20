@@ -134,7 +134,7 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed
       (Spec.Idea.cbcEncryptChainedContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.cbcEncryptChainedCode_verified,
     Proof.Idea.AArch64.ModesResidue.cbcEncryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -143,7 +143,7 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed
       (Spec.Idea.cbcDecryptChainedContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.cbcDecryptChainedCode_verified,
     Proof.Idea.AArch64.ModesResidue.cbcDecryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -152,7 +152,7 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
       (Spec.Idea.cfbEncryptContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.cfbEncryptCode_verified,
     Proof.Idea.AArch64.ModesResidue.cfbEncryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -161,7 +161,7 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
       (Spec.Idea.cfbDecryptContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.cfbDecryptCode_verified,
     Proof.Idea.AArch64.ModesResidue.cfbDecryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -170,7 +170,7 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed :
       (Spec.Idea.cfbEncryptFinalContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.cfbEncryptFinalCode_verified,
     Proof.Idea.AArch64.ModesResidue.cfbEncryptFinalCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -179,7 +179,7 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed :
       (Spec.Idea.cfbDecryptFinalContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.cfbDecryptFinalCode_verified,
     Proof.Idea.AArch64.ModesResidue.cfbDecryptFinalCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -188,7 +188,7 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.ofbCode_scrubbed :
       (Spec.Idea.ofbContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.ofbCode_verified,
     Proof.Idea.AArch64.ModesResidue.ofbCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -197,6 +197,6 @@ theorem _root_.VG.Proof.Idea.AArch64.ModesResidue.ofbFinalCode_scrubbed :
       (Spec.Idea.ofbFinalContract AArch64.abi 208) 0 :=
   ⟨Proof.Idea.AArch64.ModesResidue.ofbFinalCode_verified,
     Proof.Idea.AArch64.ModesResidue.ofbFinalCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Idea.AArch64.ModesResidue

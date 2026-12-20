@@ -158,6 +158,16 @@ def Verified (T : Target) (c : Prog T.isa) (k : Contract T.isa) : Prop :=
   ConstantTime T.isa k.pre k.pub c ∧
   (∃ s, k.pre s)
 
+/-- A profiler that follows the frame pointer from any instruction of `c` finds
+its callers: `c`, and the functions it calls, change the frame pointer only
+at the start of a frame that saved it, and do in every such frame
+(`Code.fpSafe`), so that only between that push and the instruction that sets
+it, and between the pop and the return, is the function's own frame missing;
+and `c` returns with the frame pointer it was called with. -/
+structure FpSafe (M : ISA) (c : Prog M) (k : Contract M) : Prop where
+  sets : c.fpSafe M.KeepsFp M.setsFp M.savesFp false
+  kept : ∀ s t s', k.pre s → Exec M c s t s' → M.fp s' = M.fp s
+
 /-- A function's contract on every target: the contract under the calling
 convention `A`, for an implementation whose calls and frames use `stack`
 bytes of stack below the stack pointer (`Sig.contract`'s `stack`; a contract

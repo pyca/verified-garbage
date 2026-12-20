@@ -93,7 +93,7 @@ def place (g : Nat) : Option Nat := (List.range 25).find? fun j => (lreg j).ctor
 
 /-- The lanes in their registers before round `r`. -/
 def start (pd : Nat → Nat) (r : Nat) : Eval.Env :=
-  ⟨(List.range 29).map fun g => (place g).map fun j =>
+  ⟨(List.range 30).map fun g => (place g).map fun j =>
       (Form.ofLane (home r j)).rot ((64 - pd (home r j)) % 64), List.replicate 4 none⟩
 
 /-- The code `is` of round `r` computes the round, with lanes spilled as `m` says, writing only `w`. -/
@@ -118,7 +118,7 @@ theorem round_ok {pd : Nat → Nat} (hpd : ∀ i < 25, pd i < 64) {m : Mode} {w 
     have hrel : RelS (fun i => A[i]!) m (start pd r) s := by
       refine ⟨fun v f hf => ?_, fun k f _ hf => ?_⟩
       · simp only [gget, start, List.getD_eq_getElem?_getD, List.getElem?_map] at hf
-        rcases hj : (List.range 29)[v.ctorIdx]? with _ | j
+        rcases hj : (List.range 30)[v.ctorIdx]? with _ | j
         · rw [hj] at hf; simp at hf
         rw [hj] at hf
         obtain ⟨hlt, rfl⟩ := List.getElem?_eq_some_iff.mp hj

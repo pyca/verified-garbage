@@ -10,6 +10,8 @@ import VerifiedGarbage.TCB.AArch64.Print
 meta import VerifiedGarbage.TCB.AArch64.Print
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
+meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
@@ -89,7 +91,7 @@ def artifact (w : List (String × Nat)) : EmitArtifact where
            summary := "Writes nothing." }
   code := code
   contract := contract
-  verified := renderOnly_verified verified
+  verified := renderOnly_verified verified (hf := fpSafe_of_allInstrs (by decide))
   written := w
   writtenOk := written_ok w
 

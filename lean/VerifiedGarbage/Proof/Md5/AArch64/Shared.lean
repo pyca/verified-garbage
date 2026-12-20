@@ -10,6 +10,7 @@ public import VerifiedGarbage.Impl.Md5.AArch64.Stream
 public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Md5.PostOut
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Md5.Scratch
@@ -115,6 +116,6 @@ theorem _root_.VG.Proof.Md5.AArch64.Stream.init_scrubbed :
       (Spec.Md5.initContract AArch64.abi) 0 :=
   ⟨Proof.Md5.AArch64.Shared.init,
     Proof.Md5.AArch64.Stream.init_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    VG.AArch64.fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Md5.AArch64.Shared

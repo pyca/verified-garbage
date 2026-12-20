@@ -279,7 +279,7 @@ theorem prepareBase_scrubbed :
       (Spec.Gcm.prepareContract AArch64.abi 0 .narrow) 0 :=
   ⟨prepare_verified Proof.AesGcm.AArch64.storePowers_scrubbed.verified (by decide +kernel),
     VG.AArch64.RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- `vg_aes_gcm_prepare_aes`, with PMULL, as emitted. -/
 theorem prepareAes_scrubbed :
@@ -287,6 +287,6 @@ theorem prepareAes_scrubbed :
       (Spec.Gcm.prepareContract AArch64.abi 0 .narrow) 0 :=
   ⟨prepare_verified Proof.AesGcm.AArch64.storePowersAes_scrubbed.verified (by decide +kernel),
     VG.AArch64.RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.AesGcm.AArch64.Prepare

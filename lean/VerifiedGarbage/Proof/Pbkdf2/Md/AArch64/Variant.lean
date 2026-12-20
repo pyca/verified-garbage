@@ -1792,6 +1792,15 @@ theorem verifiedScrubbedH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.is
   · exact AArch64.Scrub.verifiedScrubbedOf hv hok hW hd hs (Or.inl rfl)
   · exact AArch64.Scrub.verifiedScrubbedOfC hv hok hW hd hs (Or.inl rfl)
 
+theorem noDit_scrubH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.isa} {W : Nat}
+    (hs : AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) :
+    (Impl.Pbkdf2.Md.AArch64.Fn.scrubH H W c).all (fun i => !i.writesDit) = true := by
+  have hc := Code.all_of_allInstrs (AArch64.Scrub.allInstrs_of_sideAll hs)
+  unfold Impl.Pbkdf2.Md.AArch64.Fn.scrubH
+  split
+  · exact AArch64.Scrub.noDit_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) hc
+  · exact AArch64.Scrub.noDit_scrubAllC hc
+
 /-- `vg_hmac_<hash>_finalize` with `v`, as emitted. -/
 theorem hmacFin_scrubbed (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.hmacFin v.H)
@@ -1829,13 +1838,11 @@ theorem stateBytes_lt (v : MdHash) : v.I.S.stateBytes < 2 ^ 64 := by
   rw [← v.hSH, v.ok.hS]; have := v.ok.N_le; have := v.ok.B_le
   omega_arith
 
-private theorem fpSafe_initEntry {B : Nat} {a b : Prog isa} (ha : a.fpSafe isa.setsFp isa.savesFp false = true)
-    (hb : b.fpSafe isa.setsFp isa.savesFp false = true) :
-    (Impl.Pbkdf2.Md.AArch64.initEntry B a b).fpSafe isa.setsFp isa.savesFp false = true := by
-  change (Code.fpSafe isa.setsFp isa.savesFp false (.block (Impl.Pbkdf2.Md.AArch64.entryCmp B)) &&
-    (!false && (true && b.fpSafe isa.setsFp isa.savesFp false) && a.fpSafe isa.setsFp isa.savesFp false)) = true
-  rw [ha, hb]
-  rfl
+private theorem noDit_initEntry {B : Nat} {a b : Prog isa} (ha : a.all (fun i => !i.writesDit) = true)
+    (hb : b.all (fun i => !i.writesDit) = true) :
+    (Impl.Pbkdf2.Md.AArch64.initEntry B a b).all (fun i => !i.writesDit) = true := by
+  simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, Code.all, Bool.and_eq_true]
+  exact ⟨rfl, ⟨⟨rfl, rfl⟩, hb⟩, ha⟩
 
 /-- `vg_hmac_<hash>_init` with `v`, as emitted: each branch with its own
 cleanup, so that a key of at most a block, the common case, zeroes only its
@@ -1854,19 +1861,20 @@ theorem hmacInit_scrubbed (v : MdHash) :
   have hdI := hmacInit_fdepth v.ok.stream.initDepth v.ok.comp.noFrames
   have hdA := hmacInitAny_fdepth v.ok.stream.initDepth v.ok.stream.updDepth v.ok.stream.finDepth
     v.ok.comp.noFrames
+  have shortDit := AArch64.Scrub.sideAll_withStackScratch (bytes := 8 * v.H.initW) (r := .x4) rfl rfl rfl
+    (hmacInit_side v.coreSide.init v.side.init v.side.comp)
   have short := verifiedScrubbedH (H := v.H) v.hmacShortR
     (initShortOk v.I v.initW v.reprLocal v.stateBytes_lt) (by omega)
-    (by rw [AArch64.Scrub.depth_withStackScratch]; omega)
-    (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
-      (hmacInit_side v.coreSide.init v.side.init v.side.comp))
+    (by rw [AArch64.Scrub.depth_withStackScratch]; omega) shortDit
+  have longDit := AArch64.Scrub.sideAll_withStackScratch (bytes := anyFrame v.I) (r := .x4) rfl rfl rfl
+    (hmacInitAny_side v.coreSide.any v.side.init v.side.upd v.side.fin v.side.comp)
   have long := AArch64.Scrub.verifiedScrubbedOfC v.hmacAnyF
     (initLongOk v.I v.reprLocal v.stateBytes_lt) (by unfold anyFrame; omega)
-    (depth_frame_le hdA)
-    (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
-      (hmacInitAny_side v.coreSide.any v.side.init v.side.upd v.side.fin v.side.comp)) (Or.inl rfl)
+    (depth_frame_le hdA) longDit (Or.inl rfl)
   exact ⟨initEntry_verified short.verified long.verified (by omega) (by omega) v.hB v.hmacAnyF.2.2,
     initEntry_noResidue short.noResidue long.noResidue (by omega) (by omega) v.hB, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_initEntry short.fpSafe long.fpSafe⟩
+    fpSafe_of_noDit (noDit_initEntry (noDit_scrubH shortDit)
+      (AArch64.Scrub.noDit_scrubAllC (Code.all_of_allInstrs (AArch64.Scrub.allInstrs_of_sideAll longDit))))⟩
 
 end MdHash
 

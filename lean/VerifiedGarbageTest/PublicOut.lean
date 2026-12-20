@@ -8,6 +8,8 @@ import VerifiedGarbage.TCB.AArch64.Target
 meta import VerifiedGarbage.TCB.AArch64.Target
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
+meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
@@ -100,7 +102,7 @@ def artifact : Artifact (renderOnly target) where
   api := api
   code := returnsTwo
   contract := contract abi
-  verified := renderOnly_verified returnsTwo_verified
+  verified := renderOnly_verified returnsTwo_verified (hf := fpSafe_of_allInstrs (by decide))
   publicOutOk := returnsTwo_public
 
 -- No default proves it, whatever the code: the `Api` says what is public.
@@ -110,6 +112,6 @@ example : Artifact (renderOnly target) where
   api := api
   code := returnsTwo
   contract := contract abi
-  verified := renderOnly_verified returnsTwo_verified
+  verified := renderOnly_verified returnsTwo_verified (hf := fpSafe_of_allInstrs (by decide))
 
 end VG.Test.PublicOut

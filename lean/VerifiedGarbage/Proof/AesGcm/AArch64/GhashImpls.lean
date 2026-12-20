@@ -2128,14 +2128,14 @@ theorem storePowers_scrubbed :
     VerifiedScrubbed AArch64.target Impl.AesGcm.AArch64.Fn.storePowers (Proof.Gcm.storePowersContract AArch64.abi) 0 :=
   ⟨VG.AArch64.Clears.Verified.withClears Proof.Gcm.AArch64.Neon.keyPowers_verified (by decide),
     VG.AArch64.RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- `vg_aes_gcm_store_powers_aes`, with PMULL, as emitted: its code, then the
 powers of the hash key it leaves in vector registers cleared. -/
 theorem storePowersAes_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Gcm.AArch64.Fn.keyPowers (Proof.Gcm.storePowersContract AArch64.abi) 0 :=
   ⟨Proof.Gcm.AArch64.Pmull.keyPowersCleared_verified, Proof.Gcm.AArch64.Pmull.keyPowersCleared_noResidue _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.AesGcm.AArch64
 
@@ -2242,7 +2242,7 @@ theorem wrapGeneral {c : Calls} (h : CallsOk c) (raw : Verified target (framed c
   have hk := generalScrub sizes.2.1
   obtain ⟨wf,kp,dit,rb⟩ := keeps_of_side side
   refine ⟨Verified.scrubAllOfV raw hk side,?_, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (fpSafe_of_noDit dit)⟩
+    fpSafe_scrubAll wf dit⟩
   have pos : 0 < c.pwWn+32 := by omega
   simp only [scrubSide,Nat.ne_of_gt pos,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at side
   refine noResidue_scrubAll wf kp raw ⟨pos,by omega,by omega⟩ hk.sp side.1.1.1.1.1.2 dit ?_ rb
@@ -2924,7 +2924,8 @@ theorem streamEncryptDS_scrubbed (g : GcmVariant) :
   rw [hk, hF] at h
   unfold Fn.streamEncryptDS Fn.viaDS
   rw [hF]
-  exact ⟨Proof.AesGcm.streamEncrypt_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  exact ⟨Proof.AesGcm.streamEncrypt_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- `vg_aes_gcm_stream_decrypt` of the implementations without PMULL, as emitted, cleanup
 included. -/
@@ -2950,7 +2951,8 @@ theorem streamDecryptDS_scrubbed (g : GcmVariant) :
   rw [hk, hF] at h
   unfold Fn.streamDecryptDS Fn.viaDS
   rw [hF]
-  exact ⟨Proof.AesGcm.streamDecrypt_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  exact ⟨Proof.AesGcm.streamDecrypt_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- `vg_aes_gcm_stream_finish` of the implementations without PMULL, as emitted, cleanup
 included. -/
@@ -2976,7 +2978,8 @@ theorem streamFinishDS_scrubbed (g : GcmVariant) :
   rw [hk, hF] at h
   unfold Fn.streamFinishDS Fn.viaDS
   rw [hF]
-  exact ⟨Proof.AesGcm.streamFinish_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  exact ⟨Proof.AesGcm.streamFinish_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- `vg_aes_gcm_stream_verify` of the implementations without PMULL, as emitted, cleanup
 included. -/
@@ -3002,7 +3005,8 @@ theorem streamVerifyDS_scrubbed (g : GcmVariant) :
   rw [hk, hF] at h
   unfold Fn.streamVerifyDS Fn.viaDS
   rw [hF]
-  exact ⟨Proof.AesGcm.streamVerify_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  exact ⟨Proof.AesGcm.streamVerify_keyed h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The variant `g` if its functions call their implementations directly:
 those with PMULL, whose code differs between them. -/

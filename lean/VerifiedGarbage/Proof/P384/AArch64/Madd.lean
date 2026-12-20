@@ -57,7 +57,7 @@ forward_state maddCert := ((VG.Proof.Fe58.AArch64.Sym.build 84 (stepsI Comb.madd
 kernel_fn VG.Proof.Fe58.AArch64.Sym.checkK
 
 theorem madd_check : VG.Proof.Fe58.AArch64.Sym.checkK maddCert.nodes 84 (stepsI Comb.maddIP) maddBlock maddCert.wa maddCert.wb
-    (List.range 24) [.x19, .x28, .x30] = true := by
+    (List.range 24) [.x19, .x28, .x29, .x30] = true := by
   rw [show stepsI Comb.maddIP = maddInline.lit from maddInline.lit_eq, show maddBlock = maddLit.lit from maddLit.lit_eq]
   lit_decide
 
@@ -78,7 +78,7 @@ theorem selM_vec : VG.Proof.Fe58.AArch64.Comb.vecM 6144 384 (Comb.selM.flatMap V
 /-- The slots whose elements the mixed addition gives: the accumulator's. -/
 def maddV (V : List Nat) : List Nat := (outV V Comb.maddIP).filter fun n => decide (n ≤ 3)
 
-theorem madd_regs {r : Reg} (hr : r ∉ stepR) : r = .x0 ∨ r = .x19 ∨ r = .x28 := by
+theorem madd_regs {r : Reg} (hr : r ∉ stepR) : r = .x0 ∨ r = .x19 ∨ r = .x28 ∨ r = .x29 := by
   revert hr; cases r <;> decide
 
 section
@@ -118,10 +118,11 @@ theorem maddB_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {V : List Nat} {m : M
     by_cases h8 : i = 8
     · subst h8; exact absurd (of_decide_eq_true (List.mem_filter.mp hi).2) (by decide)
     · exact congrArg (Fin.ofNat q) (s21 i hi h8)
-  · rcases madd_regs hr with rfl | rfl | rfl
+  · rcases madd_regs hr with rfl | rfl | rfl | rfl
     · exact hx0
     · exact hk .x19 (by simp)
     · exact hk .x28 (by simp)
+    · exact hk .x29 (by simp)
   · exact hhi i (by omega)
 
 end

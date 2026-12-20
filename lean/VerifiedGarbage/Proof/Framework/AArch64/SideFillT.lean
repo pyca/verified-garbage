@@ -28,7 +28,7 @@ theorem verifiedScrubbedOfL {c : Prog isa} {k : Contract isa} {W rb : Nat} (hv :
     noResidue_scrubAllL (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd
       (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
       (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllL hW.1 (fpSafe_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))⟩
+    fpSafe_scrubAllL (Clear.of_wf _) hW.1 (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
 
 /-- `verifiedScrubbedOfL`, with the registers cleared by a call (`scrubOfLC`). -/
 theorem verifiedScrubbedOfLC {c : Prog isa} {k : Contract isa} {W rb : Nat} (hv : Verified target c k)
@@ -39,7 +39,7 @@ theorem verifiedScrubbedOfLC {c : Prog isa} {k : Contract isa} {W rb : Nat} (hv 
     noResidue_scrubAllLC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd
       (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
       (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllLC hW.1 (fpSafe_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))⟩
+    fpSafe_scrubAllLC hW.1 (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
 
 /-- The functions `c` calls indirectly have the same addresses in two runs
 its contract relates, when they are those of the tables of its ABI. -/
@@ -62,7 +62,7 @@ theorem verifiedScrubbedOfT {c : Prog isa} {k : Contract isa} {W rb : Nat} {sig 
     VerifiedScrubbed target (scrubOf W rb c) k rb :=
   ⟨Verified.scrubAll (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd hdit (syms_of_tablesCall hpub ht) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (fpSafe_of_noDit hdit)⟩
+    fpSafe_scrubAll (Clear.of_wf _) hdit⟩
 
 /-- `verifiedScrubbedOfT`, with the registers cleared by a call (`scrubOfC`). -/
 theorem verifiedScrubbedOfTC {c : Prog isa} {k : Contract isa} {W rb : Nat} {sig : Sig}
@@ -74,7 +74,7 @@ theorem verifiedScrubbedOfTC {c : Prog isa} {k : Contract isa} {W rb : Nat} {sig
     VerifiedScrubbed target (scrubOfC W rb c) k rb :=
   ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd hdit (syms_of_tablesCall hpub ht) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit hdit)⟩
+    fpSafe_scrubAllC hdit⟩
 
 /-- `syms_of_tablesCall` for a contract whose ABI has the tables over any
 ABI `A` (one with tables of constants, `Abi.withConsts`). -/
@@ -98,7 +98,7 @@ theorem verifiedScrubbedOfTA {A : Abi isa} {c : Prog isa} {k : Contract isa} {W 
     VerifiedScrubbed target (scrubOf W rb c) k rb :=
   ⟨Verified.scrubAll (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd hdit (syms_of_tablesCallA hpub ht) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (fpSafe_of_noDit hdit)⟩
+    fpSafe_scrubAll (Clear.of_wf _) hdit⟩
 
 /-- `verifiedScrubbedOfTA`, with the registers cleared by a call (`scrubOfC`). -/
 theorem verifiedScrubbedOfTAC {A : Abi isa} {c : Prog isa} {k : Contract isa} {W rb : Nat} {sig : Sig}
@@ -110,7 +110,7 @@ theorem verifiedScrubbedOfTAC {A : Abi isa} {c : Prog isa} {k : Contract isa} {W
     VerifiedScrubbed target (scrubOfC W rb c) k rb :=
   ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd hdit (syms_of_tablesCallA hpub ht) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit hdit)⟩
+    fpSafe_scrubAllC hdit⟩
 
 /-- `verifiedScrubbedOfT` for `4080 < W < 8176` bytes of stack. -/
 theorem verifiedScrubbedOfLT {c : Prog isa} {k : Contract isa} {W rb : Nat} {sig : Sig}
@@ -122,6 +122,6 @@ theorem verifiedScrubbedOfLT {c : Prog isa} {k : Contract isa} {W rb : Nat} {sig
     VerifiedScrubbed target (scrubOfL W rb c) k rb :=
   ⟨Verified.scrubAllL (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAllL (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hd hdit (syms_of_tablesCall hpub ht) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllL hW.1 (fpSafe_of_noDit hdit)⟩
+    fpSafe_scrubAllL (Clear.of_wf _) hW.1 hdit⟩
 
 end VG.AArch64.Scrub

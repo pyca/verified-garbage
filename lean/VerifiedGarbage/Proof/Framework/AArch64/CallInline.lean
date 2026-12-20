@@ -39,7 +39,7 @@ namespace VG.AArch64.Dirty
 
 /-! ## What an instruction reads and writes
 
-Masks: bit `r.ctorIdx` for a register, bit 29 for the flags, bit `32 +
+Masks: bit `r.ctorIdx` for a register, bit 30 for the flags, bit `32 +
 2 v.ctorIdx + l` for the half `l` of a vector register. A half an instruction
 writes is also one it reads here. The instructions not covered read `BAD`, which is
 dirty wherever the analysis is used. -/
@@ -49,13 +49,13 @@ def gb (r : Reg) : Nat := Nat.pow 2 r.ctorIdx
 def hb (v : VReg) (l : Nat) : Nat := Nat.pow 2 (Nat.add (Nat.add 32 (Nat.mul 2 v.ctorIdx)) l)
 def vb (v : VReg) : Nat := Nat.lor (hb v 0) (hb v 1)
 /-- The flags. -/
-def FL : Nat := 0x20000000
+def FL : Nat := 0x40000000
 /-- The link register. -/
-def X30 : Nat := 0x10000000
+def X30 : Nat := 0x20000000
 /-- What the instructions the analysis does not cover read. -/
-def BAD : Nat := 0x40000000
+def BAD : Nat := 0x80000000
 /-- What a call leaves unknown: `x16`, `x17`, `x30` and the flags. -/
-def CALL : Nat := 0x30030000
+def CALL : Nat := 0x60030000
 
 def g1 (a : Reg) : Nat := gb a
 def g2 (a b : Reg) : Nat := Nat.lor (gb a) (gb b)
@@ -107,7 +107,7 @@ def uses : Instr → Nat
   | .umov .x _ n l => hb n l
   | .umov .w _ n _ => v1 n
   | .adrSym .. | .movz .. | .movn .. | .ldrSp .. | .addSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
-  | .setFp | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .pushFp _ | .popFp _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => BAD
+  | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => BAD
 
 /-- What an instruction writes, whatever it was. -/
 def defs : Instr → Nat
@@ -121,7 +121,7 @@ def defs : Instr → Nat
   | .mrsDit d => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
   | .str .. | .strb .. | .stp .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
-  | .barrier _ | .setFp | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .pushFp _ | .popFp _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => 0
+  | .barrier _ | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => 0
 
 /-- `D` without `d`. -/
 def dif (D d : Nat) : Nat := Nat.xor D (Nat.land D d)
@@ -347,7 +347,7 @@ abbrev hasG (D : Nat) (r : Reg) : Bool := D.testBit r.ctorIdx
 abbrev hasV (D : Nat) (v : VReg) (l : Nat) : Bool := D.testBit (32 + 2 * v.ctorIdx + l)
 /-- The half `l` of a vector register. -/
 abbrev half (s : State) (v : VReg) (l : Nat) : BitVec 64 := (s.v v).extractLsb' (64 * l) 64
-abbrev hasF (D : Nat) : Bool := D.testBit 29
+abbrev hasF (D : Nat) : Bool := D.testBit 30
 
 /-- `r` is `s` but for the registers of `D` (and the unknowns). -/
 structure Sim (D : Nat) (r s : State) : Prop where
@@ -369,9 +369,9 @@ theorem testBit_gb (r : Reg) (k : Nat) : (gb r).testBit k = decide (r.ctorIdx = 
 theorem testBit_hb (v : VReg) (l k : Nat) : (hb v l).testBit k = decide (32 + 2 * v.ctorIdx + l = k) := by
   rw [hb, show Nat.pow 2 (Nat.add (Nat.add 32 (Nat.mul 2 v.ctorIdx)) l) = 2 ^ (32 + 2 * v.ctorIdx + l) from rfl,
     Nat.testBit_two_pow]
-theorem FL_eq : FL = 2 ^ 29 := rfl
-theorem X30_eq : X30 = 2 ^ 28 := rfl
-theorem BAD_eq : BAD = 2 ^ 30 := rfl
+theorem FL_eq : FL = 2 ^ 30 := rfl
+theorem X30_eq : X30 = 2 ^ 29 := rfl
+theorem BAD_eq : BAD = 2 ^ 31 := rfl
 
 theorem testBit_dif (D d k : Nat) : (dif D d).testBit k = (D.testBit k && !d.testBit k) := by
   rw [dif, show Nat.xor D (Nat.land D d) = D ^^^ (D &&& d) from rfl, Nat.testBit_xor, Nat.testBit_and]
@@ -442,7 +442,7 @@ theorem Sim.write {D : Nat} {r s : State} (h : Sim D r s) (sz : Size) (d : Reg) 
       omega
     simpa only [hasV, testBit_dif, testBit_gb, hd, decide_false, Bool.not_false, Bool.and_true] using hw)
   fl hf := h.fl (by
-    have hd : d.ctorIdx ≠ 29 := by cases d <;> decide
+    have hd : d.ctorIdx ≠ 30 := by cases d <;> decide
     simpa only [hasF, testBit_dif, testBit_gb, hd, decide_false, Bool.not_false, Bool.and_true] using hf)
   sp := h.sp
   dit := h.dit
@@ -455,10 +455,10 @@ theorem Sim.write {D : Nat} {r s : State} (h : Sim D r s) (sz : Size) (d : Reg) 
 theorem Sim.flags {D : Nat} {r s : State} (h : Sim D r s) (c n z v : Bool) :
     Sim (dif D FL) { r with c := c, nf := n, zf := z, vf := v } { s with c := c, nf := n, zf := z, vf := v } where
   gpr q hq := h.gpr q (by
-    have hd : 29 ≠ q.ctorIdx := by cases q <;> decide
+    have hd : 30 ≠ q.ctorIdx := by cases q <;> decide
     simpa only [hasG, testBit_dif, FL_eq, Nat.testBit_two_pow, hd, decide_false, Bool.not_false, Bool.and_true] using hq)
   v w l hl hw := h.v w l hl (by
-    have hd : 29 ≠ 32 + 2 * w.ctorIdx + l := by omega
+    have hd : 30 ≠ 32 + 2 * w.ctorIdx + l := by omega
     simpa only [hasV, testBit_dif, FL_eq, Nat.testBit_two_pow, hd, decide_false, Bool.not_false, Bool.and_true] using hw)
   fl _ := ⟨rfl, rfl, rfl, rfl⟩
   sp := h.sp
@@ -618,7 +618,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     rw [Clean, show Nat.land D BAD = BAD &&& D from Nat.and_comm _ _, hx] at hc; cases hc
   have dl : ∀ {a b}, Nat.land m (Nat.lor a b) = 0 → Nat.land m a = 0 ∧ Nat.land m b = 0 := Clean.lor
   cases i <;> simp only [uses, defs, g1, g2, g3, v1] at hc hd ⊢
-  case setFp | blr | push | pop | pushPair | popPair | pushFp | popFp | alloc | free | allocDyn | freeDyn => exact absurd hc nope
+  case blr | push | pop | pushPair | popPair | alloc | free | allocDyn | freeDyn => exact absurd hc nope
   case vop op =>
     simp only [reduceExec, Option.map_eq_some_iff] at he ⊢
     obtain ⟨⟨d, x⟩, hp, rfl⟩ := he
@@ -922,15 +922,15 @@ theorem defs_v (i : Instr) (k l : Nat) : (defs i).testBit (32 + 2 * k + l) = fal
       omega)
     (by rw [FL_eq, Nat.testBit_two_pow, decide_eq_false_iff_not]; omega)
 
-theorem bad_dirty {D : Nat} (h : D.testBit 30 = true) : BAD &&& D = BAD := by
+theorem bad_dirty {D : Nat} (h : D.testBit 31 = true) : BAD &&& D = BAD := by
   apply Nat.eq_of_testBit_eq
   intro k
   rw [Nat.testBit_and, BAD_eq, Nat.testBit_two_pow]
-  by_cases hk : 30 = k
+  by_cases hk : 31 = k
   · subst hk; simp [h]
   · simp [hk]
 
-theorem defs_bad (i : Instr) : (defs i).testBit 30 = false :=
+theorem defs_bad (i : Instr) : (defs i).testBit 31 = false :=
   defs_none i (fun r => by rw [testBit_gb, decide_eq_false_iff_not]; cases r <;> decide)
     (by rw [FL_eq, Nat.testBit_two_pow]; rfl)
 
@@ -947,7 +947,7 @@ theorem KeptV.trans {L f f' : Nat} {a b c : State} (h : KeptV L f a b) (h' : Kep
 
 /-- Where the link register's value on entry, `x`, is. -/
 structure Ok (x : BitVec 64) (σ : T) (r : State) : Prop where
-  bad : σ.D.testBit 30 = true
+  bad : σ.D.testBit 31 = true
   lane : ∀ w l, hasV σ.L w l = true → hasV σ.D w l = true
   free : ∀ w l, hasV σ.free w l = true → hasV σ.L w l = true
   inReg : σ.lk = 0 → r.gpr .x30 = x
@@ -963,12 +963,12 @@ theorem blk_zero (m : Nat) (l : List Instr) : blk m l 0 = 0 := by
     · rfl
     · exact ih
 
-theorem blk_sim : ∀ {m : Nat} {l : List Instr} {D : Nat} {r s s' : State} {t : List Leak}, D.testBit 30 = true →
+theorem blk_sim : ∀ {m : Nat} {l : List Instr} {D : Nat} {r s s' : State} {t : List Leak}, D.testBit 31 = true →
     blk m l D ≠ 0 → Sim D r s → execBlock isa l s = some (s', t) →
     ∃ r', execBlock isa l r = some (r', t) ∧ Sim (blk m l D) r' s' ∧ (m = X30 → r'.gpr .x30 = r.gpr .x30) ∧
       (∀ w k, k < 2 → hasV D w k = true → half r' w k = half r w k) ∧
       (∀ w k, hasV D w k = true → hasV (blk m l D) w k = true) ∧
-      (blk m l D).testBit 30 = true
+      (blk m l D).testBit 31 = true
   | m, [], D, r, s, s', t, hx, _, h, he => by
     simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
@@ -990,7 +990,7 @@ theorem blk_sim : ∀ {m : Nat} {l : List Instr} {D : Nat} {r s s' : State} {t :
       simp only [Prod.mk.injEq] at heq
       obtain ⟨rfl, rfl⟩ := heq
       obtain ⟨r₁, hr, h₁, k, ha⟩ := exec_sim h (bad_dirty hx) hc'.1 hc'.2 hi
-      have hx₁ : (dif D (defs i)).testBit 30 = true := by
+      have hx₁ : (dif D (defs i)).testBit 31 = true := by
         rw [testBit_dif, hx, defs_bad]; rfl
       have hv₁ : ∀ w l, hasV D w l = true → hasV (dif D (defs i)) w l = true := fun w l hw => by
         rw [hasV, testBit_dif, defs_v, show D.testBit _ = true from hw]; rfl
@@ -1260,8 +1260,8 @@ theorem runs_keep {v : Lane} (hl : v.2 < 2) {σ : T} (h0 : σ.lk = 0) (hfr : sub
 
 /-- The state a call starts in. -/
 theorem sim_call {D : Nat} {r s : State} (hs : Sim D r s) : Sim (Nat.lor D CALL) r.callEntry s := by
-  have cb : ∀ k, CALL.testBit k = (decide (k = 16) || decide (k = 17) || decide (k = 28) || decide (k = 29)) := fun k => by
-    rw [show CALL = 2 ^ 16 ||| 2 ^ 17 ||| 2 ^ 28 ||| 2 ^ 29 from rfl]
+  have cb : ∀ k, CALL.testBit k = (decide (k = 16) || decide (k = 17) || decide (k = 29) || decide (k = 30)) := fun k => by
+    rw [show CALL = 2 ^ 16 ||| 2 ^ 17 ||| 2 ^ 29 ||| 2 ^ 30 from rfl]
     simp only [Nat.testBit_or, Nat.testBit_two_pow, eq_comm]
   have hor : ∀ k, (Nat.lor D CALL).testBit k = false → D.testBit k = false ∧ CALL.testBit k = false := fun k hk => by
     rw [show Nat.lor D CALL = D ||| CALL from rfl, Nat.testBit_or, Bool.or_eq_false_iff] at hk; exact hk

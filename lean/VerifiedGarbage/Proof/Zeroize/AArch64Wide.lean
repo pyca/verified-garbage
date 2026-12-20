@@ -302,6 +302,6 @@ theorem _root_.VG.Proof.Zeroize.AArch64.wide_scrubbed :
       (Spec.Zeroize.zeroizeContract AArch64.abi) 0 :=
   ⟨Proof.Zeroize.AArch64.wideVerified,
     Proof.Zeroize.AArch64.wide_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Zeroize.AArch64

@@ -178,7 +178,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     simp only [ho, and_self, ite_true, State.withRegions_sp, load_widen hc hv, Option.map_some]
     rfl
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | pushFp _ | popFp _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
@@ -275,7 +275,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     split <;> exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | pushFp _ | popFp _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
@@ -355,7 +355,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     split <;> rfl
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | pushFp _ | popFp _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
@@ -365,7 +365,6 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
   | align _ => obtain rfl := Option.some.inj h; rfl
   | msrDitImm _ => obtain rfl := Option.some.inj h; rfl
   | barrier _ => obtain rfl := Option.some.inj h; rfl
-  | setFp => obtain rfl := Option.some.inj h; rfl
   | _ => obtain rfl := Option.some.inj h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
 
 theorem eval_withRegions (c : Cond) (s : State) (rd wr : List Region) :
@@ -400,8 +399,6 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     have hq' := dstOf_ne_of_clobbers hq
     simp only [dstOf, ne_eq, Option.some.injEq] at hq'
     simp [State.flagsAdd, State.write, Ne.symm hq']
-  case pushFp hc =>
-    exact ⟨_, rfl, rfl, fun _ _ => rfl, 16, by rw [← BitVec.ofNat_add, Nat.add_sub_cancel' hc.1], rfl⟩
   all_goals exact ⟨_, rfl, rfl, fun _ _ => rfl, 0, by rw [BitVec.zero_add] <;> rfl,
     by rw [BitVec.add_zero]⟩
 
@@ -432,12 +429,6 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
   case free bytes hc =>
     refine ⟨hc.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.1, 0, ?_⟩
     simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2, Option.getD_some, BitVec.zero_add]
-  case popFp bytes hc =>
-    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.2.1, 16, ?_⟩
-    · simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hr
-      simp [State.write, Ne.symm hr]
-    · simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2.1, Option.getD_some]
-      rw [← BitVec.ofNat_add, Nat.add_sub_cancel' hc.1]
   case popPair t1 t2 bytes hc =>
     refine ⟨hc.2.2.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.2.2.1, 0, ?_⟩
     · simp only [clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hr
@@ -478,9 +469,6 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw,
       hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
     rfl
-  case popFp bytes hc =>
-    simp only [isa, pop]
-    exact ite_eq_left ⟨hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, rfl, hw.trans hc.2.2.2.2.2.1, hc.2.2.2.2.2.2⟩
   case popPair t1 t2 bytes hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, State.withRegions_mem, hw,
       hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.1, hc.2.2.2.2.2.2, ne_eq, not_false_eq_true,
@@ -553,6 +541,49 @@ theorem Exec.gpr {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, clobbers i r
   · obtain ⟨-, -, -, hg, -⟩ := push_eq hp
     rw [(pop_eq hq).2.2.2.1 r hj, hb, hg r hi]
   · rw [ret_eq hr, hb, (call_eq hc).2.2.2.2 r hl]
+
+theorem Reg.isFp_iff {r : Reg} : r.isFp = true ↔ r = .x29 := by cases r <;> decide
+
+theorem clobbers_fp {i : Instr} (h : i.usesFp = false) : clobbers i .x29 = false := by
+  have hn {r : Reg} (hr : r.isFp = false) : (Reg.x29 == r) = false := by revert hr; cases r <;> decide
+  cases i <;> first
+    | rfl
+    | (simp only [Instr.usesFp, Bool.or_eq_false_iff] at h
+       simp only [clobbers, hn h.1, hn h.2, Bool.or_self])
+    | (simp only [Instr.usesFp, dstOf] at h
+       simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq]
+       rintro rfl; cases h)
+
+/-- An instruction that does not use the frame pointer leaves it as it was. -/
+theorem keepsFp {i : Instr} (h : i.usesFp = false) : isa.KeepsFp i where
+  exec _ _ := exec_gpr (clobbers_fp h)
+  push _ _ hp := let ⟨_, _, _, hg, _⟩ := push_eq hp; hg _ (clobbers_fp h)
+  pop _ _ _ hp := (pop_eq hp).2.2.2.1 _ (clobbers_fp h)
+
+theorem savesFp_eq {i : Instr} (h : i.usesFp = false) : isa.savesFp i = false := by
+  cases i <;> first
+    | rfl
+    | (rename_i t1 t2 _
+       simp only [Instr.usesFp, Bool.or_eq_false_iff] at h
+       revert h; cases t1 <;> first | exact fun _ => rfl | exact fun h => nomatch h.1)
+
+/-- Code that never uses the frame pointer returns with it as it was. -/
+theorem Exec.fp {c : Prog isa} (hc : ∀ i ∈ instrs c, i.usesFp = false) {s s' : State} {t : List Leak}
+    (h : Exec isa c s t s') : s'.gpr .x29 = s.gpr .x29 :=
+  Exec.gpr (fun i hi => clobbers_fp (hc i hi)) h
+
+/-- Code that never uses the frame pointer meets `FpSafe`. -/
+theorem fpSafe_of_instrs {c : Prog isa} {k : Contract isa} (h : ∀ i ∈ instrs c, i.usesFp = false) :
+    FpSafe isa c k where
+  sets := Code.fpSafe_of_instrs fun i hi => ⟨keepsFp (h i hi), savesFp_eq (h i hi)⟩
+  kept _ _ _ _ e := Exec.fp h e
+
+/-- Code that never uses the frame pointer meets `FpSafe`, as the kernel
+checks by evaluation. -/
+theorem fpSafe_of_allInstrs {c : Prog isa} {k : Contract isa}
+    (h : c.allInstrs (fun i => !i.usesFp) = true) : FpSafe isa c k := by
+  rw [Code.allInstrs_eq] at h
+  exact fpSafe_of_instrs fun i hi => by simpa using List.all_eq_true.mp h i hi
 
 /-- A register that no instruction writes keeps its value, as a
 postcondition. -/
@@ -659,49 +690,6 @@ theorem Verified.widen {c : Prog isa} {k k' : Contract isa} (h : Verified target
       k.pub (s₁.withRegions s₁.rd (wr s₁)) (s₂.withRegions s₂.rd (wr s₂)))
     (hsat : ∃ s, k'.pre s) : Verified target c k' :=
   regionModel.verified_widen (T := target) (fun _ _ _ _ h => h) h wr hpre hwr hpost hpub hsat
-
-/-! ## The frame pointer -/
-
-theorem execBlock_fp_keep {is : List Instr} {s s' : State} {t : List Leak} (hc : is.all (!isa.setsFp ·) = true)
-    (h : VG.execBlock isa is s = some (s', t)) : s'.fp = s.fp := by
-  refine execBlock_keep (M := isa) (fun s : State => s.fp) (ok := fun i => isa.setsFp i = false)
-    (fun {i _ _} hi he => (exec_fp he).trans (ite_eq_right ?_)) (fun i hi => ?_) h
-  · rintro rfl; cases hi
-  · simpa using List.all_eq_true.mp hc i hi
-
-/-- **Code that uses the frame pointer as `VerifiedScrubbed.fpSafe` says returns with
-it as it was**, so `abiPreserved` does not ask for it. -/
-theorem Exec.fp {c : Prog isa} (hc : c.fpSafe isa.setsFp isa.savesFp false = true) {s s' : State} {t : List Leak}
-    (h : VG.Exec isa c s t s') : s'.fp = s.fp := by
-  induction h with
-  | icall _ hc' _ hr ih =>
-    simp only [Code.fpSafe, Bool.and_eq_true] at hc
-    simp only [isa, call, ret, Option.some.injEq] at hc' hr
-    subst hc'; obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp hr; cases h; exact ih hc.1.2
-  | icallNext _ _ _ ih => simp only [Code.fpSafe, Bool.and_eq_true] at hc ih; exact ih hc.2
-  | @block is _ _ _ h =>
-    refine execBlock_fp_keep ?_ h
-    cases is with
-    | nil => rfl
-    | cons i is => simpa [Code.fpSafe] using hc
-  | seq _ _ ih₁ ih₂ => simp only [Code.fpSafe, Bool.and_eq_true] at hc; exact (ih₂ hc.2).trans (ih₁ hc.1)
-  | iteT _ _ ih => simp only [Code.fpSafe, Bool.and_eq_true] at hc; exact ih hc.1.2
-  | iteF _ _ ih => simp only [Code.fpSafe, Bool.and_eq_true] at hc; exact ih hc.2
-  | loopExit _ _ ih => simp only [Code.fpSafe, Bool.and_eq_true] at hc; exact ih hc.2
-  | loopNext _ _ _ ih₁ ih₂ =>
-    have hb := hc
-    simp only [Code.fpSafe, Bool.and_eq_true] at hb; exact (ih₂ hc).trans (ih₁ hb.2)
-  | call hc' _ hr ih =>
-    simp only [Code.fpSafe, Bool.and_eq_true] at hc
-    simp only [isa, call, ret, Option.some.injEq] at hc' hr
-    subst hc'; obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp hr; cases h; exact ih hc.2
-  | @frame i j b s s₁ s₂ s' t hp _ hq ih =>
-    simp only [Code.fpSafe, Bool.and_eq_true, beq_iff_eq] at hc
-    rw [pop_fp hq]
-    split
-    · exact push_fp hp
-    · rename_i hj
-      exact (ih (hc.1.2.trans (Bool.eq_false_iff.mpr hj) ▸ hc.2)).trans (push_fp hp)
 
 /-- The bytes a frame loses when it is released differ only within the frame. -/
 theorem lose_frame (m : Mem) (a : Addr) (n : Nat) (u : Nat → BitVec 64) :

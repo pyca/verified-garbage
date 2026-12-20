@@ -227,7 +227,7 @@ theorem _root_.VG.Proof.Dsa.AArch64.ParameterSearchInit.init_asked :
       (Proof.Dsa.parameterInitAskedContract AArch64.abi) 32 :=
   ⟨Proof.Dsa.AArch64.ParameterSearchInit.init_verified,
     Proof.Dsa.AArch64.ParameterSearchInit.init_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 theorem _root_.VG.Proof.Dsa.AArch64.ParameterSearchInit.init_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Dsa.AArch64.ParameterSearch.init

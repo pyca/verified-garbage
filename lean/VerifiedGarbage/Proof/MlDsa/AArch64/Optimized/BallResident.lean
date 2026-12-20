@@ -624,9 +624,7 @@ theorem expandMask_depth : (expandMaskWith v.callee).aarch64Depth ≤ 3 := by
 
 theorem sponge_noDit (rate len : Nat) : (spongeWith v.callee rate len).all (fun i => !i.touchesDit) = true := by
   simp only [spongeWith, Code.all, v.absorb_noDit, v.pad_noDit, v.squeeze_noDit, Bool.and_true, List.all_append]
-  simp only [absArgs, padArgs, sqzArgs, List.all_cons, List.all_nil, Instr.touchesDit, Bool.not_false,
-    Bool.and_true]
-  decide
+  rfl
 
 theorem rejNTT_noDit : (rejNTTWith v.callee).all (fun i => !i.touchesDit) = true := by
   simp only [rejNTTWith, zeroPoly, rnLoop, rnBody, Code.all, sponge_noDit v, Bool.true_and]

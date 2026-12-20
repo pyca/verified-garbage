@@ -65,6 +65,6 @@ theorem VerifiedScrubbed.post_mono {T : Target} {c : Prog T.isa} {A : Abi T.isa}
   verified := h.verified.post_mono hp
   noResidue := hR h.noResidue
   retAbi := h.retAbi
-  fpSafe := h.fpSafe
+  fpSafe := h.fpSafe.of_pre fun _ hs => hs
 
 end VG

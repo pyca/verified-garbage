@@ -86,28 +86,29 @@ theorem glue_nomem : ∀ (as : List (Reg × Arg)), ∀ i ∈ glue as, ∀ s, isa
       | imm v => exact movV_nomem d v i h s
     · exact glue_nomem as i h s
 
-/-! ## Glue that never touches PSTATE.DIT -/
+/-! ## Glue that never touches PSTATE.DIT
 
-theorem movV_noDit (d : Reg) (v : Nat) : (movV d v).all (fun i => !i.touchesDit) = true := by
-  rw [List.all_eq_true]
-  intro i hi
-  unfold movV Impl.Tbl.AArch64.const64 at hi
-  (repeat' split at hi) <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
-    rcases hi with rfl | rfl | rfl | rfl <;> rfl
+It does not write the frame pointer either (`Instr.touchesDit`) unless that
+is the register it is for. -/
 
-theorem lea_noDit (d b : Reg) (off : Nat) : (lea d b off).all (fun i => !i.touchesDit) = true := by
+theorem movV_noDit (d : Reg) (v : Nat) : (movV d v).all (fun i => !i.touchesDit) = !d.isFp := by
+  unfold movV Impl.Tbl.AArch64.const64
+  (repeat' split) <;> cases d <;> rfl
+
+theorem lea_noDit (d b : Reg) (off : Nat) : (lea d b off).all (fun i => !i.touchesDit) = !d.isFp := by
   unfold lea
   split
-  · rfl
-  · rw [List.all_append, movV_noDit]; rfl
+  · cases d <;> rfl
+  · rw [List.all_append, movV_noDit]; cases d <;> rfl
 
-theorem glue_noDit : ∀ (as : List (Reg × Arg)), (glue as).all (fun i => !i.touchesDit) = true
+theorem glue_noDit : ∀ (as : List (Reg × Arg)),
+    (glue as).all (fun i => !i.touchesDit) = as.all fun a => !a.1.isFp
   | [] => rfl
   | (d, a) :: as => by
-    simp only [glue, List.all_append, glue_noDit as, Bool.and_true]
+    simp only [glue, List.all_append, glue_noDit as, List.all_cons]
     cases a with
-    | ptr p => exact lea_noDit d p.1 p.2
-    | imm v => exact movV_noDit d v
+    | ptr p => exact congrArg (· && _) (lea_noDit d p.1 p.2)
+    | imm v => exact congrArg (· && _) (movV_noDit d v)
 
 /-! ## Callees -/
 

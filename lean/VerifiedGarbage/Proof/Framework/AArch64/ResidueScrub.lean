@@ -37,9 +37,11 @@ namespace VG.AArch64.RTaintF
 
 open VG.AArch64 VG.AArch64.Residue VG.AArch64.Scrub VG.Impl.Scrub.AArch64
 
-/-- The registers the calling convention does not preserve, but `x0` and `x9`. -/
+/-- The registers `abiPreserved` does not have, but `x0` and `x9`: those the
+calling convention does not preserve, and the frame pointer. -/
 def scratchNo9 : List Reg :=
-  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
+  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
+   .x29]
 
 theorem mem_scratchNo9 {q : Reg} (hq : q ≠ .x0) (h9 : q ≠ .x9) (hp : q ∉ preserved) :
     q ∈ scratchNo9 := by

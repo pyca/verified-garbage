@@ -10,6 +10,8 @@ import VerifiedGarbage.TCB.AArch64.Print
 meta import VerifiedGarbage.TCB.AArch64.Print
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
+meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -104,7 +106,7 @@ def artifactOf (fn : String) (w : BitVec 64) : EmitArtifact where
            summary := "Returns word 3 of its table." }
   code := code w
   contract := contract w
-  verified := renderOnly_verified (verified w)
+  verified := renderOnly_verified (verified w) (hf := fpSafe_of_allInstrs (by rfl))
   spSafe := rfl
 
 def artifact : EmitArtifact := artifactOf "vg_test_ldrqtbl" 42

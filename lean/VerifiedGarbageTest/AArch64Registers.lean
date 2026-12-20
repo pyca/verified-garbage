@@ -8,26 +8,27 @@ import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.TCB.Axioms
 
 /-!
-# Reserved AArch64 registers
+# AArch64 register numbers
 
-The portable target must never encode the platform register x18 or frame
-pointer x29 as an ordinary register. In particular, preserving x29 only on
-return is insufficient on Apple platforms: it must always address a valid
-frame record, including when a leaf function omits its own record.
+The portable target must never encode the platform register x18. It has the
+frame pointer x29, which must address a valid frame record at all times on
+Apple platforms, including when a leaf function omits its own record:
 https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms
+That is not checked here: it is what every function proves (`FpSafe`), and
+`VerifiedGarbageTest/Frames.lean` tests what that accepts and refuses.
 
-Check every constructor against its physical encoding, including x30 after
-the gap. This fails if a reserved register is reintroduced or an enum's
-position is accidentally used instead of the architectural register number.
+Check every constructor against its physical encoding, including x19 after
+the gap. This fails if x18 is reintroduced or an enum's position is
+accidentally used instead of the architectural register number.
 -/
 
 namespace VG.Test.AArch64Registers
 open AArch64
 
-theorem excludes_reserved (r : Reg) : r.index ≠ 18 ∧ r.index ≠ 29 ∧ r.index < 31 := by
+theorem excludes_reserved (r : Reg) : r.index ≠ 18 ∧ r.index < 31 := by
   cases r <;> decide
 
-example : Reg.x28.index = 28 ∧ Reg.x30.index = 30 := by decide
+example : Reg.x17.index = 17 ∧ Reg.x19.index = 19 ∧ Reg.x29.index = 29 ∧ Reg.x30.index = 30 := by decide
 
 #guard Instr.asm (.addImm .x .x30 .x28 0) == ["add x30, x28, #0"]
 #guard Instr.asm (.addImm .w .x30 .x28 0) == ["add w30, w28, #0"]

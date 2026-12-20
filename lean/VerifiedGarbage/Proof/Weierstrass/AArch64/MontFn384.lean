@@ -90,7 +90,7 @@ theorem zero7_ok (s : State) : WP isa (.block [zero7]) s fun t =>
 /-- `vg_p384_mul_mod_p`: `[o] = [a] [b] R⁻¹ mod p`, for `[b]` below `p`. -/
 theorem mulFn384_ok {W : Nat} {s : State} (hp : Pre 6 W s)
     (hb : wordsVal s.mem (s.gpr .x0) (arg s .x3) 6 < p384) :
-    WP isa mulFn384 s fun s' => abiPreserved s s' ∧ Kept 6 (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
+    WP isa mulFn384 s fun s' => KeepsAbi s s' ∧ Kept 6 (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
       (wordsVal s'.mem (s.gpr .x0) (arg s .x1) 6 < p384 ∧
       wordsVal s'.mem (s.gpr .x0) (arg s .x1) 6 * 2 ^ (64 * 6) % p384 =
         wordsVal s.mem (s.gpr .x0) (arg s .x2) 6 * wordsVal s.mem (s.gpr .x0) (arg s .x3) 6 % p384) ∧
@@ -119,7 +119,7 @@ theorem mulFn384_ok {W : Nat} {s : State} (hp : Pre 6 W s)
 /-- `vg_p384_sqr_mod_p`: `[o] = [a]² R⁻¹ mod p`, for `[a]` below `p`. -/
 theorem sqrFn384_ok {W : Nat} {s : State} (hp : Pre 6 W s)
     (ha : wordsVal s.mem (s.gpr .x0) (arg s .x2) 6 < p384) :
-    WP isa sqrFn384 s fun s' => abiPreserved s s' ∧ Kept 6 (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
+    WP isa sqrFn384 s fun s' => KeepsAbi s s' ∧ Kept 6 (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
       (wordsVal s'.mem (s.gpr .x0) (arg s .x1) 6 < p384 ∧
       wordsVal s'.mem (s.gpr .x0) (arg s .x1) 6 * 2 ^ (64 * 6) % p384 =
         wordsVal s.mem (s.gpr .x0) (arg s .x2) 6 * wordsVal s.mem (s.gpr .x0) (arg s .x2) 6 % p384) ∧

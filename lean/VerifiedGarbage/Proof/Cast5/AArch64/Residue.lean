@@ -852,7 +852,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_scrubbed :
       (Spec.Cast5.ecbEncryptContract AArch64.abi) 0 :=
   ⟨Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_verified,
     Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -861,6 +861,6 @@ theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_scrubbed :
       (Spec.Cast5.ecbDecryptContract AArch64.abi) 0 :=
   ⟨Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_verified,
     Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Cast5.AArch64.Tbl

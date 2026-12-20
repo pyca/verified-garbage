@@ -62,7 +62,7 @@ def layerWrites : List Reg :=
    .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28]
 
 /-- The registers outside `layerWrites`. -/
-def layerKeep : List Reg := [.x0, .x1, .x2, .x3, .x4, .x5, .x30]
+def layerKeep : List Reg := [.x0, .x1, .x2, .x3, .x4, .x5, .x29, .x30]
 
 theorem not_layerWrites (r : Reg) (hr : r ∉ layerWrites) : r ∈ layerKeep := by
   revert hr; cases r <;> decide

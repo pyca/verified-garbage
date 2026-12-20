@@ -147,7 +147,7 @@ theorem sumL_append (inp : Nat → Nat → Nat) (s : St) : ∀ l r, sumL inp s (
 /-! ## The check -/
 
 /-- Any registers. -/
-def anyB : Bd := ⟨List.replicate 29 0, List.replicate 29 (2 ^ 64 - 1), 1⟩
+def anyB : Bd := ⟨List.replicate 30 0, List.replicate 30 (2 ^ 64 - 1), 1⟩
 
 theorem anyB_wf : anyB.wf = true := rfl
 
@@ -157,9 +157,9 @@ theorem getD_replicate (n v : Nat) (i : Nat) : (List.replicate n v).getD i v = v
 
 theorem anyB_ok {s : St} (h : Ok s) : anyB.Ok s := by
   refine ⟨fun r => ?_, fun r => ?_, h.c⟩
-  · show (List.replicate 29 0).getD (rn r) 0 ≤ _
+  · show (List.replicate 30 0).getD (rn r) 0 ≤ _
     rw [getD_replicate]; exact Nat.zero_le _
-  · show _ ≤ (List.replicate 29 (2 ^ 64 - 1)).getD (rn r) (2 ^ 64 - 1)
+  · show _ ≤ (List.replicate 30 (2 ^ 64 - 1)).getD (rn r) (2 ^ 64 - 1)
     rw [getD_replicate]; have := h.g r; omega_using [this]
 
 /-- The words of `out` from word `sh` of a number on, modulo `m`. -/

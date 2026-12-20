@@ -74,7 +74,7 @@ theorem _root_.VG.Proof.Idea.AArch64.Residue.expandKeyCleared_scrubbed :
       (Spec.Idea.expandKeyContract AArch64.abi) 0 :=
   ⟨Proof.Idea.AArch64.Residue.expandKeyCleared_verified,
     Proof.Idea.AArch64.Residue.expandKeyCleared_noResidue _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -83,7 +83,7 @@ theorem _root_.VG.Proof.Idea.AArch64.Residue.invertKeyCleared_scrubbed :
       (Spec.Idea.invertKeyContract AArch64.abi) 0 :=
   ⟨Proof.Idea.AArch64.Residue.invertKeyCleared_verified,
     Proof.Idea.AArch64.Residue.invertKeyCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -92,6 +92,6 @@ theorem _root_.VG.Proof.Idea.AArch64.Residue.ecbCleared_scrubbed :
       (Spec.Idea.ecbContract AArch64.abi) 0 :=
   ⟨Proof.Idea.AArch64.Residue.ecbCleared_verified,
     Proof.Idea.AArch64.Residue.ecbCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Idea.AArch64.Residue

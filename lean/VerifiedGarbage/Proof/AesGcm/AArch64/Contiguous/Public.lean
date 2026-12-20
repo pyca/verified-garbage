@@ -199,14 +199,14 @@ structure Branch (p l r : State → Prop) (code : List Instr) (cond : Cond) wher
   trace : ∀ {s t}, (leafContract p).pre s → (leafContract p).pre t → (leafContract p).pub s t →
     RelCT isa (Eq2 s t) (.block code) TT
   residue : NoResidue (.block code) (leafContract p) 0
-  fpSafe : (Code.block code : Prog isa).fpSafe isa.setsFp isa.savesFp false = true
+  noDit : code.all (fun i => !i.writesDit) = true
 
 theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond}
     (g : Branch p l r code cond) {yes no : Prog isa} (left : Checked l yes) (right : Checked r no) :
     Checked p (.seq (.block code) (.ite cond yes no)) := by
-  have fp : (.seq (.block code) (.ite cond yes no) : Prog isa).fpSafe isa.setsFp isa.savesFp false = true := by
-    rw [Code.fpSafe,g.fpSafe,Code.fpSafe,left.1,right.1]; rfl
-  refine ⟨fp,fun sat => ⟨⟨?_,ct_of ?_,sat⟩,?_,(fun ty _ h => by cases ty <;> cases h),fp⟩⟩
+  have nd : (.seq (.block code) (.ite cond yes no) : Prog isa).all (fun i => !i.writesDit) = true := by
+    simp only [Code.all,Bool.and_eq_true]; exact ⟨g.noDit,left.1,right.1⟩
+  refine ⟨nd,fun sat => ⟨⟨?_,ct_of ?_,sat⟩,?_,(fun ty _ h => by cases ty <;> cases h),fpSafe_of_noDit nd⟩⟩
   · intro s ps
     refine WP.seq ((g.run s ps).mono ?_)
     intro t ⟨v,eval,hl,hr⟩
@@ -232,7 +232,7 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
       have hb : (leafContract r).pre u := ⟨w.caller pb.1,w.powers pb.2.1,br (both ▸ ok)⟩
       rintro _ _ _ _ _ _ ⟨rfl,rfl⟩ ea eb
       exact ⟨(right.2 ⟨_,ha⟩).verified.2.1 _ _ _ _ _ _ ha hb (v.pub w pub) ea eb,trivial⟩
-  · intro a b τ υ x y pa pb pub out unknown fp ea eb
+  · intro a b τ υ x y pa pb pub out unknown ea eb
     cases ea with | seq ga ba =>
      cases eb with | seq gb bb =>
       obtain ⟨_,_,xa,v,ev,al,ar⟩ := g.run a pa
@@ -240,10 +240,9 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
       obtain ⟨_,rfl⟩ := Exec.det xa ga
       obtain ⟨_,rfl⟩ := Exec.det xb gb
       have pu := v.pub w pub
-      have ou := g.residue _ _ _ _ _ _ pa pb pub out unknown fp ga gb
+      have ou := g.residue _ _ _ _ _ _ pa pb pub out unknown ga gb
       obtain ⟨_,ua,ub⟩ := execBlock_unknowns (Exec.block_eq (T := target) ga) (Exec.block_eq (T := target) gb)
       have un := ua.trans (unknown.trans ub.symm)
-      have fp' := execBlock_fp out.2.2.2.2.1 fp (Exec.block_eq (T := target) ga) (Exec.block_eq (T := target) gb)
       have same := g.same pa pb pub
       cases ba with
       | iteT hit go =>
@@ -252,7 +251,7 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
         | iteT _ go' =>
           have ha : (leafContract l).pre _ := ⟨v.caller pa.1,v.powers pa.2.1,al ok⟩
           have hb : (leafContract l).pre _ := ⟨w.caller pb.1,w.powers pb.2.1,bl (same ▸ ok)⟩
-          exact (left.2 ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un fp' go go'
+          exact (left.2 ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un go go'
         | iteF miss _ => rw [ew,← same,ok] at miss; cases miss
       | iteF miss go =>
         have ok := Option.some.inj (ev.symm.trans miss)
@@ -261,7 +260,7 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
         | iteF _ go' =>
           have ha : (leafContract r).pre _ := ⟨v.caller pa.1,v.powers pa.2.1,ar ok⟩
           have hb : (leafContract r).pre _ := ⟨w.caller pb.1,w.powers pb.2.1,br (same ▸ ok)⟩
-          exact (right.2 ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un fp' go go'
+          exact (right.2 ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un go go'
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Guard
 
@@ -297,7 +296,7 @@ private def nonceBranch (p : State → Prop) (accept : ∀ {s}, standard s → p
     intro a b _ _ pub
     exact rel_taint [] pub.1.2.2.2.2.2.2.2.2.1 (by agree_tac []) ⟨_,by taint_decide⟩
   residue := Residue.noResidue_of_blind (by decide +kernel) _ 0
-  fpSafe := by lit_decide
+  noDit := by lit_decide
 
 private theorem limit_eval {n : Nat} {v : Addr} {t : State}
     (cond : t.gpr .x11 = 0 ↔ v.toNat<n) :
@@ -320,7 +319,7 @@ private def boundedBranch (p : State → Prop) (accept : ∀ {s}, intermediate s
     intro a b _ _ pub
     exact rel_taint [] pub.1.2.2.2.2.2.2.2.2.1 (by agree_tac []) ⟨_,by taint_decide⟩
   residue := Residue.noResidue_of_blind (by decide +kernel) _ 0
-  fpSafe := by lit_decide
+  noDit := by lit_decide
 
 private def mediumBranch :
     Branch intermediate (prepared false) (prepared true) (limitCode 768) (.zero .x .x11) where
@@ -335,7 +334,7 @@ private def mediumBranch :
     intro a b _ _ pub
     exact rel_taint [] pub.1.2.2.2.2.2.2.2.2.1 (by agree_tac []) ⟨_,by taint_decide⟩
   residue := Residue.noResidue_of_blind (by decide +kernel) _ 0
-  fpSafe := by lit_decide
+  noDit := by lit_decide
 
 private abbrev firstCode : List Instr := .ldrSp .x10 0 :: limitCode 97
 private abbrev loaded (s : State) := s.write .x .x10 (stackArg s 0)
@@ -362,7 +361,7 @@ private theorem firstRun {s : State} (c : Caller s) :
   exact ⟨keep,x10,hit⟩
 
 private theorem firstOutside : NoResidue (.block firstCode) (leafContract standard) 0 := by
-  intro a b τ υ s t pa pb pub out un fp ea eb
+  intro a b τ υ s t pa pb pub out un ea eb
   have ra := Exec.block_eq (T := target) ea
   have rb := Exec.block_eq (T := target) eb
   rw [execBlock_cons_of (loadRun pa.1)] at ra
@@ -381,7 +380,7 @@ private theorem firstOutside : NoResidue (.block firstCode) (leafContract standa
     · simpa only [loaded,gpr_write_of_ne _ _ _ (by decide : Reg.x0 ≠ .x10)] using x0
   exact Residue.noResidue_of_blind (c := .block (limitCode 97)) (by decide +kernel)
     (⟨fun _ => True,fun _ _ => True,fun _ _ => True,none⟩ : Contract isa) 0 _ _ _ _ _ _ trivial trivial trivial
-    eq un fp (.block ha) (.block hb)
+    eq un (.block ha) (.block hb)
 
 private def shortBranch (p : State → Prop) (accept : ∀ {s}, intermediate s → p s) : Branch standard short p firstCode (.zero .x .x11) where
   take s := decide ((stackArg s 0).toNat<97)
@@ -395,7 +394,7 @@ private def shortBranch (p : State → Prop) (accept : ∀ {s}, intermediate s �
     intro a b _ _ pub
     exact rel_taint [] pub.1.2.2.2.2.2.2.2.2.1 (by agree_tac []) ⟨_,by taint_decide⟩
   residue := firstOutside
-  fpSafe := by lit_decide
+  noDit := by lit_decide
 
 theorem selected {v : GcmImpl} {g : GhashWithImpl} (facts : BackendFacts v g) : Checked any (select v.calls g.fn) := by
   by_cases portable : (!v.calls.pmull) = true
@@ -571,8 +570,8 @@ theorem public_verified {v : GcmImpl} {g : GhashWithImpl} (facts : BackendFacts 
   have raw := verified facts
   refine ⟨raw.verified.of_implies ⟨fun _ => public_pre,fun _ _ _ => public_post,fun _ _ _ _ => public_pub,
     ⟨_,example_pre true⟩⟩,?_,(fun ty _ h => by cases ty <;> cases h),
-    raw.fpSafe⟩
-  intro a b τ υ x y pa pb pub out unknown fp ea eb
-  exact raw.noResidue _ _ _ _ _ _ (public_pre pa) (public_pre pb) (public_pub pub) out unknown fp ea eb
+    raw.fpSafe.of_pre fun _ => public_pre⟩
+  intro a b τ υ x y pa pb pub out unknown ea eb
+  exact raw.noResidue _ _ _ _ _ _ (public_pre pa) (public_pre pb) (public_pub pub) out unknown ea eb
 
 end VG.Proof.AesGcm.AArch64.Contiguous

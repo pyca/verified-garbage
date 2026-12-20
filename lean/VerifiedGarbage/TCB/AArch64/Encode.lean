@@ -48,7 +48,7 @@ def Reg.index : Reg → Nat
   | .x8 => 8 | .x9 => 9 | .x10 => 10 | .x11 => 11 | .x12 => 12 | .x13 => 13 | .x14 => 14
   | .x15 => 15 | .x16 => 16 | .x17 => 17 | .x19 => 19 | .x20 => 20 | .x21 => 21
   | .x22 => 22 | .x23 => 23 | .x24 => 24 | .x25 => 25 | .x26 => 26 | .x27 => 27 | .x28 => 28
-  | .x30 => 30
+  | .x29 => 29 | .x30 => 30
 
 namespace Enc
 
@@ -458,17 +458,6 @@ def Instr.encode : Instr → Option (List Nat)
     if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 then
       some [0xA8C00000 ||| (bytes / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| r31 * 2 ^ 5 ||| t1.index]
     else none
-  -- As `pushPair` and `popPair`, with `Rt = 29` and `Rt2 = 30`.
-  | .pushFp bytes =>
-    if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 then
-      some [0xA9800000 ||| (128 - bytes / 8) * 2 ^ 15 ||| 30 * 2 ^ 10 ||| r31 * 2 ^ 5 ||| 29]
-    else none
-  | .popFp bytes =>
-    if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 then
-      some [0xA8C00000 ||| (bytes / 8) * 2 ^ 15 ||| 30 * 2 ^ 10 ||| r31 * 2 ^ 5 ||| 29]
-    else none
-  -- "ADD (immediate)", 64-bit, `imm12 = 0`, `Rn = 31` (SP), `Rd = 29`.
-  | .setFp => some [0x91000000 ||| r31 * 2 ^ 5 ||| 29]
   | .vop op => op.encode.map ([·])
   -- "LDR (immediate, SIMD&FP)", "STR (immediate, SIMD&FP)", 128-bit,
   -- unsigned offset: `00 111 1 01 opc imm12 Rn Rt`, `imm12 = off / 16`.

@@ -82,7 +82,6 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard (AArch64Go.printer.unencodable (.alloc 64)).isNone
 #guard (AArch64Go.printer.unencodable (.allocDyn .x0 .x9 65536)).isSome
 #guard (AArch64Go.printer.unencodable (.freeDyn .x9)).isSome
-#guard ([.pushFp 16, .popFp 16] : List AArch64.Instr).all fun i => (AArch64Go.printer.unencodable i).isSome
 
 -- A branch on `x28` is refused by the emitter (`Go.Arch.checkLines`), not printed.
 #guard (AArch64Go.arch.checkLines "f" (AArch64Go.printer.branch (.zero .x .x28) "20f")).toBool == false

@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
 import VerifiedGarbage.Proof.Framework.AArch64.Call
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
@@ -130,9 +129,6 @@ theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁
     refine ⟨_, hc.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
     dsimp only [Nat.reduceDiv]
-  case popFp hc =>
-    refine ⟨_, hc.2.2.2.2.2.1, ?_⟩
-    rw [show (s₁.sp + 16 - s₁.sp).toNat = 16 by bv_omega, Nat.add_sub_cancel' hc.1]
   case popPair hc =>
     refine ⟨_, hc.2.2.2.2.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
@@ -152,12 +148,6 @@ theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s
     simp only [List.head?_cons, Option.some.injEq] at hr <;> subst hr <;> rename_i hc
   · have := hc; bv_omega
   · have := hc.2.2.2; bv_omega
-  · obtain ⟨h16, -, -, hsp⟩ := hc
-    rename_i b
-    obtain ⟨n, rfl⟩ : ∃ n, b = n + 16 := ⟨b - 16, (Nat.sub_add_cancel h16).symm⟩
-    rw [Nat.add_sub_cancel]
-    clear hq hu
-    bv_omega
   · have := hc.2.2.2; bv_omega
   · have := hc.2.2.2.1; bv_omega
 
@@ -532,7 +522,7 @@ theorem clears_run {cl : Clear} (hwf : cl.WF) (u : State) :
   · simp [h, hwf.disj h]
   · simp [h]
 
-theorem preserved_of {q : Reg} (h0 : q ≠ .x0) (h : q ∉ allGprs) : q ∈ preserved := by
+theorem preserved_of {q : Reg} (h0 : q ≠ .x0) (hf : q ≠ .x29) (h : q ∉ allGprs) : q ∈ preserved := by
   cases q <;> simp_all [allGprs, preserved]
 
 theorem vreg_cover (w : VReg) (h : w ∉ hiVecs) : w ∈ allVecs := by
@@ -749,13 +739,16 @@ every register but `x0`, and the flags. -/
 theorem clearedOf_agree {b : Bool} {cl : Clear} {c : Prog isa} (hwf : cl.WF) (hkp : cl.Keeps c) {s₁ s₂ u₁ u₂ : State}
     {t₁ t₂ : List Leak} (f₁ : Exec isa c s₁ t₁ u₁) (f₂ : Exec isa c s₂ t₂ u₂)
     (ha₁ : abiPreserved s₁ u₁) (ha₂ : abiPreserved s₂ u₂) (hg : ∀ q, q ≠ .x0 → s₁.gpr q = s₂.gpr q)
-    (hvv : s₁.v = s₂.v) :
+    (hvv : s₁.v = s₂.v) (hdit : c.all (fun i => !i.writesDit) = true) :
     (∀ q, q ≠ .x0 → (clearedOf b cl u₁).gpr q = (clearedOf b cl u₂).gpr q) ∧
       (clearedOf b cl u₁).v = (clearedOf b cl u₂).v ∧
       (clearedOf b cl u₁).c = (clearedOf b cl u₂).c ∧ (clearedOf b cl u₁).nf = (clearedOf b cl u₂).nf ∧
       (clearedOf b cl u₁).zf = (clearedOf b cl u₂).zf ∧ (clearedOf b cl u₁).vf = (clearedOf b cl u₂).vf := by
   have hpres : ∀ q, q ≠ .x0 → q ∉ allGprs → u₁.gpr q = u₂.gpr q := fun q h0 hq => by
-    have := preserved_of h0 hq
+    by_cases hf : q = .x29
+    · subst hf
+      rw [Exec.fp (usesFp_of_noDit hdit) f₁, Exec.fp (usesFp_of_noDit hdit) f₂]; exact hg _ h0
+    have := preserved_of h0 hf hq
     rw [ha₁.1 q this, ha₂.1 q this]; exact hg q h0
   have hlo : ∀ w ∈ hiVecs, (u₁.v w).extractLsb' 0 64 = (u₂.v w).extractLsb' 0 64 := fun w hw => by
     have := preservedV_of hw
@@ -902,7 +895,7 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
     (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (.seq (withRet rb (.seq c (clearCode b cl))) T) k rb := by
   obtain ⟨g9, f10, trf, hT⟩ := hT
-  intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu _ e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu e₁ e₂
   -- One run: the code, the clearing, the result's fix and the tail.
   have run : ∀ s t s'', k.pre s → Exec isa (.seq (withRet rb (.seq c (clearCode b cl)))
       T) s t s'' →
@@ -938,7 +931,7 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
   have hspu : u₁.sp = u₂.sp := by rw [hsp₁, hsp₂, hsp0]
   obtain ⟨fr₁, fw₁, fs₁, fm₁, fd₁⟩ := clearedOf_frame b cl u₁
   obtain ⟨fr₂, fw₂, fs₂, fm₂, fd₂⟩ := clearedOf_frame b cl u₂
-  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv
+  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv hdit
   have Au := clearedOf_unknowns b cl hU
   refine ⟨by rw [tr₁.rd, tr₂.rd]; exact fr₁.trans (hrd₁.trans (hrd.trans (hrd₂.symm.trans fr₂.symm))),
     by rw [tr₁.wr, tr₂.wr]; exact fw₁.trans (hwr₁.trans (hwr.trans (hwr₂.symm.trans fw₂.symm))), fun q hq0 => ?_, ?_,
@@ -1060,7 +1053,7 @@ theorem noResidue_scrubAllG0 {b : Bool} {c : Prog isa} {k : Contract isa} {rb : 
     (hwf : cl.WF) (hkp : cl.Keeps c) (hv : Verified target c k) (hd : c.aarch64Depth = 0)
     (hdit : c.all (fun i => !i.writesDit) = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (withRet rb (.seq c (clearCode b cl))) k rb := by
-  intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu _ e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu e₁ e₂
   have run : ∀ s t s'', k.pre s → Exec isa (withRet rb (.seq c (clearCode b cl))) s t s'' →
       ∃ (t' : List Leak) (u : State) (g : Reg → BitVec 64), Exec isa c s t' u ∧ abiPreserved s u ∧
         (∀ q, q ≠ .x0 → g q = (clearedOf b cl u).gpr q) ∧ g .x0 >>> rb = (0 : BitVec 64) ∧
@@ -1087,7 +1080,7 @@ theorem noResidue_scrubAllG0 {b : Bool} {c : Prog isa} {k : Contract isa} {rb : 
   have hspu : u₁.sp = u₂.sp := by rw [hsp₁, hsp₂, hsp0]
   obtain ⟨fr₁, fw₁, fs₁, fm₁, fd₁⟩ := clearedOf_frame b cl u₁
   obtain ⟨fr₂, fw₂, fs₂, fm₂, fd₂⟩ := clearedOf_frame b cl u₂
-  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv
+  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv hdit
   refine ⟨fr₁.trans (hrd₁.trans (hrd.trans (hrd₂.symm.trans fr₂.symm))),
     fw₁.trans (hwr₁.trans (hwr.trans (hwr₂.symm.trans fw₂.symm))), fun q hq0 => ?_,
     by simp only [hg0₁, hg0₂], fs₁.trans (hspu.trans fs₂.symm), Ac, An, Az, Af,
@@ -1671,7 +1664,7 @@ theorem noResidue_entryBranch {b : List Instr} {c : isa.Cond} {c₁ c₂ : Prog 
       execBlock isa b s = some (u, t) → execBlock isa b s' = some (u', t') →
       p s = p s' ∧ Outside 0 u u' ∧ (p s = true → k₁.pub u u') ∧ (p s = false → k₂.pub u u')) :
     NoResidue (.seq (.block b) (Code.iteCold c c₁ c₂)) k rb := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hq ho hu hf e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hq ho hu e₁ e₂
   cases e₁ with
   | seq a₁ i₁ =>
   cases e₂ with
@@ -1684,7 +1677,6 @@ theorem noResidue_entryBranch {b : List Instr} {c : isa.Cond} {c₁ c₂ : Prog 
   obtain ⟨ec₂, k21, k22⟩ := hb _ _ _ p₂ x₂
   obtain ⟨ep, ho', pb1, pb2⟩ := hpub _ _ _ _ _ _ p₁ p₂ hq ho x₁ x₂
   have hu' : _ := hu₁.trans (hu.trans hu₂.symm)
-  have hf' := execBlock_fp ho.2.2.2.2.1 hf x₁ x₂
   have i₁ := Exec.iteCold_iff.mp i₁
   have i₂ := Exec.iteCold_iff.mp i₂
   cases hp : p s₁
@@ -1694,13 +1686,13 @@ theorem noResidue_entryBranch {b : List Instr} {c : isa.Cond} {c₁ c₂ : Prog 
     | iteF _ r₁ =>
       cases i₂ with
       | iteT hc _ => rw [ec₂, hp'] at hc; cases hc
-      | iteF _ r₂ => exact h₂ _ _ _ _ _ _ (k12 hp) (k22 hp') (pb2 hp) ho' hu' hf' r₁ r₂
+      | iteF _ r₂ => exact h₂ _ _ _ _ _ _ (k12 hp) (k22 hp') (pb2 hp) ho' hu' r₁ r₂
   · have hp' : p s₂ = true := ep ▸ hp
     cases i₁ with
     | iteF hc _ => rw [ec₁, hp] at hc; cases hc
     | iteT _ r₁ =>
       cases i₂ with
       | iteF hc _ => rw [ec₂, hp'] at hc; cases hc
-      | iteT _ r₂ => exact h₁ _ _ _ _ _ _ (k11 hp) (k21 hp') (pb1 hp) ho' hu' hf' r₁ r₂
+      | iteT _ r₂ => exact h₁ _ _ _ _ _ _ (k11 hp) (k21 hp') (pb1 hp) ho' hu' r₁ r₂
 
 end VG.AArch64.Scrub

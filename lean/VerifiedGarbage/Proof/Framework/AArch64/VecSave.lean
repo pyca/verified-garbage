@@ -54,7 +54,7 @@ theorem runBlock_of_execBlock {is : List Instr} {s s' : State} {t : List Leak} (
       exact ih (t := p.2) (by rw [hp]; cases hq; rfl)
 
 theorem Interleave.Frame.refl (F : Fp) (s : State) : Frame xb F s s :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Interleave.Frame.mono {F A : Fp} (h : Sub F A) {s s' : State} (f : Frame xb F s s') : Frame xb A s s' where
   gpr r hr := f.gpr r (false_of_sub (h.gw _) hr)
@@ -67,7 +67,6 @@ theorem Interleave.Frame.mono {F A : Fp} (h : Sub F A) {s s' : State} (f : Frame
   unknowns := f.unknowns
   syms := f.syms
   dit := f.dit
-  fp := f.fp
 
 /-- A block within a footprint that does not write the base. -/
 theorem frame_block {is : List Instr} {A : Fp} (hA : blockFp xb is = some A) (hb : A.gw.testBit xb.ctorIdx = false)

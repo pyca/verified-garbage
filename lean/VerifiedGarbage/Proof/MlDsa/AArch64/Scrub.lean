@@ -241,7 +241,7 @@ theorem dle_scrubAll {c : Prog VG.AArch64.isa} (cl : VG.Impl.Scrub.AArch64.Clear
       (VG.Impl.Scrub.AArch64.scrubTailG 96 (List.range 6))) = true
     have hcc : (VG.Impl.Scrub.AArch64.clearCode true cl).all (fun i => !i.touchesDit) = true :=
       Code.all_of_allInstrs (allInstrs_of_sideAll
-        (sideAll_clearCode rfl rfl (fun _ => rfl) (fun _ => rfl) rfl (fun _ => rfl) fun _ => rfl))
+        (sideAll_clearCode (.inl rfl) rfl rfl (fun r hr => by cases r <;> first | rfl | cases hr) (fun _ => rfl) rfl (fun _ => rfl) fun _ => rfl))
     simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.all, hn, hcc,
       Bool.true_and]
     decide
@@ -769,8 +769,7 @@ private theorem verifyEntry_nd (v : Proof.Sha3.AArch64.Permutation) (p : Params)
         (Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) p prepared).all (fun i => !i.touchesDit) = true := by
   simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.entry, Impl.StackScratch.AArch64.saving, Code.all,
     (Proof.MlDsa.AArch64.PreparedKey.verify_withCache_dle v p).nd, Bool.and_true]
-  split <;> simp only [List.all_append, VG.Proof.MlDsa.AArch64.lea_noDit, VG.Proof.MlDsa.AArch64.movV_noDit,
-    Bool.and_true] <;> rfl
+  split <;> simp only [List.all_append, VG.Proof.MlDsa.AArch64.lea_noDit, VG.Proof.MlDsa.AArch64.movV_noDit] <;> rfl
 
 private theorem signMessage_sd (c : Impl.Sha3.AArch64.Callee)
     (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
@@ -865,8 +864,7 @@ private theorem all_mono {q r : Instr → Bool} (hqr : ∀ i, q i = true → r i
     simp only [Code.all, Bool.and_eq_true] at h ⊢; exact ⟨⟨hqr i h.1.1, ihb h.1.2⟩, ihn h.2⟩
 
 private theorem noWrite_of_noTouch (i : Instr) (h : (!i.touchesDit) = true) : (!i.writesDit) = true := by
-  unfold Instr.writesDit
-  split <;> first | rfl | exact h
+  cases i <;> first | exact h | cases h
 
 /-- The instructions of `entryS` around its body touch no PSTATE.DIT. -/
 private theorem entryS_all {q : Instr → Bool} (hq : ∀ i, i.touchesDit = false → q i = true)
@@ -888,14 +886,14 @@ private theorem verifyCode_facts {S : List String} {n : String} {E E' : Prog isa
     (∀ m ∈ inames (scrubAllC 160 32 Clear.all (Impl.Sha3.AArch64.entryS S [] n E')), m ∈ S) ∧
     (scrubAllC 160 32 Clear.all (Impl.Sha3.AArch64.entryS S [] n E')).aarch64Depth ≤ 10 := by
   have hsc : ∀ {p : Instr → Bool}, p (.addImm .x .x9 .x30 0) = true → p (.addImm .x .x30 .x9 0) = true →
-      (∀ r, p (.movz .x r 0 0) = true) → (∀ v, p (.vop (.movi0 v)) = true) → p (.tst .x .x1 .x1) = true →
+      (∀ r, r.isFp = false → p (.movz .x r 0 0) = true) → (∀ v, p (.vop (.movi0 v)) = true) → p (.tst .x .x1 .x1) = true →
       (∀ v, p (.vop (.ins .d2 v 1 .x1)) = true) → (∀ v, p (.vop (.insE .d2 v 1 .v31 0)) = true) →
-      sideAll p (clearCode true Clear.all) = true := fun a b c d e f g => sideAll_clearCode a b c d e f g
+      sideAll p (clearCode true Clear.all) = true := fun a b c d e f g => sideAll_clearCode (.inl rfl) a b c d e f g
   have hcc : (clearCode true Clear.all).all (fun i => !i.touchesDit) = true :=
     Code.all_of_allInstrs (allInstrs_of_sideAll
-      (hsc rfl rfl (fun _ => rfl) (fun _ => rfl) rfl (fun _ => rfl) fun _ => rfl))
+      (hsc rfl rfl (fun r hr => by cases r <;> first | rfl | cases hr) (fun _ => rfl) rfl (fun _ => rfl) fun _ => rfl))
   have hco : Proof.Sha3.AArch64.Code.okI (clearCode true Clear.all) = true :=
-    Proof.Sha3.AArch64.okI_of_sideAll (hsc (p := fun i => !i.touchesDit) rfl rfl (fun _ => rfl) (fun _ => rfl) rfl
+    Proof.Sha3.AArch64.okI_of_sideAll (hsc (p := fun i => !i.touchesDit) rfl rfl (fun r hr => by cases r <;> first | rfl | cases hr) (fun _ => rfl) rfl
       (fun _ => rfl) fun _ => rfl)
   have he : (Impl.Sha3.AArch64.entryS S [] n E').all (fun i => !i.touchesDit) = true :=
     entryS_all (fun _ h => by rw [h]; rfl) (via_all (fun _ => rfl) rfl hvia hnd)
@@ -937,7 +935,7 @@ private theorem verifiedScrubbedEntrySI {S : List String} {name : String} {c c' 
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (via_inames hvia hn m (by
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) hrb,
     (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit ha')⟩
+    fpSafe_scrubAllC ha'⟩
 
 /-- Code verified for runs that agree on the addresses of `f :: fs`, which its
 frame holds among those of `S`, is verified for runs that agree on `S`'s. -/
@@ -1454,7 +1452,7 @@ private theorem messageScrubPre {sg : Sig} {pre : Curry (sg.words abi.ptrBits) (
         (inames_of_noIcall (noIcall_of_sideAll hs)) m (by
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) (by decide),
     (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit ha')⟩
+    fpSafe_scrubAllC ha'⟩
 
 /-- `messageEntry` for verification: the code of which `c` is the form that
 calls functions by name calls `vg_<module>_verify` as emitted, whose

@@ -42,7 +42,7 @@ theorem abiPreserved_of_aapcs {s s' : State} (h : AArch64.abiPreserved s s')
   obtain ⟨hr, hsp, _⟩ := h
   refine ⟨fun r hr' => hr r ?_, hsp, hd⟩
   simp only [AArch64Go.preserved, List.mem_cons, List.not_mem_nil, or_false] at hr'
-  rcases hr' with rfl | rfl <;> decide
+  rcases hr' with rfl | rfl | rfl <;> decide
 
 theorem verified_of_aapcs {c : Prog AArch64.isa} {k : Contract AArch64.isa}
     (hc : c.all (fun i => !i.touchesDit) = true) (h : Verified AArch64.target c k) : Verified AArch64Go.target c k := by

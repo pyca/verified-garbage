@@ -175,7 +175,7 @@ theorem verifiedScrubbedOfFillI {c e b : Prog isa} {n : String} {fs : List Strin
   exact ⟨Verified.scrubAll (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (fpSafe_of_noDit (Code.all_of_allInstrs ha))⟩
+    fpSafe_scrubAll (Clear.of_wf _) (Code.all_of_allInstrs ha)⟩
 
 /-- `verifiedScrubbedOfFillI` with the registers cleared by a call (`scrubOfC`). -/
 theorem verifiedScrubbedOfFillIC {c e b : Prog isa} {n : String} {fs : List String} {k : Contract isa} {W rb : Nat}
@@ -194,7 +194,7 @@ theorem verifiedScrubbedOfFillIC {c e b : Prog isa} {n : String} {fs : List Stri
   exact ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit (Code.all_of_allInstrs ha))⟩
+    fpSafe_scrubAllC (Code.all_of_allInstrs ha)⟩
 
 /-- `verifiedScrubbedOfFillIC` for a callee whose frames reach at most `db`
 units of stack: the cleanup covers the code with holes and the callee below it. -/
@@ -215,7 +215,7 @@ theorem verifiedScrubbedOfFillICD {c e b : Prog isa} {n : String} {fs : List Str
   exact ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
     noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit (Code.all_of_allInstrs ha))⟩
+    fpSafe_scrubAllC (Code.all_of_allInstrs ha)⟩
 
 end AArch64.Scrub
 

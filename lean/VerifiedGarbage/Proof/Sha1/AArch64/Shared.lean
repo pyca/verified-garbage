@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Sha1.Md
 public import VerifiedGarbage.Spec.Sha1.Contract
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -18,7 +19,8 @@ import VerifiedGarbage.Proof.Sha1.AArch64.Lit
 import VerifiedGarbage.Proof.Sha1.AArch64.Stream.Init
 import VerifiedGarbage.Proof.Sha1.Scratch
 meta import VerifiedGarbage.Impl.Sha1.AArch64.Stream
-meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
+import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.MdStream.AArch64.Finalize
@@ -145,6 +147,6 @@ theorem _root_.VG.Proof.Sha1.AArch64.Stream.init_scrubbed :
       (Spec.Sha1.initContract AArch64.abi) 0 :=
   ⟨Proof.Sha1.AArch64.Shared.init,
     Proof.Sha1.AArch64.Stream.init_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    VG.AArch64.fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Sha1.AArch64.Shared

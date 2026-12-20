@@ -61,7 +61,7 @@ abbrev clob : List Reg := [.x9, .x10, .x11, .x12, .x13, .x1, .x2]
 
 /-- Every other general-purpose register, which `convert` keeps. -/
 abbrev kept : List Reg := [.x0, .x3, .x4, .x5, .x6, .x7, .x8, .x14, .x15, .x16, .x17, .x19, .x20, .x21,
-  .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x30]
+  .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30]
 
 theorem kept_of_not_clob {r : Reg} (h : r ∉ clob) : r ∈ kept := by
   cases r <;> simp_all
@@ -483,11 +483,11 @@ theorem convert_kept (wide : Bool) :
 theorem convert_keepsV (wide : Bool) : (convert len wide).allInstrs keepsV = true :=
   convert_all wide (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
 
-/-- Nor PSTATE.DIT. -/
+/-- Nor PSTATE.DIT or the frame pointer. -/
 theorem convert_noDit (wide : Bool) : (convert len wide).all (fun i => !i.writesDit) = true := by
   cases wide <;>
   simp [Code.all, convert, test, fill, shift, shiftBody, zeroBytes, mov, Impl.Rc2.AArch64.Stream.copy,
-    Impl.Rc2.AArch64.Stream.copyBody, List.all_flatMap, Instr.writesDit]
+    Impl.Rc2.AArch64.Stream.copyBody, List.all_flatMap, Instr.writesDit, Instr.usesFp, dstOf, Reg.isFp]
 
 /-- `convert`: the buffer's first `len` bytes are `fixedDigest` of the hash,
 and only the buffer and `x9`–`x13`, `x1`, `x2` change. -/

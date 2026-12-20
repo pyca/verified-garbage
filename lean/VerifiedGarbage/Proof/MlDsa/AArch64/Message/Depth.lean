@@ -76,17 +76,17 @@ theorem DLe.of_callee {S : Nat} {c : Prog isa} {k : Contract isa} (C : CalleeOk 
 end
 
 theorem ptrTo_noDit (d b : Reg) (off : Nat) :
-    (Impl.MlKem.AArch64.ptrTo d b off).all (fun i => !i.touchesDit) = true := by
-  unfold Impl.MlKem.AArch64.ptrTo; split <;> rfl
+    (Impl.MlKem.AArch64.ptrTo d b off).all (fun i => !i.touchesDit) = !d.isFp := by
+  unfold Impl.MlKem.AArch64.ptrTo; split <;> cases d <;> rfl
 
 theorem keccakArgs_noDit (sc : Reg) (st wk rate : Nat) (first : Bool) (wr : Reg) :
-    (Impl.MlKem.AArch64.keccakArgs sc st wk rate first wr).all (fun i => !i.touchesDit) = true := by
-  simp only [Impl.MlKem.AArch64.keccakArgs, List.all_append, List.all_cons, ptrTo_noDit, Bool.and_true]
-  cases first <;> rfl
+    (Impl.MlKem.AArch64.keccakArgs sc st wk rate first wr).all (fun i => !i.touchesDit) = !wr.isFp := by
+  simp only [Impl.MlKem.AArch64.keccakArgs, List.all_append, List.all_cons, ptrTo_noDit]
+  cases first <;> cases wr <;> rfl
 
 theorem copySeed_noDit (j : Nat) :
     (Impl.MlDsa.AArch64.KeyGen.copySeed j).all (fun i => !i.touchesDit) = true := by
-  simp only [Impl.MlDsa.AArch64.KeyGen.copySeed, List.all_append, lea_noDit, Bool.true_and]; rfl
+  simp only [Impl.MlDsa.AArch64.KeyGen.copySeed, List.all_append, lea_noDit]; rfl
 
 theorem montDotBody_noDit (n : Nat) :
     (Impl.MlDsa.AArch64.Optimized.MontDot.body n).all (fun i => !i.touchesDit) = true := by

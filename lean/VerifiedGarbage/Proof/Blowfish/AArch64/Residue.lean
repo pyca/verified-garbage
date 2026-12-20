@@ -65,6 +65,6 @@ theorem _root_.VG.Proof.Blowfish.AArch64.expandKeyCleared_scrubbed :
       (Spec.Blowfish.expandKeyContract (AArch64.abi.withConsts Impl.Blowfish.AArch64.initConsts)) 0 :=
   ⟨Proof.Blowfish.AArch64.expandKeyCleared_verified,
     Proof.Blowfish.AArch64.expandKeyCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Blowfish.AArch64

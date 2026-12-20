@@ -36,8 +36,8 @@ abbrev Lanes (s : State) (A : Spec.Sha3.State) : Prop := Gen.Lanes conf.pd 0 s A
 /-- The lanes spilled to the 24 bytes at `sp`, in the frame. -/
 def mode : Mode := ⟨.x28, 0, 3, [], true⟩
 
-/-- The registers the rounds write: all but `x28`. -/
-def writes : Nat := 0x17ffffff
+/-- The registers the rounds write: all but `x28` and the frame pointer. -/
+def writes : Nat := 0x27ffffff
 
 theorem rounds_ok : ∀ r < 2, Gen.ok conf.pd mode writes (conf.round r) r = true := by decide +kernel
 

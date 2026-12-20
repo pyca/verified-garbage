@@ -23,9 +23,10 @@ open VG.Spec.Sha3 (keccakF)
 /-- The call's working space: the function's, and the return address. -/
 def callR (q : Addr) : Region := ⟨q, 136⟩
 
-/-- The registers the calling convention does not preserve. -/
+/-- The registers that `abiPreserved` does not list: the caller-saved ones and the frame pointer, which
+`FpSafe` is about. -/
 def volatile : List Reg :=
-  [.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
+  [.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29]
 
 theorem volatile_or : ∀ r : Reg, r ∉ volatile → r = .x30 ∨ (r ∈ preserved ∧ r ≠ .x30 ∧ r ∉ linkRegs) := by
   intro r h; cases r <;> revert h <;> decide

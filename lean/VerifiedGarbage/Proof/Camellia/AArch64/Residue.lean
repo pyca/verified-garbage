@@ -68,7 +68,7 @@ theorem _root_.VG.Proof.Camellia.AArch64.Residue.expandKeyCode_scrubbed :
       (Spec.Camellia.expandKeyContract AArch64.abi 160) 0 :=
   ⟨Proof.Camellia.AArch64.Residue.expandKeyCode_verified,
     Proof.Camellia.AArch64.Residue.expandKeyCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-! ## The modes
 
@@ -83,7 +83,8 @@ theorem ecbEncryptCode_scrubbed :
   have h := verifiedScrubbedOfC (ecb_framed .encrypt)
     (scrubAllOk_regs (sig := Spec.Camellia.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.ecbPostOut_local _ _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.ecb_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.ecb_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -93,7 +94,8 @@ theorem ecbDecryptCode_scrubbed :
   have h := verifiedScrubbedOfC (ecb_framed .decrypt)
     (scrubAllOk_regs (sig := Spec.Camellia.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.ecbPostOut_local _ _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.ecb_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.ecb_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -103,7 +105,8 @@ theorem cbcEncryptChainedCode_scrubbed :
   have h := verifiedScrubbedOfC cbcEncryptChained_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cbcEncChainedPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.cbcEncryptChained_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.cbcEncryptChained_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -113,7 +116,8 @@ theorem cbcDecryptChainedCode_scrubbed :
   have h := verifiedScrubbedOfC cbcDecryptChained_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cbcDecChainedPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.cbcDecryptChained_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.cbcDecryptChained_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -123,7 +127,8 @@ theorem cfbEncryptCode_scrubbed :
   have h := verifiedScrubbedOfC cfbEncrypt_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cfbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cfbEncryptPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.cfbEncrypt_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.cfbEncrypt_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -133,7 +138,8 @@ theorem cfbDecryptCode_scrubbed :
   have h := verifiedScrubbedOfC cfbDecrypt_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cfbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cfbDecryptPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.cfbDecrypt_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.cfbDecrypt_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -143,7 +149,8 @@ theorem cfbEncryptFinalCode_scrubbed :
   have h := verifiedScrubbedOfC cfbEncryptFinal_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cfbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cfbEncryptFinalPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.cfbEncryptFinal_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.cfbEncryptFinal_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -153,7 +160,8 @@ theorem cfbDecryptFinalCode_scrubbed :
   have h := verifiedScrubbedOfC cfbDecryptFinal_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cfbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cfbDecryptFinalPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.cfbDecryptFinal_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.cfbDecryptFinal_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -163,7 +171,8 @@ theorem ofbCode_scrubbed :
   have h := verifiedScrubbedOfC ofb_framed
     (scrubAllOk_regs (sig := Spec.Camellia.ofbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.ofbPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.ofb_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.ofb_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -173,6 +182,7 @@ theorem ofbFinalCode_scrubbed :
   have h := verifiedScrubbedOfC ofbFinal_framed
     (scrubAllOk_regs (sig := Spec.Camellia.ofbFinalSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.ofbFinalPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl)
-  ⟨Proof.Camellia.ofbFinal_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h), h.fpSafe⟩
+  ⟨Proof.Camellia.ofbFinal_of_sk h.verified, h.noResidue, (fun ty _ h => by cases ty <;> cases h),
+    h.fpSafe.of_pre fun _ hs => hs⟩
 
 end VG.Proof.Camellia.AArch64.Residue

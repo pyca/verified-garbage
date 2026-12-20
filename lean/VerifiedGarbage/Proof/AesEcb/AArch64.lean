@@ -113,12 +113,13 @@ private theorem wiped_scrubbed {k : Contract isa} {name : String} {body : Prog i
     (Nat.le_of_ble_eq_true (by kernel_rfl)) (.inl rfl)
 
 private theorem fpSafe_withClears {c : Prog isa} {cl : Impl.Scrub.AArch64.Clear} {vs : List VReg}
-    (h : Scrub.calleeSide c cl = true) :
-    (Impl.Scrub.AArch64.withClears [] vs none c).fpSafe isa.setsFp isa.savesFp false = true := by
+    {k : Contract isa} (h : Scrub.calleeSide c cl = true) :
+    FpSafe isa (Impl.Scrub.AArch64.withClears [] vs none c) k := by
   refine fpSafe_of_noDit ?_
   rw [Impl.Scrub.AArch64.withClears, Code.all, Bool.and_eq_true]
   refine ⟨Code.all_of_allInstrs (Scrub.allInstrs_of_sideAll (Scrub.sideAll_noDit_of_calleeSide h)), ?_⟩
-  simp [Code.all, Impl.Scrub.AArch64.clears, Instr.writesDit]
+  simp only [Code.all, Impl.Scrub.AArch64.clears, List.map_nil, List.nil_append, List.append_nil, List.all_map, List.all_eq_true]
+  exact fun _ _ => rfl
 
 /-- `vg_aes_ecb_encrypt` over `v`, as emitted: its code with the vector
 registers it writes cleared where it needs no `scratch`, the call wiping

@@ -95,22 +95,23 @@ theorem vopDstK_eq (op : VOp) : vopDstK op = op.dst := by cases op <;> rfl
 
 /-- `sideI`, the instruction first: one match. -/
 def sideFn : Instr → RegSet Reg → RegSet VReg → Bool
-  | .msrDitImm _ | .setFp | .pushFp _ | .popFp _ => fun _ _ => false
-  | .ldp t1 t2 _ _ => fun g _ => !g.mem t1 && !g.mem t2
-  | .popPair t1 t2 _ => fun g _ => !g.mem t1 && !g.mem t2
+  | .msrDitImm _ => fun _ _ => false
+  | .ldp t1 t2 _ _ => fun g _ => !(t1.isFp || t2.isFp) && (!g.mem t1 && !g.mem t2)
+  | .popPair t1 t2 _ => fun g _ => !(t1.isFp || t2.isFp) && (!g.mem t1 && !g.mem t2)
+  | .pushPair t1 t2 _ => fun _ _ => !(t1.isFp || t2.isFp)
   | .vop op => fun _ v => !v.mem (vopDstK op)
   | .ldrq d .. | .ldrqTbl d .. => fun _ v => !v.mem d
   | .ldpq t1 t2 _ _ => fun _ v => !v.mem t1 && !v.mem t2
   | i => match dstOf i with
-    | some d => fun g _ => !g.mem d
+    | some d => fun g _ => !d.isFp && !g.mem d
     | none => fun _ _ => true
 
 /-- `sideFn`, with its cases closed (`inline_match%`). -/
 def sideFnK : Instr → RegSet Reg → RegSet VReg → Bool := inline_match% VG.AArch64.Scrub.sideFn VG.AArch64.dstOf
 
 /-- What a function's cleanup needs of an instruction (`sideI_eq`): it writes
-no PSTATE.DIT, and none of the registers `g` and `v`. The kernel evaluates it
-at every instruction of the code: it is one match, with its cases closed. -/
+neither PSTATE.DIT nor the frame pointer, and none of the registers `g` and
+`v`. The kernel evaluates it at every instruction of the code: it is one match, with its cases closed. -/
 def sideI (g : RegSet Reg) (v : RegSet VReg) (i : Instr) : Bool := sideFnK i g v
 
 theorem sideI_eq (g : RegSet Reg) (v : RegSet VReg) (i : Instr) :
@@ -118,7 +119,13 @@ theorem sideI_eq (g : RegSet Reg) (v : RegSet VReg) (i : Instr) :
   cases i <;> first
     | rfl
     | exact (Bool.and_true _).symm
+    | exact ((Bool.and_true _).trans (Bool.and_true _)).symm
     | (rename_i op; show (!v.mem (vopDstK op)) = !v.mem op.dst; rw [vopDstK_eq])
+
+/-- Code that never writes PSTATE.DIT, nor uses the frame pointer, meets
+`FpSafe`. -/
+theorem _root_.VG.AArch64.fpSafe_of_noDit {c : Prog isa} {k : Contract isa}
+    (h : c.all (fun i => !i.writesDit) = true) : FpSafe isa c k := fpSafe_of_instrs (usesFp_of_noDit h)
 
 /-- `c.allInstrs p`, of code that calls nothing indirectly. Only the kernel
 evaluates it (`Code.allInstrs`). -/

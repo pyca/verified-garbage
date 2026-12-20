@@ -51,8 +51,10 @@ same tree:
   prints no instruction that names `x28` (`Instr.namesG`), and the emitter
   refuses code that has one. Go's assembler itself refuses the operand
   name `R28` (it is `g`).
-* **`R29` is not modelled**, as on AAPCS64 (`TCB/AArch64/Target.lean`): no
-  instruction of the model writes it.
+* **`R29`** is unchanged on return, which every function proves separately
+  (`FpSafe`), as on AAPCS64 (`TCB/AArch64/Target.lean`). Between entry and
+  return it is the caller's too, since the printer refuses the push of a frame
+  that saves it (`pushPair`).
 * **The return address.** The stub calls the function with `BL`, which
   puts the return address in `R30`, and the function returns with `RET`
   to it, as on AAPCS64: so `x30` is unchanged on return, which
@@ -88,7 +90,8 @@ namespace VG.AArch64Go
 open VG.AArch64
 
 /-- The general-purpose registers a Go ABI0 function must preserve (see the
-module docs): `g`, and the link register the function returns to. -/
+module docs): `g`, and the link register the function returns to. The frame
+pointer is `FpSafe`'s. -/
 def preserved : List Reg := [.x28, .x30]
 
 /-- Calling-convention obligations on return: `x28`, `x30`, `sp` and

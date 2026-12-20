@@ -2921,20 +2921,20 @@ def operationSetup (p : Params) (sign prepared : Bool) : List Instr :=
     if prepared then lea .x4 .x0 p.pkLen ++ movV .x5 (1024 * p.k)
     else [.addImm .x .x4 .x0 0] ++ movV .x5 0
 
-theorem movV_noWriteDit (d : Reg) (v : Nat) : ∀ i ∈ movV d v, i.writesDit = false := by
+theorem movV_noWriteDit {d : Reg} (h29 : d ≠ .x29) (v : Nat) : ∀ i ∈ movV d v, i.writesDit = false := by
   intro i hi
   unfold movV Impl.Tbl.AArch64.const64 at hi
   (repeat' split at hi) <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
-    rcases hi with rfl | rfl | rfl | rfl <;> rfl
+    rcases hi with rfl | rfl | rfl | rfl <;> cases d <;> first | rfl | exact absurd rfl h29
 
-theorem lea_noWriteDit (d b : Reg) (off : Nat) : ∀ i ∈ lea d b off, i.writesDit = false := by
+theorem lea_noWriteDit {d : Reg} (h29 : d ≠ .x29) (b : Reg) (off : Nat) : ∀ i ∈ lea d b off, i.writesDit = false := by
   intro i hi
   unfold lea at hi
   split at hi
-  · simp only [List.mem_singleton] at hi; subst hi; rfl
+  · simp only [List.mem_singleton] at hi; subst hi; cases d <;> first | rfl | exact absurd rfl h29
   · rcases List.mem_append.mp hi with hi | hi
-    · exact movV_noWriteDit d off i hi
-    · simp only [List.mem_singleton] at hi; subst hi; rfl
+    · exact movV_noWriteDit h29 off i hi
+    · simp only [List.mem_singleton] at hi; subst hi; cases d <;> first | rfl | exact absurd rfl h29
 
 /-- The setup never writes PSTATE.DIT (`Exec.dit`). -/
 theorem operationSetup_noWriteDit (p : Params) (sign prepared : Bool) :
@@ -2944,8 +2944,8 @@ theorem operationSetup_noWriteDit (p : Params) (sign prepared : Bool) :
   unfold operationSetup at hi
   split at hi <;> split at hi <;> rcases List.mem_append.mp hi with hi | hi
   all_goals first
-    | exact lea_noWriteDit _ _ _ i hi
-    | exact movV_noWriteDit _ _ i hi
+    | exact lea_noWriteDit (by decide) _ _ i hi
+    | exact movV_noWriteDit (by decide) _ i hi
     | (simp only [List.mem_singleton] at hi; subst hi; rfl)
 
 theorem operationSetup_ok (p : Params) (sign prepared : Bool) (s : State) :

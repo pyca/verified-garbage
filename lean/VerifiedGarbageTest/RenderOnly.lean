@@ -25,12 +25,11 @@ abbrev renderOnly (T : Target) : Target := { T with noResidue := some fun _ _ _ 
 
 /-- `Verified` on `T` is `VerifiedScrubbed` on `renderOnly T`, on a target whose
 calling convention has no rule for any result (`Abi.retExt`), so that `RetAbi` holds of any
-code, for code that uses the frame pointer as
-`VerifiedScrubbed.fpSafe` says. -/
+code, for code that keeps the frame
+pointer as `FpSafe` says. -/
 theorem renderOnly_verified {T : Target} {c : Prog T.isa} {k : Contract T.isa} {retBits : Nat}
     (h : Verified T c k) (hr : ∀ ty, T.abi.retExt ty = none := by intro ty; cases ty <;> rfl)
-    (hf : c.fpSafe T.isa.setsFp T.isa.savesFp false = true := by
-      first | exact Code.fpSafe_of_forall (fun _ => rfl) _ | exact Code.fpSafe_of_allInstrs rfl) :
+    (hf : FpSafe T.isa c k := by exact Code.fpSafe_of_forall (fun _ => rfl) _) :
     VerifiedScrubbed (renderOnly T) c k retBits :=
   ⟨h, trivial, (fun ty _ he => by rw [show (renderOnly T).abi = T.abi from rfl, hr ty] at he; cases he), hf⟩
 

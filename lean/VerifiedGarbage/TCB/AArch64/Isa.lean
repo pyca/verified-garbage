@@ -15,7 +15,7 @@ Descriptions"); when adding an instruction, cite the section whose
 pseudocode it transcribes.
 
 Modelling choices:
-* Registers are `x0`–`x17`, `x19`–`x28` and `x30`. `x18` is not modelled, so no
+* Registers are `x0`–`x17` and `x19`–`x30`. `x18` is not modelled, so no
   code can use it: it is the platform register (AAPCS64 §6.1.1, "r18 …
   The Platform Register, if needed; otherwise a temporary register", and
   "software developers creating platform-independent code are advised to
@@ -24,12 +24,12 @@ Modelling choices:
   code for Apple platforms*) and Windows points it at the thread's TEB
   (*Overview of ARM64 ABI conventions*), so it may change under a function
   that writes it, and restoring it before returning is not enough.
-* `x29`, the frame pointer, is separate (`State.fp`), as the stack pointer
-  is: no instruction has it as an operand, so it never holds data. Only a
-  frame that saves it (`pushFp`/`popFp`) and the `mov x29, sp` that follows
-  its push (`setFp`) read or write it, and the code of every artifact uses
-  them only so (`VerifiedScrubbed.fpSafe`): code without such a frame keeps the
-  inherited frame pointer throughout. AAPCS64 section 6.4.6 delegates
+* `x29`, the frame pointer, is a register like the others to the model, and
+  what code may do with it is a property that each function's proof states
+  (`FpSafe`, `isa.fp`): only a frame that saved it and `x30`
+  as a frame record (`pushPair .x29 .x30`) sets it, to that record, with its
+  first instruction (`addSp .x29 0`, `mov x29, sp`), and the frame's pop
+  loads it back. AAPCS64 section 6.4.6 delegates
   frame-chain requirements to the platform; Apple requires `x29` to always
   address a valid frame record, even when a leaf function omits its own
   record (*Writing ARM64 code for Apple platforms*, "Respect the purpose of
@@ -37,7 +37,7 @@ Modelling choices:
   `x29` would not satisfy that requirement.
   https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms
 * The stack pointer is separate. Only frame delimiters (`push`/`pop`,
-  `pushPair`/`popPair`, `pushFp`/`popFp`, `alloc`/`free` and `allocDyn`/`freeDyn`) write it. `addSp` computes a stack-relative pointer, and
+  `pushPair`/`popPair`, `alloc`/`free` and `allocDyn`/`freeDyn`) write it. `addSp` computes a stack-relative pointer, and
   `ldrSp` loads a 64-bit word from `[sp, #off]` (including arguments passed
   on the stack), and `strSp` stores one there (into a frame). Register number 31, SP or the zero register, is otherwise
   never an operand.
@@ -195,7 +195,7 @@ namespace VG.AArch64
 
 inductive Reg
   | x0 | x1 | x2 | x3 | x4 | x5 | x6 | x7 | x8 | x9 | x10 | x11 | x12 | x13 | x14 | x15
-  | x16 | x17 | x19 | x20 | x21 | x22 | x23 | x24 | x25 | x26 | x27 | x28 | x30
+  | x16 | x17 | x19 | x20 | x21 | x22 | x23 | x24 | x25 | x26 | x27 | x28 | x29 | x30
   deriving DecidableEq, Repr, Inhabited
 
 /-- The 32 SIMD and floating-point registers (DDI 0487 B1.2.1). -/
@@ -261,8 +261,6 @@ structure State where
   unknowns : Nat → BitVec 64 := fun _ => 0
   /-- The address of each `static` the code can name (`adrSym`), by name. -/
   syms : String → BitVec 64 := fun _ => 0
-  /-- The frame pointer, `x29`. -/
-  fp : BitVec 64 := 0
 
 inductive LogicOp | and | orr | eor
   deriving DecidableEq, Repr
@@ -627,15 +625,6 @@ inductive Instr
   frame of `bytes` bytes (as for `pushPair`), which loads `t1` and `t2`,
   which must differ, from its bottom (see `pop`) -/
   | popPair (t1 t2 : Reg) (bytes : Nat)
-  /-- `stp x29, x30, [sp, #-bytes]!` (STP, 64-bit, pre-index): the push of a
-  frame of `bytes` bytes, a multiple of 16 from 16 to 496, that holds a frame
-  record, the frame pointer and then `x30`, at its bottom (see `push`) -/
-  | pushFp (bytes : Nat)
-  /-- `ldp x29, x30, [sp], #bytes` (LDP, 64-bit, post-index): the pop of a
-  frame of `pushFp bytes` (see `pop`) -/
-  | popFp (bytes : Nat)
-  /-- `mov x29, sp` (MOV (to/from SP), an alias of `add x29, sp, #0`) -/
-  | setFp
   /-- `sub sp, sp, #bytes`, opening an aligned frame (only `push`). -/
   | alloc (bytes : Nat)
   /-- `add sp, sp, #bytes`, closing that frame (only `pop`). -/
@@ -1467,9 +1456,6 @@ def exec : Instr → State → Option State
     else none
   | .addSp d imm, s =>
     if imm < 4096 then some (s.write .x d (s.sp + BitVec.ofNat 64 imm)) else none
-  -- DDI 0487 C6.2 "MOV (to/from SP)", an alias of "ADD (immediate)" with an
-  -- immediate of 0: `operand1 = SP[64]`, `X[29, 64] = operand1 + 0`.
-  | .setFp, s => some { s with fp := s.sp }
   | .vop op, s => (op.eval s).map fun (d, x) => s.setV d x
   | .ldrq t n off, s => (addr s 16 n off).bind fun a => (s.load a 16).map fun x => s.setV t x
   | .strq t n off, s => (addr s 16 n off).bind fun a => s.store a 16 (s.v t)
@@ -1542,8 +1528,7 @@ def exec : Instr → State → Option State
   | .barrier _, s => some s
   -- Frame delimiters execute only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
-  | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .pushFp _, _ | .popFp _, _
-  | .alloc _, _ | .free _, _
+  | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .alloc _, _ | .free _, _
   | .allocDyn .., _ | .freeDyn _, _ | .blr _, _ => none
 
 def addrs : Instr → State → List Addr
@@ -1566,8 +1551,6 @@ def addrs : Instr → State → List Addr
   | .pop _, s => [s.sp]
   | .pushPair _ _ bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]
   | .popPair .., s => [s.sp, s.sp + 8]
-  | .pushFp bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]
-  | .popFp _, s => [s.sp, s.sp + 8]
   -- The address of the back chain it stores (see `push`), from which its
   -- probes' addresses follow.
   | .allocDyn r _ _, s => [s.sp - (s.gpr r + 16)]
@@ -1661,17 +1644,6 @@ whose return address (`x30`) is its lowest word, as Go's arm64 unwinder
 reads it, and Go's assembler records how it moves the stack pointer
 (as it does for `alloc`/`free`, but not for `push`/`pop`).
 
-`pushFp bytes` (`stp x29, x30, [sp, #-bytes]!`) is the same instruction,
-"STP", with `t = 29` and `t2 = 30`, under the same conditions: it stores the
-frame pointer and `x30`, the return address on entry, at the bottom of the
-frame, a frame record as AAPCS64 6.4.6, "The Frame Pointer", lays it out:
-"The lowest addressed double-word shall point to the previous frame record
-and the highest addressed double-word shall contain the value passed in LR
-on entry to the current function." The `bytes - 16` bytes above the record
-become the writable region; the record's 16 are in no region the push adds,
-as `allocDyn`'s back chain is, so the code in the frame cannot change it: a
-profiler that follows the records finds the callers at every instruction.
-
 `allocDyn r tmp max` pushes a frame of `v + 16` bytes, where `v` is the
 value of `r` and `S` that of `sp`, in a loop: "ADD (immediate)" (`mov tmp,
 sp`, `X[tmp] = SP[]`), "SUB (shifted register)" (`tmp := S − v`) and "ADD
@@ -1720,12 +1692,6 @@ def push : Instr → State → Option State
       let mem := (s.mem.write sp 8 (s.gpr t1)).write (sp + 8) 8 (s.gpr t2)
       some { s with sp := sp, mem := mem, wr := ⟨sp, bytes⟩ :: s.wr }
     else none
-  | .pushFp bytes, s =>
-    if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
-      let sp := s.sp - BitVec.ofNat 64 bytes
-      let mem := (s.mem.write sp 8 s.fp).write (sp + 8) 8 (s.gpr .x30)
-      some { s with sp := sp, mem := mem, wr := ⟨sp + 16, bytes - 16⟩ :: s.wr }
-    else none
   | _, _ => none
 
 /-- The memory once the `n` bytes at `a`, a released frame, are below the
@@ -1767,11 +1733,7 @@ for the frame of `alloc bytes`. `popPair t1 t2 bytes` (`ldp xt1, xt2,
 `X[t2] = data2`; `SP[] = address + offset`, under the conditions on `bytes`
 of `pushPair` and on the frame of `pop`; `t1 = t2` is CONSTRAINED
 UNPREDICTABLE ("LDP", "if t == t2 … CONSTRAINED UNPREDICTABLE"), so it
-faults. `popFp bytes` (`ldp x29, x30, [sp], #bytes`) is the same
-instruction with `t = 29` and `t2 = 30`, for the frame of `pushFp bytes`,
-whose region is 16 above `sp`; it faults also unless the first doubleword it
-loads is the frame pointer that the push stored (`s₁.fp`: the push leaves
-the frame pointer as it was), so that it restores the caller's. `freeDyn tmp`, for the frame of `allocDyn`, is "LDR (immediate)"
+faults. `freeDyn tmp`, for the frame of `allocDyn`, is "LDR (immediate)"
 of `tmp` at `[sp]`, the back chain, then "ADD (immediate)" (`mov sp, tmp`,
 `SP[] = X[tmp]`): it faults unless the stack pointer and the writable
 regions are those the push left, the frame being the region at their head,
@@ -1810,15 +1772,6 @@ def pop : Instr → State → State → Option State
       let s₃ := (s₂.write .x t1 (s₂.mem.read s₂.sp 8)).write .x t2 (s₂.mem.read (s₂.sp + 8) 8)
       some { s₃ with
         sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,
-        mem := lose s₂.mem s₂.sp bytes s₂.unknowns,
-        unknowns := fun n => s₂.unknowns (n + bytes / 4) }
-    else none
-  | .popFp bytes, s₁, s₂ =>
-    if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 ∧
-        s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp + 16, bytes - 16⟩ ∧
-        s₂.mem.read s₂.sp 8 = s₁.fp then
-      some { s₂.write .x .x30 (s₂.mem.read (s₂.sp + 8) 8) with
-        fp := s₁.fp, sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,
         mem := lose s₂.mem s₂.sp bytes s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + bytes / 4) }
     else none
@@ -1899,8 +1852,15 @@ abbrev isa : ISA where
   -- No modelled instruction writes the stack pointer, other than the push
   -- and pop of a frame (`ldrSp` and `strSp` only read it).
   writesSp _ := false
-  setsFp i := i matches .setFp
-  savesFp i := i matches .pushFp _ | .popFp _
+  fp s := s.gpr .x29
+  -- "MOV (to/from SP)", `mov x29, sp`, an alias of "ADD (immediate)" with an
+  -- immediate of 0.
+  setsFp i := i matches .addSp .x29 0
+  -- AAPCS64 6.4.6, "The Frame Pointer", on a frame record: "The lowest
+  -- addressed double-word shall point to the previous frame record and the
+  -- highest addressed double-word shall contain the value passed in LR on
+  -- entry to the current function."
+  savesFp i := i matches .pushPair .x29 .x30 _ | .popPair .x29 .x30 _
   push := push
   pop := pop
   requires := Instr.requires

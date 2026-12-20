@@ -54,7 +54,7 @@ abbrev dblObs : List Nat := List.range 18 ++ [24, 25, 26, 27, 28, 29]
 
 kernel_fn VG.Proof.Fe58.AArch64.Sym.checkK
 
-theorem dbl_check : VG.Proof.Fe58.AArch64.Sym.checkK dblCert.nodes 60 (stepsI dblS) DblCode.double dblCert.wa dblCert.wb dblObs [.x28, .x30] = true := by
+theorem dbl_check : VG.Proof.Fe58.AArch64.Sym.checkK dblCert.nodes 60 (stepsI dblS) DblCode.double dblCert.wa dblCert.wb dblObs [.x28, .x29, .x30] = true := by
   rw [show stepsI dblS = dblInline.lit from dblInline.lit_eq]
   lit_decide
 
@@ -72,7 +72,7 @@ theorem dbl_all : ∀ i < 60, wrSs dblS i := by
   have h : ∀ i < 60, ∃ s ∈ dblS, 6 * s.o ≤ i ∧ i < 6 * s.o + if s.o = 8 then 12 else 6 := by decide
   exact h
 
-theorem dbl_regs {r : Reg} (hr : r ∉ stepR) : r = .x0 ∨ r = .x19 ∨ r = .x28 := by
+theorem dbl_regs {r : Reg} (hr : r ∉ stepR) : r = .x0 ∨ r = .x19 ∨ r = .x28 ∨ r = .x29 := by
   revert hr; cases r <;> decide
 
 section
@@ -125,10 +125,11 @@ theorem dbl1_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {V : List Nat} {m : M}
     by_cases h8 : i = 8
     · subst h8; exact absurd (of_decide_eq_true (List.mem_filter.mp hi).2) (by decide)
     · exact congrArg (Fin.ofNat q) ((s32 i).trans (s21 i hi h8))
-  · rcases dbl_regs hr with rfl | rfl | rfl
+  · rcases dbl_regs hr with rfl | rfl | rfl | rfl
     · exact (g3 _ (by decide)).trans (hx0.trans ((congrFun g1 _).trans (gn _ (by decide) (by decide) (by decide))))
     · exact x3.trans (gn _ (by decide) (by decide) (by decide))
     · exact (g3 _ (by decide)).trans ((hk .x28 (by simp)).trans ((congrFun g1 _).trans (gn _ (by decide) (by decide) (by decide))))
+    · exact (g3 _ (by decide)).trans ((hk .x29 (by simp)).trans ((congrFun g1 _).trans (gn _ (by decide) (by decide) (by decide))))
   · rw [v3, hv, v1 r hr, vn]
   · by_cases hi' : 60 ≤ i
     · rw [w3, hhi i hi', w1, wn]

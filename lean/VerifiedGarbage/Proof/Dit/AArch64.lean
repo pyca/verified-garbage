@@ -237,7 +237,7 @@ theorem _root_.VG.Proof.Dit.AArch64.enter_scrubbed :
       (Spec.Dit.enterContract AArch64.abi) 32 :=
   ⟨Proof.Dit.AArch64.enter_verified,
     Proof.Dit.AArch64.enter_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -246,7 +246,7 @@ theorem _root_.VG.Proof.Dit.AArch64.enterDsb_scrubbed :
       (Spec.Dit.enterContract AArch64.abi) 32 :=
   ⟨Proof.Dit.AArch64.enterDsb_verified,
     Proof.Dit.AArch64.enterDsb_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -255,7 +255,7 @@ theorem _root_.VG.Proof.Dit.AArch64.enterSb_scrubbed :
       (Spec.Dit.enterContract AArch64.abi) 32 :=
   ⟨Proof.Dit.AArch64.enterSb_verified,
     Proof.Dit.AArch64.enterSb_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -264,7 +264,7 @@ theorem _root_.VG.Proof.Dit.AArch64.clear_scrubbed :
       (Spec.Dit.clearContract AArch64.abi) 0 :=
   ⟨Proof.Dit.AArch64.clear_verified,
     Proof.Dit.AArch64.clear_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-! ## Their effect on the mode, as their `Api`s state it (`Api.mode`) -/
 

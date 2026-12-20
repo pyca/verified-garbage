@@ -56,7 +56,7 @@ structure RegsG (n : Nat) : Prop where
   snd : (savedG n).Nodup
   spres : ∀ r ∈ savedG n, r ∈ preserved
   pres : ∀ r ∈ preserved, r ∉ savedG n → r ∉ clob n ∧ r ∉ [raG, rbG, roG, .x1, .x2, .x3]
-  keep0 : ∀ r ∈ [Reg.x0, .x20], r ∉ clob n ∧ r ∉ savedG n ∧ r ∉ [raG, rbG, roG, .x1, .x2, .x3]
+  keep0 : ∀ r ∈ [Reg.x0, .x20, .x29], r ∉ clob n ∧ r ∉ savedG n ∧ r ∉ [raG, rbG, roG, .x1, .x2, .x3]
 
 theorem regsG_ok : ∀ n, (n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 8 ∨ n = 9) → RegsG n := by
   intro n hn
@@ -87,7 +87,7 @@ theorem setMod_eq (n m : Nat) : setMod n m = VG.Impl.Weierstrass.AArch64.setCons
 /-- `vg_<curve>_mul_mod_n` for a general modulus: `[o] = [a] [b] R⁻¹ mod m`. -/
 theorem mulFnG_ok {n m W : Nat} (hM : ModOkG n m) {s : State} (hp : Pre n W s)
     (hb : wordsVal s.mem (s.gpr .x0) (arg s .x3) n < m) :
-    WP isa (mulFnG n m) s fun s' => abiPreserved s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
+    WP isa (mulFnG n m) s fun s' => KeepsAbi s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
       (wordsVal s'.mem (s.gpr .x0) (arg s .x1) n < m ∧
       wordsVal s'.mem (s.gpr .x0) (arg s .x1) n * 2 ^ (64 * n) % m =
         wordsVal s.mem (s.gpr .x0) (arg s .x2) n * wordsVal s.mem (s.gpr .x0) (arg s .x3) n % m) ∧
@@ -104,6 +104,7 @@ theorem mulFnG_ok {n m W : Nat} (hM : ModOkG n m) {s : State} (hp : Pre n W s)
   have ha := hp.a
   have hb' := hp.b
   obtain k0 := R.keep0 .x0 (by simp)
+  obtain k29 := R.keep0 .x29 (by simp)
   obtain ⟨hmo1, hmo2, hmo8⟩ := moAt_facts hn9 hn4
   rw [mulFnG_wp, WP.block_append_iff]
   refine WP.mono (zext_ok s) fun s₁ ⟨g1, g2, g3, K₁, V₁⟩ => ?_
@@ -179,7 +180,8 @@ theorem mulFnG_ok {n m W : Nat} (hM : ModOkG n m) {s : State} (hp : Pre n W s)
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨h3.2.2.2.1, h3.2.2.2.2.1, h3.2.2.2.2.2⟩)]
   obtain vv : s₅.v = s₂.v := by rw [Vv, V₄, V₃]
-  refine ⟨⟨fun r hr => ?_, by rw [K₆.sp, G₅.sp, k₄.sp, K₃.sp, K₂.sp, K₁.sp], fun d hd => ?_⟩,
+  refine ⟨⟨⟨fun r hr => ?_, by rw [K₆.sp, G₅.sp, k₄.sp, K₃.sp, K₂.sp, K₁.sp], fun d hd => ?_⟩,
+    keep .x29 k29.2.1 k29.1 k29.2.2⟩,
     fun x hx hx' => ?_, ⟨?_, ?_⟩, keep .x0 k0.2.1 k0.1 k0.2.2,
     by rw [K₆.rd, G₅.rd, k₄.rd, K₃.rd, K₂.rd, K₁.rd],
     by rw [K₆.wr, G₅.wr, k₄.wr, K₃.wr, K₂.wr, K₁.wr], fun d hd => by rw [V₆, vv, V₂ d hd, V₁]⟩
@@ -222,7 +224,7 @@ theorem sparseOk_of_general {n m : Nat} (h : general n m = true) : sparseOk n m 
 /-- `vg_<curve>_mul_mod_<p|n>`: `[o] = [a] [b] R⁻¹ mod m`. -/
 theorem mulFn_ok {n m W : Nat} (hM : ModOk n m) {s : State} (hp : Pre n W s)
     (hb : wordsVal s.mem (s.gpr .x0) (arg s .x3) n < m) :
-    WP isa (mulFn n m) s fun s' => abiPreserved s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
+    WP isa (mulFn n m) s fun s' => KeepsAbi s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
       (wordsVal s'.mem (s.gpr .x0) (arg s .x1) n < m ∧
       wordsVal s'.mem (s.gpr .x0) (arg s .x1) n * 2 ^ (64 * n) % m =
         wordsVal s.mem (s.gpr .x0) (arg s .x2) n * wordsVal s.mem (s.gpr .x0) (arg s .x3) n % m) ∧

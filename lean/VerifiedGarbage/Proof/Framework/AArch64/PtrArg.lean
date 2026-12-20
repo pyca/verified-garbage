@@ -698,10 +698,6 @@ theorem copiedState_vf : ∀ m, (copiedState bytes w m).vf = w.vf
 theorem copiedState_unknowns : ∀ m, (copiedState bytes w m).unknowns = w.unknowns
   | 0 => rfl
   | m + 1 => copiedState_unknowns m
-
-theorem copiedState_fp : ∀ m, (copiedState bytes w m).fp = w.fp
-  | 0 => rfl
-  | m + 1 => copiedState_fp m
 end
 
 theorem setPtrState_x16 (bytes m : Nat) (r : Reg) (off : Nat) (u : State) :
@@ -748,10 +744,6 @@ end
 theorem narrowP_unknowns (sig : Sig) (e : Elem) (n bytes off : Nat) (s : State) :
     (narrowP sig e n bytes off s).unknowns = s.unknowns :=
   copiedState_unknowns bytes _ _
-
-theorem narrowP_fp (sig : Sig) (e : Elem) (n bytes off : Nat) (s : State) :
-    (narrowP sig e n bytes off s).fp = s.fp :=
-  copiedState_fp bytes _ _
 
 /-- The doubleword of a region that holds the byte `x`: the region from
 `base`, at offset 8 times the byte's offset over 8. -/
@@ -1025,7 +1017,7 @@ theorem noResidue_ptrArg {c : Prog isa} {rb : Nat}
     (hl : Sig.noLists sig.params = true := by decide) :
     NoResidue (withPtrArg bytes (nStack sig) .x0 off c)
       (sig.contract abi pre post wa (stack + bytes) leak) rb := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu hf e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
   have hA : ArgsOk sig := argsOk_of_pre h₁
   -- Each run is the code's from `narrowP`, then the `free`.
   have run : ∀ s t s', (sig.contract abi pre post wa (stack + bytes) leak).pre s →
@@ -1047,9 +1039,7 @@ theorem noResidue_ptrArg {c : Prog isa} {rb : Nat}
   have hin := outside_narrowP (e := e) (n := n) (off := off) hA hk hb hl h₁ h₂ hargs ho
   have hU : (narrowP sig e n bytes off s₁).unknowns = (narrowP sig e n bytes off s₂).unknowns := by
     rw [narrowP_unknowns, narrowP_unknowns, hu]
-  have hF : (narrowP sig e n bytes off s₁).fp = (narrowP sig e n bytes off s₂).fp := by
-    rw [narrowP_fp, narrowP_fp, hf]
-  obtain ⟨-, -, g3, x3, -, c3, n3, z3, vf3, d3, vv3, m3⟩ := hr _ _ _ _ _ _ pre₁ pre₂ pub hin hU hF f₁ f₂
+  obtain ⟨-, -, g3, x3, -, c3, n3, z3, vf3, d3, vv3, m3⟩ := hr _ _ _ _ _ _ pre₁ pre₂ pub hin hU f₁ f₂
   have hU3 : s₃₁.unknowns = s₃₂.unknowns :=
     (Exec.unknowns_agreeS f₁ [] [] f₂ (by rw [hic]; simp)
       (by simp only [narrowP, State.withRegions_sp, setPtrState_sp]; show s₁.sp - _ = s₂.sp - _; rw [hsp]) hU
@@ -1268,7 +1258,7 @@ theorem noResidue_widenFirst {c : Prog isa} {rb : Nat} (hn : n ≤ n')
         (∀ a ∈ Sig.bufs rest (allArgs (firstArraySig name e n' rest ret) s₁).tail, ¬ a.1.Contains x 1) →
         s₁.mem x = s₂.mem x) :
     NoResidue c ((firstArraySig name e n' rest ret).contract abi pre' post wa stack leak) rb := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp' ho hu hf e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp' ho hu e₁ e₂
   have hl' : Sig.noLists (firstArraySig name e n rest ret).params = true := by
     simpa [Sig.noLists] using hl
   have hA' : ArgsOk (firstArraySig name e n' rest ret) := argsOk_of_pre h₁
@@ -1337,7 +1327,7 @@ theorem noResidue_widenFirst {c : Prog isa} {rb : Nat} (hn : n ≤ n')
           exact List.mem_cons_of_mem _ hr'
       · exact absurd hcr (hx r (List.mem_append_right _ hr'))
   obtain ⟨-, -, g3, x3, sp3, c3, n3, z3, vf3, d3, vv3, m3⟩ :=
-    hr _ _ _ _ _ _ (pre_narrowFirst hn hk hl hp h₁) (pre_narrowFirst hn hk hl hp h₂) hpub hin hu hf f₁ f₂
+    hr _ _ _ _ _ _ (pre_narrowFirst hn hk hl hp h₁) (pre_narrowFirst hn hk hl hp h₂) hpub hin hu f₁ f₂
   obtain ⟨hrd₃, hwr₃, -⟩ := Exec.rdwr f₁
   refine ⟨hrd, hwr, g3, x3, sp3, c3, n3, z3, vf3, d3, vv3, fun x hx => ?_⟩
   change ∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1 at hx

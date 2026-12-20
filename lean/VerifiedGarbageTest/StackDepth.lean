@@ -232,9 +232,8 @@ def a64s : AArch64.State where
   mem _ := 0
   rd := []
   wr := []
-  fp := 0x1111111111111111
 
-#guard ([.push .x30, .pushPair .x19 .x30 64, .pushFp 16, .pushFp 64] : List AArch64.Instr).all fun i =>
+#guard ([.push .x30, .pushPair .x19 .x30 64] : List AArch64.Instr).all fun i =>
   (AArch64.push i a64s).map (fun t => lowest t.mem t.sp 64) == (AArch64.emitter.frameAccesses i).min?
 
 def arms : Arm.State where
@@ -286,7 +285,7 @@ def ppc64s : PPC64LE.State where
 -- before: of more than a page, in steps.
 #guard ([.push .ra, .alloc 16, .alloc 4064, .alloc 16384] : List RISCV64.Instr).all
   fun i => !(RISCV64.emitter.frameAccesses i).isEmpty
-#guard ([.push .x30, .pushPair .x19 .x30 64, .pushFp 16, .pushFp 64, .alloc 16, .alloc 4080, .alloc 16384] : List AArch64.Instr).all
+#guard ([.push .x30, .pushPair .x19 .x30 64, .alloc 16, .alloc 4080, .alloc 16384] : List AArch64.Instr).all
   fun i => !(AArch64.emitter.frameAccesses i).isEmpty
 #guard ([.push [.rbx], .subRsp 8, .subRsp 4088, .subRsp 16384] : List X86_64.Instr).all
   fun i => !(X86_64.emitter.frameAccesses i).isEmpty

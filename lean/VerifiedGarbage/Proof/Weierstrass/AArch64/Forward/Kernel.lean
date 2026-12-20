@@ -183,7 +183,7 @@ theorem certDomK_eq (nodes : Certificate) : certDomK nodes=certDom nodes := by
 
 /-- `regKey`, by `Reg.rec`. -/
 noncomputable def regKeyK (r : Reg) : Nat :=
-  Reg.rec 0 16 8 24 4 20 12 28 2 18 10 26 6 22 14 30 1 17 9 25 5 21 13 29 3 19 11 27 7 r
+  Reg.rec 0 16 8 24 4 20 12 28 2 18 10 26 6 22 14 30 1 17 9 25 5 21 13 29 3 19 11 27 7 23 r
 
 theorem regKeyK_eq (r : Reg) : regKeyK r=regKey r := by cases r <;> rfl
 

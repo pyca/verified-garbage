@@ -50,9 +50,12 @@ theorem bases_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr
     hH.harr acc hacc, hH.harr b hb, hH.harr mo hmo, hH.harr a ha, hH.harr o ho, hH.harr tmp htmp, hH.hw,
     hH.hminv]
 
-/-- The registers `montMul` may change: all the caller-saved ones but `x0`. -/
+/-- The registers `montMul` may change: all the caller-saved ones but `x0`,
+and the frame pointer, which it does not, but which a function verified against
+`preserved` is not known to keep (`FpSafe` proves that). -/
 def mmRegs : List Reg :=
-  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
+  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
+   .x29]
 
 /-- Montgomery multiplication: `[o] = [a] [b] R⁻¹ mod m` for `m = [mo]`, if
 `[b] < m` and `-m⁻¹` is right. -/

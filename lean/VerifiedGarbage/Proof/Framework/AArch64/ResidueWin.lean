@@ -748,8 +748,8 @@ def stepGFn : Instr → Fn
   | .ldrqTbl t .. => wv t (p0 true)
   | .umov _ d n _ => wr d (pv n) 64
   | .vop op => vopFnK op
-  | .align _ | .msrDitImm _ | .barrier _ | .setFp => same
-  | .blr _ | .push .. | .pop .. | .pushPair .. | .popPair .. | .pushFp _ | .popFp _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ =>
+  | .align _ | .msrDitImm _ | .barrier _ => same
+  | .blr _ | .push .. | .pop .. | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ =>
     fun _ _ _ _ _ _ _ _ _ => none
 
 /-- `stepGFn`, with its cases closed (`inline_match%`). -/
@@ -1080,9 +1080,9 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
   case ccmp =>
     refine (sameF_eq (p0 false) W g v f h lo hi w o).trans ?_
     exact same_eq₀ rfl rfl rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case align | msrDitImm | barrier | setFp =>
+  case align | msrDitImm | barrier =>
     exact same_eq₀ rfl rfl rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case blr | push | pop | pushPair | popPair | pushFp | popFp | alloc | free | allocDyn | freeDyn => rfl
+  case blr | push | pop | pushPair | popPair | alloc | free | allocDyn | freeDyn => rfl
   case str sz t n off =>
     refine (st_eq n off sz.bytes (p1 t) (.gpr t) rfl).trans ?_
     exact same_eq (i := .str sz t n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
@@ -1783,7 +1783,7 @@ theorem noResidue_scrubSel {c : Prog isa} {k : Contract isa} {r W : Nat} {ks : L
     (hP₀ : ∀ s₁ s₂, Outside 0 s₁ s₂ → PAgree W (wbase s₂.sp 0 W) P₀ s₁.mem s₂.mem)
     (h : ∃ hc, ((rtaintG W).check (RTaintB.init, some (0, P₀, [])) c hc).any (doneG W r ks) = true) :
     NoResidue (scrubSel W ks c) k r := by
-  intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu _ e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu e₁ e₂
   obtain ⟨hc, h⟩ := h
   cases hτ : (rtaintG W).check (RTaintB.init, some (0, P₀, [])) c hc with
   | none => rw [hτ] at h; cases h

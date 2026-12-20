@@ -48,7 +48,7 @@ theorem verifiedScrubbedOfC0 {c : Prog isa} {k : Contract isa} {rb : Nat} (hv : 
   ⟨Verified.scrubAllC0 (Impl.Scrub.AArch64.Clear.of_wf _) hv hrb hok,
     noResidue_scrubAllC0 (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) hv hd
       (Code.all_of_allInstrs (allInstrs_of_sideAll hs)) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (fpSafe_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))⟩
+    fpSafe_scrubAllC (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
 
 /-- `vg_ffdh_generate_key_precompute`. -/
 theorem precompute_scrubbed :
@@ -109,7 +109,7 @@ theorem derivePublic_scrubbed :
 theorem parameterInit_asked :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Generation.init (Proof.Ffdh.parameterInitAskedContract abi) 32 :=
   ⟨Proof.Ffdh.AArch64.Generation.init_verified, Proof.Ffdh.AArch64.Generation.init_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 theorem parameterInit_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Generation.init
@@ -125,7 +125,7 @@ theorem parameterInit_public :
 theorem keyInit_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.KeyGeneration.init (Spec.Ffdh.keyInitContract abi) 32 :=
   ⟨Proof.Ffdh.AArch64.KeyGeneration.init_verified, Proof.Ffdh.AArch64.KeyGeneration.init_noResidue _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Ffdh.AArch64.Scrub
 

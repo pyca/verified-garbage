@@ -18,7 +18,7 @@ namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64
 
 /-- Registers that may change across one complete paired matrix sample. -/
-def pairRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x24]
+def pairRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x24,.x29]
 
 def pairWorkingRegs : List Reg := pairRegs++Impl.MlKem.AArch64.Paired.saved
 

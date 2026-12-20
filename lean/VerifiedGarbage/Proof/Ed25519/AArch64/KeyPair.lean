@@ -1022,15 +1022,7 @@ theorem dgRaw_noDit : (dgRaw v).all (fun i => !i.writesDit) = true := by
 
 /-- Nor does the scrubbing after it. -/
 theorem dg_noDit : (dgCode v).all (fun i => !i.writesDit) = true := by
-  have hn := dgRaw_noDit v
-  show Code.all (fun i => !i.writesDit) (.seq (VG.Impl.Scrub.AArch64.withRet 0
-    (.seq (dgRaw v) (.block (VG.Impl.Scrub.AArch64.clearsOf _))))
-    (VG.Impl.Scrub.AArch64.scrubTailLoop 896)) = true
-  simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailLoop,
-    VG.Impl.Scrub.AArch64.scrubLoopBody, VG.Impl.Scrub.AArch64.scrubPass, Code.all, hn,
-    Bool.true_and, VG.Impl.Scrub.AArch64.clearsOf, List.all_append, List.all_map, Function.comp_def]
-  simp [Instr.writesDit]
-  decide
+  exact Scrub.noDit_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) (dgRaw_noDit v)
 
 theorem dgRaw_verified : Verified AArch64.target (dgRaw v) dgK :=
   (v.oneShot_verified (by decide) Proof.Sha512.AArch64.Stream.shape.toD v.oneShot512).of_implies
@@ -1424,7 +1416,7 @@ theorem keyPair_scrubbed :
       simp only [keyPair, Code.aarch64Depth, Instr.frameUnits]
       omega)
     (keyPair_side _ _ (by kernel_rfl)
-      (Scrub.sideAll_scrubAll (Proof.Pbkdf2.Md.AArch64.mdDigest_side _ _ _ (by kernel_rfl) v.side))
+      (Scrub.sideAll_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) (Proof.Pbkdf2.Md.AArch64.mdDigest_side _ _ _ (by kernel_rfl) v.side))
       (by kernel_rfl))
     (Or.inl rfl)
 

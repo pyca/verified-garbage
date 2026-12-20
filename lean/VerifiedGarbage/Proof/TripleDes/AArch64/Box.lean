@@ -59,7 +59,7 @@ theorem sbox_check : ∀ i < 8,
 def sboxWrites : List Reg := [.x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
 
 theorem sbox_preserves : ∀ i < 8,
-    [Reg.x0, .x1, .x2, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x30].all
+    [Reg.x0, .x1, .x2, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30].all
       (fun r => (instrs (sboxLiteral i)).all fun op => !clobbers op r) = true := by
   decide +kernel
 
@@ -123,7 +123,7 @@ theorem sbox_ok (i : Nat) (hi : i < 8) {s : State} (hok : Ok sboxCfg s) :
     rw [BitVec.ofNat_toNat] at h
     exact h.symm
   · apply p₀.other r
-    have hrest : r ∈ [Reg.x0, .x1, .x2, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x30] := by
+    have hrest : r ∈ [Reg.x0, .x1, .x2, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30] := by
       revert hr; cases r <;> decide
     have h := List.all_eq_true.mp (sbox_preserves i hi) r hrest
     rw [codeEq] at h
@@ -490,7 +490,7 @@ theorem roundOutput_piece (i : Nat) (hi : i < 8) (s : State) (b : BitVec 4)
       simp only [hp32, decide_true, Bool.true_and, hs, ite_false]
     · simp only [hp32, decide_false, Bool.false_and]
 
-def roundKept : List Reg := [.x0, .x1, .x2, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x30]
+def roundKept : List Reg := [.x0, .x1, .x2, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30]
 
 theorem roundInput_keeps : ∀ i < 8, (.x19 :: roundKept).all
     (fun r => (instrs (sboxInputsLiteral i)).all fun op => !clobbers op r) = true := by

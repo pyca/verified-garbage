@@ -55,6 +55,6 @@ theorem _root_.VG.Proof.Rc4.AArch64.applyCleared_scrubbed :
       (Spec.Rc4.applyContract AArch64.abi) 0 :=
   ⟨Proof.Rc4.AArch64.applyCleared_verified,
     Proof.Rc4.AArch64.applyCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Rc4.AArch64

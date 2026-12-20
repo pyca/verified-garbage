@@ -29,9 +29,9 @@ argument and result registers, `x8` the indirect result register, `x9`–`x15`
 temporaries, `x16` and `x17` the intra-procedure-call scratch registers IP0
 and IP1), and the condition flags undefined on return; §6.1.2 makes
 `v0`–`v7` and `v16`–`v31`, and the upper 64 bits of `v8`–`v15`, caller-saved:
-these are where a secret can be left. The callee-saved registers (`x19`–`x28`,
-`x30`, `sp` and the low 64 bits of `v8`–`v15`) are what they were on entry
-(`abiPreserved`), so the two runs agree on them anyway. The result is in
+these are where a secret can be left. The callee-saved registers (`x19`–`x30`,
+`sp` and the low 64 bits of `v8`–`v15`) are what they were on entry
+(`abiPreserved`, and `FpSafe` for `x29`), so the two runs agree on them anyway. The result is in
 `x0` (AAPCS64, "Result Return"), whose low `retBits` bits only may differ.
 See https://github.com/ARM-software/abi-aa/blob/2025Q4/aapcs64/aapcs64.rst.
 
@@ -40,8 +40,7 @@ buffers) is taken as given: a secret the caller passed in a register, or
 left in one, is the caller's. So are the return addresses the code's calls
 leave in `x30`, and what a linker veneer may leave in `x16`, `x17` and the
 flags (`State.unknowns`), which the two runs share: they are where the code
-is, not data. So is the frame pointer (`State.fp`), the address of the
-caller's frame record, which a frame may store. So is what replaces the bytes of a frame the function released
+is, not data. So is what replaces the bytes of a frame the function released
 (`lose`, `TCB/AArch64/Isa.lean`): the unknowns say which bytes are replaced
 and by what, the same in both runs, so a byte that is not replaced is
 compared as the function left it, and a frame that held a secret must
@@ -61,8 +60,7 @@ namespace VG.AArch64
 the code may read and write, every general-purpose register (but the low
 `retBits` bits of `x0`, the result), the stack pointer, the condition flags,
 PSTATE.DIT, every SIMD and floating-point register, and every byte of memory
-outside those regions. Not the frame pointer, which is on return what it was
-on entry (`VerifiedScrubbed.fpSafe`). -/
+outside those regions. -/
 def Outside (retBits : Nat) (s₁ s₂ : State) : Prop :=
   s₁.rd = s₂.rd ∧ s₁.wr = s₂.wr ∧
   (∀ r, r ≠ .x0 → s₁.gpr r = s₂.gpr r) ∧
@@ -76,7 +74,7 @@ def Outside (retBits : Nat) (s₁ s₂ : State) : Prop :=
 secret residue (see the module docs). -/
 def NoResidue (c : Prog isa) (k : Contract isa) (retBits : Nat) : Prop :=
   ∀ s₁ s₂ t₁ t₂ s₁' s₂', k.pre s₁ → k.pre s₂ → k.pub s₁ s₂ → Outside 0 s₁ s₂ →
-    s₁.unknowns = s₂.unknowns → s₁.fp = s₂.fp →
+    s₁.unknowns = s₂.unknowns →
     Exec isa c s₁ t₁ s₁' → Exec isa c s₂ t₂ s₂' → Outside retBits s₁' s₂'
 
 end VG.AArch64

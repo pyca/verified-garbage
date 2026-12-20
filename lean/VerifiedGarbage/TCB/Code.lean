@@ -141,15 +141,15 @@ structure ISA where
   /-- Whether an instruction may write the stack pointer (other than as the
   push or pop of a frame). -/
   writesSp : Instr → Bool
-  /-- Whether an instruction points the frame pointer register at the stack
-  pointer, where the frame record that a `savesFp` push stored is. No other
-  instruction of a target that has one writes that register, other than the
-  pop of the frame, which restores it. None, on a target whose model does not
-  keep the register apart from those that hold data. -/
+  /-- The frame pointer register, which a profiler follows to the frame
+  records of the callers. A constant on a target of which `Code.fpSafe` says
+  nothing yet. -/
+  fp : State → BitVec 64 := fun _ => 0
+  /-- Whether an instruction sets the frame pointer to the stack pointer. -/
   setsFp : Instr → Bool := fun _ => false
-  /-- Whether the push of a frame stores a frame record, the frame pointer
-  register and next to it the return address, or a pop restores the frame
-  pointer from one. -/
+  /-- Whether the push of a frame stores a frame record at the stack pointer
+  it leaves, the frame pointer and then the return address, or a pop loads
+  both from there. -/
   savesFp : Instr → Bool := fun _ => false
   /-- Semantics of the push instruction of a frame: moving the stack pointer
   down, storing registers there, and adding those bytes as a region at the
@@ -212,21 +212,31 @@ def Code.all {I C : Type} (p : I → Bool) : Code I C → Bool
   | .frame i b j => p i && b.all p && p j
   | .icall i _ b n => p i && b.all p && n.all p
 
-/-- Whether `c`, and the functions it calls, set the frame pointer
-(`setsFp`) only as the first instruction in a frame whose push saved it and
-whose pop restores it (`savesFp`), and do so in every such frame. `first` is whether `c` begins the
-body of one. So the frame pointer always addresses a frame record, the
-caller's or that of a frame that is open, and code leaves it as it was: only
-the pop of the frame that `setsFp` ran in follows, which restores it. -/
-def Code.fpSafe {I C : Type} (setsFp savesFp : I → Bool) (first : Bool) : Code I C → Bool
-  | .block [] => !first
-  | .block (i :: is) => setsFp i == first && is.all (!setsFp ·)
-  | .seq a b => a.fpSafe setsFp savesFp first && b.fpSafe setsFp savesFp false
-  | .ite _ t e => !first && t.fpSafe setsFp savesFp false && e.fpSafe setsFp savesFp false
-  | .loop b _ => !first && b.fpSafe setsFp savesFp false
-  | .call _ b => !first && b.fpSafe setsFp savesFp false
-  | .frame i b j => !first && savesFp i == savesFp j && b.fpSafe setsFp savesFp (savesFp i)
-  | .icall _ _ b n => !first && b.fpSafe setsFp savesFp false && n.fpSafe setsFp savesFp false
+/-- Instruction `i`, in a block or as the push or pop of a frame, leaves the
+frame pointer as it was. -/
+structure ISA.KeepsFp (M : ISA) (i : M.Instr) : Prop where
+  exec : ∀ s s', M.exec i s = some s' → M.fp s' = M.fp s
+  push : ∀ s s', M.push i s = some s' → M.fp s' = M.fp s
+  pop : ∀ s₁ s₂ s', M.pop i s₁ s₂ = some s' → M.fp s' = M.fp s₂
+
+/-- `c`, and the functions it calls, change the frame pointer only so: a
+frame whose push saves it (`saves`) has a pop that loads it back, and a body
+whose first instruction sets it (`sets`) to the record the push stored. Every
+other instruction leaves it as it was (`keeps`). `first` is whether `c` begins
+the body of such a frame. So at every instruction the frame pointer
+addresses the caller's record, or that of an open frame. The record is in the
+frame's region, like any register a push stores: that the pop loads the
+caller's value from it is `FpSafe.kept`. -/
+def Code.fpSafe {I C : Type} (keeps : I → Prop) (sets saves : I → Bool) (first : Bool) : Code I C → Prop
+  | .block [] => first = false
+  | .block (i :: is) => (if first then sets i = true else keeps i) ∧ ∀ j ∈ is, keeps j
+  | .seq a b => a.fpSafe keeps sets saves first ∧ b.fpSafe keeps sets saves false
+  | .ite _ t e => first = false ∧ t.fpSafe keeps sets saves false ∧ e.fpSafe keeps sets saves false
+  | .loop b _ => first = false ∧ b.fpSafe keeps sets saves false
+  | .call _ b => first = false ∧ b.fpSafe keeps sets saves false
+  | .frame i b j => first = false ∧ saves i = saves j ∧ (saves i = false → keeps i ∧ keeps j) ∧
+      b.fpSafe keeps sets saves (saves i)
+  | .icall _ _ b n => first = false ∧ b.fpSafe keeps sets saves false ∧ n.fpSafe keeps sets saves false
 
 /-- The calls in `c`, and in the functions it calls: each function's name
 and code, those an indirect call may reach included. -/

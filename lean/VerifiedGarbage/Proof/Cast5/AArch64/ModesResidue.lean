@@ -192,7 +192,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbe
       (Spec.Cast5.cbcEncryptChainedContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cbcEncryptChainedBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cbcEncryptChainedScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.1
-    (Code.fpSafe_of_allInstrs (by lit_decide))
+    (by lit_decide)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -201,7 +201,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbe
       (Spec.Cast5.cbcDecryptChainedContract AArch64.abi 224) 0 :=
   ⟨Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_verified,
     Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -210,7 +210,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
       (Spec.Cast5.cfbEncryptContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cfbEncryptBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cfbEncryptScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.2.1
-    (Code.fpSafe_of_allInstrs (by lit_decide))
+    (by lit_decide)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -219,7 +219,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
       (Spec.Cast5.cfbDecryptContract AArch64.abi 224) 0 :=
   ⟨Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_verified,
     Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -228,7 +228,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed 
       (Spec.Cast5.cfbEncryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cfbEncryptFinalBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cfbEncryptFinalScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.2.2.1
-    (Code.fpSafe_of_allInstrs (by lit_decide))
+    (by lit_decide)
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -237,6 +237,6 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed 
       (Spec.Cast5.cfbDecryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 0 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) cfbDecryptFinalBase_verified ⟨by decide, by decide, by decide⟩ (by decide) cfbDecryptFinalScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) residue.2.2.2.2.2
-    (Code.fpSafe_of_allInstrs (by lit_decide))
+    (by lit_decide)
 
 end VG.Proof.Cast5.AArch64.ModesResidue

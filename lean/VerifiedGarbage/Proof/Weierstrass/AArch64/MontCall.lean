@@ -31,14 +31,14 @@ open VG.Proof.Ed25519.AArch64 (Keeps)
 
 /-- Every register. -/
 def allRegs : List Reg := [.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13,
-  .x14, .x15, .x16, .x17, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x30]
+  .x14, .x15, .x16, .x17, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30]
 
 theorem mem_allRegs (r : Reg) : r ∈ allRegs := by cases r <;> decide
 
-/-- The registers a product keeps are `x0`, `x30` and the callee-saved ones. -/
+/-- The registers a product keeps are `x0`, `x29`, `x30` and the callee-saved ones. -/
 theorem not_clob {n : Nat} (hn : n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 8 ∨ n = 9) {r : Reg} (h : r ∉ clob n) :
-    r = .x0 ∨ r = .x30 ∨ r ∈ preserved := by
-  have : ∀ n, (n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 8 ∨ n = 9) → ∀ r ∈ allRegs, r ∉ clob n → r = .x0 ∨ r = .x30 ∨ r ∈ preserved := by
+    r = .x0 ∨ r = .x29 ∨ r = .x30 ∨ r ∈ preserved := by
+  have : ∀ n, (n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 8 ∨ n = 9) → ∀ r ∈ allRegs, r ∉ clob n → r = .x0 ∨ r = .x29 ∨ r = .x30 ∨ r ∈ preserved := by
     intro n hn; rcases hn with rfl | rfl | rfl | rfl | rfl <;> decide
   exact this n hn r (mem_allRegs r) h
 
@@ -89,7 +89,7 @@ def callK (n m W : Nat) (base : Addr) (o a b : Nat) (mem : Mem) (pre : Nat → N
     (F : Nat → Nat → Nat) : Contract isa where
   pre t := Pre n W t ∧ t.gpr .x0 = base ∧ arg t .x1 = o ∧ arg t .x2 = a ∧ arg t .x3 = b ∧
     t.mem = mem ∧ pre (wordsVal mem base a n) (wordsVal mem base b n)
-  post t t' := abiPreserved t t' ∧ Kept n base o t.mem t'.mem ∧
+  post t t' := KeepsAbi t t' ∧ Kept n base o t.mem t'.mem ∧
     (wordsVal t'.mem base o n < m ∧
       wordsVal t'.mem base o n * 2 ^ (64 * n) % m = F (wordsVal t.mem base a n) (wordsVal t.mem base b n) % m) ∧
     t'.gpr .x0 = t.gpr .x0 ∧ t'.v .v29 = t.v .v29
@@ -110,7 +110,7 @@ theorem callProgV29_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
     (F : Nat → Nat → Nat) (hpre : pre (wordsVal s.mem base a M.n) (wordsVal s.mem base b M.n))
     (hcode : ∀ {W : Nat} {t : State}, Pre M.n W t →
       pre (wordsVal t.mem (t.gpr .x0) (arg t .x2) M.n) (wordsVal t.mem (t.gpr .x0) (arg t .x3) M.n) →
-      WP isa code t fun t' => abiPreserved t t' ∧ Kept M.n (t.gpr .x0) (arg t .x1) t.mem t'.mem ∧
+      WP isa code t fun t' => KeepsAbi t t' ∧ Kept M.n (t.gpr .x0) (arg t .x1) t.mem t'.mem ∧
         (wordsVal t'.mem (t.gpr .x0) (arg t .x1) M.n < m ∧
         wordsVal t'.mem (t.gpr .x0) (arg t .x1) M.n * 2 ^ (64 * M.n) % m =
           F (wordsVal t.mem (t.gpr .x0) (arg t .x2) M.n) (wordsVal t.mem (t.gpr .x0) (arg t .x3) M.n) % m) ∧
@@ -147,7 +147,7 @@ theorem callProgV29_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
   refine WP.seq (WP.callV (k := callK M.n m (moAt M.n + 8 * M.n) base o a b s.mem pre F)
     (fun t ⟨hp, e0, e1, e2, e3, em, hb'⟩ => by
       obtain ⟨tr, t', he, A, K, V, R0, -, -, Vv⟩ := hcode hp (by rw [e0, e2, e3, em]; exact hb')
-      refine ⟨tr, t', he, A, A, by rw [← e0, ← e1]; exact K, by rw [← e0, ← e1, ← e2, ← e3]; exact V,
+      refine ⟨tr, t', he, A.1, A, by rw [← e0, ← e1]; exact K, by rw [← e0, ← e1, ← e2, ← e3]; exact V,
         R0, Vv⟩)
     (rd := []) (wr := [⟨base, moAt M.n + 8 * M.n⟩]) ?_ (Covers.right hcov) hcov ?_ hnf)
   · have c0 := ce .x0 (by simp)
@@ -162,8 +162,8 @@ theorem callProgV29_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
     · simp only [arg]; rw [c1, a1]
     · simp only [arg]; rw [c2, a2]
     · simp only [arg]; rw [c3, a3]
-  · intro s₂ r₂ w₂ p₂ _ hpres _ _ ⟨_, K, ⟨V, C⟩, R0, Vv⟩
-    simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr] at K V C R0
+  · intro s₂ r₂ w₂ p₂ _ hpres _ _ ⟨⟨_, F⟩, K, ⟨V, C⟩, R0, Vv⟩
+    simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr] at F K V C R0
     have Vv' : s₂.v .v29 = s₁.v .v29 := Vv
     rw [K₁.mem] at K C
     refine WP.mono (lr_ok s₂) fun s₃ ⟨l₃, k₃⟩ => ?_
@@ -173,8 +173,9 @@ theorem callProgV29_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
       fun x hx hx' => ?_⟩, by rw [k₃.mem]; exact V, by rw [k₃.mem]; exact C⟩
     · by_cases h30 : r = .x30
       · subst h30; rw [l₃, Vv', L₁]
-      rcases not_clob hn hr with rfl | rfl | hp
+      rcases not_clob hn hr with rfl | rfl | rfl | hp
       · rw [k₃.gpr _ (by decide), x0₂]
+      · rw [k₃.gpr _ (by decide), F, State.callEntry_gpr _ (by decide), K₁.gpr _ (by decide)]
       · exact absurd rfl h30
       · rw [k₃.gpr r (by simpa using h30), hpres r hp h30, K₁.gpr r (by
           intro h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -189,7 +190,7 @@ theorem callProg_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
     (F : Nat → Nat → Nat) (hpre : pre (wordsVal s.mem base a M.n) (wordsVal s.mem base b M.n))
     (hcode : ∀ {W : Nat} {t : State}, Pre M.n W t →
       pre (wordsVal t.mem (t.gpr .x0) (arg t .x2) M.n) (wordsVal t.mem (t.gpr .x0) (arg t .x3) M.n) →
-      WP isa code t fun t' => abiPreserved t t' ∧ Kept M.n (t.gpr .x0) (arg t .x1) t.mem t'.mem ∧
+      WP isa code t fun t' => KeepsAbi t t' ∧ Kept M.n (t.gpr .x0) (arg t .x1) t.mem t'.mem ∧
         (wordsVal t'.mem (t.gpr .x0) (arg t .x1) M.n < m ∧
         wordsVal t'.mem (t.gpr .x0) (arg t .x1) M.n * 2 ^ (64 * M.n) % m =
           F (wordsVal t.mem (t.gpr .x0) (arg t .x2) M.n) (wordsVal t.mem (t.gpr .x0) (arg t .x3) M.n) % m) ∧

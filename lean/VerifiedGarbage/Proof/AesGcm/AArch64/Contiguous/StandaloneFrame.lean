@@ -24,11 +24,10 @@ def leafContract (extra : State → Prop) : Contract isa where
   post := result
   pub a b := onePub 3 a b ∧ a.dit=b.dit
 
-/-- What each path of a branch on public lengths proves: it uses the frame
-pointer as `VerifiedScrubbed.fpSafe` says, whether or not any state reaches
-it, and it is verified and scrubbed if one does. -/
+/-- What each path of a branch on public lengths proves: it writes neither
+PSTATE.DIT nor the frame pointer, whether or not any state reaches it, and it is verified and scrubbed if one does. -/
 abbrev Checked (p : State → Prop) (code : Prog isa) : Prop :=
-  code.fpSafe isa.setsFp isa.savesFp false = true ∧
+  code.all (fun i => !i.writesDit) = true ∧
     ((∃ s, (leafContract p).pre s) → VerifiedScrubbed target code (leafContract p) 0)
 
 theorem scrubLeaf {cl : Clear} {p : State → Prop} {code : Prog isa} {W : Nat}
@@ -45,10 +44,10 @@ theorem scrubLeaf {cl : Clear} {p : State → Prop} {code : Prog isa} {W : Nat}
       change (a-(s.sp-BitVec.ofNat 64 W)).toNat+1 ≤ W
       exact bad)
   obtain ⟨wf,kp,dit,rb⟩ := keeps_of_side side
-  have fp := fpSafe_scrubAll (W := W) (rb := 0) (cl := cl) (fpSafe_of_noDit dit)
-  refine ⟨fp,fun sat => ?_⟩
+  have nd := noDit_scrubAll (W := W) (rb := 0) (cl := cl) wf dit
+  refine ⟨nd,fun sat => ?_⟩
   have raw := raw sat
-  refine ⟨Verified.scrubAllOfV raw hk side,?_,(fun ty _ h => by cases ty <;> cases h),fp⟩
+  refine ⟨Verified.scrubAllOfV raw hk side,?_,(fun ty _ h => by cases ty <;> cases h),fpSafe_of_noDit nd⟩
   simp only [scrubSide,Nat.ne_of_gt sizes.1,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at side
   refine noResidue_scrubAll wf kp raw ⟨sizes.1,by omega,sizes.2.2⟩ hk.sp side.1.1.1.1.1.2 dit ?_ rb
   intro _ _ _ n hn

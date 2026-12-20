@@ -21,35 +21,30 @@ namespace VG.AArch64.Scrub
 
 open VG.AArch64 VG.Impl.Scrub.AArch64 VG.AArch64.RTaintF VG.AArch64.RTaintG
 
-/-- Code that meets `VerifiedScrubbed.fpSafe` meets it with `scrubSel`'s
-stores, which do not use the frame pointer. -/
-theorem fpSafe_scrubSel {W : Nat} {ks : List Nat} {c : Prog isa}
-    (hc : c.fpSafe isa.setsFp isa.savesFp false = true) :
-    (scrubSel W ks c).fpSafe isa.setsFp isa.savesFp false = true := by
+private theorem fpSafe_scrubSel {W : Nat} {ks : List Nat} {c : Prog isa} {k : Contract isa}
+    (hc : c.allInstrs (fun i => !i.usesFp) = true) : FpSafe isa (scrubSel W ks c) k := by
   cases ks with
-  | nil => exact hc
-  | cons k ks =>
-    change Code.fpSafe _ _ _ (.seq c (scrubTailG W (k :: ks))) = true
-    rw [Code.fpSafe, hc, Bool.true_and, scrubTailG]
-    have h : Code.allInstrs (fun i => !isa.setsFp i && !isa.savesFp i)
-        (.block (.vop (.movi0 .v31) :: .addSp .x9 0 :: scrubFillL W (k :: ks)) : Prog isa) = true := by
+  | nil => exact fpSafe_of_allInstrs hc
+  | cons n ks =>
+    refine fpSafe_of_allInstrs ?_
+    have h : Code.allInstrs (fun i => !i.usesFp)
+        (.block (.vop (.movi0 .v31) :: .addSp .x9 0 :: scrubFillL W (n :: ks)) : Prog isa) = true := by
       rw [Code.allInstrs_eq]
       refine List.all_eq_true.mpr fun i hi => ?_
       rcases List.mem_cons.mp hi with rfl | hi
       · rfl
       rcases List.mem_cons.mp hi with rfl | hi
       · rfl
-      exact scrubFillL_all (p := fun i => (!isa.setsFp i && !isa.savesFp i) = true)
-        (fun _ => rfl) (fun _ => rfl) _ _ i hi
-    refine Code.fpSafe_of_allInstrs ?_
-    rw [Code.allInstrs, h]
+      exact scrubFillL_all (p := fun i => (!i.usesFp) = true) (fun _ => rfl) (fun _ => rfl) _ _ i hi
+    change Code.allInstrs _ (.seq c (scrubTailG W (n :: ks))) = true
+    rw [Code.allInstrs, hc, scrubTailG, Code.allInstrs, h]
     rfl
 
 /-- `c` with its cleanup of only the granules `ks` of the `W` bytes below the
 stack pointer (`scrubSel`, after the clears, `withClears`) meets `c`'s
 contract in constant time and returns without secret residue, when the
 residue analysis of the window (`rtaintG`) ends in `doneG W r ks` and `c`
-uses the frame pointer as `VerifiedScrubbed.fpSafe` says: the
+never uses the frame pointer: the
 theorem about the code that a registration binds, pairing
 `Verified.scrubSel` and `noResidue_scrubSel`. -/
 theorem verifiedScrubbedSel {c : Prog isa} {k : Contract isa}
@@ -58,7 +53,7 @@ theorem verifiedScrubbedSel {c : Prog isa} {k : Contract isa}
     (hks : ks.all (fun k => decide (16 * k + 16 ≤ W)) = true) (hk : ScrubOk k W)
     (hP₀ : ∀ s₁ s₂, Outside 0 s₁ s₂ → PAgree W (wbase s₂.sp 0 W) P₀ s₁.mem s₂.mem)
     (h : ∃ hc, ((rtaintG W).check (RTaintB.init, some (0, P₀, [])) c hc).any (doneG W r ks) = true)
-    (hf : c.fpSafe isa.setsFp isa.savesFp false = true) :
+    (hf : c.allInstrs (fun i => !i.usesFp) = true) :
     VerifiedScrubbed target (scrubSel W ks c) k r :=
   ⟨Verified.scrubSel hv hW hks hk, noResidue_scrubSel hv hW hk.sp hP₀ h, (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubSel hf⟩
 

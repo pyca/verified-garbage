@@ -331,7 +331,7 @@ def regKey : Reg → Nat
   | .x0 => 0 | .x1 => 16 | .x2 => 8 | .x3 => 24 | .x4 => 4 | .x5 => 20 | .x6 => 12 | .x7 => 28
   | .x8 => 2 | .x9 => 18 | .x10 => 10 | .x11 => 26 | .x12 => 6 | .x13 => 22 | .x14 => 14
   | .x15 => 30 | .x16 => 1 | .x17 => 17 | .x19 => 9 | .x20 => 25 | .x21 => 5 | .x22 => 21
-  | .x23 => 13 | .x24 => 29 | .x25 => 3 | .x26 => 19 | .x27 => 11 | .x28 => 27 | .x30 => 7
+  | .x23 => 13 | .x24 => 29 | .x25 => 3 | .x26 => 19 | .x27 => 11 | .x28 => 27 | .x29 => 7 | .x30 => 23
 
 /-- A sparse representation of the same functional environment. The initial
 functions handle keys that have not been written. -/

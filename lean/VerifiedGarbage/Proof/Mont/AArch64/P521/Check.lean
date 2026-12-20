@@ -35,7 +35,7 @@ def rn : Reg → Nat
   | .x0 => 0 | .x1 => 1 | .x2 => 2 | .x3 => 3 | .x4 => 4 | .x5 => 5 | .x6 => 6 | .x7 => 7
   | .x8 => 8 | .x9 => 9 | .x10 => 10 | .x11 => 11 | .x12 => 12 | .x13 => 13 | .x14 => 14 | .x15 => 15
   | .x16 => 16 | .x17 => 17 | .x19 => 18 | .x20 => 19 | .x21 => 20 | .x22 => 21 | .x23 => 22
-  | .x24 => 23 | .x25 => 24 | .x26 => 25 | .x27 => 26 | .x28 => 27 | .x30 => 28
+  | .x24 => 23 | .x25 => 24 | .x26 => 25 | .x27 => 26 | .x28 => 27 | .x29 => 28 | .x30 => 29
 
 /-- The register of a number. -/
 def nr : Nat → Option Reg
@@ -44,11 +44,11 @@ def nr : Nat → Option Reg
   | 12 => some .x12 | 13 => some .x13 | 14 => some .x14 | 15 => some .x15 | 16 => some .x16
   | 17 => some .x17 | 18 => some .x19 | 19 => some .x20 | 20 => some .x21 | 21 => some .x22
   | 22 => some .x23 | 23 => some .x24 | 24 => some .x25 | 25 => some .x26 | 26 => some .x27
-  | 27 => some .x28 | 28 => some .x30 | _ => none
+  | 27 => some .x28 | 28 => some .x29 | 29 => some .x30 | _ => none
 
 theorem nr_rn (r : Reg) : nr (rn r) = some r := by cases r <;> rfl
 
-theorem rn_lt (r : Reg) : rn r < 29 := by cases r <;> decide
+theorem rn_lt (r : Reg) : rn r < 30 := by cases r <;> decide
 
 theorem nr_eq {l : Nat} {r : Reg} (h : nr l = some r) : l = rn r := by
   unfold nr at h
@@ -69,13 +69,13 @@ def lv (inp : Nat → Nat → Nat) (s : St) (l : Nat) : Nat :=
 theorem lv_reg (inp : Nat → Nat → Nat) (s : St) (r : Reg) : lv inp s (rn r) = s.g r := by
   simp only [lv, nr_rn]
 
-theorem nr_none {l : Nat} (h : 29 ≤ l) : nr l = none := by
+theorem nr_none {l : Nat} (h : 30 ≤ l) : nr l = none := by
   unfold nr; split <;> first | (exfalso; omega_using [h]) | rfl
 
 theorem lv_inp (inp : Nat → Nat → Nat) (s : St) {k i : Nat} (hi : i < 16) : lv inp s (inpLoc k i) = inp k i := by
   have h1 : (inpLoc k i - 32) / 16 = k := by unfold inpLoc; omega_using [hi]
   have h2 : (inpLoc k i - 32) % 16 = i := by unfold inpLoc; omega_using [hi]
-  simp only [lv, nr_none (show 29 ≤ inpLoc k i by unfold inpLoc; omega_using []), h1, h2]
+  simp only [lv, nr_none (show 30 ≤ inpLoc k i by unfold inpLoc; omega_using []), h1, h2]
 
 /-- States that agree but on register `d`. -/
 def Agree (d : Reg) (s t : St) : Prop := ∀ r, r ≠ d → t.g r = s.g r
@@ -552,7 +552,7 @@ theorem getD_set (xs : List Nat) (i j v d : Nat) :
   · simp [h]
 
 /-- The bounds are lists of all registers'. -/
-def Bd.wf (B : Bd) : Bool := Nat.beq B.lb.length 29 && Nat.beq B.ub.length 29
+def Bd.wf (B : Bd) : Bool := Nat.beq B.lb.length 30 && Nat.beq B.ub.length 30
 
 theorem Bd.wf_set {B : Bd} (h : B.wf = true) (d : Reg) (l u c : Nat) : (B.set d l u c).wf = true := by
   simpa only [Bd.wf, Bd.set, List.length_set] using h

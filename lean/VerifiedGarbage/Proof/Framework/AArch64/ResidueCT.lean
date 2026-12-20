@@ -202,7 +202,7 @@ theorem noResidue_of_check {c : Prog isa} {k : Contract isa} {r : Nat}
     (hct : ConstantTime isa k.pre k.pub c)
     (h : ∃ hc, (rtaintCT.check RTaintL.init c hc).any (RTaintL.done r) = true) :
     NoResidue c k r := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu _ e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
   obtain ⟨hc, h⟩ := h
   cases hτ : rtaintCT.check RTaintL.init c hc with
   | none => rw [hτ] at h; cases h
@@ -211,9 +211,11 @@ theorem noResidue_of_check {c : Prog isa} {k : Contract isa} {r : Nat}
     exact RTaintL.outside_of_done
       (TaintCT.agree_of_check hct hτ h₁ h₂ hp (RTaintL.agree_init ho hu) e₁ e₂) h
 
-/-- The registers the calling convention does not preserve, but `x0`. -/
+/-- The registers the calling convention does not preserve, but `x0`; and the frame pointer,
+which `preserved` leaves to `FpSafe`. -/
 def scratchRegs : List Reg :=
-  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
+  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
+   .x29]
 
 theorem mem_scratch_or {q : Reg} (hq : q ≠ .x0) : q ∈ scratchRegs ∨ q ∈ preserved := by
   cases q <;> simp_all [scratchRegs, preserved]
@@ -260,7 +262,7 @@ theorem noResidue_of_verified {c : Prog isa} {k : Contract isa} {r : Nat}
     (hv : Verified target c k)
     (h : ∃ hc, (rtaintCT.check RTaintL.init c hc).any (donePres r) = true) :
     NoResidue c k r := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu _ e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
   obtain ⟨hc, h⟩ := h
   cases hτ : rtaintCT.check RTaintL.init c hc with
   | none => rw [hτ] at h; cases h

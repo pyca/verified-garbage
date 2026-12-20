@@ -86,6 +86,6 @@ theorem _root_.VG.Proof.X448.AArch64.ExchangeResidue.exchangeCode_scrubbed :
       (Spec.X448.exchangeContract AArch64.abi 16) 32 :=
   AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) exchangeBase_verified ⟨by decide, by decide, by decide⟩ (by decide) exchangeScrubOk
     (fun _ _ _ _ _ hb => by simp at hb) ⟨_, by taint_decide_ct⟩
-    (Code.fpSafe_of_allInstrs (by lit_decide))
+    (by lit_decide)
 
 end VG.Proof.X448.AArch64.ExchangeResidue

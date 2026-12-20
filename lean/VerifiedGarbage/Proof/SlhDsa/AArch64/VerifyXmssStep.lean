@@ -325,10 +325,10 @@ theorem XK.call (hz : Sz p) (hx : XK p σ S sig pk a D t) {t' : State} (hrd : t'
     (hf : Frame W t.mem t'.mem) (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) ∨ r = below t.sp t4Stack) :
     XK p σ S sig pk a D t' := by
   have hp : ∀ r : Reg, r ∉ ([.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
-      .x16, .x17, .x22, .x23, .x24, .x25, .x26, .x30] : List Reg) → r ∈ preserved ∧ r ≠ .x30 := by
+      .x16, .x17, .x22, .x23, .x24, .x25, .x26, .x29, .x30] : List Reg) → r ∈ preserved ∧ r ≠ .x30 := by
     intro r hr; cases r <;> simp_all [preserved]
   have hk : Keep [.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
-      .x22, .x23, .x24, .x25, .x26, .x30] t t' :=
+      .x22, .x23, .x24, .x25, .x26, .x29, .x30] t t' :=
     ⟨fun r hr => hg r (hp r hr).1 (hp r hr).2, hrd, hwr, hsp, hv⟩
   exact XK.stepS hz hx (by decide) hk hf fun r hr => by rw [← hx.sp]; exact hW r hr
 

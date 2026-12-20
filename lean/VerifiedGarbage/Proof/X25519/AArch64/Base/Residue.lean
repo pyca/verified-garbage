@@ -89,7 +89,7 @@ def rtaintCalls : VG.TaintCT isa :=
 /-- `RTaintCT.noResidue_of_verified`, with `rtaintCalls`. -/
 theorem noResidue_of_verified {c : Prog isa} {k : Contract isa} {r : Nat} (hv : Verified target c k)
     (h : ∃ hc, (rtaintCalls.check RTaintL.init c hc).any (RTaintCT.donePres r) = true) : NoResidue c k r := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu _ e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
   obtain ⟨hc, h⟩ := h
   cases hτ : rtaintCalls.check RTaintL.init c hc with
   | none => rw [hτ] at h; cases h
@@ -143,6 +143,6 @@ theorem _root_.VG.Proof.X25519.AArch64.Base.x25519BaseCleared_scrubbed [Ed25519.
       (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts)) 0 :=
   ⟨Proof.X25519.AArch64.Base.x25519BaseCleared_verified,
     Proof.X25519.AArch64.Base.x25519BaseCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.X25519.AArch64.Base

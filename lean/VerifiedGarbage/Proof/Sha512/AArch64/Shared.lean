@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.MdStream.Prefix
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Sha512.AArch64.Stream.Init
 import VerifiedGarbage.Proof.Sha512.Scratch
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
 
 
 /-!
@@ -362,7 +363,7 @@ theorem _root_.VG.Proof.Sha512.AArch64.Stream.init384_scrubbed :
       (Spec.Sha512.initContract AArch64.abi Spec.Sha512.H0_384) 0 :=
   ⟨Proof.Sha512.AArch64.Shared.init Spec.Sha512.H0_384,
     Proof.Sha512.AArch64.Stream.init_noResidue _ _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    VG.AArch64.fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -371,7 +372,7 @@ theorem _root_.VG.Proof.Sha512.AArch64.Stream.init512_scrubbed :
       (Spec.Sha512.initContract AArch64.abi Spec.Sha512.H0_512) 0 :=
   ⟨Proof.Sha512.AArch64.Shared.init Spec.Sha512.H0_512,
     Proof.Sha512.AArch64.Stream.init_noResidue _ _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    VG.AArch64.fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -380,7 +381,7 @@ theorem _root_.VG.Proof.Sha512.AArch64.Stream.init512_224_scrubbed :
       (Spec.Sha512.initContract AArch64.abi Spec.Sha512.H0_512_224) 0 :=
   ⟨Proof.Sha512.AArch64.Shared.init Spec.Sha512.H0_512_224,
     Proof.Sha512.AArch64.Stream.init_noResidue _ _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    VG.AArch64.fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -389,6 +390,6 @@ theorem _root_.VG.Proof.Sha512.AArch64.Stream.init512_256_scrubbed :
       (Spec.Sha512.initContract AArch64.abi Spec.Sha512.H0_512_256) 0 :=
   ⟨Proof.Sha512.AArch64.Shared.init Spec.Sha512.H0_512_256,
     Proof.Sha512.AArch64.Stream.init_noResidue _ _ _, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_allInstrs (by lit_decide)⟩
+    VG.AArch64.fpSafe_of_allInstrs (by lit_decide)⟩
 
 end VG.Proof.Sha512.AArch64.Shared

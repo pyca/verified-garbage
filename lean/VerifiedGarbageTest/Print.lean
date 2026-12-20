@@ -1335,16 +1335,12 @@ are LLVM 18's, `llvm-mc -show-encoding`, with `-triple=` `x86_64`, `i686`,
   (RISCV64.printer.unencodable (.allocDyn .a0 .t0 65536)).isNone &&
   (PPC64LE.printer.unencodable (.allocDyn .r3 .r4 65536)).isNone
 
-/-! ## A frame record (`pushFp`, `setFp`, `popFp`) -/
+/-! ## A frame record -/
 
-#guard ([.pushFp 16, .setFp, .popFp 16, .pushFp 496, .popFp 496] : List AArch64.Instr).flatMap
-    AArch64.printer.instr ==
-  ["// stp x29, x30, [sp, #-16]!", ".inst 0xa9bf7bfd", "// mov x29, sp", ".inst 0x910003fd",
+#guard ([.pushPair .x29 .x30 16, .addSp .x29 0, .popPair .x29 .x30 16, .pushPair .x29 .x30 496, .popPair .x29 .x30 496]
+    : List AArch64.Instr).flatMap AArch64.printer.instr ==
+  ["// stp x29, x30, [sp, #-16]!", ".inst 0xa9bf7bfd", "// add x29, sp, #0", ".inst 0x910003fd",
     "// ldp x29, x30, [sp], #16", ".inst 0xa8c17bfd", "// stp x29, x30, [sp, #-496]!", ".inst 0xa9a17bfd",
     "// ldp x29, x30, [sp], #496", ".inst 0xa8df7bfd"].map .text
-#guard ([.pushFp 16, .setFp, .popFp 16] : List AArch64.Instr).all fun i =>
-  (AArch64.printer.unencodable i).isNone
-#guard ([.pushFp 0, .popFp 8, .pushFp 512, .popFp 512] : List AArch64.Instr).all fun i =>
-  (AArch64.printer.unencodable i).isSome
 
 end VG.Test

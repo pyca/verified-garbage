@@ -12,6 +12,8 @@ import VerifiedGarbage.TCB.PPC64LE.Isa
 meta import VerifiedGarbage.TCB.PPC64LE.Isa
 import VerifiedGarbage.TCB.RISCV64.Isa
 meta import VerifiedGarbage.TCB.RISCV64.Isa
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
+meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
 
 /-!
 # Golden tests for the push and pop of frames
@@ -349,47 +351,67 @@ def a64Dyn : Option AArch64.State := AArch64.push (.allocDyn .x0 .x9 0x4000) a64
 #guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with gpr := fun _ => 16, sp := 0 - 0xff0 }).isSome
 #guard (AArch64.push (.allocDyn .x0 .x9 0x4000) { a64d with gpr := fun _ => 16, sp := 0 - 0xfe0 }).isNone
 
--- `stp x29, x30, [sp, #-32]!`: the record at the new `sp`, the caller's frame
--- pointer below the return address, and a region above it. `mov x29, sp` then
--- makes it the frame pointer's.
-def a64r : AArch64.State := { a64d with gpr := fun r => if r = .x30 then 0x4444 else 0, fp := 0x12340 }
-def a64Fp : Option AArch64.State := (AArch64.push (.pushFp 32) a64r).bind (AArch64.exec .setFp)
+-- A frame record: `stp x29, x30, [sp, #-32]!`, the caller's frame pointer below
+-- the return address at the new `sp`, then `mov x29, sp`, which makes it the
+-- frame pointer's, and `ldp x29, x30, [sp], #32`, which loads both back.
+def a64r : AArch64.State :=
+  { a64d with gpr := fun r => if r = .x30 then 0x4444 else if r = .x29 then 0x12340 else 0 }
+def a64Fp : Option AArch64.State := (AArch64.push (.pushPair .x29 .x30 32) a64r).bind (AArch64.exec (.addSp .x29 0))
 
-#guard (AArch64.push (.pushFp 32) a64r).map (·.fp) == some 0x12340
-#guard (a64Fp.map fun s => (s.sp, s.fp, s.mem.read 0xffe0 8, s.mem.read 0xffe8 8, s.wr.map (·.len))) ==
-  some (0xffe0, 0xffe0, 0x12340, 0x4444, [16, 8])
-#guard AArch64.addrs (.pushFp 32) a64r == [0xffe0, 0xffe8]
--- The body can store to its region, but not to the record.
-#guard (a64Fp.bind (AArch64.exec (.strSp .x0 16))).isSome
-#guard (a64Fp.bind (AArch64.exec (.strSp .x0 0))).isNone && (a64Fp.bind (AArch64.exec (.strSp .x0 8))).isNone
+#guard (a64Fp.map fun s => (s.sp, AArch64.isa.fp s, s.mem.read 0xffe0 8, s.mem.read 0xffe8 8, s.wr.map (·.len))) ==
+  some (0xffe0, 0xffe0, 0x12340, 0x4444, [32, 8])
+#guard ((a64Fp.bind fun s => AArch64.pop (.popPair .x29 .x30 32) s (s.write .x .x30 1)).map fun s =>
+    (s.sp, AArch64.isa.fp s, s.gpr .x30, s.wr.map (·.len))) == some (0x10000, 0x12340, 0x4444, [8])
 
-/-- The frame of `pushFp 32`, closed by `j` after the body `f`. -/
-def a64Close (j : AArch64.Instr) (f : AArch64.State → AArch64.State := id) : Option AArch64.State :=
-  (AArch64.push (.pushFp 32) a64r).bind fun s₁ => (AArch64.exec .setFp s₁).bind fun s₂ => AArch64.pop j s₁ (f s₂)
+/-! `Code.fpSafe`: the frame pointer is set by the first instruction of a frame
+that saved it, in every such frame, and nowhere else. (The last is
+`Instr.usesFp` here, for these tests to evaluate, rather than what an
+instruction does, `ISA.KeepsFp`.) -/
 
--- `ldp x29, x30, [sp], #32` restores both, whatever the body left in `x30`.
-#guard ((a64Close (.popFp 32) (·.write .x .x30 1)).map fun s => (s.sp, s.fp, s.gpr .x30, s.wr.map (·.len))) ==
-  some (0x10000, 0x12340, 0x4444, [8])
--- It faults if the saved frame pointer has changed, or the size is another.
-#guard (a64Close (.popFp 32) fun s => { s with mem := s.mem.write 0xffe0 8 0 }).isNone
-#guard (a64Close (.popFp 16)).isNone && (a64Close (.free 32)).isNone
-#guard (AArch64.push (.pushFp 16) { a64r with sp := 8 }).isNone
-#guard (AArch64.push (.pushFp 8) a64r).isNone && (AArch64.push (.pushFp 512) a64r).isNone
-#guard (AArch64.exec (.pushFp 16) a64r).isNone && (AArch64.exec (.popFp 16) a64r).isNone
+def a64Safe (c : Prog AArch64.isa) : Prop :=
+  c.fpSafe (fun i => i.usesFp = false) AArch64.isa.setsFp AArch64.isa.savesFp false
+def a64Rec (b : Prog AArch64.isa) : Prog AArch64.isa := .frame (.pushPair .x29 .x30 16) b (.popPair .x29 .x30 16)
+def a64Set : AArch64.Instr := .addSp .x29 0
 
--- `Code.fpSafe`: the frame pointer is set first in a frame that saved it, in
--- every such frame, and nowhere else.
-def a64Safe (c : Prog AArch64.isa) : Bool := c.fpSafe AArch64.isa.setsFp AArch64.isa.savesFp false
-def a64Rec (b : Prog AArch64.isa) : Prog AArch64.isa := .frame (.pushFp 16) b (.popFp 16)
+/-- Decides `a64Safe` of code written out. -/
+local macro "a64_safe" : tactic =>
+  `(tactic| simp [a64Safe, a64Rec, a64Set, Code.fpSafe, AArch64.isa, AArch64.Instr.usesFp, AArch64.Reg.isFp, AArch64.dstOf])
 
-#guard a64Safe (a64Rec (.block [.setFp])) && a64Safe (a64Rec (.seq (.block [.setFp, .addSp .x0 0]) (.block [])))
-#guard a64Safe (a64Rec (.seq (.block [.setFp]) (.call "f" (a64Rec (.block [.setFp])))))
-#guard a64Safe (.frame (.alloc 16) (.block []) (.free 16))
-#guard !a64Safe (.block [.setFp]) && !a64Safe (.frame (.alloc 16) (.block [.setFp]) (.free 16))
-#guard !a64Safe (a64Rec (.block [])) && !a64Safe (a64Rec (.block [.addSp .x0 0, .setFp]))
-#guard !a64Safe (a64Rec (.block [.setFp, .setFp])) && !a64Safe (a64Rec (.call "f" (.block [.setFp])))
-#guard !a64Safe (.frame (.pushFp 32) (.block [.setFp]) (.freeDyn .x9))
-#guard !a64Safe (.frame (.allocDyn .x0 .x9 0) (.block []) (.popFp 32))
+example : a64Safe (a64Rec (.block [a64Set])) := by a64_safe
+example : a64Safe (a64Rec (.seq (.block [a64Set, .addSp .x0 0]) (.block []))) := by a64_safe
+example : a64Safe (a64Rec (.seq (.block [a64Set]) (.call "f" (a64Rec (.block [a64Set]))))) := by a64_safe
+example : a64Safe (.frame (.alloc 16) (.block []) (.free 16)) := by a64_safe
+-- Set outside a frame that saved it, or not the first instruction of one, or twice, or not at all.
+example : ¬ a64Safe (.block [a64Set]) := by a64_safe
+example : ¬ a64Safe (.frame (.alloc 16) (.block [a64Set]) (.free 16)) := by a64_safe
+example : ¬ a64Safe (a64Rec (.block [])) := by a64_safe
+example : ¬ a64Safe (a64Rec (.block [.addSp .x0 0, a64Set])) := by a64_safe
+example : ¬ a64Safe (a64Rec (.block [a64Set, a64Set])) := by a64_safe
+example : ¬ a64Safe (a64Rec (.call "f" (.block [a64Set]))) := by a64_safe
+-- Set to anything but the record, or used as data.
+example : ¬ a64Safe (a64Rec (.block [.addSp .x29 16])) := by a64_safe
+example : ¬ a64Safe (a64Rec (.block [a64Set, .movz .x .x29 0 0])) := by a64_safe
+example : ¬ a64Safe (.block [.movz .x .x29 0 0]) := by a64_safe
+-- Saved but not loaded back, loaded but not saved, or saved elsewhere than in a record.
+example : ¬ a64Safe (.frame (.pushPair .x29 .x30 16) (.block [a64Set]) (.free 16)) := by a64_safe
+example : ¬ a64Safe (.frame (.alloc 16) (.block []) (.popPair .x29 .x30 16)) := by a64_safe
+example : ¬ a64Safe (.frame (.pushPair .x30 .x29 16) (.block []) (.popPair .x30 .x29 16)) := by a64_safe
+
+/-- `FpSafe` of code with a record. -/
+example (k : Contract AArch64.isa) : FpSafe AArch64.isa (a64Rec (.block [a64Set])) k where
+  sets := by simp [a64Rec, a64Set, Code.fpSafe, AArch64.isa]
+  kept s t s' _ e := by
+    cases e with | frame hpush hbody hpop =>
+    cases hbody with | block hb =>
+    simp only [AArch64.isa, AArch64.push] at hpush
+    split at hpush <;> cases hpush
+    simp only [a64Set, execBlock, AArch64.isa, AArch64.exec, Nat.reduceLT, ite_true] at hb
+    cases hb
+    simp only [AArch64.isa, AArch64.pop] at hpop
+    split at hpop <;> cases hpop
+    simp only [AArch64.State.write, ite_eq_right (show ¬ AArch64.Reg.x29 = .x30 by decide), ite_true]
+    rw [Mem.read_write_sep (by unfold Mem.Sep; bv_omega) (by decide)]
+    exact (BitVec.setWidth_eq _).trans (Mem.readW_writeW_self64 s.mem _ _)
 
 def armd : Arm.State := { arm with gpr := fun r => if r = .r0 then 0x2000 else 0, sp := 0x10000 }
 def armDyn : Option Arm.State := Arm.push (.allocDyn .r0 .r12 0x4000) armd

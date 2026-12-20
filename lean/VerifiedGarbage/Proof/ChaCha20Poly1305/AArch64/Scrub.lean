@@ -133,7 +133,7 @@ namespace VG.Proof.ChaCha20Poly1305.AArch64.Scrub
 open VG.AArch64 VG.AArch64.Scrub VG.Spec.ChaCha20Poly1305 VG.Impl.Scrub.AArch64
 
 /-- A cleanup's clears of the registers of `cl` write no register `cl`
-leaves, and no PSTATE.DIT. -/
+leaves, and neither PSTATE.DIT nor the frame pointer. -/
 theorem clears_side (cl : Clear) (hwf : wfB cl = true) :
     calleeSide (.block (clearsOf cl)) cl = true := by
   simp only [wfB, Bool.and_eq_true, List.all_eq_true] at hwf
@@ -145,7 +145,10 @@ theorem clears_side (cl : Clear) (hwf : wfB cl = true) :
   · have hk : (RegSet.ofList (keptG cl)).mem r = false := Bool.eq_false_iff.mpr fun h => by
       have := RegSet.mem_ofList.mp h
       simp [keptG, List.mem_filter, hr] at this
-    have e1 : (Instr.movz .x r 0 0).writesDit = false := rfl
+    have e1 : (Instr.movz .x r 0 0).writesDit = false := by
+      have := hg r hr
+      revert this
+      cases r <;> first | exact fun _ => rfl | exact fun h => absurd h (by decide)
     have e2 : dstOf (Instr.movz .x r 0 0) = some r := rfl
     have e3 : vdstOf (Instr.movz .x r 0 0) = none := rfl
     simp only [sideI_eq, keeps, vkeeps, e1, e2, e3, hk]; rfl
