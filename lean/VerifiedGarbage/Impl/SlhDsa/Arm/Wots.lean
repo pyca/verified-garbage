@@ -24,9 +24,9 @@ For each chain `i`, each lane's address gets the type `WOTS_PRF` and the
 chain address `i`, and its message `SK.seed`: `thash4` computes the private
 key values `PRF(PK.seed, SK.seed, skADRS)`, over the messages; then the type
 `WOTS_HASH` and the hash addresses `0` to `14` in turn, each step one `F`.
-Before each step `j`, and after the last (`j = 15`), each lane's value is
-XORed into chain `i` of the signature under the mask of whether its key pair
-is `idx` and `j` is the digit (`capture`). The value at the end of the chain
+At each step `j` from 0 to 15, each lane's value is XORed into chain `i` of
+the signature under the mask of whether its key pair is `idx` and `j` is the
+digit (`capture`); steps 0 to 14 then hash it. The value at the end of the chain
 goes to the lane's `B` message at `i·n`; after the last chain, `T_len` of
 those (the type `WOTS_PK`) are the public keys.
 
@@ -95,12 +95,14 @@ def capture : List Instr :=
 /-- Each lane's hash address `j`. -/
 def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .r4 (Layout.laneA k + L.adrsOff + 28) .r7
 
-/-- A step of the chains: the capture, the hash address `j`, one `F`, and
-`j + 1`, with Z set after the 15th. -/
+/-- A step of the chains: the capture at step `j`; then, unless `j = 15`
+(the end of the chain, captured last), the hash address `j` and one `F`; and
+`j + 1`, with Z set after the 16th. -/
 def stepBody : Prog isa :=
-  .seq (.block (capture L ++ hashAdrs L))
-    (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-      (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 15)]))
+  .seq (.block (capture L ++ [.cmp .r7 (.imm 15)]))
+    (.seq (.ite .ne (.seq (.block (hashAdrs L)) (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32)))
+        (.block []))
+      (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 16)]))
 
 /-- The end of chain `i` of each lane to its `B` message at `i·n`, through
 `r1`. -/
@@ -109,14 +111,14 @@ def toB : List Instr :=
     (List.range 4).flatMap fun k =>
       lea .r1 .r0 (Layout.laneB k + L.msgOff) ++ copyWords .r1 0 .r4 (Layout.laneA k + L.msgOff) (L.n / 4)
 
-/-- Chain `i` of the four lanes: the private key values, then the 15 steps
-and the last capture, and `i + 1`, with Z set after the last chain. -/
+/-- Chain `i` of the four lanes: the private key values, then the 16 steps,
+and `i + 1`, with Z set after the last chain. -/
 def chainBody : Prog isa :=
   .seq (.block (prfLanes L))
     (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
       (.seq (.block (hashType L))
         (.seq (.loop (stepBody L t4name t4) .ne)
-          (.block (capture L ++ toB L ++ [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))])))))
+          (.block (toB L ++ [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))])))))
 
 /-- `r0 ← scratch + oN + kp·n`, the node of key pair `kp`. -/
 def leafPtr : List Instr := [mov .r0 .r5] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++ addI .r0 Layout.oN .r1

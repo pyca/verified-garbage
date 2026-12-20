@@ -17,7 +17,9 @@ As on AArch64 (`Proof/SlhDsa/AArch64/WotsChain.lean`): what the lanes of
 hash `h`, and the message `M`, so that `thash4` computes `F`, or `PRF`
 (`laneA_msg`); the blocks of a chain: the private key values (`prfLanes`),
 the type `WOTS_HASH` (`hashType`), the hash addresses (`hashAdrs`) and the
-masked capture of the signature (`capture`); and the 15 steps of a chain.
+masked capture of the signature (`capture`); and the 16 steps of a chain,
+each a capture (`capCmp_ok`) and, but for the last (`stepLast_ok`, which
+leaves `EndInv`), the hash addresses and an `F` (`hashAdrs_ok`, `step_ok`).
 -/
 
 @[expose] public section
@@ -715,21 +717,24 @@ theorem sig_step (P : Prop) [Decidable P] {d j : Nat} (f : Nat → List Byte) (Y
       · simp [hP, h₁, h₂, show ¬ d < j + 1 by omega_using [h₁, h₂]]
   · simp [hP]
 
-/-- A step's capture and hash addresses `j`. -/
-theorem stepPre_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {m₀ : Mem} {i j : Nat}
-    (hi : i < p.len) (hj : j < 15) {t : State} (h : StepInv hE m₀ i j t) :
-    WP isa (.block (Wots.capture (L p) ++ Wots.hashAdrs (L p))) t (fun t₂ => ∃ t₁ : State,
-      (Base hE t₁ ∧ (∀ g ∉ TMP, t₁.gpr g = t.gpr g) ∧
-        sigC p t₁.mem sig i = (if InR kp idx ∧ j = digitAt σ.mem S i then
-          wotsChainAt p skSeed pkSeed a16 idx i j else sigC p t.mem sig i) ∧
-        Frame [⟨at' sig (i * p.n), p.n⟩] t.mem t₁.mem) ∧
-      (Base hE t₂ ∧ (∀ g ∉ TMP, t₂.gpr g = t₁.gpr g) ∧
-        (∀ k < 4, LaneA p t₂.mem S k WOTS_HASH (kp + k) i j (cv p skSeed pkSeed a16 kp k i j)) ∧
-        Frame ((List.range 4).map (laneR p S)) t₁.mem t₂.mem)) := by
+/-- After a step's capture at `j` and its test of `j = 15`. -/
+structure CapInv (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (i j : Nat) (t : State) : Prop where
+  base : Base hE t
+  r6 : t.gpr .r6 = BitVec.ofNat 32 i
+  r7 : t.gpr .r7 = BitVec.ofNat 32 j
+  lanes : ∀ k < 4, ∃ h, LaneA p t.mem S k WOTS_HASH (kp + k) i h (cv p skSeed pkSeed a16 kp k i j)
+  z : t.z = decide (j = 15)
+
+/-- A step's capture at `j`, and its test of `j = 15`. -/
+theorem capCmp_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {m₀ : Mem} {i j : Nat}
+    (hi : i < p.len) (hj : j < 16) {t : State} (h : StepInv hE m₀ i j t) :
+    WP isa (.block (Wots.capture (L p) ++ ([.cmp .r7 (.imm 15)] : List Instr))) t (fun t₁ => CapInv hE i j t₁ ∧
+      (∀ g ∉ TMP, t₁.gpr g = t.gpr g) ∧
+      sigC p t₁.mem sig i = (if InR kp idx ∧ j = digitAt σ.mem S i then
+        wotsChainAt p skSeed pkSeed a16 idx i j else sigC p t.mem sig i) ∧
+      Frame [⟨at' sig (i * p.n), p.n⟩] t.mem t₁.mem) := by
   have hn := hz.n32
-  have hlR : ∀ {k : Nat}, k < 4 → laneR p S k ∈ (List.range 4).map (laneR p S) := fun hk =>
-    List.mem_map.mpr ⟨_, List.mem_range.mpr hk, rfl⟩
-  refine WP.block_append (WP.mono (capture_ok hE hz hi (by omega_using [hj]) h.base h.r6 h.r7 fun k hk => by
+  refine WP.block_append (WP.mono (capture_ok hE hz hi hj h.base h.r6 h.r7 fun k hk => by
       obtain ⟨_, l⟩ := h.lanes k hk; exact l.msg) fun t₁ ⟨hb₁, hg₁, hs₁, hf₁⟩ => ?_)
   have hl₁ : ∀ k < 4, ∃ h', LaneA p t₁.mem S k WOTS_HASH (kp + k) i h' (cv p skSeed pkSeed a16 kp k i j) := by
     intro k hk
@@ -743,15 +748,31 @@ theorem stepPre_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) 
       by rw [e 20 4 (by decide) (by omega_using [hn])]; exact l.f20, by rw [e 24 4 (by decide) (by omega_using [hn])]; exact l.f24,
       by rw [e 28 4 (by decide) (by omega_using [hn])]; exact l.f28, by rw [e 32 p.n (by decide) (by omega_using [])]; exact l.msg⟩
   have hbp₁ : t₁.gpr .r7 = BitVec.ofNat 32 j := by rw [hg₁ _ (by decide), h.r7]
-  have hjv : (t₁.gpr .r7).toNat = j := by rw [hbp₁, toNat_small (by omega_using [hj])]
+  refine wp_cmpi (by decide) fun t₂ g₂ f₂ => WP.block_nil ?_
+  have hm₂ : t₂.mem = t₁.mem := f₂.mem
+  refine ⟨⟨hb₁.regs hm₂ f₂.rd f₂.wr f₂.sp fun g _ => by rw [g₂], by rw [g₂, hg₁ _ (by decide), h.r6],
+    by rw [g₂, hbp₁], fun k hk => by rw [hm₂]; exact hl₁ k hk,
+    by rw [f₂.z, hbp₁]; exact z_eq (by omega_using [hj]) (by decide)⟩,
+    fun g hg => by rw [g₂, hg₁ g hg], by rw [hm₂]; exact hs₁, by rw [hm₂]; exact hf₁⟩
+
+/-- A step's hash addresses `j`. -/
+theorem hashAdrs_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {i j : Nat}
+    (hj : j < 15) {t₁ : State} (h : CapInv hE i j t₁) :
+    WP isa (.block (Wots.hashAdrs (L p))) t₁ (fun t₂ => Base hE t₂ ∧ (∀ g ∉ TMP, t₂.gpr g = t₁.gpr g) ∧
+        (∀ k < 4, LaneA p t₂.mem S k WOTS_HASH (kp + k) i j (cv p skSeed pkSeed a16 kp k i j)) ∧
+        Frame ((List.range 4).map (laneR p S)) t₁.mem t₂.mem) := by
+  have hn := hz.n32
+  have hlR : ∀ {k : Nat}, k < 4 → laneR p S k ∈ (List.range 4).map (laneR p S) := fun hk =>
+    List.mem_map.mpr ⟨_, List.mem_range.mpr hk, rfl⟩
+  have hjv : (t₁.gpr .r7).toNat = j := by rw [h.r7, toNat_small (by omega_using [hj])]
   simp only [Wots.hashAdrs]
   refine WP.mono (wp_range_flatMap 4 (P := fun j' u => Base hE u ∧ (∀ g ∉ TMP, u.gpr g = t₁.gpr g) ∧
       (∀ k < 4, (k < j' → LaneA p u.mem S k WOTS_HASH (kp + k) i j (cv p skSeed pkSeed a16 kp k i j)) ∧
         (j' ≤ k → ∃ h', LaneA p u.mem S k WOTS_HASH (kp + k) i h' (cv p skSeed pkSeed a16 kp k i j))) ∧
       Frame ((List.range 4).map (laneR p S)) t₁.mem u.mem)
-    ⟨hb₁, fun _ _ => rfl, fun k hk => ⟨fun h' => absurd h' (by omega_using []), fun _ => hl₁ k hk⟩, Frame.refl _ _⟩
-    fun j' hj' u hu => ?_) fun t₂ ht₂ => ⟨t₁, ⟨hb₁, hg₁, hs₁, hf₁⟩,
-      ⟨ht₂.1, ht₂.2.1, fun k hk => (ht₂.2.2.1 k hk).1 hk, ht₂.2.2.2⟩⟩
+    ⟨h.base, fun _ _ => rfl, fun k hk => ⟨fun h' => absurd h' (by omega_using []), fun _ => h.lanes k hk⟩,
+      Frame.refl _ _⟩
+    fun j' hj' u hu => ?_) fun t₂ ht₂ => ⟨ht₂.1, ht₂.2.1, fun k hk => (ht₂.2.2.1 k hk).1 hk, ht₂.2.2.2⟩
   simp only [Layout.adrsOff]
   rw [← List.append_nil (setFieldR .r4 (Layout.laneA j' + p.n + 28) .r7)]
   obtain ⟨a₁, b₁, c₁, d₁⟩ := setA_args hE hz hu.1 hj' (o := 28) (by decide) (by decide)
@@ -768,21 +789,43 @@ theorem stepPre_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) 
   · obtain ⟨h', l⟩ := (hu.2.2.1 k hk).2 (by omega_using [hk'])
     exact ⟨h', l.keep' hz f' hj' hk (by omega_using [hk']) (by omega_using []) (by omega_using [hn])⟩
 
-/-- A step: the capture, the hash addresses `j`, `F`, and `j + 1`, with Z
-set after the 15th. -/
+/-- After the last step of chain `i` (its capture at 15), from the memory
+`m₀` at the chain's start. -/
+def EndInv (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (m₀ : Mem) (i : Nat) (t : State) : Prop :=
+  ∃ u, StepInv hE m₀ i 15 u ∧ Base hE t ∧ (∀ g ∉ TMP, g ≠ .r7 → t.gpr g = u.gpr g) ∧
+    sigC p t.mem sig i = (if InR kp idx ∧ 15 = digitAt σ.mem S i then
+      wotsChainAt p skSeed pkSeed a16 idx i 15 else sigC p u.mem sig i) ∧
+    Frame [⟨at' sig (i * p.n), p.n⟩] u.mem t.mem
+
+/-- The tail of a step: `j + 1`, with Z set after the 16th. -/
+theorem stepEnd_ok {j : Nat} (hj : j < 16) {t : State} (hr7 : t.gpr .r7 = BitVec.ofNat 32 j)
+    {Q : State → Prop}
+    (k : ∀ t', t'.mem = t.mem → t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ g, g ≠ .r7 → t'.gpr g = t.gpr g) →
+      t'.gpr .r7 = BitVec.ofNat 32 (j + 1) → t'.z = decide (j + 1 = 16) → Q t') :
+    WP isa (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 16)]) t Q := by
+  refine wp_addi (by decide) fun t₄ u₄ => wp_cmpi (by decide) fun t₅ g₅ f₅ => WP.block_nil ?_
+  have hbp₄ : t₄.gpr .r7 = BitVec.ofNat 32 (j + 1) := by rw [u₄.gpr, hr7, ofNat_succ]
+  exact k t₅ (by rw [f₅.mem, u₄.mem]) (by rw [f₅.rd, u₄.rd]) (by rw [f₅.wr, u₄.wr]) (by rw [f₅.sp, u₄.sp])
+    (fun g hg => by rw [g₅, u₄.other g hg]) (by rw [g₅, hbp₄])
+    (by rw [f₅.z, hbp₄]; exact z_eq (by omega_using [hj]) (by decide))
+
+/-- A step before the last: the capture, the hash addresses `j`, `F`, and
+`j + 1`. -/
 theorem step_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {m₀ : Mem} {i j : Nat} (hi : i < p.len) (hj : j < 15) {t : State}
     (h : StepInv hE m₀ i j t) :
     WP isa (Wots.stepBody (L p) name T.code) t (fun t' => StepInv hE m₀ i (j + 1) t' ∧
-      t'.z = decide (j + 1 = 15)) := by
+      t'.z = decide (j + 1 = 16)) := by
   have hn := hz.n32
   have h16 := Env.a16_len hE.env
-  refine WP.seq (WP.mono (stepPre_ok hE hz hi hj h) fun t₂ ⟨t₁, ⟨hb₁, hg₁, hs₁, hf₁⟩, ht₂⟩ => ?_)
-  have hbp₁ : t₁.gpr .r7 = BitVec.ofNat 32 j := by rw [hg₁ _ (by decide), h.r7]
+  refine WP.seq (WP.mono (capCmp_ok hE hz hi (by omega_using [hj]) h) fun t₁ ⟨hc, hg₁, hs₁, hf₁⟩ => ?_)
+  refine WP.seq (WP.ite true (by show some (!t₁.z) = _; rw [hc.z, decide_eq_false (by omega_using [hj])]; rfl)
+    (fun _ => ?_) (fun e => absurd e (by decide)))
+  refine WP.seq (WP.mono (hashAdrs_ok hE hz hj hc) fun t₂ ht₂ => ?_)
   obtain ⟨hb₂, hg₂, hl₂, hf₂⟩ := ht₂
-  refine WP.seq (tcall_ok hE hz T name (o := 2752) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
+  refine WP.mono (tcall_ok hE hz T name (o := 2752) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
     (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hz.fok.lenF hb₂
-    fun t₃ hb₃ hg₃ hout hf₃ => ?_)
+    fun t₃ hb₃ hg₃ hout hf₃ => ?_) fun t₃ ht₃ => ht₃
   have hl₃ : ∀ k < 4, LaneA p t₃.mem S k WOTS_HASH (kp + k) i j (cv p skSeed pkSeed a16 kp k i (j + 1)) := fun k hk => by
     have l := hl₂ k hk
     refine ⟨by rw [t4_fields hz hf₃ hk (by decide) (by decide)]; exact l.f16,
@@ -794,36 +837,41 @@ theorem step_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T 
       Env.keyA (hb₂.env hz)] at e
     rw [cv, chainAt_succ hz h16 (Env.pk_len (hb₂.env hz))]
     exact e
-  refine wp_addi (by decide) fun t₄ u₄ => wp_cmpi (by decide) fun t₅ g₅ f₅ => WP.block_nil ?_
-  have hbp₄ : t₄.gpr .r7 = BitVec.ofNat 32 (j + 1) := by
-    rw [u₄.gpr, hg₃ _ preserved_r7 (by decide), hg₂ _ (by decide), hbp₁, ofNat_succ]
-  have hm₅ : t₅.mem = t₃.mem := by rw [f₅.mem, u₄.mem]
-  refine ⟨⟨hb₃.regs hm₅ (by rw [f₅.rd, u₄.rd]) (by rw [f₅.wr, u₄.wr]) (by rw [f₅.sp, u₄.sp]) fun g hg => by
-      rw [g₅, u₄.other g (ne_of_mem hg (by decide))],
-    by rw [g₅, u₄.other _ (by decide), hg₃ _ preserved_r6 (by decide), hg₂ _ (by decide),
-      hg₁ _ (by decide), h.r6],
-    by rw [g₅, hbp₄], fun k hk => ⟨j, by rw [hm₅]; exact hl₃ k hk⟩, ?_, ?_⟩, ?_⟩
-  · rw [hm₅]
+  refine stepEnd_ok (j := j) (by omega_using [hj]) (by rw [hg₃ _ preserved_r7 (by decide), hg₂ _ (by decide), hc.r7])
+    fun t₅ m₅ rd₅ wr₅ sp₅ g₅ r7₅ z₅ => ⟨⟨hb₃.regs m₅ rd₅ wr₅ sp₅ fun g hg => g₅ g (ne_of_mem hg (by decide)),
+      by rw [g₅ _ (by decide), hg₃ _ preserved_r6 (by decide), hg₂ _ (by decide), hc.r6], r7₅,
+      fun k hk => ⟨j, by rw [m₅]; exact hl₃ k hk⟩, ?_, ?_⟩, z₅⟩
+  · rw [m₅]
     exact ((h.fr.trans (frame_AZ hf₁ sub_AZ_sig)).trans (frame_AZ hf₂ sub_AZ_lanes)).trans (frame_AZ hf₃ (sub_AZ_t4 hz))
-  · rw [hm₅, sig_t4 hE hz (Or.inl ⟨rfl, rfl⟩) hi hf₃, sig_lanes hE hz hi hf₂, hs₁, h.sigc]
+  · rw [m₅, sig_t4 hE hz (Or.inl ⟨rfl, rfl⟩) hi hf₃, sig_lanes hE hz hi hf₂, hs₁, h.sigc]
     exact sig_step _ (fun x => wotsChainAt p skSeed pkSeed a16 idx i x) _
-  · rw [f₅.z, hbp₄]; exact z_eq (by omega_using [hj]) (by decide)
 
-/-- The 15 steps of chain `i`. -/
+/-- The last step: the capture at 15, and `j + 1 = 16`, with Z set. -/
+theorem stepLast_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
+    (name : String) {m₀ : Mem} {i : Nat} (hi : i < p.len) {t : State} (h : StepInv hE m₀ i 15 t) :
+    WP isa (Wots.stepBody (L p) name T.code) t (fun t' => EndInv hE m₀ i t' ∧ t'.z = true) := by
+  refine WP.seq (WP.mono (capCmp_ok hE hz hi (by decide) h) fun t₁ ⟨hc, hg₁, hs₁, hf₁⟩ => ?_)
+  refine WP.seq (WP.ite false (by show some (!t₁.z) = _; rw [hc.z]; rfl) (fun e => absurd e (by decide))
+    fun _ => WP.block_nil ?_)
+  refine stepEnd_ok (j := 15) (by decide) hc.r7 fun t₅ m₅ rd₅ wr₅ sp₅ g₅ _ z₅ =>
+    ⟨⟨t, h, hc.base.regs m₅ rd₅ wr₅ sp₅ fun g hg => g₅ g (ne_of_mem hg (by decide)),
+      fun g hg h7 => by rw [g₅ g h7, hg₁ g hg], by rw [m₅]; exact hs₁, by rw [m₅]; exact hf₁⟩, by rw [z₅]; rfl⟩
+
+/-- The 16 steps of chain `i`. -/
 theorem steps_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {m₀ : Mem} {i : Nat} (hi : i < p.len) {t : State}
     (h : StepInv hE m₀ i 0 t) :
-    WP isa (.loop (Wots.stepBody (L p) name T.code) .ne) t (StepInv hE m₀ i 15) := by
-  refine WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ 15 ∧ StepInv hE m₀ i (15 - n) u)
-    (fun n u hu => ?_) 15 t ⟨by decide, by decide, by rw [Nat.sub_self]; exact h⟩
+    WP isa (.loop (Wots.stepBody (L p) name T.code) .ne) t (EndInv hE m₀ i) := by
+  refine WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ 16 ∧ StepInv hE m₀ i (16 - n) u)
+    (fun n u hu => ?_) 16 t ⟨by decide, by decide, by rw [Nat.sub_self]; exact h⟩
   obtain ⟨h₁, h₂, hu⟩ := hu
-  refine WP.mono (step_ok hE hz T name hi (by omega_using [h₁]) hu) fun u' ⟨hu', hz'⟩ => ?_
-  have ev : isa.eval .ne u' = some (!u'.z) := rfl
-  by_cases e : 15 - n + 1 = 15
-  · rw [e] at hu'
-    exact Or.inl ⟨by rw [ev, hz', decide_eq_true e]; rfl, hu'⟩
-  · refine Or.inr ⟨by rw [ev, hz', decide_eq_false e]; rfl, n - 1, by omega_using [h₁],
-      ⟨by omega_using [e, h₁, h₂], by omega_using [h₂], ?_⟩⟩
-    rw [show 15 - (n - 1) = 15 - n + 1 by omega_using [h₁, h₂, e]]; exact hu'
+  have ev : ∀ u' : State, isa.eval .ne u' = some (!u'.z) := fun _ => rfl
+  by_cases e : 16 - n = 15
+  · rw [e] at hu
+    exact WP.mono (stepLast_ok hE hz T name hi hu) fun u' ⟨hu', hz'⟩ => Or.inl ⟨by rw [ev, hz']; rfl, hu'⟩
+  · refine WP.mono (step_ok hE hz T name hi (by omega_using [h₁, e]) hu) fun u' ⟨hu', hz'⟩ =>
+      Or.inr ⟨by rw [ev, hz', decide_eq_false (by omega_using [h₁, e])]; rfl, n - 1, by omega_using [h₁],
+        ⟨by omega_using [e, h₁, h₂], by omega_using [h₂], ?_⟩⟩
+    rw [show 16 - (n - 1) = 16 - n + 1 by omega_using [h₁, h₂, e]]; exact hu'
 
 end VG.Proof.SlhDsa.Arm.Wots4

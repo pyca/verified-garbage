@@ -143,53 +143,91 @@ theorem tcallA_base (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : 
     (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hz.fok.lenF hb
     fun _ hb' _ _ _ => hb'
 
+/-- The branch of a step: the hash addresses and `F` unless `j = 15`. -/
+theorem iteStep_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.family p.n)
+    (name : String) {i j : Nat} (hj : j < 16) {t : State} (h : CapInv hE i j t) :
+    WP isa (.ite .ne (.seq (.block (Wots.hashAdrs (L p))) (thashCall name T.code Layout.oA Layout.strideA
+      (2 * (L p).n + 32))) (.block [])) t (Base hE) := by
+  by_cases hj15 : j < 15
+  · exact WP.ite true (by show some (!t.z) = _; rw [h.z, decide_eq_false (by omega_using [hj15])]; rfl)
+      (fun _ => WP.seq (WP.mono (hashAdrs_ok hE hz hj15 h) fun _ h' => tcallA_base hE hz T name h'.1))
+      fun e => absurd e (by decide)
+  · exact WP.ite false (by show some (!t.z) = _; rw [h.z, decide_eq_true (by omega_using [hj15, hj])]; rfl)
+      (fun e => absurd e (by decide)) fun _ => WP.block_nil h.base
+
 theorem step_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
     (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
-    {i j : Nat} (hi : i < p.len) (hj : j < 15) :
+    {i j : Nat} (hi : i < p.len) (hj : j < 16) :
     RelCT isa (fun a b => (∃ m, StepInv hE₁ m i j a) ∧ ∃ m, StepInv hE₂ m i j b)
-      (Wots.stepBody (L p) name T.code) fun _ _ => True :=
-  relSeq (B₁ := Base hE₁) (B₂ := Base hE₂)
-    (taintR chainR (fun _ _ ⟨⟨_, h₁⟩, ⟨_, h₂⟩⟩ => chain_eq h₁.base h₂.base h₁.r6 h₂.r6) (ck_step1 (lays_of hz)))
-    (fun _ ⟨_, h⟩ => WP.mono (stepPre_ok hE₁ hz hi hj h) fun _ ⟨_, _, hb⟩ => hb.1)
-    (fun _ ⟨_, h⟩ => WP.mono (stepPre_ok hE₂ hz hi hj h) fun _ ⟨_, _, hb⟩ => hb.1)
-    (relSeq (B₁ := Base hE₁) (B₂ := Base hE₂) (tcallA_rel hE₁ hE₂ hsp hz T name fun _ _ h => h)
-      (fun _ h => tcallA_base hE₁ hz T name h) (fun _ h => tcallA_base hE₂ hz T name h)
+      (Wots.stepBody (L p) name T.code) fun _ _ => True := by
+  refine relSeq (B₁ := CapInv hE₁ i j) (B₂ := CapInv hE₂ i j)
+    (taintR chainR (fun _ _ ⟨⟨_, h₁⟩, ⟨_, h₂⟩⟩ => chain_eq h₁.base h₂.base h₁.r6 h₂.r6) (ck_cap (lays_of hz)))
+    (fun _ ⟨_, h⟩ => WP.mono (capCmp_ok hE₁ hz hi hj h) fun _ h' => h'.1)
+    (fun _ ⟨_, h⟩ => WP.mono (capCmp_ok hE₂ hz hi hj h) fun _ h' => h'.1)
+    (relSeq (B₁ := Base hE₁) (B₂ := Base hE₂) ?_ (fun _ h => iteStep_ok hE₁ hz T name hj h)
+      (fun _ h => iteStep_ok hE₂ hz T name hj h)
       (taintR [] (fun _ _ _ _ h => absurd h List.not_mem_nil) ck_step2))
+  refine RelCT.ite (fun a b ⟨ha, hb⟩ => by show some (!a.z) = some (!b.z); rw [ha.z, hb.z]) ?_
+    (RelCT.mono (taintR [] (fun _ _ _ _ h => absurd h List.not_mem_nil) ck_nil) (fun _ _ h => h) fun _ _ h => h)
+  by_cases hj15 : j < 15
+  · exact RelCT.mono (relSeq (A₁ := CapInv hE₁ i j) (A₂ := CapInv hE₂ i j) (B₁ := Base hE₁) (B₂ := Base hE₂)
+      (taintR chainR (fun _ _ ⟨ha, hb⟩ => chain_eq ha.base hb.base ha.r6 hb.r6) (ck_hashAdrs (lays_of hz)))
+      (fun _ h => WP.mono (hashAdrs_ok hE₁ hz hj15 h) fun _ h' => h'.1)
+      (fun _ h => WP.mono (hashAdrs_ok hE₂ hz hj15 h) fun _ h' => h'.1)
+      (tcallA_rel hE₁ hE₂ hsp hz T name fun _ _ h => h)) (fun _ _ h => h.1) fun _ _ h => h
+  · exact RelCT.of_false fun a _ ⟨⟨ha, _⟩, e⟩ => by
+      rw [show isa.eval .ne a = some (!a.z) from rfl, ha.z, decide_eq_true (by omega_using [hj15, hj])] at e
+      cases e
 
 theorem eval_ne (s : State) : isa.eval .ne s = some (!s.z) := rfl
 
-/-- The 15 steps of chain `i`. -/
+theorem EndInv.base {hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁} {m : Mem} {i : Nat} {t : State}
+    (h : EndInv hE m i t) : Base hE t := by
+  obtain ⟨_, _, hb, _⟩ := h; exact hb
+
+theorem EndInv.r6 {hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁} {m : Mem} {i : Nat} {t : State}
+    (h : EndInv hE m i t) : t.gpr .r6 = BitVec.ofNat 32 i := by
+  obtain ⟨u, hu, _, hg, _⟩ := h
+  rw [hg _ (by decide) (by decide), hu.r6]
+
+/-- The 16 steps of chain `i`. -/
 theorem steps_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
     (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {i : Nat} (hi : i < p.len) :
     RelCT isa (fun a b => (∃ m, StepInv hE₁ m i 0 a) ∧ ∃ m, StepInv hE₂ m i 0 b)
       (.loop (Wots.stepBody (L p) name T.code) .ne)
-      (fun a b => (∃ m, StepInv hE₁ m i 15 a) ∧ ∃ m, StepInv hE₂ m i 15 b) := by
-  refine RelCT.mono (RelCT.loop (fun n a b => 1 ≤ n ∧ n ≤ 15 ∧ (∃ m, StepInv hE₁ m i (15 - n) a) ∧
-      ∃ m, StepInv hE₂ m i (15 - n) b) (fun n => ?_) 15) (fun _ _ h => ⟨by decide, by decide, h⟩) fun _ _ h => h
+      (fun a b => (∃ m, EndInv hE₁ m i a) ∧ ∃ m, EndInv hE₂ m i b) := by
+  refine RelCT.mono (RelCT.loop (fun n a b => 1 ≤ n ∧ n ≤ 16 ∧ (∃ m, StepInv hE₁ m i (16 - n) a) ∧
+      ∃ m, StepInv hE₂ m i (16 - n) b) (fun n => ?_) 16) (fun _ _ h => ⟨by decide, by decide, h⟩) fun _ _ h => h
   by_cases h₁ : 1 ≤ n
   swap
   · exact RelCT.of_false fun _ _ h => h₁ h.1
-  by_cases h₂ : n ≤ 15
+  by_cases h₂ : n ≤ 16
   swap
   · exact RelCT.of_false fun _ _ h => h₂ h.2.1
-  let X := fun (u : State) => u.z = decide (15 - n + 1 = 15)
-  refine RelCT.mono (RelCT.wp (F₁ := fun (u : State) => (∃ m, StepInv hE₁ m i (15 - n + 1) u) ∧ X u)
-      (F₂ := fun (u : State) => (∃ m, StepInv hE₂ m i (15 - n + 1) u) ∧ X u)
-      (step_rel hE₁ hE₂ hsp hz T name (j := 15 - n) hi (by omega_using [h₁]))
-      fun a b ⟨⟨m, ha⟩, ⟨m', hb⟩⟩ =>
-        ⟨WP.mono (step_ok hE₁ hz T name hi (by omega_using [h₁]) ha) fun u ⟨hu, hz'⟩ => ⟨⟨m, hu⟩, hz'⟩,
-          WP.mono (step_ok hE₂ hz T name hi (by omega_using [h₁]) hb) fun u ⟨hu, hz'⟩ => ⟨⟨m', hu⟩, hz'⟩⟩)
-    (fun _ _ ⟨_, _, h⟩ => h) fun a b ⟨_, ⟨ha, za⟩, ⟨hb, zb⟩⟩ => ?_
-  have ea : isa.eval .ne a = some (!decide (15 - n + 1 = 15)) := by rw [eval_ne, za]
-  have eb : isa.eval .ne b = some (!decide (15 - n + 1 = 15)) := by rw [eval_ne, zb]
-  refine ⟨by rw [ea, eb], fun hf => ?_, fun ht => ?_⟩
-  · by_cases e : 15 - n + 1 = 15
-    · rw [e] at ha hb; exact ⟨ha, hb⟩
-    · rw [ea, decide_eq_false e] at hf; cases hf
-  · by_cases e : 15 - n + 1 = 15
-    · rw [ea, decide_eq_true e] at ht; cases ht
-    · rw [show 15 - n + 1 = 15 - (n - 1) by omega_using [h₁, h₂, e]] at ha hb
+  have hst := step_rel hE₁ hE₂ hsp hz T name (j := 16 - n) hi (by omega_using [h₁])
+  by_cases e : 16 - n = 15
+  · refine RelCT.mono (RelCT.wp (F₁ := fun (u : State) => (∃ m, EndInv hE₁ m i u) ∧ u.z = true)
+        (F₂ := fun (u : State) => (∃ m, EndInv hE₂ m i u) ∧ u.z = true) hst
+        fun a b ⟨⟨m, ha⟩, ⟨m', hb⟩⟩ => by
+          rw [e] at ha hb
+          exact ⟨WP.mono (stepLast_ok hE₁ hz T name hi ha) fun u ⟨hu, hz'⟩ => ⟨⟨m, hu⟩, hz'⟩,
+            WP.mono (stepLast_ok hE₂ hz T name hi hb) fun u ⟨hu, hz'⟩ => ⟨⟨m', hu⟩, hz'⟩⟩)
+      (fun _ _ ⟨_, _, h⟩ => h) fun a b ⟨_, ⟨ha, za⟩, ⟨hb, zb⟩⟩ => ?_
+    refine ⟨by rw [eval_ne, eval_ne, za, zb], fun _ => ⟨ha, hb⟩, fun ht => ?_⟩
+    rw [eval_ne, za] at ht; cases ht
+  · refine RelCT.mono (RelCT.wp
+        (F₁ := fun (u : State) => (∃ m, StepInv hE₁ m i (16 - n + 1) u) ∧ u.z = false)
+        (F₂ := fun (u : State) => (∃ m, StepInv hE₂ m i (16 - n + 1) u) ∧ u.z = false) hst
+        fun a b ⟨⟨m, ha⟩, ⟨m', hb⟩⟩ =>
+          ⟨WP.mono (step_ok hE₁ hz T name hi (by omega_using [h₁, e]) ha) fun u ⟨hu, hz'⟩ =>
+            ⟨⟨m, hu⟩, by rw [hz', decide_eq_false (by omega_using [h₁, e])]⟩,
+          WP.mono (step_ok hE₂ hz T name hi (by omega_using [h₁, e]) hb) fun u ⟨hu, hz'⟩ =>
+            ⟨⟨m', hu⟩, by rw [hz', decide_eq_false (by omega_using [h₁, e])]⟩⟩)
+      (fun _ _ ⟨_, _, h⟩ => h) fun a b ⟨_, ⟨ha, za⟩, ⟨hb, zb⟩⟩ => ?_
+    refine ⟨by rw [eval_ne, eval_ne, za, zb], fun hf => ?_, fun _ => ?_⟩
+    · rw [eval_ne, za] at hf; cases hf
+    · rw [show 16 - n + 1 = 16 - (n - 1) by omega_using [h₁, h₂, e]] at ha hb
       exact ⟨n - 1, by omega_using [h₁], by omega_using [h₁, h₂, e], by omega_using [h₂], ha, hb⟩
 
 /-! ## The chains -/
@@ -398,7 +436,8 @@ theorem wots4_codeOk (L : Layout) (name : String) {t4 : Prog isa} (h : Arm.Scrub
   have hcl : ∀ o st len, CodeOk (thashCall name t4 o st len) 0 := fun _ _ _ =>
     CodeOk.seq (CodeOk.block _) (CodeOk.call h)
   have step : CodeOk (Wots.stepBody L name t4) 0 :=
-    CodeOk.seq (CodeOk.block _) (CodeOk.seq (hcl _ _ _) (CodeOk.block _))
+    CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.ite (CodeOk.seq (CodeOk.block _) (hcl _ _ _)) (CodeOk.block _))
+      (CodeOk.block _))
   have chain : CodeOk (Wots.chainBody L name t4) 0 :=
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (hcl _ _ _) (CodeOk.seq (CodeOk.block _)
       (CodeOk.seq (CodeOk.loop step) (CodeOk.block _))))

@@ -56,10 +56,13 @@ theorem ck_argsB : Ck baseR (.block (thashArgs Layout.oB Layout.strideB (L.n + 3
 theorem ck_hashType : Ck baseR (.block (Wots.hashType L)) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_step1 : Ck chainR (.block (Wots.capture L ++ Wots.hashAdrs L)) := by
+theorem ck_cap : Ck chainR (.block (Wots.capture L ++ ([.cmp .r7 (.imm 15)] : List Instr))) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_end : Ck chainR (.block (Wots.capture L ++ Wots.toB L ++
+theorem ck_hashAdrs : Ck chainR (.block (Wots.hashAdrs L)) := by
+  rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
+
+theorem ck_end : Ck chainR (.block (Wots.toB L ++
     ([.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))] : List Instr))) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
@@ -69,7 +72,9 @@ theorem ck_leaf : Ck baseR (.block (Wots.leafPtr L ++ (List.range 4).flatMap fun
 
 end
 
-theorem ck_step2 : Ck [] (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 15)]) := ⟨_, by taint_decide⟩
+theorem ck_step2 : Ck [] (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 16)]) := ⟨_, by taint_decide⟩
+
+theorem ck_nil : Ck [] (.block []) := ⟨_, by taint_decide⟩
 
 theorem ck_restore : Ck baseR (.block (restoreRegs 0 Wots.saved)) := ⟨_, by taint_decide⟩
 

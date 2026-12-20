@@ -258,11 +258,9 @@ theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   have hn := hz.n32
   have hlen : p.len < 256 := by have := hz.len; omega_using [this, hn]
   refine chainHead_ok hE hz T name hi h.base h.r6 (fun k hk => (h.lanes k hk).a20) fun t ht => ?_
-  refine WP.seq (WP.mono (steps_ok hE hz T name hi ht) fun u hu => ?_)
-  rw [List.append_assoc]
-  refine WP.block_append (WP.mono (capture_ok hE hz hi (by decide) hu.base hu.r6 hu.r7 fun k hk => by
-      obtain ⟨_, l⟩ := hu.lanes k hk; exact l.msg) fun u₁ ⟨hb₁, hg₁, hs₁, hf₁⟩ => ?_)
-  have hr₁ : u₁.gpr .r6 = BitVec.ofNat 32 i := by rw [hg₁ _ (by decide), hu.r6]
+  refine WP.seq (WP.mono (steps_ok hE hz T name hi ht) fun u₁ hu₁ => ?_)
+  obtain ⟨u, hu, hb₁, hg₁, hs₁, hf₁⟩ := hu₁
+  have hr₁ : u₁.gpr .r6 = BitVec.ofNat 32 i := by rw [hg₁ _ (by decide) (by decide), hu.r6]
   refine toB_ok hE hz hi hb₁ hr₁ fun u₂ hb₂ hg₂ he₂ hf₂ => ?_
   refine wp_addi (by decide) fun u₃ v₃ => wp_cmpi (enc_small hlen) fun u₄ g₄ f₄ => WP.block_nil ?_
   have hm : u₄.mem = u₂.mem := by rw [f₄.mem, v₃.mem]
