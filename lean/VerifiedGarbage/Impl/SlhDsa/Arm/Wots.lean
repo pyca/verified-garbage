@@ -74,23 +74,40 @@ def prfLanes : List Instr := (List.range 4).flatMap (prfLane L)
 def hashType : List Instr :=
   (List.range 4).flatMap (fun k => setField .r4 (Layout.laneA k + L.adrsOff + 16) 0) ++ [.mov .r7 (.imm 0)]
 
-/-- Lane `k`'s value XORed into chain `i` of the signature (at `r1`) under
-the mask, all ones if `kp + k = idx` and `j` is digit `i` (`r0` holds
-`j ⊕ digits[i]`), and zero otherwise: `x = ((kp + k) ⊕ idx) ∨ r0` is zero
-exactly then, and below `2³¹`, so `-((x - 1) ≫ 31)` is the mask (in `r2`). -/
-def captureLane (k : Nat) : List Instr :=
-  [.dp .add .r2 .r5 (.imm (BitVec.ofNat 32 k)), .dp .eor .r2 .r2 (.reg .r8), .dp .orr .r2 .r2 (.reg .r0)] ++
-  maskZero .r2 ++
-  (List.range (L.n / 4)).flatMap fun w =>
-    [.ldr .r3 .r1 (4 * w), .ldr .r12 .r4 (Layout.laneA k + L.msgOff + 4 * w),
-      .dp .eor .r12 .r12 (.reg .r3), .dp .and .r12 .r12 (.reg .r2), .dp .eor .r3 .r3 (.reg .r12),
-      .str .r3 .r1 (4 * w)]
+/-- The number of lane 0's value, `(laneA 0 + msgOff) / 128`: that of lane
+`k` at `scratch + laneA k + msgOff` is `c + k`, the lanes `strideA` (128)
+bytes apart, below the next multiple of 128. -/
+def capC : Nat := (Layout.laneA 0 + L.msgOff) / 128
 
-/-- The capture at step `j` of chain `i`: `r0 ← j ⊕ digits[i]`,
-`r1 ← sig + i·n`, and the four lanes. -/
-def capture : List Instr :=
+/-- A step of the capture, lane `k`'s value at `lr`, with `r2 = capC + k`:
+the value XORed into chain `i` of the signature (at `r1`) under the mask,
+all ones if `kp + k = idx` and `j` is digit `i` (`r0` holds
+`j ⊕ digits[i]`), and zero otherwise: `x = ((kp + k) ⊕ idx) ∨ r0` is zero
+exactly then, and below `2³¹`, so `-((x - 1) ≫ 31)` is the mask (in `r2`).
+Then `lr` to the next lane and `r2 = (lr - scratch) ≫ 7` its number, with Z
+set after the fourth. -/
+def capStep : List Instr :=
+  [.dp .add .r2 .r2 (.reg .r5), .dp .sub .r2 .r2 (.imm (BitVec.ofNat 32 (capC L))),
+    .dp .eor .r2 .r2 (.reg .r8), .dp .orr .r2 .r2 (.reg .r0)] ++
+  maskZero .r2 ++
+  (List.range (L.n / 4)).flatMap (fun w =>
+    [.ldr .r3 .r1 (4 * w), .ldr .r12 .lr (4 * w),
+      .dp .eor .r12 .r12 (.reg .r3), .dp .and .r12 .r12 (.reg .r2), .dp .eor .r3 .r3 (.reg .r12),
+      .str .r3 .r1 (4 * w)]) ++
+  [.dp .add .lr .lr (.imm (BitVec.ofNat 32 Layout.strideA)), .dp .sub .r2 .lr (.reg .r4),
+    .mov .r2 (.shifted .r2 .lsr 7), .cmp .r2 (.imm (BitVec.ofNat 32 (capC L + 4)))]
+
+/-- Before the capture's steps: `r0 ← j ⊕ digits[i]`, `r1 ← sig + i·n`,
+`lr` at lane 0's value, `r2` its number. -/
+def capPre : List Instr :=
   [.dp .add .r12 .r4 (.reg .r6), .ldrb .r12 .r12 Layout.oDigits, .dp .eor .r0 .r7 (.reg .r12), mov .r1 .r6] ++
-    mulN L.n .r1 ++ [.dp .add .r1 .r1 (.reg .r9)] ++ (List.range 4).flatMap (captureLane L)
+    mulN L.n .r1 ++ [.dp .add .r1 .r1 (.reg .r9)] ++ lea .lr .r4 (Layout.laneA 0 + L.msgOff) ++
+    [.mov .r2 (.imm (BitVec.ofNat 32 (capC L)))]
+
+/-- The capture at step `j` of chain `i`, a lane a step; then the test of
+`j = 15`. -/
+def capture : Prog isa :=
+  .seq (.seq (.block (capPre L)) (.loop (.block (capStep L)) .ne)) (.block [.cmp .r7 (.imm 15)])
 
 /-- Each lane's hash address `j`. -/
 def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .r4 (Layout.laneA k + L.adrsOff + 28) .r7
@@ -99,7 +116,7 @@ def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .r4 (Layo
 (the end of the chain, captured last), the hash address `j` and one `F`; and
 `j + 1`, with Z set after the 16th. -/
 def stepBody : Prog isa :=
-  .seq (.block (capture L ++ [.cmp .r7 (.imm 15)]))
+  .seq (capture L)
     (.seq (.ite .ne (.seq (.block (hashAdrs L)) (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32)))
         (.block []))
       (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 16)]))

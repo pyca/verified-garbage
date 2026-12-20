@@ -145,134 +145,50 @@ vg_slhdsa_shake_wots4_n16:
 	mov r1, r6
 	lsl r1, r1, #4
 	add r1, r1, r9
-	add r2, r5, #0
-	eor r2, r2, r8
-	orr r2, r2, r0
-	sub r2, r2, #1
-	lsr r2, r2, #31
-	sub r2, r2, #1
-	mvn r2, r2
-	ldr r3, [r1, #0]
-	ldr r12, [r4, #2800]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #0]
-	ldr r3, [r1, #4]
-	ldr r12, [r4, #2804]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #4]
-	ldr r3, [r1, #8]
-	ldr r12, [r4, #2808]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #8]
-	ldr r3, [r1, #12]
-	ldr r12, [r4, #2812]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #12]
-	add r2, r5, #1
-	eor r2, r2, r8
-	orr r2, r2, r0
-	sub r2, r2, #1
-	lsr r2, r2, #31
-	sub r2, r2, #1
-	mvn r2, r2
-	ldr r3, [r1, #0]
-	ldr r12, [r4, #2928]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #0]
-	ldr r3, [r1, #4]
-	ldr r12, [r4, #2932]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #4]
-	ldr r3, [r1, #8]
-	ldr r12, [r4, #2936]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #8]
-	ldr r3, [r1, #12]
-	ldr r12, [r4, #2940]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #12]
-	add r2, r5, #2
-	eor r2, r2, r8
-	orr r2, r2, r0
-	sub r2, r2, #1
-	lsr r2, r2, #31
-	sub r2, r2, #1
-	mvn r2, r2
-	ldr r3, [r1, #0]
-	ldr r12, [r4, #3056]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #0]
-	ldr r3, [r1, #4]
-	ldr r12, [r4, #3060]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #4]
-	ldr r3, [r1, #8]
-	ldr r12, [r4, #3064]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #8]
-	ldr r3, [r1, #12]
-	ldr r12, [r4, #3068]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #12]
-	add r2, r5, #3
-	eor r2, r2, r8
-	orr r2, r2, r0
-	sub r2, r2, #1
-	lsr r2, r2, #31
-	sub r2, r2, #1
-	mvn r2, r2
-	ldr r3, [r1, #0]
-	ldr r12, [r4, #3184]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #0]
-	ldr r3, [r1, #4]
-	ldr r12, [r4, #3188]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #4]
-	ldr r3, [r1, #8]
-	ldr r12, [r4, #3192]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #8]
-	ldr r3, [r1, #12]
-	ldr r12, [r4, #3196]
-	eor r12, r12, r3
-	and r12, r12, r2
-	eor r3, r3, r12
-	str r3, [r1, #12]
-	cmp r7, #15
-	bne 22f
-	b 23f
+	add lr, r4, #2800
+	mov r2, #21
 22:
+	add r2, r2, r5
+	sub r2, r2, #21
+	eor r2, r2, r8
+	orr r2, r2, r0
+	sub r2, r2, #1
+	lsr r2, r2, #31
+	sub r2, r2, #1
+	mvn r2, r2
+	ldr r3, [r1, #0]
+	ldr r12, [lr, #0]
+	eor r12, r12, r3
+	and r12, r12, r2
+	eor r3, r3, r12
+	str r3, [r1, #0]
+	ldr r3, [r1, #4]
+	ldr r12, [lr, #4]
+	eor r12, r12, r3
+	and r12, r12, r2
+	eor r3, r3, r12
+	str r3, [r1, #4]
+	ldr r3, [r1, #8]
+	ldr r12, [lr, #8]
+	eor r12, r12, r3
+	and r12, r12, r2
+	eor r3, r3, r12
+	str r3, [r1, #8]
+	ldr r3, [r1, #12]
+	ldr r12, [lr, #12]
+	eor r12, r12, r3
+	and r12, r12, r2
+	eor r3, r3, r12
+	str r3, [r1, #12]
+	add lr, lr, #128
+	sub r2, lr, r4
+	lsr r2, r2, #7
+	cmp r2, #25
+	bne 22b
+	cmp r7, #15
+	bne 23f
+	b 24f
+23:
 	rev r12, r7
 	str r12, [r4, #2796]
 	rev r12, r7
@@ -286,7 +202,7 @@ vg_slhdsa_shake_wots4_n16:
 	mov r2, #64
 	mov r3, #4
 	bl {vg_slhdsa_shake_thash4_n16}
-23:
+24:
 	add r7, r7, #1
 	cmp r7, #16
 	bne 21b

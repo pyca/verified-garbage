@@ -56,7 +56,7 @@ theorem ck_argsB : Ck baseR (.block (thashArgs Layout.oB Layout.strideB (L.n + 3
 theorem ck_hashType : Ck baseR (.block (Wots.hashType L)) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_cap : Ck chainR (.block (Wots.capture L ++ ([.cmp .r7 (.imm 15)] : List Instr))) := by
+theorem ck_cap : Ck chainR (Wots.capture L) := by
   rcases hL with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_hashAdrs : Ck chainR (.block (Wots.hashAdrs L)) := by

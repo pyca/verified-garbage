@@ -427,7 +427,7 @@ theorem wots4_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (n
 /-- `wotsLeaves4` has no frames, as `thash4`. -/
 theorem wots4_noFrames (L : Layout) (name : String) {t4 : Prog isa} (h : t4.noFrames = true) :
     (Wots.wotsLeaves4 L name t4).noFrames = true := by
-  simp [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.leaves, thashCall, Code.noFrames, h]
+  simp [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.capture, Wots.leaves, thashCall, Code.noFrames, h]
 
 /-- What the cleanup of its callers needs of `wotsLeaves4`: no frame and no
 indirect call, given the same of `thash4`. -/
@@ -436,8 +436,8 @@ theorem wots4_codeOk (L : Layout) (name : String) {t4 : Prog isa} (h : Arm.Scrub
   have hcl : ∀ o st len, CodeOk (thashCall name t4 o st len) 0 := fun _ _ _ =>
     CodeOk.seq (CodeOk.block _) (CodeOk.call h)
   have step : CodeOk (Wots.stepBody L name t4) 0 :=
-    CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.ite (CodeOk.seq (CodeOk.block _) (hcl _ _ _)) (CodeOk.block _))
-      (CodeOk.block _))
+    CodeOk.seq (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _))
+      (CodeOk.seq (CodeOk.ite (CodeOk.seq (CodeOk.block _) (hcl _ _ _)) (CodeOk.block _)) (CodeOk.block _))
   have chain : CodeOk (Wots.chainBody L name t4) 0 :=
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (hcl _ _ _) (CodeOk.seq (CodeOk.block _)
       (CodeOk.seq (CodeOk.loop step) (CodeOk.block _))))
