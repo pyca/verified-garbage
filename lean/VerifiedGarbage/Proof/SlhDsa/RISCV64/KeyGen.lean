@@ -232,10 +232,9 @@ variable {p : Params}
 /-- The prologue: the caller's registers to `oTop`, the pointers to
 `s2`–`s4`, the seeds to `oKeys`. -/
 theorem pro_ok (hz : Sz p) {σ : State} (hK : KG p σ) :
-    WP isa (.block (saveRegsAt Layout.oTop .a3 topSaved ++
-      ([Thash4.mov .s2 .a3, Thash4.mov .s3 .a1, Thash4.mov .s4 .a2] : List Instr) ++
-      (List.range 3).flatMap (fun c => copyWordsU .s2 (Layout.oKeys + 32 * c) .a0 (p.n * c) (p.n / 8))))
-      σ (K1 p σ (σ.gpr .a3)) := by
+    WP isa (.seq (.block (saveRegsAt Layout.oTop .a3 topSaved ++
+      ([Thash4.mov .s2 .a3, Thash4.mov .s3 .a1, Thash4.mov .s4 .a2] : List Instr)))
+      (Shake.keysIn p Layout.oKeys 3)) σ (K1 p σ (σ.gpr .a3)) := by
   have hn32 := hz.n32
   obtain ⟨S, hS⟩ : ∃ S, σ.gpr .a3 = S := ⟨_, rfl⟩
   obtain ⟨X, hX⟩ : ∃ X, σ.gpr .a0 = X := ⟨_, rfl⟩
@@ -247,12 +246,11 @@ theorem pro_ok (hz : Sz p) {σ : State} (hK : KG p σ) :
   have eT : Layout.oTop = 512 := rfl
   have eK : Layout.oKeys = 640 := rfl
   have hlen : topSaved.length = 8 := rfl
-  rw [List.append_assoc]
+  refine WP.seq ?_
   refine saveRegsAt_ok (by rw [eT, hlen]; decide) (by rw [hS]; exact al_at hal (by omega_using [hfit, eT]) (by decide))
     (by rw [hS, hlen]; exact in_scr hw (by rw [eT]; decide)) fun s₀ k₀ v₀ f₀ => ?_
   rw [hS] at v₀ f₀
-  simp only [List.cons_append, List.nil_append]
-  refine wp_mv fun s₁ u₁ => wp_mv fun s₂ u₂ => wp_mv fun s₃ u₃ => ?_
+  refine wp_mv fun s₁ u₁ => wp_mv fun s₂ u₂ => wp_mv fun s₃ u₃ => WP.block_nil ?_
   have o₃ : Only [.s2, .s3, .s4] s₀ s₃ := (((upd_only u₁).trans (upd_only u₂)).trans (upd_only u₃)).mono (by simp)
   have g2 : s₃.gpr .s2 = S := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, k₀.get _ (by simp), hS]
@@ -262,9 +260,9 @@ theorem pro_ok (hz : Sz p) {σ : State} (hK : KG p σ) :
     rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), k₀.get _ (by simp)]
   have gX : s₃.gpr .a0 = X := by rw [o₃.get _ (by decide), k₀.get _ (by simp), hX]
   have hXr : (⟨X, 3 * p.n⟩ : Region) ∈ s₃.rd := by rw [o₃.rd, k₀.rd, hK.rd, hX]; simp
-  rw [← List.append_nil ((List.range 3).flatMap _)]
-  refine copyIn_ok hz.nv (K := 3) (by decide) g2 gX (by rw [o₃.wr, k₀.wr]; exact hw) hfit hal hXr dXS
-    fun t kt ft bt => WP.block_nil ?_
+  refine WP.mono (copyIn_post (o := Layout.oKeys) (by have := hz.n16; omega_using [this]) hn32 g2 gX
+    (by rw [o₃.wr, k₀.wr]; exact hw) hfit 3 (by decide)
+    ⟨_, List.mem_append_left _ hXr, Region.contains_self _ _⟩ dXS) fun t ⟨kt, _, ft, bt⟩ => ?_
   have hsrc : ∀ c < 3, bytesAt s₃.mem (X + BitVec.ofNat 64 (p.n * c)) p.n =
       bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n := fun c hc => by
     have hnc : p.n * c + p.n ≤ 3 * p.n :=
@@ -491,65 +489,6 @@ theorem call_ok (hz : Sz p) (hh : 2 ≤ p.hp) (hh9 : p.hp ≤ 9) {f : Shake.Fns}
 
 /-! ## The keys out, and the caller's registers back -/
 
-/-- `K` strings of `n` bytes, 32 apart from `S + o`, copied to `D`, at any
-address, `n` apart. -/
-theorem copyOut_ok (hz : Sz p) {d : Reg} (hd : d ∉ tmpU) {K o : Nat} (hKo : o + 32 * K ≤ 2048)
-    {s : State} {S D : Addr} (hS : s.gpr .s2 = S) (hD : s.gpr d = D) (hw : (⟨S, 65536⟩ : Region) ∈ s.wr)
-    (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hal : S.toNat % 8 = 0) (ho : o % 8 = 0)
-    (hDw : (⟨D, K * p.n⟩ : Region) ∈ s.wr) (hDf : D.toNat + K * p.n ≤ 2 ^ 64)
-    (hdis : Region.Disjoint ⟨D, K * p.n⟩ ⟨S, 65536⟩) {is : List Instr} {Q : State → Prop}
-    (k : ∀ s', Keep tmpU s s' → Frame [⟨D, K * p.n⟩] s.mem s'.mem →
-      (∀ c < K, bytesAt s'.mem (D + BitVec.ofNat 64 (p.n * c)) p.n = bytesAt s.mem (at' S (o + 32 * c)) p.n) →
-      WP isa (.block is) s' Q) :
-    WP isa (.block ((List.range K).flatMap (fun c => copyWordsUD d (p.n * c) .s2 (o + 32 * c) (p.n / 8)) ++ is))
-      s Q := by
-  have hn32 := hz.n32
-  have e8 : 8 * (p.n / 8) = p.n := by have := hz.n8; omega_using [this]
-  rw [WP.block_append_iff]
-  refine WP.mono (wp_range_flatMap (P := fun c t => Keep tmpU s t ∧ Frame [⟨D, K * p.n⟩] s.mem t.mem ∧
-      ∀ c' < c, bytesAt t.mem (D + BitVec.ofNat 64 (p.n * c')) p.n = bytesAt s.mem (at' S (o + 32 * c')) p.n)
-    K ⟨Keep.refl _ _, Frame.refl _ _, fun _ h => absurd h (by omega_using [])⟩ fun c hc t ⟨kt, ft, bt⟩ => ?_)
-    fun t ⟨kt, ft, bt⟩ => k t kt ft bt
-  show WP isa (.block (copyWordsUD d (p.n * c) .s2 (o + 32 * c) (p.n / 8))) t _
-  rw [← List.append_nil (copyWordsUD _ _ _ _ _)]
-  have gS : t.gpr .s2 = S := by rw [kt.get _ (by decide), hS]
-  have gD : t.gpr d = D := by rw [kt.get _ hd, hD]
-  have hnc : p.n * c + p.n ≤ K * p.n :=
-    calc p.n * c + p.n = p.n * (c + 1) := (Nat.mul_succ _ _).symm
-      _ ≤ p.n * K := Nat.mul_le_mul_left _ hc
-      _ = K * p.n := Nat.mul_comm _ _
-  have hKn : K * p.n ≤ 64 * 32 := Nat.mul_le_mul (by omega_using [hKo]) hn32
-  have hwt : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [kt.wr]; exact hw
-  have hsrc : ∀ {c' : Nat}, c' < K → bytesAt t.mem (at' S (o + 32 * c')) p.n = bytesAt s.mem (at' S (o + 32 * c')) p.n :=
-    fun hc' => bytesAt_frame ft (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact hdis.symm.sub_left (Offset.sub_base S (by omega_using [hc', hKo, hn32])))
-      (by omega_using [hn32])
-  refine copyWordsUD_ok (t := d) (sr := .s2) hd (by decide) (by omega_using [hc, hKo, hn32, e8])
-    (by omega_using [hnc, hn32, e8, hKn])
-    (by rw [gS]; exact al_at hal (by omega_using [hfit, hKo, hc]) (by omega_using [ho]))
-    (by rw [gS, gD]; exact ⟨in_scr' hwt (by omega_using [hc, hKo, hn32, e8]),
-      ⟨_, by rw [kt.wr]; exact hDw, Offset.contains_base D (by omega_using [hnc, e8]) (by omega_using [hnc, hKn])⟩,
-      (hdis.sub_left (Offset.sub_base D (by omega_using [hnc, e8]))).sub_right
-        (Offset.sub_base S (by omega_using [hc, hKo, hn32, e8])), by omega_using [hn32, e8]⟩)
-    fun t' k' f' v' => WP.block_nil ⟨(kt.trans k').mono (by simp), ft.trans ?_, fun c' hc' => ?_⟩
-  · rw [gD, e8] at f'
-    exact f'.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base D hnc⟩
-  · rw [gD, gS, e8] at v'
-    rw [gD, e8] at f'
-    by_cases e : c' = c
-    · subst e; rw [v', hsrc hc]
-    · have hc'' : c' < c := by omega_using [hc', e]
-      have hnc'' : p.n * c' + p.n ≤ p.n * c :=
-        calc p.n * c' + p.n = p.n * (c' + 1) := (Nat.mul_succ _ _).symm
-          _ ≤ p.n * c := Nat.mul_le_mul_left _ hc''
-      rw [bytesAt_frame f' (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact Offset.disjoint D (.inl hnc'') (by omega_using [hnc'', hnc, hDf]) (by omega_using [hnc, hDf]))
-        (by omega_using [hn32])]
-      exact bt c' hc''
-
 /-- The root of the top layer's tree, at the address the code sets. -/
 theorem root_adrs (p : Params) (skSeed pkSeed : List Byte) :
     xmssNode p skSeed 0 p.hp pkSeed (treeAdrs (Proof.SlhDsa.layerTree (p.d - 1) 0)) =
@@ -566,8 +505,9 @@ theorem topSaved_nodup : topSaved.Nodup := by decide
 registers back: `slh_keygen_internal`'s keys, and the calling convention. -/
 theorem tail_ok (hz : Sz p) {σ : State} {S : Addr} (hK : KG p σ) (hS : σ.gpr .a3 = S) {u : State}
     (hu : K4 p σ S u) :
-    WP isa (.block (copyWords .s2 Layout.oPkRoot .s2 Layout.oMsg (p.n / 8) ++ Shake.writeKeys p ++
-      restoreRegsAt Layout.oTop topSaved)) u fun t => abiPreserved σ t ∧ (kgK p).post σ t := by
+    WP isa (.seq (.block (copyWords .s2 Layout.oPkRoot .s2 Layout.oMsg (p.n / 8)))
+      (.seq (Shake.writeKeys p) (.block (restoreRegsAt Layout.oTop topSaved)))) u
+      fun t => abiPreserved σ t ∧ (kgK p).post σ t := by
   have hn32 := hz.n32
   have e8 : 8 * (p.n / 8) = p.n := by have := hz.n8; omega_using [this]
   have hfit : S.toNat + 65536 ≤ 2 ^ 64 := by rw [← hS]; exact hK.f_scr
@@ -580,26 +520,41 @@ theorem tail_ok (hz : Sz p) {σ : State} {S : Addr} (hK : KG p σ) (hS : σ.gpr 
   have hlen : topSaved.length = 8 := rfl
   have dSK : Region.Disjoint ⟨σ.gpr .a1, 4 * p.n⟩ ⟨S, 65536⟩ := by rw [← hS]; exact hK.d_sk_scr
   have dPK : Region.Disjoint ⟨σ.gpr .a2, 2 * p.n⟩ ⟨S, 65536⟩ := by rw [← hS]; exact hK.d_pk_scr
-  rw [List.append_assoc]
+  refine WP.seq ?_
+  rw [← List.append_nil (copyWords .s2 Layout.oPkRoot .s2 Layout.oMsg (p.n / 8))]
   refine copyWords_ok (t := .s2) (sr := .s2) (by decide) (by decide) (by rw [eM]; omega_using [hn32, e8])
     (by rw [eR]; omega_using [hn32, e8]) (by rw [hu.k1.s2]; exact al_at hal (by omega_using [hfit, eM]) (by decide))
     (by rw [hu.k1.s2]; exact al_at hal (by omega_using [hfit, eR]) (by decide))
     (by rw [hu.k1.s2]; exact ⟨in_scr' hw (by rw [eM]; omega_using [hn32, e8]), in_scr hw (by rw [eR]; omega_using [hn32, e8]),
       Offset.disjoint S (.inl (by rw [eR, eM]; omega_using [hn32, e8])) (by omega_using [hfit, eR, hn32, e8])
-        (by omega_using [hfit, eM, hn32, e8]), by omega_using [hn32, e8]⟩) fun s₁ k₁ f₁ v₁ => ?_
+        (by omega_using [hfit, eM, hn32, e8]), by omega_using [hn32, e8]⟩) fun s₁ k₁ f₁ v₁ => WP.block_nil ?_
   rw [hu.k1.s2, e8] at f₁ v₁
   unfold Shake.writeKeys
-  rw [List.append_assoc]
   have g₁ : ∀ r, r ≠ .t6 → s₁.gpr r = u.gpr r := fun r h => k₁.get r (by simpa using h)
-  refine copyOut_ok hz (d := .s3) (K := 4) (o := Layout.oKeys) (by decide) (by rw [eK]; decide)
-    (by rw [g₁ _ (by decide), hu.k1.s2]) (by rw [g₁ _ (by decide), hu.k1.s3])
-    (by rw [k₁.wr]; exact hw) hfit hal (by decide) (by rw [k₁.wr, hu.k1.wr, hK.wr]; simp [Params.skLen])
-    (by have := hK.f_sk; simp only [Params.skLen] at this; exact this) dSK fun s₂ k₂ f₂ v₂ => ?_
-  refine copyOut_ok hz (d := .s4) (K := 2) (o := Layout.oKeys + 64) (by decide) (by rw [eK]; decide)
-    (by rw [k₂.get _ (by decide), g₁ _ (by decide), hu.k1.s2]) (by rw [k₂.get _ (by decide), g₁ _ (by decide), hu.k1.s4])
-    (by rw [k₂.wr, k₁.wr]; exact hw) hfit hal (by decide) (by rw [k₂.wr, k₁.wr, hu.k1.wr, hK.wr]; simp [Params.pkLen])
-    (by have := hK.f_pk; simp only [Params.pkLen] at this; exact this) dPK fun s₃ k₃ f₃ v₃ => ?_
-  have g₃ : ∀ r, r ∉ [Reg.t6] ++ tmpU ++ tmpU → s₃.gpr r = u.gpr r := fun r h => ((k₁.trans k₂).trans k₃).get r h
+  have hn0 : 0 < p.n := by have := hz.n16; omega_using [this]
+  refine WP.seq (WP.seq (wp_mv fun s₁' u₁' => WP.block_nil ?_))
+  refine WP.seq (WP.mono (copyOut_post (o := Layout.oKeys) hn0 hn32 (S := S) (D := σ.gpr .a1)
+    (by rw [u₁'.other _ (by decide), g₁ _ (by decide), hu.k1.s2]) (by rw [u₁'.gpr, g₁ _ (by decide), hu.k1.s3])
+    (by rw [u₁'.wr, k₁.wr]; exact hw) hfit 4 (by rw [eK]; decide)
+    ⟨_, by rw [u₁'.wr, k₁.wr, hu.k1.wr, hK.wr]; simp [Params.skLen], Region.contains_self _ _⟩
+    (by have := hK.f_sk; simp only [Params.skLen] at this; exact this) dSK) fun s₂ h₂ => ?_)
+  have k₂ : Keep ([.a0] ++ [.a5, .a0, .a6, .a7]) s₁ s₂ := (upd_only u₁').keep.trans h₂.keep
+  have f₂ : Frame [⟨σ.gpr .a1, 4 * p.n⟩] s₁.mem s₂.mem := by rw [← u₁'.mem]; exact h₂.frame
+  have v₂ : ∀ c < 4, bytesAt s₂.mem (σ.gpr .a1 + BitVec.ofNat 64 (p.n * c)) p.n =
+      bytesAt s₁.mem (at' S (Layout.oKeys + 32 * c)) p.n := fun c hc => by rw [h₂.out c hc, u₁'.mem]
+  refine WP.seq (wp_mv fun s₂' u₂' => WP.block_nil ?_)
+  refine WP.mono (copyOut_post (o := Layout.oKeys + 64) hn0 hn32 (S := S) (D := σ.gpr .a2)
+    (by rw [u₂'.other _ (by decide), k₂.get _ (by decide), g₁ _ (by decide), hu.k1.s2])
+    (by rw [u₂'.gpr, k₂.get _ (by decide), g₁ _ (by decide), hu.k1.s4])
+    (by rw [u₂'.wr, k₂.wr, k₁.wr]; exact hw) hfit 2 (by rw [eK]; decide)
+    ⟨_, by rw [u₂'.wr, k₂.wr, k₁.wr, hu.k1.wr, hK.wr]; simp [Params.pkLen], Region.contains_self _ _⟩
+    (by have := hK.f_pk; simp only [Params.pkLen] at this; exact this) dPK) fun s₃ h₃ => ?_
+  have k₃ : Keep ([.a0] ++ [.a5, .a0, .a6, .a7]) s₂ s₃ := (upd_only u₂').keep.trans h₃.keep
+  have f₃ : Frame [⟨σ.gpr .a2, 2 * p.n⟩] s₂.mem s₃.mem := by rw [← u₂'.mem]; exact h₃.frame
+  have v₃ : ∀ c < 2, bytesAt s₃.mem (σ.gpr .a2 + BitVec.ofNat 64 (p.n * c)) p.n =
+      bytesAt s₂.mem (at' S (Layout.oKeys + 64 + 32 * c)) p.n := fun c hc => by rw [h₃.out c hc, u₂'.mem]
+  have g₃ : ∀ r, r ∉ [Reg.t6] ++ ([.a0] ++ [.a5, .a0, .a6, .a7]) ++ ([.a0] ++ [.a5, .a0, .a6, .a7]) →
+      s₃.gpr r = u.gpr r := fun r h => ((k₁.trans k₂).trans k₃).get r h
   have scr₃ : ∀ {o l : Nat}, o + l ≤ 65536 → l ≤ 2 ^ 64 → (o + l ≤ Layout.oPkRoot ∨ Layout.oPkRoot + p.n ≤ o) →
       bytesAt s₃.mem (at' S o) l = bytesAt u.mem (at' S o) l := fun {o l} h hl h' => by
     rw [bytesAt_frame f₃ (fun r hr => by
@@ -712,10 +667,9 @@ section
 variable {P : State → State → Prop}
 
 theorem ct_pro (hp : Sets4 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.a0, .a1, .a2, .a3], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (saveRegsAt Layout.oTop .a3 topSaved ++
-      ([Thash4.mov .s2 .a3, Thash4.mov .s3 .a1, Thash4.mov .s4 .a2] : List Instr) ++
-      (List.range 3).flatMap (fun c => copyWordsU .s2 (Layout.oKeys + 32 * c) .a0 (p.n * c) (p.n / 8))))
-      fun _ _ => True := by
+    RelCT isa P (.seq (.block (saveRegsAt Layout.oTop .a3 topSaved ++
+      ([Thash4.mov .s2 .a3, Thash4.mov .s3 .a1, Thash4.mov .s4 .a2] : List Instr)))
+      (Shake.keysIn p Layout.oKeys 3)) fun _ _ => True := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_mid (hp : Sets4 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s2], x.gpr r = y.gpr r) :
@@ -724,8 +678,8 @@ theorem ct_mid (hp : Sets4 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈
   rcases hp with rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_tail (hp : Sets4 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.s2, .s3, .s4], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (copyWords .s2 Layout.oPkRoot .s2 Layout.oMsg (p.n / 8) ++ Shake.writeKeys p ++
-      restoreRegsAt Layout.oTop topSaved)) fun _ _ => True := by
+    RelCT isa P (.seq (.block (copyWords .s2 Layout.oPkRoot .s2 Layout.oMsg (p.n / 8)))
+      (.seq (Shake.writeKeys p) (.block (restoreRegsAt Layout.oTop topSaved)))) fun _ _ => True := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 end

@@ -38,7 +38,6 @@ signing share, as weakest preconditions in the style of `Blocks.lean`:
 * `env_of`: with them, `Env`, what the internal functions need, and
   `seedRegions_disj`, `adrsRegions_disj`, `ready_frame'` for what the
   lanes' stores miss;
-* `copyIn_ok`: the seeds or the private key copied in to `oKeys`;
 * `PrepCT`: `prepCall` takes a time that depends only on `scratch`
   (`prepCT_shake`, `prepCT_sha2`).
 -/
@@ -582,65 +581,6 @@ theorem ready_frame' {p : Params} {m m' : Mem} {S : Addr} {pk : List Byte} {rs :
   rw [at_add]
   have := hf.bytes (R := ⟨at' S (Layout.oW + Thash4Sha2.oMid), 32⟩) hd (show 32 ≤ 2 ^ 64 by decide) (i := i) hi
   rwa [at_add, Nat.add_assoc] at this
-
-/-! ## The keys in -/
-
-/-- `K` strings of `n` bytes at `X` (readable, at any address) copied to
-`scratch + oKeys + 32c`, through `a5`–`a7`: the seeds, or the private key. -/
-theorem copyIn_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {K : Nat} (hK : K ≤ 4) {s : State}
-    {S X : Addr} (hS : s.gpr .s2 = S) (hX : s.gpr .a0 = X) (hw : (⟨S, 65536⟩ : Region) ∈ s.wr)
-    (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hal : S.toNat % 8 = 0) (hXr : (⟨X, K * p.n⟩ : Region) ∈ s.rd)
-    (hdis : Region.Disjoint ⟨S, 65536⟩ ⟨X, K * p.n⟩) {is : List Instr} {Q : State → Prop}
-    (k : ∀ s', Keep tmpU s s' → Frame [⟨at' S Layout.oKeys, 128⟩] s.mem s'.mem →
-      (∀ c < K, bytesAt s'.mem (at' S (Layout.oKeys + 32 * c)) p.n =
-        bytesAt s.mem (X + BitVec.ofNat 64 (p.n * c)) p.n) → WP isa (.block is) s' Q) :
-    WP isa (.block ((List.range K).flatMap (fun c => copyWordsU .s2 (Layout.oKeys + 32 * c) .a0 (p.n * c) (p.n / 8)) ++
-      is)) s Q := by
-  have hn32 : p.n ≤ 32 := by omega_using [hn]
-  have e8 : 8 * (p.n / 8) = p.n := by omega_using [hn]
-  have eK : Layout.oKeys = 640 := rfl
-  have hKn : K * p.n ≤ 4 * 32 := Nat.mul_le_mul hK hn32
-  rw [WP.block_append_iff]
-  refine WP.mono (wp_range_flatMap (P := fun c t => Keep tmpU s t ∧ Frame [⟨at' S Layout.oKeys, 128⟩] s.mem t.mem ∧
-      ∀ c' < c, bytesAt t.mem (at' S (Layout.oKeys + 32 * c')) p.n = bytesAt s.mem (X + BitVec.ofNat 64 (p.n * c')) p.n)
-    K ⟨Keep.refl _ _, Frame.refl _ _, fun _ h => absurd h (by omega_using [])⟩ fun c hc t ⟨kt, ft, bt⟩ => ?_)
-    fun t ⟨kt, ft, bt⟩ => k t kt ft bt
-  show WP isa (.block (copyWordsU .s2 (Layout.oKeys + 32 * c) .a0 (p.n * c) (p.n / 8))) t _
-  rw [← List.append_nil (copyWordsU _ _ _ _ _)]
-  have gS : t.gpr .s2 = S := by rw [kt.get _ (by decide), hS]
-  have gA : t.gpr .a0 = X := by rw [kt.get _ (by decide), hX]
-  have hwt : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [kt.wr]; exact hw
-  have hrt : (⟨X, K * p.n⟩ : Region) ∈ t.rd := by rw [kt.rd]; exact hXr
-  have hnc : p.n * c + p.n ≤ K * p.n :=
-    calc p.n * c + p.n = p.n * (c + 1) := (Nat.mul_succ _ _).symm
-      _ ≤ p.n * K := Nat.mul_le_mul_left _ hc
-      _ = K * p.n := Nat.mul_comm _ _
-  have hsrc : bytesAt t.mem (X + BitVec.ofNat 64 (p.n * c)) p.n = bytesAt s.mem (X + BitVec.ofNat 64 (p.n * c)) p.n :=
-    bytesAt_frame ft (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact (hdis.symm.sub_left (Offset.sub_base X hnc)).sub_right (Offset.sub_base S (by rw [eK]; decide)))
-      (by omega_using [hn32])
-  refine copyWordsU_ok (t := .s2) (sr := .a0) (by decide) (by decide) (by omega_using [hnc, hKn, e8])
-    (by rw [eK]; omega_using [hc, hK, hn32, e8])
-    (by rw [gS]; exact al_at hal (by omega_using [hfit, eK, hc, hK]) (by rw [eK]; omega_using []))
-    (by rw [gA, gS]; exact ⟨⟨_, List.mem_append_left _ hrt, Offset.contains_base X (by omega_using [hnc, e8])
-        (by omega_using [hnc, hKn])⟩, in_scr hwt (by rw [eK]; omega_using [hc, hK, hn32, e8]),
-      (hdis.sub_left (Offset.sub_base S (by rw [eK]; omega_using [hc, hK, hn32, e8]))).sub_right
-        (Offset.sub_base X (by omega_using [hnc, e8])), by omega_using [hn32, e8]⟩)
-    fun t' k' f' v' => WP.block_nil ⟨(kt.trans k').mono (by simp), ft.trans ?_, fun c' hc' => ?_⟩
-  · rw [gS, e8] at f'
-    exact f'.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.sub S (by omega_using []) (by rw [eK]; omega_using [hc, hK, hn32])⟩
-  · rw [gS, gA, e8] at v'
-    rw [gS, e8] at f'
-    by_cases e : c' = c
-    · subst e; rw [v', hsrc]
-    · rw [bytesAt_frame f' (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact Offset.disjoint S (by omega_using [hc', e, hn32]) (by omega_using [hc', hc, hK, hn32, hfit, eK])
-          (by omega_using [hc, hK, hn32, hfit, eK])) (by omega_using [hn32])]
-      exact bt c' (by omega_using [hc', e])
 
 /-! ## `prep`, in two runs -/
 

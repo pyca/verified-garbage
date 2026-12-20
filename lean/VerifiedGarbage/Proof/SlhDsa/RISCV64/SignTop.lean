@@ -343,17 +343,17 @@ theorem writeB_self (m : Mem) (a : Addr) (v : BitVec 8) : (m.writeW a v) a = v :
   simp
 
 /-- The prologue's code. -/
-abbrev proCode (p : Params) : List Instr :=
-  saveRegsAt Layout.oTop .a7 topSaved ++
+abbrev proCode (p : Params) : Prog isa :=
+  .seq (.block (saveRegsAt Layout.oTop .a7 topSaved ++
     ([Thash4.mov .s2 .a7, Thash4.mov .s3 .a1, Thash4.mov .s4 .a2, Thash4.mov .s5 .a3, Thash4.mov .s6 .a4,
       Thash4.mov .s7 .a5, Thash4.mov .s8 .a6, .li .t0 0, .store .b .t0 .s2 Layout.oHdr,
-      .store .b .s6 .s2 (Layout.oHdr + 1)] : List Instr) ++
-    (List.range 4).flatMap (fun c => copyWordsU .s2 (Layout.oKeys + 32 * c) .a0 (p.n * c) (p.n / 8))
+      .store .b .s6 .s2 (Layout.oHdr + 1)] : List Instr)))
+    (Shake.keysIn p Layout.oKeys 4)
 
 /-- The prologue, after `t0 ← ctx_len ≫ 8`: the caller's registers to
 `oTop`, the arguments to `s2`–`s8`, the header, the keys to `oKeys`. -/
 theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ s : State} (hK : SG p W σ) (hs : Only [.t0] σ s) :
-    WP isa (.block (proCode p)) s fun t => Ctx p W σ t ∧ HRegs σ t := by
+    WP isa (proCode p) s fun t => Ctx p W σ t ∧ HRegs σ t := by
   have hn32 := hz.n32
   have g : ∀ r, r ≠ .t0 → s.gpr r = σ.gpr r := fun r h => hs.get r (by simpa using h)
   obtain ⟨S, hS⟩ : ∃ S, σ.gpr .a7 = S := ⟨_, rfl⟩
@@ -369,12 +369,11 @@ theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ s : State} (hK : SG p W σ
   have eK : Layout.oKeys = 640 := rfl
   have hlen : topSaved.length = 8 := rfl
   unfold proCode
-  rw [List.append_assoc]
+  refine WP.seq ?_
   refine saveRegsAt_ok (by rw [eT, hlen]; decide) (by rw [hS']; exact al_at hal (by omega_using [hfit, eT]) (by decide))
     (by rw [hS', hlen]; exact in_scr hw (by rw [eT]; decide)) fun s₀ k₀ v₀ f₀ => ?_
   rw [hS'] at v₀ f₀
   have g₀ : ∀ r, r ≠ .t0 → s₀.gpr r = σ.gpr r := fun r h => by rw [k₀.get _ (by simp), g r h]
-  simp only [List.cons_append, List.nil_append]
   refine wp_mv fun s₁ u₁ => wp_mv fun s₂ u₂ => wp_mv fun s₃ u₃ => wp_mv fun s₄ u₄ => wp_mv fun s₅ u₅ =>
     wp_mv fun s₆ u₆ => wp_mv fun s₇ u₇ => wp_li (imm := 0) (by decide) fun s₈ u₈ => ?_
   have o₈ : Only [.s2, .s3, .s4, .s5, .s6, .s7, .s8, .t0] s₀ s₈ :=
@@ -409,7 +408,7 @@ theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ s : State} (hK : SG p W σ
   have hw₈ : (⟨S, 65536⟩ : Region) ∈ s₈.wr := by rw [o₈.wr, k₀.wr]; exact hw
   refine wp_sb (a := at' S Layout.oHdr) (by decide) (by rw [g2]) (in_scr hw₈ (by rw [eH]; decide)) fun s₉ u₉ => ?_
   refine wp_sb (a := at' S (Layout.oHdr + 1)) (by decide) (by rw [u₉.gpr, g2])
-    (by rw [u₉.wr]; exact in_scr hw₈ (by rw [eH]; decide)) fun s₁₀ u₁₀ => ?_
+    (by rw [u₉.wr]; exact in_scr hw₈ (by rw [eH]; decide)) fun s₁₀ u₁₀ => WP.block_nil ?_
   have k₁₀ : Keep [.s2, .s3, .s4, .s5, .s6, .s7, .s8, .t0] s s₁₀ :=
     ((k₀.trans o₈.keep).trans (mupd_keep u₉)).trans (mupd_keep u₁₀) |>.mono (by simp)
   have f₁₀ : Frame [⟨at' S Layout.oHdr, 2⟩] s₈.mem s₁₀.mem := by
@@ -428,12 +427,12 @@ theorem pro_ok {p : Params} (hz : Sz p) {W : Nat} {σ s : State} (hK : SG p W σ
       u₉.mem, writeB_self, u₈.gpr]
     simp only [List.cons.injEq, and_true]
     exact ⟨rfl, BitVec.eq_of_toNat_eq (by simp)⟩
-  rw [← List.append_nil ((List.range 4).flatMap _)]
   have hXr : (⟨X, 4 * p.n⟩ : Region) ∈ s₁₀.rd := by rw [k₁₀.rd, hs.rd, hK.rd, hX]; simp [Params.skLen]
-  refine copyIn_ok hz.nv (K := 4) (by decide) (by rw [u₁₀.gpr, u₉.gpr, g2])
-    (by rw [u₁₀.gpr, u₉.gpr, a₀ .a0 (by decide), hX]) (by rw [k₁₀.wr]; exact hw) hfit hal hXr dXS
-    fun t kt ft bt => WP.block_nil ?_
-  have gt : ∀ r, r ∉ tmpU → t.gpr r = s₈.gpr r := fun r hr => by rw [kt.get r hr, u₁₀.gpr, u₉.gpr]
+  refine WP.mono (copyIn_post (o := Layout.oKeys) (by have := hz.n16; omega_using [this]) hn32
+    (by rw [u₁₀.gpr, u₉.gpr, g2]) (by rw [u₁₀.gpr, u₉.gpr, a₀ .a0 (by decide), hX]) (by rw [k₁₀.wr]; exact hw)
+    hfit 4 (by decide) ⟨_, List.mem_append_left _ hXr, Region.contains_self _ _⟩ dXS) fun t ⟨kt, _, ft, bt⟩ => ?_
+  have gt : ∀ r, r ∉ [Reg.a5, .a0, .a6, .a7] → t.gpr r = s₈.gpr r := fun r hr => by
+    rw [kt.get r hr, u₁₀.gpr, u₉.gpr]
   have hsrc : ∀ c < 4, bytesAt s₁₀.mem (X + BitVec.ofNat 64 (p.n * c)) p.n =
       bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n := fun c hc => by
     have hnc : p.n * c + p.n ≤ 4 * p.n :=

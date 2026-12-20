@@ -41,7 +41,7 @@ theorem ct_ret0 (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ ([] : List Re
 /-- The prologue. -/
 theorem ct_pro (hp : VSet p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (proCode p)) fun _ _ => True := by
+    RelCT isa P (proCode p) fun _ _ => True := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- The lanes, the indices, and `forsPk`'s arguments. -/

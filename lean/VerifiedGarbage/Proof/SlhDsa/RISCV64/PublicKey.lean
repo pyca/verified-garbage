@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.SlhDsa.RISCV64.Fn
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Proof.Framework.RISCV64.Bytes
+import VerifiedGarbage.Proof.SlhDsa.RISCV64.Blocks
 import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -26,8 +26,8 @@ meta import VerifiedGarbage.Impl.SlhDsa.RISCV64.Fn
 
 `vg_slhdsa_*_public_key(sk = a0, pk = a1)`
 (`Impl.SlhDsa.RISCV64.Fn.publicKeyBody`) copies the private key's last `2n`
-bytes, `PK.seed ‖ PK.root`, to `pk`, a byte at a time through `t0`
-(`copyBytes`), as both buffers may be at any address. Its timing depends
+bytes, `PK.seed ‖ PK.root`, to `pk`, a byte at a time in a loop through `t0`
+(`copyLoop`), as both buffers may be at any address. Its timing depends
 only on the pointers, and with the caller-saved registers cleared
 (`scrubAll`, no stack), it returns without secret residue
 (`publicKey128s_scrubbed`, …).
@@ -37,7 +37,8 @@ only on the pointers, and with the caller-saved registers cleared
 
 namespace VG.Proof.SlhDsa.RISCV64.PublicKey
 
-open VG VG.RISCV64 VG.RISCV64.Scrub
+open VG VG.RISCV64 VG.RISCV64.Scrub VG.RISCV64.Steps VG.Proof.SlhDsa.RISCV64.Blocks
+open VG.Impl.SlhDsa.RISCV64 (copyLoop)
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.RISCV64.Fn (publicKeyBody)
@@ -109,31 +110,27 @@ theorem publicKey_wp {p : Params} (hp : Sets4 p) {σ : State} (h : PK p σ) :
   have hfpk := h.f_pk
   rw [hsk] at hfsk
   rw [hpk] at hfpk
+  have hn0 : 0 < p.n := by rcases hp with h | h | h | h <;> subst h <;> decide
   unfold publicKeyBody
-  rw [← List.append_nil (Impl.Words.RISCV64.copyBytes _ _ _ _ _ _)]
-  refine WP.block_append_iff.mpr (WP.mono (Bytes.copyBytes_ok (s := σ) (tmp := .t0) (src := .a0) (dst := .a1)
-    (soff := 2 * p.n) (doff := 0) (n := 2 * p.n) (by decide) (by decide) (by omega) (by omega)
-    (fun i hi => ⟨_, List.mem_append_left _ (by rw [h.rd]; exact List.mem_singleton_self _),
-      Offset.contains_base _ (by omega) (by omega)⟩)
-    (fun i hi => ⟨_, by rw [h.wr]; exact List.mem_singleton_self _,
-      by rw [Nat.zero_add]; exact Offset.contains_base _ (by omega) (by omega)⟩)
-    (fun i hi hc => ?_)) fun s' c => WP.block_nil ?_)
-  · have hd : Region.Sub ⟨σ.gpr .a1 + BitVec.ofNat 64 0, 2 * p.n⟩ ⟨σ.gpr .a1, p.pkLen⟩ :=
-      Offset.sub_base _ (by omega)
-    exact (h.sk_pk.sub_right hd) _ (Offset.contains_base _ (by omega) (by omega)) hc
-  · refine ⟨⟨fun r hr => c.gpr r ?_, c.sp, ?_⟩, ?_⟩
-    · intro hx; subst hx; revert hr; decide
-    · exact c.gpr _ (by decide)
-    · show bytesAt s'.mem (σ.gpr .a1) p.pkLen = (bytesAt σ.mem (σ.gpr .a0) p.skLen).drop (2 * p.n)
-      rw [hsk, show 4 * p.n = 2 * p.n + 2 * p.n by omega, bytesAt_add,
-        List.drop_left' (by simp [bytesAt]), hpk]
-      simp only [bytesAt]
-      refine List.map_congr_left fun i hi => ?_
-      have hi := List.mem_range.mp hi
-      have := c.copied i hi
-      rw [Nat.zero_add] at this
-      rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-      exact this
+  refine WP.seq (wp_addi (imm := 2 * p.n) (by omega) fun s₁ u₁ =>
+    wp_addi (imm := 2 * p.n) (by omega) fun s₂ u₂ => WP.block_nil ?_)
+  have hd : Region.Disjoint ⟨σ.gpr .a1, 2 * p.n⟩ ⟨σ.gpr .a0, 4 * p.n⟩ := by
+    have := h.sk_pk.symm; rwa [hsk, hpk] at this
+  refine copyLoop_ok (src := .a0) (dst := .a1) (e := .a7) (tmp := .t0) (by decide) (by decide) (by decide)
+    (by decide) (A := σ.gpr .a0 + BitVec.ofNat 64 (2 * p.n)) (D := σ.gpr .a1) (n := 2 * p.n) (by omega)
+    (by omega) (by rw [u₂.other _ (by decide), u₁.gpr]) (by rw [u₂.other _ (by decide), u₁.other _ (by decide)])
+    (by rw [u₂.gpr, u₁.other _ (by decide)])
+    ⟨_, List.mem_append_left _ (by rw [u₂.rd, u₁.rd, h.rd]; exact List.mem_singleton_self _),
+      Offset.contains_base _ (by rw [hsk]; omega) (by omega)⟩
+    ⟨_, by rw [u₂.wr, u₁.wr, h.wr]; exact List.mem_singleton_self _, by rw [hpk]; exact Region.contains_self _ _⟩
+    (hd.sub_right (Offset.sub_base _ (by omega))) fun s' k' _ _ _ v' => ?_
+  refine ⟨⟨fun r hr => ?_, by rw [k'.sp, u₂.sp, u₁.sp], ?_⟩, ?_⟩
+  · rw [k'.get r (by revert hr; revert r; decide), u₂.other r (by intro hx; subst hx; revert hr; decide),
+      u₁.other r (by intro hx; subst hx; revert hr; decide)]
+  · rw [k'.get _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
+  · show bytesAt s'.mem (σ.gpr .a1) p.pkLen = (bytesAt σ.mem (σ.gpr .a0) p.skLen).drop (2 * p.n)
+    rw [hsk, show 4 * p.n = 2 * p.n + 2 * p.n by omega, bytesAt_add,
+      List.drop_left' (by simp [bytesAt]), hpk, v', u₂.mem, u₁.mem]
 
 theorem publicKey_ct {p : Params} (hp : Sets4 p) :
     ConstantTime isa (pkK p).pre (pkK p).pub (publicKeyBody p) := by

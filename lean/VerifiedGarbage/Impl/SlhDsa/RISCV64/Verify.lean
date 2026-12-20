@@ -253,10 +253,10 @@ def compareRoot : List Instr :=
 /-- The body, with the digest computed by `hD`: the arguments kept, the
 keys, the digest, the lanes, `forsPk`, the hypertree and the comparison. -/
 def verifyBodyWith (hD : Prog isa) : Prog isa :=
-  .seq (.block (saveRegsAt Layout.oTop .a7 topSaved ++
+  .seq (.seq (.block (saveRegsAt Layout.oTop .a7 topSaved ++
       [mov .s2 .a7, mov .s3 .a1, mov .s4 .a2, mov .s5 .a3, mov .s6 .a4, mov .s7 .a5,
-        .li .t0 0, .store .b .t0 .s2 Layout.oHdr, .store .b .s6 .s2 (Layout.oHdr + 1)] ++
-      (List.range 2).flatMap (fun c => copyWordsU .s2 (Layout.oPkSeed + 32 * c) .a0 (p.n * c) (p.n / 8))))
+        .li .t0 0, .store .b .t0 .s2 Layout.oHdr, .store .b .s6 .s2 (Layout.oHdr + 1)]))
+      (Shake.keysIn p Layout.oPkSeed 2))
     (.seq hD
       (.seq (Shake.prepCall f)
       (.seq (.block (seedLanes p ++ parseIdx p ++ [.li .t3 0] ++ treeLanes p .t3 .s5 ++

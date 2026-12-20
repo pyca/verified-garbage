@@ -321,7 +321,7 @@ theorem bodyWith_ct {f : Shake.Fns} (h : VOk p f) (hV : VSet p) (hpct : PrepCT f
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [hS.a0, hS.a1, hS.a2, hS.a3, hS.a4, hS.a5, hS.a6, hS.a7]
   have pro : ∀ {σ a : State}, VG p W σ → σ.gpr .a7 = S → Only [.t0, .t2] σ a →
-      WP isa (.block (proCode p)) a (Ctx p W σ S) := fun {σ a} hK hS' ha =>
+      WP isa (proCode p) a (Ctx p W σ S) := fun {σ a} hK hS' ha =>
     WP.mono (pro_ok hz (hK.of_only ha)) fun t c => by
       rw [show a.gpr .a7 = S by rw [ha.get _ (by decide), hS']] at c
       exact c.of_only ha

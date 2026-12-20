@@ -146,22 +146,28 @@ def topSaved : List Reg := [.s2, .s3, .s4, .s5, .s6, .s7, .s8, .ra]
 
 /-! ## Key generation -/
 
+/-- `K` strings of `n` bytes from `a0` on (at any address) to
+`scratch + o + 32c`, a byte at a time in loops (through `a5`–`a7`, `a0`
+advanced): the seeds, the private key, or the public key. -/
+def keysIn (o K : Nat) : Prog isa := copyIn .a0 .a6 .a7 .a5 .s2 o p.n K
+
 /-- The keys: `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` to `sk` (`s3`) and
-`PK.seed ‖ PK.root` to `pk` (`s4`), a byte at a time. -/
-def writeKeys : List Instr :=
-  (List.range 4).flatMap (fun c => copyWordsUD .s3 (p.n * c) .s2 (Layout.oKeys + 32 * c) (p.n / 8)) ++
-    (List.range 2).flatMap (fun c => copyWordsUD .s4 (p.n * c) .s2 (Layout.oKeys + 64 + 32 * c) (p.n / 8))
+`PK.seed ‖ PK.root` to `pk` (`s4`), a byte at a time in loops (through `a0`
+and `a5`–`a7`). -/
+def writeKeys : Prog isa :=
+  .seq (.block [mov .a0 .s3]) (.seq (copyOut .a6 .a0 .a7 .a5 .s2 Layout.oKeys p.n 4)
+    (.seq (.block [mov .a0 .s4]) (copyOut .a6 .a0 .a7 .a5 .s2 (Layout.oKeys + 64) p.n 2)))
 
 /-- `keygen` for `p`. -/
 def keyGen : Prog isa :=
-  .seq (.block (saveRegsAt Layout.oTop .a3 topSaved ++ [mov .s2 .a3, mov .s3 .a1, mov .s4 .a2] ++
-      (List.range 3).flatMap (fun c => copyWordsU .s2 (Layout.oKeys + 32 * c) .a0 (p.n * c) (p.n / 8))))
+  .seq (.seq (.block (saveRegsAt Layout.oTop .a3 topSaved ++ [mov .s2 .a3, mov .s3 .a1, mov .s4 .a2]))
+      (keysIn p Layout.oKeys 3))
     (.seq (prepCall f)
     (.seq (.block (seedLanes p ++ [.li .t3 (p.d - 1), .li .t4 0] ++ treeLanes p .t3 .t4 ++
       [mov .a0 .s2] ++ movOnes32 .a1 ++ lea .a2 .s2 Layout.oSigTmp))
     (.seq (.call f.xmssName (xmssCode p f))
-      (.block (copyWords .s2 Layout.oPkRoot .s2 Layout.oMsg (p.n / 8) ++ writeKeys p ++
-        restoreRegsAt Layout.oTop topSaved)))))
+      (.seq (.block (copyWords .s2 Layout.oPkRoot .s2 Layout.oMsg (p.n / 8)))
+        (.seq (writeKeys p) (.block (restoreRegsAt Layout.oTop topSaved)))))))
 
 /-! ## Signing -/
 
@@ -245,10 +251,10 @@ def layerBody : Prog isa :=
 arguments kept and the keys, `R`, the digest, then `PK.seed` in the lanes,
 FORS and the hypertree. -/
 def signBodyWith (hR hD : Prog isa) : Prog isa :=
-  .seq (.block (saveRegsAt Layout.oTop .a7 topSaved ++
+  .seq (.seq (.block (saveRegsAt Layout.oTop .a7 topSaved ++
       [mov .s2 .a7, mov .s3 .a1, mov .s4 .a2, mov .s5 .a3, mov .s6 .a4, mov .s7 .a5, mov .s8 .a6,
-        .li .t0 0, .store .b .t0 .s2 Layout.oHdr, .store .b .s6 .s2 (Layout.oHdr + 1)] ++
-      (List.range 4).flatMap (fun c => copyWordsU .s2 (Layout.oKeys + 32 * c) .a0 (p.n * c) (p.n / 8))))
+        .li .t0 0, .store .b .t0 .s2 Layout.oHdr, .store .b .s6 .s2 (Layout.oHdr + 1)]))
+      (keysIn p Layout.oKeys 4))
     (.seq hR
       (.seq hD
         (.seq (prepCall f)

@@ -207,6 +207,27 @@ it was positive and below `2⁶³`. -/
 def maskZero (r tmp : Reg) : List Instr :=
   [.addi r r (-1), .shift .srl .d r r 63, .li tmp 0, .sub r tmp r]
 
+/-- Copy bytes from `src` to `dst` (each at any address), a byte at a time
+through `tmp`, both advanced, until `dst` reaches `e`. -/
+def copyLoop (src dst e tmp : Reg) : Prog isa :=
+  .loop (.block [.load .b tmp src 0, .store .b tmp dst 0, .addi src src 1, .addi dst dst 1]) (.ne dst e)
+
+/-- The `K` strings of `n` bytes (`0 < n < 2048`) from `src` on (at any
+address) copied to `base + o + 32c` for `c < K`, each by `copyLoop`, with
+`dst` and `e` set for it; `src` ends past them. -/
+def copyIn (src dst e tmp base : Reg) (o n : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | K + 1 => .seq (copyIn src dst e tmp base o n K)
+      (.seq (.block [.addi dst base (o + 32 * K), .addi e dst n]) (copyLoop src dst e tmp))
+
+/-- The `K` strings of `n` bytes at `base + o + 32c` for `c < K` copied to
+`dst` on (at any address), each by `copyLoop`, with `src` and `e` set for
+it; `dst` ends past them. -/
+def copyOut (src dst e tmp base : Reg) (o n : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | K + 1 => .seq (copyOut src dst e tmp base o n K)
+      (.seq (.block [.addi src base (o + 32 * K), .addi e dst n]) (copyLoop src dst e tmp))
+
 /-- The doubleword at `[b + d]`, at any address, XORed with `v` under the
 mask `m` (all ones or zero): `[b + d] ⊕= v ∧ m`, a byte at a time, through
 `a5`–`a7`; `v` is clobbered. -/
