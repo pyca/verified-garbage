@@ -76,7 +76,7 @@ returns without secret residue. -/
 theorem scrubbed (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressP256
       (Spec.EcKey.P256.inst.compressPublicKeyContract abi (16)) 32 :=
-  AArch64.framed_recorded (d := 0) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.P256.inst _)
+  AArch64.framed_recorded (d := 0) (skip := []) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.P256.inst _)
     (scrubbed.body hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

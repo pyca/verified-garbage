@@ -69,19 +69,21 @@ def calls : Prog isa → Bool
 calls another and is `plain`: it runs the same wherever the stack pointer is,
 so one proof serves them all (`Proof/Framework/AArch64/Recorded.lean`). `f`
 does the same to the functions such a function calls. The functions of a table
-of functions stay as they are, as the code that takes one shares it with others. -/
-def recordWith (f : Prog isa → Prog isa) : Prog isa → Prog isa
+of functions stay as they are, as the code that takes one shares it with others,
+and so do those named in `skip`, which code without records calls too. -/
+def recordWith (f : Prog isa → Prog isa) (skip : List String := []) : Prog isa → Prog isa
   | .block is => .block is
-  | .seq a b => .seq (recordWith f a) (recordWith f b)
-  | .ite c t e => .ite c (recordWith f t) (recordWith f e)
-  | .loop b c => .loop (recordWith f b) c
-  | .call n b => .call n (if calls b && plain b then framed (f b) else recordWith f b)
-  | .frame i b j => .frame i (recordWith f b) j
-  | .icall i n b nx => .icall i n b (recordWith f nx)
+  | .seq a b => .seq (recordWith f skip a) (recordWith f skip b)
+  | .ite c t e => .ite c (recordWith f skip t) (recordWith f skip e)
+  | .loop b c => .loop (recordWith f skip b) c
+  | .call n b => .call n (if calls b && plain b && !skip.contains n then framed (f b) else recordWith f skip b)
+  | .frame i b j => .frame i (recordWith f skip b) j
+  | .icall i n b nx => .icall i n b (recordWith f skip nx)
 
 /-- `recordWith`, up to `d` functions that save a record nested in one another. -/
-def recordCalls : Nat → Prog isa → Prog isa
-  | 0 => id
-  | d + 1 => recordWith (recordCalls d)
+def recordCalls (d : Nat) (c : Prog isa) (skip : List String := []) : Prog isa :=
+  match d with
+  | 0 => c
+  | d + 1 => recordWith (recordCalls d · skip) skip c
 
 end VG.Impl.Frame.AArch64

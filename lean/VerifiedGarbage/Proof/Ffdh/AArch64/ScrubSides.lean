@@ -12,7 +12,9 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowVectorGuard
 public import VerifiedGarbage.Proof.Bignum.AArch64.Mont
 public import VerifiedGarbage.Proof.Ffdh.AArch64.KeyGeneration.Init
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Generation.Init
-public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Ffdh.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Ffdh.AArch64.ParameterCandidate.CTCode
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Generation.Search.Verified
 public import VerifiedGarbage.Proof.Variants.MillerRabin.AArch64
@@ -50,30 +52,55 @@ theorem verifiedScrubbedOfC0 {c : Prog isa} {k : Contract isa} {rb : Nat} (hv : 
       (Code.all_of_allInstrs (allInstrs_of_sideAll hs)) hrb, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_scrubAllC (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
 
-/-- `vg_ffdh_generate_key_precompute`. -/
-theorem precompute_scrubbed :
-    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.precompute
+/-- `vg_ffdh_generate_key_precompute`, without frame records. -/
+theorem precompute_scrubbed.body :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.precompute.body
       (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) 0) 32 :=
   verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.Cached.precompute_verified Proof.Bignum.AArch64.Mont.calledProductEight)
     (generationPrecomputeOk _ _ _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
-/-- `vg_ffdh_generate_key_search_cached`. -/
-theorem cachedKeySearch_scrubbed :
-    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.cachedKeySearch (Spec.Ffdh.cachedKeySearchContract abi 64) 32 :=
+/-- `vg_ffdh_generate_key_precompute`. -/
+theorem precompute_scrubbed :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.precompute
+      (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) (0 + 16 * 1 + 16)) 32 :=
+  framed_recorded (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.Ffdh.generationPrecompute_local _) precompute_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
+    Proof.Ffdh.AArch64.Cached.precompute_shared_sat32
+
+/-- `vg_ffdh_generate_key_search_cached`, without frame records. -/
+theorem cachedKeySearch_scrubbed.body :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.cachedKeySearch.body (Spec.Ffdh.cachedKeySearchContract abi 64) 32 :=
   verifiedScrubbedOfC (W := 64) Proof.Ffdh.AArch64.Cached.cachedSearch_verified (cachedKeySearchOk _)
     (by decide) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
-/-- `vg_ffdh_check_public`. -/
-theorem checkPublic_scrubbed :
-    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPublic (Spec.Ffdh.checkPublicContract abi 0) 32 :=
+/-- `vg_ffdh_generate_key_search_cached`. -/
+theorem cachedKeySearch_scrubbed :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.cachedKeySearch
+      (Spec.Ffdh.cachedKeySearchContract abi (64 + 16 * 1)) 32 :=
+  recorded (d := 1) .abi (Proof.Ffdh.cachedKeySearch_local _) cachedKeySearch_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+    (Proof.Ffdh.AArch64.Cached.SearchProof.key_sat (.inr rfl))
+
+/-- `vg_ffdh_check_public`, without frame records. -/
+theorem checkPublic_scrubbed.body :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPublic.body (Spec.Ffdh.checkPublicContract abi 0) 32 :=
   verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.CheckPublic.cp_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (checkPublicOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
-/-- `vg_ffdh_check_domain`. -/
-theorem checkDomain_scrubbed :
-    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkDomain
+/-- `vg_ffdh_check_public`. -/
+theorem checkPublic_scrubbed :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPublic
+      (Spec.Ffdh.checkPublicContract abi (0 + 16 * 3 + 16)) 32 :=
+  framed_recorded (d := 3) .abi .abi (Proof.Ffdh.checkPublic_local _) checkPublic_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
+    (sat_regsOf [0, 128, 64, 0, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
+      (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
+
+/-- `vg_ffdh_check_domain`, without frame records. -/
+theorem checkDomain_scrubbed.body :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkDomain.body
       (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) 0) 32 :=
   verifiedScrubbedOfC0
     (Proof.Ffdh.AArch64.VettedValidation.verified
@@ -81,29 +108,65 @@ theorem checkDomain_scrubbed :
       Proof.Bignum.AArch64.WindowVector.selector)
     (checkDomainOk _ _ _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
-/-- `vg_ffdh_exchange`. -/
-theorem exchange_scrubbed :
-    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.exchange (Spec.Ffdh.exchangeContract abi 0) 32 :=
+/-- `vg_ffdh_check_domain`. -/
+theorem checkDomain_scrubbed :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkDomain
+      (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) (0 + 16 * 3 + 16)) 32 :=
+  framed_recorded (d := 3) (.withConsts .abi _) (.withConsts .abi _) (Proof.Ffdh.checkDomain_local _) checkDomain_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
+    (sat_constsOf [0, 128, 64, 0, 1056] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
+
+/-- `vg_ffdh_exchange`, without frame records. -/
+theorem exchange_scrubbed.body :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.exchange.body (Spec.Ffdh.exchangeContract abi 0) 32 :=
   verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.Exchange.ex_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (exchangeOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
-/-- `vg_ffdh_check_private`. -/
-theorem checkPrivate_scrubbed :
-    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPrivate (Spec.Ffdh.checkPrivateContract abi 0) 32 :=
+/-- `vg_ffdh_exchange`. -/
+theorem exchange_scrubbed :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.exchange
+      (Spec.Ffdh.exchangeContract abi (0 + 16 * 3)) 32 :=
+  recorded (d := 3) .abi (Proof.Ffdh.exchange_local _) exchange_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+    (sat_argsOf (m := fun _ => 0) [0, 64, 0, 128, 64, 0, 64, 0, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
+      (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
+
+/-- `vg_ffdh_check_private`, without frame records. -/
+theorem checkPrivate_scrubbed.body :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPrivate.body (Spec.Ffdh.checkPrivateContract abi 0) 32 :=
   verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.CheckPrivate.kp_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (checkPrivateOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
-/-- `vg_ffdh_derive_public`. -/
-theorem derivePublic_scrubbed :
-    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.derivePublic (Spec.Ffdh.derivePublicContract abi 0) 32 :=
+/-- `vg_ffdh_check_private`. -/
+theorem checkPrivate_scrubbed :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPrivate
+      (Spec.Ffdh.checkPrivateContract abi (0 + 16 * 3)) 32 :=
+  recorded (d := 3) .abi (Proof.Ffdh.checkPrivate_local _) checkPrivate_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+    (sat_argsOf (m := fun _ => 0) [0, 128, 64, 0, 64, 0, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
+      (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
+
+/-- `vg_ffdh_derive_public`, without frame records. -/
+theorem derivePublic_scrubbed.body :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.derivePublic.body (Spec.Ffdh.derivePublicContract abi 0) 32 :=
   verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.Derive.dv_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (derivePublicOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
+
+/-- `vg_ffdh_derive_public`. -/
+theorem derivePublic_scrubbed :
+    VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.derivePublic
+      (Spec.Ffdh.derivePublicContract abi (0 + 16 * 3)) 32 :=
+  recorded (d := 3) .abi (Proof.Ffdh.derivePublic_local _) derivePublic_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+    (sat_argsOf (m := fun _ => 0) [0, 64, 0, 128, 64, 0, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
+      (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
 
 /-- `vg_ffdh_parameter_init`, whose code leaves nothing to clear. -/
 theorem parameterInit_asked :
@@ -161,7 +224,7 @@ theorem search_side_closed : sideAll (fun i => !i.writesDit)
 Miller–Rabin round. -/
 theorem parameterSearch_asked (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Ffdh.AArch64.Fn.parameterSearch v.suffix v.mont.mm v.roundMont.mm)
-      (Proof.Ffdh.sievedParameterSearchAskedContract abi stackUse) 32 := by
+      (Proof.Ffdh.sievedParameterSearchAskedContract abi (32 + 16 * 4)) 32 := by
   obtain ⟨hs, hd⟩ := side_depth_of_fill2 (d := 2)
     (c := Impl.Ffdh.AArch64.Generation.Search.code
       (.call ("vg_ffdh_parameter_candidate_sieved" ++ v.suffix)
@@ -171,17 +234,21 @@ theorem parameterSearch_asked (v : RoundImpl) :
     (b := .block []) (e := Impl.Ffdh.AArch64.Generation.Search.code (.call "" (.block []))) (da := 0) (db := 0)
     (by kernel_rfl) (parameterCandidate_side v) (Nat.le_of_eq (depth_of_noFrames (candidate_noFrames v)))
     (by rfl) (Nat.le_refl _) search_side_closed (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfC (W := 32) (search_verified v) (Scrub.sievedParameterSearchOk _) (by decide)
-    (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
+  have hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (show 16 * 2 ≤ 32 by decide)
+  exact recorded (d := 4) (stack := 32) .abi (Proof.Ffdh.sievedParameterSearchAsked_local _)
+    (verifiedScrubbedOfC (W := 32) (search_verified v) (Scrub.sievedParameterSearchOk _) (by decide) hd hs (.inr (.inl rfl)))
+    (recordable_scrubOfC hd hs)
+    (sat_argsOf (m := fun a => if a = 0xA0000000008 ∨ a = 0xA0000000010 then 0x40 else if a = 0xA0000000012 then 0x20 else 0)
+      [0, 64, 0, 512, 2, 0, 0, 0, 1056] (by decide) (by decide) (by decide +kernel) (by and_intros <;> decide +kernel))
 
 theorem parameterSearch_scrubbed (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Ffdh.AArch64.Fn.parameterSearch v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Ffdh.sievedParameterSearchContract abi stackUse) 32 :=
+      (Spec.Ffdh.sievedParameterSearchContract abi (32 + 16 * 4)) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp (parameterSearch_asked v) id
 
 theorem parameterSearch_public (v : RoundImpl) :
     Spec.Ffdh.sievedParameterSearchOut.Of abi (Impl.Ffdh.AArch64.Fn.parameterSearch v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Ffdh.sievedParameterSearchContract abi stackUse) :=
+      (Spec.Ffdh.sievedParameterSearchContract abi (32 + 16 * 4)) :=
   Proof.Ffdh.sievedParameterSearch_public (parameterSearch_asked v)
 
 end VG.Proof.Ffdh.AArch64.Generation

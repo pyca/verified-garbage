@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_shared_power:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x12, [x0, #48]
 	movz x9, #1, lsl #0
 	movz x13, #0, lsl #0
@@ -695,5 +697,6 @@ vg_dsa_shared_power:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 249b
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

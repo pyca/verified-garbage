@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_product:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x12, [x0, #48]
 	movz x9, #1, lsl #0
 	movz x13, #0, lsl #0
@@ -203,5 +205,6 @@ vg_dsa_product:
 	mov v31.d[0], x30
 	bl {vg_rsa_mul_6_6_7}
 	umov x30, v31.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

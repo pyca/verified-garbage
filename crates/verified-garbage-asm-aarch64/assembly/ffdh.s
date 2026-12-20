@@ -5,6 +5,8 @@
 // gives.
 
 vg_ffdh_generate_key_precompute:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x0, [x5, #128]
 	str x2, [x5, #136]
 	str x3, [x5, #152]
@@ -419,6 +421,7 @@ vg_ffdh_generate_key_precompute:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -640,6 +643,8 @@ vg_ffdh_generate_key_search_cached:
 	.p2align 6
 
 vg_ffdh_check_public:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x0, [x5, #128]
 	str x1, [x5, #136]
 	str x2, [x5, #144]
@@ -1009,10 +1014,13 @@ vg_ffdh_check_public:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ffdh_check_domain:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x0, [x3, #136]
 	str x1, [x3, #152]
 	str x2, [x3, #144]
@@ -1938,6 +1946,7 @@ vg_ffdh_check_domain:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

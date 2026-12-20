@@ -5,6 +5,8 @@
 // gives.
 
 vg_ffdh_parameter_candidate_sieved:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x0, [x7, #128]
 	str x1, [x7, #144]
 	str x1, [x7, #168]
@@ -800,5 +802,6 @@ vg_ffdh_parameter_candidate_sieved:
 	str x3, [x2, #0]
 	movz x0, #0, lsl #0
 22:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

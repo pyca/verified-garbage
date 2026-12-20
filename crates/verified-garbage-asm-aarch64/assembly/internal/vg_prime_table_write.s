@@ -5,6 +5,8 @@
 // gives.
 
 vg_prime_table_write:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x2, x9, #0
 	add x15, x30, #0
 	movz x7, #15, lsl #0
@@ -358,5 +360,6 @@ vg_prime_table_write:
 	movk x3, #25638, lsl #48
 	bl {vg_prime_table_words}
 	add x30, x15, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

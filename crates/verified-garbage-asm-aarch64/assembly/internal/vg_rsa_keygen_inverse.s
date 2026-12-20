@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_keygen_inverse:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v19.d[0], x1
 	mov v19.d[1], x2
 	movz x16, #3, lsl #0
@@ -687,5 +689,6 @@ vg_rsa_keygen_inverse:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_miller_rabin_round:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x3, #11, lsl #0
@@ -495,5 +497,6 @@ vg_dsa_miller_rabin_round:
 	ldr x3, [x0, #184]
 	movz x4, #1, lsl #0
 	and x0, x3, x4
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

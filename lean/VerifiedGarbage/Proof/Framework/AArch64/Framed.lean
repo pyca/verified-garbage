@@ -548,27 +548,53 @@ theorem FrameAbi.contractPub (hA : FrameAbi A) (hk : (sig.words A.ptrBits).lengt
     | none => exact ⟨hA.pubSp _ _ h₁, hA.pub _ _ h₁, h₂⟩
     | some g => exact ⟨hA.pubSp _ _ h₁.1, ⟨hA.pub _ _ h₁.1, h₁.2⟩, h₂⟩
 
-/-- A state that satisfies a contract satisfies it with less stack. -/
-theorem FrameAbi.preMono (hA : FrameAbi A) (hk : (sig.words A.ptrBits).length ≤ 8) {n N : Nat} (hn : n ≤ N)
-    {s : State} (hs : (sig.contract A pre post wa N leak).pre s) : (sig.contract A pre post wa n leak).pre s := by
-  have hk' : ((sig.words A.ptrBits).map (·.bits A.ptrBits)).length ≤ 8 := by rwa [List.length_map]
+/-- A state that satisfies a contract satisfies it with less stack, if the
+calling convention needs no more for it. -/
+theorem preMono_of {n N : Nat} (hn : n ≤ N) {s : State} (hr : ∀ n, A.reserved n s = stackBelow s.sp n)
+    (hw : A.wf ((sig.words A.ptrBits).map (·.bits A.ptrBits)) N s →
+      (N = 0 ∨ N ≤ s.sp.toNat) ∧ A.wf ((sig.words A.ptrBits).map (·.bits A.ptrBits)) n s)
+    (hs : (sig.contract A pre post wa N leak).pre s) : (sig.contract A pre post wa n leak).pre s := by
   simp only [Sig.contract] at hs ⊢
   cases e : A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) with
   | none => rw [e] at hs; exact hs.elim
   | some f =>
     simp only [e] at hs ⊢
     obtain ⟨hwf, hrd, hwr, hpw, hres, h⟩ := hs
-    refine ⟨hA.mono _ _ _ s hk' hn hwf, hrd, hwr, hpw, ?_, h⟩
-    rw [hA.reserved] at hres ⊢
+    refine ⟨(hw hwf).2, hrd, hwr, hpw, ?_, h⟩
+    rw [hr] at hres ⊢
     refine fun r hr a ha => ?_
     rcases Nat.eq_zero_or_pos n with rfl | h0
     · cases hr
     rw [stackBelow_pos _ h0, List.mem_singleton] at hr; subst hr
     exact (hres _ (by rw [stackBelow_pos _ (by omega_using [h0, hn])]; exact List.mem_singleton_self _) a ha).sub_left
       (below_sub hn (by
-        rcases hA.room _ _ _ hk' hwf with h | h
+        rcases (hw hwf).1 with h | h
         · omega_using [h]
         · exact Nat.lt_of_le_of_lt h s.sp.isLt))
+
+/-- `preMono_of` when every argument is in a register. -/
+theorem FrameAbi.preMono (hA : FrameAbi A) (hk : (sig.words A.ptrBits).length ≤ 8) {n N : Nat} (hn : n ≤ N)
+    {s : State} (hs : (sig.contract A pre post wa N leak).pre s) : (sig.contract A pre post wa n leak).pre s := by
+  have hk' : ((sig.words A.ptrBits).map (·.bits A.ptrBits)).length ≤ 8 := by rwa [List.length_map]
+  exact preMono_of hn (fun n => hA.reserved n s) (fun h => ⟨hA.room _ _ _ hk' h, hA.mono _ _ _ s hk' hn h⟩) hs
+
+/-- `preMono_of` for functions with arguments on the stack too. -/
+theorem abi_preMono {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {n N : Nat} (hn : n ≤ N)
+    {s : State} (hs : (sig.contract abi pre post wa N leak).pre s) : (sig.contract abi pre post wa n leak).pre s := by
+  refine preMono_of hn (fun _ => rfl) (fun h => ?_) hs
+  have hm : ∀ N, (match N with | 0 => True | N => N ≤ s.sp.toNat) → N = 0 ∨ N ≤ s.sp.toNat := by
+    intro N h; split at h
+    · exact .inl rfl
+    · exact .inr h
+  have hm' : ∀ n, n ≤ N → (N = 0 ∨ N ≤ s.sp.toNat) → (match n with | 0 => True | n => n ≤ s.sp.toNat) := by
+    intro n hn h; split
+    · trivial
+    · omega_using [h, hn]
+  simp only [abi] at h ⊢
+  split at h
+  · next hk => rw [ite_eq_left hk]; exact ⟨hm _ h, hm' _ hn (hm _ h)⟩
+  · next hk => rw [ite_eq_right hk]; exact ⟨hm _ h.1, hm' _ hn (hm _ h.1), h.2⟩
 
 /-- What the postcondition of a framed function needs: that of the code the
 frame record surrounds is still one when the record's bytes change. -/
@@ -979,6 +1005,50 @@ theorem sat_regsOf (ints : List Nat) {sig : Sig} {pre : Curry (sig.words abi.ptr
   refine ⟨satRegsOf sig ints, Sig.contract_pre_of_check hc ?_⟩
   simp only [Sig.wfPre, abi, List.length_map, hk', ite_true]
   exact ⟨by show (2 ^ 20 : Nat) ≤ (BitVec.ofNat 64 (2 ^ 63)).toNat; decide, hp⟩
+
+/-- `satRegsOf` of a signature with more arguments than registers: the others
+are on the stack, and the memory is `m` elsewhere. -/
+def satArgsOf (sig : Sig) (ints : List Nat) (m : Mem := fun _ => 0) : State :=
+  let s := satRegsOf sig ints
+  let n := (sig.words abi.ptrBits).length
+  let vs := (List.range n).map (satArgOf sig ints)
+  let bufs := Sig.bufs sig.params vs
+  { s with
+    mem := fun a =>
+      let d := (a - s.sp).toNat
+      if d < 8 * (n - 8) then (satArgOf sig ints (8 + d / 8)).extractLsb' (8 * (d % 8)) 8 else m a
+    rd := (bufs.filter (!·.2)).map (·.1) ++ Sig.lists abi.ptrBits m sig.params vs ++ [⟨s.sp, 8 * (n - 8)⟩]
+    wr := (bufs.filter (·.2)).map (·.1) }
+
+/-- A contract with arguments on the stack is satisfiable if `satArgsOf`
+satisfies what `Sig.check` evaluates and its further precondition. -/
+theorem sat_argsOf (ints : List Nat) {m : Mem} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    (hs : stack ≤ 2 ^ 20) (hw : (sig.words abi.ptrBits).length ≤ 2 ^ 20)
+    (hc : Sig.check abi sig wa (2 ^ 20) (satArgsOf sig ints m) = true)
+    (hp : match abi.args ((sig.words abi.ptrBits).map (·.bits abi.ptrBits)) with
+      | none => False
+      | some vals => Curry.apply (sig.words abi.ptrBits) pre (vals (satArgsOf sig ints m)) (satArgsOf sig ints m).mem) :
+    ∃ s, (sig.contract abi pre post wa stack leak).pre s := by
+  refine ⟨_, abi_preMono hs (Sig.contract_pre_of_check hc ?_)⟩
+  revert hp
+  dsimp only [Sig.wfPre]
+  cases abi.args ((sig.words abi.ptrBits).map (·.bits abi.ptrBits)) with
+  | none => exact fun h => h
+  | some vals =>
+    refine fun hp => ⟨?_, hp⟩
+    have hsp : (satArgsOf sig ints m).sp.toNat = 2 ^ 63 := by show (BitVec.ofNat 64 (2 ^ 63)).toNat = _; decide
+    have hn : ∀ n, n ≤ 2 ^ 20 → (match n with | 0 => True | n => n ≤ (satArgsOf sig ints m).sp.toNat) := by
+      intro n h
+      split
+      · trivial
+      · rw [hsp]; omega_using [h]
+    simp only [abi, List.length_map] at hw ⊢
+    split
+    · exact hn _ (Nat.le_refl _)
+    · refine ⟨hn _ (Nat.le_refl _), ?_⟩
+      rw [hsp]; omega_using [hw]
 
 /-! ### With tables of constants -/
 

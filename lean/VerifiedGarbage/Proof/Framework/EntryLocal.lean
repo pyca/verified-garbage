@@ -61,6 +61,13 @@ namespace EntryLocal
 theorem imp_ctx {a a' b b' : Prop} (h₁ : a = a') (h₂ : a → b = b') : (a → b) = (a' → b') := by
   subst h₁; exact propext ⟨fun h x => h₂ x ▸ h x, fun h x => (h₂ x).symm ▸ h x⟩
 
+theorem mem_cons_ctx {α : Type _} {P P' : α → Prop} {a : α} {l : List α} (h₁ : P a = P' a)
+    (h₂ : (∀ x, x ∈ l → P x) = ∀ x, x ∈ l → P' x) : (∀ x, x ∈ a :: l → P x) = ∀ x, x ∈ a :: l → P' x := by
+  rw [List.forall_mem_cons, List.forall_mem_cons, h₁, h₂]
+
+theorem mem_nil_ctx {α : Type _} {P P' : α → Prop} : (∀ x, x ∈ ([] : List α) → P x) = ∀ x, x ∈ ([] : List α) → P' x :=
+  propext ⟨fun _ _ h => absurd h List.not_mem_nil, fun _ _ h => absurd h List.not_mem_nil⟩
+
 theorem and_ctx {a a' b b' : Prop} (h₁ : a = a') (h₂ : a → b = b') : (a ∧ b) = (a' ∧ b') := by
   subst h₁; exact propext ⟨fun h => ⟨h.1, h₂ h.1 ▸ h.2⟩, fun h => ⟨h.1, (h₂ h.1).symm ▸ h.2⟩⟩
 
@@ -315,6 +322,13 @@ partial def buffers (h : Expr) : MetaM (Array (Expr × Expr × Expr)) := do
     return #[← entry (← mkAppM ``And.left #[h]), ← entry (← mkAppM ``And.left #[h'])] ++ (← buffers (← mkAppM ``And.right #[h']))
   | _ => throwError "entry_local: {p}"
 
+/-- `f a`, with the projections of pairs reduced. -/
+def applyPair (f a : Expr) : MetaM Expr :=
+  Core.transform (mkApp f a).headBeta (post := fun e => match e.getAppFnArgs with
+    | (``Prod.fst, #[_, _, p]) => return .done (if p.isAppOfArity ``Prod.mk 4 then p.getAppArgs[2]! else e)
+    | (``Prod.snd, #[_, _, p]) => return .done (if p.isAppOfArity ``Prod.mk 4 then p.getAppArgs[3]! else e)
+    | _ => return .done e)
+
 /-- The goal `d < n` or `d ≤ n`, by `omega`, or left to the user. -/
 def bound (c : Ctx) (ty : Expr) : StateRefT (Array MVarId) MetaM Expr := do
   let g ← mkFreshExprSyntheticOpaqueMVar (← evalNats ty)
@@ -350,6 +364,19 @@ partial def go (c : Ctx) (e : Expr) : StateRefT (Array MVarId) MetaM Expr := do
       let h₂ ← withLocalDecl n .default t fun x => do mkLambdaFVars #[x] (← go c b)
       hint (← mkAppM ``imp_ctx #[h₁, h₂])
     else
+      -- Each element of a list that is written out.
+      if let .forallE _ d b' _ := b then if !b'.hasLooseBVar 0 then
+        if let (``Membership.mem, #[_, _, _, l, .bvar 0]) := d.getAppFnArgs then if !l.hasLooseBVars then
+          let P := .lam n t (b'.lowerLooseBVars 1 1) bi
+          match (← whnfR l).getAppFnArgs with
+          | (``List.cons, #[_, a, l]) =>
+            let rest ← withLocalDecl n bi t fun x => do
+              mkForallFVars #[x] (← mkArrow (← mkAppM ``Membership.mem #[l, x]) (mkApp P x).headBeta)
+            let h₁ ← mkExpectedTypeHint (← go c (← applyPair P a)) (← mkEq (mkApp P a) (mkApp (sub P) (sub a)))
+            let h₂ ← go c rest
+            return ← hint (← mkAppOptM ``mem_cons_ctx #[none, some P, some (sub P), none, none, some h₁, some h₂])
+          | (``List.nil, _) => return ← hint (← mkAppOptM ``mem_nil_ctx #[none, some P, some (sub P)])
+          | _ => pure ()
       withLocalDecl n bi t fun x => do
         let pf ← withFin x do go c (b.instantiate1 x)
         hint (← mkAppM ``forall_congr #[← mkLambdaFVars #[x] pf])
@@ -399,7 +426,12 @@ partial def go (c : Ctx) (e : Expr) : StateRefT (Array MVarId) MetaM Expr := do
     return ← hint (← mkAppOptM ``ite_ctx #[α, none, none, some d, some ((sub e).getAppArgs[2]!), none, none, none, none, h₁, h₂, h₃])
   | (``Decidable.decide, #[p, d]) =>
     return ← hint (← mkAppOptM ``decide_ctx #[none, none, some d, some ((sub e).getAppArgs[1]!), some (← go c p)])
-  | (``List.map, #[_, _, f, l]) =>
+  | (``List.map, #[_, β, f, l]) =>
+    match (← whnfR l).getAppFnArgs with
+    | (``List.cons, #[_, a, l]) =>
+      return ← hint (← go c (← mkAppM ``List.cons #[← applyPair f a, ← mkAppM ``List.map #[f, l]]))
+    | (``List.nil, _) => return ← hint (← mkEqRefl (← mkAppOptM ``List.nil #[some β]))
+    | _ => pure ()
     if l.isAppOfArity ``List.range 1 then
       return ← binderCtx ``map_range_ctx l.appArg! f fun x => do mkLt x (← evalNats l.appArg!)
     return ← binderCtx ``map_ctx l f fun x => mkAppM ``Membership.mem #[l, x]

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaOaep.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-!
 # RSAES-PKCS1-v1_5 decryption with the message first, on AArch64
@@ -103,11 +104,17 @@ namespace VG.Impl.RsaPkcs1Enc.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64 (scrubOfC)
 
+/-- `vg_rsa_pkcs1_decrypt_precomputed`'s code, cleanup included, without frame records. -/
+def decryptPrecomputed.body (name : String) (callee : Prog isa) : Prog isa :=
+  scrubOfC 3776 32 (Front.code name callee)
+
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted,
 calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code `callee` by `name`, then
 its cleanup: the registers the code may write cleared, and the 3776 bytes of
-stack its frames (288) and the callee (3488) use zeroed. -/
+stack its frames (288) and the callee (3488) use zeroed. HMAC's `init` saves no
+frame record: the functions of tables of hash functions call it too. -/
 def decryptPrecomputed (name : String) (callee : Prog isa) : Prog isa :=
-  scrubOfC 3776 32 (Front.code name callee)
+  Impl.Frame.AArch64.recordCalls 3 (decryptPrecomputed.body name callee)
+    (skip := ["vg_hmac_sha256_init_scratch", "vg_hmac_sha256_init_scratch_sha2"])
 
 end VG.Impl.RsaPkcs1Enc.AArch64.Fn

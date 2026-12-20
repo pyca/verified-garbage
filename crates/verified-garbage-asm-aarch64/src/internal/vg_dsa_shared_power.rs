@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_shared_power() {
     core::arch::naked_asm!(
-        r".inst 0xf940180c,0xd2800029,0xd280000d,0xf9403c08,0xd2800007,0x91000110,0x9100098e
+        r".inst 0xa9bf7bfd,0x910003fd,0xf940180c,0xd2800029,0xd280000d,0xf9403c08,0xd2800007,0x91000110
+.inst 0x9100098e
 20:
 .inst 0xf9000207,0x91002210,0xd10005ce
 cbnz x14, 20b
@@ -253,7 +254,7 @@ bl {vg_rsa_mul_5_1_7}
 249:
 .inst 0xf9400203,0xf9000223,0x91002210,0x91002231,0xd10005ce
 cbnz x14, 249b
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_r2 = sym crate::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym crate::dsa::vg_mont_r2_start::vg_mont_r2_start,

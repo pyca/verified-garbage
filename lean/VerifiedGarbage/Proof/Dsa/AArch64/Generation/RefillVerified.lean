@@ -1624,7 +1624,7 @@ def satState : State where
   rd := [⟨0x3000, 0⟩]
   wr := [⟨0x1000, 276⟩, ⟨0x2000, 8⟩, ⟨0x10000, 73728⟩, ⟨0x4000, 32⟩]
 
-theorem refill_satisfiable {stack : Nat} (h : stack = 768 ∨ stack = 832 ∨ stack = 848) :
+theorem refill_satisfiable {stack : Nat} (h : stack = 768 ∨ stack = 832 ∨ stack = 896) :
     ∃ s, (Proof.Dsa.parameterSearchAskedContract abi stack).pre s := by
   refine ⟨satState, ?_⟩
   rcases h with rfl | rfl | rfl

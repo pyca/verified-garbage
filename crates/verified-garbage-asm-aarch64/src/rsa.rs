@@ -19,13 +19,13 @@
 /// * `scratch_len` must be at least `8 * ⌈n_len / 8⌉ + 48`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other or `n` (distinct Rust objects never do).
-/// * None of `pre`, `n` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_public_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf9004080,0xf9004482,0xf9004883,0x91000080,0x39400045,0xd1000466,0x8b060046,0x394000c6
-.inst 0xd2800007,0xd2800028,0xeb0800aa,0x9a87210a,0x8a0800c6,0xd101006b,0xd378dd6b,0x8b05016b
-.inst 0xd280100c,0xeb0c016c,0x9a87210b,0x8a060149,0x8a0b0129
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9004080,0xf9004482,0xf9004883,0x91000080,0x39400045,0xd1000466
+.inst 0x8b060046,0x394000c6,0xd2800007,0xd2800028,0xeb0800aa,0x9a87210a,0x8a0800c6,0xd101006b
+.inst 0xd378dd6b,0x8b05016b,0xd280100c,0xeb0c016c,0x9a87210b,0x8a060149,0x8a0b0129
 cbz x9, 20f
 .inst 0xf9404803,0x91001c6c,0xd343fd8c,0xf900180c,0x91000983,0xd37df063,0x91040004,0xf9002004
 .inst 0x8b030084,0xf9002404,0x8b030084,0xf9002804,0x8b030084,0xf9002c04,0x8b030084,0xf9003004
@@ -94,7 +94,7 @@ cbnz x2, 215b
 21:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
         vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
@@ -124,7 +124,7 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n`, `p`, `q` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pre`, `n`, `p`, `q` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -356,7 +356,7 @@ b 22f
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `dp`, `dq`, `qinv` and `scratch` must not overlap each other, `n`, `p`, `q`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_values(dp: *mut u8, dp_len: usize, dq: *mut u8, dq_len: usize, qinv: *mut u8, qinv_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(

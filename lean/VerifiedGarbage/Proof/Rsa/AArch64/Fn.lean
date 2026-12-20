@@ -14,6 +14,8 @@ public import VerifiedGarbage.Proof.Rsa.AArch64.RdCT6
 public import VerifiedGarbage.Proof.Rsa.AArch64.Scrub
 public import VerifiedGarbage.Spec.Rsa.RecoverDet
 import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Rsa.Local
 import VerifiedGarbage.Proof.Framework.AArch64.CallInline
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
@@ -175,27 +177,50 @@ namespace VG.Proof.Rsa.AArch64.Fn
 
 open VG.AArch64 VG.AArch64.Scrub
 
-theorem publicPrecompute :
-    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.publicPrecompute
+theorem publicPrecompute.body :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.publicPrecompute.body
       (Spec.Rsa.publicPrecomputeContract abi) 32 :=
   verifiedScrubbedAllC (api := Spec.Rsa.publicPrecomputeApi)
     { code := Impl.Rsa.AArch64.Precompute.code Impl.Bignum.AArch64.SquareEightCall.mm,
       verified := Proof.Bignum.AArch64.precompute_verified Proof.Bignum.AArch64.Mont.base } _
     (Scrub.publicPrecomputeOk _) (by dsimp only; lit_decide)
 
-theorem privatePrecompute :
-    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.privatePrecompute
+theorem publicPrecompute :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.publicPrecompute
+      (Spec.Rsa.publicPrecomputeContract abi (0 + 16 * 1 + 16)) 32 :=
+  framed_recorded (d := 1) .abi .abi (Proof.Rsa.publicPrecompute_local _) publicPrecompute.body
+    (recordable_scrubAllC (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide)) (by decide)
+    (sat_regsOf [0, 16, 0, 64, 0, 112] (by decide) (by decide) (by decide +kernel)
+      (by and_intros <;> decide +kernel))
+
+theorem privatePrecompute.body :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.privatePrecompute.body
       (Spec.Rsa.privatePrecomputeContract abi) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi)
     { code := Impl.Rsa.AArch64.PrivPre.code Impl.Bignum.AArch64.SquareEightCall.mm,
       verified := Proof.Bignum.AArch64.PrivPre.privPre_verified Proof.Bignum.AArch64.Mont.base } _
     (Scrub.privatePrecomputeOk _) (by dsimp only; lit_decide)
 
-theorem crtValues [InvLaw] :
-    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.crtValues (Spec.Rsa.crtValuesContract abi) 32 :=
+theorem privatePrecompute :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.privatePrecompute
+      (Spec.Rsa.privatePrecomputeContract abi (0 + 16 * 2)) 32 :=
+  recorded (d := 2) .abi (Proof.Rsa.privatePrecompute_local _) privatePrecompute.body
+    (recordable_scrubAll (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide))
+    (sat_argsOf (m := fun _ => 0) [0, 24, 0, 64, 0, 32, 0, 32, 0, 1056] (by decide) (by decide) (by decide +kernel)
+      (by and_intros <;> decide +kernel))
+
+theorem crtValues.body [InvLaw] :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.crtValues.body (Spec.Rsa.crtValuesContract abi) 32 :=
   verifiedScrubbedAllC (api := Spec.Rsa.crtValuesApi)
     { code := Impl.Rsa.AArch64.Keys.CrtValues.code, verified := cv_verified } _
     (Scrub.crtValuesOk _) (by dsimp only; lit_decide)
+
+theorem crtValues [InvLaw] :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.crtValues (Spec.Rsa.crtValuesContract abi (0 + 16 * 1)) 32 :=
+  recorded (d := 1) .abi (Proof.Rsa.crtValues_local _) crtValues.body
+    (recordable_scrubAllC (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide))
+    (sat_argsOf (m := fun _ => 0) [0, 32, 0, 32, 0, 32, 0, 64, 0, 32, 0, 32, 0, 64, 0, 1056] (by decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
 
 theorem recoverPrimesDet [GcdLaw VG.Impl.Rsa.AArch64.RecoverDet.gcdB] :
     VerifiedScrubbed target Impl.Rsa.AArch64.Fn.recoverPrimesDet

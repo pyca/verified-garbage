@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_prime_table_write() {
     core::arch::naked_asm!(
-        r".inst 0x91000122,0x910003cf,0xd28001e7,0xf2a001e7,0xf2c001e7,0xf2e001e7,0xd2800028,0xf2a00028
-.inst 0xf2c00028,0xf2e00028,0xd280004a,0xf2a0004a,0xf2c0004a,0xf2e0004a,0x91000105,0xd2804003
-.inst 0xf2a20203,0xf2c44003,0xf2e42223
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000122,0x910003cf,0xd28001e7,0xf2a001e7,0xf2c001e7,0xf2e001e7
+.inst 0xd2800028,0xf2a00028,0xf2c00028,0xf2e00028,0xd280004a,0xf2a0004a,0xf2c0004a,0xf2e0004a
+.inst 0x91000105,0xd2804003,0xf2a20203,0xf2c44003,0xf2e42223
 bl {vg_prime_table_words}
 .inst 0xd2822403,0xf2ac0243,0xf2c22423,0xf2e40603
 bl {vg_prime_table_words}
@@ -144,7 +144,7 @@ bl {vg_prime_table_words}
 bl {vg_prime_table_words}
 .inst 0xd2840403,0xf2a42843,0xf2d66b43,0xf2ec84c3
 bl {vg_prime_table_words}
-.inst 0x910001fe,0xd65f03c0
+.inst 0x910001fe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_prime_table_words = sym crate::dsa::vg_prime_table_words::vg_prime_table_words,
     )

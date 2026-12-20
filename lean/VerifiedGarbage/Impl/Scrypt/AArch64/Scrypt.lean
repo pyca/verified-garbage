@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Scrypt.AArch64.RoMix
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AArch64
 public import VerifiedGarbage.Impl.Sha256.AArch64.Stream
@@ -111,14 +112,20 @@ def sha256 (name suffix : String) (code : Prog isa) : Impl.Pbkdf2.Md.AArch64.Has
 
 namespace Fn
 
+/-- `vg_scrypt`'s code, cleanup included, without frame records. -/
+def scrypt.body (name suffix : String) (code : Prog isa) : Prog isa :=
+  Impl.Scrub.AArch64.scrubOfC 96 0
+    (VG.Impl.Scrypt.AArch64.scrypt ("vg_pbkdf2_hmac_sha256_scratch" ++ suffix) (sha256 name suffix code).pbkdf2)
+
 /-- `vg_scrypt` as emitted, over SHA-256's compression function `code`: the
 code, which calls PBKDF2-HMAC-SHA256 made with it, then its cleanup
 (`Impl.Scrub.AArch64.scrubOfC`), which clears the registers the code may
 write, the functions it calls included, and zeroes the stack it used, so that
-it returns without secret residue. -/
+it returns without secret residue. HMAC's `init` saves no frame record: the
+functions of tables of hash functions call it too. -/
 def scrypt (name suffix : String) (code : Prog isa) : Prog isa :=
-  Impl.Scrub.AArch64.scrubOfC 96 0
-    (VG.Impl.Scrypt.AArch64.scrypt ("vg_pbkdf2_hmac_sha256_scratch" ++ suffix) (sha256 name suffix code).pbkdf2)
+  Impl.Frame.AArch64.recordCalls 1 (scrypt.body name suffix code)
+    (skip := ["vg_hmac_sha256_init_scratch", "vg_hmac_sha256_init_scratch_sha2"])
 
 end Fn
 

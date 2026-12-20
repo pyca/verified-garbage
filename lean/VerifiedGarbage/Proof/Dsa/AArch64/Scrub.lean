@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Dsa.AArch64.RandomPrepareCT
 public import VerifiedGarbage.Proof.Dsa.AArch64.RandomSignCode
 public import VerifiedGarbage.Proof.Dsa.AArch64.RandomSignVerified
 public import VerifiedGarbage.Proof.Dsa.Contract
+public import VerifiedGarbage.Proof.Dsa.Local
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -631,15 +632,14 @@ private theorem sat_arg_0 : stackArg keygenSatState 0 = 0 := by decide +kernel
 private theorem sat_arg_1 : stackArg keygenSatState 1 = 32768 := by decide +kernel
 private theorem sat_arg_2 : stackArg keygenSatState 2 = 9216 := by decide +kernel
 
-theorem keygen_satisfiable (v : Backend) :
-    ∃ s, (Spec.Dsa.generateKeyContract abi (v.stack + 256)).pre s := by
-  have hb := v.stackBound
+theorem keygen_satisfiable (stack : Nat) (hb : stack < 2 ^ 32) :
+    ∃ s, (Spec.Dsa.generateKeyContract abi (stack + 256)).pre s := by
   refine ⟨keygenSatState, ?_⟩
   sig_pre [Spec.Dsa.generateKeyContract, Spec.Dsa.generateKeySig, abi, argRegs, keygenStackArgs]
   sig_and_intros
   all_goals try simp only [sat_arg_0, sat_arg_1, sat_arg_2]
   all_goals first
-    | (change v.stack + 256 ≤ 281474976710656; omega_using [hb])
+    | (change stack + 256 ≤ 281474976710656; omega_using [hb])
     | exact Region.disjoint_of_sep (by decide +kernel)
     | decide +kernel
     | (intro a h₁ h₂; simp only [Region.Contains, stackArgAddr, keygenSatState] at h₁ h₂; bv_omega)
@@ -648,7 +648,7 @@ theorem keygen_verified (v : Backend) :
     Verified target (GenerateKey.code (keygenCheckName v) (keygenDeriveName v) (Generate.checkParameters v.mul)
         (Generate.deriveChecked v.mul))
       (Spec.Dsa.generateKeyContract abi (v.stack + 256)) :=
-  ⟨keygen_correct v, keygen_constantTime v, keygen_satisfiable v⟩
+  ⟨keygen_correct v, keygen_constantTime v, keygen_satisfiable _ v.stackBound⟩
 
 end VG.Proof.Dsa.AArch64
 
@@ -764,53 +764,80 @@ What the cleanup needs of the code (`Scrub.scrubSide`) is the backend's
 
 open VG.Proof.Dsa.AArch64 (Backend prevalidatedSignerName keygenCheckName keygenDeriveName)
 
-/-- `vg_dsa_random_sign_prevalidated`. -/
-theorem randomSignPrevalidated (v : Backend) :
-    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.randomSignPrevalidated (prevalidatedSignerName v) v.mul v.stack)
+theorem randomSignPrevalidated.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.randomSignPrevalidated.body (prevalidatedSignerName v) v.mul v.stack)
       (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256)) 32 :=
   verifiedScrubbedAllC (api := Spec.Dsa.randomSignPrevalidatedApi)
     { code := Impl.Dsa.AArch64.RandomSign.code (prevalidatedSignerName v) (Impl.Dsa.AArch64.PrevalidatedSign.sign v.mul)
       verified := Proof.Dsa.AArch64.random_sign_prevalidated_verified v } _
     (randomSignPrevalidatedOk _) v.randomSignScrub
 
+/-- `vg_dsa_random_sign_prevalidated`. -/
+theorem randomSignPrevalidated (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.randomSignPrevalidated (prevalidatedSignerName v) v.mul v.stack)
+      (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256 + 16 * 2)) 32 :=
+  recorded (d := 2) .abi (Proof.Dsa.randomSignPrevalidated_local _) (randomSignPrevalidated.body v)
+    (recordable_scrubAllC v.randomSignScrub (fun h => absurd h (Nat.succ_ne_zero _)))
+    (by
+      have h := random_sign_prevalidated_satisfiable (v.stack + 16 * 2) (by have := lt_of_scrubSide v.randomSignScrub; omega)
+      rwa [Nat.add_right_comm] at h)
+
+theorem validatePrivateKey.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePrivateKey.body v.mul v.stack)
+      (Spec.Dsa.validatePrivateKeyContract abi (v.stack)) 32 :=
+  verifiedScrubbedAllC (api := Spec.Dsa.validatePrivateKeyApi)
+    { code := Impl.Dsa.AArch64.PrevalidatedSign.validate v.mul
+      verified := v.validatePrivateVerified } _
+    (validatePrivateKeyOk _) v.validatePrivateScrub
+
 /-- `vg_dsa_validate_private_key`. -/
 theorem validatePrivateKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePrivateKey v.mul v.stack)
-      (Spec.Dsa.validatePrivateKeyContract abi (v.stack + 16)) 32 :=
-  framed_scrubbed .abi (verifiedScrubbedAllC (api := Spec.Dsa.validatePrivateKeyApi)
-      { code := Impl.Dsa.AArch64.PrevalidatedSign.validate v.mul, verified := v.validatePrivateVerified } _ (validatePrivateKeyOk _) v.validatePrivateScrub)
-    (noIcall_scrubAllC v.validatePrivateNoIcall) (by decide)
-    (fun
-      | [_, _, _, _, _, _], _, _, _, _, _, _, _, h => h)
+      (Spec.Dsa.validatePrivateKeyContract abi (v.stack + 16 * 2 + 16)) 32 :=
+  framed_recorded (d := 2) .abi .abi (Proof.Dsa.validatePrivateKey_local _) (validatePrivateKey.body v)
+    (recordable_scrubAllC v.validatePrivateScrub (fun _ => tablesCall_of_noIcall v.validatePrivateNoIcall)) (by decide)
     (sat_regsOf [0, 424, 128, 20, 0, 2048] (by decide)
-      (Nat.le_trans (Nat.add_le_add_right (Nat.le_of_lt (lt_of_scrubSide v.validatePrivateScrub)) 16) (by decide)) (by decide +kernel)
-      ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
+      (by have := lt_of_scrubSide v.validatePrivateScrub; omega) (by decide +kernel) ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
+
+theorem validatePublicKey.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePublicKey.body v.mul v.stack)
+      (Spec.Dsa.validatePublicKeyContract abi (v.stack)) 32 :=
+  verifiedScrubbedAllC (api := Spec.Dsa.validatePublicKeyApi)
+    { code := Impl.Dsa.AArch64.Prevalidated.validate v.mul
+      verified := v.validateVerified } _
+    (validatePublicKeyOk _) v.validateScrub
 
 /-- `vg_dsa_validate_public_key`. -/
 theorem validatePublicKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePublicKey v.mul v.stack)
-      (Spec.Dsa.validatePublicKeyContract abi (v.stack + 16)) 32 :=
-  framed_scrubbed .abi (verifiedScrubbedAllC (api := Spec.Dsa.validatePublicKeyApi)
-      { code := Impl.Dsa.AArch64.Prevalidated.validate v.mul, verified := v.validateVerified } _ (validatePublicKeyOk _) v.validateScrub)
-    (noIcall_scrubAllC v.validateNoIcall) (by decide)
-    (fun
-      | [_, _, _, _, _, _], _, _, _, _, _, _, _, h => h)
+      (Spec.Dsa.validatePublicKeyContract abi (v.stack + 16 * 2 + 16)) 32 :=
+  framed_recorded (d := 2) .abi .abi (Proof.Dsa.validatePublicKey_local _) (validatePublicKey.body v)
+    (recordable_scrubAllC v.validateScrub (fun _ => tablesCall_of_noIcall v.validateNoIcall)) (by decide)
     (sat_regsOf [0, 404, 128, 20, 0, 2048] (by decide)
-      (Nat.le_trans (Nat.add_le_add_right (Nat.le_of_lt (lt_of_scrubSide v.validateScrub)) 16) (by decide)) (by decide +kernel)
-      ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
+      (by have := lt_of_scrubSide v.validateScrub; omega) (by decide +kernel) ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
+
+theorem verifyPrevalidated.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.verifyPrevalidated.body v.mul v.stack)
+      (Spec.Dsa.verifyPrevalidatedContract abi (v.stack)) 32 :=
+  verifiedScrubbedAllC (api := Spec.Dsa.verifyPrevalidatedApi)
+    { code := Impl.Dsa.AArch64.Prevalidated.verify v.mul
+      verified := v.prevalidatedVerified } _
+    (verifyPrevalidatedOk _) v.prevalidatedScrub
 
 /-- `vg_dsa_verify_prevalidated`. -/
 theorem verifyPrevalidated (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.verifyPrevalidated v.mul v.stack)
-      (Spec.Dsa.verifyPrevalidatedContract abi v.stack) 32 :=
-  verifiedScrubbedAllC (api := Spec.Dsa.verifyPrevalidatedApi)
-    { code := Impl.Dsa.AArch64.Prevalidated.verify v.mul, verified := v.prevalidatedVerified } _
-    (verifyPrevalidatedOk _) v.prevalidatedScrub
+      (Spec.Dsa.verifyPrevalidatedContract abi (v.stack + 16 * 2)) 32 :=
+  recorded (d := 2) .abi (Proof.Dsa.verifyPrevalidated_local _) (verifyPrevalidated.body v)
+    (recordable_scrubAllC v.prevalidatedScrub (fun _ => tablesCall_of_noIcall v.prevalidatedNoIcall))
+    (sat_argsOf (m := fun a => validatedSatKey[(a - 0x10000000000).toNat]?.getD 0) [0, 404, 128, 20, 0, 40, 0, 0, 0, 2048]
+      (by have := lt_of_scrubSide v.prevalidatedScrub; omega) (by decide) (by decide +kernel)
+      ⟨.inl ⟨rfl, rfl⟩, rfl, rfl, Nat.le_of_ble_eq_true rfl, by
+        refine Eq.trans (congrArg _ ?_) validatedSatKey_valid
+        decide +kernel⟩)
 
-/-- `vg_dsa_generate_key`. -/
-theorem generateKey (v : Backend) :
-    VerifiedScrubbed target
-      (Impl.Dsa.AArch64.Fn.generateKey (keygenCheckName v) (keygenDeriveName v) v.mul v.stack)
+theorem generateKey.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.generateKey.body (keygenCheckName v) (keygenDeriveName v) v.mul v.stack)
       (Spec.Dsa.generateKeyContract abi (v.stack + 256)) 32 :=
   verifiedScrubbedAllC (api := Spec.Dsa.generateKeyApi)
     { code := Impl.Dsa.AArch64.GenerateKey.code (keygenCheckName v) (keygenDeriveName v)
@@ -818,13 +845,33 @@ theorem generateKey (v : Backend) :
       verified := Proof.Dsa.AArch64.keygen_verified v } _
     (generateKeyOk _) v.generateKeyScrub
 
+/-- `vg_dsa_generate_key`. -/
+theorem generateKey (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.generateKey (keygenCheckName v) (keygenDeriveName v) v.mul v.stack)
+      (Spec.Dsa.generateKeyContract abi (v.stack + 256 + 16 * 3)) 32 :=
+  recorded (d := 3) .abi (Proof.Dsa.generateKey_local _) (generateKey.body v)
+    (recordable_scrubAllC v.generateKeyScrub (fun h => absurd h (Nat.succ_ne_zero _)))
+    (by
+      have h := keygen_satisfiable (v.stack + 16 * 3) (by have := lt_of_scrubSide v.generateKeyScrub; omega)
+      rwa [Nat.add_right_comm] at h)
+
+theorem deriveKey.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.deriveKey.body v.mul v.stack)
+      (Spec.Dsa.deriveKeyContract abi (v.stack)) 32 :=
+  verifiedScrubbedAllC (api := Spec.Dsa.deriveKeyApi)
+    { code := Impl.Dsa.AArch64.Generate.deriveKey v.mul
+      verified := v.deriveVerified } _
+    (deriveKeyOk _) v.deriveScrub
+
 /-- `vg_dsa_derive_key`. -/
 theorem deriveKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.deriveKey v.mul v.stack)
-      (Spec.Dsa.deriveKeyContract abi v.stack) 32 :=
-  verifiedScrubbedAllC (api := Spec.Dsa.deriveKeyApi)
-    { code := Impl.Dsa.AArch64.Generate.deriveKey v.mul, verified := v.deriveVerified } _
-    (deriveKeyOk _) v.deriveScrub
+      (Spec.Dsa.deriveKeyContract abi (v.stack + 16 * 2)) 32 :=
+  recorded (d := 2) .abi (Proof.Dsa.deriveKey_local _) (deriveKey.body v)
+    (recordable_scrubAllC v.deriveScrub (fun _ => tablesCall_of_noIcall v.deriveNoIcall))
+    (sat_argsOf (m := fun _ => 0) [0, 424, 0, 276, 128, 0, 20, 0, 2048]
+      (by have := lt_of_scrubSide v.deriveScrub; omega) (by decide) (by decide +kernel)
+      ⟨.inl ⟨rfl, rfl⟩, rfl, rfl, Nat.le_of_ble_eq_true rfl⟩)
 
 /-! ## `vg_dsa_parameter_search`, as emitted
 
@@ -1010,7 +1057,7 @@ arithmetic of the round's implementation `v`, cleanup included. -/
 theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Proof.Dsa.parameterSearchAskedContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 848) 32 := by
+      (Proof.Dsa.parameterSearchAskedContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (832 + 16 * 3 + 16)) 32 := by
   obtain ⟨hs, hd⟩ := side_depth_of_fillN (p := fun i => !i.writesDit)
     (c := Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
       (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm))
@@ -1077,7 +1124,8 @@ theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
     rw [show abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) = abi.withFns [p.sha1.H.initN,
       p.sha1.H.updN, p.sha1.H.finN, p.sha256.H.initN, p.sha256.H.updN, p.sha256.H.finN] from rfl, asked_eqF]
     exact he
-  exact Proof.Sha3.AArch64.framedEntryS (sig := Spec.Dsa.parameterSearchSig) (.withFns .abi _) (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
+  exact Proof.Sha3.AArch64.recordedEntryS (d := 3) (.withFns .abi _) (.withFns .abi _)
+    (Proof.Dsa.parameterSearchAsked_local _) (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
     hvia he ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩ (by decide)
     (by show _ + Impl.Sha3.AArch64.frameDS 6 0 ≤ _; exact Nat.add_le_add_right hd' _) hs (.inr (.inl rfl))
     (fun s₁ s₂ hp => hp.2) (Nat.le_of_ble_eq_true rfl) (Proof.Sha3.AArch64.sat_fnsA (Generation.Refill.refill_satisfiable (.inr (.inr rfl))))
@@ -1085,13 +1133,13 @@ theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
 theorem parameterSearch (p : Generation.Refill.Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 848) 32 :=
+      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (832 + 16 * 3 + 16)) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked p v) id
 
 theorem parameterSearch_public (p : Generation.Refill.Hashes) (v : RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H))
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 848) :=
+      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (832 + 16 * 3 + 16)) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked p v)
 
 end VG.Proof.Dsa.AArch64.Scrub

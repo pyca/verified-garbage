@@ -34,7 +34,7 @@ write, which differ with its hash functions.
 namespace VG.Impl.Dsa.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Frame.AArch64 (framed)
+open VG.Impl.Frame.AArch64 (framed recordCalls)
 open VG.Impl.Scrub.AArch64 (Clear scrubAllC)
 
 /-- The registers the functions clear: those their code may write, with any
@@ -44,32 +44,56 @@ def clear : Clear :=
    [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v28, .v29, .v30, .v31],
    []⟩
 
+/-- `vg_dsa_random_sign_prevalidated`'s code, cleanup included, without frame records. -/
+def randomSignPrevalidated.body (signer : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
+  scrubAllC (stack + 256) 32 clear (RandomSign.code signer (PrevalidatedSign.sign mul))
+
 /-- `vg_dsa_random_sign_prevalidated`, calling its signer as the internal
 function `signer`. -/
 def randomSignPrevalidated (signer : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAllC (stack + 256) 32 clear (RandomSign.code signer (PrevalidatedSign.sign mul))
+  recordCalls 2 (randomSignPrevalidated.body signer mul stack)
+
+/-- `vg_dsa_validate_private_key`'s code, cleanup included, without frame records. -/
+def validatePrivateKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
+  scrubAllC stack 32 clear (PrevalidatedSign.validate mul)
 
 /-- `vg_dsa_validate_private_key`. -/
 def validatePrivateKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  framed <| scrubAllC stack 32 clear (PrevalidatedSign.validate mul)
+  framed (recordCalls 2 (validatePrivateKey.body mul stack))
+
+/-- `vg_dsa_validate_public_key`'s code, cleanup included, without frame records. -/
+def validatePublicKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
+  scrubAllC stack 32 clear (Prevalidated.validate mul)
 
 /-- `vg_dsa_validate_public_key`. -/
 def validatePublicKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  framed <| scrubAllC stack 32 clear (Prevalidated.validate mul)
+  framed (recordCalls 2 (validatePublicKey.body mul stack))
+
+/-- `vg_dsa_verify_prevalidated`'s code, cleanup included, without frame records. -/
+def verifyPrevalidated.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
+  scrubAllC stack 32 clear (Prevalidated.verify mul)
 
 /-- `vg_dsa_verify_prevalidated`. -/
 def verifyPrevalidated (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAllC stack 32 clear (Prevalidated.verify mul)
+  recordCalls 2 (verifyPrevalidated.body mul stack)
+
+/-- `vg_dsa_generate_key`'s code, cleanup included, without frame records. -/
+def generateKey.body (check derive : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
+  scrubAllC (stack + 256) 32 clear
+    (GenerateKey.code check derive (Generate.checkParameters mul) (Generate.deriveChecked mul))
 
 /-- `vg_dsa_generate_key`, calling the check of the parameters and the
 derivation as the internal functions `check` and `derive`. -/
 def generateKey (check derive : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAllC (stack + 256) 32 clear
-    (GenerateKey.code check derive (Generate.checkParameters mul) (Generate.deriveChecked mul))
+  recordCalls 3 (generateKey.body check derive mul stack)
+
+/-- `vg_dsa_derive_key`'s code, cleanup included, without frame records. -/
+def deriveKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
+  scrubAllC stack 32 clear (Generate.deriveKey mul)
 
 /-- `vg_dsa_derive_key`. -/
 def deriveKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAllC stack 32 clear (Generate.deriveKey mul)
+  recordCalls 2 (deriveKey.body mul stack)
 
 /-- `vg_dsa_generator_<bits>`, the generator stage for a p of `pLen` bytes
 with the multiplication `mm`, as `vg_dsa_parameter_search` calls it. -/
@@ -94,7 +118,7 @@ every SHA-1 `G1` and SHA-256 `G256`, whose functions it calls by the addresses i
 and calls the functions above, then its cleanup over the 832 bytes of stack it uses. -/
 def parameterSearch (G1 G256 : Impl.Pbkdf2.Md.AArch64.Hash) (suffix : String)
     (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  framed <| Impl.Scrub.AArch64.scrubOfC 832 32
+  framed <| recordCalls 3 <| Impl.Scrub.AArch64.scrubOfC 832 32
     (Impl.Sha3.AArch64.entryS (searchAddrs G1 G256) [] ("vg_dsa_parameter_search_core" ++ suffix)
       (Generation.code G1 G256 (generator suffix mm) (probablePrime suffix mm rmm) true))
 

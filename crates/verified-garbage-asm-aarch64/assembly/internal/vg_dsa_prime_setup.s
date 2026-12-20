@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_prime_setup:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x8, [x0, #64]
 	ldr x3, [x8, #0]
 	add x4, x3, #0
@@ -352,5 +354,6 @@ vg_dsa_prime_setup:
 	and x6, x6, x15
 	eor x6, x6, x5
 	str x6, [x17, #0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

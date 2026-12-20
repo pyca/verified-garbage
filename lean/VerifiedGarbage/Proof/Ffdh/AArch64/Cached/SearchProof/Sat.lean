@@ -1262,33 +1262,35 @@ private theorem key_control (i : Nat) (hi : i<3) : keySat.mem.readW (0x4000+BitV
  have small : ∀i<3,((0x4000 : Addr)+BitVec.ofNat 64 (8*i)).toNat+8≤0x100000 :=by decide
  exact small i hi
 
-theorem key_sat : ∃s,(Spec.Ffdh.cachedKeySearchContract abi 64).pre s :=by
+theorem key_sat {S : Nat} (hS : S=64 ∨ S=80) : ∃s,(Spec.Ffdh.cachedKeySearchContract abi S).pre s :=by
  refine ⟨keySat,?_⟩
- sig_pre [Spec.Ffdh.cachedKeySearchContract,Spec.Ffdh.cachedKeySearchSig,Spec.Ffdh.keySearchSig,
-  Spec.Ffdh.pLenValid,Spec.Ffdh.domainLenValid,Spec.Ffdh.generationContextAt,abi,argRegs]
- simp only [key_arg 0 (by decide),key_arg 1 (by decide),key_arg 2 (by decide),key_arg 3 (by decide),key_arg 4 (by decide),key_arg 5 (by decide),key_arg 6 (by decide)]
- have a0 : stackArg keyBase 0=0x7000 :=by decide
- have a1 : stackArg keyBase 1=0 :=by decide
- have a2 : stackArg keyBase 2=0x8000 :=by decide
- have a3 : stackArg keyBase 3=1056 :=by decide
- have a4 : stackArg keyBase 4=0x4000 :=by decide
- have a5 : stackArg keyBase 5=0x100000 :=by decide
- have a6 : stackArg keyBase 6=275 :=by decide
- rw [a0,a1,a2,a3,a4,a5,a6]
- dsimp only [keySat,keyBase]
- repeat' apply And.intro
- all_goals first
-  | (change Spec.Ffdh.domainValid 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128)=true
-     rw [key_domain];exact Sat.domain_valid)
-  | (change Spec.Ffdh.generationPrecompute 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128)=some (Spec.Rsa.wordsAt keySat.mem 0x100000 275)
-     rw [key_domain];exact (Sat.canonical _).2)
-  | (change (keySat.mem.readW 0x4000 64).toNat≤128
-     rw [show (0x4000 : Addr)=0x4000+BitVec.ofNat 64 (8*0) from rfl,key_control 0 (by decide)];decide)
-  | (change (keySat.mem.readW (0x4000+8) 64).toNat≤128
-     rw [show (0x4000+8 : Addr)=0x4000+BitVec.ofNat 64 (8*1) from rfl,key_control 1 (by decide)];decide)
-  | (change keySat.mem.readW (0x4000+16) 64=BitVec.ofNat 64 64
-     rw [show (0x4000+16 : Addr)=0x4000+BitVec.ofNat 64 (8*2) from rfl,key_control 2 (by decide)];decide)
-  | decide +kernel
-  | (apply Region.disjoint_of_sep;decide +kernel)
+ rcases hS with rfl | rfl
+ all_goals
+  sig_pre [Spec.Ffdh.cachedKeySearchContract,Spec.Ffdh.cachedKeySearchSig,Spec.Ffdh.keySearchSig,
+   Spec.Ffdh.pLenValid,Spec.Ffdh.domainLenValid,Spec.Ffdh.generationContextAt,abi,argRegs]
+  simp only [key_arg 0 (by decide),key_arg 1 (by decide),key_arg 2 (by decide),key_arg 3 (by decide),key_arg 4 (by decide),key_arg 5 (by decide),key_arg 6 (by decide)]
+  have a0 : stackArg keyBase 0=0x7000 :=by decide
+  have a1 : stackArg keyBase 1=0 :=by decide
+  have a2 : stackArg keyBase 2=0x8000 :=by decide
+  have a3 : stackArg keyBase 3=1056 :=by decide
+  have a4 : stackArg keyBase 4=0x4000 :=by decide
+  have a5 : stackArg keyBase 5=0x100000 :=by decide
+  have a6 : stackArg keyBase 6=275 :=by decide
+  rw [a0,a1,a2,a3,a4,a5,a6]
+  dsimp only [keySat,keyBase]
+  repeat' apply And.intro
+  all_goals first
+   | (change Spec.Ffdh.domainValid 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128)=true
+      rw [key_domain];exact Sat.domain_valid)
+   | (change Spec.Ffdh.generationPrecompute 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128)=some (Spec.Rsa.wordsAt keySat.mem 0x100000 275)
+      rw [key_domain];exact (Sat.canonical _).2)
+   | (change (keySat.mem.readW 0x4000 64).toNat≤128
+      rw [show (0x4000 : Addr)=0x4000+BitVec.ofNat 64 (8*0) from rfl,key_control 0 (by decide)];decide)
+   | (change (keySat.mem.readW (0x4000+8) 64).toNat≤128
+      rw [show (0x4000+8 : Addr)=0x4000+BitVec.ofNat 64 (8*1) from rfl,key_control 1 (by decide)];decide)
+   | (change keySat.mem.readW (0x4000+16) 64=BitVec.ofNat 64 64
+      rw [show (0x4000+16 : Addr)=0x4000+BitVec.ofNat 64 (8*2) from rfl,key_control 2 (by decide)];decide)
+   | decide +kernel
+   | (apply Region.disjoint_of_sep;decide +kernel)
 
 end VG.Proof.Ffdh.AArch64.Cached.SearchProof

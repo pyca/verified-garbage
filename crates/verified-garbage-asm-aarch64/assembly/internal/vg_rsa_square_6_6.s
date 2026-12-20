@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_square_6_6:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v30.d[1], x30
 	ldr x12, [x0, #48]
 	lsr x3, x12, #4
@@ -925,5 +927,6 @@ vg_rsa_square_6_6:
 	bl {vg_mont_finish4}
 22:
 	umov x30, v30.d[1]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

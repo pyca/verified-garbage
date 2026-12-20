@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_prime_bytes() {
     core::arch::naked_asm!(
-        r".inst 0xf940180c,0xf940700b,0x91040008,0xd2800007,0x91000110,0x9100098e
+        r".inst 0xa9bf7bfd,0x910003fd,0xf940180c,0xf940700b,0x91040008,0xd2800007,0x91000110,0x9100098e
 20:
 .inst 0xf9000207,0x91002210,0xd10005ce
 cbnz x14, 20b
@@ -111,7 +111,7 @@ b 28f
 .inst 0xf9407c03,0xd1001063
 cbz x3, 26b
 25:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_trial = sym crate::dsa::vg_dsa_trial::vg_dsa_trial,
         vg_dsa_prime_setup = sym crate::dsa::vg_dsa_prime_setup::vg_dsa_prime_setup,

@@ -5,6 +5,8 @@
 // gives.
 
 vg_ffdh_pow:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v30.d[1], x30
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
@@ -609,5 +611,6 @@ vg_ffdh_pow:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 242b
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

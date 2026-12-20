@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_square_window5:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x12, [x0, #48]
 	lsr x3, x12, #4
 	movz x4, #7, lsl #0
@@ -1454,5 +1456,6 @@ vg_rsa_square_window5:
 	str x3, [x0, #160]
 	umov x30, v30.d[1]
 22:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

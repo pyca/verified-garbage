@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_crt_exp:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x5, [x0, #128]
 	ldr x9, [x5, #48]
 	lsr x9, x9, #4
@@ -778,5 +780,6 @@ vg_rsa_crt_exp:
 	sub x3, x4, x3
 	cbnz x3, 247b
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

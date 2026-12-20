@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_mul_6_5_6:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x12, [x0, #48]
 	lsr x3, x12, #4
 	movz x4, #7, lsl #0
@@ -142,5 +144,6 @@ vg_rsa_mul_6_5_6:
 	umov x30, v30.d[1]
 23:
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_check_parameters:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x11, x4, #0
 	movz x12, #0, lsl #0
 	str x12, [x11, #296]
@@ -305,5 +307,6 @@ vg_dsa_check_parameters:
 20:
 	movz x0, #0, lsl #0
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

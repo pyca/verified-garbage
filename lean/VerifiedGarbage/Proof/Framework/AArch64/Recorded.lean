@@ -1458,6 +1458,29 @@ theorem RecAbi.abi : RecAbi abi where
   ret _ := rfl
   sym f h _ _ _ := by cases h; rfl
 
+/-- A contract some state satisfies is satisfied with less stack
+(`FrameAbi.stackMono` with arguments on the stack too). -/
+theorem RecAbi.stackMono {A : Abi isa} (h : RecAbi A) {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {n N : Nat}
+    (hn : n ≤ N) (hs : ∃ s, (sig.contract A pre post wa N leak).pre s) :
+    ∃ s, (sig.contract A pre post wa n leak).pre s := by
+  obtain ⟨s, hs⟩ := hs
+  exact ⟨s, preMono_of hn (fun n => h.reserved n s) (fun hw => ⟨.inr (h.room _ _ _ hw),
+    h.wf _ n N s (fun _ => none) s.unknowns hw hn fun x hx => absurd rfl hx⟩) hs⟩
+
+/-- `RecAbi.stackMono` for a function that is passed the tables of functions `ts`. -/
+theorem RecAbi.stackMonoT {A : Abi isa} (h : RecAbi A) {sig : Sig} {ts : List (String × List FnTable)}
+    {pre : Curry (sig.words (A.withTables sig ts).ptrBits) (Mem → Prop)} {post : sig.Post (A.withTables sig ts).ptrBits}
+    {wa : Bool} {leak : Option (Curry (sig.words (A.withTables sig ts).ptrBits) (Mem → List Nat))} {n N : Nat}
+    (hn : n ≤ N) (hs : ∃ s, (sig.contract (A.withTables sig ts) pre post wa N leak).pre s) :
+    ∃ s, (sig.contract (A.withTables sig ts) pre post wa n leak).pre s := by
+  cases ts with
+  | nil => exact h.stackMono hn hs
+  | cons t ts =>
+    obtain ⟨s, hs⟩ := hs
+    exact ⟨s, preMono_of hn (fun n => h.reserved n s) (fun hw => ⟨.inr (h.room _ _ _ hw.1),
+      h.wf _ n N s (fun _ => none) s.unknowns hw.1 hn fun x hx => absurd rfl hx, hw.2⟩) hs⟩
+
 theorem RecAbi.withFns {A : Abi isa} (h : RecAbi A) (fns : List String) : RecAbi (A.withFns fns) := by
   cases fns with
   | nil => exact h
@@ -1835,7 +1858,10 @@ theorem RecAbi.ghostOkT {A : Abi isa} {sig : Sig} {ts : List (String × List FnT
 
 /-! ## `recordCalls` -/
 
-theorem recordWith_recs {f : Prog isa → Prog isa} (hf : ∀ c, Recs c (f c)) : ∀ c, Recs c (recordWith f c)
+section
+variable {skip : List String}
+
+theorem recordWith_recs {f : Prog isa → Prog isa} (hf : ∀ c, Recs c (f c)) : ∀ c, Recs c (recordWith f skip c)
   | .block _ => .block _
   | .seq a b => .seq (recordWith_recs hf a) (recordWith_recs hf b)
   | .ite _ t e => .ite (recordWith_recs hf t) (recordWith_recs hf e)
@@ -1844,18 +1870,18 @@ theorem recordWith_recs {f : Prog isa → Prog isa} (hf : ∀ c, Recs c (f c)) :
   | .call n b => by
     simp only [recordWith]
     split
-    · next h => exact .callRec (Bool.and_eq_true_iff.mp h).2 (hf b)
+    · next h => exact .callRec (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h).1).2 (hf b)
     · exact .call (recordWith_recs hf b)
   | .icall _ _ b nx => .icall (Recs.refl b) (recordWith_recs hf nx)
 
-theorem recordCalls_recs : ∀ d c, Recs c (recordCalls d c)
+theorem recordCalls_recs : ∀ d c, Recs c (recordCalls d c skip)
   | 0, c => Recs.refl c
   | d + 1, c => recordWith_recs (recordCalls_recs d) c
 
 theorem inames_framed (c : Prog isa) : inames (framed c) = inames c := rfl
 
 theorem recordWith_inames {f : Prog isa → Prog isa} (hf : ∀ c, inames (f c) = inames c) :
-    ∀ c, inames (recordWith f c) = inames c
+    ∀ c, inames (recordWith f skip c) = inames c
   | .block _ => rfl
   | .seq a b | .ite _ a b => by simp only [recordWith, inames, recordWith_inames hf a, recordWith_inames hf b]
   | .loop b _ | .frame _ b _ => recordWith_inames hf b
@@ -1866,7 +1892,7 @@ theorem recordWith_inames {f : Prog isa → Prog isa} (hf : ∀ c, inames (f c) 
     · exact recordWith_inames hf b
   | .icall i n b nx => by simp only [recordWith, inames, recordWith_inames hf nx]
 
-theorem recordCalls_inames : ∀ d c, inames (recordCalls d c) = inames c
+theorem recordCalls_inames : ∀ d c, inames (recordCalls d c skip) = inames c
   | 0, _ => rfl
   | d + 1, c => recordWith_inames (recordCalls_inames d) c
 
@@ -1874,7 +1900,7 @@ theorem depth_framed (c : Prog isa) : (framed c).aarch64Depth = c.aarch64Depth +
   rw [framed, Code.aarch64Depth, Code.aarch64Depth, Code.aarch64Depth, Nat.zero_max]; rfl
 
 theorem recordWith_depth {f : Prog isa → Prog isa} {d : Nat} (hf : ∀ c, (f c).aarch64Depth ≤ c.aarch64Depth + d) :
-    ∀ c, (recordWith f c).aarch64Depth ≤ c.aarch64Depth + (d + 1)
+    ∀ c, (recordWith f skip c).aarch64Depth ≤ c.aarch64Depth + (d + 1)
   | .block _ => Nat.zero_le _
   | .seq a b | .ite _ a b => by
     have h₁ := recordWith_depth hf a
@@ -1898,14 +1924,16 @@ theorem recordWith_depth {f : Prog isa → Prog isa} {d : Nat} (hf : ∀ c, (f c
     simp only [recordWith, Code.aarch64Depth]
     omega_using [h₂]
 
-theorem recordCalls_depth : ∀ d c, (recordCalls d c).aarch64Depth ≤ c.aarch64Depth + d
+theorem recordCalls_depth : ∀ d c, (recordCalls d c skip).aarch64Depth ≤ c.aarch64Depth + d
   | 0, _ => Nat.le_refl _
   | d + 1, c => recordWith_depth (recordCalls_depth d) c
+
+end
 
 /-! ## Verified functions with `recordCalls` -/
 
 section
-variable {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {stack N rb d : Nat} {c : Prog isa}
+variable {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {stack N rb d : Nat} {c : Prog isa} {skip : List String}
   {ts : List (String × List FnTable)}
 
 /-- What `recorded` needs of the code: `W` bytes hold its frames, it saves no
@@ -1938,10 +1966,10 @@ theorem tablesCall_pub {c : Prog isa} (h : tablesCall c ts = true) :
 /-- `recorded` for a function that is passed the tables of functions `ts`. -/
 theorem recordedT (hA : RecAbi A) (hl : LocalContract (A.withTables sig ts) sig K) (h : VerifiedScrubbed target c (K stack) rb)
     (hc : recordable stack c ts = true) (ht : tablesFit sig.params ts = true) (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
-    VerifiedScrubbed target (recordCalls d c) (K (stack + 16 * d)) rb := by
+    VerifiedScrubbed target (recordCalls d c skip) (K (stack + 16 * d)) rb := by
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
-  have := recordCalls_depth d c
-  exact (recordCalls_recs d c).recorded (fun e => (Exec.recs e (recordCalls_recs d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same)
+  have := recordCalls_depth (skip := skip) d c
+  exact (recordCalls_recs (skip := skip) d c).recorded (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same)
     (fun hl hN hs => hA.ghostOkT hl hN ht hs) hl h (tablesCall_pub hc.2) (Nat.le_add_right _ _) (by omega_using [this, hc]) hsat
 
 /-- The function whose code is `c` is verified with a frame record in the
@@ -1949,7 +1977,7 @@ functions it calls that call others (`recordCalls`), with 16 bytes of stack
 more for each of the `d` records. -/
 theorem recorded (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
     (hc : recordable stack c = true) (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
-    VerifiedScrubbed target (recordCalls d c) (K (stack + 16 * d)) rb :=
+    VerifiedScrubbed target (recordCalls d c skip) (K (stack + 16 * d)) rb :=
   recordedT (ts := []) hA hl h hc rfl hsat
 
 theorem arrays_mem : ∀ {ps : List (String × Param)} {vs : List (BitVec 64)}, ∀ b ∈ Sig.arrays ps vs,
@@ -1979,16 +2007,16 @@ theorem arrays_mem : ∀ {ps : List (String × Param)} {vs : List (BitVec 64)}, 
 theorem recorded_written (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
     (hc : recordable stack c = true) {w : List (String × Nat)}
     (hw : ∀ s t s', (K stack).pre s → Exec isa c s t s' → Sig.writtenWithin A sig w s s') :
-    ∀ s t s', (K (stack + 16 * d)).pre s → Exec isa (recordCalls d c) s t s' → Sig.writtenWithin A sig w s s' := by
+    ∀ s t s', (K (stack + 16 * d)).pre s → Exec isa (recordCalls d c skip) s t s' → Sig.writtenWithin A sig w s s' := by
   intro s t s' hs e
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
-  have hd := recordCalls_depth d c
+  have hd := recordCalls_depth (skip := skip) d c
   obtain ⟨pre, post, wa, leak, hK, hl⟩ := hl
   have hN := Nat.le_add_right stack (16 * d)
   rw [hK] at h hs hw
   have g := hA.ghostOk hl hN ⟨s, hs⟩
-  obtain ⟨t', hr⟩ := Recs.run (c' := recordCalls d c)
-    (fun e => (Exec.recs e (recordCalls_recs d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same) h
+  obtain ⟨t', hr⟩ := Recs.run (c' := recordCalls d c skip)
+    (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same) h
     (by omega_using [hd, hc]) g (fun s₁ s₂ _ n hn => by
       have := List.all_eq_true.mp hc.2 n hn; simp only [tableFns, List.flatMap_nil, List.not_mem_nil, decide_false] at this; cases this) s hs
   obtain ⟨U, α, V, hα, hr⟩ := hr _ _
@@ -2052,16 +2080,16 @@ theorem framed_recs (hB : FrameAbi A) (hG : Ghosts A sig) (hl : LocalContract A 
     (h : VerifiedScrubbed target c (K stack) rb) (hd : 16 * c.aarch64Depth ≤ stack) (hn : noRecords c = true)
     (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (stack + 16 * d + 16)).pre s) :
-    VerifiedScrubbed target (framed (recordCalls d c)) (K (stack + 16 * d + 16)) rb := by
+    VerifiedScrubbed target (framed (recordCalls d c skip)) (K (stack + 16 * d + 16)) rb := by
   have h : VerifiedScrubbed target (framed c) (K (stack + 16)) rb := by
     obtain ⟨pre, post, wa, leak, hK, hl⟩ := hl
     rw [hK] at h hsat ⊢
     exact framed_keptS hB h hy hk
       (hB.kept_of_out hk fun vs m m₁ m₂ r hv hp ha hq => hl.onExit vs m m₁ m₂ r hv ha hp hq)
       (hsat.imp fun s hs => hB.preMono hk (by omega_using []) hs)
-  have := recordCalls_depth d c
-  have hr : Recs (framed c) (framed (recordCalls d c)) := .frame (.seq (.block _) (recordCalls_recs d c))
-  refine hr.recorded (fun e => Sim₀.framed (fun e => Exec.recs e (recordCalls_recs d c) (fpIdle_of h.fpSafe.sets.2.2.2.2 hn)) e)
+  have := recordCalls_depth (skip := skip) d c
+  have hr : Recs (framed c) (framed (recordCalls d c skip)) := .frame (.seq (.block _) (recordCalls_recs (skip := skip) d c))
+  refine hr.recorded (fun e => Sim₀.framed (fun e => Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets.2.2.2.2 hn)) e)
     hG hl h hy (by omega_using []) ?_ hsat
   rw [depth_framed]
   omega_using [this, hd]
@@ -2072,7 +2100,7 @@ theorem framed_recordedF (hB : FrameAbi A) (hA : RecAbi A) (hl : LocalContract A
     (h : VerifiedScrubbed target c (K stack) rb) (hd : 16 * c.aarch64Depth ≤ stack) (hn : noRecords c = true)
     (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (stack + 16 * d + 16)).pre s) :
-    VerifiedScrubbed target (framed (recordCalls d c)) (K (stack + 16 * d + 16)) rb :=
+    VerifiedScrubbed target (framed (recordCalls d c skip)) (K (stack + 16 * d + 16)) rb :=
   framed_recs hB hA.ghostOk hl h hd hn hy hk hsat
 
 /-- `framed_recorded` for a function that is passed the tables of functions `ts`. -/
@@ -2080,7 +2108,7 @@ theorem framed_recordedT (hB : FrameAbi (A.withTables sig ts)) (hA : RecAbi A) (
     (h : VerifiedScrubbed target c (K stack) rb) (hc : recordable stack c ts = true)
     (ht : tablesFit sig.params ts = true) (hk : (sig.words (A.withTables sig ts).ptrBits).length ≤ 8)
     (hsat : ∃ s, (K (stack + 16 * d + 16)).pre s) :
-    VerifiedScrubbed target (framed (recordCalls d c)) (K (stack + 16 * d + 16)) rb := by
+    VerifiedScrubbed target (framed (recordCalls d c skip)) (K (stack + 16 * d + 16)) rb := by
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
   exact framed_recs hB (fun hl hN hs => hA.ghostOkT hl hN ht hs) hl h hc.1.1 hc.1.2 (tablesCall_pub hc.2) hk hsat
 
@@ -2088,7 +2116,7 @@ theorem framed_recordedT (hB : FrameAbi (A.withTables sig ts)) (hA : RecAbi A) (
 theorem framed_recorded (hB : FrameAbi A) (hA : RecAbi A) (hl : LocalContract A sig K)
     (h : VerifiedScrubbed target c (K stack) rb) (hc : recordable stack c = true)
     (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (stack + 16 * d + 16)).pre s) :
-    VerifiedScrubbed target (framed (recordCalls d c)) (K (stack + 16 * d + 16)) rb :=
+    VerifiedScrubbed target (framed (recordCalls d c skip)) (K (stack + 16 * d + 16)) rb :=
   framed_recordedT (ts := []) hB hA hl h hc rfl hk hsat
 
 /-- With the records, a function writes as much of its arrays as without them
@@ -2097,7 +2125,7 @@ theorem framed_recorded_written (hB : FrameAbi A) (hA : RecAbi A) (hl : LocalCon
     (h : VerifiedScrubbed target c (K stack) rb) (hc : recordable stack c = true)
     (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (stack + 16 * d + 16)).pre s) {w : List (String × Nat)}
     (hw : ∀ s t s', (K stack).pre s → Exec isa c s t s' → Sig.writtenWithin A sig w s s') :
-    ∀ s t s', (K (stack + 16 * d + 16)).pre s → Exec isa (framed (recordCalls d c)) s t s' →
+    ∀ s t s', (K (stack + 16 * d + 16)).pre s → Exec isa (framed (recordCalls d c skip)) s t s' →
       Sig.writtenWithin A sig w s s' := by
   refine framed_written hB hl (recorded hA hl h hc ?_) hk (recorded_written hA hl h hc hw)
   obtain ⟨pre, post, wa, leak, hK, -⟩ := hl
@@ -2174,24 +2202,57 @@ theorem recordable_scrubAll {c : Prog isa} (h : scrubSide c W rb cl ts = true)
     · simp only [Bool.and_eq_true, decide_eq_true_eq] at h; exact ⟨h.1.2, h.2⟩
   exact recordable_of (depth_scrubAll h.1) (noDit_scrubAll hwf hn) (tablesCall_scrubAll h.2)
 
+/-- `recordable_scrubAll`, the registers cleared by a call. -/
+theorem recordable_scrubAllC {c : Prog isa} (h : scrubSide c W rb cl ts = true)
+    (ht : W = 0 → tablesCall c ts = true := by exact fun h => absurd h (by decide)) :
+    recordable W (scrubAllC W rb cl c) ts = true := by
+  obtain ⟨-, -, hn, -⟩ := keeps_of_side h
+  have h : 16 * c.aarch64Depth ≤ W ∧ tablesCall c ts = true := by
+    simp only [scrubSide, Bool.and_eq_true] at h
+    obtain ⟨⟨⟨⟨h, -⟩, -⟩, -⟩, -⟩ := h
+    split at h
+    · next h0 => rw [beq_iff_eq.mp h]; exact ⟨Nat.zero_le _, ht h0⟩
+    · simp only [Bool.and_eq_true, decide_eq_true_eq] at h; exact ⟨h.1.2, h.2⟩
+  exact recordable_of (depth_scrubAllC h.1) (noDit_scrubAllC hn) (tablesCall_scrubAllC h.2)
+
 theorem recordable_scrubOf {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hs : sideAll (fun i => !i.writesDit) c = true) :
     recordable W (scrubAll W rb (Clear.of c) c) = true :=
   recordable_of (depth_scrubAll hd) (noDit_scrubAll (Clear.of_wf _) (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))
     (tablesCall_scrubAll (tablesCall_of_noIcall (noIcall_of_sideAll hs)))
 
 theorem recordable_scrubOfC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hs : sideAll (fun i => !i.writesDit) c = true) :
-    recordable W (scrubAllC W rb (Clear.of c) c) = true :=
+    recordable W (scrubAllC W rb cl c) = true :=
   recordable_of (depth_scrubAllC hd) (noDit_scrubAllC (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))
     (tablesCall_scrubAllC (tablesCall_of_noIcall (noIcall_of_sideAll hs)))
 
+/-- `recordable_scrubOfC` for `4080 < W < 8176` bytes of stack. -/
+theorem recordable_scrubOfLC {c : Prog isa} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) (hd : 16 * c.aarch64Depth ≤ W)
+    (hs : sideAll (fun i => !i.writesDit) c = true) : recordable W (scrubAllLC W rb cl c) = true := by
+  have hn := noRecords_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
+  have hcl : noRecords (clearCode true cl) = true := by
+    simp only [clearCode, ite_true, clearsCall]
+    split <;> rfl
+  have ht := tablesCall_of_noIcall (ts := []) (noIcall_scrubAllLC (W := W) (rb := rb) (cl := cl) (noIcall_of_sideAll hs))
+  simp only [recordable, ht, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · simp only [scrubAllLC, scrubTailL, scrubLoopBody, withRet, Code.aarch64Depth, Instr.frameUnits, depth_clearCode,
+      Nat.max_self, Nat.max_zero, Nat.zero_add]
+    omega_using [hW, hd]
+  · simp only [scrubAllLC, withRet, noRecords, hn, hcl, Bool.and_self]; rfl
+
+/-- `recordable_scrubOfC` for code that calls through the tables `ts`. -/
+theorem recordable_scrubOfTC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn : c.all (fun i => !i.writesDit) = true)
+    (ht : tablesCall c ts = true) : recordable W (scrubAllC W rb cl c) ts = true :=
+  recordable_of (depth_scrubAllC hd) (noDit_scrubAllC hn) (tablesCall_scrubAllC ht)
+
 /-- `verifiedScrubbedOfC` of a function in its frame, with a frame record too in the functions
 it calls that call others. -/
-theorem recordedOfC {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Prog isa} {d : Nat} (hB : FrameAbi A) (hA : RecAbi A)
+theorem recordedOfC {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Prog isa} {d : Nat} {skip : List String} (hB : FrameAbi A) (hA : RecAbi A)
     (hl : LocalContract A sig K) (hv : Verified target c (K W)) (hok : Scrub.ScrubAllOk (K W) W rb)
     (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (hd : 16 * c.aarch64Depth ≤ W)
     (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
     (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (W + 16 * d + 16)).pre s) :
-    VerifiedScrubbed target (framed (recordCalls d (scrubAllC W rb (Clear.of c) c))) (K (W + 16 * d + 16)) rb :=
+    VerifiedScrubbed target (framed (recordCalls d (scrubAllC W rb (Clear.of c) c) skip)) (K (W + 16 * d + 16)) rb :=
   framed_recorded hB hA hl (verifiedScrubbedOfC hv hok hW hd hs hrb) (recordable_scrubOfC hd hs) hk hsat
 
 end

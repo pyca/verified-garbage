@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_private_r2_phase:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x8, [x0, #96]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
@@ -298,5 +300,6 @@ vg_rsa_private_r2_phase:
 	ldr x5, [x0, #128]
 	str x17, [x5, #248]
 	ldr x0, [x0, #128]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

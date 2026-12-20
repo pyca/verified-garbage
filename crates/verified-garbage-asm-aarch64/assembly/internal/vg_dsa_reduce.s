@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_reduce:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x12, [x0, #48]
 	movz x9, #1, lsl #0
 	movz x13, #0, lsl #0
@@ -240,5 +242,6 @@ vg_dsa_reduce:
 	str x3, [x0, #176]
 	cbnz x3, 215b
 214:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

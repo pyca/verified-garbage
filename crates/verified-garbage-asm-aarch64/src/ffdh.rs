@@ -19,12 +19,12 @@
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `ctx` and `scratch` must not overlap each other or `domain` (distinct Rust objects never do).
-/// * None of `ctx`, `domain` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `domain` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_precompute(ctx: *mut u64, ctx_len: usize, domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf90040a0,0xf90044a2,0xf9004ca3,0xf90048a4,0x910000a0,0xf9404401,0xf9404802,0xf9404c03
-.inst 0xd37ff844,0xeb040063,0x8b040024,0x9a840021,0xd280000a
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90040a0,0xf90044a2,0xf9004ca3,0xf90048a4,0x910000a0,0xf9404401
+.inst 0xf9404802,0xf9404c03,0xd37ff844,0xeb040063,0x8b040024,0x9a840021,0xd280000a
 20:
 .inst 0x39400023,0x91000421,0xd1000442
 cbz x3, 20b
@@ -182,7 +182,7 @@ cbnz x3, 233b
 cbnz x3, 228b
 .inst 0xd2800020,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
         vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
@@ -220,7 +220,7 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_search_cached(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -331,14 +331,14 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` or `y` (distinct Rust objects never do).
-/// * None of `domain`, `y` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_public(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf90040a0,0xf90044a1,0xf90048a2,0xf9004ca3,0x910000a0,0xf9404002,0xf9404803,0x8b030044
-.inst 0xf9006c04,0x8b030084,0xf9007004,0x39400045,0xd1000466,0x8b060046,0x394000c6,0xd2800007
-.inst 0xd2800028,0xeb0800aa,0x9a87210a,0x8a0800c6,0xd101006b,0xd378dd6b,0x8b05016b,0xd280100c
-.inst 0xeb0c016c,0x9a87210b,0x8a060149,0x8a0b0129
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90040a0,0xf90044a1,0xf90048a2,0xf9004ca3,0x910000a0,0xf9404002
+.inst 0xf9404803,0x8b030044,0xf9006c04,0x8b030084,0xf9007004,0x39400045,0xd1000466,0x8b060046
+.inst 0x394000c6,0xd2800007,0xd2800028,0xeb0800aa,0x9a87210a,0x8a0800c6,0xd101006b,0xd378dd6b
+.inst 0x8b05016b,0xd280100c,0xeb0c016c,0x9a87210b,0x8a060149,0x8a0b0129
 cbz x9, 20f
 .inst 0xf9404803,0x91001c6c,0xd343fd8c,0xf900180c,0x91000983,0xd37df063,0x91040004,0xf9002004
 .inst 0x8b030084,0xf9002404,0x8b030084,0xf9002804,0x8b030084,0xf9002c04,0x8b030084,0xf9003004
@@ -455,7 +455,7 @@ b 21f
 21:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
@@ -480,11 +480,12 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` (distinct Rust objects never do).
-/// * Neither `domain` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `domain` nor `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_domain(domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf9004460,0xf9004c61,0xf9004862,0xf9004064,0x91000060,0xd281ffea,0xf900500a",
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9004460,0xf9004c61,0xf9004862,0xf9004064,0x91000060,0xd281ffea
+.inst 0xf900500a",
         concat!("adrp x4, ", vg_sym_page!("{VG_FFDH_VETTED_GROUPS_A64}")),
         concat!("add x4, x4, ", vg_sym_pageoff!("{VG_FFDH_VETTED_GROUPS_A64}")),
         r".inst 0xd2800147
@@ -775,7 +776,7 @@ b 27f
 27:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_mul_words = sym super::dsa::vg_mont_mul_words::vg_mont_mul_words,
         vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
@@ -809,7 +810,7 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `domain`, `x`, `peer` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `domain`, `x`, `peer` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `domain`, `x`, `peer` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_exchange(out: *mut u8, out_len: usize, domain: *const u8, domain_len: usize, p_len: usize, x: *const u8, x_len: usize, peer: *const u8, peer_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -941,7 +942,7 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain`, `y`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `domain`, `y`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y`, `x` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_private(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, x: *const u8, x_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -1153,7 +1154,7 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `y` and `scratch` must not overlap each other, `domain`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `y`, `domain`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `y`, `domain`, `x` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_derive_public(y: *mut u8, y_len: usize, domain: *const u8, domain_len: usize, p_len: usize, x: *const u8, x_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -1392,7 +1393,7 @@ b 21f
 /// * `scratch_len` must be at least `16 * out_len + 32`.
 /// * The last twelve controller words and the scratch contents are private workspace.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(

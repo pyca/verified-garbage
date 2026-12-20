@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_trial:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x9, #11, lsl #0
@@ -256,5 +258,6 @@ vg_dsa_trial:
 	eor x3, x1, x8
 	and x10, x10, x3
 	cbnz x10, 20b
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

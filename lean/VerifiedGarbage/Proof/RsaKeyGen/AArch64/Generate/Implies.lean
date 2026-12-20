@@ -66,7 +66,7 @@ private def genSat : State where
   rd := [⟨0x3000, 0⟩]
   wr := [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 56⟩]
 
-theorem gen_satisfiable {stack : Nat} (h : stack = stackUse ∨ stack = stackUse + 16) :
+theorem gen_satisfiable {stack : Nat} (h : stack = stackUse ∨ stack = stackUse + 16 * 2 + 16) :
     ∃ s, (keySearchAskedContract abi stack).pre s := by
   refine ⟨genSat, ?_⟩
   sig_iff

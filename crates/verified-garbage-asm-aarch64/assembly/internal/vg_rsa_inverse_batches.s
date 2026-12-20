@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_inverse_batches:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v19.d[0], x1
 	mov v19.d[1], x2
 	movz x16, #3, lsl #0
@@ -455,5 +457,6 @@ vg_rsa_inverse_batches:
 	umov x27, v24.d[0]
 	umov x28, v24.d[1]
 	cbnz x15, 23b
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

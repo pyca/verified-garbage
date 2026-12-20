@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Scrypt.Local
 public import VerifiedGarbage.Impl.Scrypt.AArch64.Scrypt
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
@@ -1961,22 +1963,30 @@ theorem scrypt_side {p : Instr → Bool} (n : String) {pbk : Prog isa}
     | exact fun _ => hp
     | refine And.imp ?_ ?_
 
+theorem scrypt_fdepth : 16 * (scrypt (pbkName c) (pbkOf c)).aarch64Depth ≤ 96 := by
+  have hp := pbk_depth c
+  have hr := roMix_depth
+  simp only [scrypt, scryptBody, pbkCall, romixLoop, Code.aarch64Depth, Instr.frameUnits]
+  omega
+
+theorem scrypt_noDit :
+    Scrub.sideAll (fun i => !i.writesDit) (scrypt (pbkName c) (pbkOf c)) = true :=
+  scrypt_side _ (by kernel_rfl)
+    (Proof.Pbkdf2.Md.AArch64.pbkdf2_side Proof.Pbkdf2.Md.AArch64.Sha256.coreSide.pbk
+      (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).init (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).upd
+      (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).fin (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).comp)
+
 /-- `vg_scrypt` made with `c` as emitted, cleanup included
 (`Impl.Scrypt.AArch64.Fn.scrypt`): it meets its contract in constant time and
 returns without secret residue. -/
 theorem scrypt_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.Scrypt.AArch64.Fn.scrypt c.name c.suffix c.code)
-      (Spec.Scrypt.scryptContract AArch64.abi 96) 0 :=
-  Scrub.verifiedScrubbedOfC (scrypt_verified c) (Proof.Scrypt.AArch64.Scrub.scryptOk 96) (by decide)
-    (by
-      have hp := pbk_depth c
-      have hr := roMix_depth
-      simp only [scrypt, scryptBody, pbkCall, romixLoop, Code.aarch64Depth, Instr.frameUnits]
-      omega)
-    (scrypt_side _ (by kernel_rfl)
-      (Proof.Pbkdf2.Md.AArch64.pbkdf2_side Proof.Pbkdf2.Md.AArch64.Sha256.coreSide.pbk
-        (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).init (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).upd
-        (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).fin (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide c).comp))
-    (Or.inl rfl)
+      (Spec.Scrypt.scryptContract AArch64.abi (96 + 16 * 1)) 0 :=
+  recorded (d := 1) .abi (Proof.Scrypt.scrypt_local _)
+    (Scrub.verifiedScrubbedOfC (scrypt_verified c) (Proof.Scrypt.AArch64.Scrub.scryptOk 96) (by decide)
+      (scrypt_fdepth c) (scrypt_noDit c) (Or.inl rfl))
+    (recordable_scrubOfC (scrypt_fdepth c) (scrypt_noDit c))
+    (sat_argsOf (m := fun _ => 0) [0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 17, 0, 32] (by decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
 
 end VG.Proof.Scrypt.AArch64.Whole

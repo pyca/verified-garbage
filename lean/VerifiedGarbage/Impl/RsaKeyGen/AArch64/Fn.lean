@@ -33,11 +33,15 @@ def candidate (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Pr
 def primeSearch (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
   Search.code (.call ("vg_rsa_keygen_candidate" ++ suffix) (candidate suffix mm rmm))
 
+/-- `vg_rsa_key_search`'s code, cleanup included, without frame records. -/
+def keySearch.body (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
+  scrubOfC 416 32 (Generate.code (.call ("vg_rsa_prime_search" ++ suffix) (primeSearch suffix mm rmm))
+    (.call "vg_rsa_keygen_key" Key.code))
+
 /-- `vg_rsa_key_search` as emitted: the controller, which calls
 `vg_rsa_prime_search` and `vg_rsa_keygen_key`, then its cleanup over the 416
 bytes of stack it uses. -/
 def keySearch (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.framed <| scrubOfC 416 32 (Generate.code (.call ("vg_rsa_prime_search" ++ suffix) (primeSearch suffix mm rmm))
-    (.call "vg_rsa_keygen_key" Key.code))
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (keySearch.body suffix mm rmm))
 
 end VG.Impl.RsaKeyGen.AArch64.Fn

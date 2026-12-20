@@ -38,6 +38,7 @@ import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.InverseUnique
 import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.PolicyConsts
 import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.SatWitness
 import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.WorkspaceState
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
@@ -2131,7 +2132,7 @@ private theorem precomputeSat_domain (W : List (BitVec 64)) : Spec.Rsa.bytesAt (
  exact small i (List.mem_range.mp hi)
 
 private theorem precomputeSat_aux (W : List (BitVec 64)) (length : W.length=2218) :
- ∃s,(Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(Policy.tableSym,W)])).pre s :=by
+ ∃s,(Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(Policy.tableSym,W)]) 32).pre s :=by
  refine ⟨precomputeSat W,pre_consts.mpr ⟨?_,?_⟩⟩
  · sig_pre [Spec.Ffdh.generationPrecomputeContract,Spec.Ffdh.generationPrecomputeSig,Spec.Ffdh.pLenValid,
     Spec.Ffdh.domainLenValid,Spec.Ffdh.generationPrecomputedWords,Spec.Rsa.FixedBaseComb.precomputedWords,
@@ -2162,15 +2163,21 @@ private theorem precomputeSat_aux (W : List (BitVec 64)) (length : W.length=2218
        rcases hq with rfl|rfl
        all_goals apply Region.disjoint_of_sep;decide
      · intro q hq
-       simp only [abi,stackBelow,List.not_mem_nil] at hq
+       have hq : q∈stackBelow 0x8000 32 :=hq
+       rw [stackBelow_pos _ (by decide),List.mem_singleton] at hq
+       subst q
+       apply Region.disjoint_of_sep;decide
    · intro r hr
      simp only [constRegs,Abi.constRegions,List.mem_map,List.mem_singleton] at hr
      obtain ⟨c,rfl,rfl⟩:=hr
      dsimp only [precomputeSat]
      decide
 
-theorem precompute_shared_sat : ∃s,(Spec.Ffdh.generationPrecomputeContract (abi.withConsts Policy.tableConsts)).pre s :=
+theorem precompute_shared_sat32 : ∃s,(Spec.Ffdh.generationPrecomputeContract (abi.withConsts Policy.tableConsts) 32).pre s :=
  precomputeSat_aux Policy.tableWords Policy.tableWords_length
+
+theorem precompute_shared_sat : ∃s,(Spec.Ffdh.generationPrecomputeContract (abi.withConsts Policy.tableConsts)).pre s :=
+ (FrameAbi.abi.withConsts _).stackMono (by decide) (Nat.zero_le 32) precompute_shared_sat32
 
 end VG.Proof.Ffdh.AArch64.Cached
 

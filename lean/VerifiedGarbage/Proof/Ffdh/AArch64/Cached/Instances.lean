@@ -457,7 +457,7 @@ theorem key_implies : keyContract.Implies (cachedKeySearchContract abi 64) where
   pre := key_implies_pre
   post := key_implies_post
   pub := key_implies_pub
-  sat:=key_sat
+  sat:=key_sat (.inl rfl)
 
 end VG.Proof.Ffdh.AArch64.Cached.SearchProof
 

@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_parameter_candidate_sieved() {
     core::arch::naked_asm!(
-        r".inst 0xf90040e0,0xf90048e1,0xf90054e1,0xf9006ce1,0xf90044e2,0xf9004ce3,0x11000084,0xf90050e4
-.inst 0xf90060e5,0xf90064e6,0x910000e0,0xf9404001,0xf9404802,0xd2800003
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90040e0,0xf90048e1,0xf90054e1,0xf9006ce1,0xf90044e2,0xf9004ce3
+.inst 0x11000084,0xf90050e4,0xf90060e5,0xf90064e6,0x910000e0,0xf9404001,0xf9404802,0xd2800003
 20:
 .inst 0x39000023,0x91000421,0xd1000442
 cbnz x2, 20b
@@ -239,7 +239,7 @@ b 22f
 21:
 .inst 0xd2800003,0xf9404402,0xf9000043,0xd2800000
 22:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ffdh_sieve = sym crate::ffdh::vg_ffdh_sieve::vg_ffdh_sieve,
         vg_prime_table_write = sym crate::dsa::vg_prime_table_write::vg_prime_table_write,

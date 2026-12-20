@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_pow() {
     core::arch::naked_asm!(
-        r".inst 0x4e181fde,0xf9402808,0xf9403c09,0xf940200a,0xf940300b,0xf9403805,0xf9402c06,0xf940180c
-.inst 0xf9401c0f,0xd2800007
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e181fde,0xf9402808,0xf9403c09,0xf940200a,0xf940300b,0xf9403805
+.inst 0xf9402c06,0xf940180c,0xf9401c0f,0xd2800007
 bl {vg_mont_mul_words}
 .inst 0x4e183fde,0x4e181fde,0xf9402808,0xf9403009,0xf940200a,0xf940340b,0xf9403405,0xf9402c06
 .inst 0xf940180c,0xf9401c0f,0xd2800007
@@ -226,7 +226,7 @@ bl {vg_mont_mul_words}
 242:
 .inst 0xf9400203,0xf9000223,0x91002210,0x91002231,0xd10005ce
 cbnz x14, 242b
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_mul_words = sym crate::dsa::vg_mont_mul_words::vg_mont_mul_words,
         vg_rsa_square_window5 = sym crate::rsa::vg_rsa_square_window5::vg_rsa_square_window5,

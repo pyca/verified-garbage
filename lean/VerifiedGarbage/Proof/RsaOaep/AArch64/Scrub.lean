@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.SideFillT
 public import VerifiedGarbage.Impl.RsaOaep.AArch64.Fn
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Callees
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.RsaOaep.Local
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.Inst
 public import VerifiedGarbage.Proof.HashTable.AArch64
 public import VerifiedGarbage.Proof.Variants.RsaPrivateCrt.AArch64
@@ -149,29 +151,33 @@ theorem decryptP_scrubbed (c : Proof.Rsa.AArch64.CrtImpl) :
     VerifiedScrubbed target (Impl.RsaOaep.AArch64.Fn.decryptP hashes c.toCrt)
       (Spec.RsaOaep.decryptPrecomputedMdTablesContract
         (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables variants), ("mgf1", tables variants)])
-        3536) 32 := by
+        (3536 + 16 * 3)) 32 := by
   have hf := decrypt_tfill variants_mdUp c
   rw [fnsOf_hashes] at hf
   obtain ⟨hdit, ht, hd⟩ := table_depth_of_tfill (d := 221) hf (fun _ h => mem_tableFns h) (privP_side c) (privP_depth c)
     (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hv := decP_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
-  exact verifiedScrubbedOfTC (W := 3536) hv (decryptOk _ _) (by decide)
-    (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl))
+  replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 3536)
+  exact recordedT (d := 3) .abi (Proof.RsaOaep.decryptPrecomputedMdTables_local _) (verifiedScrubbedOfTC (W := 3536) hv (decryptOk _ _) (by decide)
+    hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
+    (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; decP_sat hw variants_ok.2.1)
 
 /-- `vg_rsa_oaep_encrypt_precomputed` as emitted, cleanup included. -/
 theorem encrypt_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
     VerifiedScrubbed target (Impl.RsaOaep.AArch64.Fn.encrypt hashes c.name c.code)
       (Spec.RsaOaep.encryptMdTablesContract
-        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables variants), ("mgf1", tables variants)]) 304)
-      32 := by
+        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables variants), ("mgf1", tables variants)])
+        (304 + 16 * 1)) 32 := by
   have hf := encrypt_tfill variants_mdUp c
   rw [fnsOf_hashes] at hf
   obtain ⟨hdit, ht, hd⟩ := table_depth_of_tfill (a := .call c.name c.code) (da := 0) (d := 19) hf
     (fun _ h => mem_tableFns h) c.side (Nat.le_of_eq c.depth) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hv := enc_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
-  exact verifiedScrubbedOfTC (W := 304) hv (encryptOk _ _) (by decide)
-    (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl))
+  replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 304)
+  exact recordedT (d := 1) .abi (Proof.RsaOaep.encryptMdTables_local _) (verifiedScrubbedOfTC (W := 304) hv (encryptOk _ _) (by decide)
+    hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
+    (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; enc_sat hw variants_ok.2.1)
 
 end VG.Proof.RsaOaep.AArch64.Scrub

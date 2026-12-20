@@ -26,6 +26,7 @@ meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Callee
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 public import VerifiedGarbage.Proof.RsaPss.AArch64.Shapes
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Two
+public import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.PrecomputedCorrect
 meta import VerifiedGarbage.Proof.RsaPss.AArch64.Shapes
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Two
@@ -940,8 +941,8 @@ theorem verify_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s :
     (hG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem 0x300100 (FnTable.words isa s T))
     (hsy : ((tsH.map (·.fns)).flatten ++ (tsG.map (·.fns)).flatten).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
     (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl)) :
-    (Spec.RsaPss.verifyPrecomputedMdTableContract (Vfy.verifyAbi tsH tsG) (Sgn.stk 624)).pre s := by
-  rw [show Sgn.stk 624 = 959 + 1 from rfl]
+    (Spec.RsaPss.verifyPrecomputedMdTableContract (Vfy.verifyAbi tsH tsG) (Sgn.stk 640)).pre s := by
+  rw [show Sgn.stk 640 = 975 + 1 from rfl]
   sig_pre [Spec.RsaPss.verifyPrecomputedMdTableContract, Spec.RsaPss.verifyPrecomputedMdTableSig,
     Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords,
     Abi.withTables, Sig.wordIndex, abi, argRegs, List.append_eq, _root_.List.range,
@@ -970,7 +971,7 @@ theorem verify_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s :
 
 theorem verify_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32) {dl : Nat} (hdl : dl ≤ 64)
     (hlen : w.mgf.G.len = dl) (hb : ∀ j < 8, stackArg (verifySatBase dl) j = verifyArgs j) :
-    (Vfy.verifyCK vs 624).pre (withTabs (verifySatBase dl) vs w) :=
+    (Vfy.verifyCK vs 640).pre (withTabs (verifySatBase dl) vs w) :=
   verify_pre_of hdl rfl rfl (fun j hj => (withTabs_arg _ vs w (verifySat_args dl j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
     (symsOf_distinct hl) fun H hH => by
@@ -986,7 +987,7 @@ theorem verifySat_b32 : ∀ j < 8, stackArg (verifySatBase 32) j = verifyArgs j 
 theorem verifySat_b48 : ∀ j < 8, stackArg (verifySatBase 48) j = verifyArgs j := by decide
 theorem verifySat_b64 : ∀ j < 8, stackArg (verifySatBase 64) j = verifyArgs j := by decide
 
-theorem verify_sat (hok : OK vs) : ∃ s, (Vfy.verifyCK vs 624).pre s := by
+theorem verify_sat (hok : OK vs) : ∃ s, (Vfy.verifyCK vs 640).pre s := by
   obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
   have hl := hok.2.2.2.2.1
   have hm := w.mgf.mem
@@ -1049,8 +1050,8 @@ theorem signP_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s : 
     (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl))
     (hkey : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt s.mem 0x2000 64) (Spec.Rsa.bytesAt s.mem 0x4200 32)
       (Spec.Rsa.bytesAt s.mem 0x4300 32) = some (Spec.Rsa.wordsAt s.mem 0x4800 24)) :
-    (Spec.RsaPss.signPrecomputedMdTableContract (Sgn.signPAbi tsH tsG) (Sgn.stk 3248)).pre s := by
-  rw [show Sgn.stk 3248 = 3583 + 1 from rfl]
+    (Spec.RsaPss.signPrecomputedMdTableContract (Sgn.signPAbi tsH tsG) (Sgn.stk 3296)).pre s := by
+  rw [show Sgn.stk 3296 = 3631 + 1 from rfl]
   sig_pre [Spec.RsaPss.signPrecomputedMdTableContract, Spec.RsaPss.signPrecomputedMdTableSig,
     Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords,
     Abi.withTables, Sig.wordIndex, abi, argRegs, List.append_eq, _root_.List.range, _root_.List.range.loop]
@@ -1104,7 +1105,7 @@ theorem signPSat_key (dl : Nat) (vs : List MdHash) (w : MdHash) :
 theorem signP_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32) {dl : Nat} (hdl : dl ≤ 64)
     (hlen : w.mgf.G.len = dl)
     (hb : ∀ j < 18, stackArg (signPSatBase dl) j = BitVec.ofNat 64 ((signPArgs dl).getD j 0)) :
-    (Sgn.signPCK vs 3248).pre (withTabs (signPSatBase dl) vs w) :=
+    (Sgn.signPCK vs 3296).pre (withTabs (signPSatBase dl) vs w) :=
   signP_pre_of hdl rfl rfl (fun j hj => (withTabs_arg _ vs w (signPSat_args dl j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
     (symsOf_distinct hl) (fun H hH => by
@@ -1126,7 +1127,7 @@ theorem signPSat_b48 : ∀ j < 18, stackArg (signPSatBase 48) j = BitVec.ofNat 6
 theorem signPSat_b64 : ∀ j < 18, stackArg (signPSatBase 64) j = BitVec.ofNat 64 ((signPArgs 64).getD j 0) := by
   decide
 
-theorem signP_sat (hok : OK vs) : ∃ s, (Sgn.signPCK vs 3248).pre s := by
+theorem signP_sat (hok : OK vs) : ∃ s, (Sgn.signPCK vs 3296).pre s := by
   obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
   have hl := hok.2.2.2.2.1
   have hm := w.mgf.mem
@@ -1163,7 +1164,7 @@ theorem signP_ok (hok : OK vs) (c : Proof.Rsa.AArch64.CrtImpl) :
       (Sgn.signPCK vs (RsaPkcs1Sig.AArch64.privPOf c).stack) :=
   have h : 624 ≤ (RsaPkcs1Sig.AArch64.privPOf c).stack := by
     show 624 ≤ Proof.Rsa.AArch64.stackBytes; decide
-  ⟨Sgn.signP_correct hok _ h (Nat.le_refl _), Sgn.signP_constantTime hok _ h (Nat.le_refl _), signP_sat hok⟩
+  ⟨Sgn.signP_correct hok _ h (Nat.le_refl _), Sgn.signP_constantTime hok _ h (Nat.le_refl _), RecAbi.abi.stackMonoT (Nat.le_of_ble_eq_true rfl) (signP_sat hok)⟩
 
 /-- `vg_rsa_pss_verify_precomputed`, with the tables of `vs`, calling the
 precomputed public-key operation of the implementation `v`. -/
@@ -1174,6 +1175,6 @@ theorem verify_ok (hok : OK vs) (v : Proof.Rsa.AArch64.PublicImpl) :
       (Vfy.verifyCK vs 624) :=
   have h : (RsaPkcs1Sig.AArch64.pdOf v).stack ≤ 624 := by show 16 ≤ 624; decide
   Verified.of_correct (Vfy.verify_correct hok _ (Nat.le_refl _) h)
-    (Vfy.verify_constantTime hok _ (Nat.le_refl _) h) (Vfy.verify_implies (verify_sat hok))
+    (Vfy.verify_constantTime hok _ (Nat.le_refl _) h) (Vfy.verify_implies (RecAbi.abi.stackMonoT (Nat.le_of_ble_eq_true rfl) (verify_sat hok)))
 
 end VG.Proof.RsaPss.AArch64

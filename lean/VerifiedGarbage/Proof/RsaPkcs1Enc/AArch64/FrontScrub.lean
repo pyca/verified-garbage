@@ -10,6 +10,8 @@ public import VerifiedGarbage.Impl.Scrypt.AArch64.Scrypt
 import VerifiedGarbage.Proof.Ffdh.AArch64.Scrub
 import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Callees
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
 import VerifiedGarbage.Proof.Framework.ForallLength
 
 /-!
@@ -85,7 +87,7 @@ theorem dec_verified (h : Proof.Sha256.AArch64.Compress) (c : Proof.Rsa.AArch64.
 residue. -/
 theorem front_scrubbed (h : Proof.Sha256.AArch64.Compress) (c : Proof.Rsa.AArch64.CrtImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Enc.AArch64.Fn.decryptPrecomputed (bodyName h c) (decCode h c))
-      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3776) 32 := by
+      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi (3776 + 16 * 3)) 32 := by
   obtain ⟨hs, hd⟩ := side_depth_of_fill2
     (c := Impl.RsaPkcs1Enc.AArch64.Front.code (bodyName h c) (decCode h c))
     (a := .call c.toCrt.privPName c.toCrt.privP) (b := .call h.name h.code) (da := 203) (db := 0) (d := 236)
@@ -96,7 +98,9 @@ theorem front_scrubbed (h : Proof.Sha256.AArch64.Compress) (c : Proof.Rsa.AArch6
     (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hdd : 16 * (decCode h c).aarch64Depth ≤ 3488 := by
     rw [front_depth] at hd; omega_arith
-  exact verifiedScrubbedOfC (W := 3776) (front_verified (dec_verified h c) hdd satF) (frontOk _) (by decide)
-    (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
+  replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 3776)
+  exact recorded (d := 3) .abi (Proof.RsaPkcs1Enc.decryptPrecomputed_local _) (verifiedScrubbedOfC (W := 3776) (front_verified (dec_verified h c) hdd satF) (frontOk _) (by decide)
+    hd hs (.inr (.inl rfl)))
+    (recordable_scrubOfC hd hs) (Dec.decP_sat (3536 + 48) (by decide))
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Front

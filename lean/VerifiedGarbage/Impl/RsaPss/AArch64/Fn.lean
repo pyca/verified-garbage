@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MdHashTable.AArch64
 public import VerifiedGarbage.Impl.RsaPss.AArch64.Encoding
 public import VerifiedGarbage.Impl.RsaOaep.AArch64.Fn
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-! # RSASSA-PSS with a precomputed key on AArch64: the functions as emitted
 
@@ -36,16 +37,24 @@ def mdFns (hs : List Hash) : MdFns :=
   ⟨hs.map fun h => (h.initN, h.initC), hs.map fun h => (h.compN, h.compC),
     hs.map fun h => (digestName h.P, Impl.MdHashTable.AArch64.digest h.P)⟩
 
+/-- `vg_rsa_pss_sign_precomputed`'s code, cleanup included, without frame records. -/
+def signCP.body (hs : List Hash) (c : Crt) : Prog isa :=
+  scrubOfC 3584 32 (AArch64.signCP (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) c.privPName c.privP)
+
 /-- `vg_rsa_pss_sign_precomputed` with the tables of the hash functions `hs`
 (the message's, and those MGF1 calls) and the implementation `c` of the
 private-key operation: its frame of 336 bytes over the 3248 of
 `vg_rsa_private_checked_precomputed`. -/
 def signCP (hs : List Hash) (c : Crt) : Prog isa :=
-  scrubOfC 3584 32 (AArch64.signCP (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) c.privPName c.privP)
+  Impl.Frame.AArch64.recordCalls 3 (signCP.body hs c)
+
+/-- `vg_rsa_pss_verify_precomputed`'s code, cleanup included, without frame records. -/
+def verifyC.body (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
+  scrubOfC 960 32 (AArch64.verifyC (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) pubName pub)
 
 /-- `vg_rsa_pss_verify_precomputed`, calling the public-key operation `pub`:
 its frame of 336 bytes over the 624 its callees use. -/
 def verifyC (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubOfC 960 32 (AArch64.verifyC (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) pubName pub)
+  Impl.Frame.AArch64.recordCalls 1 (verifyC.body hs pubName pub)
 
 end VG.Impl.RsaPss.AArch64.Fn

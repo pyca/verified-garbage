@@ -758,6 +758,13 @@ theorem random_sign_sat_key :
     have h : 0x2000 ≤ a.toNat ∧ a.toNat < 0x21a8 := ⟨h1, h2⟩
     simp only [randomSignSatState, h, and_self, ↓reduceIte]
 
+theorem random_sign_prevalidated_satisfiable (stack : Nat) (hb : stack < 2 ^ 32) :
+    ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi (stack + 256)).pre s :=
+  ⟨_, randomPrevalidated_of_pre (random_sign_sat_pre stack hb) (by
+    change Spec.Dsa.validatePrivateKeyBytes 128 20 (Spec.Rsa.bytesAt randomSignSatState.mem 0x2000 424) = true
+    rw [random_sign_sat_key]
+    exact VG.Proof.Dsa.validPrivateKeyWitness_valid)⟩
+
 theorem random_sign_prevalidated_verified (v : Backend) :
     Verified target (RandomSign.code (prevalidatedSignerName v) (PrevalidatedSign.sign v.mul))
       (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256)) :=
@@ -765,9 +772,6 @@ theorem random_sign_prevalidated_verified (v : Backend) :
       (randomPrevalidated_pre h).2,
     fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => random_sign_constantTime v.prevalidatedSigner s₁ s₂ t₁ t₂ u₁ u₂
       (randomPrevalidated_pre h₁) (randomPrevalidated_pre h₂),
-    ⟨_, randomPrevalidated_of_pre (random_sign_sat_pre v.stack v.stackBound) (by
-      change Spec.Dsa.validatePrivateKeyBytes 128 20 (Spec.Rsa.bytesAt randomSignSatState.mem 0x2000 424) = true
-      rw [random_sign_sat_key]
-      exact VG.Proof.Dsa.validPrivateKeyWitness_valid)⟩⟩
+    random_sign_prevalidated_satisfiable _ v.stackBound⟩
 
 end VG.Proof.Dsa.AArch64

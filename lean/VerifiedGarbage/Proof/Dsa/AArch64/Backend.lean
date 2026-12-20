@@ -83,5 +83,7 @@ structure Backend where
   /-- The functions with frame records call nothing by its address. -/
   validateNoIcall : Scrub.noIcall (Prevalidated.validate mul) = true
   validatePrivateNoIcall : Scrub.noIcall (PrevalidatedSign.validate mul) = true
+  prevalidatedNoIcall : Scrub.noIcall (Prevalidated.verify mul) = true
+  deriveNoIcall : Scrub.noIcall (Generate.deriveKey mul) = true
 
 end VG.Proof.Dsa.AArch64

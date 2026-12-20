@@ -54,6 +54,7 @@ public import VerifiedGarbage.Impl.RsaOaep.AArch64.Precomputed
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.EncCall
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.MgfTCT
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.EncCorrect
+public import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.RsaOaep.AArch64.EncMain
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.OmegaLit
@@ -1495,14 +1496,12 @@ theorem decPSat_key (vs : List MdHash) (w : MdHash) :
     show (bif _ then _ else _) = _
     rw [h2, Bool.cond_false, ha, Bool.cond_true]
 
-theorem decP_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32)
-    (c : Proof.Rsa.AArch64.CrtImpl) :
-    ∃ s, (Dec.decSpecP (tables vs) (RsaPkcs1Sig.AArch64.privPOf c).stack).pre s := by
+theorem decP_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
+    ∃ s, (Dec.decSpecP (tables vs) 3296).pre s := by
   refine ⟨withTable decPSatBase vs w, ?_⟩
   have hA : ∀ j < 19, (stackArgAddr decPSatBase j).toNat + 8 ≤ 0x300000 := by decide
   have hb : ∀ j < 19, stackArg (withTable decPSatBase vs w) j = BitVec.ofNat 64 (decPArgs.getD j 0) :=
     fun j hj => (withTable_arg _ vs w (hA j hj)).trans (decPSat_args j hj)
-  rw [show (RsaPkcs1Sig.AArch64.privPOf c).stack = 3248 from rfl]
   sig_pre [Spec.RsaOaep.decryptPrecomputedMdTablesContract, Spec.RsaOaep.decryptPrecomputedMdTablesSig,
     Spec.RsaOaep.decryptSig, Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns,
     Abi.withTables, Sig.wordIndex, AArch64.abi, AArch64.argRegs, _root_.List.range, _root_.List.range.loop,
@@ -1548,9 +1547,8 @@ def encSatBase (H : Spec.Mgf1.Hash) : State where
     ⟨0x300000, 88⟩, ⟨0x300000, 88⟩, ⟨0x10000, 80⟩]
   wr := [⟨0x1000, 64⟩, ⟨0x20000, 16640⟩]
 
-theorem enc_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32)
-    (v : Proof.Rsa.AArch64.PublicImpl) :
-    ∃ s, (Enc.encSpec (tables vs) (Enc.encP (RsaPkcs1Sig.AArch64.pdOf v))).pre s := by
+theorem enc_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
+    ∃ s, (Enc.encSpec (tables vs) 32).pre s := by
   have hha : ∀ s : State, Spec.MdHashTable.hashAt 64 (withTable s vs w).mem 0x300000 = some w.mgf.G := fun s =>
     hashAt_tableOf (held_tableOf (withTable_held s vs w)).2.1
   have hH := w.mgf.mem
@@ -1560,8 +1558,6 @@ theorem enc_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs)
   have hA : ∀ (G : Spec.Mgf1.Hash), ∀ j < 10, (stackArgAddr (encSatBase G) j).toNat + 8 ≤ 0x300000 :=
     fun _ j hj => hB j hj
   have hha' := hha (encSatBase H)
-  have hP : Enc.encP (RsaPkcs1Sig.AArch64.pdOf v) = 16 := rfl
-  rw [hP]
   have args := (show ∀ H ∈ mdHashes,
       stackArg (encSatBase H) 0 = 0x4100 ∧ stackArg (encSatBase H) 1 = 0 ∧ stackArg (encSatBase H) 2 = 0x4200 ∧
       stackArg (encSatBase H) 3 = BitVec.ofNat 64 H.len ∧ stackArg (encSatBase H) 4 = 0x20000 ∧
@@ -1628,7 +1624,7 @@ theorem decP_ok (vs : List MdHash) (h : OK vs) (c : Proof.Rsa.AArch64.CrtImpl) :
         (AArch64.abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
         ((RsaPkcs1Sig.AArch64.privPOf c).stack + 288)) :=
   Dec.decP_verified h.1 _ (by show 16 ≤ Proof.Rsa.AArch64.stackBytes; decide)
-    (let ⟨_, hw⟩ := h.mem; decP_sat hw h.2.1 c)
+    (let ⟨_, hw⟩ := h.mem; RecAbi.abi.stackMonoT (Nat.le_of_ble_eq_true rfl) (decP_sat hw h.2.1))
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, with the tables of `vs` and the
 precomputed public operation of `c`. -/
@@ -1638,6 +1634,6 @@ theorem enc_ok (vs : List MdHash) (h : OK vs) (c : Proof.Rsa.AArch64.PublicImpl)
       (Spec.RsaOaep.encryptMdTablesContract
         (AArch64.abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
         (Enc.encStack (RsaPkcs1Sig.AArch64.pdOf c))) :=
-  Enc.enc_verified h.1 _ (let ⟨_, hw⟩ := h.mem; enc_sat hw h.2.1 c)
+  Enc.enc_verified h.1 _ (let ⟨_, hw⟩ := h.mem; RecAbi.abi.stackMonoT (Nat.le_of_ble_eq_true rfl) (enc_sat hw h.2.1))
 
 end VG.Proof.RsaOaep.AArch64

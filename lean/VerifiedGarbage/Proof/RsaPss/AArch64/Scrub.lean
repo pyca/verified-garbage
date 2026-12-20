@@ -4,6 +4,8 @@ public import VerifiedGarbage.Spec.RsaPss.MdTable
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFillT
 public import VerifiedGarbage.Impl.RsaPss.AArch64.Fn
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.RsaPss.Local
 public import VerifiedGarbage.Proof.RsaPss.AArch64.Sat
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Callees
 public import VerifiedGarbage.Proof.Variants.RsaPrivateCrt.AArch64
@@ -151,29 +153,33 @@ theorem signCP_scrubbed (c : Proof.Rsa.AArch64.CrtImpl) :
     VerifiedScrubbed target (Impl.RsaPss.AArch64.Fn.signCP hashes c.toCrt)
       (Spec.RsaPss.signPrecomputedMdTableContract
         (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", tables variants), ("mgf1", tables variants)])
-        3584) 32 := by
+        (3584 + 16 * 3)) 32 := by
   have hf := sign_tfill variants_mdUp c
   rw [fnsOf_hashes, mdFns_hashes] at hf
   obtain ⟨hdit, ht, hd⟩ := table_depth_of_tfill (d := 224) hf (fun _ h => mem_tableFns h) (privP_side c) (privP_depth c)
     (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hv := Proof.RsaPss.AArch64.signP_ok variants_ok c
   rw [fnsOf_hashes, mdFns_hashes] at hv
-  exact verifiedScrubbedOfTC (W := 3584) hv (signOk _ _ _) (by decide)
-    (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl))
+  replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 3584)
+  exact recordedT (d := 3) .abi (Proof.RsaPss.signPrecomputedMdTable_local _) (verifiedScrubbedOfTC (W := 3584) hv (signOk _ _ _) (by decide)
+    hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
+    (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (Proof.RsaPss.AArch64.signP_sat variants_ok)
 
 /-- `vg_rsa_pss_verify_precomputed` as emitted, cleanup included. -/
 theorem verifyC_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPss.AArch64.Fn.verifyC hashes c.name c.code)
       (Spec.RsaPss.verifyPrecomputedMdTableContract
         (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", tables variants), ("mgf1", tables variants)])
-        960) 32 := by
+        (960 + 16 * 1)) 32 := by
   have hf := verify_tfill variants_mdUp c
   rw [fnsOf_hashes, mdFns_hashes] at hf
   obtain ⟨hdit, ht, hd⟩ := table_depth_of_tfill (a := .call c.name c.code) (da := 0) (d := 60) hf
     (fun _ h => mem_tableFns h) c.side (Nat.le_of_eq c.depth) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hv := Proof.RsaPss.AArch64.verify_ok variants_ok c
   rw [fnsOf_hashes, mdFns_hashes] at hv
-  exact verifiedScrubbedOfTC (W := 960) hv (verifyOk _ _ _) (by decide)
-    (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl))
+  replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 960)
+  exact recordedT (d := 1) .abi (Proof.RsaPss.verifyPrecomputedMdTable_local _) (verifiedScrubbedOfTC (W := 960) hv (verifyOk _ _ _) (by decide)
+    hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
+    (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (Proof.RsaPss.AArch64.verify_sat variants_ok)
 
 end VG.Proof.RsaPss.AArch64.Scrub

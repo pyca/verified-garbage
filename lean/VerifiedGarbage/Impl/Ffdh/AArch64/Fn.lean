@@ -17,6 +17,7 @@ public import VerifiedGarbage.Impl.Bignum.AArch64.SquareEightCall
 public import VerifiedGarbage.Impl.MillerRabin.AArch64.Caller
 public import VerifiedGarbage.Impl.MillerRabin.AArch64.Round
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-!
 # FFDH on AArch64, as emitted
@@ -44,35 +45,63 @@ def window : Prog isa :=
     (Impl.Rsa.AArch64.WindowShared.code
       (Impl.Rsa.AArch64.WindowFive.windowBody Impl.Bignum.AArch64.ProductDispatch.mm select))
 
+/-- `vg_ffdh_generate_key_precompute`'s code, cleanup included, without frame records. -/
+def precompute.body : Prog isa :=
+  scrubOfC 0 32 (Cached.Precompute.code Impl.Bignum.AArch64.MulFixedCall.mm)
+
 /-- `vg_ffdh_generate_key_precompute`. -/
 def precompute : Prog isa :=
-  scrubOfC 0 32 (Cached.Precompute.code Impl.Bignum.AArch64.MulFixedCall.mm)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 precompute.body)
+
+/-- `vg_ffdh_generate_key_search_cached`'s code, cleanup included, without frame records. -/
+def cachedKeySearch.body : Prog isa :=
+  scrubOfC 64 32 (Cached.Search.code
+    (.call "vg_ffdh_generate_key_cached" (Cached.Generate.code Impl.Bignum.AArch64.MulFixedCall.mm)))
 
 /-- `vg_ffdh_generate_key_search_cached`, calling
 `vg_ffdh_generate_key_cached`. -/
 def cachedKeySearch : Prog isa :=
-  scrubOfC 64 32 (Cached.Search.code
-    (.call "vg_ffdh_generate_key_cached" (Cached.Generate.code Impl.Bignum.AArch64.MulFixedCall.mm)))
+  Frame.AArch64.recordCalls 1 cachedKeySearch.body
+
+/-- `vg_ffdh_check_public`'s code, cleanup included, without frame records. -/
+def checkPublic.body : Prog isa :=
+  scrubOfC 0 32 (Domain.CheckPublic.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
 
 /-- `vg_ffdh_check_public`. -/
 def checkPublic : Prog isa :=
-  scrubOfC 0 32 (Domain.CheckPublic.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 3 checkPublic.body)
+
+/-- `vg_ffdh_check_domain`'s code, cleanup included, without frame records. -/
+def checkDomain.body : Prog isa :=
+  scrubOfC 0 32 (VettedValidation.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
 
 /-- `vg_ffdh_check_domain`. -/
 def checkDomain : Prog isa :=
-  scrubOfC 0 32 (VettedValidation.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 3 checkDomain.body)
+
+/-- `vg_ffdh_exchange`'s code, cleanup included, without frame records. -/
+def exchange.body : Prog isa :=
+  scrubOfC 0 32 (Domain.Exchange.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
 
 /-- `vg_ffdh_exchange`. -/
 def exchange : Prog isa :=
-  scrubOfC 0 32 (Domain.Exchange.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
+  Frame.AArch64.recordCalls 3 exchange.body
+
+/-- `vg_ffdh_check_private`'s code, cleanup included, without frame records. -/
+def checkPrivate.body : Prog isa :=
+  scrubOfC 0 32 (Domain.CheckPrivate.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
 
 /-- `vg_ffdh_check_private`. -/
 def checkPrivate : Prog isa :=
-  scrubOfC 0 32 (Domain.CheckPrivate.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
+  Frame.AArch64.recordCalls 3 checkPrivate.body
+
+/-- `vg_ffdh_derive_public`'s code, cleanup included, without frame records. -/
+def derivePublic.body : Prog isa :=
+  scrubOfC 0 32 (Domain.DerivePublic.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
 
 /-- `vg_ffdh_derive_public`. -/
 def derivePublic : Prog isa :=
-  scrubOfC 0 32 (Domain.DerivePublic.code window select Impl.Bignum.AArch64.SquareEightCall.mm)
+  Frame.AArch64.recordCalls 3 derivePublic.body
 
 /-- `vg_ffdh_parameter_candidate_sieved`: its own arithmetic with the
 multiplication `mm`, calling the shared round `vg_miller_rabin_round`, whose
@@ -81,10 +110,14 @@ def parameterCandidate (suffix : String) (mm rmm : Nat → Nat → Nat → Prog 
   ParameterCandidate.code ("vg_ffdh_phase_run" ++ suffix) mm
     [Impl.MillerRabin.AArch64.Caller.call ("vg_miller_rabin_round" ++ suffix) (Impl.MillerRabin.AArch64.round rmm)]
 
+/-- `vg_ffdh_generate_parameters`'s code, cleanup included, without frame records. -/
+def parameterSearch.body (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
+  scrubOfC 32 32 (Generation.Search.code
+    (.call ("vg_ffdh_parameter_candidate_sieved" ++ suffix) (parameterCandidate suffix mm rmm)))
+
 /-- `vg_ffdh_generate_parameters`'s search, calling
 `vg_ffdh_parameter_candidate_sieved`. -/
 def parameterSearch (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  scrubOfC 32 32 (Generation.Search.code
-    (.call ("vg_ffdh_parameter_candidate_sieved" ++ suffix) (parameterCandidate suffix mm rmm)))
+  Frame.AArch64.recordCalls 4 (parameterSearch.body suffix mm rmm)
 
 end VG.Impl.Ffdh.AArch64.Fn

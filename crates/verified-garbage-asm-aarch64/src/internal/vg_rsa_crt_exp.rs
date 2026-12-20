@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_exp() {
     core::arch::naked_asm!(
-        r".inst 0xf9404005,0xf94018a9,0xd344fd29,0xf940480a,0xd28007eb,0xea0b015f,0xd280000b,0x9a8b0129
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9404005,0xf94018a9,0xd344fd29,0xf940480a,0xd28007eb,0xea0b015f
+.inst 0xd280000b,0x9a8b0129
 cbz x9, 20f
 .inst 0xf9403c03,0xf9401804,0x91000884,0xd37df084,0x8b040063,0xf9006403,0xf9006803,0xf940180c
 .inst 0xf9403810,0xf9406811,0x9100018e
@@ -293,7 +294,7 @@ cbnz x3, 248b
 .inst 0xf9404c03,0x91000463,0xf9004c03,0xf9404804,0xcb030083
 cbnz x3, 247b
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_mul_5_5_4 = sym crate::rsa::vg_rsa_mul_5_5_4::vg_rsa_mul_5_5_4,
         vg_rsa_square_window5 = sym crate::rsa::vg_rsa_square_window5::vg_rsa_square_window5,

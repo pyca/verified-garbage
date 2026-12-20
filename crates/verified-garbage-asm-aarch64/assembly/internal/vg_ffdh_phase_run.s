@@ -5,6 +5,8 @@
 // gives.
 
 vg_ffdh_phase_run:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x8, [x0, #64]
 	ldr x3, [x8, #0]
 	add x4, x3, #0
@@ -427,5 +429,6 @@ vg_ffdh_phase_run:
 	ldr x3, [x0, #248]
 	sub x3, x3, #4
 	cbz x3, 211b
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

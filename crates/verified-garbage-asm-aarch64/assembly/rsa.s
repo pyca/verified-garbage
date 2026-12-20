@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_public_precompute:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x0, [x4, #128]
 	str x2, [x4, #136]
 	str x3, [x4, #144]
@@ -186,6 +188,7 @@ vg_rsa_public_precompute:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

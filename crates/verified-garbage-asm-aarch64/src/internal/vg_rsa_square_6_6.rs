@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_square_6_6() {
     core::arch::naked_asm!(
-        r".inst 0x4e181fde,0xf940180c,0xd344fd83,0xd28000e4,0x8a040184
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e181fde,0xf940180c,0xd344fd83,0xd28000e4,0x8a040184
 cbz x4, 20f
 .inst 0xd2800003
 20:
@@ -199,7 +199,7 @@ bl {vg_mont_redc8}
 .inst 0xf9401e1a,0xf940221b,0xf940261c,0xf9402a1e,0xf9403805,0xf9402806
 bl {vg_mont_finish4}
 22:
-.inst 0x4e183fde,0xd65f03c0
+.inst 0x4e183fde,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_mul_words = sym crate::dsa::vg_mont_mul_words::vg_mont_mul_words,
         vg_mont_square_wide = sym crate::dsa::vg_mont_square_wide::vg_mont_square_wide,
