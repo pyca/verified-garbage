@@ -313,6 +313,10 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
   case pop hc =>
     refine ⟨_, hc.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.1]; exact lose_frame _ _ _ _
+  case popFp hc =>
+    refine ⟨_, hc.2.2.1, ?_⟩
+    rw [show (s₁.sp + 16 - s₁.sp).toNat = 16 by bv_omega, ← hc.1]
+    exact lose_frame _ _ _ _
   case popPair hc =>
     refine ⟨_, hc.2.2.2.2.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.2.2.2.2.1]; exact lose_frame _ _ _ _
@@ -336,6 +340,36 @@ theorem below_pair_contains (sp : Addr) {n bytes d : Nat} (hd : d + 8 ≤ bytes)
     (below sp (n + bytes)).Contains (sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 d) 8 := by
   rw [Offset.sub_ofNat_eq sp (Nat.le_add_left bytes n), BitVec.add_assoc, BitVec.ofNat_add_ofNat]
   exact Offset.contains_base _ (by omega_using [hd]) (by omega_using [hn, hd])
+
+/-- `Exec.frameSp` for a frame that saves the frame pointer, from its body's. -/
+theorem frameSp_pushFp {b : Prog isa} {j : Instr} {s₀ s₁ s₂ s' : State}
+    (hp : isa.push .pushFp s₀ = some s₁) (hq : isa.pop j s₁ s₂ = some s')
+    (ih : 16 * b.aarch64Depth < 2 ^ 64 → Frame (s₁.wr ++ [below s₁.sp (16 * b.aarch64Depth)]) s₁.mem s₂.mem)
+    (hd : 16 * (b.aarch64Depth + 1) < 2 ^ 64) :
+    Frame (s₀.wr ++ [below s₀.sp (16 * (b.aarch64Depth + 1))]) s₀.mem s'.mem := by
+  simp only [isa, push] at hp
+  split at hp <;> [skip; cases hp]
+  cases hp
+  rw [Nat.mul_add, Nat.mul_one] at hd ⊢
+  obtain ⟨q, hq', f₂⟩ := pop_mem hq
+  simp only [List.head?_cons, Option.some.injEq] at hq'
+  subst hq'
+  dsimp only at f₂
+  rw [show (s₀.sp - 16 + 16 - (s₀.sp - 16)).toNat = 16 by rw [BitVec.add_comm, BitVec.add_sub_cancel]; rfl] at f₂
+  have f₁ := ih (by omega_using [hd])
+  have f₀ := Frame.write (Frame.write (Frame.refl (s₀.wr ++ [below s₀.sp (16 * b.aarch64Depth + 16)]) s₀.mem)
+    (List.mem_append_right _ (List.mem_singleton_self _)) s₀.fp (below_frame_contains s₀.sp _ hd))
+    (List.mem_append_right _ (List.mem_singleton_self _)) (s₀.gpr .x30)
+    (below_pair_contains s₀.sp (bytes := 16) (d := 8) (by decide) hd)
+  refine Frame.trans (Frame.trans f₀ (Frame.sub f₁ fun r hr => ?_)) (Frame.sub f₂ fun r hr => ?_)
+  · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | hr | rfl
+    · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun x hx => by
+        simp only [Region.Contains] at hx; omega_using [hx]⟩
+    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+    · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_body s₀.sp _⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_frame s₀.sp _ hd⟩
 
 /-- Code changes memory only within the regions it may write and within
 `16 * aarch64Depth` bytes below the stack pointer (its frames). -/
@@ -461,6 +495,8 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
       · simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
           below_sub (by omega_using []) hd⟩
+
+    case pushFp => exact frameSp_pushFp hp hq ih hd
 
     case allocDyn r tmp max =>
       simp only [isa, push] at hp

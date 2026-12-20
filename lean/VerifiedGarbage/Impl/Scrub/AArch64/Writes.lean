@@ -20,7 +20,8 @@ code keeps every other register is `Clear.of_keeps`
 namespace VG.AArch64
 
 /-- The register an instruction writes, if it writes exactly one (a frame's
-pop writes its register, `allocDyn` and `freeDyn` their scratch register);
+pop writes its register, `popFp` `x30`, `allocDyn` and `freeDyn` their
+scratch register);
 none for `ldp` and a pair frame's pop (`popPair`), which write two
 (`dsts`). -/
 def dstOf : Instr → Option Reg
@@ -29,9 +30,10 @@ def dstOf : Instr → Option Reg
   | .lsr _ d .. | .lsl _ d .. | .madd _ d .. | .mul _ d .. | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .movz _ d .. | .movn _ d ..
   | .addSp d _ | .movk _ d .. | .ldr _ d .. | .ldrb d .. | .ldrSp d _ | .pop d | .allocDyn _ d _ | .freeDyn d | .umov _ d .. | .mrsDit d => some d
   | .ldrTbl _ d .. => some d
+  | .popFp => some .x30
   | .cselc _ d .. | .csneg _ d .. => some d
   | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
-  | .ldp .. | .stp .. | .pushPair .. | .popPair .. | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
+  | .ldp .. | .stp .. | .pushPair .. | .popPair .. | .pushFp | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=

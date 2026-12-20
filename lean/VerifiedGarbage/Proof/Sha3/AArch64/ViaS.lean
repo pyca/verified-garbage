@@ -107,7 +107,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
       s₁.wr = ⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩ :: s.wr ∧ s₁.rd = s.rd ∧
       s₁.syms = s.syms ∧ MemOff [⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩] s.mem s₁.mem := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
-  case allocDyn => simp only [fixedFrame, Bool.false_eq_true] at hi
+  case allocDyn | pushFp => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
     rename_i hb
@@ -137,7 +137,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
 theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hi : fixedFrame i = true) :
     pushBytes i = 16 * i.frameUnits := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
-  case allocDyn => simp only [fixedFrame, Bool.false_eq_true] at hi
+  case allocDyn | pushFp => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
     rename_i hb
@@ -152,7 +152,8 @@ theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (
 
 /-- What a push leaves, for frames of every size: it moves `sp` down by `n`
 bytes, changing memory only in them, and gives the frame the bytes from `k`
-above the new `sp` (16 for `allocDyn`, the back chain below them). -/
+above the new `sp` (16 for `allocDyn`, the back chain below them, and for
+`pushFp`, its frame record). -/
 theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ n k, k ≤ n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
       s₁.wr = ⟨s₁.sp + BitVec.ofNat 64 k, n - k⟩ :: s.wr ∧ MemOff [⟨s₁.sp, n⟩] s.mem s₁.mem := by
@@ -166,6 +167,15 @@ theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
         by rw [Nat.add_sub_cancel]; rfl, ?_⟩
       exact memOff_write_in ⟨_, List.mem_singleton_self _, by
         simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩ _ _
+    case pushFp =>
+      simp only [isa, push] at h
+      split at h <;> cases h
+      rename_i hc
+      refine ⟨16, 16, Nat.le_refl _, hc, rfl, rfl, fun x hx => ?_⟩
+      refine (memOff_write_in ⟨_, List.mem_singleton_self _, ?_⟩ _ _ x hx).trans
+        (memOff_write_in ⟨_, List.mem_singleton_self _, ?_⟩ _ _ x hx)
+      · simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega
+      · simp only [Region.Contains, BitVec.add_comm _ 8, BitVec.add_sub_cancel]; decide
   · obtain ⟨hn, h₁, hw, -, -, ho⟩ := push_spec h hf
     exact ⟨pushBytes i, 0, Nat.zero_le _, hn, h₁, by rw [hw, BitVec.add_zero, h₁, Nat.sub_zero],
       by rwa [h₁]⟩

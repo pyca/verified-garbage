@@ -240,7 +240,7 @@ theorem noResidue_of_verified {c : Prog isa} {k : Contract isa} {r : Nat}
     (hv : Verified target c k)
     (h : ∃ hc, (rtaintB.check init c hc).any (doneB r) = true) :
     NoResidue c k r := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu _ e₁ e₂
   obtain ⟨hc, h⟩ := h
   cases hτ : rtaintB.check init c hc with
   | none => rw [hτ] at h; cases h

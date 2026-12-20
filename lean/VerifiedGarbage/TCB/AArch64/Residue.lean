@@ -40,13 +40,14 @@ buffers) is taken as given: a secret the caller passed in a register, or
 left in one, is the caller's. So are the return addresses the code's calls
 leave in `x30`, and what a linker veneer may leave in `x16`, `x17` and the
 flags (`State.unknowns`), which the two runs share: they are where the code
-is, not data. So is what replaces the bytes of a frame the function released
+is, not data. So is the frame pointer (`State.fp`), the address of the
+caller's frame record, which a frame may store. So is what replaces the bytes of a frame the function released
 (`lose`, `TCB/AArch64/Isa.lean`): the unknowns say which bytes are replaced
 and by what, the same in both runs, so a byte that is not replaced is
 compared as the function left it, and a frame that held a secret must
 still be wiped.
 
-Not covered, because the model does not have them: `x18` and `x29` (which
+Not covered, because the model does not have them: `x18` (which
 no modelled instruction changes, see `TCB/AArch64/Target.lean`), FPCR and
 FPSR (which no modelled instruction reads or writes), the SVE and SME
 registers, and microarchitectural state.
@@ -60,7 +61,8 @@ namespace VG.AArch64
 the code may read and write, every general-purpose register (but the low
 `retBits` bits of `x0`, the result), the stack pointer, the condition flags,
 PSTATE.DIT, every SIMD and floating-point register, and every byte of memory
-outside those regions. -/
+outside those regions. Not the frame pointer, which is on return what it was
+on entry, whatever the code (`popFp`, `TCB/AArch64/Isa.lean`). -/
 def Outside (retBits : Nat) (s₁ s₂ : State) : Prop :=
   s₁.rd = s₂.rd ∧ s₁.wr = s₂.wr ∧
   (∀ r, r ≠ .x0 → s₁.gpr r = s₂.gpr r) ∧
@@ -74,7 +76,7 @@ def Outside (retBits : Nat) (s₁ s₂ : State) : Prop :=
 secret residue (see the module docs). -/
 def NoResidue (c : Prog isa) (k : Contract isa) (retBits : Nat) : Prop :=
   ∀ s₁ s₂ t₁ t₂ s₁' s₂', k.pre s₁ → k.pre s₂ → k.pub s₁ s₂ → Outside 0 s₁ s₂ →
-    s₁.unknowns = s₂.unknowns →
+    s₁.unknowns = s₂.unknowns → s₁.fp = s₂.fp →
     Exec isa c s₁ t₁ s₁' → Exec isa c s₂ t₂ s₂' → Outside retBits s₁' s₂'
 
 end VG.AArch64

@@ -11,9 +11,13 @@ public import VerifiedGarbage.TCB.AArch64.Residue
 
 AAPCS64 (Arm's "Procedure Call Standard for the Arm 64-bit Architecture"):
 integer/pointer arguments arrive in `x0`–`x7`; `x19`–`x28` and the frame
-pointer `x29` are callee-saved, as is `sp`. The model excludes `x29`,
-so every instruction preserves the inherited frame pointer, including during
-execution (Apple's ABI requires a valid frame pointer at all times).
+pointer `x29` are callee-saved, as is `sp`. `x29` (`State.fp`) is no
+instruction's operand: only the push and pop of a frame record (`pushFp`,
+`popFp`) use it, so that at every instruction it addresses a frame record,
+the caller's or the function's (Apple's ABI requires a valid frame pointer at
+all times), and on return it is what it was on entry, whatever the code: the
+pop faults unless it loads the value the push stored. `abiPreserved` does not
+repeat it (`Exec.fp`, `Proof/Framework/AArch64/Inline.lean`, proves it).
 The printer ends every function with `ret`, which returns to the address
 in the link register `x30`, so `x30`
 must be unchanged on exit. `x18` is the platform register (reserved on Apple

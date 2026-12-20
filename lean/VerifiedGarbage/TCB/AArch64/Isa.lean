@@ -24,8 +24,12 @@ Modelling choices:
   code for Apple platforms*) and Windows points it at the thread's TEB
   (*Overview of ARM64 ABI conventions*), so it may change under a function
   that writes it, and restoring it before returning is not enough.
-* `x29` is not modelled either: the portable target keeps the inherited
-  frame pointer intact throughout execution. AAPCS64 section 6.4.6 delegates
+* `x29`, the frame pointer, is separate (`State.fp`), as the stack pointer
+  is: no instruction has it as an operand, so it never holds data. Only the
+  push and pop of a frame record (`pushFp`/`popFp`) read or write it, so it
+  always addresses a frame record, the caller's or that of a frame that is
+  open, and all code leaves it as it was (`Exec.fp`,
+  `Proof/Framework/AArch64/Inline.lean`). AAPCS64 section 6.4.6 delegates
   frame-chain requirements to the platform; Apple requires `x29` to always
   address a valid frame record, even when a leaf function omits its own
   record (*Writing ARM64 code for Apple platforms*, "Respect the purpose of
@@ -33,7 +37,7 @@ Modelling choices:
   `x29` would not satisfy that requirement.
   https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms
 * The stack pointer is separate. Only frame delimiters (`push`/`pop`,
-  `pushPair`/`popPair`, `alloc`/`free` and `allocDyn`/`freeDyn`) write it. `addSp` computes a stack-relative pointer, and
+  `pushPair`/`popPair`, `pushFp`/`popFp`, `alloc`/`free` and `allocDyn`/`freeDyn`) write it. `addSp` computes a stack-relative pointer, and
   `ldrSp` loads a 64-bit word from `[sp, #off]` (including arguments passed
   on the stack), and `strSp` stores one there (into a frame). Register number 31, SP or the zero register, is otherwise
   never an operand.
@@ -257,6 +261,8 @@ structure State where
   unknowns : Nat → BitVec 64 := fun _ => 0
   /-- The address of each `static` the code can name (`adrSym`), by name. -/
   syms : String → BitVec 64 := fun _ => 0
+  /-- The frame pointer, `x29`. -/
+  fp : BitVec 64 := 0
 
 inductive LogicOp | and | orr | eor
   deriving DecidableEq, Repr
@@ -621,6 +627,14 @@ inductive Instr
   frame of `bytes` bytes (as for `pushPair`), which loads `t1` and `t2`,
   which must differ, from its bottom (see `pop`) -/
   | popPair (t1 t2 : Reg) (bytes : Nat)
+  /-- `stp x29, x30, [sp, #-16]!` (STP, 64-bit, pre-index) and `mov x29, sp`
+  (MOV (to/from SP), an alias of `add x29, sp, #0`): the push of a frame
+  record, the frame pointer and then `x30`, which the frame pointer then
+  addresses (see `push`) -/
+  | pushFp
+  /-- `ldp x29, x30, [sp], #16` (LDP, 64-bit, post-index): the pop of the
+  frame of `pushFp` (see `pop`) -/
+  | popFp
   /-- `sub sp, sp, #bytes`, opening an aligned frame (only `push`). -/
   | alloc (bytes : Nat)
   /-- `add sp, sp, #bytes`, closing that frame (only `pop`). -/
@@ -1524,7 +1538,8 @@ def exec : Instr → State → Option State
   | .barrier _, s => some s
   -- Frame delimiters execute only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
-  | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .alloc _, _ | .free _, _
+  | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .pushFp, _ | .popFp, _
+  | .alloc _, _ | .free _, _
   | .allocDyn .., _ | .freeDyn _, _ | .blr _, _ => none
 
 def addrs : Instr → State → List Addr
@@ -1547,6 +1562,8 @@ def addrs : Instr → State → List Addr
   | .pop _, s => [s.sp]
   | .pushPair _ _ bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]
   | .popPair .., s => [s.sp, s.sp + 8]
+  | .pushFp, s => [s.sp - 16, s.sp - 16 + 8]
+  | .popFp, s => [s.sp, s.sp + 8]
   -- The address of the back chain it stores (see `push`), from which its
   -- probes' addresses follow.
   | .allocDyn r _ _, s => [s.sp - (s.gpr r + 16)]
@@ -1640,6 +1657,21 @@ whose return address (`x30`) is its lowest word, as Go's arm64 unwinder
 reads it, and Go's assembler records how it moves the stack pointer
 (as it does for `alloc`/`free`, but not for `push`/`pop`).
 
+`pushFp` is two instructions, which are always printed together. The first,
+`stp x29, x30, [sp, #-16]!`, is "STP" as above with `t = 29` and `t2 = 30`:
+it stores the frame pointer and `x30`, the return address on entry, as the
+frame record that AAPCS64 6.4.6, "The Frame Pointer", lays out: "The lowest
+addressed double-word shall point to the previous frame record and the
+highest addressed double-word shall contain the value passed in LR on entry
+to the current function." The second, `mov x29, sp`, DDI 0487 C6.2 "MOV
+(to/from SP)", an alias of "ADD (immediate)" with an immediate of 0 (`X[29]
+= SP[] + 0`), makes it the frame pointer's. The record's bytes are in no
+region, as `allocDyn`'s back chain is in none (the region above them, whose
+place the head of `wr` keeps, is empty), so the code in the frame cannot
+change them: a profiler that follows the records from `x29` finds the
+callers at every instruction in the frame. Code that needs memory of its own
+opens another frame in it.
+
 `allocDyn r tmp max` pushes a frame of `v + 16` bytes, where `v` is the
 value of `r` and `S` that of `sp`, in a loop: "ADD (immediate)" (`mov tmp,
 sp`, `X[tmp] = SP[]`), "SUB (shifted register)" (`tmp := S − v`) and "ADD
@@ -1688,6 +1720,12 @@ def push : Instr → State → Option State
       let mem := (s.mem.write sp 8 (s.gpr t1)).write (sp + 8) 8 (s.gpr t2)
       some { s with sp := sp, mem := mem, wr := ⟨sp, bytes⟩ :: s.wr }
     else none
+  | .pushFp, s =>
+    if 16 ≤ s.sp.toNat then
+      let sp := s.sp - 16
+      let mem := (s.mem.write sp 8 s.fp).write (sp + 8) 8 (s.gpr .x30)
+      some { s with sp := sp, fp := sp, mem := mem, wr := ⟨sp + 16, 0⟩ :: s.wr }
+    else none
   | _, _ => none
 
 /-- The memory once the `n` bytes at `a`, a released frame, are below the
@@ -1729,11 +1767,15 @@ for the frame of `alloc bytes`. `popPair t1 t2 bytes` (`ldp xt1, xt2,
 `X[t2] = data2`; `SP[] = address + offset`, under the conditions on `bytes`
 of `pushPair` and on the frame of `pop`; `t1 = t2` is CONSTRAINED
 UNPREDICTABLE ("LDP", "if t == t2 … CONSTRAINED UNPREDICTABLE"), so it
-faults. `freeDyn tmp`, for the frame of `allocDyn`, is "LDR (immediate)"
+faults. `popFp` (`ldp x29, x30, [sp], #16`) is the same instruction
+with `t = 29` and `t2 = 30`, for the frame of `pushFp`, which has an empty
+region 16 above `sp`; it faults also unless the doublewords it loads are
+those that the push stored, so that it restores the caller's frame pointer
+and return address. `freeDyn tmp`, for the frame of `allocDyn`, is "LDR (immediate)"
 of `tmp` at `[sp]`, the back chain, then "ADD (immediate)" (`mov sp, tmp`,
 `SP[] = X[tmp]`): it faults unless the stack pointer and the writable
 regions are those the push left, the frame being the region at their head,
-of `v` bytes 16 above `sp`, and the back chain holds the stack pointer `v +
+of `v` bytes, not 0 (`pushFp`'s), 16 above `sp`, and the back chain holds the stack pointer `v +
 16` above `sp`, which it leaves in `tmp` too. The released frame's bytes are then below
 the stack pointer, and are `lose`'s: the next of the state's `unknowns`,
 two for each doubleword of the frame, say what each holds. -/
@@ -1742,7 +1784,7 @@ def pop : Instr → State → State → Option State
     match s₁.wr.head? with
     | some ⟨b, v⟩ =>
       let sp := s₂.sp + BitVec.ofNat 64 (v + 16)
-      if b = s₁.sp + 16 ∧ s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₂.mem.read s₂.sp 8 = sp then
+      if b = s₁.sp + 16 ∧ s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₂.mem.read s₂.sp 8 = sp ∧ 0 < v then
         some { s₂.write .x tmp sp with
           sp := sp, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp (v + 16) s₂.unknowns,
           unknowns := fun n => s₂.unknowns (n + (v + 16) / 4) }
@@ -1770,6 +1812,15 @@ def pop : Instr → State → State → Option State
         sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,
         mem := lose s₂.mem s₂.sp bytes s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + bytes / 4) }
+    else none
+  | .popFp, s₁, s₂ =>
+    if s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp + 16, 0⟩ ∧
+        s₂.mem.read s₂.sp 8 = s₁.mem.read s₁.sp 8 ∧
+        s₂.mem.read (s₂.sp + 8) 8 = s₁.mem.read (s₁.sp + 8) 8 then
+      some { s₂.write .x .x30 (s₂.mem.read (s₂.sp + 8) 8) with
+        fp := s₂.mem.read s₂.sp 8, sp := s₂.sp + 16, wr := s₂.wr.tail,
+        mem := lose s₂.mem s₂.sp 16 s₂.unknowns,
+        unknowns := fun n => s₂.unknowns (n + 4) }
     else none
   | _, _, _ => none
 

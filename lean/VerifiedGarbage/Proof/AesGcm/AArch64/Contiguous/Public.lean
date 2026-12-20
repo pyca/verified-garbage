@@ -233,7 +233,7 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
       have hb : (leafContract r).pre u := ⟨w.caller pb.1,w.powers pb.2.1,br (both ▸ ok)⟩
       rintro _ _ _ _ _ _ ⟨rfl,rfl⟩ ea eb
       exact ⟨(right ⟨_,ha⟩).verified.2.1 _ _ _ _ _ _ ha hb (v.pub w pub) ea eb,trivial⟩
-  · intro a b τ υ x y pa pb pub out unknown ea eb
+  · intro a b τ υ x y pa pb pub out unknown fp ea eb
     cases ea with | seq ga ba =>
      cases eb with | seq gb bb =>
       obtain ⟨_,_,xa,v,ev,al,ar⟩ := g.run a pa
@@ -241,9 +241,10 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
       obtain ⟨_,rfl⟩ := Exec.det xa ga
       obtain ⟨_,rfl⟩ := Exec.det xb gb
       have pu := v.pub w pub
-      have ou := g.residue _ _ _ _ _ _ pa pb pub out unknown ga gb
+      have ou := g.residue _ _ _ _ _ _ pa pb pub out unknown fp ga gb
       obtain ⟨_,ua,ub⟩ := execBlock_unknowns (Exec.block_eq (T := target) ga) (Exec.block_eq (T := target) gb)
       have un := ua.trans (unknown.trans ub.symm)
+      have fp' := (Exec.fp ga).trans (fp.trans (Exec.fp gb).symm)
       have same := g.same pa pb pub
       cases ba with
       | iteT hit go =>
@@ -252,7 +253,7 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
         | iteT _ go' =>
           have ha : (leafContract l).pre _ := ⟨v.caller pa.1,v.powers pa.2.1,al ok⟩
           have hb : (leafContract l).pre _ := ⟨w.caller pb.1,w.powers pb.2.1,bl (same ▸ ok)⟩
-          exact (left ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un go go'
+          exact (left ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un fp' go go'
         | iteF miss _ => rw [ew,← same,ok] at miss; cases miss
       | iteF miss go =>
         have ok := Option.some.inj (ev.symm.trans miss)
@@ -261,7 +262,7 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
         | iteF _ go' =>
           have ha : (leafContract r).pre _ := ⟨v.caller pa.1,v.powers pa.2.1,ar ok⟩
           have hb : (leafContract r).pre _ := ⟨w.caller pb.1,w.powers pb.2.1,br (same ▸ ok)⟩
-          exact (right ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un go go'
+          exact (right ⟨_,ha⟩).noResidue _ _ _ _ _ _ ha hb pu ou un fp' go go'
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Guard
 
@@ -359,7 +360,7 @@ private theorem firstRun {s : State} (c : Caller s) :
   exact ⟨keep,x10,hit⟩
 
 private theorem firstOutside : NoResidue (.block firstCode) (leafContract standard) 0 := by
-  intro a b τ υ s t pa pb pub out un ea eb
+  intro a b τ υ s t pa pb pub out un fp ea eb
   have ra := Exec.block_eq (T := target) ea
   have rb := Exec.block_eq (T := target) eb
   rw [execBlock_cons_of (loadRun pa.1)] at ra
@@ -378,7 +379,7 @@ private theorem firstOutside : NoResidue (.block firstCode) (leafContract standa
     · simpa only [loaded,gpr_write_of_ne _ _ _ (by decide : Reg.x0 ≠ .x10)] using x0
   exact Residue.noResidue_of_blind (c := .block (limitCode 97)) (by decide +kernel)
     (⟨fun _ => True,fun _ _ => True,fun _ _ => True,none⟩ : Contract isa) 0 _ _ _ _ _ _ trivial trivial trivial
-    eq un (.block ha) (.block hb)
+    eq un fp (.block ha) (.block hb)
 
 private def shortBranch (p : State → Prop) (accept : ∀ {s}, intermediate s → p s) : Branch standard short p firstCode (.zero .x .x11) where
   take s := decide ((stackArg s 0).toNat<97)
@@ -567,7 +568,7 @@ theorem public_verified {v : GcmImpl} {g : GhashWithImpl} (facts : BackendFacts 
   have raw := verified facts
   refine ⟨raw.verified.of_implies ⟨fun _ => public_pre,fun _ _ _ => public_post,fun _ _ _ _ => public_pub,
     ⟨_,example_pre true⟩⟩,?_,fun ty _ h => by cases ty <;> cases h⟩
-  intro a b τ υ x y pa pb pub out unknown ea eb
-  exact raw.noResidue _ _ _ _ _ _ (public_pre pa) (public_pre pb) (public_pub pub) out unknown ea eb
+  intro a b τ υ x y pa pb pub out unknown fp ea eb
+  exact raw.noResidue _ _ _ _ _ _ (public_pre pa) (public_pre pb) (public_pub pub) out unknown fp ea eb
 
 end VG.Proof.AesGcm.AArch64.Contiguous

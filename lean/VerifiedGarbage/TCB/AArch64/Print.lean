@@ -350,6 +350,8 @@ def Instr.ins : Instr → List Ins
   | .pop r => [.raw s!"ldr {r.name .x}, [sp], #16"]
   | .pushPair t1 t2 bytes => [.raw s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
   | .popPair t1 t2 bytes => [.raw s!"ldp {t1.name .x}, {t2.name .x}, [sp], #{bytes}"]
+  | .pushFp => [.raw "stp x29, x30, [sp, #-16]!", .raw "mov x29, sp"]
+  | .popFp => [.raw "ldp x29, x30, [sp], #16"]
   | .addSp d imm => [.op "add" [d.ox, .sp, .imm imm]]
   | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b => [.op "sub" [.sp, .sp, .imm b], probeIns]
   | .free bytes => (freeParts bytes).map fun b => .op "add" [.sp, .sp, .imm b]
@@ -459,12 +461,12 @@ def emitter : Emitter isa where
   reservedDoc n := if n = 0 then none else some s!"the {n} bytes of stack below the stack pointer"
   callBytes := 0
   frameBytes
-    | .push _ => 16
+    | .push _ | .pushFp => 16
     | .pushPair _ _ bytes | .alloc bytes => bytes
     | .allocDyn _ _ max => max + 16
     | _ => 0
   frameAccesses
-    | .push _ | .pushPair .. => [0]
+    | .push _ | .pushPair .. | .pushFp => [0]
     | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
     | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 16))
     | _ => []

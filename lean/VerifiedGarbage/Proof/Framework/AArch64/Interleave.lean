@@ -160,7 +160,7 @@ structure Frame (xb : Reg) (F : Fp) (s s' : State) : Prop where
   unknowns : s'.unknowns = s.unknowns
   syms : s'.syms = s.syms
   dit : s'.dit = s.dit
-
+  fp : s'.fp = s.fp
 
 /-! ## Bits -/
 
@@ -195,11 +195,11 @@ theorem testBit_range (off n o : Nat) : (range off n).testBit o = decide (off �
 
 theorem state_ext {s t : State} (hg : s.gpr = t.gpr) (hsp : s.sp = t.sp) (hc : s.flags = t.flags)
     (hv : s.v = t.v) (hm : s.mem = t.mem) (hrd : s.rd = t.rd) (hwr : s.wr = t.wr)
-    (hu : s.unknowns = t.unknowns) (hy : s.syms = t.syms) (hd : s.dit = t.dit) : s = t := by
+    (hu : s.unknowns = t.unknowns) (hy : s.syms = t.syms) (hd : s.dit = t.dit) (hf : s.fp = t.fp) : s = t := by
   cases s; cases t
-  simp only [State.flags, Prod.mk.injEq] at hg hsp hc hv hm hrd hwr hu hy hd
+  simp only [State.flags, Prod.mk.injEq] at hg hsp hc hv hm hrd hwr hu hy hd hf
   obtain ⟨h1, h2, h3, h4⟩ := hc
-  subst hg hsp h1 h2 h3 h4 hv hm hrd hwr hu hy hd; rfl
+  subst hg hsp h1 h2 h3 h4 hv hm hrd hwr hu hy hd hf; rfl
 
 theorem read_congr {m m' : Mem} {a : Addr} {n : Nat}
     (h : ∀ k < n, m (a + BitVec.ofNat 64 k) = m' (a + BitVec.ofNat 64 k)) : m.read a n = m'.read a n := by
@@ -243,6 +243,7 @@ theorem Frame.write {F : Fp} {s : State} (sz : Size) (d : Reg) (v : BitVec sz.bi
   unknowns := rfl
   syms := rfl
   dit := rfl
+  fp := rfl
 
 theorem Frame.awc {F : Fp} {s : State} (sz : Size) (d : Reg) (a b : BitVec sz.bits) (c : Bool)
     (hd : F.gw.testBit d.ctorIdx = true) (hc : F.cw = true) : Frame xb F s (s.addWithCarry sz d a b c) where
@@ -256,6 +257,7 @@ theorem Frame.awc {F : Fp} {s : State} (sz : Size) (d : Reg) (a b : BitVec sz.bi
   unknowns := rfl
   syms := rfl
   dit := rfl
+  fp := rfl
 
 theorem Frame.setV {F : Fp} {s : State} (d : VReg) (x : BitVec 128)
     (hd : F.vw.testBit d.ctorIdx = true) : Frame xb F s (s.setV d x) where
@@ -271,6 +273,7 @@ theorem Frame.setV {F : Fp} {s : State} (d : VReg) (x : BitVec 128)
   unknowns := rfl
   syms := rfl
   dit := rfl
+  fp := rfl
 
 theorem Frame.store {F : Fp} {s s' : State} {off n : Nat} {v : BitVec (8 * n)}
     (hm : ∀ o, off ≤ o → o < off + n → F.mw.testBit o = true)
@@ -282,7 +285,7 @@ theorem Frame.store {F : Fp} {s s' : State} {off n : Nat} {v : BitVec (8 * n)}
       gpr := fun _ _ => rfl, v := fun _ _ => rfl, c := fun _ => rfl,
       mem := fun x hx => write_frame _ _ _ _ _ fun k hk e => hx (off + k) (hm _ (by omega_using []) (by omega_using [hk]))
         (by rw [e, BitVec.add_assoc, BitVec.ofNat_add]),
-      sp := rfl, rd := rfl, wr := rfl, unknowns := rfl, syms := rfl, dit := rfl }
+      sp := rfl, rd := rfl, wr := rfl, unknowns := rfl, syms := rfl, dit := rfl, fp := rfl }
   · cases h
 
 theorem Frame.trans {F : Fp} {s s₁ s₂ : State} (h₁ : Frame xb F s s₁) (h₂ : Frame xb F s₁ s₂) (hb : s₁.gpr xb = s.gpr xb) :
@@ -297,6 +300,7 @@ theorem Frame.trans {F : Fp} {s s₁ s₂ : State} (h₁ : Frame xb F s s₁) (h
   unknowns := h₂.unknowns.trans h₁.unknowns
   syms := h₂.syms.trans h₁.syms
   dit := h₂.dit.trans h₁.dit
+  fp := h₂.fp.trans h₁.fp
 
 theorem store_gpr {s s' : State} {a : Addr} {n : Nat} {v : BitVec (8 * n)} (h : s.store a n v = some s') : s'.gpr = s.gpr := by
   simp only [State.store] at h
@@ -371,7 +375,7 @@ theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : 
                 simp only [Nat.testBit_or, testBit_gbit, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
                 simp only [State.write, hr.1, hr.2, ite_false]
               v := fun _ _ => rfl, c := fun _ => rfl, mem := fun _ _ => rfl, sp := rfl, rd := rfl, wr := rfl,
-              unknowns := rfl, syms := rfl, dit := rfl }
+              unknowns := rfl, syms := rfl, dit := rfl, fp := rfl }
       · cases he
   all_goals first
     | (cases hf; simp only [exec, Option.some.injEq] at he; subst he
@@ -1365,6 +1369,7 @@ theorem exec_comm {i j : Instr} {F G : Fp} (hi : fp xb i = some F) (hj : fp xb j
       · rw [f2.unknowns, f1.unknowns, g2.unknowns, g1.unknowns]
       · rw [f2.syms, f1.syms, g2.syms, g1.syms]
       · rw [f2.dit, f1.dit, g2.dit, g1.dit]
+      · rw [f2.fp, f1.fp, g2.fp, g1.fp]
 
 
 /-! ## Blocks -/

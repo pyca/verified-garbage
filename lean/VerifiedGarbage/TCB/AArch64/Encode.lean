@@ -458,6 +458,11 @@ def Instr.encode : Instr → Option (List Nat)
     if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 then
       some [0xA8C00000 ||| (bytes / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| r31 * 2 ^ 5 ||| t1.index]
     else none
+  -- As `pushPair` and `popPair`, with `Rt = 29`, `Rt2 = 30` and 16 bytes;
+  -- "ADD (immediate)", 64-bit, `imm12 = 0`, `Rn = 31` (SP), `Rd = 29`.
+  | .pushFp => some [0xA9800000 ||| 126 * 2 ^ 15 ||| 30 * 2 ^ 10 ||| r31 * 2 ^ 5 ||| 29,
+      0x91000000 ||| r31 * 2 ^ 5 ||| 29]
+  | .popFp => some [0xA8C00000 ||| 2 * 2 ^ 15 ||| 30 * 2 ^ 10 ||| r31 * 2 ^ 5 ||| 29]
   | .vop op => op.encode.map ([·])
   -- "LDR (immediate, SIMD&FP)", "STR (immediate, SIMD&FP)", 128-bit,
   -- unsigned offset: `00 111 1 01 opc imm12 Rn Rt`, `imm12 = off / 16`.

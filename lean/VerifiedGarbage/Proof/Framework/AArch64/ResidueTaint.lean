@@ -430,7 +430,7 @@ contract. -/
 theorem noResidue_of_check {c : Prog isa} {r : Nat}
     (h : ∃ hc, (rtaint.check init c hc).any (done r) = true) (k : Contract isa) :
     NoResidue c k r := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' _ _ _ ho hu e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' _ _ _ ho hu _ e₁ e₂
   obtain ⟨hc, h⟩ := h
   cases hτ : rtaint.check init c hc with
   | none => rw [hτ] at h; cases h
@@ -713,7 +713,7 @@ whatever its contract. -/
 theorem noResidue_of_check {c : Prog isa} {r : Nat}
     (h : ∃ hc, (rtaintL.check init c hc).any (done r) = true) (k : Contract isa) :
     NoResidue c k r := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' _ _ _ ho hu e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' _ _ _ ho hu _ e₁ e₂
   obtain ⟨hc, h⟩ := h
   cases hτ : rtaintL.check init c hc with
   | none => rw [hτ] at h; cases h

@@ -223,7 +223,7 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
   | ccmp sz n imm nzcv cond =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     split <;> rfl
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | pushFp | popFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [reduceExec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
@@ -246,6 +246,47 @@ theorem execBlock_sp {is : List Instr} {s s' : State} {t : List Leak}
       obtain ⟨rfl, -⟩ := he'
       rw [ih h]; exact exec_sp he
 
+/-- No instruction of a block changes the frame pointer. -/
+theorem exec_fp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.fp = s.fp := by
+  cases i with
+  | str sz t n off | strb t n off | strq t n off =>
+    simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
+    obtain ⟨a, -, h⟩ := h
+    split at h <;> cases h; rfl
+  | ldr sz t n off | ldrb t n off | ldrq t n off =>
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨a, -, v, -, rfl⟩ := h; rfl
+  | ldrqTbl t n off name ws => simp only [reduceExec] at h; split at h <;> cases h; rfl
+  | vop op =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨⟨_, _⟩, -, rfl⟩ := h; rfl
+  | ldrSp t off =>
+    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+    obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | strSp t off =>
+    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+    simp only [State.store] at h
+    split at h <;> cases h; rfl
+  | ldp t1 t2 n off | ldpq t1 t2 n off =>
+    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨_, -, _, -, rfl⟩ := h; rfl
+  | stp t1 t2 n off | stpq t1 t2 n off =>
+    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+    simp only [Option.bind_eq_some_iff, State.store] at h
+    obtain ⟨_, h₁, h₂⟩ := h
+    split at h₁ <;> cases h₁; split at h₂ <;> cases h₂; rfl
+  | ccmp sz n imm nzcv cond =>
+    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
+    split <;> rfl
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | pushFp | popFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | blr _ => simp only [reduceExec, reduceCtorEq] at h
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
+  | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
+  | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
+    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
+  | _ => obtain rfl := Option.some.inj h; rfl
+
 /-- Opening a frame subtracts its size from SP: its region's, `k` bytes
 above the new SP, and those `k` bytes. -/
 theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
@@ -254,6 +295,7 @@ theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
   cases i <;> simp only [push, reduceCtorEq] at h
   all_goals split at h <;> cases h
   case allocDyn => exact ⟨16, _, rfl, by rw [← BitVec.ofNat_add, Nat.add_comm] <;> rfl⟩
+  case pushFp => exact ⟨16, 0, rfl, rfl⟩
   all_goals exact ⟨0, _, by rw [BitVec.add_zero] <;> rfl, by rw [BitVec.zero_add] <;> rfl⟩
 
 /-- Closing a frame adds back exactly its region's size. -/
@@ -273,6 +315,7 @@ theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s'
     exact ⟨hc.1, 0, 16, by rw [BitVec.add_zero]; exact hc.2.2, by rw [BitVec.zero_add] <;> rfl⟩
   case free bytes hc =>
     exact ⟨hc.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
+  case popFp hc => exact ⟨hc.1, 16, 0, hc.2.2.1, rfl⟩
   case popPair bytes hc =>
     exact ⟨hc.2.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
 
@@ -299,6 +342,55 @@ theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c
     simp only [Option.some.injEq, Region.mk.injEq] at hh'
     obtain ⟨hk, rfl⟩ := hh'
     rw [h₂, ih, ← (BitVec.add_right_inj _).mp hk, hs, BitVec.sub_add_cancel]
+
+/-- The saved frame pointer, below the saved return address. -/
+theorem read_record (m : Mem) (a : Addr) (f r : BitVec 64) :
+    ((m.write a 8 f).write (a + 8) 8 r).read a 8 = f := by
+  rw [Mem.read_write_sep (fun x hx => by bv_omega) (by decide)]
+  simpa only [Mem.readW, Mem.writeW, BitVec.setWidth_eq] using Mem.readW_writeW_self64 m a f
+
+/-- Opening a frame leaves the frame pointer as it was, or stores it, in a
+frame whose region is empty. -/
+theorem push_fp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
+    ∃ r, s₁.wr.head? = some r ∧
+      (0 < r.len ∧ s₁.fp = s.fp ∨ r.len = 0 ∧ s₁.mem.read s₁.sp 8 = s.fp) := by
+  cases i <;> simp only [push, reduceCtorEq] at h
+  all_goals split at h <;> cases h
+  case pushFp => exact ⟨_, rfl, .inr ⟨rfl, read_record _ _ _ _⟩⟩
+  case push => exact ⟨_, rfl, .inl ⟨Nat.succ_pos 15, rfl⟩⟩
+  all_goals rename_i hc; exact ⟨_, rfl, .inl ⟨by dsimp only; omega, rfl⟩⟩
+
+/-- Closing a frame leaves the frame pointer as the body did, or, if the
+frame's region is empty, restores the one its push stored. -/
+theorem pop_fp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s') :
+    ∃ r, s₁.wr.head? = some r ∧
+      (0 < r.len ∧ s'.fp = s₂.fp ∨ r.len = 0 ∧ s'.fp = s₁.mem.read s₁.sp 8) := by
+  cases j <;> simp only [pop, reduceCtorEq] at h
+  case freeDyn =>
+    split at h
+    · rename_i hd
+      split at h <;> cases h
+      rename_i hc
+      exact ⟨_, hd, .inl ⟨hc.2.2.2.2, rfl⟩⟩
+    · cases h
+  all_goals split at h <;> cases h
+  all_goals rename_i hc
+  case pop => exact ⟨_, hc.2.2, .inl ⟨Nat.succ_pos 15, rfl⟩⟩
+  case free => exact ⟨_, hc.2.2.2.2.2, .inl ⟨hc.1, rfl⟩⟩
+  case popPair => exact ⟨_, hc.2.2.2.2.2.2, .inl ⟨by dsimp only; omega, rfl⟩⟩
+  case popFp => exact ⟨_, hc.2.2.1, .inr ⟨rfl, hc.2.2.2.1⟩⟩
+
+/-- A frame leaves the frame pointer as it was, if its body does. -/
+theorem frame_fp {i j : Instr} {s s₁ s₂ s' : State} (hp : push i s = some s₁) (hq : pop j s₁ s₂ = some s')
+    (h : s₂.fp = s₁.fp) : s'.fp = s.fp := by
+  obtain ⟨r, hr, a⟩ := push_fp hp
+  obtain ⟨r', hr', b⟩ := pop_fp hq
+  obtain rfl := Option.some.inj (hr.symm.trans hr')
+  rcases a with ⟨a, ha⟩ | ⟨a, ha⟩ <;> rcases b with ⟨b, hb⟩ | ⟨b, hb⟩
+  · exact hb.trans (h.trans ha)
+  · exact absurd a (by rw [b]; decide)
+  · exact absurd b (by rw [a]; decide)
+  · exact hb.trans ha
 
 end VG.AArch64
 

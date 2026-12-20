@@ -564,6 +564,8 @@ instance : LeFrame taint where
     · simp only [AArch64.Taint.keepsI, Bool.and_eq_true, Bool.not_eq_true'] at hg'
       exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1
         (RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg'.1) hg'.2, (le_iff.mp hΦ).2⟩
+    · simp only [AArch64.Taint.keepsI, AArch64.Taint.gprDst, Bool.not_eq_true'] at hg'
+      exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg', (le_iff.mp hΦ).2⟩
     · exact hΦ
 
 kernel_fn VG.Taint.checkSum taint, VG.Taint.checkSumLe taint, VG.Taint.keepsSum taint

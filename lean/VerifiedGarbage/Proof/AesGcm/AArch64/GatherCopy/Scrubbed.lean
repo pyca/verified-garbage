@@ -151,7 +151,7 @@ theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsFlags i = true)
 
 /-- Whether an instruction is not a frame's release. -/
 def notPop : Instr → Bool
-  | .free _ | .pop _ | .popPair .. | .freeDyn _ => false
+  | .free _ | .pop _ | .popPair .. | .popFp | .freeDyn _ => false
   | _ => true
 
 /-- Code without frames' releases or calls keeps the unknowns. -/
@@ -201,6 +201,7 @@ structure AtCall (s c : State) : Prop where
   flags : c.c = s.c ∧ c.nf = s.nf ∧ c.zf = s.zf ∧ c.vf = s.vf
   dit : c.dit = s.dit
   unk : c.unknowns = s.unknowns
+  fp : c.fp = s.fp
 
 /-- The return address back in `x30`. -/
 theorem ret_run (w : State) (h : InRegions (w.rd ++ w.wr) (w.sp + BitVec.ofNat 64 16) 8) :
@@ -257,7 +258,7 @@ theorem run_parts (f : Fn) (hv : Verified target f.code calleeContract)
       rw [hg.sp, Offset.add_ofNat_add_ofNat, hg.rd, hg.wr]; exact h.inArg 2704 (by decide) (by decide) _)
   obtain ⟨-, he⟩ := Exec.det cx cx'; subst he
   have at_call : AtCall s c := by
-    refine ⟨hc, funext fun r => ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hc, funext fun r => ?_, ?_, ?_, ?_, ?_, ?_⟩
     · unfold callGpr
       by_cases h67 : r = .x6 ∨ r = .x7
       · rcases h67 with rfl | rfl
@@ -279,6 +280,7 @@ theorem run_parts (f : Fn) (hv : Verified target f.code calleeContract)
       exact ⟨rfl, rfl, rfl, rfl⟩
     · rw [dc, gd, ed]; rfl
     · rw [uc, guk, euk]; rfl
+    · rw [Exec.fp ep, Exec.fp eg, Exec.fp ee]; rfl
   -- The call.
   cases ec with
   | call hcall hbody hret =>
@@ -494,7 +496,7 @@ theorem callEntry_gpr_eq {c₁ c₂ : State} (hg : c₁.gpr = c₂.gpr) (hu : c�
 theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract) (hr : NoResidue f.code calleeContract 0)
     (hd : 16 * f.code.aarch64Depth ≤ 2672) (hi : VG.AArch64.Scrub.inames f.code = []) :
     NoResidue (copySeal f) specContract 0 := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp ho hu e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp ho hu hf e₁ e₂
   have q₁ := copyPre_of_spec p₁
   have q₂ := copyPre_of_spec p₂
   have pub := gatherPub_of hp
@@ -588,6 +590,8 @@ theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract)
         exact mout x (fun r hr hc => hx r (by simpa [hn₁] using hr) hc) hX
   have hu' : n₁.unknowns = n₂.unknowns := by
     simp only [hn₁, hn₂, State.withRegions, State.callEntry, cu]
+  have hf' : n₁.fp = n₂.fp := by
+    simp only [hn₁, hn₂, State.withRegions, State.callEntry, A₁.fp, A₂.fp, hf]
   have hA : Unreached X 2672 n₂ := by
     refine ⟨fun r hr x hc hX => nX x ⟨r, by simpa [hn₂] using hr, hc⟩ hX, ?_, fun x hx hX => ?_⟩
     · simp only [hn₂, State.withRegions_sp, State.callEntry_sp, A₂.ready.sp, ← hB]
@@ -597,7 +601,7 @@ theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract)
       simp only [hn₂, State.withRegions_sp, State.callEntry_sp, A₂.ready.sp, ← hB, below,
         Gather.add_ofNat_sub_ofNat _ (show 2672 ≤ 2672 by decide), Nat.sub_self, BitVec.add_zero] at hx
       exact l₁.bl r hr x (Region.sub_prefix (by decide) x hx) hc
-  obtain ⟨m', am', out⟩ := NoResidue.unreached hr hd (call_pre cp₁) (call_pre cp₂') hpub' ho' hu' hA ez₁ ez₂
+  obtain ⟨m', am', out⟩ := NoResidue.unreached hr hd (call_pre cp₁) (call_pre cp₂') hpub' ho' hu' hf' hA ez₁ ez₂
   -- The callee's runs leave the same unknowns.
   have htz := hv.2.1 _ _ _ _ _ _ (call_pre cp₁) (call_pre cp₂) hpub₀ ez₁ ez₂
   obtain ⟨-, hz⟩ := Scrub.Exec.unknowns_agreeS ez₁ [] [] ez₂ (by rw [hi]; simp)
@@ -786,7 +790,7 @@ theorem long_noResidue (v : GcmImpl) : NoResidue (longSeal v.calls) specContract
     have := DirectGather.generalSize v.callsOk
     have h2 : 16 * (longSeal v.calls).aarch64Depth ≤ v.calls.pwWn + 32 := hd
     omega
-  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp ho hu e₁ e₂
+  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp ho hu hf e₁ e₂
   have q₁ := copyPre_of_spec p₁
   have q₂ := copyPre_of_spec p₂
   have L₁ := lay q₁
@@ -857,7 +861,7 @@ theorem long_noResidue (v : GcmImpl) : NoResidue (longSeal v.calls) specContract
       have bk : (stkR s₂).Disjoint (kR s₂) := L₂.bk
       refine bk x hs ?_
       simp only [kR, K, ← q0]; exact hX.1
-  obtain ⟨m', am', out⟩ := NoResidue.unreached hr hd' ⟨narrowed_pre q₁ |>.1, trivial⟩ h₂ hp' ho' hu hA ez₁ ez₂
+  obtain ⟨m', am', out⟩ := NoResidue.unreached hr hd' ⟨narrowed_pre q₁ |>.1, trivial⟩ h₂ hp' ho' hu hf hA ez₁ ez₂
   have zr₁ := Exec.rdwr ez₁
   refine ⟨by simp only [State.withRegions_rd, hrd], by simp only [State.withRegions_wr, hwr],
     out.2.2.1, out.2.2.2.1, out.2.2.2.2.1, out.2.2.2.2.2.1, out.2.2.2.2.2.2.1, out.2.2.2.2.2.2.2.1,
