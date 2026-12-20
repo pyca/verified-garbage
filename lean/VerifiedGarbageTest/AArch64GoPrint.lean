@@ -88,8 +88,9 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard (AArch64Go.arch.checkLines "f" (AArch64Go.printer.branch (.zero .x .x27) "20f")).toBool
 
 -- A stub: the arguments from Go's argument frame in the AAPCS64 registers, in
--- order (a 32-bit one with `MOVWU`), the stack pointer below the frame pointer
--- Go saved around the call, and the result after the arguments.
+-- order (a 32-bit one with `MOVWU`), the return address where Go's unwinder
+-- looks for it, the stack pointer below the frame pointer Go saved around the
+-- call, and the result after the arguments.
 #guard AArch64Go.arch.stubAsm "vg_f" "out *[48]byte, n uint32, p []byte"
     [⟨"out", 8, true⟩, ⟨"n", 4, true⟩, ⟨"p_base", 8, true⟩, ⟨"p_len", 8, true⟩, ⟨"p_cap", 8, false⟩]
     true ["avx2", "sse4.1"] none =
@@ -100,6 +101,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tMOVWU n+8(FP), R1\n\
    \tMOVD p_base+16(FP), R2\n\
    \tMOVD p_len+24(FP), R3\n\
+   \tMOVD R30, -16(RSP)\n\
    \tSUB $16, RSP\n\
    \tBL vg_f<>(SB)\n\
    \tADD $16, RSP\n\
@@ -114,6 +116,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    TEXT ·vgG(SB), $16-12\n\
    \tMOVD a+0(FP), R0\n\
    \tMOVWU n+8(FP), R1\n\
+   \tMOVD R30, -16(RSP)\n\
    \tSUB $16, RSP\n\
    \tBL vg_g<>(SB)\n\
    \tADD $16, RSP\n\
