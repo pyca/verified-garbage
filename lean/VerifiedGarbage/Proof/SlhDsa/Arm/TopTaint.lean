@@ -45,7 +45,7 @@ theorem ck_branch : CkA [] (.block [.ldrSp .r12 0, .mov .r12 (.shifted .r12 .lsr
 
 theorem ck_ret2 : Ck [] (.block [.mov .r0 (.imm 2)]) := ⟨_, by taint_decide⟩
 
-theorem ck_zero : Ck [.r4] (.block Shake.zeroState) := ⟨_, by taint_decide⟩
+theorem ck_zero : Ck [.r4] Shake.zeroState := ⟨_, by taint_decide⟩
 
 theorem ck_epi : Ck [.r4] (.block (restoreRegsAt Layout.oTop Shake.topSaved ++ ([.mov .r0 (.imm 1)] : List Instr))) :=
   ⟨_, by taint_decide⟩

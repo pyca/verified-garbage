@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Wots
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Tree
+public import VerifiedGarbage.Impl.Words.Arm
 
 /-!
 # SLH-DSA on ARMv7: an XMSS tree
@@ -75,11 +76,12 @@ def leafBody : Prog isa :=
       (.block ([.dp .add .r7 .r7 (.imm 4)] ++ subsI .r0 .r7 (2 ^ hp) .r1)))
 
 /-- The heights: `levels` from the `2^h′` leaves, the authentication path at
-`sig + len·n` (in `r3`), zeroed first. -/
+`sig + len·n` (in `r3`), zeroed first, a node a step (`r0`, `r1`, `r12`). -/
 def heights : Prog isa :=
-  .seq (.block ([mov .r3 .r6] ++ addI .r3 (L.len * L.n) .r12 ++ zeroWords .r3 0 (hp * L.n / 4) ++
-      Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) (.reg .r5) ++
-      [mov .r0 .r4] ++ movI .r1 (2 ^ hp) ++ [.mov .r2 (.imm 0)]))
+  .seq (.seq (.block ([mov .r3 .r6] ++ addI .r3 (L.len * L.n) .r12 ++ [mov .r0 .r3]))
+      (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (L.n / 4) hp)
+        (.block (Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) (.reg .r5) ++
+          [mov .r0 .r4] ++ movI .r1 (2 ^ hp) ++ [.mov .r2 (.imm 0)]))))
     (.call levelsName (Tree.levels L t4name t4))
 
 /-- `xmssTree` for trees of height `h′`. -/

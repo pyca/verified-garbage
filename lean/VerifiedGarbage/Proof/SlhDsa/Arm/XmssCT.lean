@@ -121,7 +121,7 @@ theorem levels_pub {σ₁ σ₂ v₁ v₂ : State} {S AU : BitVec 32}
 /-- The heights block, to the call of `levels`. -/
 theorem hb2_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a sk M : List Byte} (hX : XE p σ S sig pk a)
     {u : State} (hI : LInv p σ S sig pk a sk M (2 ^ (p.hp - 2)) u) :
-    WP isa (.block (hbCode p)) u (Call2 p σ S (sig + BitVec.ofNat 32 (p.len * p.n))) := by
+    WP isa (hbCode p) u (Call2 p σ S (sig + BitVec.ofNat 32 (p.len * p.n))) := by
   have hz := hs.sz
   have hn32 := hz.n32
   have hSL := xmssSigLen_eq (p := p)
@@ -152,7 +152,7 @@ theorem heights_ct (hs : XSz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t
   have hz := hs.sz
   have hv := Levels.levels_verified hz.nv T hz.fok t4name
   unfold heightsCode Impl.SlhDsa.Arm.Xmss.heights
-  refine Levels.relSeq (c₁ := .block (hbCode p)) (B₁ := Call2 p σ₁ S _) (B₂ := Call2 p σ₂ S _)
+  refine Levels.relSeq (c₁ := hbCode p) (B₁ := Call2 p σ₁ S _) (B₂ := Call2 p σ₂ S _)
     (by
       rw [hbCode_eq hz]
       refine taintC _ (fun x y ⟨hx, hy⟩ r hr => ?_) (ck_hb hz.nv hh)
@@ -254,7 +254,7 @@ theorem xmss_verified (hz : Wots4.Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family
 theorem xmss_noFrames (L : Impl.SlhDsa.Arm.Layout) (hp : Nat) (t4name wn ln : String) {t4 : Prog isa}
     (h : t4.noFrames = true) : (Impl.SlhDsa.Arm.Xmss.xmssTree L hp t4name wn ln t4).noFrames = true := by
   simp only [Impl.SlhDsa.Arm.Xmss.xmssTree, Impl.SlhDsa.Arm.Xmss.leafBody, Impl.SlhDsa.Arm.Xmss.heights,
-    Impl.SlhDsa.Arm.Xmss.digits, Code.noFrames, Wots4.wots4_noFrames L t4name h, Levels.levels_noFrames L t4name h, Bool.and_self]
+    Impl.SlhDsa.Arm.Xmss.digits, Impl.Words.Arm.zeroLoop, Code.noFrames, Wots4.wots4_noFrames L t4name h, Levels.levels_noFrames L t4name h, Bool.and_self]
 
 /-- What the cleanup of its callers needs of `xmssTree`: no frame and no
 indirect call, given the same of `thash4`. -/
@@ -263,7 +263,8 @@ theorem xmss_codeOk (L : Impl.SlhDsa.Arm.Layout) (hp : Nat) (t4name wn ln : Stri
   CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop (CodeOk.block _)) (CodeOk.block _))) (CodeOk.block _)))
     (CodeOk.seq (CodeOk.loop (CodeOk.seq (CodeOk.block _)
       (CodeOk.seq (CodeOk.call (Wots4.wots4_codeOk L t4name h)) (CodeOk.block _))))
-    (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.call (Levels.levels_codeOk L t4name h))) (CodeOk.block _)))
+    (CodeOk.seq (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))
+      (CodeOk.call (Levels.levels_codeOk L t4name h))) (CodeOk.block _)))
 
 /-- A call of `xmssTree`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`): it calls `wotsLeaves4` and

@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.SlhDsa.Arm.LevelsCT
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 
 /-!
@@ -101,23 +102,17 @@ theorem parMem_frame (m : Mem) (S : BitVec 32) (x : BitVec 32) :
     (hc 2 (by decide))).writeW (List.mem_singleton_self _) _ (hc 3 (by decide))).writeW
     (List.mem_singleton_self _) _ (hc 4 (by decide))
 
-theorem bytesAt_eq_rep {s s' : State} {a : Addr} {len : Nat} (h : ZeroPost s s' a len) :
-    bytesAt s'.mem a len = List.replicate len 0 := by
-  refine List.eq_replicate_iff.mpr ⟨by simp [bytesAt], fun b hb => ?_⟩
-  simp only [bytesAt, List.mem_map, List.mem_range] at hb
-  obtain ⟨i, hi, rfl⟩ := hb
-  exact h.bytes i hi
-
 /-! ## The heights block -/
 
 /-- The heights block, as `heights` has it. -/
-abbrev hbList (n len hp : Nat) : List Instr :=
-  [Impl.SlhDsa.Arm.mov .r3 .r6] ++ Impl.SlhDsa.Arm.addI .r3 (len * n) .r12 ++
-    Impl.SlhDsa.Arm.zeroWords .r3 0 (hp * n / 4) ++
-    Impl.SlhDsa.Arm.Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) (.reg .r5) ++
-    [Impl.SlhDsa.Arm.mov .r0 .r4] ++ Impl.SlhDsa.Arm.movI .r1 (2 ^ hp) ++ [.mov .r2 (.imm 0)]
+abbrev hbList (n len hp : Nat) : Prog isa :=
+  .seq (.block ([Impl.SlhDsa.Arm.mov .r3 .r6] ++ Impl.SlhDsa.Arm.addI .r3 (len * n) .r12 ++
+      [Impl.SlhDsa.Arm.mov .r0 .r3]))
+    (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (n / 4) hp)
+      (.block (Impl.SlhDsa.Arm.Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) (.reg .r5) ++
+        [Impl.SlhDsa.Arm.mov .r0 .r4] ++ Impl.SlhDsa.Arm.movI .r1 (2 ^ hp) ++ [.mov .r2 (.imm 0)])))
 
-abbrev hbCode (p : Params) : List Instr := hbList p.n p.len p.hp
+abbrev hbCode (p : Params) : Prog isa := hbList p.n p.len p.hp
 
 /-- After the heights block, before the call of `levels`. -/
 structure HB (p : Params) (u v : State) (S AU : BitVec 32) : Prop where
@@ -126,7 +121,7 @@ structure HB (p : Params) (u v : State) (S AU : BitVec 32) : Prop where
   r2 : v.gpr .r2 = 0
   r3 : v.gpr .r3 = AU
   other : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → v.gpr r = u.gpr r
-  keep : Keep u v
+  keep : KeepM u v
   zero : bytesAt v.mem (State.addr AU) (p.hp * p.n) = List.replicate (p.hp * p.n) 0
   vars : ∀ i < 5, varAt v.mem S 3 i = if i = 4 then u.gpr .r5 else if i = 2 then 2 else 0
   frame : Frame [⟨State.addr AU, p.hp * p.n⟩, ⟨at' S (Layout.oVar 3 0), 20⟩] u.mem v.mem
@@ -136,7 +131,7 @@ and arguments. -/
 theorem hblock_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byte} (hX : XE p σ S sig pk a)
     {u : State} (h4 : u.gpr .r4 = S) (h6 : u.gpr .r6 = sig) (hwr : u.wr = σ.wr) {Q : State → Prop}
     (k : ∀ v, HB p u v S (sig + BitVec.ofNat 32 (p.len * p.n)) → Q v) :
-    WP isa (.block (hbCode p)) u Q := by
+    WP isa (hbCode p) u Q := by
   have hz := hs.sz
   have hn32 := hz.n32
   have hn8 := hz.n8
@@ -158,23 +153,31 @@ theorem hblock_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byt
   have hAUa : State.addr AU = State.addr sig + BitVec.ofNat 64 (p.len * p.n) := by
     rw [hAU]; exact addr_add (by omega)
   rw [hbCode, hbList]
-  generalize hMV : Impl.SlhDsa.Arm.movI .r1 (2 ^ p.hp) = MV
-  simp only [Impl.SlhDsa.Arm.mov, Impl.SlhDsa.Arm.Tree.setParams, Impl.SlhDsa.Arm.Tree.var, oVar3_eq,
-    List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_movr fun t₁ u₁ => addI_ok (by decide) fun t₂ u₂ => ?_
+  refine WP.seq ?_
+  simp only [Impl.SlhDsa.Arm.mov, List.append_assoc, List.cons_append, List.nil_append]
+  refine wp_movr fun t₁ u₁ => addI_ok (by decide) fun t₂ u₂ => wp_movr fun t₂' u₂' => WP.block_nil ?_
   have h3 : t₂.gpr .r3 = AU := by rw [u₂.gpr, u₁.gpr, h6, hAU]
-  have k₂ : Keep u t₂ := (upd_keep u₁).trans u₂.keep
-  refine WP.block_append (WP.mono (zeroWords_ok (t := .r3) (d := 0) (w := p.hp * p.n / 4) (by decide) (by omega)
-    (by rw [h3, hAUn, hw4]; omega)
-    (by rw [h3, hw4, k₂.wr, hwr]; exact ⟨_, hX.sig_mem rfl, by
-      show Region.Contains _ (State.addr AU + BitVec.ofNat 64 0) _
-      rw [BitVec.add_zero, hAUa]; exact Offset.contains_base _ (by rw [hSL]) (by omega)⟩)) fun t₃ z₃ => ?_)
-  rw [h3, hw4, show at' AU 0 = State.addr AU from BitVec.add_zero _] at z₃
+  have k₂ : Keep u t₂' := ((upd_keep u₁).trans u₂.keep).trans (upd_keep u₂')
+  have hw0 : 4 * (p.n / 4 * p.hp) = p.hp * p.n := by rw [← Nat.mul_assoc, hz.n4, Nat.mul_comm]
+  have e0 : State.addr (t₂'.gpr .r0) = State.addr AU := by rw [u₂'.gpr, h3]
+  refine WP.seq (WP.mono (VG.Arm.ZeroLoop.zeroLoop_ok (s := t₂') (z := .r12) (p := .r0) (c := .r1) (w := p.n / 4)
+    (n := p.hp) (by decide) (by decide) (by decide) (by have := hz.n16; omega) (by omega) (enc_lt (by omega))
+    (by have := hs.hp2; omega) (enc_lt (by have := hs.hp9; omega))
+    (by rw [u₂'.gpr, h3, hAUn, hw0]; omega)
+    fun j hj => by
+      rw [e0, k₂.wr, hwr]
+      exact ⟨_, hX.sig_mem rfl, by
+        rw [hAUa, ofNat_add']; exact Offset.contains_base _ (by rw [hSL]; omega) (by omega)⟩)
+    fun t₃ ⟨_, z₃g, z₃rd, z₃wr, z₃sp, z₃syms, z₃f, z₃z⟩ => ?_)
+  rw [e0, hw0] at z₃f
+  rw [e0] at z₃z
+  generalize hMV : Impl.SlhDsa.Arm.movI .r1 (2 ^ p.hp) = MV
+  simp only [Impl.SlhDsa.Arm.Tree.setParams, Impl.SlhDsa.Arm.Tree.var, oVar3_eq, List.append_assoc]
   have g4 : ∀ {t : State}, (∀ r, r ≠ .r12 → t.gpr r = t₃.gpr r) → t.gpr .r4 = S := fun h => by
-    rw [h _ (by decide), z₃.gpr _ (by decide) (by decide), u₂.other _ (by decide) (by decide),
-      u₁.other _ (by decide), h4]
+    rw [h _ (by decide), z₃g _ (by decide) (by decide) (by decide), u₂'.other _ (by decide),
+      u₂.other _ (by decide) (by decide), u₁.other _ (by decide), h4]
   have g4₃ : t₃.gpr .r4 = S := g4 fun _ _ => rfl
-  have k₃ : Keep u t₃ := k₂.trans z₃.keep
+  have k₃ : KeepM u t₃ := (KeepM.of k₂).trans ⟨z₃sp, z₃rd, z₃wr, z₃syms⟩
   have hin : ∀ {t : State}, t.wr = σ.wr → ∀ i < 5, InRegions t.wr (at' S (1256 + 4 * i)) 4 :=
     fun hw i hi => (hX.scr hw).inW (by omega)
   have hfo : ∀ i < 5, S.toNat + (1256 + 4 * i) < 2 ^ 32 := fun i hi => by omega
@@ -183,23 +186,23 @@ theorem hblock_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byt
     (by rw [g4₃]; exact hin (k₃.wr.trans hwr) 0 (by decide)) fun t₄ m₄ o₄ k₄ => ?_
   have g4₄ : t₄.gpr .r4 = S := g4 o₄
   refine storeImm_ok (by omega) (by rw [g4₄]; exact hfo 1 (by decide))
-    (by rw [g4₄]; exact hin ((k₃.trans k₄).wr.trans hwr) 1 (by decide)) fun t₅ m₅ o₅ k₅ => ?_
+    (by rw [g4₄]; exact hin (k₄.wr.trans (k₃.wr.trans hwr)) 1 (by decide)) fun t₅ m₅ o₅ k₅ => ?_
   have g4₅ : t₅.gpr .r4 = S := by rw [o₅ _ (by decide), g4₄]
   refine storeImm_ok (by omega) (by rw [g4₅]; exact hfo 2 (by decide))
-    (by rw [g4₅]; exact hin (((k₃.trans k₄).trans k₅).wr.trans hwr) 2 (by decide)) fun t₆ m₆ o₆ k₆ => ?_
+    (by rw [g4₅]; exact hin ((k₄.trans k₅).wr.trans (k₃.wr.trans hwr)) 2 (by decide)) fun t₆ m₆ o₆ k₆ => ?_
   have g4₆ : t₆.gpr .r4 = S := by rw [o₆ _ (by decide), g4₅]
   refine storeImm_ok (by omega) (by rw [g4₆]; exact hfo 3 (by decide))
-    (by rw [g4₆]; exact hin ((((k₃.trans k₄).trans k₅).trans k₆).wr.trans hwr) 3 (by decide)) fun t₇ m₇ o₇ k₇ => ?_
+    (by rw [g4₆]; exact hin (((k₄.trans k₅).trans k₆).wr.trans (k₃.wr.trans hwr)) 3 (by decide)) fun t₇ m₇ o₇ k₇ => ?_
   have g4₇ : t₇.gpr .r4 = S := by rw [o₇ _ (by decide), g4₆]
   refine storeReg_ok (x := .r5) (by omega) (by rw [g4₇]; exact hfo 4 (by decide))
-    (by rw [g4₇]; exact hin (((((k₃.trans k₄).trans k₅).trans k₆).trans k₇).wr.trans hwr) 4 (by decide))
+    (by rw [g4₇]; exact hin ((((k₄.trans k₅).trans k₆).trans k₇).wr.trans (k₃.wr.trans hwr)) 4 (by decide))
     fun t₈ m₈ o₈ k₈ => ?_
-  have k₈' : Keep u t₈ := ((((k₃.trans k₄).trans k₅).trans k₆).trans k₇).trans k₈
+  have k₈' : KeepM u t₈ := k₃.trans (KeepM.of ((((k₄.trans k₅).trans k₆).trans k₇).trans k₈))
   have g₈ : ∀ r, r ≠ .r12 → t₈.gpr r = t₃.gpr r := fun r h => by
     rw [o₈, o₇ _ h, o₆ _ h, o₅ _ h, o₄ _ h]
   have r5₇ : t₇.gpr .r5 = u.gpr .r5 := by
-    rw [o₇ _ (by decide), o₆ _ (by decide), o₅ _ (by decide), o₄ _ (by decide), z₃.gpr _ (by decide) (by decide),
-      u₂.other _ (by decide) (by decide), u₁.other _ (by decide)]
+    rw [o₇ _ (by decide), o₆ _ (by decide), o₅ _ (by decide), o₄ _ (by decide), z₃g _ (by decide) (by decide) (by decide),
+      u₂'.other _ (by decide), u₂.other _ (by decide) (by decide), u₁.other _ (by decide)]
   have hm₈ : t₈.mem = parMem t₃.mem S (u.gpr .r5) := by
     rw [m₈, m₇, m₆, m₅, m₄, g4₇, g4₆, g4₅, g4₄, g4₃, r5₇, parMem, oVar3_eq, oVar3_eq, oVar3_eq, oVar3_eq, oVar3_eq]
   -- the arguments
@@ -207,25 +210,28 @@ theorem hblock_ok (hs : XSz p) {σ : State} {S sig : BitVec 32} {pk a : List Byt
   subst hMV
   refine movI_ok fun t₁₀ u₁₀ => wp_movi (by decide) fun t₁₁ u₁₁ => WP.block_nil (k t₁₁ ?_)
   have hm₁₁ : t₁₁.mem = t₈.mem := by rw [u₁₁.mem, u₁₀.mem, u₉.mem]
-  refine ⟨?_, ?_, ?_, ?_, fun r h0 h1 h2 h3 h12 => ?_, k₈'.trans (((upd_keep u₉).trans (upd_keep u₁₀)).trans
-    (upd_keep u₁₁)), ?_, fun i hi => ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, fun r h0 h1 h2 h3 h12 => ?_, k₈'.trans (KeepM.of (((upd_keep u₉).trans (upd_keep u₁₀)).trans
+    (upd_keep u₁₁))), ?_, fun i hi => ?_, ?_⟩
   · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr, g₈ _ (by decide), g4₃]
   · rw [u₁₁.other _ (by decide), u₁₀.gpr]
   · rw [u₁₁.gpr]
   · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), g₈ _ (by decide),
-      z₃.gpr _ (by decide) (by decide), h3]
-  · rw [u₁₁.other _ h2, u₁₀.other _ h1, u₉.other _ h0, g₈ _ h12, z₃.gpr _ h12 h12, u₂.other _ h3 h12,
+      z₃g _ (by decide) (by decide) (by decide), u₂'.other _ (by decide), h3]
+  · rw [u₁₁.other _ h2, u₁₀.other _ h1, u₉.other _ h0, g₈ _ h12, z₃g _ h12 h0 h1, u₂'.other _ h0, u₂.other _ h3 h12,
       u₁.other _ h3]
   · rw [hm₁₁, hm₈]
     refine (bytesAt_frame (parMem_frame _ S _) (fun r hr => ?_) (by omega)).trans ?_
     · simp only [List.mem_singleton] at hr; subst hr
       rw [hAUa]
       exact hX.dsig (by omega) (by rw [oVar3_eq, oSigTmp_eq]; omega)
-    · exact bytesAt_eq_rep z₃
+    · exact List.eq_replicate_iff.mpr ⟨by simp [bytesAt], fun b hb => by
+        simp only [bytesAt, List.mem_map, List.mem_range] at hb
+        obtain ⟨i, hi, rfl⟩ := hb
+        exact bytes_of_words z₃z (by rw [hw0]; exact hi)⟩
   · rw [hm₁₁, hm₈, parMem_var _ _ _ hi]
   · rw [hm₁₁, hm₈]
     have f₃ : Frame [⟨State.addr AU, p.hp * p.n⟩] u.mem t₃.mem := by
-      have := z₃.frame; rwa [u₂.mem, u₁.mem] at this
+      have := z₃f; rwa [u₂'.mem, u₂.mem, u₁.mem] at this
     exact (f₃.mono fun r hr => by simp at hr ⊢; simp [hr]).trans
       ((parMem_frame _ S _).mono fun r hr => by simp at hr ⊢; simp [hr])
 

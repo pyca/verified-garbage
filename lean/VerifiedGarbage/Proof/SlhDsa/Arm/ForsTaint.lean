@@ -42,8 +42,9 @@ theorem ck_front : Ck [.r0, .r1] (.seq (.block Fors.pro) (.seq (Fors.indices p.a
     (.block ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_tree0 : Ck [.r4, .r7, .r8] (.block (([.dp .add .r0 .r4 (.shifted .r7 .lsl 2), .ldr .r6 .r0 Layout.oFidx] : List Instr) ++
-    zeroWords .r8 0 ((p.a + 1) * p.n / 4) ++ ([.mov .r9 (.imm 0)] : List Instr))) := by
+theorem ck_tree0 : Ck [.r4, .r7, .r8] (.seq (.block ([.dp .add .r0 .r4 (.shifted .r7 .lsl 2),
+      .ldr .r6 .r0 Layout.oFidx, mov .r0 .r8] : List Instr))
+    (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (p.n / 4) (p.a + 1)) (.block ([.mov .r9 (.imm 0)] : List Instr)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_leaf1 : Ck [.r4, .r9, .r10, .r11] (.block (([.dp .add .r0 .r11 (.reg .r9), .dp .add .r0 .r0 (.reg .r10)] : List Instr) ++

@@ -171,8 +171,8 @@ theorem ksqz_codeOk (dst : Arg) (len : Nat) : CodeOk (Impl.SlhDsa.Arm.Shake.ksqz
 /-- A hash's frames are its calls' of the sponge functions, of 8 bytes. -/
 theorem hashM_codeOk (p : Params) (xs : List Arg) (dst : Arg) (len : Nat) :
     CodeOk (Impl.SlhDsa.Arm.Shake.hashM' p xs dst len) 16 := by
-  unfold Impl.SlhDsa.Arm.Shake.hashM'
-  refine CodeOk.seq (blk_codeOk _) ?_
+  unfold Impl.SlhDsa.Arm.Shake.hashM' Impl.SlhDsa.Arm.Shake.zeroState Impl.Words.Arm.zeroLoop
+  refine CodeOk.seq (CodeOk.seq (blk_codeOk _) (CodeOk.seq (blk_codeOk _) (CodeOk.loop (blk_codeOk _)))) ?_
   generalize xs.zipIdx = l
   induction l with
   | nil =>
@@ -203,7 +203,8 @@ theorem fors_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
     · exact CodeOk.block _
   have tree : CodeOk (Impl.SlhDsa.Arm.Fors.treeBody (Impl.SlhDsa.Arm.Shake.layout p) p.a p.k f.t4name
       f.levelsName f.t4) 0 :=
-    CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop sub) (CodeOk.seq top (CodeOk.block _)))
+    CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))
+      (CodeOk.seq (CodeOk.loop sub) (CodeOk.seq top (CodeOk.block _)))
   exact CodeOk.seq
     (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))
     (CodeOk.seq (CodeOk.loop tree)

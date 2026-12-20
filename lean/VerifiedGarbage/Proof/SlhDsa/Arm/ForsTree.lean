@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 
 /-!
 # SLH-DSA on ARMv7: `forsSign`, the trees
@@ -219,8 +220,9 @@ theorem bytesAt_zeros {m : Mem} {a : Addr} {n : Nat} (h : ∀ q < n, m (a + BitV
 /-- Tree `t`'s index, its part of the signature zeroed, the first subtree. -/
 theorem tree0_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : t < p.k) {u : State}
     (hl : TL hE t u) :
-    WP isa (.block (([.dp .add .r0 .r4 (.shifted .r7 .lsl 2), .ldr .r6 .r0 Layout.oFidx] : List Instr) ++
-      Impl.SlhDsa.Arm.zeroWords .r8 0 ((p.a + 1) * p.n / 4) ++ ([.mov .r9 (.imm 0)] : List Instr))) u
+    WP isa (.seq (.block ([.dp .add .r0 .r4 (.shifted .r7 .lsl 2), .ldr .r6 .r0 Layout.oFidx,
+      Impl.SlhDsa.Arm.mov .r0 .r8] : List Instr))
+      (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (p.n / 4) (p.a + 1)) (.block ([.mov .r9 (.imm 0)] : List Instr)))) u
       (fun x => SI hE t 0 x x ∧ (∀ g ∈ [Reg.r7, .r8, .r11], x.gpr g = u.gpr g) ∧
         Frame [⟨at' SG (t * tsl p), tsl p⟩] u.mem x.mem) := by
   have hn := hP.n32
@@ -232,7 +234,9 @@ theorem tree0_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht :
   have hT := part_le ht
   have htl := hP.tsl_le
   have hpos : 0 < tsl p := Nat.mul_pos (by omega_using []) (by have := hP.n16; omega_using [this])
-  rw [List.append_assoc, List.cons_append, List.cons_append, List.nil_append]
+  have hw4 : 4 * (p.n / 4 * (p.a + 1)) = tsl p := by
+    simp only [tsl]; rw [← Nat.mul_assoc, hP.n4, Nat.mul_comm]
+  refine WP.seq ?_
   refine wp_dp (op := .add) (eval_lsl (by decide)) fun x₁ v₁ => ?_
   have e0 : x₁.gpr .r0 = S + BitVec.ofNat 32 (4 * t) := by
     rw [v₁.gpr]; simp only [dpAp]
@@ -253,31 +257,45 @@ theorem tree0_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht :
     rw [e8, hE.sig_toNat (by rw [sigLen_eq]; omega_using [hT, hpos])]
   have hsf' := hsf
   rw [sigLen_eq] at hsf'
-  refine WP.block_append (WP.mono (zeroWords_ok (s := x₂) (t := .r8) (d := 0) (w := (p.a + 1) * p.n / 4) (by decide)
-    (by omega_using [hw, htl]) (by rw [t8]; omega_using [hw, hT, hsf'])
-    (by rw [a8, hw]; exact hE.inSig hb₂.wr (by rw [sigLen_eq]; omega_using [hT]) hpos)) fun x₃ c => ?_)
-  rw [a8, hw] at c
-  have hb₃ := hb₂.mono hP c.keep.rd c.keep.wr c.keep.sp (c.gpr _ (by decide) (by decide))
-    (c.gpr _ (by decide) (by decide)) c.frame fun r hr => by
+  refine wp_movr fun x₂' v₂' => WP.block_nil ?_
+  have e0' : State.addr (x₂'.gpr .r0) = at' SG (t * tsl p) := by rw [v₂'.gpr, ← a8, at0]
+  have hb₂' := hb₂.upd v₂' (by decide) (by decide)
+  have hnw : p.n / 4 = 4 ∨ p.n / 4 = 8 := by rcases hP.vp.n with e | e <;> rw [e] <;> decide
+  have ha1 : p.a + 1 = 13 ∨ p.a + 1 = 7 ∨ p.a + 1 = 15 := by rcases hP.vp.ah with e | e | e <;> rw [e] <;> decide
+  refine WP.seq (WP.mono (VG.Arm.ZeroLoop.zeroLoop_ok (s := x₂') (z := .r12) (p := .r0) (c := .r1) (w := p.n / 4)
+    (n := p.a + 1) (by decide) (by decide) (by decide) (by omega) (by omega)
+    (by rcases hnw with e | e <;> rw [e] <;> decide) (by omega)
+    (by rcases ha1 with e | e | e <;> rw [e] <;> decide)
+    (by rw [v₂'.gpr, hw4, t8]; omega_using [hT, hsf'])
+    fun j hj => by
+      rw [e0', v₂'.wr]
+      exact inRegions_off (hE.inSig hb₂.wr (by rw [sigLen_eq]; omega_using [hT]) hpos) (by rw [← hw4]; omega))
+    fun x₃ ⟨_, ku, rdu, wru, spu, _, fu, zu⟩ => ?_)
+  rw [e0', hw4] at fu
+  rw [e0'] at zu
+  have hb₃ := hb₂'.mono hP rdu wru spu (ku _ (by decide) (by decide) (by decide))
+    (ku _ (by decide) (by decide) (by decide)) fu fun r hr => by
       rw [List.mem_singleton.mp hr]; exact wok_sig hE (by rw [sigLen_eq]; omega_using [hT])
   refine wp_mov (eval_imm (by decide)) fun x₄ v₄ => WP.block_nil ?_
   have hb₄ := hb₃.upd v₄ (by decide) (by decide)
-  have g4 : ∀ g, g ≠ .r0 → g ≠ .r6 → g ≠ .r9 → g ≠ .r12 → x₄.gpr g = u.gpr g := fun g h0 h6 h9 h12 => by
-    rw [v₄.other _ h9, c.gpr _ h12 h12, v₂.other _ h6, v₁.other _ h0]
+  have g4 : ∀ g, g ≠ .r0 → g ≠ .r1 → g ≠ .r6 → g ≠ .r9 → g ≠ .r12 → x₄.gpr g = u.gpr g := fun g h0 h1' h6 h9 h12 => by
+    rw [v₄.other _ h9, ku _ h12 h0 (by rintro rfl; exact absurd rfl h1'), v₂'.other _ h0, v₂.other _ h6,
+      v₁.other _ h0]
   have m4 : x₄.mem = x₃.mem := v₄.mem
   have z : ∀ q < tsl p, x₄.mem (at' SG (t * tsl p) + BitVec.ofNat 64 q) = 0 := fun q hq => by
-    rw [m4]; exact c.bytes q hq
+    rw [m4]; exact bytes_of_words zu (by rw [hw4]; exact hq)
   have zr : ∀ {o : Nat}, o + p.n ≤ tsl p → bytesAt x₄.mem (at' SG (t * tsl p + o)) p.n = toByte 0 p.n := fun ho =>
     bytesAt_zeros fun q hq => by rw [at'_add, ofNat_add']; exact z _ (by omega_using [ho, hq])
   have hra : ∀ r < p.a, p.n + r * p.n + p.n ≤ tsl p := fun r hr => by
     have := Nat.mul_le_mul_right p.n (show r + 1 ≤ p.a by omega_using [hr])
     simp only [tsl]; rw [Nat.succ_mul] at this; rw [Nat.add_mul, Nat.one_mul]; omega_using [this]
-  refine ⟨⟨hb₄, by rw [v₄.other _ (by decide), c.gpr _ (by decide) (by decide), e6],
-    by rw [g4 _ (by decide) (by decide) (by decide) (by decide), hl.r7], by rw [g4 _ (by decide) (by decide)
-      (by decide) (by decide), hl.r8], by rw [v₄.gpr, Nat.zero_mul]; rfl, by rw [g4 _ (by decide) (by decide)
-      (by decide) (by decide), hl.r11], fun q hq => ?_, fun r hr => ?_, fun r _ h₂ => ?_,
+  refine ⟨⟨hb₄, by rw [v₄.other _ (by decide), ku _ (by decide) (by decide) (by decide), v₂'.other _ (by decide), e6],
+    by rw [g4 _ (by decide) (by decide) (by decide) (by decide) (by decide), hl.r7], by rw [g4 _ (by decide) (by decide)
+      (by decide) (by decide) (by decide), hl.r8], by rw [v₄.gpr, Nat.zero_mul]; rfl, by rw [g4 _ (by decide) (by decide)
+      (by decide) (by decide) (by decide), hl.r11], fun q hq => ?_, fun r hr => ?_, fun r _ h₂ => ?_,
     fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩, fun g hg => g4 g (by revert hg; revert g; decide)
-      (by revert hg; revert g; decide) (by revert hg; revert g; decide) (by revert hg; revert g; decide), ?_⟩
+      (by revert hg; revert g; decide) (by revert hg; revert g; decide) (by revert hg; revert g; decide)
+      (by revert hg; revert g; decide), ?_⟩
   · rw [Nat.zero_mul, ite_eq_right (Nat.not_lt_zero _)]
     exact z q (by simp only [tsl]; rw [Nat.add_mul, Nat.one_mul]; omega_using [hq])
   · rw [X86_64.Fors.acc_zero]
@@ -285,8 +303,8 @@ theorem tree0_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht :
     rwa [← Nat.add_assoc] at this
   · have := zr (hra r h₂)
     rwa [← Nat.add_assoc] at this
-  · have : x₂.mem = u.mem := by rw [v₂.mem, v₁.mem]
-    rw [m4, ← this]; exact c.frame
+  · have : x₂'.mem = u.mem := by rw [v₂'.mem, v₂.mem, v₁.mem]
+    rw [m4, ← this]; exact fu
 
 
 /-- The next tree's counters, and Z set after the last. -/

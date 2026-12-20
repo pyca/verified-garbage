@@ -46,10 +46,11 @@ theorem ck_next {hp : Nat} (hh : Hps hp) :
   rcases hh with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_hb {n hp : Nat} (hn : NOk n) (hh : Hps hp) :
-    Ck [.r4, .r6] (.block (([mov .r3 .r6] : List Instr) ++ addI .r3 ((2 * n + 3) * n) .r12 ++
-      zeroWords .r3 0 (hp * n / 4) ++
-      Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) (.reg .r5) ++
-      ([mov .r0 .r4] : List Instr) ++ movI .r1 (2 ^ hp) ++ ([.mov .r2 (.imm 0)] : List Instr))) := by
+    Ck [.r4, .r6] (.seq (.block (([mov .r3 .r6] : List Instr) ++ addI .r3 ((2 * n + 3) * n) .r12 ++
+        ([mov .r0 .r3] : List Instr)))
+      (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (n / 4) hp)
+        (.block (Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) (.reg .r5) ++
+          ([mov .r0 .r4] : List Instr) ++ movI .r1 (2 ^ hp) ++ ([.mov .r2 (.imm 0)] : List Instr))))) := by
   rcases hn with rfl | rfl | rfl <;> rcases hh with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_tail {n : Nat} (hn : NOk n) :

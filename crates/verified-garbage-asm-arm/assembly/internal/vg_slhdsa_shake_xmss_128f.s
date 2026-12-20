@@ -51,19 +51,17 @@ vg_slhdsa_shake_xmss_128f:
 	bne 21b
 	mov r3, r6
 	add r3, r3, #560
+	mov r0, r3
 	mov r12, #0
-	str r12, [r3, #0]
-	str r12, [r3, #4]
-	str r12, [r3, #8]
-	str r12, [r3, #12]
-	str r12, [r3, #16]
-	str r12, [r3, #20]
-	str r12, [r3, #24]
-	str r12, [r3, #28]
-	str r12, [r3, #32]
-	str r12, [r3, #36]
-	str r12, [r3, #40]
-	str r12, [r3, #44]
+	mov r1, #3
+22:
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	add r0, r0, #16
+	subs r1, r1, #1
+	bne 22b
 	mov r12, #0
 	str r12, [r4, #1256]
 	mov r12, #0

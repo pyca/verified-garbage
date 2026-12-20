@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Sha3.Stream
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 
 /-!
 # SLH-DSA (SHAKE) on ARMv7: `H_msg` and `PRF_msg`
@@ -516,22 +517,28 @@ theorem stateAt_zero {m : Mem} {p : Addr} (h : ∀ j < 200, m (p + BitVec.ofNat 
 
 /-- `zeroState`: the Keccak state zeroed. -/
 theorem zeroState_ok {s : State} {S : BitVec 32} (H : KS s S) :
-    WP isa (.block Impl.SlhDsa.Arm.Shake.zeroState) s fun s' => Kept [stR S, wkR S, below s 8] s s' ∧
+    WP isa Impl.SlhDsa.Arm.Shake.zeroState s fun s' => Kept [stR S, wkR S, below s 8] s s' ∧
       stateAt s'.mem (at' S Layout.oStream) = Spec.Sha3.zero := by
   have hin : InRegions s.wr (at' S Layout.oStream) 200 := H.cov _ _ ⟨_, List.mem_cons_self .., Region.contains_self _ _⟩
   unfold Impl.SlhDsa.Arm.Shake.zeroState
-  refine lea_ok (.inl (by decide)) fun s₁ u₁ => ?_
-  have e0 : at' (s₁.gpr .r0) 0 = at' S Layout.oStream := by rw [u₁.gpr, H.r4, at', BitVec.add_zero, H.addrSt]
-  refine WP.mono (zeroWords_ok (s := s₁) (t := .r0) (d := 0) (w := 50) (by decide) (by decide)
-    (by rw [u₁.gpr, H.r4]; have := H.fst; omega_using [this]) (by rw [e0, u₁.wr]; exact hin)) fun s₂ z => ⟨?_, ?_⟩
-  · rw [e0] at z
-    refine ⟨fun r hr hl => ?_, by rw [z.keep.sp, u₁.sp], by rw [z.keep.rd, u₁.rd], by rw [z.keep.wr, u₁.wr], ?_⟩
+  refine WP.seq ?_
+  rw [← List.append_nil (Impl.SlhDsa.Arm.lea .r0 .r4 Layout.oStream)]
+  refine lea_ok (d := .r0) (b := .r4) (.inl (by decide)) fun s₁ u₁ => WP.block_nil ?_
+  have e0 : State.addr (s₁.gpr .r0) = at' S Layout.oStream := by rw [u₁.gpr, H.r4, H.addrSt]
+  refine WP.mono (VG.Arm.ZeroLoop.zeroLoop_ok (z := .r12) (p := .r0) (c := .r1) (w := 5) (n := 10)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by rw [u₁.gpr, H.r4]; have := H.fst; omega_using [this])
+    fun j hj => by rw [e0, u₁.wr]; exact inRegions_off hin (by omega))
+    fun s₂ ⟨_, ku, rdu, wru, spu, _, fu, zu⟩ => ⟨?_, ?_⟩
+  · rw [e0] at fu
+    refine ⟨fun r hr hl => ?_, by rw [spu, u₁.sp], by rw [rdu, u₁.rd], by rw [wru, u₁.wr], ?_⟩
     · have h0 : r ≠ .r0 := by rintro rfl; revert hr; decide
+      have h1 : r ≠ .r1 := by rintro rfl; revert hr; decide
       have h12 : r ≠ .r12 := by rintro rfl; revert hr; decide
-      rw [z.gpr r h12 h12, u₁.other r h0]
-    · rw [← u₁.mem]; exact z.frame.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp
-  · rw [e0] at z
-    exact stateAt_zero fun j hj => z.bytes j hj
+      rw [ku r h12 h0 h1, u₁.other r h0]
+    · rw [← u₁.mem]; exact fu.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp
+  · rw [e0] at zu
+    exact stateAt_zero fun j hj => bytes_of_words zu (by omega)
 
 /-- An argument naming a piece of memory: a callee-saved register (not
 `lr`), which the calls keep, or an offset of `scratch`. -/
@@ -799,7 +806,7 @@ def HI (σ : State) (S : BitVec 32) (L : Nat) (c : Bool) (a : State) : Prop :=
     (c = true → (a.gpr .r0).toNat = L % 136)
 
 theorem zeroState_ct {P : State → State → Prop} (hP : ∀ a b, P a b → a.gpr .r4 = b.gpr .r4) :
-    RelCT isa P (.block Impl.SlhDsa.Arm.Shake.zeroState) fun _ _ => True :=
+    RelCT isa P Impl.SlhDsa.Arm.Shake.zeroState fun _ _ => True :=
   taintR [.r4] (fun a b h r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hP a b h) TopTaint.ck_zero
 
 /-- One absorb, in two runs from `σ₁` and `σ₂`, then `rest`. -/

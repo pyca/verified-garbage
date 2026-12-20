@@ -334,56 +334,16 @@ ldr r12, [r0, #60]
 str r12, [r4, #1452]
 add r0, r4, #1888
 mov r12, #0
+mov r1, #10
+22:
 str r12, [r0, #0]
 str r12, [r0, #4]
 str r12, [r0, #8]
 str r12, [r0, #12]
 str r12, [r0, #16]
-str r12, [r0, #20]
-str r12, [r0, #24]
-str r12, [r0, #28]
-str r12, [r0, #32]
-str r12, [r0, #36]
-str r12, [r0, #40]
-str r12, [r0, #44]
-str r12, [r0, #48]
-str r12, [r0, #52]
-str r12, [r0, #56]
-str r12, [r0, #60]
-str r12, [r0, #64]
-str r12, [r0, #68]
-str r12, [r0, #72]
-str r12, [r0, #76]
-str r12, [r0, #80]
-str r12, [r0, #84]
-str r12, [r0, #88]
-str r12, [r0, #92]
-str r12, [r0, #96]
-str r12, [r0, #100]
-str r12, [r0, #104]
-str r12, [r0, #108]
-str r12, [r0, #112]
-str r12, [r0, #116]
-str r12, [r0, #120]
-str r12, [r0, #124]
-str r12, [r0, #128]
-str r12, [r0, #132]
-str r12, [r0, #136]
-str r12, [r0, #140]
-str r12, [r0, #144]
-str r12, [r0, #148]
-str r12, [r0, #152]
-str r12, [r0, #156]
-str r12, [r0, #160]
-str r12, [r0, #164]
-str r12, [r0, #168]
-str r12, [r0, #172]
-str r12, [r0, #176]
-str r12, [r0, #180]
-str r12, [r0, #184]
-str r12, [r0, #188]
-str r12, [r0, #192]
-str r12, [r0, #196]
+add r0, r0, #20
+subs r1, r1, #1
+bne 22b
 mov r2, #0
 add r0, r4, #1888
 mov r1, #136
@@ -455,56 +415,16 @@ bl {vg_keccak_squeeze_scratch}
 ldr r12, [sp], #8
 add r0, r4, #1888
 mov r12, #0
+mov r1, #10
+23:
 str r12, [r0, #0]
 str r12, [r0, #4]
 str r12, [r0, #8]
 str r12, [r0, #12]
 str r12, [r0, #16]
-str r12, [r0, #20]
-str r12, [r0, #24]
-str r12, [r0, #28]
-str r12, [r0, #32]
-str r12, [r0, #36]
-str r12, [r0, #40]
-str r12, [r0, #44]
-str r12, [r0, #48]
-str r12, [r0, #52]
-str r12, [r0, #56]
-str r12, [r0, #60]
-str r12, [r0, #64]
-str r12, [r0, #68]
-str r12, [r0, #72]
-str r12, [r0, #76]
-str r12, [r0, #80]
-str r12, [r0, #84]
-str r12, [r0, #88]
-str r12, [r0, #92]
-str r12, [r0, #96]
-str r12, [r0, #100]
-str r12, [r0, #104]
-str r12, [r0, #108]
-str r12, [r0, #112]
-str r12, [r0, #116]
-str r12, [r0, #120]
-str r12, [r0, #124]
-str r12, [r0, #128]
-str r12, [r0, #132]
-str r12, [r0, #136]
-str r12, [r0, #140]
-str r12, [r0, #144]
-str r12, [r0, #148]
-str r12, [r0, #152]
-str r12, [r0, #156]
-str r12, [r0, #160]
-str r12, [r0, #164]
-str r12, [r0, #168]
-str r12, [r0, #172]
-str r12, [r0, #176]
-str r12, [r0, #180]
-str r12, [r0, #184]
-str r12, [r0, #188]
-str r12, [r0, #192]
-str r12, [r0, #196]
+add r0, r0, #20
+subs r1, r1, #1
+bne 23b
 mov r2, #0
 add r0, r4, #1888
 mov r1, #136
@@ -718,7 +638,7 @@ bl {vg_slhdsa_shake_fors_128s}
 mov r6, #0
 mov r5, r10
 add r5, r5, #2928
-22:
+24:
 rev r1, r6
 rev r2, r8
 rev r3, r7
@@ -773,7 +693,7 @@ orr r7, r7, r8, lsl #23
 lsr r8, r8, #9
 add r6, r6, #1
 cmp r6, #7
-bne 22b
+bne 24b
 ldr r5, [r4, #1284]
 ldr r6, [r4, #1288]
 ldr r7, [r4, #1292]
@@ -941,56 +861,16 @@ ldr r12, [r0, #28]
 str r12, [r4, #1452]
 add r0, r4, #1888
 mov r12, #0
+mov r1, #10
+24:
 str r12, [r0, #0]
 str r12, [r0, #4]
 str r12, [r0, #8]
 str r12, [r0, #12]
 str r12, [r0, #16]
-str r12, [r0, #20]
-str r12, [r0, #24]
-str r12, [r0, #28]
-str r12, [r0, #32]
-str r12, [r0, #36]
-str r12, [r0, #40]
-str r12, [r0, #44]
-str r12, [r0, #48]
-str r12, [r0, #52]
-str r12, [r0, #56]
-str r12, [r0, #60]
-str r12, [r0, #64]
-str r12, [r0, #68]
-str r12, [r0, #72]
-str r12, [r0, #76]
-str r12, [r0, #80]
-str r12, [r0, #84]
-str r12, [r0, #88]
-str r12, [r0, #92]
-str r12, [r0, #96]
-str r12, [r0, #100]
-str r12, [r0, #104]
-str r12, [r0, #108]
-str r12, [r0, #112]
-str r12, [r0, #116]
-str r12, [r0, #120]
-str r12, [r0, #124]
-str r12, [r0, #128]
-str r12, [r0, #132]
-str r12, [r0, #136]
-str r12, [r0, #140]
-str r12, [r0, #144]
-str r12, [r0, #148]
-str r12, [r0, #152]
-str r12, [r0, #156]
-str r12, [r0, #160]
-str r12, [r0, #164]
-str r12, [r0, #168]
-str r12, [r0, #172]
-str r12, [r0, #176]
-str r12, [r0, #180]
-str r12, [r0, #184]
-str r12, [r0, #188]
-str r12, [r0, #192]
-str r12, [r0, #196]
+add r0, r0, #20
+subs r1, r1, #1
+bne 24b
 mov r2, #0
 add r0, r4, #1888
 mov r1, #136
@@ -1204,7 +1084,7 @@ bl {vg_slhdsa_shake_forspk_128s}
 mov r6, #0
 mov r5, r10
 add r5, r5, #2928
-24:
+25:
 rev r1, r6
 rev r2, r8
 rev r3, r7
@@ -1259,7 +1139,7 @@ orr r7, r7, r8, lsl #23
 lsr r8, r8, #9
 add r6, r6, #1
 cmp r6, #7
-bne 24b
+bne 25b
 mov r1, #0
 ldr r2, [r4, #1664]
 ldr r3, [r4, #1440]

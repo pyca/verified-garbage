@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Tree
+public import VerifiedGarbage.Impl.Words.Arm
 
 /-!
 # SLH-DSA on ARMv7: FORS
@@ -171,8 +172,8 @@ def topHeights : Prog isa :=
 /-- Tree `t`: its index, its signature zeroed, its subtrees and the heights
 above them; then `t + 1`, with Z set after the last. -/
 def treeBody : Prog isa :=
-  .seq (.block ([.dp .add .r0 .r4 (.shifted .r7 .lsl 2), .ldr .r6 .r0 Layout.oFidx] ++
-      zeroWords .r8 0 ((a + 1) * L.n / 4) ++ [.mov .r9 (.imm 0)]))
+  .seq (.seq (.block [.dp .add .r0 .r4 (.shifted .r7 .lsl 2), .ldr .r6 .r0 Layout.oFidx, mov .r0 .r8])
+      (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (L.n / 4) (a + 1)) (.block [.mov .r9 (.imm 0)])))
     (.seq (.loop (subtreeBody L a t4name levelsName t4) .ne)
       (.seq (topHeights L a t4name levelsName t4)
         (.block (addI .r8 ((a + 1) * L.n) .r0 ++ addI .r11 (2 ^ a) .r0 ++

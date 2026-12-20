@@ -192,8 +192,8 @@ theorem hashM_codeOk (p : Params) (xs : List Impl.SlhDsa.Arm.Shake.Arg) (dst : I
       intro c h
       obtain ⟨x, i⟩ := a
       exact CodeOk.seq (kabs _ _ _) (ih c h)
-  unfold Impl.SlhDsa.Arm.Shake.hashM'
-  exact CodeOk.seq (blk8 _) (fold _ _ tail)
+  unfold Impl.SlhDsa.Arm.Shake.hashM' Impl.SlhDsa.Arm.Shake.zeroState Impl.Words.Arm.zeroLoop
+  exact CodeOk.seq (CodeOk.seq (blk8 _) (CodeOk.seq (blk8 _) (CodeOk.loop (blk8 _)))) (fold _ _ tail)
 
 /-- `verify`'s frames, the sponge functions', use at most 8 bytes, given that
 `forsPk` and `xmssPk` use none; it calls nothing indirectly. -/

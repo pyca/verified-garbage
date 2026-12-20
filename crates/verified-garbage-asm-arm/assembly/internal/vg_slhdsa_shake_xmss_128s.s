@@ -51,43 +51,17 @@ vg_slhdsa_shake_xmss_128s:
 	bne 21b
 	mov r3, r6
 	add r3, r3, #560
+	mov r0, r3
 	mov r12, #0
-	str r12, [r3, #0]
-	str r12, [r3, #4]
-	str r12, [r3, #8]
-	str r12, [r3, #12]
-	str r12, [r3, #16]
-	str r12, [r3, #20]
-	str r12, [r3, #24]
-	str r12, [r3, #28]
-	str r12, [r3, #32]
-	str r12, [r3, #36]
-	str r12, [r3, #40]
-	str r12, [r3, #44]
-	str r12, [r3, #48]
-	str r12, [r3, #52]
-	str r12, [r3, #56]
-	str r12, [r3, #60]
-	str r12, [r3, #64]
-	str r12, [r3, #68]
-	str r12, [r3, #72]
-	str r12, [r3, #76]
-	str r12, [r3, #80]
-	str r12, [r3, #84]
-	str r12, [r3, #88]
-	str r12, [r3, #92]
-	str r12, [r3, #96]
-	str r12, [r3, #100]
-	str r12, [r3, #104]
-	str r12, [r3, #108]
-	str r12, [r3, #112]
-	str r12, [r3, #116]
-	str r12, [r3, #120]
-	str r12, [r3, #124]
-	str r12, [r3, #128]
-	str r12, [r3, #132]
-	str r12, [r3, #136]
-	str r12, [r3, #140]
+	mov r1, #9
+22:
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	add r0, r0, #16
+	subs r1, r1, #1
+	bne 22b
 	mov r12, #0
 	str r12, [r4, #1256]
 	mov r12, #0

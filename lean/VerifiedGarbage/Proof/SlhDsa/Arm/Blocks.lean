@@ -472,6 +472,14 @@ theorem frame_write (m : Mem) (a : Addr) {n : Nat} (v : BitVec (8 * n)) (hn : n 
 theorem frame_writeW32 (m : Mem) (a : Addr) (v : BitVec 32) : Frame [⟨a, 4⟩] m (m.writeW a v) :=
   frame_write m a (n := 4) v (by decide)
 
+/-- The bytes of `N` zero words. -/
+theorem bytes_of_words {m : Mem} {P : Addr} {N : Nat} (h : ∀ j < N, m.readW (P + BitVec.ofNat 64 (4 * j)) 32 = 0)
+    {q : Nat} (hq : q < 4 * N) : m (P + BitVec.ofNat 64 q) = 0 := by
+  rw [show P + BitVec.ofNat 64 q = P + BitVec.ofNat 64 (4 * (q / 4)) + BitVec.ofNat 64 (q % 4) by
+      rw [ofNat_add']; congr 2; omega,
+    Mem.readW_byte m _ (Nat.mod_lt _ (by decide)), h _ (by omega)]
+  simp
+
 /-- A range at an offset of a range a region contains. -/
 theorem contains_off {r : Region} {a : Addr} {n k l : Nat} (h : r.Contains a n) (hk : k + l ≤ n) :
     r.Contains (a + BitVec.ofNat 64 k) l := by

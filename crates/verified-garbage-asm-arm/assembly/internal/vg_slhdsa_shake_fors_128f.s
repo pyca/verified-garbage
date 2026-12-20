@@ -66,39 +66,21 @@ vg_slhdsa_shake_fors_128f:
 21:
 	add r0, r4, r7, lsl #2
 	ldr r6, [r0, #1728]
+	mov r0, r8
 	mov r12, #0
-	str r12, [r8, #0]
-	str r12, [r8, #4]
-	str r12, [r8, #8]
-	str r12, [r8, #12]
-	str r12, [r8, #16]
-	str r12, [r8, #20]
-	str r12, [r8, #24]
-	str r12, [r8, #28]
-	str r12, [r8, #32]
-	str r12, [r8, #36]
-	str r12, [r8, #40]
-	str r12, [r8, #44]
-	str r12, [r8, #48]
-	str r12, [r8, #52]
-	str r12, [r8, #56]
-	str r12, [r8, #60]
-	str r12, [r8, #64]
-	str r12, [r8, #68]
-	str r12, [r8, #72]
-	str r12, [r8, #76]
-	str r12, [r8, #80]
-	str r12, [r8, #84]
-	str r12, [r8, #88]
-	str r12, [r8, #92]
-	str r12, [r8, #96]
-	str r12, [r8, #100]
-	str r12, [r8, #104]
-	str r12, [r8, #108]
-	mov r9, #0
+	mov r1, #7
 22:
-	mov r10, #0
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	add r0, r0, #16
+	subs r1, r1, #1
+	bne 22b
+	mov r9, #0
 23:
+	mov r10, #0
+24:
 	add r0, r11, r9
 	add r0, r0, r10
 	mov r12, #100663296
@@ -330,7 +312,7 @@ vg_slhdsa_shake_fors_128f:
 	str r12, [r0, #60]
 	add r10, r10, #4
 	subs r1, r10, #64
-	bne 23b
+	bne 24b
 	add r3, r8, #16
 	add r0, r11, r9
 	str r9, [r4, #1256]
@@ -359,7 +341,7 @@ vg_slhdsa_shake_fors_128f:
 	str r12, [r0, #12]
 	add r9, r9, #64
 	subs r0, r9, #64
-	bne 22b
+	bne 23b
 	mov r0, r7
 	lsl r0, r0, #4
 	add r0, r0, r4

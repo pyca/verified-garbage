@@ -708,7 +708,8 @@ theorem fors_noFrames (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : f.t4.noF
     split <;> simp [Impl.SlhDsa.Arm.Fors.topA, Impl.SlhDsa.Arm.Fors.copyLoop, Code.noFrames, hl]
   simp [Impl.SlhDsa.Arm.Shake.forsCode, Impl.SlhDsa.Arm.Fors.forsSign, Impl.SlhDsa.Arm.Fors.treeBody,
     Impl.SlhDsa.Arm.Fors.subtreeBody, Impl.SlhDsa.Arm.Fors.leafBody, Impl.SlhDsa.Arm.Fors.subtreeHeights,
-    Impl.SlhDsa.Arm.Fors.pkFors, Impl.SlhDsa.Arm.Fors.indices, thashCall, Code.noFrames, h, hl, ht]
+    Impl.SlhDsa.Arm.Fors.pkFors, Impl.SlhDsa.Arm.Fors.indices, Impl.Words.Arm.zeroLoop, thashCall, Code.noFrames, h,
+    hl, ht]
 
 /-- What the cleanup of its callers needs of `forsSign`: no frame and no
 indirect call, given the same of `thash4`. -/
@@ -735,7 +736,8 @@ theorem fors_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
     · exact CodeOk.seq (CodeOk.block _) (CodeOk.block _)
   have tree : CodeOk (Impl.SlhDsa.Arm.Fors.treeBody (Impl.SlhDsa.Arm.Shake.layout p) p.a p.k f.t4name
       f.levelsName f.t4) 0 :=
-    CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.loop sub) (CodeOk.seq top (CodeOk.block _)))
+    CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))
+      (CodeOk.seq (CodeOk.loop sub) (CodeOk.seq top (CodeOk.block _)))
   have pk : CodeOk (Impl.SlhDsa.Arm.Fors.pkFors (Impl.SlhDsa.Arm.Shake.layout p) p.k f.t4name f.t4) 0 :=
     CodeOk.seq (CodeOk.block _) (CodeOk.seq (tc _ _ _ _) (CodeOk.block _))
   exact CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.seq (CodeOk.seq (CodeOk.block _) (CodeOk.loop (CodeOk.block _))) (CodeOk.block _)))

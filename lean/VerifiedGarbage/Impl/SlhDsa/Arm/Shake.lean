@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.SlhDsa.Arm.Thash4
 public import VerifiedGarbage.Impl.Sha3.Arm.Stream
 public import VerifiedGarbage.Impl.MlKem.Arm.Sample
 public import VerifiedGarbage.Spec.SlhDsa
+public import VerifiedGarbage.Impl.Words.Arm
 
 /-!
 # SLH-DSA (SHAKE) on ARMv7: key generation and signing
@@ -201,8 +202,9 @@ def ksqz (dst : Arg) (len : Nat) : Prog isa :=
   .seq (.block (spongeArgs (.imm 0) [(.r0, .scr Layout.oStream), (.r1, .imm 136), (.r3, dst), (.r12, .imm len),
     (.lr, .scr (Layout.oStream + 200))])) Impl.MlKem.Arm.squeezeCall
 
-/-- The Keccak state of the sponge, zeroed, through `r0`. -/
-def zeroState : List Instr := lea .r0 .r4 Layout.oStream ++ zeroWords .r0 0 50
+/-- The Keccak state of the sponge, zeroed, 5 words a step (`r0`, `r1` and
+`r12`). -/
+def zeroState : Prog isa := .seq (.block (lea .r0 .r4 Layout.oStream)) (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 5 10)
 
 /-- `SHAKE256(x₁ ‖ … ‖ xᵢ ‖ M′, len)` to `dst`, for the strings `x` of `n`
 bytes each at the arguments `xs`, and `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (its
@@ -213,7 +215,7 @@ def hashM' (xs : List Arg) (dst : Arg) (len : Nat) : Prog isa :=
     (.seq (kabs (.scr Layout.oHdr) (.imm 2) (.imm (p.n * xs.length)))
       (.seq (kabs (.reg .r7) (.reg .r8) .ret)
         (.seq (kabs (.reg .r5) (.reg .r6) .ret) (.seq (kpad .ret) (ksqz dst len)))))
-  .seq (.block zeroState) pre
+  .seq zeroState pre
 
 /-- `idx_tree` (the `⌈(h - h/d)/8⌉` bytes after `md`, mod `2^(h - h/d)`) to
 `r8:r7` and `idx_leaf` (the `⌈h/8d⌉` bytes after them, mod `2^(h/d)`) to
