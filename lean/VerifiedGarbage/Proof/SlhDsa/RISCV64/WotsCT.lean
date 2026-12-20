@@ -88,12 +88,12 @@ theorem ct_hashType (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ baseR, x.
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_step1 (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ chainR, x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Wots.capture L ++ Wots.hashAdrs L)) fun _ _ => True := by
+    RelCT isa P (.seq (Wots.capture L) (.block (Wots.hashAdrs L))) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_end (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ chainR, x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Wots.capture L ++ Wots.toB L ++
-      ([.addi .s4 .s4 1, .addi .t0 .s4 (-(L.len : Int))] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (Wots.capture L) (.block (Wots.toB L ++
+      ([.addi .s4 .s4 1, .addi .t0 .s4 (-(L.len : Int))] : List Instr)))) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_leaf (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ baseR, x.gpr r = y.gpr r) :

@@ -74,20 +74,25 @@ def prfLanes : List Instr := (List.range 4).flatMap (prfLane L)
 def hashType : List Instr :=
   (List.range 4).flatMap (fun k => setField .s2 (Layout.laneA k + L.adrsOff + 16) 0) ++ [.li .s5 0]
 
-/-- Lane `k`'s value put in chain `i` of the signature (at `t3`) under
-the mask, all ones if `kp + k = idx` and `j` is digit `i` (`t2` holds
-`j ⊕ digits[i]`), and zero otherwise: `x = ((kp + k) ⊕ idx) ∨ t2` is zero
-exactly then, and below `2⁶³`, so `-((x - 1) ≫ 63)` is the mask (in `t4`). -/
-def captureLane (k : Nat) : List Instr :=
-  [.addi .t4 .s3 k, .logic .xor .t4 .t4 .s6, .logic .or .t4 .t4 .t2] ++ maskZero .t4 .t5 ++
-  (List.range (L.n / 8)).flatMap fun w =>
-    (.load .d .t6 .s2 (Layout.laneA k + L.msgOff + 8 * w) : Instr) :: selMaskedU .t3 (8 * w) .t6 .t4
+/-- A lane's value put in chain `i` of the signature (at `t3`) under the
+mask, all ones if its key pair, in `t1`, is `idx` and `j` is digit `i` (`t2`
+holds `j ⊕ digits[i]`), and zero otherwise: `x = (t1 ⊕ idx) ∨ t2` is zero
+exactly then, and below `2⁶³`, so `-((x - 1) ≫ 63)` is the mask (in `t4`).
+The lane is at `t0`, its value at `t0 + msgOff`; then the next lane's key
+pair and address, with `t5 = 0` after the fourth lane's (`t1 = kp + 4`). -/
+def captureLane : List Instr :=
+  [.logic .xor .t4 .t1 .s6, .logic .or .t4 .t4 .t2] ++ maskZero .t4 .t5 ++
+  (List.range (L.n / 8)).flatMap (fun w =>
+    (.load .d .t6 .t0 (L.msgOff + 8 * w) : Instr) :: selMaskedU .t3 (8 * w) .t6 .t4) ++
+  [.addi .t1 .t1 1, .addi .t0 .t0 Layout.strideA, .sub .t5 .t1 .s3, .addi .t5 .t5 (-4)]
 
 /-- The capture at step `j` of chain `i`: `t2 ← j ⊕ digits[i]`,
-`t3 ← sig + i·n`, and the four lanes. -/
-def capture : List Instr :=
-  [.add .t0 .s2 .s4, .load .b .t0 .t0 Layout.oDigits, .logic .xor .t2 .s5 .t0, mov .t3 .s4] ++
-    mulN L.n .t3 .t4 ++ [.add .t3 .t3 .s7] ++ (List.range 4).flatMap (captureLane L)
+`t3 ← sig + i·n`, lane 0's key pair `kp` to `t1` and its address to `t0`,
+and the four lanes in a loop. -/
+def capture : Prog isa :=
+  .seq (.block ([.add .t0 .s2 .s4, .load .b .t0 .t0 Layout.oDigits, .logic .xor .t2 .s5 .t0, mov .t3 .s4] ++
+      mulN L.n .t3 .t4 ++ [.add .t3 .t3 .s7, mov .t1 .s3] ++ lea .t0 .s2 (Layout.laneA 0)))
+    (.loop (.block (captureLane L)) (.nonzero .t5))
 
 /-- Each lane's hash address `j`. -/
 def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .s2 (Layout.laneA k + L.adrsOff + 28) .s5
@@ -95,7 +100,7 @@ def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .s2 (Layo
 /-- A step of the chains: the capture, the hash address `j`, one `F`, and
 `j + 1`, with `t0 = 0` after the 15th. -/
 def stepBody : Prog isa :=
-  .seq (.block (capture L ++ hashAdrs L))
+  .seq (.seq (capture L) (.block (hashAdrs L)))
     (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
       (.block [.addi .s5 .s5 1, .addi .t0 .s5 (-15)]))
 
@@ -113,7 +118,7 @@ def chainBody : Prog isa :=
     (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
       (.seq (.block (hashType L))
         (.seq (.loop (stepBody L t4name t4) (.nonzero .t0))
-          (.block (capture L ++ toB L ++ [.addi .s4 .s4 1, .addi .t0 .s4 (-(L.len : Int))])))))
+          (.seq (capture L) (.block (toB L ++ [.addi .s4 .s4 1, .addi .t0 .s4 (-(L.len : Int))]))))))
 
 /-- `t3 ← scratch + oN + kp·n`, the node of key pair `kp`. -/
 def leafPtr : List Instr := [mov .t2 .s3] ++ mulN L.n .t2 .t3 ++ [.add .t2 .t2 .s2] ++ lea .t3 .t2 Layout.oN
