@@ -33,20 +33,24 @@ def oKs : Nat := 1000
 /-- The states zeroed with scalar stores. -/
 def zeroS : List Instr := .mov32 .rax (.imm 0) :: (List.range 100).map fun i => .store (at_ .r8 (8 * i)) .rax
 
-/-- State `k` from its interleaved lanes to `work[800..1000)`, through `rax`. -/
-def gather (k : Nat) : List Instr :=
-  (List.range 25).flatMap fun i => [.mov .rax (.mem (at_ .r8 (32 * i + 8 * k))), .store (at_ .r8 (oSt + 8 * i)) .rax]
+/-- The state whose lanes are at `r8 + rcx` (`rcx` is `8 k` for state `k`)
+from its interleaved lanes to `work[800..1000)`, through `rax`. -/
+def gather : List Instr :=
+  (List.range 25).flatMap fun i => [.mov .rax (.mem (Thash4.rowLane (4 * i))), .store (at_ .r8 (oSt + 8 * i)) .rax]
 
 /-- And back. -/
-def scatter (k : Nat) : List Instr :=
-  (List.range 25).flatMap fun i => [.mov .rax (.mem (at_ .r8 (oSt + 8 * i))), .store (at_ .r8 (32 * i + 8 * k)) .rax]
+def scatter : List Instr :=
+  (List.range 25).flatMap fun i => [.mov .rax (.mem (at_ .r8 (oSt + 8 * i))), .store (Thash4.rowLane (4 * i)) .rax]
 
-/-- State `k` permuted: gathered, `vg_keccak_f1600` on it, and scattered. -/
-def permOne (k : Nat) : Prog isa :=
-  .seq (.block (gather k ++ [.mov .rdi (.reg .r8), .alu .add .rdi (.imm (BitVec.ofNat 32 oSt)), .mov .rsi (.reg .r8),
-      .alu .add .rsi (.imm (BitVec.ofNat 32 oKs))]))
+/-- The state at `r8 + rcx` permuted: gathered, `vg_keccak_f1600` on it, and
+scattered; `rcx`, which the call does not keep, is kept in `xmm14`, and then
+moved to the next state. -/
+def permOne : Prog isa :=
+  .seq (.block (gather ++ [.mov .rdi (.reg .r8), .alu .add .rdi (.imm (BitVec.ofNat 32 oSt)), .mov .rsi (.reg .r8),
+      .alu .add .rsi (.imm (BitVec.ofNat 32 oKs)), .xop (.movq .xmm14 .rcx)]))
     (.seq (.call "vg_keccak_f1600" Impl.Sha3.X86_64.permute)
-      (.block ([.mov .r8 (.reg .rdi), .alu .sub .r8 (.imm (BitVec.ofNat 32 oSt))] ++ scatter k)))
+      (.block ([.movqR .rcx .xmm14, .mov .r8 (.reg .rdi), .alu .sub .r8 (.imm (BitVec.ofNat 32 oSt))] ++ scatter ++
+        [.alu .add .rcx (.imm 8), .alu .cmp .rcx (.imm 32)])))
 
 /-- `r9`–`r11` and the three values `permuteKeep` keeps in `work[2368..2392)`,
 to `xmm8`–`xmm13`. -/
@@ -70,8 +74,7 @@ the values in `work[2368..2392)` are kept in `xmm8`–`xmm13`, which the
 scalar permutation does not write, and the values are stored again
 after the calls. -/
 def permute4S : Prog isa :=
-  .seq (.block park)
-    (.seq (permOne 0) (.seq (permOne 1) (.seq (permOne 2) (.seq (permOne 3) (.block unpark)))))
+  .seq (.block (.mov32 .rcx (.imm 0) :: park)) (.seq (.loop permOne .ne) (.block unpark))
 
 /-- The baseline `thash4` for outputs of `n` bytes. -/
 def thash4 (n : Nat) : Prog isa := Thash4.thash4With zeroS permute4S n []
