@@ -46,7 +46,7 @@ mod ecdsa_p521;
 mod ecdsa_secp256k1;
 mod ed25519;
 mod ed448;
-mod harness;
+pub(crate) mod harness;
 mod hkdf;
 mod hmac;
 mod hmac_sha1;

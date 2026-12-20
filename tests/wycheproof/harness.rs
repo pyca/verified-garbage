@@ -372,7 +372,7 @@ impl<P, T> TestFile<P, T> {
 /// one file's vectors keep every core busy, rather than one core while the
 /// other tests have finished. A failed check panics in its thread, which
 /// prints its message, and the test fails once every thread has stopped.
-/// For the RSA and compressed point tests.
+/// For the RSA, compressed point and SLH-DSA signing tests.
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "x86",

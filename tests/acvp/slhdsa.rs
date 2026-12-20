@@ -99,6 +99,7 @@ pub fn groups<T: crate::json::FromJson>(name: &str, json: &str) -> Vec<Group<T>>
 macro_rules! slhdsa_tests {
     ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $n:literal, $fast:literal) => {
         use super::slhdsa::{KeyGen, SigGen, SigVer, groups};
+        use crate::wycheproof::harness::par_each;
         use verified_garbage::error::{InvalidSignature, SlhDsaError};
         use verified_garbage::$module::{$SigningKey as SigningKey, $VerifyingKey as VerifyingKey};
 
@@ -127,23 +128,25 @@ macro_rules! slhdsa_tests {
             let json = crate::vectors::text(
                 "vectors/nist-acvp/SLH-DSA-sigGen-FIPS205/internalProjection.json",
             );
-            let mut count = 0;
-            for g in groups::<SigGen>($name, &json) {
-                for t in &g.tests {
-                    let key = SigningKey::from_bytes(&unhex(&t.sk)[..].try_into().unwrap());
-                    let (msg, ctx) = (unhex(&t.message), unhex(&t.context));
-                    let sig = if g.deterministic {
-                        key.sign_deterministic(&msg, &ctx).unwrap()
-                    } else {
-                        let addrnd: [u8; $n] = unhex(&t.addrnd).try_into().unwrap();
-                        key.sign_internal(&msg, &ctx, &addrnd).unwrap()
-                    };
-                    assert_eq!(sig[..], unhex(&t.signature)[..]);
-                    assert_eq!(key.verifying_key().verify(&msg, &ctx, &sig), Ok(()));
-                    count += 1;
-                }
-            }
-            assert_eq!(count, 14);
+            let groups = groups::<SigGen>($name, &json);
+            let tests: Vec<(bool, &SigGen)> = groups
+                .iter()
+                .flat_map(|g| g.tests.iter().map(|t| (g.deterministic, t)))
+                .collect();
+            assert_eq!(tests.len(), 14);
+            // A slow set's signatures take seconds each on an emulated CPU.
+            par_each(&tests, |&(deterministic, t)| {
+                let key = SigningKey::from_bytes(&unhex(&t.sk)[..].try_into().unwrap());
+                let (msg, ctx) = (unhex(&t.message), unhex(&t.context));
+                let sig = if deterministic {
+                    key.sign_deterministic(&msg, &ctx).unwrap()
+                } else {
+                    let addrnd: [u8; $n] = unhex(&t.addrnd).try_into().unwrap();
+                    key.sign_internal(&msg, &ctx, &addrnd).unwrap()
+                };
+                assert_eq!(sig[..], unhex(&t.signature)[..]);
+                assert_eq!(key.verifying_key().verify(&msg, &ctx, &sig), Ok(()));
+            });
         }
 
         #[test]
@@ -196,8 +199,18 @@ macro_rules! slhdsa_tests {
             }
         }
 
-        /// Signing, hedged and deterministic, gives signatures that verify;
-        /// context strings longer than 255 bytes are refused.
+        /// Deterministic signing gives the same signature each time, which
+        /// verifies.
+        #[test]
+        fn sign_deterministic() {
+            let key = SigningKey::generate().unwrap();
+            let sig = key.sign_deterministic(b"message", b"").unwrap();
+            assert_eq!(sig, key.sign_deterministic(b"message", b"").unwrap());
+            assert_eq!(key.verifying_key().verify(b"message", b"", &sig), Ok(()));
+        }
+
+        /// Hedged signing gives signatures that verify; context strings longer
+        /// than 255 bytes are refused.
         #[test]
         fn sign_verify() {
             let key = SigningKey::generate().unwrap();
@@ -206,9 +219,6 @@ macro_rules! slhdsa_tests {
             assert_eq!(pk.verify(b"message", b"context", &sig), Ok(()));
             assert_eq!(pk.verify(b"message", b"other", &sig), Err(InvalidSignature));
             assert_eq!(pk.verify(b"other", b"context", &sig), Err(InvalidSignature));
-            let det = key.sign_deterministic(b"message", b"").unwrap();
-            assert_eq!(det, key.sign_deterministic(b"message", b"").unwrap());
-            assert_eq!(pk.verify(b"message", b"", &det), Ok(()));
             let long = [0u8; 256];
             assert_eq!(
                 key.sign(b"message", &long),
