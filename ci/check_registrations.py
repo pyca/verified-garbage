@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Checks that the files reviewed by hand only bind (step 4 of
-.agents/skills/adding-a-primitive/SKILL.md). Exits non-zero on violations,
-naming each.
+"""Checks that the registration files only bind, so that they need no review
+(step 4 of .agents/skills/adding-a-primitive/SKILL.md, and lean/README.md,
+"What you need to trust"). Exits non-zero on violations, naming each.
 
 Registration files (`Artifacts/`) under lean/VerifiedGarbage/ state what an
 implementation chooses and bind proofs made under `Proof/`:
@@ -19,10 +19,10 @@ implementation chooses and bind proofs made under `Proof/`:
   * no `consts :=`: the tables of constants the code reads are an
     implementation detail its proof's contract names, which `Registration`'s
     default (`consts_of`) finds there, so that adding or changing a table
-    touches no file reviewed by hand;
+    touches no registration file;
   * no `stack :=`: the stack the code's calls and frames use is one too,
     which `Registration`'s default (`stack_of`) finds in that contract, so
-    that code that uses more or less stack touches no file reviewed by hand.
+    that code that uses more or less stack touches no registration file.
 
 A registration file of a target (`Artifacts/*/<T>.lean`, for every target
 `TARGETS` names: x86-64, x86, AArch64, ARMv7, RISC-V64 and PPC64LE) binds
@@ -67,7 +67,7 @@ A registration file of a Go target (`Artifacts/Go/<T>Go.lean`, for the targets
     artifacts of the Go target (`GO_TARGETS`' function, which `Proof/`
     defines), and `spec_apis artifacts`.
 
-So everything Go runs is registered, and reviewed, as an artifact of `<T>`. It
+So everything Go runs is registered, and checked here, as an artifact of `<T>`. It
 too keeps everything but its list private.
 
 That each artifact is of its directory's target, whatever `target` means
@@ -84,7 +84,7 @@ Two shapes are accepted explicitly, each for the reason given:
     the function's own fields (`STREAM_CODE`), and that theorem.
   * The emitter's self-test (`SELFTEST`), which builds its one `Artifact`
     by hand: it tests the emitter on code defined under `Proof/`. The rules
-    above for every file reviewed by hand still apply to it.
+    above for every registration file still apply to it.
 """
 
 import pathlib
@@ -420,24 +420,24 @@ def problems(lean: pathlib.Path) -> list[str]:
             for m in MODULE_DOC.finditer(text):
                 if not TITLE.fullmatch(m.group(0)):
                     out.append(f"lean/{rel}:{line(m.start())}: a module docstring of more than its "
-                               "title in a file reviewed by hand; keep only the title, "
+                               "title in a registration file; keep only the title, "
                                "`/-! # … -/` (.agents/skills/adding-a-primitive/SKILL.md)")
             for m in THEOREM.finditer(code):
-                out.append(f"lean/{rel}:{line(m.start())}: a {m.group(1)} in a file reviewed by hand; "
+                out.append(f"lean/{rel}:{line(m.start())}: a {m.group(1)} in a registration file; "
                            "prove it under `Proof/` (.agents/skills/adding-a-primitive/SKILL.md)")
             for m in CONSTS.finditer(code):
-                out.append(f"lean/{rel}:{line(m.start())}: `consts` in a file reviewed by hand; "
+                out.append(f"lean/{rel}:{line(m.start())}: `consts` in a registration file; "
                            "the default (`consts_of`) finds the tables in the contract `verified` "
                            "proves: state them there, in `Abi.withConsts` "
                            "(.agents/skills/adding-a-primitive/SKILL.md)")
             for m in STACK.finditer(code):
-                out.append(f"lean/{rel}:{line(m.start())}: `stack` in a file reviewed by hand; "
+                out.append(f"lean/{rel}:{line(m.start())}: `stack` in a registration file; "
                            "the default (`stack_of`) finds it in the contract `verified` proves "
                            "(.agents/skills/adding-a-primitive/SKILL.md)")
             for m in BY.finditer(code):
                 if m.group(1) in DEFAULTS and not rest_of_block(code, m.start(), m.end()):
                     continue
-                out.append(f"lean/{rel}:{line(m.start())}: a tactic proof in a file reviewed by hand; "
+                out.append(f"lean/{rel}:{line(m.start())}: a tactic proof in a registration file; "
                            "make the side condition an `autoParam` of the lemma, or prove the "
                            "instance under `Proof/` (.agents/skills/adding-a-primitive/SKILL.md)")
             t = TARGET_FILE.fullmatch(rel.removeprefix("VerifiedGarbage/"))

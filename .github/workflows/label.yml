@@ -2,7 +2,9 @@ name: Label
 
 # Labels a pull request `untrusted-only` while every file it touches (and,
 # for a rename, the path it was renamed from) is an implementation
-# (`lean/VerifiedGarbage/Impl/`), a proof (`lean/VerifiedGarbage/Proof/`) or
+# (`lean/VerifiedGarbage/Impl/`), a proof (`lean/VerifiedGarbage/Proof/`), a
+# registration file (`lean/VerifiedGarbage/Artifacts/`, which only binds an
+# implementation to its proof, as `ci/check_registrations.py` checks) or
 # generated code (`crates/verified-garbage-asm-<target>/src/`, and its
 # `assembly/`; the Go module's generated packages, `go/internal/generated/`,
 # and no other file of `go/`, which are written by hand), and removes the label otherwise: such a
@@ -50,7 +52,7 @@ jobs:
           MARKER: '<!-- untrusted-only -->'
           # Paths listed in the comment, at most.
           MAX_LISTED: 100
-          UNTRUSTED: '^(lean/VerifiedGarbage/(Impl|Proof)/|crates/verified-garbage-asm-[a-z0-9_]+/(src|assembly)/|go/internal/generated/)'
+          UNTRUSTED: '^(lean/VerifiedGarbage/(Impl|Proof|Artifacts)/|crates/verified-garbage-asm-[a-z0-9_]+/(src|assembly)/|go/internal/generated/)'
         run: |
           set -euo pipefail
           files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \

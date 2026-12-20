@@ -149,9 +149,9 @@ instructions in an ISA model) go in their own PR before either.
    one before it, or more) fails the emitter. Extra features or a `vendor`
    it is chosen only with go in its registration (`Registration.extra`,
    `Registration.vendor`).
-   Registration files (`Artifacts/`) are reviewed by hand, so they only
-   bind: no theorems, no tactic proofs beyond the defaults (not even a
-   `(by decide)` argument), no definitions but those of its artifacts, and
+   Registration files (`Artifacts/`) only bind, so that they need no
+   review (`lean/README.md`, "What you need to trust"): no theorems, no
+   tactic proofs beyond the defaults (not even a `(by decide)` argument), no definitions but those of its artifacts, and
    no module
    docstring but its title (`/-! # SHA-256 (FIPS 180-4) on x86-64 -/`):
    what the code does is in the code and its proofs. A lemma

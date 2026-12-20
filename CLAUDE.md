@@ -294,8 +294,9 @@ the Rust API, its tests and its benchmark together. Only what the Rust code
 calls has a spec: a function only verified code calls is emitted as an
 internal function, with no `Api` and its contract in `Proof/`. Any TCB additions the
 primitive needs (e.g. new instructions in an ISA model) go in their own PR
-before either. Registration files (`Artifacts/`) are reviewed by hand, so
-they only bind (`ci/check_registrations.py` checks it). The
+before either. Registration files (`Artifacts/`) only bind
+(`ci/check_registrations.py` checks it), so that they need no review, as
+`Impl/` and `Proof/` do not (`lean/README.md`, "What you need to trust"). The
 `adding-a-primitive` skill has the steps.
 
 ## Keeping parallel PRs from conflicting
