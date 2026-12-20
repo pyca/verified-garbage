@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_xts_encrypt_unit_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x6, #2208]
 	str x20, [x6, #2216]
 	str x21, [x6, #2224]
@@ -111,10 +113,13 @@ vg_aes_xts_encrypt_unit_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_xts_decrypt_unit_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x6, #2208]
 	str x20, [x6, #2216]
 	str x21, [x6, #2224]
@@ -260,10 +265,13 @@ vg_aes_xts_decrypt_unit_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_xts_encrypt_unit:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x6, #2208]
 	str x20, [x6, #2216]
 	str x21, [x6, #2224]
@@ -370,10 +378,13 @@ vg_aes_xts_encrypt_unit:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_xts_decrypt_unit:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x6, #2208]
 	str x20, [x6, #2216]
 	str x21, [x6, #2224]
@@ -519,5 +530,6 @@ vg_aes_xts_decrypt_unit:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

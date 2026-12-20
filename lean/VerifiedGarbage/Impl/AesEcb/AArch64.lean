@@ -37,7 +37,7 @@ namespace Fn
 `b`, as emitted. -/
 def blocks (b : Impl.Aes.AArch64.Blocks) : Prog isa :=
   if b.scratch = 0 then Impl.Scrub.AArch64.withClears [] b.clear.vecs none b.code
-  else Impl.Frame.AArch64.framed (Impl.Scrub.AArch64.scrubOf 32 0 (wiped b.name b.code))
+  else Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (Impl.Scrub.AArch64.scrubOf 32 0 (wiped b.name b.code)))
 
 end Fn
 

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_xor_sve2() {
     core::arch::naked_asm!(
-        r".inst 0xd346fc45,0xd10020a5,0xd37ffca5
+        r".inst 0xa9bf7bfd,0x910003fd,0xd346fc45,0xd10020a5,0xd37ffca5
 cbnz x5, 20f
 .inst 0xf9008074,0xf9008473,0xf900887a,0xf9008c7b,0x91000074,0x3d802068,0x3d802469,0x9100003b
 .inst 0x91000081,0xf900907e
@@ -175,7 +175,7 @@ cbnz x20, 216b
 215:
 .inst 0xf9408033,0xf9408434,0xf940883e,0xf9408c3b
 26:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_keystream8_sve2 = sym crate::chacha20::vg_chacha20_keystream8_sve2::vg_chacha20_keystream8_sve2,
         vg_chacha20_finish = sym crate::chacha20::vg_chacha20_finish::vg_chacha20_finish,

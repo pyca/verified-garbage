@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_decrypt_unwiped() {
     core::arch::naked_asm!(
-        r".inst 0xd1000486
+        r".inst 0xa9bf7bfd,0x910003fd,0xd1000486
 cbz x6, 20f
 cbz x4, 22f
 .inst 0xd280a006,0xf2a1e146,0xf2c12086,0xf2e061c6,0xd281a107,0xf2a0e047,0xf2c02187,0xf2e160c7
@@ -141,7 +141,7 @@ cbnz x1, 235b
 .inst 0x4e020000,0x4e030021,0x6e211c00,0x4e1b0000,0x6e251c00,0x3dc00041,0x6e211c00,0x3dc00061
 .inst 0x3d800060,0x3d800041
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_neon_decrypt8 = sym crate::aes::vg_aes_neon_decrypt8::vg_aes_neon_decrypt8,
         VG_AES_VPERM_DEC = sym crate::consts::VG_AES_VPERM_DEC,

@@ -29,7 +29,7 @@ open VG.Impl.Scrub.AArch64
 
 /-- `vg_camellia_cbc_decrypt_chained`. -/
 def cbcDecryptChained : Prog isa :=
-  Frame.AArch64.framed <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 Impl.Camellia.AArch64.cbcDecryptChained)
+  Frame.AArch64.framed <| Frame.AArch64.recordCalls 1 <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 Impl.Camellia.AArch64.cbcDecryptChained)
 
 /-- `vg_camellia_cbc_encrypt_chained`. -/
 def cbcEncryptChained : Prog isa :=
@@ -37,7 +37,7 @@ def cbcEncryptChained : Prog isa :=
 
 /-- `vg_camellia_cfb128_decrypt`. -/
 def cfbDecrypt : Prog isa :=
-  Frame.AArch64.framed <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 Impl.Camellia.AArch64.cfbDecrypt)
+  Frame.AArch64.framed <| Frame.AArch64.recordCalls 1 <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 Impl.Camellia.AArch64.cfbDecrypt)
 
 /-- `vg_camellia_cfb128_decrypt_final`. -/
 def cfbDecryptFinal : Prog isa :=
@@ -53,11 +53,11 @@ def cfbEncryptFinal : Prog isa :=
 
 /-- `vg_camellia_ecb_decrypt`. -/
 def ecbDecrypt : Prog isa :=
-  Frame.AArch64.framed <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x4 (Impl.Camellia.AArch64.ecb .decrypt))
+  Frame.AArch64.framed <| Frame.AArch64.recordCalls 1 <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x4 (Impl.Camellia.AArch64.ecb .decrypt))
 
 /-- `vg_camellia_ecb_encrypt`. -/
 def ecbEncrypt : Prog isa :=
-  Frame.AArch64.framed <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x4 (Impl.Camellia.AArch64.ecb .encrypt))
+  Frame.AArch64.framed <| Frame.AArch64.recordCalls 1 <| scrubOfC 3344 0 (Impl.StackScratch.AArch64.withStackScratch 3344 .x4 (Impl.Camellia.AArch64.ecb .encrypt))
 
 /-- The code of `expandKey`, cleanup included, before its frame. -/
 def expandKey.body : Prog isa :=

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_decrypt_blocks_neon() {
     core::arch::naked_asm!(
-        r".inst 0xd1000466,0xd342fcc6
+        r".inst 0xa9bf7bfd,0x910003fd,0xd1000466,0xd342fcc6
 cbz x6, 20f
 .inst 0x91000085,0x91000064,0x91000043
 cbz x4, 22f
@@ -145,7 +145,7 @@ cbnz x1, 236b
 .inst 0x91000120,0x91000141
 cbnz x3, 235b
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_neon_decrypt8 = sym crate::aes::vg_aes_neon_decrypt8::vg_aes_neon_decrypt8,
         VG_AES_VPERM_DEC = sym crate::consts::VG_AES_VPERM_DEC,

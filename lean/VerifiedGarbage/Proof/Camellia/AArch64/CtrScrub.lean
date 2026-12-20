@@ -5,7 +5,8 @@ public import VerifiedGarbage.Spec.Camellia.CtrFinal
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Camellia.AArch64.CtrFinal
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Modes.LocalBlock
 import VerifiedGarbage.Proof.Camellia.AArch64.Lit
 import VerifiedGarbage.Proof.AesEcb.Wipe
 import VerifiedGarbage.Proof.AesCbc.Wipe
@@ -77,9 +78,9 @@ theorem ctr.body : VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctr.body (Sp
     _ CtrScrub.ctrOk (by dsimp only; lit_decide)
 
 /-- `ctr`, in its frame. -/
-theorem ctr : VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctr (Spec.Camellia.ctrContract abi (3344 + 16)) 0 :=
-  AArch64.framed_ok .abi ctr.body (by lit_decide) (by decide)
-    (by decide) Proof.Camellia.AArch64.CtrScrub.ctrOk
+theorem ctr : VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctr (Spec.Camellia.ctrContract abi (3344 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.camelliaCtr_local _) ctr.body
+    (AArch64.recordable_scrubAll (by lit_decide) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 18) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 /-- `ctrFinal`, before the function is put in its frame. -/
@@ -92,9 +93,9 @@ theorem ctrFinal.body :
 
 /-- `ctrFinal`, in its frame. -/
 theorem ctrFinal :
-    VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctrFinal (Spec.Camellia.ctrFinalContract abi (3424 + 16)) 0 :=
-  AArch64.framed_ok .abi ctrFinal.body (by lit_decide) (by decide)
-    (by decide) Proof.Camellia.AArch64.CtrScrub.ctrFinalOk
+    VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctrFinal (Spec.Camellia.ctrFinalContract abi (3424 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.camelliaCtrFinal_local _) ctrFinal.body
+    (AArch64.recordable_scrubAll (by lit_decide) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 18) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 end VG.Proof.Camellia.AArch64.Fn

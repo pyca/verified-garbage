@@ -5,6 +5,8 @@
 // gives.
 
 vg_camellia_prepare_keys:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x5, x3, #0
 	str x19, [x5, #2944]
 	str x20, [x5, #2952]
@@ -98,5 +100,6 @@ vg_camellia_prepare_keys:
 	ldr x26, [x5, #3000]
 	ldr x27, [x5, #3008]
 	ldr x28, [x5, #3016]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

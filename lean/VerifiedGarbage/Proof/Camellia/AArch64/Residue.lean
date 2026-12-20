@@ -20,6 +20,8 @@ public meta import VerifiedGarbage.TCB.AArch64.Residue
 public import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
 public meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
 import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Modes.LocalBlock
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
@@ -88,8 +90,8 @@ does not preserve cleared, and its stack zeroed by a loop (`scrubOfC`). -/
 without secret residue. -/
 theorem ecbEncryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Camellia.AArch64.Fn.ecbEncrypt
-      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.encrypt) (3344 + 16)) 0 :=
-  have h := framedOfC .abi (ecb_framed .encrypt)
+      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.encrypt) (3344 + 16 * 1 + 16)) 0 :=
+  have h := recordedOfC (d := 1) .abi .abi (Proof.Modes.camelliaEcb_local _ _) (ecb_framed .encrypt)
     (scrubAllOk_regs (sig := Spec.Camellia.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.ecbPostOut_local _ _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 18) (by decide) (by decide) (by decide +kernel) (.inl rfl))
@@ -100,8 +102,8 @@ theorem ecbEncryptCode_scrubbed :
 without secret residue. -/
 theorem ecbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Camellia.AArch64.Fn.ecbDecrypt
-      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.decrypt) (3344 + 16)) 0 :=
-  have h := framedOfC .abi (ecb_framed .decrypt)
+      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.decrypt) (3344 + 16 * 1 + 16)) 0 :=
+  have h := recordedOfC (d := 1) .abi .abi (Proof.Modes.camelliaEcb_local _ _) (ecb_framed .decrypt)
     (scrubAllOk_regs (sig := Spec.Camellia.ecbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.ecbPostOut_local _ _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 18) (by decide) (by decide) (by decide +kernel) (.inl rfl))
@@ -124,8 +126,8 @@ theorem cbcEncryptChainedCode_scrubbed :
 without secret residue. -/
 theorem cbcDecryptChainedCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Camellia.AArch64.Fn.cbcDecryptChained
-      (Spec.Camellia.cbcDecryptChainedContract AArch64.abi (3344 + 16)) 0 :=
-  have h := framedOfC .abi cbcDecryptChained_framed
+      (Spec.Camellia.cbcDecryptChainedContract AArch64.abi (3344 + 16 * 1 + 16)) 0 :=
+  have h := recordedOfC (d := 1) .abi .abi (Proof.Modes.camelliaCbcDecrypt_local _) cbcDecryptChained_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cbcChainedSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cbcDecChainedPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 18) (by decide) (by decide) (by decide +kernel) (.inl rfl))
@@ -148,8 +150,8 @@ theorem cfbEncryptCode_scrubbed :
 without secret residue. -/
 theorem cfbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Camellia.AArch64.Fn.cfbDecrypt
-      (Spec.Camellia.cfbDecryptContract AArch64.abi (3344 + 16)) 0 :=
-  have h := framedOfC .abi cfbDecrypt_framed
+      (Spec.Camellia.cfbDecryptContract AArch64.abi (3344 + 16 * 1 + 16)) 0 :=
+  have h := recordedOfC (d := 1) .abi .abi (Proof.Modes.camelliaCfbDecrypt_local _) cfbDecrypt_framed
     (scrubAllOk_regs (sig := Spec.Camellia.cfbSig) (by decide) (by decide) (Nat.le_refl _) (Proof.Camellia.cfbDecryptPostOut_local _))
     (by decide) (by lit_decide) (by lit_decide) (.inl rfl) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 18) (by decide) (by decide) (by decide +kernel) (.inl rfl))

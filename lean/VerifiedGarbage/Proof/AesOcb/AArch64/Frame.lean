@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ocb.Contract
@@ -2119,20 +2120,19 @@ theorem open_side (v : BlocksImpl) :
 bytes over implementations that need no working space, else 2560. -/
 theorem init_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.init (callees v))
-      (Spec.Ocb.initContract AArch64.abi (initT v + 16)) 0 := by
+      (Spec.Ocb.initContract AArch64.abi (initT v + 16 * 1 + 16)) 0 := by
   unfold Impl.AesOcb.AArch64.Fn.init
   rw [show (callees v).enc.scratch = v.scratch from v.encScratch_eq]
   have hT : 0 < initT v := by rcases initT_cases v with h | h <;> rw [h] <;> decide
-  exact AArch64.framedAll .abi (init_framed v) (initOk _ hT) (init_side v)
-    (AArch64.sat_regsOf [0, 16] (by decide) (by rcases initT_cases v with h | h <;> rw [h] <;> decide)
+  exact AArch64.recordedAll (d := 1) .abi .abi (Proof.Modes.ocbInit_local _) (init_framed v) (initOk _ hT) (init_side v)
+    (AArch64.sat_regsOf [0, 16] (by decide) (by change initT v + 16 * 1 + 16 ≤ 2 ^ 20; rcases initT_cases v with h | h <;> rw [h] <;> decide)
       (by decide +kernel) (.inl rfl)) hT
 
-/-- `vg_aes_ocb_seal` over `v` as emitted, cleanup included: its frame is 544
-bytes over implementations that need no working space, else 2592. -/
-theorem seal_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.seal (callees v))
+/-- `seal_scrubbed`, before the functions it calls save frame records. -/
+theorem seal_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.seal.body (callees v))
       (Spec.Ocb.sealContract AArch64.abi (sealT v + 32)) 0 := by
-  unfold Impl.AesOcb.AArch64.Fn.seal
+  unfold Impl.AesOcb.AArch64.Fn.seal.body
   rw [show (callees v).enc.scratch = v.scratch from v.encScratch_eq]
   exact verifiedScrubbedAll (api := Spec.Ocb.sealApi)
     { suffix := v.suffix
@@ -2141,11 +2141,24 @@ theorem seal_scrubbed (v : BlocksImpl) :
       consts := []
       stack := sealT v + 32 } _ (sealOk _) (seal_side v)
 
-/-- `vg_aes_ocb_open` over `v` as emitted, as `seal_scrubbed`. -/
-theorem open_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.open (callees v))
+/-- `vg_aes_ocb_seal` over `v` as emitted, cleanup included: its frame is 544
+bytes over implementations that need no working space, else 2592. -/
+theorem seal_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.seal (callees v))
+      (Spec.Ocb.sealContract AArch64.abi (sealT v + 32 + 16 * 1)) 0 :=
+  AArch64.recorded (d := 1) .abi (Proof.Modes.ocbSeal_local _) (seal_scrubbed.body v)
+    (by
+      unfold Impl.AesOcb.AArch64.Fn.seal.body
+      rw [show (callees v).enc.scratch = v.scratch from v.encScratch_eq]
+      exact AArch64.recordable_scrubAll (seal_side v) (fun h => absurd h (Nat.succ_ne_zero _)))
+    (AArch64.sat_argsOf (m := fun _ => 0) [0, 10, 0, 1, 0, 0, 0, 0, 0, 16] (by rcases sealT_cases v with h | h <;> rw [h] <;> decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
+
+/-- `open_scrubbed`, before the functions it calls save frame records. -/
+theorem open_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.open.body (callees v))
       (Spec.Ocb.openContract AArch64.abi (sealT v + 32)) 32 := by
-  unfold Impl.AesOcb.AArch64.Fn.open
+  unfold Impl.AesOcb.AArch64.Fn.open.body
   rw [show (callees v).enc.scratch = v.scratch from v.encScratch_eq]
   exact verifiedScrubbedAll (api := Spec.Ocb.openApi)
     { suffix := v.suffix
@@ -2153,5 +2166,17 @@ theorem open_scrubbed (v : BlocksImpl) :
       verified := Proof.AesOcb.open_keyed (open_framed v)
       consts := []
       stack := sealT v + 32 } _ (openOk _) (open_side v)
+
+/-- `vg_aes_ocb_open` over `v` as emitted, as `seal_scrubbed`. -/
+theorem open_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesOcb.AArch64.Fn.open (callees v))
+      (Spec.Ocb.openContract AArch64.abi (sealT v + 32 + 16 * 1)) 32 :=
+  AArch64.recorded (d := 1) .abi (Proof.Modes.ocbOpen_local _) (open_scrubbed.body v)
+    (by
+      unfold Impl.AesOcb.AArch64.Fn.open.body
+      rw [show (callees v).enc.scratch = v.scratch from v.encScratch_eq]
+      exact AArch64.recordable_scrubAll (open_side v) (fun h => absurd h (Nat.succ_ne_zero _)))
+    (AArch64.sat_argsOf (m := fun _ => 0) [0, 10, 0, 1, 0, 0, 0, 0, 0, 16] (by rcases sealT_cases v with h | h <;> rw [h] <;> decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
 
 end VG.Proof.AesOcb.AArch64

@@ -61,9 +61,13 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 /-- The registers `vg_aes_ofb`'s own instructions write. -/
 def cryptOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x9, .x10, .x16, .x17], [], []⟩
 
+/-- The code of `crypt`, cleanup included, before its frame. -/
+def crypt.body (b : Blocks) : Prog isa :=
+  scrubAll 0 0 (cryptOwn.union b.clear) (AesOfb.AArch64.crypt b)
+
 /-- `vg_aes_ofb`: `crypt`, its registers cleared; it uses no stack. -/
 def crypt (b : Blocks) : Prog isa :=
-  scrubAll 0 0 (cryptOwn.union b.clear) (AesOfb.AArch64.crypt b)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (crypt.body b))
 
 /-- The registers `vg_aes_ofb_final`'s own instructions write. -/
 def cryptFinalOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x6, .x7, .x9, .x10, .x16, .x17], [], []⟩
@@ -76,7 +80,7 @@ def cryptFinal.body (b : Blocks) (sfx : String) : Prog isa :=
 /-- `vg_aes_ofb_final`: `cryptFinal` with `save` in its frame, its registers
 cleared and its 64 bytes of stack zeroed. -/
 def cryptFinal (b : VG.Impl.Aes.AArch64.Blocks) (sfx : String) : Prog AArch64.isa :=
-  Frame.AArch64.framed (cryptFinal.body b sfx)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (cryptFinal.body b sfx))
 
 end Fn
 

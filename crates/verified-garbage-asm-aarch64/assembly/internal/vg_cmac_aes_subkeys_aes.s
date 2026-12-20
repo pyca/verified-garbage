@@ -5,6 +5,8 @@
 // gives.
 
 vg_cmac_aes_subkeys_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #16]
 	str x20, [x3, #24]
 	str x30, [x3, #32]
@@ -59,5 +61,6 @@ vg_cmac_aes_subkeys_aes:
 	ldr x30, [x20, #32]
 	ldr x19, [x20, #16]
 	ldr x20, [x20, #24]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

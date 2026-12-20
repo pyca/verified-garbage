@@ -5,6 +5,8 @@
 // gives.
 
 vg_chacha20_xor_sve2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	lsr x5, x2, #6
 	sub x5, x5, #8
 	lsr x5, x5, #63
@@ -871,5 +873,6 @@ vg_chacha20_xor_sve2:
 	ldr x30, [x1, #272]
 	ldr x27, [x1, #280]
 26:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.ChaCha20.AArch64.XorCallee
 public import VerifiedGarbage.Impl.Scrub.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
@@ -178,8 +179,12 @@ def applyOwn : Clear :=
   ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
    [], []⟩
 
+/-- The code of `apply`, cleanup included, before its frame. -/
+def apply.body (c : XorCallee) : Prog isa :=
+  scrubAll 0 32 (applyOwn.union c.clear) (Stream.apply c)
+
 /-- `vg_chacha20_apply`, with the stream `c`. -/
 def apply (c : XorCallee) : Prog isa :=
-  scrubAll 0 32 (applyOwn.union c.clear) (Stream.apply c)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 (apply.body c))
 
 end VG.Impl.ChaCha20.AArch64.Fn

@@ -5,6 +5,8 @@
 // gives.
 
 vg_cmac_aes_finalize:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub x9, x4, #16
 	cbz x9, 20f
 	movz x9, #0, lsl #0
@@ -64,5 +66,6 @@ vg_cmac_aes_finalize:
 	bl {vg_aes_ctr32_neon}
 	ldr x30, [x19, #24]
 	ldr x19, [x19, #16]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

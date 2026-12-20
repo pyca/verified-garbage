@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finalize_aes() {
     core::arch::naked_asm!(
-        r".inst 0xd1004089
+        r".inst 0xa9bf7bfd,0x910003fd,0xd1004089
 cbz x9, 20f
 .inst 0xd2800009,0xf90000a9,0xf90004a9,0x910000a6,0x91000067,0x91000088
 cbz x4, 22f
@@ -29,7 +29,7 @@ b 21f
 .inst 0xd2800009,0xf9000049,0xf9000449,0xf90008b3,0xf9000cbe,0x910000b3,0x91000043,0x910000a2
 .inst 0xd2800024,0x910200a5
 bl {vg_aes_ctr32_aes}
-.inst 0xf9400e7e,0xf9400a73,0xd65f03c0
+.inst 0xf9400e7e,0xf9400a73,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_aes = sym crate::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
     )

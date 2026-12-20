@@ -15,7 +15,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Spec.Ctr.Contract
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
 import VerifiedGarbage.Proof.AesCbc.AArch64.Verified
 import VerifiedGarbage.Proof.AesCbc.Spec
@@ -1002,13 +1003,21 @@ theorem cryptFinal_side (v : Ctr32Impl) :
     Code.aarch64Depth, Instr.frameUnits, Proof.Aes.AArch64.depth_of_noFrames v.noFrames]
   decide
 
-/-- `vg_aes_ctr` as emitted, cleanup included. -/
-theorem crypt_scrubbed (v : Ctr32Impl) :
-    VerifiedScrubbed AArch64.target (Impl.AesCtr.AArch64.Fn.crypt v.callee)
+/-- `crypt_scrubbed`, before the function is put in its frame. -/
+theorem crypt_scrubbed.body (v : Ctr32Impl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCtr.AArch64.Fn.crypt.body v.callee)
       (Spec.Ctr.aesContract AArch64.abi) 0 :=
   verifiedScrubbedAll (api := Spec.Ctr.aesApi)
     { code := crypt v.callee, verified := Proof.AesCtr.keyed (crypt_verified v) } _
     Proof.Aes.AArch64.ModesScrub.ctrOk (crypt_side v)
+
+/-- `vg_aes_ctr` as emitted, cleanup included. -/
+theorem crypt_scrubbed (v : Ctr32Impl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCtr.AArch64.Fn.crypt v.callee)
+      (Spec.Ctr.aesContract AArch64.abi (0 + 16 * 0 + 16)) 0 :=
+  AArch64.framed_recorded (d := 0) (skip := []) .abi .abi (Proof.Modes.ctr_local _) (crypt_scrubbed.body v)
+    (AArch64.recordable_scrubAll (crypt_side v) (fun _ => AArch64.tablesCall_of_noIcall (noIcall_of_sideAll (crypt_all v.callee (sideAll_union_left crypt_own) (sideAll_union_right v.scrub))))) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 /-- `cryptFinal_scrubbed`, before the function is put in its frame. -/
 theorem cryptFinal_scrubbed.body (v : Ctr32Impl) :
@@ -1022,9 +1031,9 @@ theorem cryptFinal_scrubbed.body (v : Ctr32Impl) :
 /-- `vg_aes_ctr_final` as emitted, cleanup included. -/
 theorem cryptFinal_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed AArch64.target (Impl.AesCtr.AArch64.Fn.cryptFinal v.callee v.suffix)
-      (Spec.Ctr.aesFinalContract AArch64.abi (80 + 16)) 0 :=
-  AArch64.framed_ok .abi (cryptFinal_scrubbed.body v) (by unfold Impl.AesCtr.AArch64.Fn.cryptFinal.body; exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (cryptFinal_side v))) (by decide)
-    (by decide) Proof.Aes.AArch64.ModesScrub.ctrFinalOk
+      (Spec.Ctr.aesFinalContract AArch64.abi (80 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.ctrFinal_local _) (cryptFinal_scrubbed.body v)
+    (AArch64.recordable_scrubAll (cryptFinal_side v)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 end VG.Proof.AesCtr.AArch64.Final

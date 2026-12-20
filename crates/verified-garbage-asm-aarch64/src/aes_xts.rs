@@ -23,15 +23,15 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_AES_FEATURES: verified_garbage_cpu::Features =
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_encrypt_unit_aes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r".inst 0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de,0xf90468d8,0x910000d8
-.inst 0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309,0xf9400469,0xf9044709
-.inst 0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302,0x91220303,0xd2800024
-.inst 0x91000305
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de
+.inst 0xf90468d8,0x910000d8,0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309
+.inst 0xf9400469,0xf9044709,0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302
+.inst 0x91220303,0xd2800024,0x91000305
 bl {vg_aes_xts_encrypt_aes}
 .inst 0x91000260,0x91000281,0x91220302,0x910002e3,0xd344fec4,0x91000305
 bl {vg_aes_xts_encrypt_aes}
@@ -50,7 +50,7 @@ bl {vg_aes_xts_encrypt_aes}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_xts_encrypt_aes = sym super::aes_xts::vg_aes_xts_encrypt_aes::vg_aes_xts_encrypt_aes,
     )
@@ -76,15 +76,15 @@ pub const VG_AES_XTS_DECRYPT_UNIT_AES_FEATURES: verified_garbage_cpu::Features =
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_decrypt_unit_aes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r".inst 0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de,0xf90468d8,0x910000d8
-.inst 0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309,0xf9400469,0xf9044709
-.inst 0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302,0x91220303,0xd2800024
-.inst 0x91000305
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de
+.inst 0xf90468d8,0x910000d8,0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309
+.inst 0xf9400469,0xf9044709,0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302
+.inst 0x91220303,0xd2800024,0x91000305
 bl {vg_aes_xts_encrypt_aes}
 .inst 0xd344fec9,0xd37ced29,0xcb0902ca
 cbz x10, 20f
@@ -112,7 +112,7 @@ bl {vg_aes_xts_decrypt_aes}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_xts_encrypt_aes = sym super::aes_xts::vg_aes_xts_encrypt_aes::vg_aes_xts_encrypt_aes,
         vg_aes_xts_decrypt_aes = sym super::aes_xts::vg_aes_xts_decrypt_aes::vg_aes_xts_decrypt_aes,
@@ -136,14 +136,14 @@ bl {vg_aes_xts_decrypt_aes}
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_encrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r".inst 0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de,0xf90468d8,0x910000d8
-.inst 0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309,0xf9400469,0xf9044709
-.inst 0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302,0x91220303,0xd2800024
-.inst 0x91000305
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de
+.inst 0xf90468d8,0x910000d8,0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309
+.inst 0xf9400469,0xf9044709,0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302
+.inst 0x91220303,0xd2800024,0x91000305
 bl {vg_aes_xts_encrypt}
 .inst 0x91000260,0x91000281,0x91220302,0x910002e3,0xd344fec4,0x91000305
 bl {vg_aes_xts_encrypt}
@@ -162,7 +162,7 @@ bl {vg_aes_xts_encrypt}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
     )
@@ -185,14 +185,14 @@ bl {vg_aes_xts_encrypt}
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_decrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r".inst 0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de,0xf90468d8,0x910000d8
-.inst 0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309,0xf9400469,0xf9044709
-.inst 0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302,0x91220303,0xd2800024
-.inst 0x91000305
+        r".inst 0xa9bf7bfd,0x910003fd,0xf90450d3,0xf90454d4,0xf90458d5,0xf9045cd6,0xf90460d7,0xf90464de
+.inst 0xf90468d8,0x910000d8,0x91000013,0x91000054,0x91000097,0x910000b6,0xf9400069,0xf9044309
+.inst 0xf9400469,0xf9044709,0xd2800009,0xf9044b09,0xf9044f09,0x91000020,0x91000281,0x91224302
+.inst 0x91220303,0xd2800024,0x91000305
 bl {vg_aes_xts_encrypt}
 .inst 0xd344fec9,0xd37ced29,0xcb0902ca
 cbz x10, 20f
@@ -220,7 +220,7 @@ bl {vg_aes_xts_decrypt}
 .inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
 .inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd65f03c0
+.inst 0xea01003f,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
         vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,

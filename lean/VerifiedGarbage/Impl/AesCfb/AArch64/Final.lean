@@ -107,10 +107,14 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll scrubOf)
 /-- The registers `vg_aes_cfb128_encrypt`'s own instructions write. -/
 def encryptOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x9, .x10, .x16, .x17], [], []⟩
 
+/-- The code of `encrypt`, cleanup included, before its frame. -/
+def encrypt.body (b : Blocks) : Prog isa :=
+  scrubAll 0 0 (encryptOwn.union b.clear) (AesCfb.AArch64.encrypt b)
+
 /-- `vg_aes_cfb128_encrypt`: `encrypt`, its registers cleared; it uses no
 stack. -/
 def encrypt (b : Blocks) : Prog isa :=
-  scrubAll 0 0 (encryptOwn.union b.clear) (AesCfb.AArch64.encrypt b)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (encrypt.body b))
 
 /-- The registers `vg_aes_cfb128_encrypt_final`'s own instructions write. -/
 def encryptFinalOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x6, .x7, .x9, .x10, .x16, .x17], [], []⟩
@@ -123,16 +127,20 @@ def encryptFinal.body (b : Blocks) (sfx : String) : Prog isa :=
 /-- `vg_aes_cfb128_encrypt_final`: `encryptFinal` with `save` in its frame,
 its registers cleared and its 64 bytes of stack zeroed. -/
 def encryptFinal (b : VG.Impl.Aes.AArch64.Blocks) (sfx : String) : Prog AArch64.isa :=
-  Frame.AArch64.framed (encryptFinal.body b sfx)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (encryptFinal.body b sfx))
 
 /-- `vg_aes_cfb128_decrypt`: `whole`, the code of an implementation of its
 whole blocks, its registers cleared; it uses no stack. -/
 def decrypt (whole : Prog isa) : Prog isa := scrubOf 0 0 whole
 
+/-- The code of `decryptFinal`, cleanup included, before its frame. -/
+def decryptFinal.body (b : Blocks) (sfx : String) (whole : Prog isa) : Prog isa :=
+  scrubOf 64 0 (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (AesCfb.AArch64.decryptFinal b sfx whole))
+
 /-- `vg_aes_cfb128_decrypt_final`: `decryptFinal` with `save` in its frame,
 its registers cleared and its 64 bytes of stack zeroed. -/
 def decryptFinal (b : Blocks) (sfx : String) (whole : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.framed <| scrubOf 64 0 (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (AesCfb.AArch64.decryptFinal b sfx whole))
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (decryptFinal.body b sfx whole))
 
 end Fn
 

@@ -208,6 +208,18 @@ theorem AgreeLists.slices {e : Elem} {k : String} {v l : BitVec 64}
   have h := List.forall_mem_cons.mp h
   exact ⟨h.1, List.forall_mem_append.mp h.2⟩
 
+/-- `AgreeLists.slices` of a slice among fewer of the list's. -/
+theorem slice_ctx {pb : Nat} {e : Elem} {v : BitVec 64} {k n : Nat} {r : Region} {m m' : Mem}
+    (h : ∀ r ∈ Sig.listed pb m e v k, ∀ a, r.Contains a 1 → m a = m' a) (hr : r ∈ Sig.listed pb m e v n) (hn : n ≤ k) :
+    ∀ a, (Region.mk r.base r.len).Contains a 1 → m a = m' a := by
+  refine h r ?_
+  simp only [Sig.listed, List.mem_map, List.mem_range] at hr ⊢
+  exact hr.imp fun _ hi => ⟨Nat.lt_of_lt_of_le hi.1 hn, hi.2⟩
+
+/-- An offset within the descriptor of slice `i` is within those of the list. -/
+theorem descriptor_lt {d i k n w : Nat} (hk : k ≤ n) (hi : i < k) (hd : d < i * (2 * w) + 2 * w) : d < n * (2 * w) :=
+  Nat.lt_of_lt_of_le (Nat.succ_mul i _ ▸ hd) (Nat.mul_le_mul_right _ (Nat.le_trans hi hk))
+
 end
 
 end
@@ -246,6 +258,8 @@ structure Ctx where
   m' : Expr
   /-- For each buffer, its base, its length and the proof that the memories agree on it. -/
   hs : Array (Expr × Expr × Expr)
+  /-- For each list of slices, the proof that the memories agree on each of them. -/
+  ls : Array Expr
   /-- Definitions the bounds are stated with. -/
   defs : TSyntaxArray `ident
 
@@ -288,6 +302,27 @@ partial def lists (h : Expr) : MetaM (Array (Expr × Expr × Expr)) := do
   | (``Param.slices, _) =>
     let h ← mkAppM ``AgreeLists.slices #[h]
     return #[← entry (← mkAppM ``And.left #[h])] ++ (← lists (← mkAppM ``And.right #[← mkAppM ``And.right #[h]]))
+  | _ => throwError "entry_local: {p}"
+
+/-- For each list of slices among the parameters `ps`, on which `h : AgreeLists pb m m' ps vs`, the
+proof that the memories agree on its slices. -/
+partial def slices (h : Expr) : MetaM (Array Expr) := do
+  let (``AgreeLists, #[pb, m, m', ps, vs]) := (← whnfR (← inferType h)).getAppFnArgs | throwError "entry_local: {h}"
+  let (``List.cons, #[_, p, ps']) := (← whnf ps).getAppFnArgs | return #[]
+  let (``Prod.mk, #[_, _, n, p]) := (← whnf p).getAppFnArgs | throwError "entry_local: {p}"
+  let p ← whnf p
+  let h ← mkExpectedTypeHint h (← mkAppM ``AgreeLists #[pb, m, m', ← mkAppM ``List.cons #[← mkAppM ``Prod.mk #[n, p], ps'], vs])
+  match p.getAppFnArgs with
+  | (``Param.int, _) => slices (← mkAppM ``AgreeLists.int #[h])
+  | (``Param.array, _) => slices (← mkAppM ``AgreeLists.array #[h])
+  | (``Param.slice, _) => slices (← mkAppM ``AgreeLists.slice #[h])
+  | (``Param.inOutSlice, _) => slices (← mkAppM ``AgreeLists.inOut #[h])
+  | (``Param.table, #[t]) =>
+    let sz ← mkAppM ``TableIface.words #[t]
+    slices (← mkAppM ``And.right #[← mkAppM ``AgreeLists.table #[h, ← mkEqRefl sz]])
+  | (``Param.slices, _) =>
+    let h ← mkAppM ``And.right #[← mkAppM ``AgreeLists.slices #[h]]
+    return #[← mkAppM ``And.left #[h]] ++ (← slices (← mkAppM ``And.right #[h]))
   | _ => throwError "entry_local: {p}"
 
 /-- The buffers of the parameters `ps`, on which `h : Agree m m' ps vs`. -/
@@ -334,7 +369,8 @@ def bound (c : Ctx) (ty : Expr) : StateRefT (Array MVarId) MetaM Expr := do
   let g ← mkFreshExprSyntheticOpaqueMVar (← evalNats ty)
   let st : Meta.SavedState ← Meta.saveState
   let ids := c.defs
-  for t in #[← `(tactic| omega), ← `(tactic| (simp only [$[$ids:ident],*] at *; omega))] do
+  for t in #[← `(tactic| omega), ← `(tactic| (simp only [$[$ids:ident],*] at *; omega)),
+      ← `(tactic| exact descriptor_lt (by assumption) (by assumption) (by omega))] do
     try
       let r ← Term.TermElabM.run' (Tactic.run g.mvarId! do evalTactic t)
       if r.isEmpty then return ← instantiateMVars g
@@ -399,7 +435,19 @@ partial def go (c : Ctx) (e : Expr) : StateRefT (Array MVarId) MetaM Expr := do
               let .forallE _ ty _ _ ← whnfR (← inferType pf) | throwError "entry_local"
               last := some (mkApp pf (← bound c ty))
     let (p, d, hx) ← splitOff x
-    if let some h ← base p then
+    -- The base of a slice of a list of slices.
+    let slice (r : Expr) : StateRefT (Array MVarId) MetaM (Option Expr) := do
+      for hd in ← getLCtx do
+        if let (``Membership.mem, #[_, _, _, _, y]) := hd.type.getAppFnArgs then if y == r then
+          for h in c.ls do
+            if let some pf ← (observing? (mkAppM ``slice_ctx #[h, hd.toExpr]) : MetaM (Option Expr)) then
+              let .forallE _ ty _ _ ← whnfR (← inferType pf) | throwError "entry_local"
+              return some (mkApp pf (← bound c ty))
+      return none
+    let h? ← match p.getAppFnArgs with
+      | (``Region.base, #[r]) => if let some h ← base p then pure (some h) else slice r
+      | _ => base p
+    if let some h := h? then
       let pf ← mkAppOptM ``byte_ctx #[some c.m, some c.m', some x, some p, none, some d, some h, some hx]
       let .forallE _ ty _ _ ← whnfR (← inferType pf) | throwError "entry_local"
       last := some (mkApp pf (← bound c ty))
@@ -541,10 +589,11 @@ elab "mem_local" "[" ids:ident,* "]" m:ident m':ident hb:ident : tactic => withM
   let m ← getFVarId m
   let m' ← getFVarId m'
   let hb := .fvar (← getFVarId hb)
-  let hs ← if (← whnfR (← inferType hb)).isAppOf ``AgreeAll then
-      pure ((← buffers (← mkAppM ``And.left #[hb])) ++ (← lists (← mkAppM ``And.right #[hb])))
-    else buffers hb
-  let c : Ctx := { m := .fvar m, m' := .fvar m', hs, defs := ids.getElems }
+  let (hs, ls) ← if (← whnfR (← inferType hb)).isAppOf ``AgreeAll then
+      let r ← mkAppM ``And.right #[hb]
+      pure ((← buffers (← mkAppM ``And.left #[hb])) ++ (← lists r), ← slices r)
+    else pure (← buffers hb, #[])
+  let c : Ctx := { m := .fvar m, m' := .fvar m', hs, ls, defs := ids.getElems }
   let t := (← instantiateMVars (← g.getType)).consumeMData
   let (isEq, l) ← match t.eq? with
     | some (_, l, _) => pure (true, l)

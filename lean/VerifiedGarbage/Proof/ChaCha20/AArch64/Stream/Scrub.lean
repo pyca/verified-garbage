@@ -24,6 +24,8 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.ChaCha20.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 
 /-!
 # Streaming ChaCha20 on AArch64: `apply`, constant time
@@ -413,11 +415,21 @@ namespace VG.Proof.ChaCha20.AArch64.Fn
 
 open VG.AArch64 VG.AArch64.Scrub VG.Spec.ChaCha20
 
-theorem apply (v : Proof.ChaCha20.AArch64.XorImpl) :
-    VerifiedScrubbed target (Impl.ChaCha20.AArch64.Fn.apply v.callee) (applyContract abi 0) 32 :=
+/-- `apply`, before the function is put in its frame. -/
+theorem apply.body (v : Proof.ChaCha20.AArch64.XorImpl) :
+    VerifiedScrubbed target (Impl.ChaCha20.AArch64.Fn.apply.body v.callee) (applyContract abi 0) 32 :=
   verifiedScrubbedAll (api := applyApi)
     { code := Impl.ChaCha20.AArch64.Stream.apply v.callee,
       verified := Proof.ChaCha20.AArch64.Stream.apply_verified v }
     _ (Stream.Scrub.applyOk 0) (Stream.Scrub.apply_side v)
+
+/-- `apply`, in its frame. -/
+theorem apply (v : Proof.ChaCha20.AArch64.XorImpl) :
+    VerifiedScrubbed target (Impl.ChaCha20.AArch64.Fn.apply v.callee) (applyContract abi (0 + 16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.ChaCha20.apply_local _) (apply.body v)
+    (AArch64.recordable_scrubAll (Stream.Scrub.apply_side v)
+      (fun _ => AArch64.tablesCall_of_noIcall (noIcall_of_sideAll (Stream.Scrub.apply_all v.callee
+        (sideAll_union_left Stream.Scrub.apply_own) (sideAll_union_right v.scrub))))) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.ChaCha20.AArch64.Fn

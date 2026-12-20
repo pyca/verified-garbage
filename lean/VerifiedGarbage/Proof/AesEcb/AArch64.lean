@@ -4,13 +4,14 @@ public import VerifiedGarbage.Proof.AesEcb.Wipe
 public import VerifiedGarbage.Proof.Aes.AArch64.BlocksVariant
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipe
 public import VerifiedGarbage.Proof.Zeroize.AArch64Wide
+import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.AArch64.Depth
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.AArch64.Clears
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Impl.AesEcb.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.SideFill
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
@@ -109,13 +110,18 @@ private theorem wiped_scrubbed {g : List Byte → Spec.Aes.State → Spec.Aes.St
     (hv : Verified target (wiped name body) (wipedContract g 2048 abi 32))
     (hok : Scrub.ScrubAllOk (wipedContract g 2048 abi 32) 32 0)
     (hs : Scrub.sideAll (fun i => !i.writesDit) body = true) (hd : body.noFrames = true) :
-    VerifiedScrubbed target (Impl.Frame.AArch64.framed (Impl.Scrub.AArch64.scrubOf 32 0 (wiped name body)))
-      (wipedContract g 2048 abi 48) 0 := by
+    VerifiedScrubbed target (Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (Impl.Scrub.AArch64.scrubOf 32 0 (wiped name body))))
+      (wipedContract g 2048 abi 64) 0 := by
   have hc : wiped name body = Code.fillCalls name body (Impl.AesEcb.AArch64.wiped "" (.block [])) := by kernel_rfl
   have he : Scrub.sideAll (fun i => !i.writesDit) (Impl.AesEcb.AArch64.wiped "" (.block [])) = true := by kernel_rfl
-  exact AArch64.framed_ok .abi
-    (Scrub.verifiedScrubbedOfFill hv hok hc hs (depth_of_noFrames hd) he (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (.inl rfl))
-    (AArch64.noIcall_scrubAll (Scrub.noIcall_of_sideAll (hc ▸ Scrub.sideAll_fillCalls hs he))) (by decide) (by decide) hok
+  have hs' := hc ▸ Scrub.sideAll_fillCalls hs he
+  have hd' : 16 * (wiped name body).aarch64Depth ≤ 32 := by
+    have h₁ := Code.aarch64Depth_fillCalls_le name body (Impl.AesEcb.AArch64.wiped "" (.block []))
+    have h₂ : 16 * (Impl.AesEcb.AArch64.wiped "" (.block [])).aarch64Depth ≤ 32 := Nat.le_of_ble_eq_true (by kernel_rfl)
+    rw [hc]
+    omega_using [depth_of_noFrames hd, h₁, h₂]
+  exact AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.ecb_local _ _ _)
+    (Scrub.verifiedScrubbedOf hv hok (by decide) hd' hs' (.inl rfl)) (AArch64.recordable_scrubOf hd' hs') (by decide)
     (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 private theorem fpSafe_withClears {c : Prog isa} {cl : Impl.Scrub.AArch64.Clear} {vs : List VReg}
@@ -132,7 +138,7 @@ registers it writes cleared where it needs no `scratch`, the call wiping
 `scratch`, then its cleanup, otherwise. -/
 theorem encrypt_wipes (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesEcb.AArch64.Fn.blocks v.enc)
-      (wipedContract enc (if v.scratch = 0 then 0 else 2048) abi (if v.scratch = 0 then 0 else 48)) 0 := by
+      (wipedContract enc (if v.scratch = 0 then 0 else 2048) abi (if v.scratch = 0 then 0 else 64)) 0 := by
   unfold Impl.AesEcb.AArch64.Fn.blocks
   rw [v.encScratch_eq]
   by_cases h : v.scratch = 0
@@ -145,18 +151,18 @@ theorem encrypt_wipes (v : BlocksImpl) :
 
 theorem encrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesEcb.AArch64.Fn.blocks v.enc)
-      (Spec.AesEcb.encryptContract abi (if v.scratch = 0 then 0 else 48)) 0 :=
+      (Spec.AesEcb.encryptContract abi (if v.scratch = 0 then 0 else 64)) 0 :=
   encrypt_imp (encrypt_wipes v) id
 
 theorem encrypt_public (v : BlocksImpl) :
     Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.AArch64.Fn.blocks v.enc)
-      (Spec.AesEcb.encryptContract abi (if v.scratch = 0 then 0 else 48)) :=
+      (Spec.AesEcb.encryptContract abi (if v.scratch = 0 then 0 else 64)) :=
   scratch_public (encrypt_wipes v)
 
 /-- `vg_aes_ecb_decrypt` over `v`, as emitted. -/
 theorem decrypt_wipes (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesEcb.AArch64.Fn.blocks v.dec)
-      (wipedContract dec (if v.scratch = 0 then 0 else 2048) abi (if v.scratch = 0 then 0 else 48)) 0 := by
+      (wipedContract dec (if v.scratch = 0 then 0 else 2048) abi (if v.scratch = 0 then 0 else 64)) 0 := by
   unfold Impl.AesEcb.AArch64.Fn.blocks
   rw [v.decScratch_eq]
   by_cases h : v.scratch = 0
@@ -169,12 +175,12 @@ theorem decrypt_wipes (v : BlocksImpl) :
 
 theorem decrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesEcb.AArch64.Fn.blocks v.dec)
-      (Spec.AesEcb.decryptContract abi (if v.scratch = 0 then 0 else 48)) 0 :=
+      (Spec.AesEcb.decryptContract abi (if v.scratch = 0 then 0 else 64)) 0 :=
   decrypt_imp (decrypt_wipes v) id
 
 theorem decrypt_public (v : BlocksImpl) :
     Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.AArch64.Fn.blocks v.dec)
-      (Spec.AesEcb.decryptContract abi (if v.scratch = 0 then 0 else 48)) :=
+      (Spec.AesEcb.decryptContract abi (if v.scratch = 0 then 0 else 64)) :=
   scratch_public (decrypt_wipes v)
 
 end VG.Proof.AesEcb.AArch64

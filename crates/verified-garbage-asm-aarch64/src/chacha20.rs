@@ -64,13 +64,13 @@ pub const VG_CHACHA20_APPLY_SVE2_FEATURES: verified_garbage_cpu::Features = veri
 /// * `state` must be valid for reads and writes of 768 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `data` may wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sve2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_apply_sve2(state: *mut [u64; 96], data: *mut u8, len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf9404009,0xeb02012d,0xd280000b,0xba0b016b,0xd346152a,0xd37afd4a,0xeb02014d,0xd280000c
-.inst 0xba0c018c
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9404009,0xeb02012d,0xd280000b,0xba0b016b,0xd346152a,0xd37afd4a
+.inst 0xeb02014d,0xd280000c,0xba0c018c
 cbz x11, 20f
 .inst 0xf9012015,0xf9012416,0xf9012817,0xf9012c1e,0x91000015,0x91000036,0x91000057,0xcb020129
 .inst 0xf90132a9
@@ -113,7 +113,7 @@ b 21f
 .inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x11000000,0xd65f03c0
+.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_xor_sve2 = sym super::chacha20::vg_chacha20_xor_sve2::vg_chacha20_xor_sve2,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -131,12 +131,12 @@ b 21f
 /// * `state` must be valid for reads and writes of 768 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `data` may wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_apply(state: *mut [u64; 96], data: *mut u8, len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf9404009,0xeb02012d,0xd280000b,0xba0b016b,0xd346152a,0xd37afd4a,0xeb02014d,0xd280000c
-.inst 0xba0c018c
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9404009,0xeb02012d,0xd280000b,0xba0b016b,0xd346152a,0xd37afd4a
+.inst 0xeb02014d,0xd280000c,0xba0c018c
 cbz x11, 20f
 .inst 0xf9012015,0xf9012416,0xf9012817,0xf9012c1e,0x91000015,0x91000036,0x91000057,0xcb020129
 .inst 0xf90132a9
@@ -179,7 +179,7 @@ b 21f
 .inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x11000000,0xd65f03c0
+.inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_xor_neon = sym super::chacha20::vg_chacha20_xor_neon::vg_chacha20_xor_neon,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,

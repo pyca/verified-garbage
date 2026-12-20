@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_cfb8_encrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x5, #2064]
 	str x20, [x5, #2072]
 	str x21, [x5, #2080]
@@ -89,10 +91,13 @@ vg_aes_cfb8_encrypt_aes:
 	movi v30.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_cfb8_decrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x5, #2064]
 	str x20, [x5, #2072]
 	str x21, [x5, #2080]
@@ -177,10 +182,13 @@ vg_aes_cfb8_decrypt_aes:
 	movi v30.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_cfb8_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x5, #2064]
 	str x20, [x5, #2072]
 	str x21, [x5, #2080]
@@ -268,10 +276,13 @@ vg_aes_cfb8_encrypt:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_cfb8_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x5, #2064]
 	str x20, [x5, #2072]
 	str x21, [x5, #2080]
@@ -359,5 +370,6 @@ vg_aes_cfb8_decrypt:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

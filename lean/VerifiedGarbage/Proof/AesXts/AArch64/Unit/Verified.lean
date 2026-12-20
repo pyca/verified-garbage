@@ -8,6 +8,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.Xts.Contract
+import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.AesCbc.AArch64.Body
 import VerifiedGarbage.Proof.AesEcb.Wipe
 import VerifiedGarbage.Proof.AesXts.AArch64.CT
@@ -682,20 +684,36 @@ theorem decrypt_side (v : XtsImpl) :
     Proof.Aes.AArch64.depth_of_noFrames v.decNoFrames]
   decide
 
-/-- `vg_aes_xts_encrypt_unit` as emitted, cleanup included. -/
-theorem encrypt_scrubbed (v : XtsImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesXts.AArch64Unit.Fn.encrypt v.enc)
+/-- `encrypt_scrubbed`, before the function is put in its frame. -/
+theorem encrypt_scrubbed.body (v : XtsImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesXts.AArch64Unit.Fn.encrypt.body v.enc)
       (Spec.Xts.aesEncryptUnitContract AArch64.abi) 0 :=
   verifiedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi)
     { code := encrypt v.enc, verified := encrypt_verified v } _
     Proof.AesXts.AArch64.Scrub.encryptOk (encrypt_side v)
 
-/-- `vg_aes_xts_decrypt_unit` as emitted, cleanup included. -/
-theorem decrypt_scrubbed (v : XtsImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesXts.AArch64Unit.Fn.decrypt v.enc v.dec)
+/-- `vg_aes_xts_encrypt_unit` as emitted, cleanup included. -/
+theorem encrypt_scrubbed (v : XtsImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesXts.AArch64Unit.Fn.encrypt v.enc)
+      (Spec.Xts.aesEncryptUnitContract AArch64.abi (0 + 16 * 2 + 16)) 0 :=
+  AArch64.framed_recorded (d := 2) .abi .abi (Proof.Modes.xtsEncrypt_local _) (encrypt_scrubbed.body v)
+    (AArch64.recordable_scrubAll (encrypt_side v) (fun _ => AArch64.tablesCall_of_noIcall (AArch64.Scrub.noIcall_of_sideAll (encrypt_all v.enc (AArch64.Scrub.sideAll_union_left encrypt_own) (AArch64.Scrub.sideAll_union_right v.encScrub))))) (by decide)
+    (AArch64.sat_regsOf [0, 0, 10, 0, 0, 16] (by decide) (by decide) (by decide +kernel) ⟨.inl rfl, by decide +kernel, by decide +kernel⟩)
+
+/-- `decrypt_scrubbed`, before the function is put in its frame. -/
+theorem decrypt_scrubbed.body (v : XtsImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesXts.AArch64Unit.Fn.decrypt.body v.enc v.dec)
       (Spec.Xts.aesDecryptUnitContract AArch64.abi) 0 :=
   verifiedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi)
     { code := decrypt v.enc v.dec, verified := decrypt_verified v } _
     Proof.AesXts.AArch64.Scrub.decryptOk (decrypt_side v)
+
+/-- `vg_aes_xts_decrypt_unit` as emitted, cleanup included. -/
+theorem decrypt_scrubbed (v : XtsImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesXts.AArch64Unit.Fn.decrypt v.enc v.dec)
+      (Spec.Xts.aesDecryptUnitContract AArch64.abi (0 + 16 * 2 + 16)) 0 :=
+  AArch64.framed_recorded (d := 2) .abi .abi (Proof.Modes.xtsDecrypt_local _) (decrypt_scrubbed.body v)
+    (AArch64.recordable_scrubAll (decrypt_side v) (fun _ => AArch64.tablesCall_of_noIcall (AArch64.Scrub.noIcall_of_sideAll (decrypt_all v.enc v.dec (AArch64.Scrub.sideAll_union_left (AArch64.Scrub.sideAll_union_left decrypt_own)) (AArch64.Scrub.sideAll_union_left (AArch64.Scrub.sideAll_union_right v.encScrub)) (AArch64.Scrub.sideAll_union_right v.decScrub))))) (by decide)
+    (AArch64.sat_regsOf [0, 0, 10, 0, 0, 16] (by decide) (by decide) (by decide +kernel) ⟨.inl rfl, by decide +kernel, by decide +kernel⟩)
 
 end VG.Proof.AesXts.AArch64.Unit

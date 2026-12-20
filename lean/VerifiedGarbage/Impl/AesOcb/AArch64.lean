@@ -500,7 +500,7 @@ def initWork (scratch : Nat) : Nat := if scratch = 0 then 1024 else 2560
 
 /-- `vg_aes_ocb_init`. -/
 def init : Prog isa :=
-  framed <| scrubAll (initWork c.enc.scratch) 0 ((initOwn.union c.key.clear).union c.enc.clear)
+  framed <| Impl.Frame.AArch64.recordCalls 1 <| scrubAll (initWork c.enc.scratch) 0 ((initOwn.union c.key.clear).union c.enc.clear)
     (Impl.StackScratch.AArch64.withStackScratch (initWork c.enc.scratch) .x3 (AesOcb.AArch64.init c))
 
 /-- The registers the own instructions of `vg_aes_ocb_seal` and of
@@ -513,15 +513,23 @@ def cryptOwn : Clear :=
 functions that need `scratch` bytes: the code's 512 bytes, then theirs. -/
 def cryptWork (scratch : Nat) : Nat := 512 + scratch
 
-/-- `vg_aes_ocb_seal`: its frame also holds a copy of its stack arguments. -/
-def «seal» : Prog isa :=
+/-- The code of `seal`, cleanup included, before the functions it calls save frame records. -/
+def «seal».body : Prog isa :=
   scrubAll (cryptWork c.enc.scratch + 32) 0 (cryptOwn.union c.enc.clear)
     (Impl.StackScratch.AArch64.withStackArgScratch (cryptWork c.enc.scratch + 32) 2 (AesOcb.AArch64.seal c))
 
-/-- `vg_aes_ocb_open`, as `seal`; its result is 32 bits. -/
-def «open» : Prog isa :=
+/-- `vg_aes_ocb_seal`: its frame also holds a copy of its stack arguments. -/
+def «seal» : Prog isa :=
+  Impl.Frame.AArch64.recordCalls 1 («seal».body c)
+
+/-- The code of `open`, cleanup included, before the functions it calls save frame records. -/
+def «open».body : Prog isa :=
   scrubAll (cryptWork c.enc.scratch + 32) 32 ((cryptOwn.union c.enc.clear).union c.dec.clear)
     (Impl.StackScratch.AArch64.withStackArgScratch (cryptWork c.enc.scratch + 32) 2 (AesOcb.AArch64.open c))
+
+/-- `vg_aes_ocb_open`, as `seal`; its result is 32 bits. -/
+def «open» : Prog isa :=
+  Impl.Frame.AArch64.recordCalls 1 («open».body c)
 
 end Fn
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesCbc.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
 
@@ -83,15 +84,23 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 `vg_aes_cfb8_decrypt` write. -/
 def own : Clear := ⟨[.x1, .x2, .x3, .x4, .x9, .x10, .x11, .x12, .x13, .x16, .x17], [], []⟩
 
+/-- The code of `encrypt`, cleanup included, before its frame. -/
+def encrypt.body (b : Blocks) : Prog isa :=
+  scrubAll 0 0 (own.union b.clear) (AesCfb8.AArch64.encrypt b)
+
 /-- `vg_aes_cfb8_encrypt`: `encrypt`, its registers cleared; it uses no
 stack. -/
 def encrypt (b : Blocks) : Prog isa :=
-  scrubAll 0 0 (own.union b.clear) (AesCfb8.AArch64.encrypt b)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (encrypt.body b))
+
+/-- The code of `decrypt`, cleanup included, before its frame. -/
+def decrypt.body (b : Blocks) : Prog isa :=
+  scrubAll 0 0 (own.union b.clear) (AesCfb8.AArch64.decrypt b)
 
 /-- `vg_aes_cfb8_decrypt`: `decrypt`, its registers cleared; it uses no
 stack. -/
 def decrypt (b : Blocks) : Prog isa :=
-  scrubAll 0 0 (own.union b.clear) (AesCfb8.AArch64.decrypt b)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (decrypt.body b))
 
 end Fn
 

@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_cfb128_encrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x5, #2064]
 	str x20, [x5, #2072]
 	str x21, [x5, #2080]
@@ -85,6 +87,7 @@ vg_aes_cfb128_encrypt_aes:
 	movi v30.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -817,6 +820,8 @@ vg_aes_cfb128_decrypt_final_aes:
 	.p2align 6
 
 vg_aes_cfb128_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x5, #2064]
 	str x20, [x5, #2072]
 	str x21, [x5, #2080]
@@ -900,6 +905,7 @@ vg_aes_cfb128_encrypt:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

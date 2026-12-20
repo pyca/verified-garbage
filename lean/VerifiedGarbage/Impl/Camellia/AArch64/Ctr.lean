@@ -79,6 +79,6 @@ that the calling convention does not preserve cleared and its 3344 bytes of
 stack zeroed (`Impl.Scrub.AArch64.scrubAll`), so that it returns without
 secret residue. -/
 def ctr : Prog AArch64.isa :=
-  Frame.AArch64.framed ctr.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 ctr.body)
 
 end VG.Impl.Camellia.AArch64.Fn

@@ -5,6 +5,8 @@
 // gives.
 
 vg_chacha20_poly1305_open_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x8, [x7, #1280]
 	str x5, [x7, #1288]
 	str x28, [x7, #1296]
@@ -1736,6 +1738,7 @@ vg_chacha20_poly1305_open_core:
 	ldr x30, [x21, #616]
 	ldr x6, [x21, #624]
 	ldr x21, [x21, #576]
+	ldp x29, x30, [sp], #16
 	ret
 216:
 	add x8, x20, #0

@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_encrypt_blocks_neon:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub x6, x3, #1
 	lsr x6, x6, #2
 	cbz x6, 20f
@@ -337,5 +339,6 @@ vg_aes_encrypt_blocks_neon:
 	add x1, x10, #0
 	cbnz x3, 235b
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_cbc_decrypt_unwiped:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub x6, x4, #1
 	cbz x6, 20f
 	cbz x4, 22f
@@ -379,5 +381,6 @@ vg_aes_cbc_decrypt_unwiped:
 	str q0, [x3, #0]
 	str q1, [x2, #0]
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

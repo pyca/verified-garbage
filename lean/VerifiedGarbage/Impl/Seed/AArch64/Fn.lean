@@ -28,7 +28,7 @@ def ecbDecrypt.body : Prog isa :=
 
 /-- `vg_seed_ecb_decrypt`. -/
 def ecbDecrypt : Prog AArch64.isa :=
-  Frame.AArch64.framed ecbDecrypt.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 ecbDecrypt.body)
 
 /-- The code of `ecbEncrypt`, cleanup included, before its frame. -/
 def ecbEncrypt.body : Prog isa :=
@@ -36,7 +36,7 @@ def ecbEncrypt.body : Prog isa :=
 
 /-- `vg_seed_ecb_encrypt`. -/
 def ecbEncrypt : Prog AArch64.isa :=
-  Frame.AArch64.framed ecbEncrypt.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 ecbEncrypt.body)
 
 /-- The code of `cbcDecryptChained`, cleanup included, before its frame. -/
 def cbcDecryptChained.body : Prog isa :=
@@ -44,7 +44,7 @@ def cbcDecryptChained.body : Prog isa :=
 
 /-- `vg_seed_cbc_decrypt_chained`. -/
 def cbcDecryptChained : Prog AArch64.isa :=
-  Frame.AArch64.framed cbcDecryptChained.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 cbcDecryptChained.body)
 
 /-- The code of `cbcEncryptChained`, cleanup included, before its frame. -/
 def cbcEncryptChained.body : Prog isa :=
@@ -60,7 +60,7 @@ def cfbDecrypt.body : Prog isa :=
 
 /-- `vg_seed_cfb128_decrypt`. -/
 def cfbDecrypt : Prog AArch64.isa :=
-  Frame.AArch64.framed cfbDecrypt.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 cfbDecrypt.body)
 
 /-- The code of `cfbDecryptFinal`, cleanup included, before its frame. -/
 def cfbDecryptFinal.body : Prog isa :=

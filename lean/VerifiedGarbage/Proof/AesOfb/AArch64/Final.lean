@@ -13,7 +13,8 @@ public import VerifiedGarbage.Proof.AesOfb.Spec
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Spec.Ofb.Contract
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
 import VerifiedGarbage.Proof.AesCbc.AArch64.CT
 import VerifiedGarbage.Proof.AesCbc.AArch64.Verified
@@ -209,13 +210,21 @@ theorem crypt_side (v : Proof.Aes.AArch64.BlocksImpl) :
   simp only [Impl.AesOfb.AArch64.crypt, Impl.AesOfb.AArch64.body, Impl.AesCbc.AArch64.whole, Code.aarch64Depth, Proof.Aes.AArch64.depth_of_noFrames v.encNoFrames]
   decide
 
-/-- `vg_aes_ofb` as emitted, cleanup included. -/
-theorem crypt_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesOfb.AArch64.Fn.crypt v.enc)
+/-- `crypt_scrubbed`, before the function is put in its frame. -/
+theorem crypt_scrubbed.body (v : Proof.Aes.AArch64.BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesOfb.AArch64.Fn.crypt.body v.enc)
       (Spec.Ofb.aesContract AArch64.abi) 0 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ofb.aesApi)
     { code := Impl.AesOfb.AArch64.crypt v.enc, verified := Proof.AesOfb.keyed (crypt_verified v) } _
     Proof.Aes.AArch64.ModesScrub.ofbOk (crypt_side v)
+
+/-- `vg_aes_ofb` as emitted, cleanup included. -/
+theorem crypt_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesOfb.AArch64.Fn.crypt v.enc)
+      (Spec.Ofb.aesContract AArch64.abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.ofb_local _) (crypt_scrubbed.body v)
+    (AArch64.recordable_scrubAll (crypt_side v) (fun _ => AArch64.tablesCall_of_noIcall (AArch64.Scrub.noIcall_of_sideAll (crypt_all v.enc (AArch64.Scrub.sideAll_union_left crypt_own) (AArch64.Scrub.sideAll_union_right v.encScrub))))) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 private theorem cryptFinal_all {p : AArch64.Instr → Bool} (b : Impl.Aes.AArch64.Blocks) (sfx : String)
     (h0 : AArch64.Scrub.sideAll p (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (Impl.AesOfb.AArch64.cryptFinal ⟨"", .block [], ⟨[], [], []⟩, 0⟩ "")) = true)
@@ -252,13 +261,9 @@ theorem cryptFinal_scrubbed.body (v : Proof.Aes.AArch64.BlocksImpl) :
 /-- `vg_aes_ofb_final` as emitted, cleanup included. -/
 theorem cryptFinal_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesOfb.AArch64.Fn.cryptFinal v.enc v.suffix)
-      (Spec.Ofb.aesFinalContract AArch64.abi (64 + 16)) 0 :=
-  AArch64.framed_ok .abi (cryptFinal_scrubbed.body v)
-    (by
-      unfold Impl.AesOfb.AArch64.Fn.cryptFinal.body
-      exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (cryptFinal_side v)))
-    (by decide)
-    (by decide) Proof.Aes.AArch64.ModesScrub.ofbFinalOk
+      (Spec.Ofb.aesFinalContract AArch64.abi (64 + 16 * 2 + 16)) 0 :=
+  AArch64.framed_recorded (d := 2) .abi .abi (Proof.Modes.ofbFinal_local _) (cryptFinal_scrubbed.body v)
+    (AArch64.recordable_scrubAll (cryptFinal_side v)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 end VG.Proof.AesOfb.AArch64

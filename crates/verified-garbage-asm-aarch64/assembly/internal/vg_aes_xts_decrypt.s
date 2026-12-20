@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_xts_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x5, #2064]
 	str x20, [x5, #2072]
 	str x21, [x5, #2080]
@@ -89,5 +91,6 @@ vg_aes_xts_decrypt:
 	ldr x23, [x24, #2096]
 	ldr x30, [x24, #2104]
 	ldr x24, [x24, #2112]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

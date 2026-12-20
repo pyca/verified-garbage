@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesGcm.AArch64
 public import VerifiedGarbage.Impl.CmacAes.AArch64.Callee
 public import VerifiedGarbage.Impl.Aes.AArch64.Callee
@@ -335,20 +336,28 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 def sealOwn : Clear :=
   ⟨[.x1, .x2, .x3, .x4, .x5, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [], []⟩
 
-/-- `vg_aes_ccm_seal`, with the working space `u` needs in its frame. -/
-def «seal» (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
+/-- The code of `seal`, cleanup included, before the functions it calls save frame records. -/
+def «seal».body (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
   scrubAll (416 + u.scratch) 0 ((sealOwn.union u.clear).union c.clear)
     (Impl.StackScratch.AArch64.withStackArgScratch (416 + u.scratch) 2 (AesCcm.AArch64.seal u c))
+
+/-- `vg_aes_ccm_seal`, with the working space `u` needs in its frame. -/
+def «seal» (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
+  Impl.Frame.AArch64.recordCalls 1 («seal».body u c) (skip := ["vg_aes_ctr32_neon"])
 
 /-- The registers `vg_aes_ccm_open`'s own instructions write. -/
 def openOwn : Clear :=
   ⟨[.x1, .x2, .x3, .x4, .x5, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [.v16, .v17], []⟩
 
+/-- The code of `open`, cleanup included, before the functions it calls save frame records. -/
+def «open».body (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
+  scrubAll (416 + u.scratch) 32 ((openOwn.union u.clear).union c.clear)
+    (Impl.StackScratch.AArch64.withStackArgScratch (416 + u.scratch) 2 (AesCcm.AArch64.open u c))
+
 /-- `vg_aes_ccm_open`, whose result is 32 bits, with the working space `u`
 needs in its frame. -/
 def «open» (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
-  scrubAll (416 + u.scratch) 32 ((openOwn.union u.clear).union c.clear)
-    (Impl.StackScratch.AArch64.withStackArgScratch (416 + u.scratch) 2 (AesCcm.AArch64.open u c))
+  Impl.Frame.AArch64.recordCalls 1 («open».body u c) (skip := ["vg_aes_ctr32_neon"])
 
 end Fn
 

@@ -5,6 +5,8 @@
 // gives.
 
 vg_seed_blocks:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	dup v0.2d, x30
 	add x5, x3, #0
 	str x19, [x5, #896]
@@ -590,5 +592,6 @@ vg_seed_blocks:
 	ldr x27, [x5, #960]
 	ldr x28, [x5, #968]
 	umov x30, v0.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -1,0 +1,54 @@
+module
+
+public import VerifiedGarbage.Proof.Camellia.CbcScratch
+public import VerifiedGarbage.Proof.Camellia.FbScratch
+public import VerifiedGarbage.Proof.Camellia.Scratch
+public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Spec.Camellia.Ctr
+public import VerifiedGarbage.Spec.Camellia.CtrFinal
+public import VerifiedGarbage.Spec.Seed.Cbc
+public import VerifiedGarbage.Spec.Seed.Cfb
+public import VerifiedGarbage.Spec.Seed.Contract
+
+/-!
+# SEED and Camellia: the contracts read the memory on entry only within the buffers
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Modes
+
+theorem seedEcb_local {M : ISA} (A : Abi M) (d : Spec.Seed.Direction) : LocalContract A Spec.Seed.ecbSig fun n => Spec.Seed.ecbContract A d n := by
+  entry_local [Spec.Seed.ecbSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem seedCbcDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Seed.cbcChainedSig fun n => Spec.Seed.cbcDecryptChainedContract A n := by
+  entry_local [Spec.Seed.cbcChainedSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem seedCfbDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Seed.cfbSig fun n => Spec.Seed.cfbDecryptContract A n := by
+  entry_local [Spec.Seed.cfbSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem camelliaEcb_local {M : ISA} (A : Abi M) (d : Spec.Camellia.Direction) : LocalContract A Spec.Camellia.ecbSig fun n => Camellia.ecbContractSk A d n := by
+  entry_local [Spec.Camellia.ecbSig, Spec.Camellia.scheduleLength, Spec.Camellia.rounds, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem camelliaCbcDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Camellia.cbcChainedSig fun n => Camellia.cbcDecryptChainedContractSk A n := by
+  entry_local [Spec.Camellia.cbcChainedSig, Spec.Camellia.scheduleLength, Spec.Camellia.rounds, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem camelliaCfbDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Camellia.cfbSig fun n => Camellia.cfbDecryptContractSk A n := by
+  entry_local [Spec.Camellia.cfbSig, Spec.Camellia.scheduleLength, Spec.Camellia.rounds, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+/-- A byte of the schedule of a key is within the 272 of the longest. -/
+private theorem camellia_schedule_lt {r n i : Nat} (h : r = Spec.Camellia.rounds n)
+    (hi : i < 8 * Spec.Camellia.scheduleLength r) : 0 + i < 272 := by
+  subst h
+  simp only [Spec.Camellia.scheduleLength, Spec.Camellia.rounds] at hi
+  split at hi <;> omega
+
+theorem camelliaCtr_local {M : ISA} (A : Abi M) : LocalContract A Spec.Camellia.ctrSig fun n => Spec.Camellia.ctrContract A n := by
+  entry_local [Spec.Camellia.ctrSig, Spec.Camellia.scheduleLength, Spec.Camellia.rounds, List.length_take, List.length_drop, List.length_map, List.length_range]
+  all_goals exact camellia_schedule_lt (by assumption) (by assumption)
+
+theorem camelliaCtrFinal_local {M : ISA} (A : Abi M) : LocalContract A Spec.Camellia.ctrFinalSig fun n => Spec.Camellia.ctrFinalContract A n := by
+  entry_local [Spec.Camellia.ctrFinalSig, Spec.Camellia.scheduleLength, Spec.Camellia.rounds, List.length_take, List.length_drop, List.length_map, List.length_range]
+  all_goals exact camellia_schedule_lt (by assumption) (by assumption)
+
+end VG.Proof.Modes

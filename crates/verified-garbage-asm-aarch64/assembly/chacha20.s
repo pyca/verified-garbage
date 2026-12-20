@@ -68,6 +68,8 @@ vg_chacha20_set_nonce:
 	.p2align 6
 
 vg_chacha20_apply_sve2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x9, [x0, #128]
 	subs x13, x9, x2
 	movz x11, #0, lsl #0
@@ -214,10 +216,13 @@ vg_chacha20_apply_sve2:
 	mov v8.d[1], x1
 	mov v9.d[1], x1
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_chacha20_apply:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x9, [x0, #128]
 	subs x13, x9, x2
 	movz x11, #0, lsl #0
@@ -364,5 +369,6 @@ vg_chacha20_apply:
 	mov v8.d[1], x1
 	mov v9.d[1], x1
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

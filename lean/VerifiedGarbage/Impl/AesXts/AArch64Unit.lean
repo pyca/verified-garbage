@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.AesXts.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
 
@@ -148,17 +149,25 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 /-- The registers `vg_aes_xts_encrypt_unit`'s own instructions write. -/
 def encryptOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x5, .x9, .x10, .x11, .x13, .x14, .x16, .x17], [], []⟩
 
+/-- The code of `encrypt`, cleanup included, before its frame. -/
+def encrypt.body (f : Blocks) : Prog isa :=
+  scrubAll 0 0 (encryptOwn.union f.clear) (AArch64Unit.encrypt f)
+
 /-- `vg_aes_xts_encrypt_unit`, around `f`. -/
 def encrypt (f : Blocks) : Prog isa :=
-  scrubAll 0 0 (encryptOwn.union f.clear) (AArch64Unit.encrypt f)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (encrypt.body f))
 
 /-- The registers `vg_aes_xts_decrypt_unit`'s own instructions write. -/
 def decryptOwn : Clear :=
   ⟨[.x1, .x2, .x3, .x4, .x5, .x9, .x10, .x11, .x12, .x13, .x14, .x16, .x17], [], []⟩
 
+/-- The code of `decrypt`, cleanup included, before its frame. -/
+def decrypt.body (e d : Blocks) : Prog isa :=
+  scrubAll 0 0 ((decryptOwn.union e.clear).union d.clear) (AArch64Unit.decrypt e d)
+
 /-- `vg_aes_xts_decrypt_unit`, around `e` and `d`. -/
 def decrypt (e d : Blocks) : Prog isa :=
-  scrubAll 0 0 ((decryptOwn.union e.clear).union d.clear) (AArch64Unit.decrypt e d)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (decrypt.body e d))
 
 end Fn
 

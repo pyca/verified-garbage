@@ -2245,6 +2245,22 @@ theorem recordable_scrubOfTC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn
     (ht : tablesCall c ts = true) : recordable W (scrubAllC W rb cl c) ts = true :=
   recordable_of (depth_scrubAllC hd) (noDit_scrubAllC hn) (tablesCall_scrubAllC ht)
 
+/-- `framedAll`, with a frame record too in the functions it calls that call others. -/
+theorem recordedAll {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Prog isa} {d : Nat} {skip : List String} {cl : Clear}
+    (hB : FrameAbi A) (hA : RecAbi A) (hl : LocalContract A sig K) (hv : Verified target c (K W))
+    (hok : Scrub.ScrubAllOk (K W) W rb) (hs : scrubSide c W rb cl [] = true) (hsat : ∃ s, (K (W + 16 * d + 16)).pre s)
+    (hW : 0 < W := by decide) (hk : (sig.words A.ptrBits).length ≤ 8 := by decide) :
+    VerifiedScrubbed target (framed (recordCalls d (scrubAll W rb cl c) skip)) (K (W + 16 * d + 16)) rb := by
+  obtain ⟨hwf, hkp, hdit, hrb⟩ := keeps_of_side hs
+  have hs' := hs
+  simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hs'
+  have hn := noIcall_of_scrubSide hs (Nat.pos_iff_ne_zero.mp hW)
+  exact framed_recorded hB hA hl ⟨Verified.scrubAllOfV hv hok hs,
+      noResidue_scrubAll hwf hkp hv ⟨hW, hs'.1.1.1.1.1.1.1, hs'.1.1.1.1.1.1.2⟩ hok.sp hs'.1.1.1.1.1.2 hdit
+        (fun _ _ _ n h => by rw [inames_of_noIcall hn] at h; cases h) hrb,
+      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAll hwf hdit⟩
+    (recordable_scrubAll hs (fun h => absurd h (Nat.pos_iff_ne_zero.mp hW))) hk hsat
+
 /-- `verifiedScrubbedOfC` of a function in its frame, with a frame record too in the functions
 it calls that call others. -/
 theorem recordedOfC {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Prog isa} {d : Nat} {skip : List String} (hB : FrameAbi A) (hA : RecAbi A)

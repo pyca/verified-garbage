@@ -99,9 +99,13 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 /-- The registers `vg_aes_ctr`'s own instructions write. -/
 def cryptOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x5, .x9, .x10, .x11, .x12, .x16, .x17], [], []⟩
 
+/-- The code of `crypt`, cleanup included, before its frame. -/
+def crypt.body (c : Ctr32) : Prog isa :=
+  scrubAll 0 0 (cryptOwn.union c.clear) (AesCtr.AArch64.crypt c)
+
 /-- `vg_aes_ctr`: `crypt`, its registers cleared; it uses no stack. -/
 def crypt (c : Ctr32) : Prog isa :=
-  scrubAll 0 0 (cryptOwn.union c.clear) (AesCtr.AArch64.crypt c)
+  Impl.Frame.AArch64.framed (crypt.body c)
 
 /-- The registers `vg_aes_ctr_final`'s own instructions write. -/
 def cryptFinalOwn : Clear :=
@@ -115,7 +119,7 @@ def cryptFinal.body (c : Ctr32) (sfx : String) : Prog isa :=
 /-- `vg_aes_ctr_final`: `cryptFinal` with `save` in its frame, its registers
 cleared and its 80 bytes of stack zeroed. -/
 def cryptFinal (c : VG.Impl.Aes.AArch64.Ctr32) (sfx : String) : Prog AArch64.isa :=
-  Frame.AArch64.framed (cryptFinal.body c sfx)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (cryptFinal.body c sfx) (skip := ["vg_aes_ctr32_neon"]))
 
 end Fn
 

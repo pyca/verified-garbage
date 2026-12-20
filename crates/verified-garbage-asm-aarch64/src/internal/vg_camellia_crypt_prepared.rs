@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_crypt_prepared() {
     core::arch::naked_asm!(
-        r".inst 0x91000025,0xf905c0b3,0xf905c4b4,0xf905c8b5,0xf905ccb6,0xf905d0b7,0xf905d4b8,0xf905d8b9
-.inst 0xf905dcba,0xf905e0bb,0xf905e4bc,0xd1004815
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000025,0xf905c0b3,0xf905c4b4,0xf905c8b5,0xf905ccb6,0xf905d0b7
+.inst 0xf905d4b8,0xf905d8b9,0xf905dcba,0xf905e0bb,0xf905e4bc,0xd1004815
 cbz x21, 20f
 .inst 0x910000a4,0x912c0084
 b 21f
@@ -100,7 +100,7 @@ bl {vg_camellia_from_bs}
 bl {vg_camellia_from_bs}
 .inst 0xf905e8a6,0xf905f0a7,0xf905f8a8,0xf90600a9,0xf90608aa,0xf90610ab,0xf90618ac,0xf90620ad
 .inst 0x9100005e,0xf945c0b3,0xf945c4b4,0xf945c8b5,0xf945ccb6,0xf945d0b7,0xf945d4b8,0xf945d8b9
-.inst 0xf945dcba,0xf945e0bb,0xf945e4bc,0xd65f03c0
+.inst 0xf945dcba,0xf945e0bb,0xf945e4bc,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_to_bs = sym crate::camellia::vg_camellia_to_bs::vg_camellia_to_bs,
         vg_camellia_f = sym crate::camellia::vg_camellia_f::vg_camellia_f,

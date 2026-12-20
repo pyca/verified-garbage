@@ -13,6 +13,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.Spec.Ccm.Contract
+import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Aes.AArch64.Aese.Rounds
 import VerifiedGarbage.Proof.AesCcm.AArch64.Crypt
 import VerifiedGarbage.Proof.AesCcm.AArch64.CtrCT
@@ -1394,17 +1396,30 @@ theorem seal_side (v : Proof.CmacAes.AArch64.UpdateImpl) :
         (Proof.Aes.AArch64.depth_of_noFrames v.ctr.noFrames)]
     rcases v.scratch_ok with h | h <;> rw [h] <;> decide
 
-/-- `vg_aes_ccm_seal` as emitted, cleanup included. -/
-theorem seal_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
+/-- `seal_scrubbed`, before the functions it calls save frame records. -/
+theorem seal_scrubbed.body (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
-      (Impl.AesCcm.AArch64.Fn.seal v.callee v.ctr.callee)
+      (Impl.AesCcm.AArch64.Fn.seal.body v.callee v.ctr.callee)
       (Spec.Ccm.sealContract AArch64.abi (416 + v.scratch)) 0 := by
-  unfold Impl.AesCcm.AArch64.Fn.seal
+  unfold Impl.AesCcm.AArch64.Fn.seal.body
   rw [v.scratch_eq]
   exact verifiedScrubbedAll (api := Spec.Ccm.sealApi)
     { code := Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» v.callee v.ctr.callee)
       verified := Proof.AesCcm.seal_keyed (seal_framed v) } _
     (Scrub.sealOk _) (seal_side v)
+
+/-- `vg_aes_ccm_seal` as emitted, cleanup included. -/
+theorem seal_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
+    VerifiedScrubbed AArch64.target
+      (Impl.AesCcm.AArch64.Fn.seal v.callee v.ctr.callee)
+      (Spec.Ccm.sealContract AArch64.abi (416 + v.scratch + 16 * 1)) 0 :=
+  AArch64.recorded (d := 1) .abi (Proof.Modes.ccmSeal_local _) (seal_scrubbed.body v)
+    (by
+      unfold Impl.AesCcm.AArch64.Fn.seal.body
+      rw [v.scratch_eq]
+      exact AArch64.recordable_scrubAll (seal_side v) (fun h => absurd h (by omega_using [])))
+    (AArch64.sat_argsOf (m := fun _ => 0) [0, 10, 0, 7, 0, 0, 0, 0, 0, 4] (by rcases v.scratch_ok with h | h <;> rw [h] <;> decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
 
 private theorem open_all {p : Instr → Bool} (B : Nat) (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
     (h0 : sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («open» ⟨"", .block [], ⟨[], [], []⟩, 0⟩ ⟨"", .block [], ⟨[], [], []⟩, 0⟩)) = true)
@@ -1437,16 +1452,29 @@ theorem open_side (v : Proof.CmacAes.AArch64.UpdateImpl) :
         (Proof.Aes.AArch64.depth_of_noFrames v.ctr.noFrames)]
     rcases v.scratch_ok with h | h <;> rw [h] <;> decide
 
-/-- `vg_aes_ccm_open` as emitted, cleanup included. -/
-theorem open_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
+/-- `open_scrubbed`, before the functions it calls save frame records. -/
+theorem open_scrubbed.body (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
-      (Impl.AesCcm.AArch64.Fn.open v.callee v.ctr.callee)
+      (Impl.AesCcm.AArch64.Fn.open.body v.callee v.ctr.callee)
       (Spec.Ccm.openContract AArch64.abi (416 + v.scratch)) 32 := by
-  unfold Impl.AesCcm.AArch64.Fn.open
+  unfold Impl.AesCcm.AArch64.Fn.open.body
   rw [v.scratch_eq]
   exact verifiedScrubbedAll (api := Spec.Ccm.openApi)
     { code := Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» v.callee v.ctr.callee)
       verified := Proof.AesCcm.open_keyed (open_framed v) } _
     (Scrub.openOk _) (open_side v)
+
+/-- `vg_aes_ccm_open` as emitted, cleanup included. -/
+theorem open_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
+    VerifiedScrubbed AArch64.target
+      (Impl.AesCcm.AArch64.Fn.open v.callee v.ctr.callee)
+      (Spec.Ccm.openContract AArch64.abi (416 + v.scratch + 16 * 1)) 32 :=
+  AArch64.recorded (d := 1) .abi (Proof.Modes.ccmOpen_local _) (open_scrubbed.body v)
+    (by
+      unfold Impl.AesCcm.AArch64.Fn.open.body
+      rw [v.scratch_eq]
+      exact AArch64.recordable_scrubAll (open_side v) (fun h => absurd h (by omega_using [])))
+    (AArch64.sat_argsOf (m := fun _ => 0) [0, 10, 0, 7, 0, 0, 0, 0, 0, 4] (by rcases v.scratch_ok with h | h <;> rw [h] <;> decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
 
 end VG.Proof.AesCcm.AArch64

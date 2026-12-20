@@ -15,7 +15,8 @@ public import VerifiedGarbage.Proof.Seed.AArch64.Frame
 public meta import VerifiedGarbage.Proof.Seed.AArch64.Frame
 public import VerifiedGarbage.Proof.Seed.AArch64.Verified
 public meta import VerifiedGarbage.Proof.Seed.AArch64.Verified
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Modes.LocalBlock
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -93,13 +94,10 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed
 without secret residue. -/
 theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cbcDecryptChained
-      (Spec.Seed.cbcDecryptChainedContract AArch64.abi (1456 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.body
-    (by
-      unfold Impl.Seed.AArch64.Fn.cbcDecryptChained.body
-      exact AArch64.noIcall_scrubAllC (by lit_decide))
-    (by decide)
-    (fun vs m m₁ m₂ r hl _ => Proof.Seed.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl)
+      (Spec.Seed.cbcDecryptChainedContract AArch64.abi (1456 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.seedCbcDecrypt_local _)
+    Proof.Seed.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.body
+    (AArch64.recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `cfbEncryptCode_scrubbed`, before the function is put in its frame. -/
@@ -135,13 +133,10 @@ theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body :
 without secret residue. -/
 theorem _root_.VG.Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Seed.AArch64.Fn.cfbDecrypt
-      (Spec.Seed.cfbDecryptContract AArch64.abi (1456 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body
-    (by
-      unfold Impl.Seed.AArch64.Fn.cfbDecrypt.body
-      exact AArch64.noIcall_scrubAllC (by lit_decide))
-    (by decide)
-    (fun vs m m₁ m₂ r hl _ => Proof.Seed.cfbDecPostOut_local _ vs m m₁ m₂ r hl)
+      (Spec.Seed.cfbDecryptContract AArch64.abi (1456 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.seedCfbDecrypt_local _)
+    Proof.Seed.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body
+    (AArch64.recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `cfbEncryptFinalCode_scrubbed`, before the function is put in its frame. -/

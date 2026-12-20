@@ -6,7 +6,8 @@ public import VerifiedGarbage.Proof.AesCfb.AArch64.Caller
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 public import VerifiedGarbage.Impl.StackScratch.AArch64
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
@@ -979,13 +980,21 @@ theorem encrypt_side (v : Proof.Aes.AArch64.BlocksImpl) :
   simp only [Impl.AesCfb.AArch64.encrypt, Impl.AesCfb.AArch64.body, Impl.AesCbc.AArch64.whole, Code.aarch64Depth, Proof.Aes.AArch64.depth_of_noFrames v.encNoFrames]
   decide
 
-/-- `vg_aes_cfb128_encrypt` as emitted, cleanup included. -/
-theorem encrypt_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encrypt v.enc)
+/-- `encrypt_scrubbed`, before the function is put in its frame. -/
+theorem encrypt_scrubbed.body (v : Proof.Aes.AArch64.BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encrypt.body v.enc)
       (Spec.Cfb.aesEncryptContract AArch64.abi) 0 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.Cfb.aesEncryptApi)
     { code := Impl.AesCfb.AArch64.encrypt v.enc, verified := Proof.AesCfb.encrypt_keyed (Proof.AesCfb.AArch64.encrypt_verified v) } _
     Proof.Aes.AArch64.ModesScrub.cfbEncryptOk (encrypt_side v)
+
+/-- `vg_aes_cfb128_encrypt` as emitted, cleanup included. -/
+theorem encrypt_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encrypt v.enc)
+      (Spec.Cfb.aesEncryptContract AArch64.abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.cfbEncrypt_local _) (encrypt_scrubbed.body v)
+    (AArch64.recordable_scrubAll (encrypt_side v) (fun _ => AArch64.tablesCall_of_noIcall (AArch64.Scrub.noIcall_of_sideAll (encrypt_all v.enc (AArch64.Scrub.sideAll_union_left encrypt_own) (AArch64.Scrub.sideAll_union_right v.encScrub))))) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 private theorem encryptFinal_all {p : AArch64.Instr → Bool} (b : Impl.Aes.AArch64.Blocks) (sfx : String)
     (h0 : AArch64.Scrub.sideAll p (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (Impl.AesCfb.AArch64.encryptFinal ⟨"", .block [], ⟨[], [], []⟩, 0⟩ "")) = true)
@@ -1022,13 +1031,9 @@ theorem encryptFinal_scrubbed.body (v : Proof.Aes.AArch64.BlocksImpl) :
 /-- `vg_aes_cfb128_encrypt_final` as emitted, cleanup included. -/
 theorem encryptFinal_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.encryptFinal v.enc v.suffix)
-      (Spec.Cfb.aesEncryptFinalContract AArch64.abi (64 + 16)) 0 :=
-  AArch64.framed_ok .abi (encryptFinal_scrubbed.body v)
-    (by
-      unfold Impl.AesCfb.AArch64.Fn.encryptFinal.body
-      exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (encryptFinal_side v)))
-    (by decide)
-    (by decide) Proof.Aes.AArch64.ModesScrub.cfbEncryptFinalOk
+      (Spec.Cfb.aesEncryptFinalContract AArch64.abi (64 + 16 * 2 + 16)) 0 :=
+  AArch64.framed_recorded (d := 2) .abi .abi (Proof.Modes.cfbEncryptFinal_local _) (encryptFinal_scrubbed.body v)
+    (AArch64.recordable_scrubAll (encryptFinal_side v)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 /-- `vg_aes_cfb128_decrypt` as emitted, cleanup included: its code uses no
@@ -1052,24 +1057,33 @@ private theorem decryptFinal_own :
         (Impl.AesCfb.AArch64.decryptFinal ⟨"", .block [], ⟨[], [], []⟩, 0⟩ "" (.block []))) = true := by
   kernel_rfl
 
-/-- `vg_aes_cfb128_decrypt_final` as emitted, cleanup included. -/
-theorem decryptFinal_scrubbed (v : CfbImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.decryptFinal v.enc v.suffix v.dec)
-      (Spec.Cfb.aesDecryptFinalContract AArch64.abi 80) 0 := by
-  refine AArch64.framedOf .abi (Proof.AesCfb.decryptFinal_keyed (decryptFinal_framed v))
-    Proof.Aes.AArch64.ModesScrub.cfbDecryptFinalOk (by decide) ?_ ?_ (.inl rfl) (by decide)
-    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
-  · simp only [Impl.StackScratch.AArch64.withStackScratchWiped, Impl.StackScratch.AArch64.withStackScratch,
+theorem decryptFinal_depth (v : CfbImpl) :
+    16 * (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (Impl.AesCfb.AArch64.decryptFinal v.enc v.suffix v.dec)).aarch64Depth ≤ 64 := by
+  simp only [Impl.StackScratch.AArch64.withStackScratchWiped, Impl.StackScratch.AArch64.withStackScratch,
       Impl.AesCfb.AArch64.decryptFinal, Impl.AesCfb.AArch64.final, Impl.AesCfb.AArch64.finalTail,
       Code.aarch64Depth, AArch64.Instr.frameUnits, Proof.Aes.AArch64.depth_of_noFrames v.blocks.encNoFrames,
       Proof.Aes.AArch64.depth_of_noFrames v.decNoFrames]
-    decide
-  · have h0 := decryptFinal_own
-    have hc := AArch64.Scrub.sideAll_noDit_of_calleeSide v.blocks.encScrub
-    have hw := v.decSide
-    simp only [Impl.StackScratch.AArch64.withStackScratchWiped, Impl.StackScratch.AArch64.withStackScratch,
-      Impl.AesCfb.AArch64.decryptFinal, Impl.AesCfb.AArch64.final, Impl.AesCfb.AArch64.finalTail,
-      AArch64.Scrub.sideAll, Bool.and_eq_true] at h0 ⊢
-    simp only [h0, hc, hw, and_self]
+  decide
+
+theorem decryptFinal_side (v : CfbImpl) :
+    AArch64.Scrub.sideAll (fun i => !i.writesDit)
+      (Impl.StackScratch.AArch64.withStackScratchWiped 64 .x6 8 (Impl.AesCfb.AArch64.decryptFinal v.enc v.suffix v.dec)) = true := by
+  have h0 := decryptFinal_own
+  have hc := AArch64.Scrub.sideAll_noDit_of_calleeSide v.blocks.encScrub
+  have hw := v.decSide
+  simp only [Impl.StackScratch.AArch64.withStackScratchWiped, Impl.StackScratch.AArch64.withStackScratch,
+    Impl.AesCfb.AArch64.decryptFinal, Impl.AesCfb.AArch64.final, Impl.AesCfb.AArch64.finalTail,
+    AArch64.Scrub.sideAll, Bool.and_eq_true] at h0 ⊢
+  simp only [h0, hc, hw, and_self]
+
+/-- `vg_aes_cfb128_decrypt_final` as emitted, cleanup included. -/
+theorem decryptFinal_scrubbed (v : CfbImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.decryptFinal v.enc v.suffix v.dec)
+      (Spec.Cfb.aesDecryptFinalContract AArch64.abi (64 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.cfbDecryptFinal_local _)
+    (AArch64.Scrub.verifiedScrubbedOf (Proof.AesCfb.decryptFinal_keyed (decryptFinal_framed v))
+      Proof.Aes.AArch64.ModesScrub.cfbDecryptFinalOk (by decide) (decryptFinal_depth v) (decryptFinal_side v) (.inl rfl))
+    (AArch64.recordable_scrubOf (decryptFinal_depth v) (decryptFinal_side v)) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 end VG.Proof.AesCfb.AArch64.Final

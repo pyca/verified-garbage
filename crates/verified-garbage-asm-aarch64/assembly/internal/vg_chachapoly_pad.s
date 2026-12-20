@@ -5,6 +5,8 @@
 // gives.
 
 vg_chachapoly_pad:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x20, [x3, #256]
 	str x19, [x3, #264]
 	str x26, [x3, #272]
@@ -918,5 +920,6 @@ vg_chachapoly_pad:
 	ldr x19, [x3, #264]
 	ldr x26, [x3, #272]
 	ldr x30, [x3, #280]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
