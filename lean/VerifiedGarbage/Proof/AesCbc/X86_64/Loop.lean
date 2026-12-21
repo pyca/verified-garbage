@@ -109,7 +109,7 @@ abbrev chainK (M : Mode) (s₀ : State) (k : Nat) : List Byte :=
 /-- The loop invariant, after `k` blocks. -/
 structure LInv (M : Mode) (s₀ : State) (k : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = W s₀
-  rbp : s.gpr .rbp = s₀.gpr .rsi
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = Iv s₀
   r13 : s.gpr .r13 = blk s₀ k
   r14 : s.gpr .r14 = BitVec.ofNat 64 (N s₀ - k)
@@ -146,6 +146,8 @@ theorem slot_contains (b : Addr) {d : Nat} (h₁ : 2064 ≤ d) (h₂ : d + 8 ≤
   exact Offset.contains_base _ (by omega_using [h₂]) (by omega_using [h₂])
 
 theorem saved_bound : ∀ p ∈ saved, 2064 ≤ p.2 ∧ p.2 + 8 ≤ 2112 := by decide
+
+theorem restored_sub : ∀ p ∈ restored, p ∈ saved := by decide
 
 /-- Saving the registers changes only their slots. -/
 theorem savedMem_frame (s : State) : Frame [⟨s.gpr .r9 + BitVec.ofNat 64 2064, 48⟩] s.mem (savedMem s) :=
@@ -314,7 +316,7 @@ theorem loop_ok {M : Mode} {body : Prog isa} (hb : BodyOk M body) {s₀ : State}
 theorem prologue_ok (s : State)
     (hw : ∀ d, 2064 ≤ d → d + 8 ≤ 2112 → InRegions s.wr (s.gpr .r9 + BitVec.ofNat 64 d) 8) :
     ∃ s', runBlock isa (save ++ setup) s = some s' ∧
-      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .rbp = s.gpr .rsi ∧ s'.gpr .r12 = s.gpr .rdx ∧
+      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r12 = s.gpr .rdx ∧
       s'.gpr .r13 = s.gpr .rcx ∧ s'.gpr .r14 = s.gpr .r8 ∧ s'.gpr .r15 = s.gpr .r9 ∧
       s'.gpr .rsp = s.gpr .rsp ∧ s'.zf = some (s.gpr .r8 == 0) ∧
       s'.mem = savedMem s ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -391,18 +393,31 @@ theorem slot_read {s₀ : State} (hp : UPre s₀) {m : Mem}
     m.readW (S s₀ + BitVec.ofNat 64 d) 64 = (savedMem s₀).readW (S s₀ + BitVec.ofNat 64 d) 64 :=
   hf.readW (r := ⟨S s₀ + BitVec.ofNat 64 2064, 48⟩) (slot_contains _ h₁ h₂) (slots_disj hp) (by decide)
 
+/-- `rounds`, which the prologue saved, while only what the invariant allows
+changes. -/
+theorem UPre.roundsSlot {s₀ : State} (hp : UPre s₀) {m : Mem}
+    (hf : Frame [ivR s₀, dataR s₀, ⟨S s₀, 2064⟩, gR s₀, stkR s₀] (savedMem s₀) m) :
+    m.readW (S s₀ + BitVec.ofNat 64 rOff) 64 = s₀.gpr .rsi := by
+  rw [slot_read hp hf (by decide) (by decide)]
+  exact Spill.saveMem_saved _ _ _ _ (by decide) (.rsi, rOff) (by decide)
+
+theorem LInv.rounds {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv M s₀ k s) {m : Mem}
+    (hf : Frame [ivR s₀, dataR s₀, ⟨S s₀, 2064⟩, gR s₀, stkR s₀] s.mem m) :
+    m.readW (S s₀ + BitVec.ofNat 64 rOff) 64 = s₀.gpr .rsi :=
+  hp.roundsSlot (h.frame.trans hf)
+
 theorem epilogue_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv M s₀ (N s₀) s₂) :
     WP isa (.block restore) s₂ fun s' => gprPreserved s₀ s' ∧ (modeX86_64 M).post s₀ s' := by
   have rdwr : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [h₂.rd, h₂.wr]
-  have hsv : Spill.Saved s₂.mem (s₂.gpr .r15) s₀.gpr saved := fun p hp' => by
-    have := saved_bound p hp'
+  have hsv : Spill.Saved s₂.mem (s₂.gpr .r15) s₀.gpr restored := fun p hp' => by
+    have := saved_bound p (restored_sub p hp')
     rw [h₂.r15, slot_read hp h₂.frame this.1 this.2]
-    exact Spill.saveMem_saved _ _ _ _ (by decide) p hp'
+    exact Spill.saveMem_saved _ _ _ _ (by decide) p (restored_sub p hp')
   have hall : (blks s₀).take (N s₀) = blks s₀ := List.take_of_length_le (by simp [Spec.Cbc.blocksAt])
   have hnil : (blks s₀).drop (N s₀) = [] := List.drop_of_length_le (by simp [Spec.Cbc.blocksAt])
-  refine WP.mono (Spill.restore_ok .r15 saved s₀.gpr s₂ (by decide) (fun p hp' => ?_) hsv)
-    fun s₃ ⟨g₁, g₂, mem₃, _⟩ => ⟨⟨Spill.calleeSaved_ok g₁ g₂ (by decide) h₂.rsp, ?_⟩, ?_, ?_⟩
-  · have := saved_bound p hp'
+  refine WP.mono (Spill.restore_ok .r15 restored s₀.gpr s₂ (by decide) (fun p hp' => ?_) hsv)
+    fun s₃ ⟨g₁, g₂, mem₃, _⟩ => ⟨⟨Spill.calleeSaved_fp g₁ g₂ (by decide) h₂.rsp h₂.rbp, ?_⟩, ?_, ?_⟩
+  · have := saved_bound p (restored_sub p hp')
     rw [rdwr, hp.rd, hp.wr, h₂.r15]
     exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_using [this]) (by have := hp.scr_wrap; omega_arith))
   · rw [mem₃]

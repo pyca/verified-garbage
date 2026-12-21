@@ -175,13 +175,16 @@ theorem xorAt_ok (s : State) {dst src : Reg} {d e : Nat} {P Q : Addr}
   simp [gpr_setReg, hr]
 
 /-- The arguments of the block function for the four blocks at `r13`. -/
-theorem callArgs4_ok (s : State) :
+theorem callArgs4_ok (s : State) {b : Addr} {v : BitVec 64} (h15 : s.gpr .r15 = b)
+    (hr : InRegions (s.rd ++ s.wr) (b + BitVec.ofNat 64 rOff) 8)
+    (hv : s.mem.readW (b + BitVec.ofNat 64 rOff) 64 = v) :
     ∃ s', runBlock isa callArgs4 s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = s.gpr .r13 ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = v ∧ s'.gpr .rdx = s.gpr .r13 ∧
       s'.gpr .rcx = 4 ∧ s'.gpr .r8 = s.gpr .r15 ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
-    simp only [callArgs4, runBlock_cons, runStep_some, exec, readSrc, Option.map_some]
+    simp only [callArgs4, runBlock_cons, runStep_some, exec, readSrc, Option.map_some, at_, State.ea, State.load64,
+      offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false, h15, hr, hv, ite_true]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩
   · simp [gpr_setReg, State.setReg32]
@@ -642,7 +645,7 @@ theorem group_ct {M : Mode} {f : Nat → List Byte → Spec.Aes.State → Spec.A
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86_64 f).post s s')
     (ct : ConstantTime isa (Proof.Aes.blocksX86_64 f).pre (Proof.Aes.blocksX86_64 f).pub b.code)
     (nosp : NoSp b.code) (depth : b.code.depth = 0)
-    (hA : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) (.block pre) h).isSome = true)
+    (hA : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) (.block pre) h).isSome = true)
     (hB : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15]) (.block post) h).isSome = true)
     (wpA : ∀ {s₀ : State}, UPre s₀ → ∀ {k : Nat}, k + 4 ≤ N s₀ → ∀ {s : State}, LInv M s₀ k s →
       WP isa (.block pre) s (Mid4 s₀ k (D s₀ k)))

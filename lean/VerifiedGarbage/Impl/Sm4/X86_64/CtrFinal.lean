@@ -37,7 +37,7 @@ Only the pointers and `len` can affect timing.
 namespace VG.Impl.Sm4.X86_64
 
 open VG.X86_64
-open VG.Impl.AesCfb.X86_64 (finalSave finalRestore)
+open VG.Impl.AesCfb.X86_64 (finalRestored finalRestore)
 open VG.Impl.AesCtr.X86_64 (zeroSlots tailKey)
 open VG.Impl.Modes.X86_64 (xorByte)
 
@@ -57,7 +57,8 @@ def ctrFinalMoves : List Instr :=
 
 /-- The registers saved in `save`, at `rax`; the arguments to their
 registers. -/
-def ctrFinalSetup : List Instr := finalSave ++ ctrFinalMoves
+def ctrFinalSetup : List Instr :=
+  (finalRestored.map fun p => .store { base := .rax, disp := p.2 } p.1) ++ ctrFinalMoves
 
 /-- `save`, kept in `r15`, to `rax`. -/
 def ctrFinalLoad : List Instr := [.mov .rax (.reg .r15)]

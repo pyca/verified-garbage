@@ -50,12 +50,11 @@ theorem pub_blk (k : Nat) : blk s₀ k = blk s₀' k := by rw [blk, blk, pub_Dp 
 
 /-- The registers the invariant pins agree in both runs. -/
 theorem LInv.agree {k : Nat} {s₁ s₂ : State} (h₁ : LInv M s₀ k s₁) (h₂ : LInv M s₀' k s₂) :
-    ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r := by
+    ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [h₁.rbx, h₂.rbx, pub_W hq]
-  · rw [h₁.rbp, h₂.rbp, pub_rsi hq]
   · rw [h₁.r12, h₂.r12, pub_Iv hq]
   · rw [h₁.r13, h₂.r13, pub_blk hq]
   · rw [h₁.r14, h₂.r14, pub_N hq]
@@ -111,7 +110,7 @@ theorem body_ct {M : Mode} {f : Nat → List Byte → Spec.Aes.State → Spec.Ae
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86_64 f).post s s')
     (ct : ConstantTime isa (Proof.Aes.blocksX86_64 f).pre (Proof.Aes.blocksX86_64 f).pub b.code)
     (nosp : NoSp b.code) (depth : b.code.depth = 0)
-    (hA : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) (.block pre) h).isSome = true)
+    (hA : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) (.block pre) h).isSome = true)
     (hB : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15]) (.block post) h).isSome = true)
     (wpA : ∀ {s₀ : State}, UPre s₀ → ∀ {k : Nat}, k < N s₀ → ∀ {s : State}, LInv M s₀ k s →
       WP isa (.block pre) s (Mid s₀ k (D s₀ k)))
@@ -143,13 +142,13 @@ theorem body_ct {M : Mode} {f : Nat → List Byte → Spec.Aes.State → Spec.Ae
   exact (a.mono (fun _ _ h => h) fun _ _ h => h.2).seq
     ((c.mono (fun _ _ h => h) fun _ _ h => h.2).seq b)
 
-theorem encPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem encPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block (xorInto .r13 .r12 ++ callArgs)) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem encPost_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])
     (.block (copy .r12 0 .r13 0 ++ advance)) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem decPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem decPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block (copy .r15 cOff .r13 0 ++ callArgs)) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem decPost_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])

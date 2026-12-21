@@ -74,7 +74,7 @@ open VG.Spec.Aes (bytesAt)
 open VG.X86_64.RegUpd
 open VG.Impl.Sm4.X86_64 (ctrFramed ctrFinalMoves ctrFinalSetup ctrFinalLoad ctrFinalTailMoves
   ctrFinalTailArgs ctrFinalTail ctrFinal)
-open VG.Impl.AesCfb.X86_64 (finalSave finalRestore finalSaved)
+open VG.Impl.AesCfb.X86_64 (finalRestore finalRestored)
 open VG.Impl.AesCtr.X86_64 (zeroSlots tailKey)
 
 /-! ## The arguments, by name -/
@@ -266,7 +266,7 @@ abbrev kStk : Region := below (fSp s₀) 3232
 /-- The registers' values once `save` is in `rax`, and the memory once they
 are saved. -/
 abbrev kG : Reg → BitVec 64 := (s₀.setReg .rax (kV s₀)).gpr
-abbrev kSvMem : Mem := Spill.saveMem s₀.mem (kV s₀) (kG s₀) finalSaved
+abbrev kSvMem : Mem := Spill.saveMem s₀.mem (kV s₀) (kG s₀) finalRestored
 /-- The cipher, the counter block and the whole blocks on entry. -/
 abbrev kCiph : Spec.Cbc.Cipher := Spec.Sm4.cipher (Spec.Sm4.scheduleAt s₀.mem (fW s₀))
 abbrev kT : List Byte := bytesAt s₀.mem (fIv s₀) 16
@@ -313,7 +313,7 @@ theorem KPre.of {s₀ : State} (h : ctrFinalX86_64.pre s₀) : KPre s₀ :=
 theorem blk_sv_sub (s₀ : State) : Region.Sub (kBlk s₀) (kSv s₀) := Offset.sub_base _ (by decide)
 
 theorem svMem_frame (s₀ : State) : Frame [kSv s₀] s₀.mem (kSvMem s₀) :=
-  Spill.saveMem_frame_base _ _ _ finalSaved (by decide) (by decide)
+  Spill.saveMem_frame_base _ _ _ finalRestored (by decide) (by decide)
 
 theorem kW1_kW {s₀ : State} {m : Mem} (hf : Frame (kW1 s₀) (kSvMem s₀) m) : Frame (kW s₀) (kSvMem s₀) m :=
   hf.sub fun r hr => by
@@ -372,7 +372,7 @@ theorem load_ok (s : State) : runBlock isa ctrFinalLoad s = some (s.setReg .rax 
 
 theorem moves_ok (s : State) :
     ∃ s', runBlock isa ctrFinalMoves s = some s' ∧
-      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .r12 = s.gpr .rsi ∧
+      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r12 = s.gpr .rsi ∧
       s'.gpr .r15 = s.gpr .rax ∧ s'.gpr .r14 = s.gpr .rcx &&& 15#64 ∧
       s'.gpr .r13 = s.gpr .rcx - (s.gpr .rcx &&& 15#64) + s.gpr .rdx ∧ s'.gpr .rcx = s.gpr .rcx >>> 4 ∧
       s'.gpr .rdi = s.gpr .rdi ∧ s'.gpr .rsi = s.gpr .rsi ∧ s'.gpr .rdx = s.gpr .rdx ∧
@@ -387,6 +387,7 @@ theorem moves_ok (s : State) :
 
 /-- What saving the registers and setting up the arguments leaves. -/
 structure KSetup (s₀ s : State) : Prop where
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rbx : s.gpr .rbx = fW s₀
   r12 : s.gpr .r12 = fIv s₀
   r13 : s.gpr .r13 = fT s₀
@@ -404,18 +405,18 @@ structure KSetup (s₀ s : State) : Prop where
 
 theorem setup_wp {s₀ : State} (hp : KPre s₀) :
     WP isa (.block ctrFinalSetup) (s₀.setReg .rax (kV s₀)) (KSetup s₀) := by
-  obtain hw : ∀ p ∈ finalSaved, InRegions (s₀.setReg .rax (kV s₀)).wr
+  obtain hw : ∀ p ∈ finalRestored, InRegions (s₀.setReg .rax (kV s₀)).wr
       (Spill.slot ((s₀.setReg .rax (kV s₀)).gpr .rax) p.2) 8 := by
     intro p hp'
     rw [wr_setReg, gpr_setReg_self, hp.wr]
-    have := AesCfb.X86_64.saved_slots p hp'
+    have := AesCfb.X86_64.saved_slots p (AesCfb.X86_64.restored_sub p hp')
     exact ⟨kSv s₀, by simp, Offset.contains_base _ (by omega_using [this]) (by omega_using [this])⟩
-  show WP isa (.block (Spill.saveCode .rax finalSaved ++ ctrFinalMoves)) _ _
-  refine Spill.save_then .rax finalSaved hw ?_
+  show WP isa (.block (Spill.saveCode .rax finalRestored ++ ctrFinalMoves)) _ _
+  refine Spill.save_then .rax finalRestored hw ?_
   refine WP.mono_mx (by decide) (WP.of_runBlock (moves_ok _))
-    fun s' ⟨rbx, r12, r15, r14, r13, rcx, rdi, rsi, rdx, rsp, mem, rd, wr⟩ hm => ?_
-  simp only [gpr_setReg, reduceCtorEq, ↓reduceIte] at rbx r12 r15 r14 r13 rcx rdi rsi rdx rsp
-  exact ⟨rbx, r12, by rw [r13, AesCfb.X86_64.and15, AesCfb.X86_64.tail_addr],
+    fun s' ⟨rbx, rbp, r12, r15, r14, r13, rcx, rdi, rsi, rdx, rsp, mem, rd, wr⟩ hm => ?_
+  simp only [gpr_setReg, reduceCtorEq, ↓reduceIte] at rbx rbp r12 r15 r14 r13 rcx rdi rsi rdx rsp
+  exact ⟨rbp, rbx, r12, by rw [r13, AesCfb.X86_64.and15, AesCfb.X86_64.tail_addr],
     by rw [r14, AesCfb.X86_64.and15], r15, rdi, rsi, rdx, by rw [rcx, AesCfb.X86_64.shr4], rsp,
     by rw [mem, mem_setReg, gpr_setReg_self], by rw [rd, rd_setReg], by rw [wr, wr_setReg], hm⟩
 
@@ -423,6 +424,7 @@ theorem setup_wp {s₀ : State} (hp : KPre s₀) :
 
 /-- What the call on the whole blocks leaves. -/
 structure KWhole (s₀ s : State) : Prop where
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rbx : s.gpr .rbx = fW s₀
   r12 : s.gpr .r12 = fIv s₀
   r13 : s.gpr .r13 = fT s₀
@@ -500,7 +502,7 @@ theorem whole_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s)
   rw [mem₂, Proof.Sm4.scheduleAt_frame ef dS, eT, eB] at pb
   rw [mem₂, eT] at pc
   intro hm
-  refine ⟨by rw [cs' .rbx (by simp [calleeSaved]), h.rbx],
+  refine ⟨by rw [cs' .rbp (by simp [calleeSaved]), h.rbp], by rw [cs' .rbx (by simp [calleeSaved]), h.rbx],
     by rw [cs' .r12 (by simp [calleeSaved]), h.r12], by rw [cs' .r13 (by simp [calleeSaved]), h.r13],
     by rw [cs' .r14 (by simp [calleeSaved]), h.r14], by rw [cs' .r15 (by simp [calleeSaved]), h.r15],
     by rw [cs' .rsp (by simp [calleeSaved]), h.rsp], by rw [rd', h.rd], by rw [wr', h.wr],
@@ -511,7 +513,7 @@ theorem whole_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s)
 theorem test_wp {s₀ s : State} (h : KWhole s₀ s) :
     WP isa (.block [.alu .test .r14 (.reg .r14)]) s fun s' => KWhole s₀ s' ∧ s'.zf = some (decide (fU s₀ = 0)) :=
   WP.of_runBlock ⟨_, AesCfb.X86_64.test_ok s,
-    ⟨h.rbx, h.r12, h.r13, h.r14, h.r15, h.rsp, h.rd, h.wr, h.frame, h.blocks, h.ctr, h.mx⟩, by
+    ⟨h.rbp, h.rbx, h.r12, h.r13, h.r14, h.r15, h.rsp, h.rd, h.wr, h.frame, h.blocks, h.ctr, h.mx⟩, by
     obtain eU := fU_eq s₀
     rw [zf_arithFlags, BitVec.and_self, h.r14,
       AesCfb.X86_64.beq_zero' (by have := Nat.mod_lt (fL s₀) (by decide : 16 > 0); omega_using [eU])]⟩
@@ -548,6 +550,7 @@ theorem zero_frame (s₀ : State) (m : Mem) (g : Reg → BitVec 64) :
 
 /-- What zeroing the block and setting up the arguments leaves. -/
 structure KTArgs (s₀ s : State) : Prop where
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rdi : s.gpr .rdi = fW s₀
   rsi : s.gpr .rsi = fIv s₀
   rdx : s.gpr .rdx = kBk s₀
@@ -598,7 +601,8 @@ theorem tail_args_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KWhole s�
     intro r hr; simp only [List.mem_singleton] at hr; subst hr
     exact (hp.data_sv.sub_left (blk_sub s₀)).sub_right (blk_sv_sub s₀)
   intro hmx
-  refine ⟨by rw [rdi, k₂' _ (by decide) (by decide), h.rbx], by rw [rsi, k₂' _ (by decide) (by decide), h.r12],
+  refine ⟨by rw [cs .rbp (by simp [calleeSaved]), e, k₂' _ (by decide) (by decide), h.rbp],
+    by rw [rdi, k₂' _ (by decide) (by decide), h.rbx], by rw [rsi, k₂' _ (by decide) (by decide), h.r12],
     by rw [rdx, hrax], rcx,
     by rw [r13, k₂' _ (by decide) (by decide), h.r13], by rw [r14, k₂' _ (by decide) (by decide), h.r14],
     by rw [cs .r15 (by simp [calleeSaved]), e, k₂' _ (by decide) (by decide), h.r15],
@@ -617,6 +621,7 @@ theorem cipher_length (k : Spec.Sm4.Schedule) (b : List Byte) : (Spec.Sm4.cipher
 
 /-- What the call on the block leaves. -/
 structure KTCall (s₀ s : State) : Prop where
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r13 : s.gpr .r13 = fT s₀
   r14 : s.gpr .r14 = BitVec.ofNat 64 (fU s₀)
   r15 : s.gpr .r15 = kV s₀
@@ -692,7 +697,7 @@ theorem tail_call_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KTArgs s�
     · exact ⟨_, by simp, fun _ h => h⟩
     · exact ⟨kBlk s₀, by simp, fun _ h => h⟩
     · exact ⟨_, by simp, fun _ h => h⟩
-  refine ⟨by rw [cs' .r13 (by simp [calleeSaved]), h.r13], by rw [cs' .r14 (by simp [calleeSaved]), h.r14],
+  refine ⟨by rw [cs' .rbp (by simp [calleeSaved]), h.rbp], by rw [cs' .r13 (by simp [calleeSaved]), h.r13], by rw [cs' .r14 (by simp [calleeSaved]), h.r14],
     by rw [cs' .r15 (by simp [calleeSaved]), h.r15], by rw [cs' .rsp (by simp [calleeSaved]), h.rsp],
     by rw [rd', h.rd], by rw [wr', h.wr], h.frame.trans fc, ?_, pc, ?_⟩
   · rw [AesCfb.X86_64.blocksAt_frame' fr' fun r hr => by
@@ -709,6 +714,7 @@ theorem key_load_wp {s₀ s : State} (h : KTCall s₀ s) : WP isa (.block ctrFin
 
 /-- What the function leaves before restoring the registers. -/
 structure KDone (s₀ s : State) : Prop where
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r15 : s.gpr .r15 = kV s₀
   rsp : s.gpr .rsp = fSp s₀
   rd : s.rd = s₀.rd
@@ -720,7 +726,7 @@ structure KDone (s₀ s : State) : Prop where
   ctr : bytesAt s.mem (fIv s₀) 16 = Spec.Ctr.next (kT s₀) (if fU s₀ = 0 then fN s₀ else fN s₀ + 1)
 
 theorem done_of_zero {s₀ s : State} (h : KWhole s₀ s) (hu : fU s₀ = 0) : KDone s₀ s :=
-  ⟨h.r15, h.rsp, h.rd, h.wr, kW1_kW h.frame, h.blocks, fun q hq => absurd hq (by omega_using [hu]), by
+  ⟨h.rbp, h.r15, h.rsp, h.rd, h.wr, kW1_kW h.frame, h.blocks, fun q hq => absurd hq (by omega_using [hu]), by
     rw [ite_eq_left hu]; exact h.ctr⟩
 
 theorem tail_xor_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KTCall s₀ s) (hu : fU s₀ ≠ 0) :
@@ -788,7 +794,8 @@ theorem tail_xor_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KTCall s₀
   obtain ivT : ∀ r ∈ [fTail s₀], (kIv s₀).Disjoint r := by
     intro r hr; simp only [List.mem_singleton] at hr; subst hr
     exact hp.iv_data.sub_right (tail_sub s₀)
-  refine ⟨by rw [d.gpr .r15 (by decide) (by decide) (by decide) (by decide) (by decide), k₁' _ (by decide), h.r15],
+  refine ⟨by rw [d.gpr .rbp (by decide) (by decide) (by decide) (by decide) (by decide), k₁' _ (by decide), h.rbp],
+    by rw [d.gpr .r15 (by decide) (by decide) (by decide) (by decide) (by decide), k₁' _ (by decide), h.r15],
     by rw [d.gpr .rsp (by decide) (by decide) (by decide) (by decide) (by decide), k₁' _ (by decide), h.rsp],
     by rw [d.rd, rd₁, h.rd], by rw [d.wr, wr₁, h.wr], ?_, ?_, fun q hq => ?_, ?_⟩
   · refine kW1_kW h.frame |>.trans ?_
@@ -822,10 +829,10 @@ theorem end_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KDone s₀ s) :
   obtain big := big_of h.frame
   refine WP.seq (WP.of_runBlock ⟨_, load_ok s, ?_⟩)
   rw [h.r15]
-  obtain hs : Spill.Saved (s.setReg .rax (kV s₀)).mem ((s.setReg .rax (kV s₀)).gpr .rax) (kG s₀) finalSaved := by
+  obtain hs : Spill.Saved (s.setReg .rax (kV s₀)).mem ((s.setReg .rax (kV s₀)).gpr .rax) (kG s₀) finalRestored := by
     rw [mem_setReg, gpr_setReg_self]
     refine (Spill.saveMem_saved _ _ _ _ (by decide)).frame h.frame fun p hp' r hr => ?_
-    have := AesCfb.X86_64.saved_slots p hp'
+    have := AesCfb.X86_64.saved_slots p (AesCfb.X86_64.restored_sub p hp')
     obtain hsub : Region.Sub ⟨Spill.slot (kV s₀) p.2, 8⟩ (kSv s₀) := Offset.sub_base _ (by omega_using [this])
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -833,15 +840,17 @@ theorem end_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KDone s₀ s) :
     · exact hp.data_sv.symm.sub_left hsub
     · exact Offset.disjoint _ (.inl (by omega_using [this])) (by omega_using [this]) (by decide)
     · exact hp.stk_sv.symm.sub_left hsub
-  show WP isa (.block (Spill.restoreCode .rax finalSaved)) _ _
-  refine WP.mono (Spill.restore_ok .rax finalSaved (kG s₀) _ (by decide) (fun p hp' => ?_) hs)
+  show WP isa (.block (Spill.restoreCode .rax finalRestored)) _ _
+  refine WP.mono (Spill.restore_ok .rax finalRestored (kG s₀) _ (by decide) (fun p hp' => ?_) hs)
     fun s' ⟨g₁, g₂, mem', _, _⟩ => ?_
   · rw [rd_setReg, wr_setReg, gpr_setReg_self, h.rd, h.wr, hp.rd, hp.wr]
-    have := AesCfb.X86_64.saved_slots p hp'
+    have := AesCfb.X86_64.saved_slots p (AesCfb.X86_64.restored_sub p hp')
     exact ⟨kSv s₀, by simp, Offset.contains_base _ (by omega_using [this]) (by omega_using [this])⟩
-  · have cs := Spill.calleeSaved_ok g₁ g₂ (by decide)
+  · have cs := Spill.calleeSaved_fp g₁ g₂ (by decide)
       (show _ = (s₀.setReg .rax (kV s₀)).gpr .rsp by
         rw [gpr_setReg_of_ne _ _ (by decide), gpr_setReg_of_ne _ _ (by decide), h.rsp])
+      (show _ = (s₀.setReg .rax (kV s₀)).gpr .rbp by
+        rw [gpr_setReg_of_ne _ _ (by decide), gpr_setReg_of_ne _ _ (by decide), h.rbp])
     refine ⟨⟨fun r hr => by rw [cs r hr]; exact gpr_setReg_of_ne _ _ (AesCfb.X86_64.calleeSaved_ne_rax' hr), ?_⟩,
       by rw [mem', mem_setReg]⟩
     rw [mem', mem_setReg]

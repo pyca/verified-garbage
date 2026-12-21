@@ -15,13 +15,15 @@ block at a time, in place. They are generic over the implementation they call
 
 The scratch buffer (2176 bytes): `[0, 2048)` is the working space of the
 block function, `[2048, 2064)` the ciphertext block that decryption keeps
-across the call, `[2064, 2112)` our caller's callee-saved registers, and
+across the call, `[2064, 2112)` our caller's callee-saved registers and
+`rounds` (`rOff`), and
 `[2112, 2176)` the four blocks that a group of decryption keeps across its
 call (AES-CFB128's, `Impl/AesCfb/X86_64.lean`, the inputs of its call).
 
-Both keep their arguments in `rbx` (schedule), `rbp` (rounds), `r12` (the
-chaining value), `r13` (the next block), `r14` (blocks left) and `r15`
-(scratch) across the calls.
+Both keep their arguments in `rbx` (schedule), `r12` (the chaining value),
+`r13` (the next block), `r14` (blocks left) and `r15` (scratch) across the
+calls, and `rounds` in the scratch buffer. They leave `rbp`, the caller's
+frame pointer, alone.
 
 * `encrypt`, each block: `Pⱼ ⊕ Cⱼ₋₁` in place, enciphered in place, and
   copied to the chaining value.
@@ -51,23 +53,32 @@ def at_ (b : Reg) (d : Nat) : MemOp := { base := b, disp := d }
 /-- The offset of the saved ciphertext block in the scratch buffer. -/
 def cOff : Nat := 2048
 
+/-- The offset of `rounds` in the scratch buffer. -/
+def rOff : Nat := 2072
+
+/-- What is saved in the scratch buffer: the callee-saved registers the code
+uses, and `rounds`. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 2064), (.rbp, 2072), (.r12, 2080), (.r13, 2088), (.r14, 2096), (.r15, 2104)]
+  [(.rbx, 2064), (.rsi, 2072), (.r12, 2080), (.r13, 2088), (.r14, 2096), (.r15, 2104)]
+
+/-- The callee-saved registers among them. -/
+def restored : List (Reg × Nat) :=
+  [(.rbx, 2064), (.r12, 2080), (.r13, 2088), (.r14, 2096), (.r15, 2104)]
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .r9 d) r
 
 /-- Restores the registers, with `r15` (restored last) the scratch buffer. -/
-def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r15 d))
+def restore : List Instr := restored.map fun (r, d) => .mov r (.mem (at_ .r15 d))
 
 /-- The arguments to their registers; ZF is set if there are no blocks. -/
 def setup : List Instr :=
-  [.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx), .mov .r13 (.reg .rcx),
+  [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rdx), .mov .r13 (.reg .rcx),
    .mov .r14 (.reg .r8), .mov .r15 (.reg .r9), .alu .test .r14 (.reg .r14)]
 
 /-- The arguments of the block function for the block at `r13`: the
 schedule, the rounds, the block, `n = 1`, and the working space. -/
 def callArgs : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r13), .mov32 .rcx (.imm 1),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r13), .mov32 .rcx (.imm 1),
    .mov .r8 (.reg .r15)]
 
 /-- The block at `dst` XORed with the block at `src`, in place. -/
@@ -138,7 +149,7 @@ def decSave : List Instr := saveAt 0 ++ saveAt 1 ++ saveAt 2 ++ saveAt 3
 
 /-- The arguments of the block function for the four blocks at `r13`. -/
 def callArgs4 : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r13), .mov32 .rcx (.imm 4),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r13), .mov32 .rcx (.imm 4),
    .mov .r8 (.reg .r15)]
 
 /-- Deciphered block `j + 1` XORed with the saved block `j`. -/

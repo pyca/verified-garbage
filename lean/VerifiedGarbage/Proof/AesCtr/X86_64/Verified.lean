@@ -62,7 +62,7 @@ theorem taint_rel {P : State → State → Prop} {c : Prog isa} {F₁ F₂ : Sta
   exact ((RelCT.taint (A := taint) (P := P) _ (fun s₁ s₂ h => Taint.agree_ofRegs (ha s₁ s₂ h)) ht).wp hw).mono
     (fun _ _ h => h) fun _ _ h => h.2
 
-theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block (count ++ args)) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem adv_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15, .rsp]) (.block adv) h).isSome = true :=

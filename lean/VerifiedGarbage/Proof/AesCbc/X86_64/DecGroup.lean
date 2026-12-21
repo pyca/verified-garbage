@@ -157,6 +157,13 @@ theorem decA4_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k + 
     (by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), h.r15])
     (by rw [rd₃, rd₂, rd₁, h.rd]) (by rw [wr₃, wr₂, wr₁, h.wr])
   obtain ⟨t₅, run₅, rdi₅, rsi₅, rdx₅, rcx₅, r8₅, cs₅, mem₅, rd₅, wr₅⟩ := callArgs4_ok t₄
+    (by rw [g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), h.r15])
+    (by rw [rd₄, rd₃, rd₂, rd₁, wr₄, wr₃, wr₂, wr₁, h.regs hp]; exact in_rw (by simp) cRounds)
+    (h.rounds hp (by
+      rw [m₄, m₃, m₂, m₁]
+      exact ((copyMem_frameG _ (j := 0) (by decide) _).trans ((copyMem_frameG _ (j := 1) (by decide) _).trans
+        ((copyMem_frameG _ (j := 2) (by decide) _).trans (copyMem_frameG _ (j := 3) (by decide) _)))).mono
+        (by simp)))
   have g (r : Reg) (hr : r ≠ .rax) : t₄.gpr r = s.gpr r := by
     rw [g₄ r hr, g₃ r hr, g₂ r hr, g₁ r hr]
   obtain rd₄' : t₄.rd = s.rd := by rw [rd₄, rd₃, rd₂, rd₁]
@@ -167,7 +174,7 @@ theorem decA4_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k + 
     WP.of_runBlock ⟨t₄, run₄, WP.of_runBlock ⟨t₅, run₅, ?_⟩⟩⟩⟩⟩
   have keep (r : Reg) (hr : r ∈ calleeSaved) : t₅.gpr r = s.gpr r := by
     rw [cs₅ r hr, g r (calleeSaved_ne_rax hr)]
-  refine ⟨hp.callPre4 hk (by rw [rdi₅, g _ (by decide), h.rbx]) (by rw [rsi₅, g _ (by decide), h.rbp])
+  refine ⟨hp.callPre4 hk (by rw [rdi₅, g _ (by decide), h.rbx]) rsi₅
     (by rw [rdx₅, g _ (by decide), h.r13]) rcx₅ (by rw [r8₅, g _ (by decide), h.r15])
     (by rw [keep .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₅, rd₄', h.rd]) (by rw [wr₅, wr₄', h.wr]),
     keep, by rw [rd₅, rd₄'], by rw [wr₅, wr₄'], ?_, fun j hj => ?_⟩
@@ -308,7 +315,7 @@ theorem decGroup_ok (v : BlocksImpl) : GroupOk (cbcMode false) (decGroup v.dec) 
 
 /-! ## Constant time -/
 
-theorem decGroupPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem decGroupPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block (decSave ++ callArgs4)) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem decGroupPost_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])

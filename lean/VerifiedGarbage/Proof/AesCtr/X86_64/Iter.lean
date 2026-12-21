@@ -38,7 +38,7 @@ include hp
 /-- What the call leaves, after `k` blocks. -/
 structure Mid (s₀ : State) (k : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = W s₀
-  rbp : s.gpr .rbp = s₀.gpr .rsi
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = Iv s₀
   r13 : s.gpr .r13 = blk s₀ k
   r14 : s.gpr .r14 = BitVec.ofNat 64 (N s₀ - k)

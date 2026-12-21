@@ -70,25 +70,28 @@ open VG.Proof.AesCbc.X86_64 (offset_nat)
 
 /-- The arguments of the call on the copy of the input block. -/
 def args : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (.imm cOff),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r15), .alu .add .rdx (.imm cOff),
    .mov32 .rcx (.imm 1), .mov .r8 (.reg .r15)]
 
 theorem pre_eq : pre = copy .r15 cOff .r12 0 ++ args := rfl
 
-theorem args_ok (s : State) :
+theorem args_ok (s : State) {b : Addr} {v : BitVec 64} (h15 : s.gpr .r15 = b)
+    (hr : InRegions (s.rd ++ s.wr) (b + BitVec.ofNat 64 rOff) 8)
+    (hv : s.mem.readW (b + BitVec.ofNat 64 rOff) 64 = v) :
     ∃ s', runBlock isa args s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = v ∧
       s'.gpr .rdx = s.gpr .r15 + BitVec.ofNat 64 2048 ∧
       s'.gpr .rcx = 1 ∧ s'.gpr .r8 = s.gpr .r15 ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [args, cOff, runBlock_cons, runStep_some, exec, execAlu, readSrc, Option.map_some,
-      Option.bind_some]
+      Option.bind_some, at_, State.ea, State.load64, offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg,
+      reduceCtorEq, ite_false, h15, hr, hv, ite_true]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩
   · simp [gpr_setReg, State.setReg32]
   · simp [gpr_setReg, State.setReg32]
-  · simp [gpr_setReg, State.setReg32]
+  · simp [gpr_setReg, State.setReg32, h15]
   · simp [gpr_setReg, State.setReg32]
   · simp [gpr_setReg, State.setReg32]
   · intro r hr
@@ -278,7 +281,7 @@ theorem UPre.of {enc : Bool} {s₀ : State} (h : (cfb8X86_64 enc).pre s₀) : UP
 /-- The loop invariant, after `k` bytes. -/
 structure LInv (enc : Bool) (s₀ : State) (k : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = W s₀
-  rbp : s.gpr .rbp = s₀.gpr .rsi
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = Iv s₀
   r13 : s.gpr .r13 = byt s₀ k
   r14 : s.gpr .r14 = BitVec.ofNat 64 (N s₀ - k)
@@ -492,18 +495,25 @@ theorem slot_read {s₀ : State} (hp : UPre s₀) {m : Mem}
     m.readW (S s₀ + BitVec.ofNat 64 d) 64 = (savedMem s₀).readW (S s₀ + BitVec.ofNat 64 d) 64 :=
   hf.readW (r := ⟨S s₀ + BitVec.ofNat 64 2064, 48⟩) (slot_contains _ h₁ h₂) (slots_disj hp) (by decide)
 
+/-- `rounds`, which the prologue saved, while only what the invariant allows
+changes. -/
+theorem LInv.rounds {enc : Bool} {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv enc s₀ k s) {m : Mem}
+    (hf : Frame [⟨S s₀, 2064⟩] s.mem m) : m.readW (S s₀ + BitVec.ofNat 64 rOff) 64 = s₀.gpr .rsi := by
+  rw [slot_read hp (h.frame.trans (hf.mono (by simp))) (by decide) (by decide)]
+  exact Spill.saveMem_saved _ _ _ _ (by decide) (.rsi, rOff) (by decide)
+
 theorem epilogue_wp {enc : Bool} {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv enc s₀ (N s₀) s₂) :
     WP isa (.block restore) s₂ fun s' => gprPreserved s₀ s' ∧ (cfb8X86_64 enc).post s₀ s' := by
   have rdwr : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [h₂.rd, h₂.wr]
-  have hsv : Spill.Saved s₂.mem (s₂.gpr .r15) s₀.gpr saved := fun p hp' => by
-    have := saved_bound p hp'
+  have hsv : Spill.Saved s₂.mem (s₂.gpr .r15) s₀.gpr restored := fun p hp' => by
+    have := saved_bound p (AesCbc.X86_64.restored_sub p hp')
     rw [h₂.r15, slot_read hp h₂.frame this.1 this.2]
-    exact Spill.saveMem_saved _ _ _ _ (by decide) p hp'
+    exact Spill.saveMem_saved _ _ _ _ (by decide) p (AesCbc.X86_64.restored_sub p hp')
   have hall : (bs s₀).take (N s₀) = bs s₀ := List.take_of_length_le (by rw [length_bs])
   have hnil : (bs s₀).drop (N s₀) = [] := List.drop_of_length_le (by rw [length_bs])
-  refine WP.mono (Spill.restore_ok .r15 saved s₀.gpr s₂ (by decide) (fun p hp' => ?_) hsv)
-    fun s₃ ⟨g₁, g₂, mem₃, _⟩ => ⟨⟨Spill.calleeSaved_ok g₁ g₂ (by decide) h₂.rsp, ?_⟩, ?_, ?_⟩
-  · have := saved_bound p hp'
+  refine WP.mono (Spill.restore_ok .r15 restored s₀.gpr s₂ (by decide) (fun p hp' => ?_) hsv)
+    fun s₃ ⟨g₁, g₂, mem₃, _⟩ => ⟨⟨Spill.calleeSaved_fp g₁ g₂ (by decide) h₂.rsp h₂.rbp, ?_⟩, ?_, ?_⟩
+  · have := saved_bound p (AesCbc.X86_64.restored_sub p hp')
     rw [rdwr, hp.rd, hp.wr, h₂.r15]
     exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_using [this]) (by have := hp.scr_wrap; omega_arith))
   · rw [mem₃]
@@ -665,11 +675,15 @@ theorem call_ok {enc : Bool} (v : BlocksImpl) {s₀ : State} (hp : UPre s₀) {k
       (by rw [hR]; exact in_rw (by simp) cIv0) (by rw [hR]; exact in_rw (by simp) cIv8)
       (by rw [hW]; exact in_rw (by simp) cSv0) (by rw [hW]; exact in_rw (by simp) cSv8)
       (by decide) (by decide)
-  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, cs₂, mem₂, rd₂, wr₂⟩ := args_ok s₁
+  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, cs₂, mem₂, rd₂, wr₂⟩ := args_ok s₁ (by rw [g₁ _ (by decide), h.r15])
+    (by rw [rd₁, wr₁, hR]; exact in_rw (by simp) AesCbc.X86_64.cRounds) (h.rounds hp (by
+      rw [mem₁]; exact (copyMem_frame _ _ _).sub fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨⟨S s₀, 2064⟩, by simp, Offset.sub_base _ (by decide)⟩))
   have keep (r : Reg) (hr : r ∈ calleeSaved) : s₂.gpr r = s.gpr r := by
     rw [cs₂ r hr, g₁ r (calleeSaved_ne_rax hr)]
   have pre₂ : CallPre s₂ (W s₀) (Sv s₀) (S s₀) (R s₀) :=
-    hp.callPre (by rw [rdi₂, g₁ _ (by decide), h.rbx]) (by rw [rsi₂, g₁ _ (by decide), h.rbp])
+    hp.callPre (by rw [rdi₂, g₁ _ (by decide), h.rbx]) rsi₂
       (by rw [rdx₂, g₁ _ (by decide), h.r15]) rcx₂ (by rw [r8₂, g₁ _ (by decide), h.r15])
       (by rw [keep .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₂, rd₁, h.rd]) (by rw [wr₂, wr₁, h.wr])
   refine WP.seq ?_
@@ -858,12 +872,11 @@ theorem pub_byt (k : Nat) : byt s₀ k = byt s₀' k := by rw [byt, byt, pub_Dp 
 
 /-- The registers the invariant pins agree in both runs. -/
 theorem LInv.agree {k : Nat} {s₁ s₂ : State} (h₁ : LInv enc s₀ k s₁) (h₂ : LInv enc s₀' k s₂) :
-    ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r := by
+    ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [h₁.rbx, h₂.rbx, pub_W hq]
-  · rw [h₁.rbp, h₂.rbp, pub_rsi hq]
   · rw [h₁.r12, h₂.r12, pub_Iv hq]
   · rw [h₁.r13, h₂.r13, pub_byt hq]
   · rw [h₁.r14, h₂.r14, pub_N hq]
@@ -919,7 +932,7 @@ theorem body_ct {enc : Bool} {f : Nat → List Byte → Spec.Aes.State → Spec.
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86_64 f).post s s')
     (ct : ConstantTime isa (Proof.Aes.blocksX86_64 f).pre (Proof.Aes.blocksX86_64 f).pub b.code)
     (nosp : NoSp b.code) (depth : b.code.depth = 0)
-    (hA : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) (.block pre) h).isSome = true)
+    (hA : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) (.block pre) h).isSome = true)
     (hB : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15]) (.block post) h).isSome = true)
     (wpA : ∀ {s₀ : State}, UPre s₀ → ∀ {k : Nat}, k < N s₀ → ∀ {s : State}, LInv enc s₀ k s →
       WP isa (.block pre) s (Mid s₀ k (D s₀ k)))
@@ -951,7 +964,7 @@ theorem body_ct {enc : Bool} {f : Nat → List Byte → Spec.Aes.State → Spec.
   exact (a.mono (fun _ _ h => h) fun _ _ h => h.2).seq
     ((c.mono (fun _ _ h => h) fun _ _ h => h.2).seq b)
 
-theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block pre) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem encPost_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])
@@ -974,12 +987,16 @@ theorem pre_mid {enc : Bool} {s₀ : State} (hp : UPre s₀) {k : Nat} {s : Stat
       (by rw [hW]; exact AesCbc.X86_64.in_rw (by simp) AesCbc.X86_64.cSv0)
       (by rw [hW]; exact AesCbc.X86_64.in_rw (by simp) AesCbc.X86_64.cSv8)
       (by decide) (by decide)
-  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, cs₂, mem₂, rd₂, wr₂⟩ := args_ok s₁
+  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, cs₂, mem₂, rd₂, wr₂⟩ := args_ok s₁ (by rw [g₁ _ (by decide), h.r15])
+    (by rw [rd₁, wr₁, hR]; exact AesCbc.X86_64.in_rw (by simp) AesCbc.X86_64.cRounds) (h.rounds hp (by
+      rw [mem₁]; exact (AesCbc.copyMem_frame _ _ _).sub fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨⟨S s₀, 2064⟩, by simp, Offset.sub_base _ (by decide)⟩))
   have keep (r : Reg) (hr : r ∈ calleeSaved) : s₂.gpr r = s.gpr r := by
     rw [cs₂ r hr, g₁ r (AesCbc.X86_64.calleeSaved_ne_rax hr)]
   rw [pre_eq, WP.block_append_iff]
   refine WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, Mid.of h ?_ keep⟩⟩
-  exact hp.callPre (by rw [rdi₂, g₁ _ (by decide), h.rbx]) (by rw [rsi₂, g₁ _ (by decide), h.rbp])
+  exact hp.callPre (by rw [rdi₂, g₁ _ (by decide), h.rbx]) rsi₂
     (by rw [rdx₂, g₁ _ (by decide), h.r15]) rcx₂ (by rw [r8₂, g₁ _ (by decide), h.r15])
     (by rw [keep .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₂, rd₁, h.rd]) (by rw [wr₂, wr₁, h.wr])
 

@@ -14,8 +14,8 @@ all the blocks, in place. They are generic over the implementation they call
 
 They are built from AES-CBC's pieces (`Impl/AesCbc/X86_64.lean`), whose
 arguments are the same: the registers saved in the scratch buffer and the
-arguments kept in `rbx` (schedule), `rbp` (rounds), `r12` (the tweak),
-`r13` (the next block), `r14` (blocks left) and `r15` (scratch). A pass over
+arguments kept in `rbx` (schedule), `r12` (the tweak), `r13` (the next block),
+`r14` (blocks left) and `r15` (scratch), with `rounds` in the scratch buffer. A pass over
 the blocks loads the tweak `T` into `rax` (low word) and `rcx` (high word),
 XORs each block's tweak into it and multiplies the tweak by `α` after each
 (`pass`), in registers, leaving `T` in memory unchanged; the block function
@@ -38,7 +38,7 @@ namespace VG.Impl.AesXts.X86_64
 
 open VG.X86_64
 open VG.Impl.Aes.X86_64 (Blocks)
-open VG.Impl.AesCbc.X86_64 (save setup restore advance at_)
+open VG.Impl.AesCbc.X86_64 (save setup restore advance at_ rOff)
 
 /-- The tweak at `r12` loaded: the low word into `rax`, the high word into
 `rcx`. -/
@@ -72,7 +72,7 @@ def saveT : List Instr := [.mov .r10 (.reg .r13), .mov .r11 (.reg .r14)]
 block function on all the blocks. -/
 def callArgs : List Instr :=
   ([.mov .r13 (.reg .r10), .mov .r14 (.reg .r11)] : List Instr) ++
-  ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r13), .mov .rcx (.reg .r14),
+  ([.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r13), .mov .rcx (.reg .r14),
    .mov .r8 (.reg .r15)] : List Instr)
 
 /-- The blocks (at least one): the tweaks XORed in, enciphered (or

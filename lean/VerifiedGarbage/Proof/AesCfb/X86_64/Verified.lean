@@ -245,7 +245,7 @@ theorem decBody_ok (v : BlocksImpl) : BodyOk (cfbMode false) (body v.enc decPost
 
 /-! ## Constant time -/
 
-theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block ivArgs) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem encPost_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])

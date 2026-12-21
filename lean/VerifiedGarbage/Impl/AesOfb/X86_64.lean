@@ -14,9 +14,9 @@ implementation (e.g. `vg_aes_ofb_aesni` calls
 
 It is built from AES-CBC's pieces (`Impl/AesCbc/X86_64.lean`), whose
 arguments are the same: the registers saved in the scratch buffer and the
-arguments kept in `rbx` (schedule), `rbp` (rounds), `r12` (the block to
-continue from), `r13` (the next block), `r14` (blocks left) and `r15`
-(scratch). Each block, the block at `iv` is enciphered in place, giving the
+arguments kept in `rbx` (schedule), `r12` (the block to continue from), `r13`
+(the next block), `r14` (blocks left) and `r15` (scratch), with `rounds` in the
+scratch buffer. Each block, the block at `iv` is enciphered in place, giving the
 next output block, which is XORed into the data block.
 
 Only the pointers, `rounds` and `n` can affect timing.
@@ -28,12 +28,12 @@ namespace VG.Impl.AesOfb.X86_64
 
 open VG.X86_64
 open VG.Impl.Aes.X86_64 (Blocks)
-open VG.Impl.AesCbc.X86_64 (whole xorInto advance)
+open VG.Impl.AesCbc.X86_64 (whole xorInto advance at_ rOff)
 
 /-- The arguments of the block function for the block at `r12`: the
 schedule, the rounds, the block, `n = 1`, and the working space. -/
 def ivArgs : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r12), .mov32 .rcx (.imm 1),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r12), .mov32 .rcx (.imm 1),
    .mov .r8 (.reg .r15)]
 
 /-- One block: the output block `Oⱼ = CIPH_K(Oⱼ₋₁)` in place, XORed into the

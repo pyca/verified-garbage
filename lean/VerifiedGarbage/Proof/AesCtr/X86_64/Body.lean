@@ -42,7 +42,7 @@ block is `t + 2³²`: `carryMem_bytes`).
 namespace VG.Proof.AesCtr.X86_64
 
 open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesCtr.X86_64
-open VG.Impl.AesCbc.X86_64 (at_ cOff)
+open VG.Impl.AesCbc.X86_64 (at_ cOff rOff)
 open VG.Proof.AesCbc.X86_64 (offset_nat)
 open VG.Spec.Aes (bytesAt)
 
@@ -127,14 +127,19 @@ theorem carry_ok (s : State) {Q : Addr} (hq : s.gpr .r12 = Q)
   all_goals rfl
 
 
-theorem args_ok (s : State) :
+theorem args_ok (s : State) {b : Addr} {v : BitVec 64} (h15 : s.gpr .r15 = b)
+    (hr : InRegions (s.rd ++ s.wr) (b + BitVec.ofNat 64 rOff) 8)
+    (hv : s.mem.readW (b + BitVec.ofNat 64 rOff) 64 = v) :
     ∃ s', runBlock isa args s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = s.gpr .r12 ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = v ∧ s'.gpr .rdx = s.gpr .r12 ∧
       s'.gpr .r8 = s.gpr .rcx ∧ s'.gpr .rcx = s.gpr .r13 ∧ s'.gpr .r9 = s.gpr .r15 ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine ⟨_, by simp only [args, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some]; rfl, ?_⟩
+  refine ⟨_, by
+    simp only [args, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some, at_, State.ea, State.load64,
+      offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false, h15, hr, hv, ite_true]
+    rfl, ?_⟩
   refine ⟨by simp [gpr_setReg], by simp [gpr_setReg], by simp [gpr_setReg], by simp [gpr_setReg],
-    by simp [gpr_setReg], by simp [gpr_setReg], fun r hr => ?_, rfl, rfl, rfl⟩
+    by simp [gpr_setReg], by simp [gpr_setReg, h15], fun r hr => ?_, rfl, rfl, rfl⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
 
@@ -319,7 +324,13 @@ theorem pre_wp {k : Nat} (hk : k < N s₀) {s : State} (h : LInv AesCtr.ctrMode 
   obtain ⟨s₄, run₄, gpr₄, mem₄, rd₄, wr₄⟩ := store_ok s₃ (S := S s₀)
     (by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), h.r15])
     (by rw [wr₃, wr₂, wr₁, hW]; exact in_rw (by simp) cSv0)
-  obtain ⟨s₅, run₅, rdi₅, rsi₅, rdx₅, r8₅, rcx₅, r9₅, cs₅, mem₅, rd₅, wr₅⟩ := args_ok s₄
+  obtain ⟨s₅, run₅, rdi₅, rsi₅, rdx₅, r8₅, rcx₅, r9₅, cs₅, mem₅, rd₅, wr₅⟩ := args_ok s₄ (b := S s₀)
+    (by rw [gpr₄, g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), h.r15])
+    (by rw [rd₄, rd₃, rd₂, rd₁, wr₄, wr₃, wr₂, wr₁, hR]; exact in_rw (by simp) cRounds)
+    (h.rounds hp (by
+      rw [mem₄, mem₃, mem₂, mem₁]
+      exact (Frame.refl _ _).writeW (r := ⟨S s₀, 2064⟩) (by simp) _
+        (Offset.contains_base _ (by decide) (by decide))))
   rw [count_eq, WP.block_append_iff]
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   rw [WP.block_append_iff]
@@ -357,7 +368,7 @@ theorem pre_wp {k : Nat} (hk : k < N s₀) {s : State} (h : LInv AesCtr.ctrMode 
     have h2 : r ≠ .rcx := by rintro rfl; simp [calleeSaved] at hr
     rw [gpr₄, g₃ r h2, g₂ r h2, g₁ r h1]
   refine ⟨UPre.ctrCall hp hk
-    (by rw [rdi₅, g4 .rbx (by simp [calleeSaved]), h.rbx]) (by rw [rsi₅, g4 .rbp (by simp [calleeSaved]), h.rbp])
+    (by rw [rdi₅, g4 .rbx (by simp [calleeSaved]), h.rbx]) rsi₅
     (by rw [rdx₅, g4 .r12 (by simp [calleeSaved]), h.r12]) (by rw [rcx₅, g4 .r13 (by simp [calleeSaved]), h.r13])
     (by rw [r8₅, gpr₄, hm]) (by rw [r9₅, g4 .r15 (by simp [calleeSaved]), h.r15])
     (by rw [keep .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₅, rd₄, rd₃, rd₂, rd₁, h.rd])

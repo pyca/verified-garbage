@@ -9,13 +9,14 @@ public import VerifiedGarbage.Impl.AesCfb.X86_64.Final
 `cryptFinal c sfx` (schedule = rdi, rounds = rsi, ctr = rdx, data = rcx,
 len = r8, scratch = r9, save = `[rsp + 8]`): the code of `vg_aes_ctr_final`,
 whose registration frames it with a buffer of its own on the stack, `save`,
-the seventh argument, of 64 bytes: the caller's callee-saved registers, then
+the seventh argument, of 64 bytes: the caller's callee-saved registers and
+`rounds`, then
 a block of the code's own. It is generic over the implementation of
 `vg_aes_ctr32` that the whole-block function calls (`c`, whose callers'
 names end in `sfx`, e.g. `_aesni`):
 
-1. the registers saved in `save`, and the arguments kept in `rbx`
-   (schedule), `rbp` (rounds), `r12` (ctr), `r13` (the data after its whole
+1. the registers and `rounds` saved in `save`, and the arguments kept in `rbx`
+   (schedule), `r12` (ctr), `r13` (the data after its whole
    blocks), `r14` (`u = len mod 16`, the bytes after them) and `r15`
    (scratch), as AES-CFB's final functions do
    (`Impl/AesCfb/X86_64/Final.lean`);
@@ -40,6 +41,7 @@ namespace VG.Impl.AesCtr.X86_64
 
 open VG.X86_64
 open VG.Impl.Aes.X86_64 (Ctr32)
+open VG.Impl.AesCbc.X86_64 (at_)
 open VG.Impl.AesCfb.X86_64 (loadSave finalSetup finalRestore)
 open VG.Impl.Modes.X86_64 (xorByte)
 
@@ -47,10 +49,11 @@ open VG.Impl.Modes.X86_64 (xorByte)
 zeroed from `r10`. -/
 def zeroSlots : List (Reg × Nat) := [(.r10, 48), (.r10, 56)]
 
-/-- The arguments of the whole-block function on that block: the schedule,
+/-- The arguments of the whole-block function on that block, with `save` in
+`rax`: the schedule,
 the rounds, the counter block, the block, `n = 1`, and the working space. -/
 def tailMoves : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r12), .mov .rcx (.reg .rax),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .rax 8)), .mov .rdx (.reg .r12), .mov .rcx (.reg .rax),
    .alu .add .rcx (.imm 48), .mov32 .r8 (.imm 1), .mov .r9 (.reg .r15)]
 
 /-- The block, from `save` in `rax`, zeroed, and the arguments of the

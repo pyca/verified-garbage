@@ -28,13 +28,16 @@ open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesCbc.X86_64
 open VG.Spec.Aes (bytesAt)
 open VG.Proof.Aes.X86_64 (BlocksImpl)
 
-theorem callArgs_ok (s : State) :
+theorem callArgs_ok (s : State) {b : Addr} {v : BitVec 64} (h15 : s.gpr .r15 = b)
+    (hr : InRegions (s.rd ++ s.wr) (b + BitVec.ofNat 64 rOff) 8)
+    (hv : s.mem.readW (b + BitVec.ofNat 64 rOff) 64 = v) :
     ∃ s', runBlock isa callArgs s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = s.gpr .r13 ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = v ∧ s'.gpr .rdx = s.gpr .r13 ∧
       s'.gpr .rcx = 1 ∧ s'.gpr .r8 = s.gpr .r15 ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
-    simp only [callArgs, runBlock_cons, runStep_some, exec, readSrc, Option.map_some]
+    simp only [callArgs, runBlock_cons, runStep_some, exec, readSrc, Option.map_some, at_, State.ea, State.load64,
+      offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false, h15, hr, hv, ite_true]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩
   · simp [gpr_setReg, State.setReg32]
@@ -123,6 +126,11 @@ theorem cIv8 : (ivR s₀).Contains (Iv s₀ + BitVec.ofNat 64 8) 8 :=
   Offset.contains_base _ (by decide) (by decide)
 
 omit hp in
+/-- `rounds`' slot. -/
+theorem cRounds : (scrR s₀).Contains (S s₀ + BitVec.ofNat 64 rOff) 8 :=
+  Offset.contains_base _ (by decide) (by decide)
+
+omit hp in
 theorem cSv0 : (scrR s₀).Contains (S s₀ + BitVec.ofNat 64 2048) 8 :=
   Offset.contains_base _ (by decide) (by decide)
 
@@ -200,11 +208,16 @@ theorem encA_wp {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀)
       (by rw [hR]; exact in_rw (by simp) cIv0) (by rw [hR]; exact in_rw (by simp) cIv8)
       (by rw [hW]; exact in_rw (by simp) (hp.cBlk0 hk)) (by rw [hW]; exact in_rw (by simp) (hp.cBlk8 hk))
   obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, cs₂, mem₂, rd₂, wr₂⟩ := callArgs_ok s₁
+    (by rw [g₁ _ (by decide), h.r15]) (by rw [rd₁, wr₁, hR]; exact in_rw (by simp) cRounds)
+    (h.rounds hp (by
+      rw [mem₁]
+      exact (xorMem_frame _ _ _).sub fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact ⟨dataR s₀, by simp, UPre.data_sub hk⟩))
   rw [WP.block_append_iff]
   refine WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, ?_⟩⟩
   have keep (r : Reg) (hr : r ∈ calleeSaved) : s₂.gpr r = s.gpr r := by
     rw [cs₂ r hr, g₁ r (calleeSaved_ne_rax hr)]
-  refine ⟨hp.callPre hk (by rw [rdi₂, g₁ _ (by decide), h.rbx]) (by rw [rsi₂, g₁ _ (by decide), h.rbp])
+  refine ⟨hp.callPre hk (by rw [rdi₂, g₁ _ (by decide), h.rbx]) rsi₂
     (by rw [rdx₂, g₁ _ (by decide), h.r13]) rcx₂ (by rw [r8₂, g₁ _ (by decide), h.r15])
     (by rw [keep .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₂, rd₁, h.rd]) (by rw [wr₂, wr₁, h.wr]),
     keep, by rw [mem₂, mem₁], by rw [rd₂, rd₁], by rw [wr₂, wr₁]⟩
@@ -317,11 +330,16 @@ theorem decA_wp {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀)
       (by rw [hW]; exact in_rw (by simp) cSv0) (by rw [hW]; exact in_rw (by simp) cSv8)
       (by decide) (by decide)
   obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, cs₂, mem₂, rd₂, wr₂⟩ := callArgs_ok s₁
+    (by rw [g₁ _ (by decide), h.r15]) (by rw [rd₁, wr₁, hR]; exact in_rw (by simp) cRounds)
+    (h.rounds hp (by
+      rw [mem₁]
+      exact (copyMem_frame _ _ _).sub fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact ⟨⟨S s₀, 2064⟩, by simp, Offset.sub_base _ (by decide)⟩))
   rw [WP.block_append_iff]
   refine WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, ?_⟩⟩
   have keep (r : Reg) (hr : r ∈ calleeSaved) : s₂.gpr r = s.gpr r := by
     rw [cs₂ r hr, g₁ r (calleeSaved_ne_rax hr)]
-  refine ⟨hp.callPre hk (by rw [rdi₂, g₁ _ (by decide), h.rbx]) (by rw [rsi₂, g₁ _ (by decide), h.rbp])
+  refine ⟨hp.callPre hk (by rw [rdi₂, g₁ _ (by decide), h.rbx]) rsi₂
     (by rw [rdx₂, g₁ _ (by decide), h.r13]) rcx₂ (by rw [r8₂, g₁ _ (by decide), h.r15])
     (by rw [keep .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₂, rd₁, h.rd]) (by rw [wr₂, wr₁, h.wr]),
     keep, by rw [mem₂, mem₁], by rw [rd₂, rd₁], by rw [wr₂, wr₁]⟩

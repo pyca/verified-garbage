@@ -141,20 +141,20 @@ theorem encLast_wp {s : State} (h : SplitPost true s₀ (M s₀) s) (hB : B s₀
       exact in_rw (r := dataR s₀) (by simp)
         (hp.lb_sub _ (Offset.contains_base (L s₀) (d := i) (n := 1) (k := 16 + B s₀) (by omega_using [hi]) (by omega_using [hb, hi])))))
     fun s₂ ⟨mem₂, g₂, rd₂, wr₂⟩ => ?_
-  obtain ⟨s₃, run₃, rdi₃, rsi₃, rdx₃, rcx₃, r8₃, r9₃, cs₃, mem₃, rd₃, wr₃⟩ := argsL_ok s₂ (o := tO) rfl
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
   have k₂ (r : Reg) (hr : r ∈ pinned) : s₂.gpr r = s.gpr r := by
     have n := pinned_ne hr
     rw [g₂ r n.1 n.2.2.2.2 n.2.1, g₁ r n.2.2.1 n.2.1]
-  have k₃ (r : Reg) (hr : r ∈ pinned) : s₃.gpr r = s.gpr r := by
-    rw [cs₃ r (pinned_cs r hr), k₂ r hr]
   have inv₂ : Inv s₀ s₂ := Inv.step hp h.all.inv (rs := [⟨L s₀, 16 + B s₀⟩]) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact .inl hp.lb_sub)
     (by rw [mem₂, mem₁]; exact Proof.AesXts.Unit.swapMem_frame _ _ _) k₂ (by rw [rd₂, rd₁]) (by rw [wr₂, wr₁])
+  obtain ⟨s₃, run₃, rdi₃, rsi₃, rdx₃, rcx₃, r8₃, r9₃, cs₃, mem₃, rd₃, wr₃⟩ := argsL_ok s₂ (o := tO) (inv₂.roundsIn hp) rfl
+  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
+  have k₃ (r : Reg) (hr : r ∈ pinned) : s₃.gpr r = s.gpr r := by
+    rw [cs₃ r (pinned_cs r hr), k₂ r hr]
   have inv₃ : Inv s₀ s₃ := Inv.step hp inv₂ (rs := []) (fun _ h => by simp at h)
     (by rw [mem₃]; exact Frame.refl _ _) (fun r hr => by rw [k₃ r hr, k₂ r hr]) rd₃ wr₃
   exact ⟨inv₃, xpre_last hp inv₃.rd inv₃.wr inv₃.rsp (.inl rfl) (by rw [rdi₃, inv₂.rbx])
-    (by rw [rsi₃, inv₂.rbp, rsi_ofNat]) (by rw [rdx₃, inv₂.r15]) (by rw [rcx₃, g₂ _ (by decide) (by decide)
+    (by rw [rsi₃, inv₂.rounds, rsi_ofNat]) (by rw [rdx₃, inv₂.r15]) (by rw [rcx₃, g₂ _ (by decide) (by decide)
       (by decide), rdx₁]) r8₃ (by rw [r9₃, inv₂.r15]),
     ⟨s.mem, h.all.mem, by rw [mem₃, mem₂, mem₁]⟩⟩
 
@@ -218,10 +218,10 @@ theorem split_wp {s : State} (h : Inv s₀ s) {Q : State → Prop}
 
 /-- The arguments of the call on the whole blocks. -/
 theorem argsAll_wp {s : State} (h : TwPost s₀ s) : WP isa (.block argsAll) s (BlocksReady s₀ (M s₀)) := by
-  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, r9₂, cs₂, mem₂, rd₂, wr₂⟩ := argsAll_ok s
+  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, r9₂, cs₂, mem₂, rd₂, wr₂⟩ := argsAll_ok s (h.inv.roundsIn hp)
   have h₂ := TwPost.keep hp h cs₂ mem₂ rd₂ wr₂
   exact WP.of_runBlock ⟨s₂, run₂, h₂, xpre_blocks hp h₂.inv.rd h₂.inv.wr h₂.inv.rsp (N := M s₀)
-    (by rw [len_eq s₀]; omega_using []) (by rw [rdi₂, h.inv.rbx]) (by rw [rsi₂, h.inv.rbp, rsi_ofNat])
+    (by rw [len_eq s₀]; omega_using []) (by rw [rdi₂, h.inv.rbx]) (by rw [rsi₂, h.inv.rounds, rsi_ofNat])
     (by rw [rdx₂, h.inv.r15]) (by rw [rcx₂, h.inv.r12]) (by rw [r8₂, h.inv.r13]) (by rw [r9₂, h.inv.r15])⟩
 
 theorem splitAll_wp {enc : Bool} {N : Nat} {s : State} (h : AllPost enc s₀ N s) :
@@ -313,10 +313,10 @@ structure DecL3 (s₀ s : State) : Prop where
 theorem argsHead_wp {s : State} (h : TwPost s₀ s) : WP isa (.block argsHead) s (BlocksReady s₀ (M s₀ - 1)) := by
   have hm := hp.m_pos
   obtain ⟨s₁, run₁, rdi₁, rsi₁, rdx₁, rcx₁, r8₁, r9₁, cs₁, mem₁, rd₁, wr₁⟩ :=
-    argsHead_ok s (by rw [h.inv.r13]; exact hm)
+    argsHead_ok s (h.inv.roundsIn hp) (by rw [h.inv.r13]; exact hm)
   have h₁ := TwPost.keep hp h cs₁ mem₁ rd₁ wr₁
   exact WP.of_runBlock ⟨s₁, run₁, h₁, xpre_blocks hp h₁.inv.rd h₁.inv.wr h₁.inv.rsp (N := M s₀ - 1)
-    (by rw [len_eq s₀]; omega_arith) (by rw [rdi₁, h.inv.rbx]) (by rw [rsi₁, h.inv.rbp, rsi_ofNat])
+    (by rw [len_eq s₀]; omega_arith) (by rw [rdi₁, h.inv.rbx]) (by rw [rsi₁, h.inv.rounds, rsi_ofNat])
     (by rw [rdx₁, h.inv.r15]) (by rw [rcx₁, h.inv.r12]) (by rw [r8₁, h.inv.r13]) (by rw [r9₁, h.inv.r15])⟩
 
 /-- The tweak of block `M`, at `zO`, and the arguments of the call on the
@@ -343,7 +343,10 @@ theorem decL1_wp {s₂ : State} (h₂ : AllPost false s₀ (M s₀ - 1) s₂) :
   rw [WP.block_append_iff]
   obtain ⟨s₅, run₅, rdx₅, g₅, mem₅, rd₅, wr₅⟩ := lastAddr_ok s₄
   refine WP.of_runBlock ⟨s₅, run₅, ?_⟩
-  obtain ⟨s₆, run₆, rdi₆, rsi₆, rdx₆, rcx₆, r8₆, r9₆, cs₆, mem₆, rd₆, wr₆⟩ := argsL_ok s₅ (o := zO) rfl
+  have inv₅ : Inv s₀ s₅ := Inv.step hp inv₃ (rs := []) (fun _ h => by simp at h)
+    (by rw [mem₅, mem₄]; exact Frame.refl _ _) (fun r hr => by
+      rw [g₅ r (pinned_ne hr).2.2.1, g₄ r (pinned_ne hr).1 (pinned_ne hr).2.2.2.1]) (by rw [rd₅, rd₄]) (by rw [wr₅, wr₄])
+  obtain ⟨s₆, run₆, rdi₆, rsi₆, rdx₆, rcx₆, r8₆, r9₆, cs₆, mem₆, rd₆, wr₆⟩ := argsL_ok s₅ (o := zO) (inv₅.roundsIn hp) rfl
   refine WP.of_runBlock ⟨s₆, run₆, ?_⟩
   have k₆ (r : Reg) (hr : r ∈ pinned) : s₆.gpr r = s₃.gpr r := by
     have n := pinned_ne hr
@@ -352,7 +355,7 @@ theorem decL1_wp {s₂ : State} (h₂ : AllPost false s₀ (M s₀ - 1) s₂) :
   have inv₆ : Inv s₀ s₆ := Inv.step hp inv₃ (rs := []) (fun _ h => by simp at h)
     (by rw [m₆]; exact Frame.refl _ _) k₆ (by rw [rd₆, rd₅, rd₄]) (by rw [wr₆, wr₅, wr₄])
   refine ⟨inv₆, xpre_last hp inv₆.rd inv₆.wr inv₆.rsp (.inr rfl) (by rw [rdi₆, g₅ _ (by decide), g₄ _ (by decide)
-      (by decide), inv₃.rbx]) (by rw [rsi₆, g₅ _ (by decide), g₄ _ (by decide) (by decide), inv₃.rbp, rsi_ofNat])
+      (by decide), inv₃.rbx]) (by rw [rsi₆, inv₅.rounds, rsi_ofNat])
     (by rw [rdx₆, g₅ _ (by decide), g₄ _ (by decide) (by decide), inv₃.r15])
     (by rw [rcx₆, rdx₅, g₄ _ (by decide) (by decide), rax₄, inv₃.r12,
       last_eq _ hm (by have := hp.m_lt; omega_arith)]) r8₆
@@ -411,8 +414,6 @@ theorem decL3_wp {s : State} (h : DecL2 s₀ s) (hB : B s₀ ≠ 0) :
       exact in_rw (r := dataR s₀) (by simp)
         (hp.lb_sub _ (Offset.contains_base (L s₀) (d := i) (n := 1) (k := 16 + B s₀) (by omega_arith) (by omega_arith)))))
     fun s₁₀ ⟨mem₁₀, g₁₀, rd₁₀, wr₁₀⟩ => ?_
-  obtain ⟨s₁₁, run₁₁, rdi₁₁, rsi₁₁, rdx₁₁, rcx₁₁, r8₁₁, r9₁₁, cs₁₁, mem₁₁, rd₁₁, wr₁₁⟩ := argsL_ok s₁₀ (o := tO) rfl
-  refine WP.of_runBlock ⟨s₁₁, run₁₁, ?_⟩
   have k₁₀ (r : Reg) (hr : r ∈ pinned) : s₁₀.gpr r = s.gpr r := by
     have n := pinned_ne hr
     rw [g₁₀ r n.1 n.2.2.2.2 n.2.1, g₉ r n.2.2.1 n.2.1, g₈ r n.1 n.2.2.2.1]
@@ -421,10 +422,12 @@ theorem decL3_wp {s : State} (h : DecL2 s₀ s) (hB : B s₀ ≠ 0) :
       simp only [List.mem_singleton] at hr; subst hr; exact .inl hp.lb_sub)
     (by rw [m₁₀]; exact Proof.AesXts.Unit.swapMem_frame _ _ _) k₁₀ (by rw [rd₁₀, rd₉, rd₈])
     (by rw [wr₁₀, wr₉, wr₈])
+  obtain ⟨s₁₁, run₁₁, rdi₁₁, rsi₁₁, rdx₁₁, rcx₁₁, r8₁₁, r9₁₁, cs₁₁, mem₁₁, rd₁₁, wr₁₁⟩ := argsL_ok s₁₀ (o := tO) (inv₁₀.roundsIn hp) rfl
+  refine WP.of_runBlock ⟨s₁₁, run₁₁, ?_⟩
   have inv₁₁ : Inv s₀ s₁₁ := Inv.step hp inv₁₀ (rs := []) (fun _ h => by simp at h)
     (by rw [mem₁₁]; exact Frame.refl _ _) (fun r hr => cs₁₁ r (pinned_cs r hr)) rd₁₁ wr₁₁
   exact ⟨inv₁₁, xpre_last hp inv₁₁.rd inv₁₁.wr inv₁₁.rsp (.inl rfl) (by rw [rdi₁₁, inv₁₀.rbx])
-    (by rw [rsi₁₁, inv₁₀.rbp, rsi_ofNat]) (by rw [rdx₁₁, inv₁₀.r15])
+    (by rw [rsi₁₁, inv₁₀.rounds, rsi_ofNat]) (by rw [rdx₁₁, inv₁₀.r15])
     (by rw [rcx₁₁, g₁₀ _ (by decide) (by decide) (by decide), rdx₉]) r8₁₁ (by rw [r9₁₁, inv₁₀.r15]),
     s.mem, h.mem, by rw [mem₁₁, m₁₀]⟩
 
@@ -550,21 +553,20 @@ theorem pub_L : L s₀ = L s₀' := by rw [L, L, pub_D hq, pub_M hq]
 theorem pub_Tp : Tp s₀ = Tp s₀' := by simp only [Tp, pub_S hq]
 theorem pub_Zp : Zp s₀ = Zp s₀' := by simp only [Zp, pub_S hq]
 
-theorem Inv.agree {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ : Inv s₀' s₂) : ∀ r ∈ pinned, s₁.gpr r = s₂.gpr r := by
+theorem Inv.agree {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ : Inv s₀' s₂) : ∀ r ∈ pubRegs, s₁.gpr r = s₂.gpr r := by
   intro r hr
-  simp only [pinned, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  simp only [pubRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · rw [h₁.rbx, h₂.rbx, pub_W hq]
-  · rw [h₁.rbp, h₂.rbp, pub_rdx hq]
   · rw [h₁.r12, h₂.r12, pub_D hq]
   · rw [h₁.r13, h₂.r13, pub_r9 hq]
   · rw [h₁.r15, h₂.r15, pub_S hq]
   · rw [h₁.rsp, h₂.rsp, pub_rsp hq]
 
 omit hq in
-/-- Agreement on the pinned registers and more. -/
-theorem agree_cons {s₁ s₂ : State} {rs : List Reg} (h : ∀ r ∈ pinned, s₁.gpr r = s₂.gpr r)
-    (h' : ∀ r ∈ rs, s₁.gpr r = s₂.gpr r) : ∀ r ∈ rs ++ pinned, s₁.gpr r = s₂.gpr r := by
+/-- Agreement on the public registers and more. -/
+theorem agree_cons {s₁ s₂ : State} {rs : List Reg} (h : ∀ r ∈ pubRegs, s₁.gpr r = s₂.gpr r)
+    (h' : ∀ r ∈ rs, s₁.gpr r = s₂.gpr r) : ∀ r ∈ rs ++ pubRegs, s₁.gpr r = s₂.gpr r := by
   intro r hr
   rcases List.mem_append.mp hr with hr | hr
   · exact h' r hr
@@ -580,22 +582,22 @@ theorem ldS_taint : ∃ h, (taint.check (Taint.ofRegs [.rsp]) (.block ldS) h).is
 theorem pro_taint : ∃ h, (taint.check (Taint.ofRegs [.rax, .rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp])
     (.block pro) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem argsAll_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.block argsAll) h).isSome = true :=
+theorem argsAll_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.block argsAll) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem argsHead_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.block argsHead) h).isSome = true :=
+theorem argsHead_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.block argsHead) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem split_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.block split) h).isSome = true :=
+theorem split_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.block split) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem encLast_taint : ∃ h, (taint.check (Taint.ofRegs (([.rax, .r8] : List Reg) ++ pinned))
+theorem encLast_taint : ∃ h, (taint.check (Taint.ofRegs (([.rax, .r8] : List Reg) ++ pubRegs))
     (.seq (.seq (.block stealPre) swap) (.block (argsL tO))) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem decL1_taint : ∃ h, (taint.check (Taint.ofRegs pinned)
+theorem decL1_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs)
     (.block (nextT ++ split ++ lastAddr ++ argsL zO)) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem decL3_taint : ∃ h, (taint.check (Taint.ofRegs pinned)
+theorem decL3_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs)
     (.seq (.seq (.block (split ++ stealPre)) swap) (.block (argsL tO))) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem restore_taint : ∃ h, (taint.check (Taint.ofRegs [.r15]) (.block restore) h).isSome = true :=
@@ -663,12 +665,12 @@ theorem encrypt_rel (v : XtsImpl) :
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') (Impl.AesXts.X86_64Unit.encrypt v.xts) fun _ _ => True := by
   have hM := pub_M hq
   have t := tweak_rel hp hp' hq v
-  have a := taint_rel pinned argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+  have a := taint_rel pubRegs argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
     (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := BlocksReady s₀ (M s₀)) (F₂ := BlocksReady s₀' (M s₀'))
     fun a b h => ⟨argsAll_wp hp h.1, argsAll_wp hp' h.2⟩
   have c := blocks_rel hp hp' hq true v.encOk v.encCt v.encNosp v.encDepth (by rw [len_eq s₀]; omega_using [])
     (by rw [len_eq s₀']; omega_using []) hM (n := v.enc.name)
-  have sp := taint_rel pinned split_taint (P := fun a b => AllPost true s₀ (M s₀) a ∧ AllPost true s₀' (M s₀') b)
+  have sp := taint_rel pubRegs split_taint (P := fun a b => AllPost true s₀ (M s₀) a ∧ AllPost true s₀' (M s₀') b)
     (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := SplitPost true s₀ (M s₀))
     (F₂ := SplitPost true s₀' (M s₀')) fun a b h => ⟨splitAll_wp hp h.1, splitAll_wp hp' h.2⟩
   have br : RelCT isa (fun a b => SplitPost true s₀ (M s₀) a ∧ SplitPost true s₀' (M s₀') b)
@@ -685,7 +687,7 @@ theorem encrypt_rel (v : XtsImpl) :
         fun _ _ h => h
       have hB' : B s₀' ≠ 0 := by rw [← pub_B hq]; exact hB
       refine RelCT.assoc (RelCT.assoc ?_)
-      have l := taint_rel ([.rax, .r8] ++ pinned) encLast_taint
+      have l := taint_rel ([.rax, .r8] ++ pubRegs) encLast_taint
         (P := fun a b => SplitPost true s₀ (M s₀) a ∧ SplitPost true s₀' (M s₀') b)
         (fun a b h => agree_cons (Inv.agree hq h.1.all.inv h.2.all.inv) fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -706,7 +708,7 @@ theorem decrypt_rel (v : XtsImpl) :
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') (Impl.AesXts.X86_64Unit.decrypt v.xts) fun _ _ => True := by
   have hM := pub_M hq
   have t := tweak_rel hp hp' hq v
-  have sp := taint_rel pinned split_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+  have sp := taint_rel pubRegs split_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
     (fun a b h => Inv.agree hq h.1.inv h.2.inv)
     (F₁ := fun s => TwPost s₀ s ∧ s.zf = some (decide (B s₀ = 0)))
     (F₂ := fun s => TwPost s₀' s ∧ s.zf = some (decide (B s₀' = 0)))
@@ -721,7 +723,7 @@ theorem decrypt_rel (v : XtsImpl) :
         (fun a b h => ⟨by have := h.2; change a.zf = _ at this; rw [h.1.1.2] at this; simpa using this,
           h.1.1.1, h.1.2.1⟩) fun _ _ h => h
       have hb' : B s₀' = 0 := by rw [← pub_B hq]; exact hb
-      have a := taint_rel pinned argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+      have a := taint_rel pubRegs argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := BlocksReady s₀ (M s₀))
         (F₂ := BlocksReady s₀' (M s₀')) fun a b h => ⟨argsAll_wp hp h.1, argsAll_wp hp' h.2⟩
       have c := blocks_rel hp hp' hq false v.decOk v.decCt v.decNosp v.decDepth (by rw [len_eq s₀]; omega_using [])
@@ -731,12 +733,12 @@ theorem decrypt_rel (v : XtsImpl) :
         (fun a b h => ⟨by have := h.2; change a.zf = _ at this; rw [h.1.1.2] at this; simpa using this,
           h.1.1.1, h.1.2.1⟩) fun _ _ h => h
       have hB' : B s₀' ≠ 0 := by rw [← pub_B hq]; exact hB
-      have a := taint_rel pinned argsHead_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+      have a := taint_rel pubRegs argsHead_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := BlocksReady s₀ (M s₀ - 1))
         (F₂ := BlocksReady s₀' (M s₀' - 1)) fun a b h => ⟨argsHead_wp hp h.1, argsHead_wp hp' h.2⟩
       have c₁ := blocks_rel hp hp' hq false v.decOk v.decCt v.decNosp v.decDepth (N := M s₀ - 1)
         (N' := M s₀' - 1) (by rw [len_eq s₀]; omega_using []) (by rw [len_eq s₀']; omega_using []) (by rw [hM]) (n := v.dec.name)
-      have l₁ := taint_rel pinned decL1_taint
+      have l₁ := taint_rel pubRegs decL1_taint
         (P := fun a b => AllPost false s₀ (M s₀ - 1) a ∧ AllPost false s₀' (M s₀' - 1) b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := DecL1 s₀) (F₂ := DecL1 s₀')
         fun a b h => ⟨decL1_wp hp h.1, decL1_wp hp' h.2⟩
@@ -745,7 +747,7 @@ theorem decrypt_rel (v : XtsImpl) :
           rw [pub_W hq, pub_Zp hq, pub_L hq, pub_S hq, pub_R hq]; exact h.2.pre,
           by rw [h.1.inv.rsp, h.2.inv.rsp, pub_rsp hq]⟩)
         (F₁ := DecL2 s₀) (F₂ := DecL2 s₀') fun a b h => ⟨decL2_wp hp v h.1, decL2_wp hp' v h.2⟩
-      have l₃ := taint_rel pinned decL3_taint (P := fun a b => DecL2 s₀ a ∧ DecL2 s₀' b)
+      have l₃ := taint_rel pubRegs decL3_taint (P := fun a b => DecL2 s₀ a ∧ DecL2 s₀' b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := DecL3 s₀) (F₂ := DecL3 s₀')
         fun a b h => ⟨decL3_wp hp h.1 hB, decL3_wp hp' h.2 hB'⟩
       have c₃ := xcall_rel false v.decOk v.decCt (n := v.dec.name) (P := fun a b => DecL3 s₀ a ∧ DecL3 s₀' b)
@@ -834,12 +836,11 @@ theorem pub_L : L s₀ = L s₀' := by rw [L, L, pub_D hq, pub_M hq]
 theorem pub_Tp : Tp s₀ = Tp s₀' := by simp only [Tp, pub_S hq]
 theorem pub_Zp : Zp s₀ = Zp s₀' := by simp only [Zp, pub_S hq]
 
-theorem Inv.agree {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ : Inv s₀' s₂) : ∀ r ∈ pinned, s₁.gpr r = s₂.gpr r := by
+theorem Inv.agree {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ : Inv s₀' s₂) : ∀ r ∈ pubRegs, s₁.gpr r = s₂.gpr r := by
   intro r hr
-  simp only [pinned, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  simp only [pubRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [h₁.rbx, h₂.rbx, pub_W hq]
-  · rw [h₁.rbp, h₂.rbp, pub_rdx hq]
   · rw [h₁.r12, h₂.r12, pub_D hq]
   · rw [h₁.r13, h₂.r13, pub_r9 hq]
   · rw [h₁.r14, h₂.r14, pub_Sr hq]
@@ -847,9 +848,9 @@ theorem Inv.agree {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ : Inv s₀' s
   · rw [h₁.rsp, h₂.rsp, pub_rsp hq]
 
 omit hq in
-/-- Agreement on the pinned registers and more. -/
-theorem agree_cons {s₁ s₂ : State} {rs : List Reg} (h : ∀ r ∈ pinned, s₁.gpr r = s₂.gpr r)
-    (h' : ∀ r ∈ rs, s₁.gpr r = s₂.gpr r) : ∀ r ∈ rs ++ pinned, s₁.gpr r = s₂.gpr r := by
+/-- Agreement on the public registers and more. -/
+theorem agree_cons {s₁ s₂ : State} {rs : List Reg} (h : ∀ r ∈ pubRegs, s₁.gpr r = s₂.gpr r)
+    (h' : ∀ r ∈ rs, s₁.gpr r = s₂.gpr r) : ∀ r ∈ rs ++ pubRegs, s₁.gpr r = s₂.gpr r := by
   intro r hr
   rcases List.mem_append.mp hr with hr | hr
   · exact h' r hr
@@ -865,28 +866,28 @@ theorem ldS_taint : ∃ h, (taint.check (Taint.ofRegs [.rsp]) (.block ldSTo) h).
 theorem pro_taint : ∃ h, (taint.check (Taint.ofRegs [.rax, .rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp])
     (.block proTo) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem argsAll_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.block argsAllTo) h).isSome = true :=
+theorem argsAll_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.block argsAllTo) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem argsHead_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.block argsHeadTo) h).isSome = true :=
+theorem argsHead_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.block argsHeadTo) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem copyAll_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.seq (.block wholeBytes) copyRest) h).isSome =
+theorem copyAll_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.seq (.block wholeBytes) copyRest) h).isSome =
     true := ⟨_, by taint_decide⟩
 
-theorem copyHead_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.seq (.block headBytes) copyRest) h).isSome =
+theorem copyHead_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.seq (.block headBytes) copyRest) h).isSome =
     true := ⟨_, by taint_decide⟩
 
-theorem split_taint : ∃ h, (taint.check (Taint.ofRegs pinned) (.block split) h).isSome = true :=
+theorem split_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs) (.block split) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem encLast_taint : ∃ h, (taint.check (Taint.ofRegs (([.rax, .r8] : List Reg) ++ pinned))
+theorem encLast_taint : ∃ h, (taint.check (Taint.ofRegs (([.rax, .r8] : List Reg) ++ pubRegs))
     (.seq (.seq (.block stealPre) swap) (.block (argsL tO))) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem decL1_taint : ∃ h, (taint.check (Taint.ofRegs pinned)
+theorem decL1_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs)
     (.block (nextT ++ split ++ lastAddr ++ argsL zO)) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem decL3_taint : ∃ h, (taint.check (Taint.ofRegs pinned)
+theorem decL3_taint : ∃ h, (taint.check (Taint.ofRegs pubRegs)
     (.seq (.seq (.block (split ++ stealPre)) swap) (.block (argsL tO))) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem restore_taint : ∃ h, (taint.check (Taint.ofRegs [.r15]) (.block restore) h).isSome = true :=
@@ -958,16 +959,16 @@ theorem encrypt_rel (v : UnitImpl) :
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') (encryptTo v.x.xts v.xt) fun _ _ => True := by
   have hM := pub_M hq
   have t := tweak_rel hp hp' hq v
-  have a := taint_rel pinned argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+  have a := taint_rel pubRegs argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
     (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := BlocksReady s₀ (M s₀)) (F₂ := BlocksReady s₀' (M s₀'))
     fun a b h => ⟨argsAll_wp hp h.1, argsAll_wp hp' h.2⟩
   have c := blocksTo_rel hp hp' hq true v.encToOk v.encToCt v.encToNosp v.encToDepth (by rw [len_eq s₀]; omega_using [])
     (by rw [len_eq s₀']; omega_using []) hM (n := v.encTo.name)
-  have cp := taint_rel pinned copyAll_taint
+  have cp := taint_rel pubRegs copyAll_taint
     (P := fun a b => AllPost true s₀ (M s₀) a ∧ AllPost true s₀' (M s₀') b)
     (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := Copied true s₀ (M s₀)) (F₂ := Copied true s₀' (M s₀'))
     fun a b h => ⟨copiedAll_wp hp h.1, copiedAll_wp hp' h.2⟩
-  have sp := taint_rel pinned split_taint
+  have sp := taint_rel pubRegs split_taint
     (P := fun a b => Copied true s₀ (M s₀) a ∧ Copied true s₀' (M s₀') b)
     (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := SplitPost true s₀ (M s₀))
     (F₂ := SplitPost true s₀' (M s₀')) fun a b h => ⟨splitCopied_wp hp h.1, splitCopied_wp hp' h.2⟩
@@ -985,7 +986,7 @@ theorem encrypt_rel (v : UnitImpl) :
         fun _ _ h => h
       have hB' : B s₀' ≠ 0 := by rw [← pub_B hq]; exact hB
       refine RelCT.assoc (RelCT.assoc ?_)
-      have l := taint_rel ([.rax, .r8] ++ pinned) encLast_taint
+      have l := taint_rel ([.rax, .r8] ++ pubRegs) encLast_taint
         (P := fun a b => SplitPost true s₀ (M s₀) a ∧ SplitPost true s₀' (M s₀') b)
         (fun a b h => agree_cons (Inv.agree hq h.1.cp.inv h.2.cp.inv) fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1007,7 +1008,7 @@ theorem decrypt_rel (v : UnitImpl) :
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') (decryptTo v.x.xts v.xt) fun _ _ => True := by
   have hM := pub_M hq
   have t := tweak_rel hp hp' hq v
-  have sp := taint_rel pinned split_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+  have sp := taint_rel pubRegs split_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
     (fun a b h => Inv.agree hq h.1.inv h.2.inv)
     (F₁ := fun s => TwPost s₀ s ∧ s.zf = some (decide (B s₀ = 0)))
     (F₂ := fun s => TwPost s₀' s ∧ s.zf = some (decide (B s₀' = 0)))
@@ -1024,7 +1025,7 @@ theorem decrypt_rel (v : UnitImpl) :
         (fun a b h => ⟨by have := h.2; change a.zf = _ at this; rw [h.1.1.2] at this; simpa using this,
           h.1.1.1, h.1.2.1⟩) fun _ _ h => h
       have hb' : B s₀' = 0 := by rw [← pub_B hq]; exact hb
-      have a := taint_rel pinned argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+      have a := taint_rel pubRegs argsAll_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := BlocksReady s₀ (M s₀))
         (F₂ := BlocksReady s₀' (M s₀')) fun a b h => ⟨argsAll_wp hp h.1, argsAll_wp hp' h.2⟩
       have c := blocksTo_rel hp hp' hq false v.decToOk v.decToCt v.decToNosp v.decToDepth
@@ -1034,17 +1035,17 @@ theorem decrypt_rel (v : UnitImpl) :
         (fun a b h => ⟨by have := h.2; change a.zf = _ at this; rw [h.1.1.2] at this; simpa using this,
           h.1.1.1, h.1.2.1⟩) fun _ _ h => h
       have hB' : B s₀' ≠ 0 := by rw [← pub_B hq]; exact hB
-      have a := taint_rel pinned argsHead_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
+      have a := taint_rel pubRegs argsHead_taint (P := fun a b => TwPost s₀ a ∧ TwPost s₀' b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := BlocksReady s₀ (M s₀ - 1))
         (F₂ := BlocksReady s₀' (M s₀' - 1)) fun a b h => ⟨argsHead_wp hp h.1, argsHead_wp hp' h.2⟩
       have c₁ := blocksTo_rel hp hp' hq false v.decToOk v.decToCt v.decToNosp v.decToDepth (N := M s₀ - 1)
         (N' := M s₀' - 1) (by rw [len_eq s₀]; omega_using []) (by rw [len_eq s₀']; omega_using []) (by rw [hM])
         (n := v.decTo.name)
-      have cp := taint_rel pinned copyHead_taint
+      have cp := taint_rel pubRegs copyHead_taint
         (P := fun a b => AllPost false s₀ (M s₀ - 1) a ∧ AllPost false s₀' (M s₀' - 1) b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := Copied false s₀ (M s₀ - 1))
         (F₂ := Copied false s₀' (M s₀' - 1)) fun a b h => ⟨copiedHead_wp hp h.1, copiedHead_wp hp' h.2⟩
-      have l₁ := taint_rel pinned decL1_taint
+      have l₁ := taint_rel pubRegs decL1_taint
         (P := fun a b => Copied false s₀ (M s₀ - 1) a ∧ Copied false s₀' (M s₀' - 1) b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := DecL1 s₀) (F₂ := DecL1 s₀')
         fun a b h => ⟨decL1_wp hp h.1, decL1_wp hp' h.2⟩
@@ -1054,7 +1055,7 @@ theorem decrypt_rel (v : UnitImpl) :
           rw [pub_W hq, pub_Zp hq, pub_L hq, pub_S hq, pub_R hq]; exact h.2.pre,
           by rw [h.1.inv.rsp, h.2.inv.rsp, pub_rsp hq]⟩)
         (F₁ := DecL2 s₀) (F₂ := DecL2 s₀') fun a b h => ⟨decL2_wp hp v h.1, decL2_wp hp' v h.2⟩
-      have l₃ := taint_rel pinned decL3_taint (P := fun a b => DecL2 s₀ a ∧ DecL2 s₀' b)
+      have l₃ := taint_rel pubRegs decL3_taint (P := fun a b => DecL2 s₀ a ∧ DecL2 s₀' b)
         (fun a b h => Inv.agree hq h.1.inv h.2.inv) (F₁ := DecL3 s₀) (F₂ := DecL3 s₀')
         fun a b h => ⟨decL3_wp hp h.1 hB, decL3_wp hp' h.2 hB'⟩
       have c₃ := xcall_rel false v.x.decOk v.x.decCt (n := v.x.dec.name)

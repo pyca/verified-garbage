@@ -16,9 +16,9 @@ call (`Xts`, a pair of whole-block functions): each is emitted once for each
 
 The scratch buffer (2432 bytes): `[0, 2176)` is the working space of the
 whole-block functions, `[2176, 2192)` the tweak (`tO`), `[2192, 2208)` a
-second tweak (`zO`), and `[2208, 2256)` our caller's callee-saved registers.
-`rbx` holds `schedule`, `rbp` `rounds`, `r12` `data`, `r13` `len` and `r15`
-the scratch buffer across the calls.
+second tweak (`zO`), and `[2208, 2256)` our caller's callee-saved registers and `rounds` (`rO`).
+`rbx` holds `schedule`, `r12` `data`, `r13` `len` and `r15` the scratch
+buffer across the calls.
 
 * The tweak `T = AES-enc(Key2, i)`: `i` is copied to the tweak, and the
   whole-block encryption with `tweak_schedule` enciphers it as one block
@@ -60,21 +60,28 @@ the scratch buffer. -/
 def tO : Nat := 2176
 def zO : Nat := 2192
 
-def saved : List (Reg × Nat) :=
-  [(.rbx, 2208), (.rbp, 2216), (.r12, 2224), (.r13, 2232), (.r14, 2240), (.r15, 2248)]
+/-- The offset of `rounds` in the scratch buffer. -/
+def rO : Nat := 2216
+
+/-- The callee-saved registers the code uses, and their slots. -/
+def restored : List (Reg × Nat) :=
+  [(.rbx, 2208), (.r12, 2224), (.r13, 2232), (.r14, 2240), (.r15, 2248)]
+
+/-- What the prologue saves: those, and `rounds`. -/
+def saved : List (Reg × Nat) := (.rdx, rO) :: restored
 
 /-- The scratch buffer (the stack argument) into `rax`. -/
 def ldS : List Instr := [.mov .rax (.mem (at_ .rsp 8))]
 
-/-- The registers saved in the scratch buffer. -/
+/-- The registers and `rounds` saved in the scratch buffer. -/
 def save : List Instr := saved.map fun p => .store { base := .rax, disp := p.2 } p.1
 
 /-- Restores the registers, with `r15` (restored last) the scratch buffer. -/
-def restore : List Instr := saved.map fun p => .mov p.1 (.mem { base := .r15, disp := p.2 })
+def restore : List Instr := restored.map fun p => .mov p.1 (.mem { base := .r15, disp := p.2 })
 
 /-- The arguments to the registers kept across the calls. -/
 def setup : List Instr :=
-  [.mov .r15 (.reg .rax), .mov .rbx (.reg .rdi), .mov .rbp (.reg .rdx), .mov .r12 (.reg .r8),
+  [.mov .r15 (.reg .rax), .mov .rbx (.reg .rdi), .mov .r12 (.reg .r8),
    .mov .r13 (.reg .r9)]
 
 /-- The second tweak zeroed. -/
@@ -84,7 +91,7 @@ def zeroZ : List Instr :=
 /-- The arguments of the whole-block encryption of the tweak with
 `tweak_schedule` (in `rsi`) from the zero tweak. -/
 def tArgs : List Instr :=
-  [.mov .rdi (.reg .rsi), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (.imm (BitVec.ofNat 32 zO)),
+  [.mov .rdi (.reg .rsi), .mov .rsi (.mem (at_ .r15 rO)), .mov .rdx (.reg .r15), .alu .add .rdx (.imm (BitVec.ofNat 32 zO)),
    .mov .rcx (.reg .r15), .alu .add .rcx (.imm (BitVec.ofNat 32 tO)), .mov32 .r8 (.imm 1), .mov .r9 (.reg .r15)]
 
 /-- `i` copied to the tweak, the second tweak zeroed, and the arguments of
@@ -96,7 +103,7 @@ def pro : List Instr := save ++ setup ++ tweakIn
 /-- The arguments of a call on the whole blocks, `len / 16` of them, from
 the tweak. -/
 def argsAll : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (.imm (BitVec.ofNat 32 tO)),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rO)), .mov .rdx (.reg .r15), .alu .add .rdx (.imm (BitVec.ofNat 32 tO)),
    .mov .rcx (.reg .r12), .mov .r8 (.reg .r13), .shift .shr .r8 4, .mov .r9 (.reg .r15)]
 
 /-- The arguments of a call on all but the last whole block. -/
@@ -128,7 +135,7 @@ def swap : Prog isa := .loop (.block swapBody) .ne
 /-- The arguments of a call on the block at `rdx`, from the tweak at
 offset `o` of the scratch buffer. -/
 def argsL (o : Nat) : List Instr :=
-  [.mov .rcx (.reg .rdx), .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+  [.mov .rcx (.reg .rdx), .mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rO)), .mov .rdx (.reg .r15),
    .alu .add .rdx (.imm (BitVec.ofNat 32 o)), .mov32 .r8 (.imm 1), .mov .r9 (.reg .r15)]
 
 /-- The tweak times `α`, at `zO`. -/

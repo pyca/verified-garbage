@@ -40,19 +40,22 @@ the block at `iv`.
 namespace VG.Proof.AesOfb.X86_64
 
 open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesOfb.X86_64
-open VG.Impl.AesCbc.X86_64 (whole xorInto advance)
+open VG.Impl.AesCbc.X86_64 (whole xorInto advance at_ rOff)
 open VG.Proof.AesCbc
 open VG.Proof.AesCbc.X86_64
 open VG.Spec.Aes (bytesAt)
 open VG.Proof.Aes.X86_64 (BlocksImpl)
 
-theorem ivArgs_ok (s : State) :
+theorem ivArgs_ok (s : State) {b : Addr} {v : BitVec 64} (h15 : s.gpr .r15 = b)
+    (hr : InRegions (s.rd ++ s.wr) (b + BitVec.ofNat 64 rOff) 8)
+    (hv : s.mem.readW (b + BitVec.ofNat 64 rOff) 64 = v) :
     ∃ s', runBlock isa ivArgs s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = s.gpr .r12 ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = v ∧ s'.gpr .rdx = s.gpr .r12 ∧
       s'.gpr .rcx = 1 ∧ s'.gpr .r8 = s.gpr .r15 ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
-    simp only [ivArgs, runBlock_cons, runStep_some, exec, readSrc, Option.map_some]
+    simp only [ivArgs, runBlock_cons, runStep_some, exec, readSrc, Option.map_some, at_, State.ea, State.load64,
+      offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false, h15, hr, hv, ite_true]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩
   · simp [gpr_setReg, State.setReg32]
@@ -110,9 +113,10 @@ structure IvA (s₀ : State) (s s₁ : State) : Prop where
 
 theorem ivA_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv M s₀ k s) :
     WP isa (.block ivArgs) s (IvA s₀ s) := by
-  obtain ⟨s₁, run₁, rdi₁, rsi₁, rdx₁, rcx₁, r8₁, cs₁, mem₁, rd₁, wr₁⟩ := ivArgs_ok s
+  obtain ⟨s₁, run₁, rdi₁, rsi₁, rdx₁, rcx₁, r8₁, cs₁, mem₁, rd₁, wr₁⟩ := ivArgs_ok s h.r15
+    (by rw [h.regs hp]; exact in_rw (by simp) cRounds) (h.rounds hp (Frame.refl _ _))
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  exact ⟨callPreIv hp (by rw [rdi₁, h.rbx]) (by rw [rsi₁, h.rbp]) (by rw [rdx₁, h.r12]) rcx₁
+  exact ⟨callPreIv hp (by rw [rdi₁, h.rbx]) rsi₁ (by rw [rdx₁, h.r12]) rcx₁
     (by rw [r8₁, h.r15]) (by rw [cs₁ .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₁, h.rd])
     (by rw [wr₁, h.wr]), cs₁, mem₁, rd₁, wr₁⟩
 
@@ -192,7 +196,7 @@ theorem body_ok (v : BlocksImpl) : BodyOk ofbMode (body v.enc) := by
 
 /-! ## Constant time -/
 
-theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block ivArgs) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem post_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])

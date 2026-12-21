@@ -13,8 +13,9 @@ implementation (e.g. `vg_aes_ctr_aesni` calls `vg_aes_ctr32_aesni`).
 
 It is built from AES-CBC's pieces (`Impl/AesCbc/X86_64.lean`), whose
 arguments are the same: the registers saved in the scratch buffer and the
-arguments kept in `rbx` (schedule), `rbp` (rounds), `r12` (the counter
-block), `r13` (the next block), `r14` (blocks left) and `r15` (scratch).
+arguments kept in `rbx` (schedule), `r12` (the counter block), `r13` (the next
+block), `r14` (blocks left) and `r15` (scratch), with `rounds` in the scratch
+buffer.
 
 `vg_aes_ctr32` increments only the last 32 bits of the counter block. So,
 as OpenSSL's `CRYPTO_ctr128_encrypt_ctr32` does, each call takes
@@ -34,7 +35,7 @@ namespace VG.Impl.AesCtr.X86_64
 
 open VG.X86_64
 open VG.Impl.Aes.X86_64 (Ctr32)
-open VG.Impl.AesCbc.X86_64 (save setup restore at_ cOff)
+open VG.Impl.AesCbc.X86_64 (save setup restore at_ cOff rOff)
 
 /-- The blocks of this call, `m = min(left, 2³² − c)`, in `rcx` and saved in
 the scratch buffer. -/
@@ -46,7 +47,7 @@ def count : List Instr :=
 /-- The arguments of `vg_aes_ctr32` on them: the schedule, the rounds, the
 counter block, the blocks, their number and the working space. -/
 def args : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r12), .mov .r8 (.reg .rcx),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r12), .mov .r8 (.reg .rcx),
    .mov .rcx (.reg .r13), .mov .r9 (.reg .r15)]
 
 /-- On past them, and ZF set if the last 32 bits of the counter block

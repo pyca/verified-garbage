@@ -50,7 +50,7 @@ theorem pass_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])
 theorem pass2_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15]) (.seq pass (.block stT))
     h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem callArgs_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r10, .r11, .r15])
+theorem callArgs_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r10, .r11, .r15])
     (.block callArgs) h).isSome = true := ⟨_, by taint_decide⟩
 
 section
@@ -100,9 +100,8 @@ theorem batch_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} 
       (PInv s₀' (blks s₀') (blk s₀' 0) (BitVec.ofNat 64 (N s₀')) (N s₀') b ∧ PTw s₀' (N s₀') b))
     (fun _ _ h r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · rw [h.1.1.rbx, h.2.1.rbx, pub_W hq]
-      · rw [h.1.1.rbp, h.2.1.rbp, pub_rsi hq]
       · rw [h.1.1.r10, h.2.1.r10, pub_blk hq]
       · rw [h.1.1.r11, h.2.1.r11, pub_N hq]
       · rw [h.1.1.r15, h.2.1.r15, pub_S hq])

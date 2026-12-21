@@ -43,7 +43,7 @@ its data block. `decGroup_ct`: it is constant time (`GroupCt`).
 namespace VG.Proof.AesCfb.X86_64
 
 open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesCfb.X86_64
-open VG.Impl.AesCbc.X86_64 (copy gOff xorAt advance4 at_)
+open VG.Impl.AesCbc.X86_64 (copy gOff xorAt advance4 at_ rOff)
 open VG.Proof.AesCbc
 open VG.Proof.AesCbc.X86_64
 open VG.Spec.Aes (bytesAt)
@@ -74,21 +74,24 @@ theorem slot_add (s₀ : State) (j : Nat) :
   rw [Offset.add_add]; rfl
 
 /-- The arguments of the block function for the four slots. -/
-theorem callArgs4_ok (s : State) :
+theorem callArgs4_ok (s : State) {b : Addr} {v : BitVec 64} (h15 : s.gpr .r15 = b)
+    (hr : InRegions (s.rd ++ s.wr) (b + BitVec.ofNat 64 rOff) 8)
+    (hv : s.mem.readW (b + BitVec.ofNat 64 rOff) 64 = v) :
     ∃ s', runBlock isa callArgs4 s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = v ∧
       s'.gpr .rdx = s.gpr .r15 + BitVec.ofNat 64 2112 ∧
       s'.gpr .rcx = 4 ∧ s'.gpr .r8 = s.gpr .r15 ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain e : BitVec.signExtend 64 (BitVec.ofNat 32 gOff) = BitVec.ofNat 64 2112 := by decide
   refine ⟨_, by
     simp only [callArgs4, runBlock_cons, runStep_some, exec, execAlu, readSrc, Option.map_some,
-      Option.bind_some, e]
+      Option.bind_some, e, at_, State.ea, State.load64,
+      offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false, h15, hr, hv, ite_true]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩
   · simp [gpr_setReg, State.setReg32]
   · simp [gpr_setReg, State.setReg32]
-  · simp [gpr_setReg, State.setReg32]
+  · simp [gpr_setReg, State.setReg32, h15]
   · simp [gpr_setReg, State.setReg32]
   · simp [gpr_setReg, State.setReg32]
   · intro r hr
@@ -191,6 +194,13 @@ theorem decA4_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k + 
     (by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), h.r15])
     (by rw [rd₃, rd₂, rd₁, h.rd]) (by rw [wr₃, wr₂, wr₁, h.wr])
   obtain ⟨t₅, run₅, rdi₅, rsi₅, rdx₅, rcx₅, r8₅, cs₅, mem₅, rd₅, wr₅⟩ := callArgs4_ok t₄
+    (by rw [g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), h.r15])
+    (by rw [rd₄, rd₃, rd₂, rd₁, wr₄, wr₃, wr₂, wr₁, h.regs hp]; exact in_rw (by simp) cRounds)
+    (h.rounds hp (by
+      rw [m₄, m₃, m₂, m₁]
+      exact ((copyMem_frameG _ (j := 0) (by decide) _).trans ((copyMem_frameG _ (j := 1) (by decide) _).trans
+        ((copyMem_frameG _ (j := 2) (by decide) _).trans (copyMem_frameG _ (j := 3) (by decide) _)))).mono
+        (by simp)))
   have g (r : Reg) (hr : r ≠ .rax) : t₄.gpr r = s.gpr r := by
     rw [g₄ r hr, g₃ r hr, g₂ r hr, g₁ r hr]
   obtain rd₄' : t₄.rd = s.rd := by rw [rd₄, rd₃, rd₂, rd₁]
@@ -201,7 +211,7 @@ theorem decA4_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k + 
     WP.of_runBlock ⟨t₄, run₄, WP.of_runBlock ⟨t₅, run₅, ?_⟩⟩⟩⟩⟩
   have keep (r : Reg) (hr : r ∈ calleeSaved) : t₅.gpr r = s.gpr r := by
     rw [cs₅ r hr, g r (calleeSaved_ne_rax hr)]
-  refine ⟨hp.callPre4G (by rw [rdi₅, g _ (by decide), h.rbx]) (by rw [rsi₅, g _ (by decide), h.rbp])
+  refine ⟨hp.callPre4G (by rw [rdi₅, g _ (by decide), h.rbx]) rsi₅
     (by rw [rdx₅, g _ (by decide), h.r15]) rcx₅ (by rw [r8₅, g _ (by decide), h.r15])
     (by rw [keep .rsp (by simp [calleeSaved]), h.rsp]) (by rw [rd₅, rd₄', h.rd]) (by rw [wr₅, wr₄', h.wr]),
     keep, by rw [rd₅, rd₄'], by rw [wr₅, wr₄'], ?_, ?_, fun j hj => ?_⟩
@@ -339,7 +349,7 @@ theorem decGroup_ok (v : BlocksImpl) : GroupOk (cfbMode false) (decGroup v.enc) 
 
 /-! ## Constant time -/
 
-theorem decGroupPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+theorem decGroupPre_taint : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
     (.block (decSave ++ callArgs4)) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem decGroupPost_taint : ∃ h, (taint.check (Taint.ofRegs [.r12, .r13, .r14, .r15])

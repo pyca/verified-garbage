@@ -39,7 +39,7 @@ namespace VG.Impl.AesXts.X86_64UnitTo
 
 open VG.X86_64
 open VG.Impl.Aes.X86_64 (Blocks)
-open VG.Impl.AesXts.X86_64Unit (Xts at_ tO zO save restore tweakIn split encSteal nextT lastAddr argsL
+open VG.Impl.AesXts.X86_64Unit (Xts at_ tO zO rO save restore tweakIn split encSteal nextT lastAddr argsL
   stealPre swap)
 
 /-- An implementation of `vg_aes_xts_encrypt_to` and `vg_aes_xts_decrypt_to`
@@ -54,7 +54,7 @@ def ldS : List Instr := [.mov .rax (.mem (at_ .rsp 24))]
 /-- The arguments to the registers kept across the calls: `dst` (the first
 stack argument) in `r12` and `src` in `r14`. -/
 def setup : List Instr :=
-  [.mov .r15 (.reg .rax), .mov .rbx (.reg .rdi), .mov .rbp (.reg .rdx), .mov .r12 (.mem (at_ .rsp 8)),
+  [.mov .r15 (.reg .rax), .mov .rbx (.reg .rdi), .mov .r12 (.mem (at_ .rsp 8)),
    .mov .r13 (.reg .r9), .mov .r14 (.reg .r8)]
 
 def pro : List Instr := save ++ setup ++ tweakIn
@@ -65,7 +65,7 @@ def tweak (f : Blocks) : Prog isa := .seq (.block ldS) (.seq (.block pro) (.call
 /-- The arguments of an out-of-place call on the `len / 16` whole blocks
 from the tweak. -/
 def argsAll : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (.imm (BitVec.ofNat 32 tO)),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rO)), .mov .rdx (.reg .r15), .alu .add .rdx (.imm (BitVec.ofNat 32 tO)),
    .mov .rcx (.reg .r14), .mov .r8 (.reg .r13), .shift .shr .r8 4, .mov .r9 (.reg .r15), .mov .r10 (.reg .r12)]
 
 /-- The arguments of an out-of-place call on all but the last whole block. -/

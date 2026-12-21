@@ -39,7 +39,7 @@ namespace VG.Impl.AesCfb.X86_64
 
 open VG.X86_64
 open VG.Impl.Aes.X86_64 (Blocks)
-open VG.Impl.AesCbc.X86_64 (whole xorInto copy advance gOff xorAt advance4 batched)
+open VG.Impl.AesCbc.X86_64 (whole xorInto copy advance gOff xorAt advance4 batched at_ rOff)
 open VG.Impl.AesOfb.X86_64 (ivArgs)
 
 /-- One block: the block at `iv` enciphered in place, and `post`. -/
@@ -64,7 +64,7 @@ def decSave : List Instr :=
 
 /-- The arguments of the block function for the four blocks at `gOff`. -/
 def callArgs4 : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r15),
    .alu .add .rdx (.imm (BitVec.ofNat 32 gOff)), .mov32 .rcx (.imm 4), .mov .r8 (.reg .r15)]
 
 /-- Slot `j` XORed into data block `j`. -/

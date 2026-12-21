@@ -15,8 +15,8 @@ AES-CTR's final function's (`Impl/AesCtr/X86_64/Final.lean`) with
 Camellia's arguments, around calls of `vg_camellia_ctr`, framed by its own
 working space on the stack (`ctrFramed`):
 
-1. the registers saved in `save`, and the arguments kept in `rbx`
-   (schedule), `rbp` (rounds), `r12` (ctr), `r13` (the data after its whole
+1. the registers and `rounds` saved in `save`, and the arguments kept in `rbx`
+   (schedule), `r12` (ctr), `r13` (the data after its whole
    blocks), `r14` (`u = len mod 16`, the bytes after them) and `r15`
    (`save`);
 2. a call of `vg_camellia_ctr` on the `len / 16` whole blocks, which leaves
@@ -37,6 +37,7 @@ Only the pointers, `rounds` and `len` can affect timing.
 namespace VG.Impl.Camellia.X86_64
 
 open VG.X86_64
+open VG.Impl.AesCbc.X86_64 (at_)
 open VG.Impl.AesCfb.X86_64 (finalSave finalRestore)
 open VG.Impl.AesCtr.X86_64 (zeroSlots tailKey)
 open VG.Impl.Modes.X86_64 (xorByte)
@@ -51,7 +52,7 @@ def ctrFramed : Prog isa := Impl.StackScratch.X86_64.withStackScratch 3280 .r9 S
 whole blocks and its length, `r15` `save`, and `r8` the number of whole
 blocks. -/
 def ctrFinalMoves : List Instr :=
-  [.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx), .mov .r15 (.reg .rax),
+  [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rdx), .mov .r15 (.reg .rax),
    .mov .r14 (.reg .r8), .alu .and .r14 (.imm 15), .mov .r13 (.reg .r8), .alu .sub .r13 (.reg .r14),
    .alu .add .r13 (.reg .rcx), .shift .shr .r8 4]
 
@@ -65,7 +66,7 @@ def ctrFinalLoad : List Instr := [.mov .rax (.reg .r15)]
 /-- The arguments of `vg_camellia_ctr` on the block after the registers:
 the schedule, the rounds, the counter block, the block and `n = 1`. -/
 def ctrFinalTailMoves : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r12), .mov .rcx (.reg .rax),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .rax 8)), .mov .rdx (.reg .r12), .mov .rcx (.reg .rax),
    .alu .add .rcx (.imm 48), .mov32 .r8 (.imm 1)]
 
 /-- The block, from `save` in `rax`, zeroed, and the arguments of

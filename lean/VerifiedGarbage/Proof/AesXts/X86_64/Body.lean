@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.AesXts.Batch
 public import VerifiedGarbage.Proof.AesOcb.X86_64.Callee
 public import VerifiedGarbage.Proof.AesCbc.X86_64.Loop
 public import VerifiedGarbage.Proof.AesXts.Spec
+import VerifiedGarbage.Proof.AesCbc.X86_64.Block
 import VerifiedGarbage.Proof.AesCbc.X86_64.Body
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -33,7 +34,7 @@ the last block (`final_wp`).
 namespace VG.Proof.AesXts.X86_64
 
 open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesXts.X86_64
-open VG.Impl.AesCbc.X86_64 (save setup restore xorInto copy cOff advance)
+open VG.Impl.AesCbc.X86_64 (save setup restore xorInto copy cOff advance at_ rOff)
 open VG.Proof.AesCbc (xorMem xorMem_frame xorMem_bytes copyMem copyMem_frame copyMem_bytes aesWith_state
   aesInvWith_state Mode ciphOf length_blocksAt getElem_blocksAt bytesAt_toList)
 open VG.Proof.AesCbc.X86_64
@@ -45,7 +46,7 @@ open VG.Proof.AesXts (xored xored_zero xored_getElem xored_step xored_all crypt_
 kept and the tweak in memory unchanged. -/
 structure PInv (s₀ : State) (ys : List (List Byte)) (x10 x11 : BitVec 64) (i : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = W s₀
-  rbp : s.gpr .rbp = s₀.gpr .rsi
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = Iv s₀
   r13 : s.gpr .r13 = blk s₀ i
   r14 : s.gpr .r14 = BitVec.ofNat 64 (N s₀ - i)
@@ -213,16 +214,21 @@ theorem movsBack_ok (s : State) :
   refine ⟨by simp [gpr_setReg], by simp [gpr_setReg], fun r h₁ h₂ => by simp [gpr_setReg, h₁, h₂], rfl, rfl, rfl⟩
 
 omit hp in
-theorem args_ok (s : State) :
-    ∃ s', runBlock isa [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r13),
+theorem args_ok (s : State) {b : Addr} {v : BitVec 64} (h15 : s.gpr .r15 = b)
+    (hr : InRegions (s.rd ++ s.wr) (b + BitVec.ofNat 64 rOff) 8)
+    (hv : s.mem.readW (b + BitVec.ofNat 64 rOff) 64 = v) :
+    ∃ s', runBlock isa [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 rOff)), .mov .rdx (.reg .r13),
         .mov .rcx (.reg .r14), .mov .r8 (.reg .r15)] s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = s.gpr .r13 ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = v ∧ s'.gpr .rdx = s.gpr .r13 ∧
       s'.gpr .rcx = s.gpr .r14 ∧ s'.gpr .r8 = s.gpr .r15 ∧
       (∀ r, r ≠ .rdi → r ≠ .rsi → r ≠ .rdx → r ≠ .rcx → r ≠ .r8 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine ⟨_, by simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some]; rfl, ?_⟩
+  refine ⟨_, by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some, at_, State.ea, State.load64,
+      offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false, h15, hr, hv, ite_true]
+    rfl, ?_⟩
   refine ⟨by simp [gpr_setReg], by simp [gpr_setReg], by simp [gpr_setReg], by simp [gpr_setReg],
-    by simp [gpr_setReg], fun r h₁ h₂ h₃ h₄ h₅ => by simp [gpr_setReg, h₁, h₂, h₃, h₄, h₅], rfl, rfl, rfl⟩
+    by simp [gpr_setReg, h15], fun r h₁ h₂ h₃ h₄ h₅ => by simp [gpr_setReg, h₁, h₂, h₃, h₄, h₅], rfl, rfl, rfl⟩
 
 /-- The arguments of the block function on all the blocks. -/
 theorem UPre.bcall {s : State} (rdi : s.gpr .rdi = W s₀) (rsi : s.gpr .rsi = s₀.gpr .rsi)
@@ -266,7 +272,10 @@ theorem callArgs_wp {ys : List (List Byte)} {s : State}
       Proof.AesOcb.X86_64.BCall s' (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) ∧
       PInv s₀ (xored (iv0 s₀) ys (N s₀)) (s'.gpr .r10) (s'.gpr .r11) 0 s' := by
   obtain ⟨s₁, run₁, r13₁, r14₁, g₁, mem₁, rd₁, wr₁⟩ := movsBack_ok s
-  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, g₂, mem₂, rd₂, wr₂⟩ := args_ok s₁
+  obtain ⟨s₂, run₂, rdi₂, rsi₂, rdx₂, rcx₂, r8₂, g₂, mem₂, rd₂, wr₂⟩ := args_ok s₁ (b := S s₀)
+    (by rw [g₁ _ (by decide) (by decide), h.r15])
+    (by rw [rd₁, wr₁, h.rd, h.wr, hp.rd, hp.wr]; exact in_rw (r := scrR s₀) (by simp) cRounds)
+    (v := s₀.gpr .rsi) (by rw [mem₁]; exact hp.roundsSlot h.frame)
   rw [callArgs, WP.block_append_iff]
   refine WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, ?_⟩⟩
   have g (r : Reg) (h1 : r ≠ .rdi) (h2 : r ≠ .rsi) (h3 : r ≠ .rdx) (h4 : r ≠ .rcx) (h5 : r ≠ .r8)
@@ -284,7 +293,7 @@ theorem callArgs_wp {ys : List (List Byte)} {s : State}
   have hlen : ys.length = N s₀ := h.len
   refine ⟨UPre.bcall hp
     (by rw [rdi₂, g₁ _ (by decide) (by decide), h.rbx])
-    (by rw [rsi₂, g₁ _ (by decide) (by decide), h.rbp])
+    rsi₂
     (by rw [rdx₂, r13₁, h.r10]; simp [blk])
     (by rw [rcx₂, r14₁, h.r11])
     (by rw [r8₂, g₁ _ (by decide) (by decide), h.r15]) hrsp hrd hwr, ?_⟩
