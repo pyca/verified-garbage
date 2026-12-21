@@ -5,13 +5,15 @@
 // gives.
 
 vg_mlkem_extra_pair_w16:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x20, x19, #400
 	add x21, x19, #904
 	add x1, x19, #768
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x30, [x19, #1664]
 	ldr x6, [x19, #0]
@@ -314,7 +316,7 @@ vg_mlkem_extra_pair_w16:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x30, [x19, #1664]
 	ldr x6, [x19, #0]
@@ -630,5 +632,6 @@ vg_mlkem_extra_pair_w16:
 	sub x4, x4, #1
 	cbnz x4, 239b
 238:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

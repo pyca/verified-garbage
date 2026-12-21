@@ -30,7 +30,10 @@ import VerifiedGarbage.Proof.P521.AArch64.Law
 import VerifiedGarbage.Proof.P384.GTable9
 import VerifiedGarbage.Proof.P521.GTable9
 import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Artifacts.MlKem.AArch64
+import VerifiedGarbage.Proof.MlKem.AArch64.Scrub
+import VerifiedGarbage.Proof.MlKem.AArch64.Residue
+import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Inst
+import VerifiedGarbage.Proof.Framework.QualifiedName
 import VerifiedGarbage.Proof.MlDsa.AArch64.Scrub
 import VerifiedGarbage.Proof.Variants.Keccak.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.Go.OfAapcs
@@ -62,6 +65,76 @@ def nistec : List (Artifact AArch64.target) := [
     verified := Proof.Ecdsa.Rfc6979.AArch64.p521Verify.go Proof.P521.AArch64.hasLaw.law Proof.P521.AArch64.hasLaw.prime Proof.P521.AArch64.hasLaw.inv (Proof.P521.gtabOk9 Proof.P521.AArch64.hasLaw.law) }]
 
 spec_apis nistec
+
+/-- ML-KEM-768's check of a public key. -/
+def mlkemCheckEk : List (Artifact AArch64.target) := [
+  Spec.MlKem.checkEkApi.artifact AArch64.target {
+    code := Impl.MlKem.AArch64.Fn.checkEk
+    verified := Proof.MlKem.AArch64.Residue.checkEk_scrubbed }]
+
+spec_apis mlkemCheckEk
+
+/-- ML-KEM, over Keccak's for Go's functions. -/
+def mlkem : List (Artifact AArch64.target) :=
+  Proof.MlKem.AArch64.FixedHash.Inst.variantsGo.flatMap fun (v : Proof.MlKem.AArch64.FixedHash.Inst.Pair) => [
+    Spec.MlKem.encapsApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.encaps (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.encaps_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.encaps_public v.1 v.2 },
+    Spec.MlKem.encapsHApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.encapsH (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.encapsH_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.encapsH_public v.1 v.2 },
+    Spec.MlKem.keyGenMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.keyGenMatrix_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.keyGenMatrix_public v.1 v.2 },
+    Spec.MlKem.decapsMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.decapsMatrix_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.decapsMatrix_public v.1 v.2 },
+    Spec.MlKem1024.encapsApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.encaps1024 (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.encaps1024_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.encaps1024_public v.1 v.2 },
+    Spec.MlKem1024.encapsHApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.encapsH1024 (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.encapsH1024_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.encapsH1024_public v.1 v.2 },
+    Spec.MlKem1024.keyGenMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.keyGenMatrix1024_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.keyGenMatrix1024_public v.1 v.2 },
+    Spec.MlKem1024.decapsMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)
+      vendor := v.2.vendor
+      code := Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (Proof.MlKem.AArch64.FixedHash.Inst.parts v.1 v.2)) v.1.sha3 v.2.callee
+      verified := Proof.MlKem.AArch64.Scrub.decapsMatrix1024_scrubbed v.1 v.2
+      publicOutOk := Proof.MlKem.AArch64.Scrub.decapsMatrix1024_public v.1 v.2 }]
+
+spec_apis mlkem
+
+/-- ML-KEM-1024's check of a public key. -/
+def mlkem1024CheckEk : List (Artifact AArch64.target) := [
+  Spec.MlKem1024.checkEkApi.artifact AArch64.target {
+    code := Impl.MlKem.AArch64.Fn.checkEk1024
+    verified := Proof.MlKem.AArch64.Residue.checkEk1024_scrubbed }]
+
+spec_apis mlkem1024CheckEk
 
 /-- ML-DSA's key generation, over Keccak's for Go's functions. -/
 def mldsaKeyGen : List (Artifact AArch64.target) :=
@@ -296,7 +369,7 @@ public def artifacts : List (Artifact AArch64Go.target) :=
       Spec.MlDsa.preparedSignMessage87Api, Spec.MlDsa.preparedVerify87Api,
       Spec.MlDsa.preparedVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
       Spec.MlDsa.verify87Api, Spec.MlDsa.verifyMessageCached87Api]
-    (nistec ++ MlKem.AArch64.artifacts ++ mldsaKeyGen ++ mldsaPkTr ++ mldsaPrepare ++ mldsaSign ++ mldsaSignMessage ++
+    (nistec ++ mlkemCheckEk ++ mlkem ++ mlkem1024CheckEk ++ mldsaKeyGen ++ mldsaPkTr ++ mldsaPrepare ++ mldsaSign ++ mldsaSignMessage ++
       mldsaVerify ++ mldsaVerifyMessage)
 
 spec_apis artifacts

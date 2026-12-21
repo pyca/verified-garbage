@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem768_encaps_body_x2_sha3_keccak_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	str x30, [sp, #16]
@@ -24,5 +26,6 @@ vg_mlkem768_encaps_body_x2_sha3_keccak_sha3:
 	mov v8.d[0], x16
 	ldr x30, [sp, #16]
 	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

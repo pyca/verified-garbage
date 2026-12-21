@@ -58,6 +58,7 @@ def backend : Permutation where
   blocksScrub := by intro _ _ h; cases h; lit_decide
   ok := fun s h => permute_ok s h
   depth := by lit_decide
+  plain := by lit_decide
   noDit := by lit_decide
   callerSums := callerSums
   blocksOk := by intro _ _ h s hp; cases h; exact absorbBlocks_ok s hp
