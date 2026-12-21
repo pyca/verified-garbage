@@ -73,7 +73,8 @@ theorem updateScratch {f : Callee} (hf : MdStream.X86_64.CalleeOk (P := Stream.p
       (Proof.Sha512.updateScratchContract X86_64.abi 8) :=
   (Proof.Sha512.X86_64.Stream.Update.verified_of hf (by
     simp only [Impl.Sha512.X86_64.Stream.update, Impl.MdStream.X86_64.update, Impl.MdStream.X86_64.updateBody,
-      Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.compressN, Impl.MdStream.X86_64.compressWith,
+      Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.keepR11, Impl.MdStream.X86_64.compressN,
+      Impl.MdStream.X86_64.compressWith,
       Code.allInstrs, hm, Bool.true_and]
     decide +kernel)).of_implies updateScratchImplies
 
@@ -81,7 +82,8 @@ open VG.Impl.Sha512.X86_64.Stream (Callee) in
 theorem update_spSafe {f : Callee} (h : f.code.all (fun i => !X86_64.isa.writesSp i) = true) :
     (Impl.Sha512.X86_64.Stream.update f).all (fun i => !X86_64.isa.writesSp i) = true := by
   simp only [Impl.Sha512.X86_64.Stream.update, Impl.MdStream.X86_64.update, Impl.MdStream.X86_64.updateBody,
-    Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.compressN, Impl.MdStream.X86_64.compressWith, Code.all, h,
+    Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.keepR11, Impl.MdStream.X86_64.compressN,
+    Impl.MdStream.X86_64.compressWith, Code.all, h,
     Bool.true_and]
   decide +kernel
 
@@ -93,7 +95,8 @@ theorem updateOwn_spSafe {f : Callee} (hso : f.so = 0 ∨ f.so = 192 ∨ f.so = 
   obtain ⟨n, c, so⟩ := f
   dsimp only at hso h
   simp only [Impl.Sha512.X86_64.Stream.updateOwn, Impl.MdStream.X86_64.update, Impl.MdStream.X86_64.updateBody,
-    Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.compressN, Impl.MdStream.X86_64.compressWith, Code.all, h,
+    Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.keepR11, Impl.MdStream.X86_64.compressN,
+    Impl.MdStream.X86_64.compressWith, Code.all, h,
     Bool.true_and]
   rcases hso with rfl | rfl | rfl <;> decide +kernel
 
@@ -133,7 +136,8 @@ open VG.Impl.Sha512.X86_64.Stream (Callee) in
 theorem update_depth {f : Callee} (h : f.code.x86_64Depth = 0) :
     (Impl.Sha512.X86_64.Stream.update f).x86_64Depth ≤ 8 := by
   simp only [Impl.Sha512.X86_64.Stream.update, Impl.MdStream.X86_64.update, Impl.MdStream.X86_64.updateBody,
-    Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.compressN, Impl.MdStream.X86_64.compressWith,
+    Impl.MdStream.X86_64.updateTail, Impl.MdStream.X86_64.keepR11, Impl.MdStream.X86_64.compressN,
+    Impl.MdStream.X86_64.compressWith,
     Code.x86_64Depth, h]
   decide +kernel
 
@@ -322,26 +326,27 @@ frame of `so + 56` bytes, where the code made for every implementation
 section S
 
 open VG.Proof.Sha512.X86_64.Stream (paramsS)
-open Impl.MdStream.X86_64 (updateBody updateTail compressN compressAt compressWith finalizeBody)
+open Impl.MdStream.X86_64 (updateBody updateTail keepR11 compressN compressAt compressWith finalizeBody)
 
 variable {so : Nat} (h : so = 0 ∨ so = 192) {f : Callee}
 include h
 
 theorem updateS_mxcsr (hm : f.code.allInstrs (fun i => !X86_64.loadsMxcsr i) = true) :
     (Impl.MdStream.X86_64.update (paramsS so) f.name f.code).allInstrs (fun i => !X86_64.loadsMxcsr i) = true := by
-  simp only [Impl.MdStream.X86_64.update, updateBody, updateTail, compressN, compressWith, Code.allInstrs, hm,
+  simp only [Impl.MdStream.X86_64.update, updateBody, updateTail, keepR11, compressN, compressWith, Code.allInstrs, hm,
     Bool.true_and]
   rcases h with rfl | rfl <;> decide +kernel
 
 theorem updateS_spSafe (hs : f.code.all (fun i => !X86_64.isa.writesSp i) = true) :
     (Impl.MdStream.X86_64.update (paramsS so) f.name f.code).all (fun i => !X86_64.isa.writesSp i) = true := by
-  simp only [Impl.MdStream.X86_64.update, updateBody, updateTail, compressN, compressWith, Code.all, hs,
+  simp only [Impl.MdStream.X86_64.update, updateBody, updateTail, keepR11, compressN, compressWith, Code.all, hs,
     Bool.true_and]
   rcases h with rfl | rfl <;> decide +kernel
 
 theorem updateS_depth (hd : f.code.x86_64Depth = 0) :
     (Impl.MdStream.X86_64.update (paramsS so) f.name f.code).x86_64Depth ≤ 8 := by
-  simp only [Impl.MdStream.X86_64.update, updateBody, updateTail, compressN, compressWith, Code.x86_64Depth, hd]
+  simp only [Impl.MdStream.X86_64.update, updateBody, updateTail, keepR11, compressN, compressWith,
+    Code.x86_64Depth, hd]
   rcases h with rfl | rfl <;> decide +kernel
 
 theorem finalizeS_mxcsr (hm : f.code.allInstrs (fun i => !X86_64.loadsMxcsr i) = true) :

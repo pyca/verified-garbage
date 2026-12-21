@@ -48,15 +48,15 @@ structure Checks (H : Hash) : Prop where
     (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.stWO)) hc).isSome = true
   hk3 : ∃ hc, (Taint.check taint (Taint.ofRegs eregs)
     (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.stWO ++ ([.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.reg .rbx),
-      .mov .rcx (.reg .rbp), .mov .r8 (.reg .r15)] : List Instr))) hc).isSome = true
+      .mov .rcx (.reg .r14), .mov .r8 (.reg .r15)] : List Instr))) hc).isSome = true
   hk5 : ∃ hc, (Taint.check taint (Taint.ofRegs eregs)
-    (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.stWO ++ ([.mov .rsi (.reg .rbp)] : List Instr) ++
+    (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.stWO ++ ([.mov .rsi (.reg .r14)] : List Instr) ++
       VG.Impl.Pbkdf2.Md.X86_64.scr .rdx H.hkO ++ ([.mov .rcx (.reg .r15)] : List Instr))) hc).isSome = true
   hk7 : ∃ hc, (Taint.check taint (Taint.ofRegs eregs)
     (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdx H.hkO ++
       ([.mov32 .rcx (.imm (BitVec.ofNat 32 H.D))] : List Instr))) hc).isSome = true
   short : ∃ hc, (Taint.check taint (Taint.ofRegs eregs)
-    (.block [.mov .rdx (.reg .rbx), .mov .rcx (.reg .rbp)]) hc).isSome = true
+    (.block [.mov .rdx (.reg .rbx), .mov .rcx (.reg .r14)]) hc).isSome = true
   su1 : ∃ hc, (Taint.check taint (Taint.ofRegs eregs)
     (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.st0O ++ VG.Impl.Pbkdf2.Md.X86_64.scr .rsi H.st1O ++
       ([.mov .r8 (.reg .r15)] : List Instr))) hc).isSome = true
@@ -121,7 +121,7 @@ theorem ke_agree {s s' : State} (h : KE (H := H) s₀ s) (h' : KE (H := H) s₀'
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [h.rbx, h'.rbx, pw_eq hq]
-  · rw [h.rbp, h'.rbp, hq.rsi]
+  · rw [h.r14, h'.r14, hq.rsi]
   · rw [h.r12, h'.r12, salt_eq hq]
   · rw [h.r13, h'.r13, hq.rcx]
   · exact kr_agree hq h.kr h'.kr _ (by simp)
@@ -131,9 +131,8 @@ theorem mid_agree {hH : HashOK H} {k : Nat} {s s' : State} (h : Mid hH s₀ k s)
     ∀ r ∈ mregs, s.gpr r = s'.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · rw [h.rbx, h'.rbx]
-  · rw [h.rbp, h'.rbp, hq.rcx]
   · rw [h.r12, h'.r12, ol_eq hq]
   · rw [h.r13, h'.r13, out_eq hq]
   · exact kr_agree hq h.kr h'.kr _ (by simp)
@@ -254,7 +253,7 @@ theorem setup_rel (hIn : Verified X86_64.target H.hmacInit (initG hH.SH H.W)) (h
         KeyAt hH s₀ s.mem (kp H s₀) (kl H s₀)) ∧
       (KE (H := H) s₀' s' ∧ s'.gpr .rdx = kp H s₀' ∧ (s'.gpr .rcx).toNat = kl H s₀' ∧
         KeyAt hH s₀' s'.mem (kp H s₀') (kl H s₀'))) H.setup
-      fun s s' => (KE (H := H) s₀ s ∧ States hH s₀ s.mem) ∧ (KE (H := H) s₀' s' ∧ States hH s₀' s'.mem) := by
+      fun s s' => (KR (H := H) s₀ s ∧ States hH s₀ s.mem) ∧ (KR (H := H) s₀' s' ∧ States hH s₀' s'.mem) := by
   have ag := fun (s s' : State) (h : KE (H := H) s₀ s) (h' : KE (H := H) s₀' s') => ke_agree hq h h'
   unfold Hash.setup
   have r₁ := rel_taint
@@ -287,7 +286,7 @@ theorem setup_rel (hIn : Verified X86_64.target H.hmacInit (initG hH.SH H.W)) (h
   · exact rel_wp (VG.Proof.Pbkdf2.Md.X86_64.Calls.upd_rel hH.stream fun s s' h => by
         obtain ⟨⟨k, a, i, -⟩, ⟨k', a', i', -⟩⟩ := h
         rw [A_eq hq, salt_eq hq, scr_eq hq, sl_eq hq] at a'
-        exact ⟨a, a', by rw [i, i'], ke_rsp hq k k'⟩)
+        exact ⟨a, a', by rw [i, i'], kr_agree hq k k' _ (by simp)⟩)
       (fun _ h => su4_ok hp hz hH h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2)
       (fun _ h => su4_ok hp' hz hH h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2)
 
@@ -301,7 +300,7 @@ theorem inv_mid {hH : HashOK H} {s₀ : State} (hz : PSizes H) {k : Nat} (hk : k
   have hd : done H s₀ k = k * H.D := by show min _ _ = _; omega_using [hkD]
   have hb := h.outB
   rw [hd, List.take_of_length_le (Nat.le_of_eq h.glen)] at hb
-  exact ⟨h.kr, h.st, h.rbx, h.rbp, by rw [h.r12, hd], by rw [h.r13, hd], hb⟩
+  exact ⟨h.kr, h.st, h.rbx, by rw [h.r12, hd], by rw [h.r13, hd], hb⟩
 
 /-- The loop's invariant in two runs, with `n` blocks left. -/
 abbrev LI (hH : HashOK H) (s₀ s₀' : State) (n : Nat) (s s' : State) : Prop :=
@@ -419,12 +418,12 @@ theorem ct (hIn : Verified X86_64.target H.hmacInit (initG hH.SH H.W)) (hInsp : 
     (hInd : H.hmacInit.depth ≤ 2) :
     RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') H.pbkdf2 fun _ _ => True := by
   unfold Hash.pbkdf2
-  have lr := rel_taint (F := fun s => KE (H := H) s₀ s ∧ States hH s₀ s.mem)
-    (F' := fun s => KE (H := H) s₀' s ∧ States hH s₀' s.mem)
+  have lr := rel_taint (F := fun s => KR (H := H) s₀ s ∧ States hH s₀ s.mem)
+    (F' := fun s => KR (H := H) s₀' s ∧ States hH s₀' s.mem)
     (G := fun t => Inv hH s₀ 0 t ∧ t.zf = some (decide (ol s₀ = 0)))
     (G' := fun t => Inv hH s₀' 0 t ∧ t.zf = some (decide (ol s₀' = 0)))
-    kregs (fun s s' h h' => kr_agree hq h.1.kr h'.1.kr) hc.loopRegs
-    (fun _ h => loopRegs_ok hp hz hH h.1.kr h.1.r13 h.2) (fun _ h => loopRegs_ok hp' hz hH h.1.kr h.1.r13 h.2)
+    kregs (fun s s' h h' => kr_agree hq h.1 h'.1) hc.loopRegs
+    (fun _ h => loopRegs_ok hp hz hH h.1 h.2) (fun _ h => loopRegs_ok hp' hz hH h.1 h.2)
   obtain ⟨_, hx⟩ := hc.exit
   have ex : RelCT isa (fun s s' => Inv hH s₀ (nb H s₀) s ∧ Inv hH s₀' (nb H s₀') s') (.block H.exit)
       fun _ _ => True :=

@@ -25,9 +25,10 @@ start, are written back after each.
 `scratch` holds the compression function's scratch space (`[0..so)`), our
 caller's registers (`[so..so+48)`), the hash value being compressed (`N`
 bytes from `so + 48`) and right after it the block (`B` bytes). Registers:
-`rbx` = the hash value, `rbp` = the block, `r12` = `key`, `r13` = `t`,
+`rbx` = the hash value, `r11` = the block, `r12` = `key`, `r13` = `t`,
 `r14` = the steps left, `r15` = `scratch`; the compression function
-preserves them. Every address and branch depends only on the pointers and
+preserves them but `r11`, which is set again after it. `rbp` stays our
+caller's frame pointer. Every address and branch depends only on the pointers and
 `n`.
 -/
 
@@ -55,13 +56,13 @@ def loadKey (o : Nat) : List Instr := (List.range (P.N / 4)).flatMap (cp32 .r12 
 /-- `0x80` then zeros in the block, from byte `a` up to byte `b` (`a < b`,
 both multiples of 4). -/
 def padFrom (a b : Nat) : List Instr :=
-  ([.mov32 .rax (.imm 0x80), .store32 (at_ .rbp a) .rax, .alu32 .xor .rax (.reg .rax)] : List Instr) ++
-    (List.range ((b - a) / 4 - 1)).map fun k => .store32 (at_ .rbp (a + 4 + 4 * k)) .rax
+  ([.mov32 .rax (.imm 0x80), .store32 (at_ .r11 a) .rax, .alu32 .xor .rax (.reg .rax)] : List Instr) ++
+    (List.range ((b - a) / 4 - 1)).map fun k => .store32 (at_ .r11 (a + 4 + 4 * k)) .rax
 
 /-- The rest of the block after its first `D` bytes, the end of a
 `B + D`-byte message: `0x80`, zeros and the length field, which `P.len`
 stores from `r12` at `rbx + N + B - L`, the end of the block at
-`rbp = rbx + N`. HMAC's `finalize` (`Impl/Pbkdf2/Md/X86_64.lean`) pads its
+`r11 = rbx + N`. HMAC's `finalize` (`Impl/Pbkdf2/Md/X86_64.lean`) pads its
 outer block the same way. -/
 def padLen : List Instr :=
   padFrom D (P.B - P.L) ++ ([.mov32 .r12 (.imm (BitVec.ofNat 32 (P.B + D)))] : List Instr) ++ P.len
@@ -72,19 +73,22 @@ def digest : List Instr := P.out ++ (if D < P.N then padFrom D P.N else [])
 
 /-- `T ← T ⊕ U` for 32-bit word `k`, with `U` the block's first `D` bytes. -/
 def xorW (k : Nat) : List Instr :=
-  [.mov32 .rax (.mem (at_ .rbp (4 * k))), .alu32 .xor .rax (.mem (at_ .r13 (4 * k))),
+  [.mov32 .rax (.mem (at_ .r11 (4 * k))), .alu32 .xor .rax (.mem (at_ .r13 (4 * k))),
     .store32 (at_ .r13 (4 * k)) .rax]
+
+/-- The block's address, right after the hash value, in `r11`. -/
+def blkAddr : List Instr := [.mov .r11 (.reg .rbx), .alu .add .r11 (.imm (BitVec.ofNat 32 P.N))]
 
 /-- One compression of the block into the hash value. -/
 def compressBlock (name : String) (code : Prog isa) : Prog isa :=
-  .seq (.block [.mov .rsi (.reg .rbp)]) (compressAt name code)
+  .seq (.block [.mov .rsi (.reg .r11)]) (.seq (compressAt name code) (.block (blkAddr P)))
 
 /-- One step. -/
 def body (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block (loadKey P 0))
-  (.seq (compressBlock name code)
+  (.seq (compressBlock P name code)
   (.seq (.block (digest P D ++ loadKey P (P.N + P.B)))
-  (.seq (compressBlock name code)
+  (.seq (compressBlock P name code)
     (.block (digest P D ++ (List.range (D / 4)).flatMap xorW ++ ([.alu .sub .r14 (.imm 1)] : List Instr))))))
 
 /-- Saving our caller's registers, setting up ours, and writing `U` and the
@@ -93,8 +97,8 @@ def prologue : List Instr :=
   save P .r8 ++
     ([.mov .r15 (.reg .r8), .mov .r12 (.reg .rdi), .mov .r13 (.reg .rcx), .mov32 .r14 (.reg .rdx),
       .mov .rbx (.reg .r8), .alu .add .rbx (.imm (BitVec.ofNat 32 (hvO P))),
-      .mov .rbp (.reg .r8), .alu .add .rbp (.imm (BitVec.ofNat 32 (blkO P)))] : List Instr) ++
-    (List.range (D / 4)).flatMap (cp32 .rsi .rbp 0 0) ++ padLen P D ++
+      .mov .r11 (.reg .r8), .alu .add .r11 (.imm (BitVec.ofNat 32 (blkO P)))] : List Instr) ++
+    (List.range (D / 4)).flatMap (cp32 .rsi .r11 0 0) ++ padLen P D ++
     ([.mov .r12 (.reg .rdi), .alu .test .r14 (.reg .r14)] : List Instr)
 
 def iterate (name : String) (code : Prog isa) : Prog isa :=

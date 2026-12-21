@@ -48,7 +48,7 @@ structure HashOK (H : Hash) where
   set up from registers that hold nothing secret. -/
   both : H.compBoth = Impl.Pbkdf2.Md.X86_64.compTwice H.P.N H.compN H.compC ∨
     ∃ name code, H.compBoth = Impl.Pbkdf2.Md.X86_64.compPair H.P.N name code ∧ PairOk md code ∧
-      ∃ hc, (Taint.check taint (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r15, .rsp])
+      ∃ hc, (Taint.check taint (Taint.ofRegs [.rbx, .r12, .r13, .r15, .rsp])
         (.block (Impl.Pbkdf2.Md.X86_64.pairArgs H.P.N)) hc).isSome = true := by
       exact .inl rfl
   /-- The hash value is determined by its bytes, wherever they are. -/

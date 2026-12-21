@@ -40,14 +40,14 @@ open Spec.Sha256 (bytesAt)
 theorem writeW128 (m : Mem) (a : Addr) (v : BitVec 128) : m.writeW a v = writeBytes m a (vbytes v) :=
   Pbkdf2.Memory.writeW_bytes m a v _ (by simp only [Nat.reduceDiv, Nat.reduceMul, BitVec.setWidth_eq]; rfl)
 
-/-- `c` 16-byte stores of `xmm0`, zero, from `[rbp + A]`. -/
+/-- `c` 16-byte stores of `xmm0`, zero, from `[r11 + A]`. -/
 theorem zst_ok (A : Nat) (c : Nat) :
-    ∀ (rest : List Instr) (s : State) (Q : State → Prop) (p : Addr), s.gpr .rbp = p → s.xmm .xmm0 = 0 →
+    ∀ (rest : List Instr) (s : State) (Q : State → Prop) (p : Addr), s.gpr .r11 = p → s.xmm .xmm0 = 0 →
     (∀ k < c, InRegions s.wr (p + BitVec.ofNat 64 (A + 16 * k)) 16) →
     A + 16 * c < 2 ^ 63 →
     (∀ s', s'.gpr = s.gpr → s'.rd = s.rd → s'.wr = s.wr → s'.xmm = s.xmm →
       s'.mem = writeBytes s.mem (p + BitVec.ofNat 64 A) (List.replicate (16 * c) 0) → WP isa (.block rest) s' Q) →
-    WP isa (.block ((List.range c).map (fun k => Instr.movdquStore (at_ .rbp (A + 16 * k)) .xmm0) ++ rest)) s Q := by
+    WP isa (.block ((List.range c).map (fun k => Instr.movdquStore (at_ .r11 (A + 16 * k)) .xmm0) ++ rest)) s Q := by
   induction c with
   | zero =>
     intro rest s Q p _ _ _ _ k
@@ -64,11 +64,11 @@ theorem zst_ok (A : Nat) (c : Nat) :
       Pbkdf2.Memory.writeBytes_append' _ _ _ (by rw [List.length_replicate, add_ofNat]) (by simp [vbytes_length]; omega_using [hlt]),
       show vbytes 0 = List.replicate 16 0 from by decide, List.replicate_append_replicate, Nat.mul_succ]
 
-/-- `padW` writes the rest of the block at `p` (`rbp`) after its first `D`
+/-- `padW` writes the rest of the block at `p` (`r11`) after its first `D`
 bytes, which it keeps: the padding of a `B + D`-byte message, as `padLen`. -/
 theorem padW_ok {H : Hash} {M : Md H.P.B H.P.N H.P.L} (hs : Shape M) (hok : M.lenOk (H.P.B + H.D))
     (hD4 : H.D % 4 = 0) (hB16 : H.P.B % 16 = 0) (hL : 0 < H.P.L ∧ H.P.L ≤ 16) (hA : H.padA + 16 ≤ H.P.B)
-    (hB : H.P.B ≤ 128) {s : State} {p : Addr} (hbp : s.gpr .rbp = p)
+    (hB : H.P.B ≤ 128) {s : State} {p : Addr} (hbp : s.gpr .r11 = p)
     (hw : ∀ a n, a + n ≤ H.P.B → InRegions s.wr (p + BitVec.ofNat 64 a) n) {rest : List Instr}
     {Q : State → Prop}
     (k : ∀ s', (∀ r, r ≠ .rax → r ≠ .r12 → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr →
@@ -83,7 +83,7 @@ theorem padW_ok {H : Hash} {M : Md H.P.B H.P.N H.P.L} (hs : Shape M) (hok : M.le
         s'.mem = writeBytes s.mem (p + BitVec.ofNat 64 H.D) ([0x80] ++ List.replicate (H.padA - H.D - 1) 0) →
         WP isa (.block rest') s' Q) →
       WP isa (.block ((if H.D % 16 = 0 then
-        ([.mov32 .rax (.imm 0x80), .xop (.movq .xmm1 .rax), .movdquStore (at_ .rbp H.D) .xmm1] : List Instr)
+        ([.mov32 .rax (.imm 0x80), .xop (.movq .xmm1 .rax), .movdquStore (at_ .r11 H.D) .xmm1] : List Instr)
         else Impl.Pbkdf2.X86_64.padFrom H.D H.padA) ++ rest')) s Q := by
     intro rest' k'
     split
@@ -116,7 +116,7 @@ theorem padW_ok {H : Hash} {M : Md H.P.B H.P.N H.P.L} (hs : Shape M) (hok : M.le
   refine WP.mono (hs.lenV s₃) fun s₄ ⟨g₄, rd₄, wr₄, mem₄, _, x₄⟩ => ?_
   have r12 : s₃.gpr .r12 = BitVec.ofNat 64 (H.P.B + H.D) := by rw [u₃.gpr, zx_ofNat (by omega_arith)]
   rw [r12, M.lenOf_eq _ hok] at x₄
-  have bp₄ : s₄.gpr .rbp = p := by
+  have bp₄ : s₄.gpr .r11 = p := by
     rw [g₄ _ (by decide), u₃.other _ (by decide), g₂, RegUpd.gpr_setXmm, g₁ _ (by decide), hbp]
   refine wp_movdquStore (a := p + BitVec.ofNat 64 (H.P.B - 16)) (by rw [ea_at, bp₄, ofInt_natCast])
     (by rw [wr₄, u₃.wr, wr₂, RegUpd.wr_setXmm, wr₁]; exact hw _ _ (by omega_arith)) fun s₅ g₅ m₅ rd₅ wr₅ => ?_
@@ -157,7 +157,7 @@ theorem padW_ok {H : Hash} {M : Md H.P.B H.P.N H.P.L} (hs : Shape M) (hok : M.le
 theorem padSel_ok {H : Hash} {M : Md H.P.B H.P.N H.P.L} (hs : Shape M) (hok : M.lenOk (H.P.B + H.D))
     (hD4 : H.D % 4 = 0) (hB16 : H.P.B % 16 = 0) (hL : 0 < H.P.L ∧ H.P.L ≤ 16) (hL4 : H.P.L % 4 = 0)
     (hA : H.padA + 16 ≤ H.P.B) (hpad : H.D + 4 ≤ H.P.B - H.P.L)
-    (hB : H.P.B ≤ 128) {s : State} {p : Addr} (hbp : s.gpr .rbp = p)
+    (hB : H.P.B ≤ 128) {s : State} {p : Addr} (hbp : s.gpr .r11 = p)
     (hbx : s.gpr .rbx + BitVec.ofNat 64 (H.P.N + H.P.B - H.P.L) = p + BitVec.ofNat 64 (H.P.B - H.P.L))
     (hw : ∀ a n, a + n ≤ H.P.B → InRegions s.wr (p + BitVec.ofNat 64 a) n) {rest : List Instr}
     {Q : State → Prop}

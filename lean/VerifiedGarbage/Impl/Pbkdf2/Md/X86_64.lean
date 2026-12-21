@@ -44,7 +44,8 @@ call them, are a `Stream` (`Hash.stream`).
 
 Every function saves our caller's registers in its scratch space, after the
 working space of the functions it calls, and keeps its own variables in
-`rbx, rbp, r12–r15`, which the functions it calls preserve. Every address
+`rbx, r12–r15`, which the functions it calls preserve. `rbp` stays our
+caller's frame pointer. Every address
 and branch depends only on the pointers, the lengths and the iteration
 counts.
 -/
@@ -94,9 +95,10 @@ namespace Stream
 variable (H : Stream)
 
 /-- Where our caller's registers are saved in `scratch`: after the working
-space of the functions we call. -/
+space of the functions we call (the 8 bytes at `8 W + 8` are free:
+`pbkdf2` keeps `salt_len` there). -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 8 * H.W), (.rbp, 8 * H.W + 8), (.r12, 8 * H.W + 16), (.r13, 8 * H.W + 24),
+  [(.rbx, 8 * H.W), (.r12, 8 * H.W + 16), (.r13, 8 * H.W + 24),
     (.r14, 8 * H.W + 32), (.r15, 8 * H.W + 40)]
 
 /-- Where our buffers start in `scratch`. -/
@@ -233,8 +235,9 @@ def copyW (wide : Bool) (src : Reg) (so : Nat) (dst : Reg) (d n : Nat) : List In
 
 /-! ## HMAC's `init`
 
-Registers: `rbx` = `inner`, `r12` = `outer`, `r15` = `scratch`, `rbp` =
-`key`, `r13` = `key_len`, `r14` = the byte index; `rax`, `rcx`, `r10` and
+Registers: `rbx` = `inner`, `r12` = `outer`, `r15` = `scratch`, `r13` =
+`key_len`, `r14` = `key` until the calls of the streaming `init` are done,
+then the byte index, with `key` in `r11`; `rax`, `rcx`, `r10` and
 `xmm0`–`xmm2` are scratch for the padded keys. Each state's buffer
 receives its padded key, `K₀ ⊕ ipad` at `rbx + N` and `K₀ ⊕ opad` at
 `r12 + N`, after `init` has set its hash value; then one compression each
@@ -243,19 +246,19 @@ makes the state represent that block (`compBoth`). -/
 /-- Saving our caller's registers, and setting up ours. -/
 def initPrologue : List Instr :=
   H.stream.save ++ ([.mov .rbx (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r15 (.reg .r8),
-    .mov .rbp (.reg .rdx), .mov .r13 (.reg .rcx)] : List Instr)
+    .mov .r14 (.reg .rdx), .mov .r13 (.reg .rcx)] : List Instr)
 
 /-- The byte of which `c` is eight in every byte of `x`, through `rax`. -/
 def padConst (x : XReg) (c : BitVec 64) : List Instr :=
   [.movImm64 .rax c, .xop (.movq x .rax), .xop (.bin .punpcklqdq x x)]
 
 /-- `ipad` into every byte of the inner buffer, sixteen bytes at a time, from
-`xmm0`; then the byte index for the key, and the number of whole 16-byte
+`xmm0`; then `key` in `r11`, the byte index for it, and the number of whole 16-byte
 words of the key, in `rcx`, whose flags say whether there is one. -/
 def ipadFill : List Instr :=
   padConst .xmm0 0x3636363636363636 ++
     (List.range (H.P.B / 16)).map (fun k => .movdquStore (at_ .rbx (H.P.N + 16 * k)) .xmm0) ++
-    ([.alu32 .xor .r14 (.reg .r14), .mov .rcx (.reg .r13), .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)] : List Instr)
+    ([.mov .r11 (.reg .r14), .alu32 .xor .r14 (.reg .r14), .mov .rcx (.reg .r13), .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)] : List Instr)
 
 /-- Where the key loops store: `[rbx + r10 + N]`, with `r10` the index
 `r14` under a mask that leaves it as it is. The residue analysis cannot
@@ -266,14 +269,14 @@ def keyAt : MemOp := { base := .rbx, index := some .r10, scale := 1, disp := H.P
 inner buffer, `rcx` counting them down: what the compression function loads
 of the block is then what one store wrote, which a core forwards. -/
 def keyLoop16 : Prog isa :=
-  .loop (.block [.movdquLoad .xmm1 (byteAt .rbp 0), .xop (.bin .pxor .xmm1 .xmm0),
+  .loop (.block [.movdquLoad .xmm1 (byteAt .r11 0), .xop (.bin .pxor .xmm1 .xmm0),
     .mov .r10 (.reg .r14), .alu .and .r10 (.imm (BitVec.ofNat 32 (H.P.B - 16))),
     .movdquStore H.keyAt .xmm1, .alu .add .r14 (.imm 16), .alu .sub .rcx (.imm 1)]) .ne
 
 /-- The key's other bytes, XORed with `ipad`, over the inner buffer, up to
 `key_len`. -/
 def keyLoop : Prog isa :=
-  .loop (.block [.movzx8 .rax (byteAt .rbp 0), .alu32 .xor .rax (.imm 0x36),
+  .loop (.block [.movzx8 .rax (byteAt .r11 0), .alu32 .xor .rax (.imm 0x36),
     .mov .r10 (.reg .r14), .alu .and .r10 (.imm (BitVec.ofNat 32 (H.P.B - 1))),
     .store8 H.keyAt .rax, .alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r13)]) .ne
 
@@ -314,25 +317,25 @@ that block and the `D`-byte digest, is one compression of the outer hash
 value with the block of the digest and the padding of a `B + D`-byte
 message, as in `iterate` (`Impl/Pbkdf2/X86_64.lean`). The inner state is no
 longer needed, so it holds them: its hash value at `rbx` and the block in
-its buffer, at `rbp = rbx + N`. -/
+its buffer, at `r11 = rbx + N`. -/
 
 /-- Where the padding's 16-byte words start: the first multiple of 16
 after `D` (`D` itself holds `0x80`). -/
 def padA : Nat := 16 * (H.D / 16 + 1)
 
 /-- The rest of the outer block after the `D`-byte digest, the end of a
-`B + D`-byte message, at `rbp`, in 16-byte stores where it can: `0x80` and
+`B + D`-byte message, at `r11`, in 16-byte stores where it can: `0x80` and
 zeros up to `padA` (one 16-byte store when `D` is a multiple of 16, words
 otherwise), zeros up to the last 16 bytes, and those (zeros, then the length
 field) as `P.lenV` builds them in `xmm7` from the length in `r12`. -/
 def padW : List Instr :=
   (if H.D % 16 = 0 then
-    ([.mov32 .rax (.imm 0x80), .xop (.movq .xmm1 .rax), .movdquStore (at_ .rbp H.D) .xmm1] : List Instr)
+    ([.mov32 .rax (.imm 0x80), .xop (.movq .xmm1 .rax), .movdquStore (at_ .r11 H.D) .xmm1] : List Instr)
   else Impl.Pbkdf2.X86_64.padFrom H.D H.padA) ++
     .xop (.bin .pxor .xmm0 .xmm0) ::
-    (List.range ((H.P.B - 16 - H.padA) / 16)).map (fun k => .movdquStore (at_ .rbp (H.padA + 16 * k)) .xmm0) ++
+    (List.range ((H.P.B - 16 - H.padA) / 16)).map (fun k => .movdquStore (at_ .r11 (H.padA + 16 * k)) .xmm0) ++
     .mov32 .r12 (.imm (BitVec.ofNat 32 (H.P.B + H.D))) :: H.P.lenV ++
-    ([.movdquStore (at_ .rbp (H.P.B - 16)) .xmm7] : List Instr)
+    ([.movdquStore (at_ .r11 (H.P.B - 16)) .xmm7] : List Instr)
 
 /-- Whether `finalize` moves 16 bytes at a time (`copyWide`, `padW`): for
 the SHA-512 family's 128-byte blocks. For 64-byte blocks the 32-bit copies
@@ -347,14 +350,14 @@ buffer, then the padding after it (`padSel`), and the block's address for
 the compression function. -/
 def finMid : List Instr :=
   copyW H.wide .r12 0 .rbx 0 H.P.N ++ copyW H.wide .r15 H.stream.buf .rbx H.P.N H.D ++
-    ([.mov .rbp (.reg .rbx), .alu .add .rbp (.imm (BitVec.ofNat 32 H.P.N))] : List Instr) ++
-    H.padSel ++ ([.mov .rsi (.reg .rbp)] : List Instr)
+    Impl.Pbkdf2.X86_64.blkAddr H.P ++ H.padSel ++ ([.mov .rsi (.reg .r11)] : List Instr)
 
 /-- The MAC to `out`: the digest of the hash value, written there directly,
 or for a digest shorter than the hash value (`P.out` writes `N` bytes) into
 the block and its first `D` bytes copied; and our caller's registers back. -/
 def finOut : List Instr :=
-  (if H.D < H.P.N then H.P.out ++ copyW H.wide .rbp 0 .r13 0 H.D else .mov .rbp (.reg .r13) :: H.P.out) ++
+  (if H.D < H.P.N then Impl.Pbkdf2.X86_64.blkAddr H.P ++ H.P.out ++ copyW H.wide .r11 0 .r13 0 H.D
+    else .mov .r11 (.reg .r13) :: H.P.out) ++
     H.stream.restore
 
 def hmacFin : Prog isa :=
@@ -377,13 +380,16 @@ def iterate : Prog isa := Impl.Pbkdf2.X86_64.iterate H.P H.D H.compN H.compC
 bytes); then come our caller's registers, `out` and `c - 1`, the HMAC key's
 inner and outer streaming states, the inner state after the salt, a
 working state, `U`, `T`, the hashed password and `INT (i)`. Registers, until
-the salt is absorbed: `rbx` = `password`, `rbp` = `password_len`, `r12` =
-`salt`, `r13` = `salt_len`; then `rbx` = `i`, `rbp` = `salt_len`, `r12` = the
-bytes of output left, `r13` = where they go. `r15` = `scratch`, and `r14` is
-the byte index. -/
+the salt is absorbed: `rbx` = `password`, `r14` = `password_len` (until the
+key is ready), `r12` = `salt`, `r13` = `salt_len`; then `rbx` = `i`, `r12` =
+the bytes of output left, `r13` = where they go. `r15` = `scratch`, and `r14`
+is the byte index. -/
 
 /-- Where our caller's registers are saved. -/
 def sv : Nat := 8 * H.W
+
+/-- Where `salt_len` is kept, between our caller's registers. -/
+def slO : Nat := H.sv + 8
 
 /-- Where `out` and `c - 1` are kept. -/
 def outO : Nat := H.sv + 48
@@ -408,29 +414,29 @@ def hh : Stream := { H.stream with W := H.W }
 /-- Load `scratch` from the stack, keeping `c` in `r10`. -/
 def loadScr : List Instr := [.mov .r10 (.reg .r8), .mov .r8 (.mem (at_ .rsp 16))]
 
-/-- Save our caller's registers, keep `out` and `c - 1`, and set up ours;
+/-- Save our caller's registers, keep `salt_len`, `out` and `c - 1`, and set up ours;
 then compare the password's length with the block size. -/
 def entry : List Instr :=
   H.hh.save ++
-    ([.mov .r15 (.reg .r8), .store (at_ .r15 H.outO) .r9, .mov32 .rax (.reg .r10),
+    ([.mov .r15 (.reg .r8), .store (at_ .r15 H.slO) .rcx, .store (at_ .r15 H.outO) .r9, .mov32 .rax (.reg .r10),
       .alu .sub .rax (.imm 1), .store (at_ .r15 H.cO) .rax,
-      .mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx), .mov .r13 (.reg .rcx),
-      .alu .cmp .rbp (.imm (BitVec.ofNat 32 (H.P.B + 1)))] : List Instr)
+      .mov .rbx (.reg .rdi), .mov .r14 (.reg .rsi), .mov .r12 (.reg .rdx), .mov .r13 (.reg .rcx),
+      .alu .cmp .r14 (.imm (BitVec.ofNat 32 (H.P.B + 1)))] : List Instr)
 
 /-- A password longer than a block: its digest, into `scratch`, is the key. -/
 def hashKey : Prog isa :=
   .seq (.block (scr .rdi H.stWO))
   (.seq (.call H.initN H.initC)
-  (.seq (.block (scr .rdi H.stWO ++ ([.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.reg .rbx), .mov .rcx (.reg .rbp),
+  (.seq (.block (scr .rdi H.stWO ++ ([.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.reg .rbx), .mov .rcx (.reg .r14),
       .mov .r8 (.reg .r15)] : List Instr)))
   (.seq (.call H.updN H.updC)
-  (.seq (.block (scr .rdi H.stWO ++ ([.mov .rsi (.reg .rbp)] : List Instr) ++ scr .rdx H.hkO ++ ([.mov .rcx (.reg .r15)] : List Instr)))
+  (.seq (.block (scr .rdi H.stWO ++ ([.mov .rsi (.reg .r14)] : List Instr) ++ scr .rdx H.hkO ++ ([.mov .rcx (.reg .r15)] : List Instr)))
   (.seq (.call H.finN H.finC)
     (.block (scr .rdx H.hkO ++ ([.mov32 .rcx (.imm (BitVec.ofNat 32 H.D))] : List Instr))))))))
 
 /-- The key (at `rdx`, `rcx` bytes). -/
 def key : Prog isa :=
-  .ite .ae H.hashKey (.block [.mov .rdx (.reg .rbx), .mov .rcx (.reg .rbp)])
+  .ite .ae H.hashKey (.block [.mov .rdx (.reg .rbx), .mov .rcx (.reg .r14)])
 
 /-- HMAC's states for the key, then the inner one after the salt. -/
 def setup : Prog isa :=
@@ -443,7 +449,7 @@ def setup : Prog isa :=
 
 /-- The registers of the loop over the blocks of the output. -/
 def loopRegs : List Instr :=
-  [.mov .rbp (.reg .r13), .mov .r13 (.mem (at_ .r15 H.outO)), .mov .r12 (.mem (at_ .rsp 8)),
+  [.mov .r13 (.mem (at_ .r15 H.outO)), .mov .r12 (.mem (at_ .rsp 8)),
     .mov32 .rbx (.imm 1), .alu .test .r12 (.reg .r12)]
 
 /-- The loop copying `rcx` bytes of `T` to `r13`. -/
@@ -455,14 +461,14 @@ def outLoop : Prog isa :=
 /-- `INT (i)`, and `update`'s arguments: the working state and `INT (i)`. -/
 def intArgs : List Instr :=
   ([.mov32 .rax (.reg .rbx), .bswap32 .rax, .store32 (at_ .r15 H.intO) .rax] : List Instr) ++
-    scr .rdi H.stWO ++ ([.mov .rsi (.reg .rbp), .alu .add .rsi (.imm (BitVec.ofNat 32 H.P.B))] : List Instr) ++
+    scr .rdi H.stWO ++ ([.mov .rsi (.mem (at_ .r15 H.slO)), .alu .add .rsi (.imm (BitVec.ofNat 32 H.P.B))] : List Instr) ++
     scr .rdx H.intO ++ ([.mov32 .rcx (.imm 4), .mov .r8 (.reg .r15)] : List Instr)
 
 /-- HMAC's `finalize`'s arguments: the working state, the outer state, the
 bytes absorbed and `U`. -/
 def finArgs : List Instr :=
   scr .rdi H.stWO ++ scr .rsi H.st1O ++
-    ([.mov .rdx (.reg .rbp), .alu .add .rdx (.imm (BitVec.ofNat 32 (H.P.B + 4)))] : List Instr) ++ scr .rcx H.uO ++
+    ([.mov .rdx (.mem (at_ .r15 H.slO)), .alu .add .rdx (.imm (BitVec.ofNat 32 (H.P.B + 4)))] : List Instr) ++ scr .rcx H.uO ++
     ([.mov .r8 (.reg .r15)] : List Instr)
 
 /-- `iterate`'s arguments: the key's states, `U`, `c - 1` and `T`. -/

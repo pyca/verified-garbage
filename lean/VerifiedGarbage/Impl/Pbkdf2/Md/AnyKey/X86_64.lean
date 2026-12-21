@@ -15,7 +15,7 @@ takes a key of at most a block) is called with the key or its digest.
 working space of the functions we call (`8 W` bytes), our caller's registers
 (at `sv`), and for a long key the working state (at `stWO`) and its digest
 (at `hkO`). The registers are `pbkdf2`'s up to the key, so that `Hash.key`
-makes it: `rbx` = `key`, `rbp` = `key_len`, `r12` = `inner`, `r13` =
+makes it: `rbx` = `key`, `r14` = `key_len`, `r12` = `inner`, `r13` =
 `outer`, `r15` = `scratch`. The only branch is on `key_len`, which is public.
 
 The digest stays in `scratch`, which the cleanup of the function that
@@ -37,9 +37,9 @@ variable (H : Hash)
 /-- Saving our caller's registers and setting up ours; then comparing the
 key's length with the block size. -/
 def anyEntry : List Instr :=
-  H.hh.save ++ ([.mov .r15 (.reg .r8), .mov .rbx (.reg .rdx), .mov .rbp (.reg .rcx),
+  H.hh.save ++ ([.mov .r15 (.reg .r8), .mov .rbx (.reg .rdx), .mov .r14 (.reg .rcx),
     .mov .r12 (.reg .rdi), .mov .r13 (.reg .rsi),
-    .alu .cmp .rbp (.imm (BitVec.ofNat 32 (H.P.B + 1)))] : List Instr)
+    .alu .cmp .r14 (.imm (BitVec.ofNat 32 (H.P.B + 1)))] : List Instr)
 
 /-- HMAC's `init`'s states and working space (its key is in `rdx`, `rcx`). -/
 def anyArgs : List Instr := [.mov .rdi (.reg .r12), .mov .rsi (.reg .r13), .mov .r8 (.reg .r15)]

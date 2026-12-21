@@ -210,6 +210,7 @@ structure KR (s₀ s : State) : Prop where
   wr : s.wr = s₀.wr
   rsp : s.gpr .rsp = s₀.gpr .rsp
   r15 : s.gpr .r15 = scr s₀
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   saved : SavedRegs H.hh (scr s₀) s₀ s.mem
   frame : Frame [innR H s₀, outR H s₀, scR H s₀, stkR s₀] s₀.mem s.mem
 
@@ -219,13 +220,14 @@ include hp hz
 
 omit hp hz in
 theorem KR.keep {s s' : State} (h : KR (H := H) s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hsp : s'.gpr .rsp = s.gpr .rsp) (h15 : s'.gpr .r15 = s.gpr .r15) {rs : List Region}
+    (hsp : s'.gpr .rsp = s.gpr .rsp) (h15 : s'.gpr .r15 = s.gpr .r15) (hbp : s'.gpr .rbp = s.gpr .rbp)
+    {rs : List Region}
     (hf : Frame rs s.mem s'.mem) (hd : ∀ r ∈ rs, (hdrR H s₀).Disjoint r)
     (hsub : ∀ r ∈ rs, ∃ r' ∈ [innR H s₀, outR H s₀, scR H s₀, stkR s₀], Region.Sub r r') :
     KR (H := H) s₀ s' := by
   have hs : Region.Sub (VG.Proof.Pbkdf2.Md.X86_64.Calls.saveR H.hh (scr s₀)) (hdrR H s₀) :=
     Region.sub_prefix (Nat.le_refl _)
-  exact ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.rsp, h15.trans h.r15,
+  exact ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.rsp, h15.trans h.r15, hbp.trans h.rbp,
     SavedRegs.frame H.hh h.saved hf fun r hr => (hd r hr).sub_left hs, h.frame.trans (hf.sub hsub)⟩
 
 /-- What a call leaves, writing the states, parts of `scratch` after its
@@ -236,7 +238,8 @@ theorem KR.call {s s' : State} (h : KR (H := H) s₀ s) (hrd : s'.rd = s.rd) (hw
     (hw : ∀ r ∈ ws, r = innR H s₀ ∨ r = outR H s₀ ∨ (∃ k, r = ⟨scr s₀, k⟩ ∧ k ≤ 8 * H.W) ∨
       ∃ o k, r = sR s₀ o k ∧ H.st0O ≤ o ∧ o + k ≤ (H.W + H.S) * 8) :
     KR (H := H) s₀ s' := by
-  refine h.keep hrd hwr (hcs _ (by simp [calleeSaved])) (hcs _ (by simp [calleeSaved])) hf
+  refine h.keep hrd hwr (hcs _ (by simp [calleeSaved])) (hcs _ (by simp [calleeSaved]))
+    (hcs _ (by simp [calleeSaved])) hf
     (fun r hr => ?_) (fun r hr => ?_)
   · rcases List.mem_append.mp hr with hr | hr
     · rcases hw r hr with rfl | rfl | ⟨k, rfl, hk⟩ | ⟨o, k, rfl, h₁, h₂⟩
@@ -287,7 +290,7 @@ end
 structure KE (s₀ s : State) : Prop where
   kr : KR (H := H) s₀ s
   rbx : s.gpr .rbx = key s₀
-  rbp : s.gpr .rbp = s₀.gpr .rcx
+  r14 : s.gpr .r14 = s₀.gpr .rcx
   r12 : s.gpr .r12 = inn s₀
   r13 : s.gpr .r13 = out s₀
 
@@ -304,7 +307,7 @@ theorem entry_ok : WP isa (.block H.anyEntry) s₀ fun s => KE (H := H) s₀ s �
     fun s₁ g₁ rd₁ wr₁ f₁ sv₁ => ?_
   refine wp_mov fun s₂ u₂ _ _ => wp_mov fun s₃ u₃ _ _ => wp_mov fun s₄ u₄ _ _ =>
     wp_mov fun s₅ u₅ _ _ => wp_mov fun s₆ u₆ _ _ => wp_cmpi fun s₇ g₇ m₇ rd₇ wr₇ c₇ _ => WP.block_nil ?_
-  have g : ∀ r, r ≠ .r15 → r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .r13 → s₇.gpr r = s₀.gpr r :=
+  have g : ∀ r, r ≠ .r15 → r ≠ .rbx → r ≠ .r14 → r ≠ .r12 → r ≠ .r13 → s₇.gpr r = s₀.gpr r :=
     fun r h₁ h₂ h₃ h₄ h₅ => by
       rw [g₇, u₆.other r h₅, u₅.other r h₄, u₄.other r h₃, u₃.other r h₂, u₂.other r h₁, g₁]
   have m₇' : s₇.mem = s₁.mem := by rw [m₇, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem]
@@ -313,6 +316,7 @@ theorem entry_ok : WP isa (.block H.anyEntry) s₀ fun s => KE (H := H) s₀ s �
     g _ (by decide) (by decide) (by decide) (by decide) (by decide),
     by rw [g₇, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.gpr, g₁],
+    g _ (by decide) (by decide) (by decide) (by decide) (by decide),
     m₇' ▸ sv₁,
     m₇' ▸ f₁.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -338,13 +342,14 @@ section
 variable {s₀ : State} (hp : Pre (H := H) s₀) (hz : PSizes H)
 
 theorem KR.same {s s' : State} (h : KR (H := H) s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hsp : s'.gpr .rsp = s.gpr .rsp) (h15 : s'.gpr .r15 = s.gpr .r15) (hm : s'.mem = s.mem) :
+    (hsp : s'.gpr .rsp = s.gpr .rsp) (h15 : s'.gpr .r15 = s.gpr .r15) (hbp : s'.gpr .rbp = s.gpr .rbp)
+    (hm : s'.mem = s.mem) :
     KR (H := H) s₀ s' :=
-  h.keep hrd hwr hsp h15 (rs := []) (hm ▸ Frame.refl [] s.mem) (fun _ h => by simp at h) (fun _ h => by simp at h)
+  h.keep hrd hwr hsp h15 hbp (rs := []) (hm ▸ Frame.refl [] s.mem) (fun _ h => by simp at h) (fun _ h => by simp at h)
 
 theorem KR.upd {s s' : State} (h : KR (H := H) s₀ s) {d : Reg} {v : BitVec 64} (u : Upd s s' d v)
-    (hd : d ≠ .r15 ∧ d ≠ .rsp) : KR (H := H) s₀ s' :=
-  h.same u.rd u.wr (u.other _ hd.2.symm) (u.other _ hd.1.symm) u.mem
+    (hd : d ≠ .r15 ∧ d ≠ .rsp ∧ d ≠ .rbp) : KR (H := H) s₀ s' :=
+  h.same u.rd u.wr (u.other _ hd.2.1.symm) (u.other _ hd.1.symm) (u.other _ hd.2.2.symm) u.mem
 
 /-- `d ← scratch + o`. -/
 theorem scr_ok {s : State} {d : Reg} (h15 : s.gpr .r15 = scr s₀) {o : Nat} (ho : o < 2 ^ 31)
@@ -379,10 +384,10 @@ theorem cov_low {s : State} (h : KR (H := H) s₀ s) {n : Nat} (hn : n ≤ (H.W 
   sub_of_self (in_wr hp h) hn
 
 theorem KE.upd {s s' : State} (h : KE (H := H) s₀ s) {d : Reg} {v : BitVec 64} (u : Upd s s' d v)
-    (hd : d ∉ eregs) : KE (H := H) s₀ s' := by
-  have ne : ∀ r ∈ eregs, r ≠ d := fun r hr e => hd (e ▸ hr)
-  exact ⟨h.kr.upd u ⟨(ne _ (by simp)).symm, (ne _ (by simp)).symm⟩, by rw [u.other _ (ne _ (by simp)), h.rbx],
-    by rw [u.other _ (ne _ (by simp)), h.rbp], by rw [u.other _ (ne _ (by simp)), h.r12],
+    (hd : d ∉ Reg.rbp :: eregs) : KE (H := H) s₀ s' := by
+  have ne : ∀ r ∈ Reg.rbp :: eregs, r ≠ d := fun r hr e => hd (e ▸ hr)
+  exact ⟨h.kr.upd u ⟨(ne _ (by simp)).symm, (ne _ (by simp)).symm, (ne _ (by simp)).symm⟩, by rw [u.other _ (ne _ (by simp)), h.rbx],
+    by rw [u.other _ (ne _ (by simp)), h.r14], by rw [u.other _ (ne _ (by simp)), h.r12],
     by rw [u.other _ (ne _ (by simp)), h.r13]⟩
 
 include hp hz in
@@ -393,14 +398,14 @@ theorem KE.call {s s' : State} (h : KE (H := H) s₀ s) (hrd : s'.rd = s.rd) (hw
       ∃ o k, r = sR s₀ o k ∧ H.st0O ≤ o ∧ o + k ≤ (H.W + H.S) * 8) : KE (H := H) s₀ s' :=
   ⟨h.kr.call hp hz hrd hwr hcs hn hf fun r hr => .inr (.inr (hw r hr)),
     by rw [hcs _ (by simp [calleeSaved]), h.rbx],
-    by rw [hcs _ (by simp [calleeSaved]), h.rbp], by rw [hcs _ (by simp [calleeSaved]), h.r12],
+    by rw [hcs _ (by simp [calleeSaved]), h.r14], by rw [hcs _ (by simp [calleeSaved]), h.r12],
     by rw [hcs _ (by simp [calleeSaved]), h.r13]⟩
 
 end
 
 /-! ## The key
 
-As `pbkdf2`'s (`Pbk.key_ok`), for the key and its length in `rbx` and `rbp`. -/
+As `pbkdf2`'s (`Pbk.key_ok`), for the key and its length in `rbx` and `r14`. -/
 
 /-- The key HMAC's `init` gets: the key, or the digest of a key longer than a
 block, in `scratch`; either gives the same `K₀`. -/
@@ -433,7 +438,7 @@ theorem hk2_ok (hH : HashOK H) {s : State} (h : KE (H := H) s₀ s) (hdi : s.gpr
 /-- `update`'s arguments: the key. -/
 theorem hk3_ok (hH : HashOK H) {s : State} (h : KE (H := H) s₀ s) (hr : hH.SH.Repr s.mem (A s₀ H.stWO) []) :
     WP isa (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.stWO ++ ([.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.reg .rbx),
-      .mov .rcx (.reg .rbp), .mov .r8 (.reg .r15)] : List Instr))) s fun t => KE (H := H) s₀ t ∧
+      .mov .rcx (.reg .r14), .mov .r8 (.reg .r15)] : List Instr))) s fun t => KE (H := H) s₀ t ∧
       VG.Proof.Pbkdf2.Md.X86_64.Calls.UpdArgs hH.stream t (A s₀ H.stWO) (key s₀) (scr s₀) (kln s₀) ∧
       t.gpr .rsi = BitVec.ofNat 64 0 ∧ hH.SH.Repr t.mem (A s₀ H.stWO) [] := by
   have hWb : hH.stream.Wb = H.P.so + 48 := rfl
@@ -449,7 +454,7 @@ theorem hk3_ok (hH : HashOK H) {s : State} (h : KE (H := H) s₀ s) (hr : hH.SH.
       rdx := by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide),
           u₃.other _ (by decide), h.rbx]
       rcx := by rw [u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide),
-          u₃.other _ (by decide), h.rbp]
+          u₃.other _ (by decide), h.r14]
       r8 := by rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
           u₃.other _ (by decide), h.kr.r15]
       cd := VG.Proof.Hmac.Generic.Common.covers_one (List.mem_append_left _ (by rw [k₇.kr.rd, hp.rd]; simp))
@@ -485,7 +490,7 @@ theorem hk4_ok (hH : HashOK H) {s : State} (h : KE (H := H) s₀ s)
 /-- `finalize`'s arguments: the digest into `scratch`. -/
 theorem hk5_ok (hH : HashOK H) {s : State} (h : KE (H := H) s₀ s)
     (hr : hH.SH.Repr s.mem (A s₀ H.stWO) (bytesAt s₀.mem (key s₀) (kln s₀))) :
-    WP isa (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.stWO ++ ([.mov .rsi (.reg .rbp)] : List Instr) ++
+    WP isa (.block (VG.Impl.Pbkdf2.Md.X86_64.scr .rdi H.stWO ++ ([.mov .rsi (.reg .r14)] : List Instr) ++
       VG.Impl.Pbkdf2.Md.X86_64.scr .rdx H.hkO ++ ([.mov .rcx (.reg .r15)] : List Instr))) s fun t =>
       KE (H := H) s₀ t ∧ VG.Proof.Pbkdf2.Md.X86_64.Calls.FinArgs hH.stream t (A s₀ H.stWO) (A s₀ H.hkO) (scr s₀) ∧
       t.gpr .rsi = s₀.gpr .rcx ∧ hH.SH.Repr t.mem (A s₀ H.stWO) (bytesAt s₀.mem (key s₀) (kln s₀)) := by
@@ -497,7 +502,7 @@ theorem hk5_ok (hH : HashOK H) {s : State} (h : KE (H := H) s₀ s)
     fun s₁₁ u₁₁ => wp_mov fun s₁₂ u₁₂ _ _ => WP.block_nil ?_
   have k₁₂ := (((h.upd u₉ (by decide)).upd u₁₀ (by decide)).upd u₁₁ (by decide)).upd u₁₂ (by decide)
   refine ⟨k₁₂, ?_, by rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.gpr, u₉.other _ (by decide),
-    h.rbp], by rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem]; exact hr⟩
+    h.r14], by rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem]; exact hr⟩
   exact
     { rdi := by rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr]
       rdx := by rw [u₁₂.other _ (by decide), u₁₁.gpr]
@@ -588,7 +593,7 @@ theorem key_ok (hH : HashOK H) {s : State} (h : KE (H := H) s₀ s)
     rw [e₁, e₂]
     refine wp_mov fun t₁ u₁ _ _ => wp_mov fun t₂ u₂ _ _ => WP.block_nil ?_
     refine ⟨(h.upd u₁ (by decide)).upd u₂ (by decide), by rw [u₂.other _ (by decide), u₁.gpr, h.rbx],
-      by rw [u₂.gpr, u₁.other _ (by decide), h.rbp], ⟨.inl ⟨rfl, rfl⟩, by omega_using [hshort], ?_⟩⟩
+      by rw [u₂.gpr, u₁.other _ (by decide), h.r14], ⟨.inl ⟨rfl, rfl⟩, by omega_using [hshort], ?_⟩⟩
     rw [u₂.mem, u₁.mem, h.kr.keyBytes hp]
 
 /-- The key's region: where HMAC's `init` may read it. -/
@@ -681,7 +686,7 @@ theorem correct (hH : HashOK H) (hI : Verified X86_64.target H.hmacInit (initG h
   refine WP.seq (WP.mono (key_ok hp hz hH k₁ cf) fun s₂ ⟨k₂, dx₂, cx₂, ka⟩ => ?_)
   refine WP.seq (WP.mono (args_ok hp hz hH k₂ dx₂ cx₂ ka) fun s₃ ⟨k₃, a₃, h₃⟩ => ?_)
   refine WP.seq (WP.mono (call_ok hp hz hH hI hIsp hId k₃ a₃ h₃) fun s₄ ⟨k₄, i₄, o₄⟩ => ?_)
-  refine WP.mono (VG.Proof.Pbkdf2.Md.X86_64.Calls.restore_ok H.hh k₄.r15 hW k₄.saved (in_wr hp k₄)
+  refine WP.mono (VG.Proof.Pbkdf2.Md.X86_64.Calls.restore_ok H.hh k₄.r15 k₄.rbp hW k₄.saved (in_wr hp k₄)
     (by show 8 * H.W + 48 ≤ (H.W + H.S) * 8; exact hz.o_W8_48_le_L))
     fun s' ⟨hm, _, _, hg, ho⟩ => ⟨⟨fun r hr => ?_, by rw [hm, k₄.ret hp]⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -761,7 +766,7 @@ theorem ke_agree {s s' : State} (h : KE (H := H) s₀ s) (h' : KE (H := H) s₀'
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [h.rbx, h'.rbx, key_eq hq]
-  · rw [h.rbp, h'.rbp, hq.rcx]
+  · rw [h.r14, h'.r14, hq.rcx]
   · rw [h.r12, h'.r12]; exact hq.rdi
   · rw [h.r13, h'.r13]; exact hq.rsi
   · exact kr_agree hq h.kr h'.kr _ (by simp)
@@ -955,6 +960,7 @@ theorem core_hmacInitAny (hb : H.compBoth.allInstrs p = true) (h : (core H).hmac
   simp only [Hash.hmacInitAny, Hash.key, Hash.hashKey, Hash.hmacInit, Hash.initKeys, Hash.updC, Hash.finC,
     Hash.stream, Impl.Pbkdf2.Md.X86_64.Stream.callInit,
     Impl.MdStream.X86_64.update, Impl.MdStream.X86_64.updateBody, Impl.MdStream.X86_64.updateTail,
+    Impl.MdStream.X86_64.keepR11,
     Impl.MdStream.X86_64.compressN, Impl.MdStream.X86_64.compressAt, Impl.MdStream.X86_64.compressWith,
     Impl.MdStream.X86_64.finalize, Impl.MdStream.X86_64.finalizeBody,
     core, coreBoth, Code.allInstrs, hc, hi, hb, Bool.and_true, Bool.true_and] at h ⊢
@@ -967,6 +973,7 @@ theorem core_hmacInitAny_xdepth (hc : H.compC.x86_64Depth = 0) (hi : H.initC.x86
   simp only [Hash.hmacInitAny, Hash.key, Hash.hashKey, Hash.hmacInit, Hash.initKeys, Hash.updC, Hash.finC,
     Hash.stream, Impl.Pbkdf2.Md.X86_64.Stream.callInit,
     Impl.MdStream.X86_64.update, Impl.MdStream.X86_64.updateBody, Impl.MdStream.X86_64.updateTail,
+    Impl.MdStream.X86_64.keepR11,
     Impl.MdStream.X86_64.compressN, Impl.MdStream.X86_64.compressAt, Impl.MdStream.X86_64.compressWith,
     Impl.MdStream.X86_64.finalize, Impl.MdStream.X86_64.finalizeBody,
     core, coreBoth, Code.x86_64Depth, hc, hi, hb] at h ⊢
@@ -979,6 +986,7 @@ theorem hmacInitAny_depth (hc : H.compC.depth = 0) (hi : H.initC.depth = 0) (hb 
   simp only [Hash.hmacInitAny, Hash.key, Hash.hashKey, Hash.hmacInit, Hash.initKeys, Hash.updC, Hash.finC,
     Hash.stream, Impl.Pbkdf2.Md.X86_64.Stream.callInit,
     Impl.MdStream.X86_64.update, Impl.MdStream.X86_64.updateBody, Impl.MdStream.X86_64.updateTail,
+    Impl.MdStream.X86_64.keepR11,
     Impl.MdStream.X86_64.compressN, Impl.MdStream.X86_64.compressAt, Impl.MdStream.X86_64.compressWith,
     Impl.MdStream.X86_64.finalize, Impl.MdStream.X86_64.finalizeBody, Impl.MdStream.X86_64.updateHead,
     Impl.MdStream.X86_64.fill, Impl.MdStream.X86_64.finalizeStart, Impl.MdStream.X86_64.finalizePad,

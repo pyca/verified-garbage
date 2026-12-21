@@ -99,7 +99,7 @@ theorem coreOKS (so : Nat) (hso : SoOk so) (D : Nat) (hD : DOk D) : CoreOK (core
         ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩,
         ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
       iter := ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩,
-        ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+        ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
       hinit := {
         pro := ⟨?_, ?_⟩
         argI := List.forall_mem_cons.mpr ⟨⟨?_, ?_⟩, List.forall_mem_cons.mpr ⟨⟨?_, ?_⟩, List.forall_mem_nil _⟩⟩
@@ -145,7 +145,7 @@ abbrev IVs (iv : Spec.Sha512.HashValue) : Prop := iv = H0_384 ∨ iv = H0_512 �
 
 /-- The arguments of a function that compresses two blocks at once are set
 up from registers that hold nothing secret. -/
-theorem pairArgs_taint : ∃ hc, (Taint.check taint (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r15, .rsp])
+theorem pairArgs_taint : ∃ hc, (Taint.check taint (Taint.ofRegs [.rbx, .r12, .r13, .r15, .rsp])
     (.block (Impl.Pbkdf2.Md.X86_64.pairArgs Impl.Sha512.X86_64.Stream.params.N)) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 

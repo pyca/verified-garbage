@@ -39,17 +39,17 @@ open VG.Impl.Sha512.X86_64.Stream (Callee outHi params384 params512_256 params51
 
 /-- `out64 n` writes the first `8 n` bytes of the digest. -/
 theorem out64_take {n : Nat} (hn : n ≤ 8) (s : State) (hin : InRegions (s.rd ++ s.wr) (s.gpr .rbx) 64)
-    (hout : InRegions s.wr (s.gpr .rbp) (8 * n)) (hd : Region.Disjoint ⟨s.gpr .rbx, 64⟩ ⟨s.gpr .rbp, 8 * n⟩) :
+    (hout : InRegions s.wr (s.gpr .r11) (8 * n)) (hd : Region.Disjoint ⟨s.gpr .rbx, 64⟩ ⟨s.gpr .r11, 8 * n⟩) :
     WP isa (.block (out64 n)) s fun s' => (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
-      s'.wr = s.wr ∧ s'.mem = writeBytes s.mem (s.gpr .rbp) ((md.digest (md.stateAt s.mem (s.gpr .rbx))).take (8 * n)) :=
+      s'.wr = s.wr ∧ s'.mem = writeBytes s.mem (s.gpr .r11) ((md.digest (md.stateAt s.mem (s.gpr .rbx))).take (8 * n)) :=
   (out64_ok (n := n) (by omega_using [hn]) (inRegions_prefix hin (by omega_using [hn])) hout (hd.sub_left (Region.sub_prefix (by omega_using [hn])))).mono
     fun _ ⟨g, rd, wr, m⟩ => ⟨g, rd, wr, by rw [m, digest_take _ _ hn]⟩
 
 /-- `out64 3 ++ outHi 3` writes the first 28 bytes of the digest. -/
 theorem out224_ok (s : State) (hin : InRegions (s.rd ++ s.wr) (s.gpr .rbx) 64)
-    (hout : InRegions s.wr (s.gpr .rbp) 28) (hd : Region.Disjoint ⟨s.gpr .rbx, 64⟩ ⟨s.gpr .rbp, 28⟩) :
+    (hout : InRegions s.wr (s.gpr .r11) 28) (hd : Region.Disjoint ⟨s.gpr .rbx, 64⟩ ⟨s.gpr .r11, 28⟩) :
     WP isa (.block (out64 3 ++ outHi 3)) s fun s' => (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
-      s'.wr = s.wr ∧ s'.mem = writeBytes s.mem (s.gpr .rbp) ((md.digest (md.stateAt s.mem (s.gpr .rbx))).take 28) := by
+      s'.wr = s.wr ∧ s'.mem = writeBytes s.mem (s.gpr .r11) ((md.digest (md.stateAt s.mem (s.gpr .rbx))).take 28) := by
   rw [WP.block_append_iff]
   refine (out64_ok (n := 3) (by decide) (inRegions_prefix hin (by decide)) (inRegions_prefix hout (by decide))
     ((hd.sub_left (Region.sub_prefix (by decide))).sub_right (Region.sub_prefix (by decide)))).mono
@@ -60,7 +60,7 @@ theorem out224_ok (s : State) (hin : InRegions (s.rd ++ s.wr) (s.gpr .rbx) 64)
   -- The high half of word 3 is not yet overwritten.
   have hread : s₁.mem.readW (s.gpr .rbx + BitVec.ofNat 64 28) 32 = s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 28) 32 := by
     rw [m₁]
-    refine (writeBytes_frame _ _ _ (R := ⟨s.gpr .rbp, 28⟩) ?_).readW
+    refine (writeBytes_frame _ _ _ (R := ⟨s.gpr .r11, 28⟩) ?_).readW
       (r := ⟨s.gpr .rbx + BitVec.ofNat 64 28, 4⟩) (Region.contains_self _ _) ?_ (by decide)
     · rw [hl]
       simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
@@ -71,7 +71,7 @@ theorem out224_ok (s : State) (hin : InRegions (s.rd ++ s.wr) (s.gpr .rbx) 64)
       exact hd.sub_left (sub_offset (by decide) (by decide))
   refine wp_mov32m (a := s.gpr .rbx + BitVec.ofNat 64 28)
     (by rw [ea_at, g₁ _ (by decide), ofInt_natCast]) (by rw [rd₁, wr₁]; exact InRegions.offset hin (by decide) (by decide))
-    fun s₂ u₂ => wp_bswap32 fun s₃ u₃ => wp_store32 (a := s.gpr .rbp + BitVec.ofNat 64 24)
+    fun s₂ u₂ => wp_bswap32 fun s₃ u₃ => wp_store32 (a := s.gpr .r11 + BitVec.ofNat 64 24)
       (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by decide), ofInt_natCast])
       (by rw [u₃.wr, u₂.wr, wr₁]; exact InRegions.offset hout (by decide) (by decide)) fun s₄ g₄ m₄ rd₄ wr₄ =>
         WP.block_nil ⟨fun r h => by rw [g₄, u₃.other r h, u₂.other r h, g₁ r h], by rw [rd₄, u₃.rd, u₂.rd, rd₁],
@@ -188,7 +188,7 @@ theorem Finalize.verifiedDigestS {so : Nat} (h : so = 0 ∨ so = 192) {o : List 
 the code that differs is the end of `finalize`, which restores our caller's
 registers from after the compression function's working space. -/
 theorem taintsDigestS {so : Nat} (h : so = 0 ∨ so = 192) {o : List Instr} (ho : Taints { params with out := o })
-    (hfe : ∃ hc, (Taint.check taint (X86_64.Taint.ofRegs [.rbx, .rbp, .r15])
+    (hfe : ∃ hc, (Taint.check taint (X86_64.Taint.ofRegs [.rbx, .r11, .r15])
       (.block (o ++ Impl.MdStream.X86_64.restore (paramsS so))) hc).isSome = true) :
     Taints { paramsS so with out := o } :=
   have t := taintsS so h
