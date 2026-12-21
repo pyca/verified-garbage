@@ -104,7 +104,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨a, ha, v, load_widen hc hv, rfl⟩
-  | str sz t n off =>
+  | str sz t n off | strz n off =>
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
@@ -140,7 +140,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withRegions_gpr,
       load_widen hc hv₁, load_widen hc hv₂, Option.bind_some, Option.map_some]
     rfl
-  | stp t1 t2 n off =>
+  | stp t1 t2 n off | stpz n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨s₁, h₁, h₂⟩ := h
@@ -194,7 +194,7 @@ theorem addrs_withRegions (i : Instr) (s : State) (rd wr : List Region) :
 theorem exec_regions {i : Instr} (h : exec i s = some s') :
     s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame s.wr s.mem s'.mem := by
   cases i with
-  | str sz t n off =>
+  | str sz t n off | strz n off =>
     simp only [exec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h
@@ -252,7 +252,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | stp t1 t2 n off =>
+  | stp t1 t2 n off | stpz n off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, State.store] at h
     obtain ⟨_, h₁, h₂⟩ := h
@@ -291,7 +291,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
   have hw : ∀ (t : State) sz (d : Reg) (v : BitVec sz.bits), d ≠ r → (t.write sz d v).gpr r = t.gpr r :=
     fun t sz d v hd => by simp [State.write, Ne.symm hd]
   cases i with
-  | str sz t n off =>
+  | str sz t n off | strz n off =>
     simp only [exec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
@@ -332,7 +332,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h
     rfl
-  | stp t1 t2 n off | stpq t1 t2 n off =>
+  | stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, State.store] at h
     obtain ⟨_, h₁, h₂⟩ := h

@@ -605,6 +605,12 @@ inductive Instr
   /-- `stp xt1, xt2, [n, #off]` (STP, 64-bit, signed offset, as for `ldp`):
   `t1` at `n + off` and `t2` at `n + off + 8` -/
   | stp (t1 t2 n : Reg) (off : Nat)
+  /-- `str xzr, [n, #off]` (STR (immediate), 64-bit, unsigned offset, as for
+  `str`, with `Rt = 31`, the zero register): eight zero bytes at `n + off` -/
+  | strz (n : Reg) (off : Nat)
+  /-- `stp xzr, xzr, [n, #off]` (STP, 64-bit, signed offset, as for `stp`,
+  with `Rt = Rt2 = 31`, the zero register): sixteen zero bytes at `n + off` -/
+  | stpz (n : Reg) (off : Nat)
   /-- `str xr, [sp, #-16]!` (STR (immediate), 64-bit, pre-index): the push
   of a frame of 16 bytes (see `push`) -/
   | push (r : Reg)
@@ -1342,6 +1348,14 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   A64 instructions. See Arm DDI 0487 C6.2 "LDP", "STP" and
   https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/LDP--Load-pair-of-registers-
   https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/STP--Store-pair-of-registers-;
+* "STR (immediate)", 64-bit, and "STP", 64-bit, with `t == 31` (and `t2 ==
+  31`), `strz` and `stpz`: as above, with `data = X[t, 64]`, which is zero:
+  the shared pseudocode's getter `X[n, width]` returns `_R[n]` for `n != 31`
+  and `Zeros(width)` for `n == 31` (DDI 0487 J1.3, `X[]`). Only the base,
+  `Rn`, names the stack pointer when it is 31 (`if n == 31 then address =
+  SP[]`); the data registers `Rt` and `Rt2` are read with `X[]`. So `strz`
+  stores 8 zero bytes at `X[n, 64] + offset`, and `stpz` 8 zero bytes at
+  `address` and 8 at `address + 8`;
 * an AdvSIMD or cryptographic instruction: `VOp.eval`;
 * "LDR (immediate, SIMD&FP)", "STR (immediate, SIMD&FP)" (128-bit, unsigned
   offset: `offset = LSL(imm12, 4)`): `V[t] = Mem[address, 16]` and
@@ -1448,6 +1462,7 @@ def exec : Instr → State → Option State
       (s.load a sz.bytes).map fun v => s.write sz t (v.setWidth sz.bits)
   | .str sz t n off, s =>
     (addr s sz.bytes n off).bind fun a => s.store a sz.bytes ((s.read sz t).setWidth (8 * sz.bytes))
+  | .strz n off, s => (addr s 8 n off).bind fun a => s.store a 8 0
   | .ldrb t n off, s =>
     (addr s 1 n off).bind fun a => (s.load a 1).map fun v => s.write .w t (v.setWidth 32)
   | .strb t n off, s =>
@@ -1463,6 +1478,11 @@ def exec : Instr → State → Option State
       let a := s.gpr n + BitVec.ofNat 64 off
       (s.store a 8 ((s.read .x t1).setWidth 64)).bind fun s' =>
         s'.store (a + 8) 8 ((s.read .x t2).setWidth 64)
+    else none
+  | .stpz n off, s =>
+    if off % 8 = 0 ∧ off ≤ 504 then
+      let a := s.gpr n + BitVec.ofNat 64 off
+      (s.store a 8 0).bind fun s' => s'.store (a + 8) 8 0
     else none
   | .ldrSp t off, s =>
     if off % 8 = 0 ∧ off < 32768 then
@@ -1555,9 +1575,10 @@ def exec : Instr → State → Option State
 def addrs : Instr → State → List Addr
   | .ldr _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .str _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
+  | .strz n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .ldrb _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .strb _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
-  | .ldp _ _ n off, s | .stp _ _ n off, s =>
+  | .ldp _ _ n off, s | .stp _ _ n off, s | .stpz n off, s =>
     [s.gpr n + BitVec.ofNat 64 off, s.gpr n + BitVec.ofNat 64 off + 8]
   | .ldrq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .strq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]

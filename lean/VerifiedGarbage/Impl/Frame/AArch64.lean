@@ -51,7 +51,7 @@ def plainI : Instr → Bool
   | .rbit _ d n | .rev32 d n | .rev d n | .ldr _ d n _ | .str _ d n _ | .ldrb d n _ | .strb d n _ | .tst _ d n
   | .ldrTbl _ d n _ _ _ => !(d.isFp || n.isFp)
   | .adrSym d _ | .movz _ d _ _ | .movn _ d _ _ | .movk _ d _ _ | .umov _ d _ _ | .ldrq _ d _ | .strq _ d _
-  | .ldpq _ _ d _ | .stpq _ _ d _ | .ldrqTbl _ d _ _ _ | .mrsDit d | .ccmp _ d _ _ _ | .vop (.dup _ _ d)
+  | .ldpq _ _ d _ | .stpq _ _ d _ | .strz d _ | .stpz d _ | .ldrqTbl _ d _ _ _ | .mrsDit d | .ccmp _ d _ _ _ | .vop (.dup _ _ d)
   | .vop (.ins _ _ _ d) => !d.isFp
   | .vop _ | .msrDitImm _ | .barrier _ | .align _ => true
   | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _
@@ -77,7 +77,7 @@ def plainT : Instr → Bool
 frame pointer, and does not read or write memory, but for tables of constants. -/
 def regI : Instr → Bool
   | .ldr .. | .str .. | .ldrb .. | .strb .. | .ldp .. | .stp .. | .ldrq .. | .strq .. | .ldpq .. | .stpq ..
-  | .ldrqTbl .. => false
+  | .ldrqTbl .. | .strz .. | .stpz .. => false
   | i => plainI i
 
 /-- Whether a block's only memory is `n` bytes at the stack pointer, of which it

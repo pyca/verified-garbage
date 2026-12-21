@@ -259,6 +259,27 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
         · rw [← e₂]
         · rw [← o₂ x (by rw [w₁]; exact hx), o₁ x hx]
       · cases h
+    case strz n off =>
+      simp only [reduceExec, addr_withMS] at h ⊢
+      cases ha : addr s 8 n off with
+      | none => rw [ha] at h; cases h
+      | some a =>
+        rw [ha] at h; simp only [Option.bind_some] at h ⊢
+        exact runIn_store hm h
+    case stpz n off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc)]
+        obtain ⟨u, hu, h⟩ := Option.bind_eq_some_iff.mp h
+        obtain ⟨e₁, r₁, w₁, y₁, i₁, o₁⟩ := store_in hm hu
+        change RunIn s t m (((s.withM m).store _ 8 0).bind fun s' => s'.store _ 8 0)
+        rw [e₁, Option.bind_some]
+        obtain ⟨e₂, r₂, w₂, y₂, i₂, o₂⟩ := store_in i₁ h
+        refine ⟨_, ?_, r₂.trans r₁, w₂.trans w₁, y₂.trans y₁, i₂, fun x hx => ?_⟩
+        · rw [← e₂]
+        · rw [← o₂ x (by rw [w₁]; exact hx), o₁ x hx]
+      · cases h
     case stpq d₁ d₂ n off =>
       simp only [reduceExec] at h ⊢
       split at h

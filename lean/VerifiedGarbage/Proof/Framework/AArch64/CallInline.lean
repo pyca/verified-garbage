@@ -95,7 +95,7 @@ def uses : Instr → Nat
   | .csneg _ _ n m _ => Nat.lor FL (g2 n m)
   | .ccmp _ n _ _ _ => Nat.lor FL (gb n)
   | .addImm _ _ n _ | .subImm _ _ n _ | .andImm _ n _ _ _ | .ror _ _ n _ | .lsr _ _ n _ | .lsl _ _ n _ | .clz _ _ n | .rbit _ _ n
-  | .rev32 _ n | .rev _ n | .ldr _ _ n _ | .ldrb _ n _ | .ldp _ _ n _ | .ldrTbl _ _ n _ _ _ => g1 n
+  | .rev32 _ n | .rev _ n | .ldr _ _ n _ | .ldrb _ n _ | .ldp _ _ n _ | .ldrTbl _ _ n _ _ _ | .strz n _ | .stpz n _ => g1 n
   | .madd _ _ n m a | .umaddl _ n m a => g3 n m a
   | .movk _ d _ _ => g1 d
   | .str _ t n _ | .strb t n _ => g2 t n
@@ -120,7 +120,7 @@ def defs : Instr → Nat
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _
   | .mrsDit d => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
-  | .str .. | .strb .. | .stp .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
+  | .str .. | .strb .. | .stp .. | .strz .. | .stpz .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
   | .barrier _ | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => 0
 
 /-- `D` without `d`. -/
@@ -731,6 +731,23 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     have e1 := h.g h1
     have e2 := h.g h2
     simp only [reduceExec, State.read, e, e1, e2] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    simp only [Option.bind_eq_some_iff] at he ⊢
+    obtain ⟨m, hm, hs⟩ := he
+    obtain ⟨r1, hr1, hs1, g1, v1⟩ := h.store hm
+    obtain ⟨r2, hr2, hs2, g2, v2⟩ := hs1.store hs
+    exact ⟨r2, ⟨r1, hr1, hr2⟩, hs2.dif0, ⟨fun _ => by rw [g2, g1], fun _ _ _ _ => by rw [half, half, v2, v1]⟩, by simp only [addrs, e]⟩
+  case strz n off =>
+    have e := h.g hc
+    simp only [reduceExec, addr, e, Option.bind_eq_some_iff] at he ⊢
+    obtain ⟨a, ha, hs⟩ := he
+    obtain ⟨r', hr, hs', g, v⟩ := h.store hs
+    exact ⟨r', ⟨a, ha, hr⟩, hs'.dif0, ⟨fun _ => by rw [g], fun _ _ _ _ => by rw [half, half, v]⟩, by simp only [addrs, e]⟩
+  case stpz n off =>
+    have e := h.g hc
+    simp only [reduceExec, e] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]

@@ -107,6 +107,7 @@ theorem exec_flags {i : Instr} {s s' : State} (hi : setsFlags i = false) (he : e
   cases i <;> simp only [setsFlags, Bool.true_eq_false] at hi
   case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   all_goals
@@ -131,6 +132,7 @@ theorem exec_ud {i : Instr} {s s' : State} (he : exec i s = some s') :
   cases i
   case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; exact ⟨rfl, .inl rfl⟩
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; exact ⟨rfl, .inl rfl⟩
+  case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; exact ⟨rfl, .inl rfl⟩
   case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, .inl rfl⟩
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; exact ⟨rfl, .inl rfl⟩
   case msrDitImm on =>

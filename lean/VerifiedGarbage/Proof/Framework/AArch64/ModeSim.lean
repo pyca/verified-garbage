@@ -43,6 +43,13 @@ theorem store_withDit (s : State) (a : Addr) (n : Nat) (v : BitVec (8 * n)) (d :
 theorem exec_withDit {i : Instr} (hi : i.touchesDit = false) (s : State) (d : Bool) :
     exec i (s.withDit d) = (exec i s).map (State.withDit · d) := by
   cases i <;> simp only [Instr.touchesDit, Bool.true_eq_false] at hi
+  case stpz n off =>
+    simp only [reduceExec, State.store]
+    split <;> [skip; rfl]
+    by_cases h₁ : InRegions s.wr (s.gpr n + BitVec.ofNat 64 off) 8 <;>
+      simp only [h₁, ↓reduceIte, Option.bind_some, Option.bind_none, Option.map_none]
+    by_cases h₂ : InRegions s.wr (s.gpr n + BitVec.ofNat 64 off + 8) 8 <;>
+      simp only [h₂, ↓reduceIte, Option.map_some, Option.map_none] <;> rfl
   all_goals first
     | rfl
     | (simp only [reduceExec, Option.map_map, Function.comp_def]; rfl)

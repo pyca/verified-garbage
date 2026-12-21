@@ -93,6 +93,16 @@ theorem exec_stp_eq {t1 t2 n : Reg} {off : Nat} {s s' : State} (h : exec (.stp t
   split at h₂ <;> cases h₂
   exact ⟨_, rfl⟩
 
+/-- A successful `stpz` changes memory and nothing else. -/
+theorem exec_stpz_eq {n : Reg} {off : Nat} {s s' : State} (h : exec (.stpz n off) s = some s') :
+    ∃ m : Mem, s' = { s with mem := m } := by
+  obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+  simp only [Option.bind_eq_some_iff, State.store] at h
+  obtain ⟨_, h₁, h₂⟩ := h
+  split at h₁ <;> cases h₁
+  split at h₂ <;> cases h₂
+  exact ⟨_, rfl⟩
+
 /-- A successful `ldpq` writes its two vector registers and nothing else. -/
 theorem exec_ldpq_eq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State}
     (h : exec (.ldpq t1 t2 n off) s = some s') :

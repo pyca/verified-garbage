@@ -54,7 +54,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
   have hcl := hi
   replace hi := vdstOf_ne_of_vclobbers hi
   cases i with
-  | str sz t n off | strb t n off | strq t n off =>
+  | str sz t n off | strb t n off | strq t n off | strz n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
@@ -96,6 +96,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | blr _ => simp only [reduceExec, reduceCtorEq] at h
   | ldp t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldp_eq h; rfl
   | stp t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stp_eq h; rfl
+  | stpz n off => obtain ⟨_, rfl⟩ := exec_stpz_eq h; rfl
   | ldpq t1 t2 n off =>
     obtain ⟨_, _, rfl⟩ := exec_ldpq_eq h
     simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcl

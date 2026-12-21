@@ -72,9 +72,9 @@ def stepFn : Instr → Step
   -- The stack pointer is public, and memory secret.
   | .ldrSp t _ => ⟨fun τ => some (set τ t false)⟩
   | .strSp _ _ => ⟨fun τ => some τ⟩
-  | .str _ _ n _ | .strb _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
+  | .str _ _ n _ | .strb _ n _ | .strz n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   | .ldp t1 t2 n _ => ⟨fun τ => if pub τ n then some (set (set τ t1 false) t2 false) else none⟩
-  | .stp _ _ n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
+  | .stp _ _ n _ | .stpz n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   -- Only as the instruction of an indirect call (`Code.icall`).
   | .blr _ => ⟨fun _ => none⟩
   | .vop _ => ⟨fun τ => some τ⟩
@@ -341,7 +341,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, -, v₁, -, rfl⟩ := e₁; obtain ⟨a₂, -, v₂, -, rfl⟩ := e₂
     exact ha.write sz t fun h => by cases h
-  | str sz t n off =>
+  | str sz t n off | strz n off =>
     simp only [step, stepFn] at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
@@ -406,7 +406,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨_, -, _, -, rfl⟩ := e₁; obtain ⟨_, -, _, -, rfl⟩ := e₂
     exact ha
-  | stp t1 t2 n off | stpq t1 t2 n off =>
+  | stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
     simp only [step, stepFn] at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs

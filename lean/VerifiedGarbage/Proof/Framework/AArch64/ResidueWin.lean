@@ -106,6 +106,7 @@ def offOf (W d : Nat) (ptrs : List (Reg × Nat)) : Base → Option Nat
 def srcPub (τ : RTaintB.T) : Src → Bool
   | .gpr r => τ.1.1.1.1.mem r
   | .vec v => τ.1.1.1.2.mem v
+  | .zero => true
 
 /-- The mask after a store. -/
 def storeP (W d : Nat) (ptrs : List (Reg × Nat)) (τ : RTaintB.T) (P : Nat)
@@ -164,6 +165,7 @@ theorem srcPub_val {τ : RTaintB.T} {s₁ s₂ : State} (ha : RTaintB.Agree τ s
   cases src with
   | gpr r => simp only [Src.val]; rw [hgr r (Taint.pub_iff.mp h)]
   | vec v => simp only [Src.val]; rw [hvr v h]
+  | zero => rfl
 
 /-- A store keeps what the mask after it says. -/
 theorem storeP_sound {W d : Nat} {ptrs : List (Reg × Nat)} {τ : RTaintB.T} {P : Nat} {w : Addr}
@@ -741,6 +743,8 @@ def stepGFn : Instr → Fn
   | .str sz t n off => st n off sz.bytes (p1 t)
   | .strb t n off => st n off 1 (p1 t)
   | .stp t1 t2 n off => st2 n off (p1 t1) (p1 t2)
+  | .strz n off => st n off 8 (p0 true)
+  | .stpz n off => st2 n off (p0 true) (p0 true)
   | .strq t n off => st n off 16 (pv t)
   | .strSp t off => stSp off (p1 t)
   | .ldrq t n _ => ldv n t
@@ -1096,6 +1100,12 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
   case stp t1 t2 n off =>
     refine (st2_eq n off (p1 t1) (p1 t2) (.gpr t1) (.gpr t2) rfl rfl).trans ?_
     exact same_eq (i := .stp t1 t2 n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
+  case strz n off =>
+    refine (st_eq n off 8 (p0 true) .zero rfl).trans ?_
+    exact same_eq (i := .strz n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
+  case stpz n off =>
+    refine (st2_eq n off (p0 true) (p0 true) .zero .zero rfl rfl).trans ?_
+    exact same_eq (i := .stpz n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
   case stpq t1 t2 n off =>
     refine (stq2_eq n off (pv t1) (pv t2) (.vec t1) (.vec t2) rfl rfl).trans ?_
     exact same_eq (i := .stpq t1 t2 n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl

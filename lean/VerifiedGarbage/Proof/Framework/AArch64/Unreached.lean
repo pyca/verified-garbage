@@ -124,7 +124,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     obtain ⟨a, ha, hs⟩ := h
     obtain ⟨e, h'⟩ := store_unreached hm hs
     exact ⟨_, ⟨a, ha, e⟩, h'⟩
-  | strq t n off =>
+  | strq t n off | strz n off =>
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     obtain ⟨e, h'⟩ := store_unreached hm hs
@@ -145,7 +145,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := h
     exact ⟨m, by simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withMem_gpr,
       load_unreached hA hm hv₁, load_unreached hA hm hv₂, Option.bind_some, Option.map_some]; rfl, hm⟩
-  | stp t1 t2 n off | stpq t1 t2 n off =>
+  | stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨s₁, h₁, h₂⟩ := h

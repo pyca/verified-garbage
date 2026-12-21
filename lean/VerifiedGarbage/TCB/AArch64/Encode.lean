@@ -428,6 +428,8 @@ def Instr.encode : Instr → Option (List Nat)
   | .str sz t n off => ldst (if sz == .x then 0xF9000000 else 0xB9000000) sz.bytes t.index n.index off
   | .ldrSp t off => ldst 0xF9400000 8 t.index r31 off
   | .strSp t off => ldst 0xF9000000 8 t.index r31 off
+  -- `str xzr`: `Rt = 31`.
+  | .strz n off => ldst 0xF9000000 8 r31 n.index off
   -- "LDRB (immediate)", "STRB (immediate)", unsigned offset.
   | .ldrb t n off => ldst 0x39400000 1 t.index n.index off
   | .strb t n off => ldst 0x39000000 1 t.index n.index off
@@ -440,6 +442,11 @@ def Instr.encode : Instr → Option (List Nat)
   | .stp t1 t2 n off =>
     if off % 8 = 0 ∧ off ≤ 504 then
       some [0xA9000000 ||| (off / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
+  -- `stp xzr, xzr`: `Rt = Rt2 = 31`.
+  | .stpz n off =>
+    if off % 8 = 0 ∧ off ≤ 504 then
+      some [0xA9000000 ||| (off / 8) * 2 ^ 15 ||| r31 * 2 ^ 10 ||| n.index * 2 ^ 5 ||| r31]
     else none
   -- "STR (immediate)", 64-bit, pre-index, `#-16`: `11 111 0 00 00 0 imm9 11
   -- Rn Rt`; "LDR (immediate)", 64-bit, post-index, `#16`: `… 01 0 imm9 01 Rn

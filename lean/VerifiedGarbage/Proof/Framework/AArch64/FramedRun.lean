@@ -453,7 +453,7 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
     cases o : s.store _ _ _ with
     | none => rfl
     | some s₁ => exact store_same (s := s₁) (by rw [store_wr o]; exact hw) (by decide) _ _
-  case stpq t₁ t₂ n off =>
+  case stpq t₁ t₂ n off | stpz n off =>
     cases o : s.store _ _ _ with
     | none => rfl
     | some s₁ => exact store_same (s := s₁) (by rw [store_wr o]; exact hw) (by decide) _ _

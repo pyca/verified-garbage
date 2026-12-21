@@ -123,7 +123,8 @@ operands of the same instruction. -/
 inductive Opnd where
   /-- A general-purpose register, `w<n>` or `x<n>`. -/
   | gpr (r : Reg) (sz : Size)
-  /-- `xzr`, the zero register, as the target of a load. -/
+  /-- `xzr`, the zero register, as the target of a load or the data of a
+  store. -/
   | xzr
   /-- `sp`, the stack pointer. -/
   | sp
@@ -345,6 +346,8 @@ def Instr.ins : Instr → List Ins
   | .strb t n off => [.op "strb" [t.ow, .at n off]]
   | .ldp t1 t2 n off => [.op "ldp" [t1.ox, t2.ox, .at n off]]
   | .stp t1 t2 n off => [.op "stp" [t1.ox, t2.ox, .at n off]]
+  | .strz n off => [.op "str" [.xzr, .at n off]]
+  | .stpz n off => [.op "stp" [.xzr, .xzr, .at n off]]
   | .blr n => [.op "blr" [n.ox]]
   | .push r => [.raw s!"str {r.name .x}, [sp, #-16]!"]
   | .pop r => [.raw s!"ldr {r.name .x}, [sp], #16"]
