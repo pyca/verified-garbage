@@ -585,12 +585,6 @@ theorem keyGenWithM768_depth (v : Proof.Sha3.AArch64.Permutation) :
     have : (Kem16P.keyGenWith .simd (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 5 := by decide +kernel
     have := v.depth
     omega
-  · rw [show Kem16P.keyGenWith .generalGo (fixedHash v.callee) lay768 (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]) =
-      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])) by kernel_rfl]
-    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
-    have : (Kem16P.keyGenWith .generalGo (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 5 := by decide +kernel
-    have := v.depth
-    omega
 
 /-- The body's contract on AArch64: `Â` and the flag after the key where
 every `SampleNTT` succeeded (`matKeptF`). -/
@@ -707,12 +701,6 @@ theorem keyGenWithM1024_depth (v : Proof.Sha3.AArch64.Permutation) :
       Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .simd (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) by kernel_rfl]
     have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .simd (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
     have : (Kem16P.keyGenWith .simd (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 5 := by decide +kernel
-    have := v.depth
-    omega
-  · rw [show Kem16P.keyGenWith .generalGo (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) =
-      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) by kernel_rfl]
-    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
-    have : (Kem16P.keyGenWith .generalGo (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 5 := by decide +kernel
     have := v.depth
     omega
 

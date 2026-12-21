@@ -1002,556 +1002,1036 @@ L20:
 	WORD $0x6f00e414	// movi v20.2d, #0
 	RET
 
-TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R4, 8(RSP)
+TEXT vg_mlkem768_encaps_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
 	BL vg_mlkem768_encaps_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R5, 8(RSP)
+TEXT vg_mlkem768_encaps_h_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R5, 24(RSP)
 	BL vg_mlkem768_encaps_h_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem768_keygen_matrix_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem768_decaps_matrix_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R4, 8(RSP)
+TEXT vg_mlkem1024_encaps_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
 	BL vg_mlkem1024_encaps_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R5, 8(RSP)
+TEXT vg_mlkem1024_encaps_h_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R5, 24(RSP)
 	BL vg_mlkem1024_encaps_h_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem1024_keygen_matrix_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem1024_decaps_matrix_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs_hi<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R4, 8(RSP)
+TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
 	BL vg_mlkem768_encaps_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R5, 8(RSP)
+TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R5, 24(RSP)
 	BL vg_mlkem768_encaps_h_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem768_keygen_matrix_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem768_decaps_matrix_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(32768<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R4, 8(RSP)
+TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
 	BL vg_mlkem1024_encaps_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R5, 8(RSP)
+TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R5, 24(RSP)
 	BL vg_mlkem1024_encaps_h_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem1024_keygen_matrix_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 0(RSP)
-	MOVD R3, 8(RSP)
+TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R3, 24(RSP)
 	BL vg_mlkem1024_decaps_matrix_body<>(SB)
-	MOVD R0, 16(RSP)
-	MOVD 8(RSP), R0
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
 	MOVZ $(49152<<0), R1
 	BL vg_zeroize<>(SB)
-	MOVD 16(RSP), R0
-	MOVD 0(RSP), R30
-	ADD $32, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	VMOV V31.D[0], V8.D[1]
-	ADDW $0, R0, R0
-	SUB $192, RSP
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FMOVQ F31, 0(R9)
-	FMOVQ F31, 16(R9)
-	FMOVQ F31, 32(R9)
-	FMOVQ F31, 48(R9)
-	FMOVQ F31, 64(R9)
-	FMOVQ F31, 80(R9)
-	FMOVQ F31, 96(R9)
-	FMOVQ F31, 112(R9)
-	FMOVQ F31, 128(R9)
-	FMOVQ F31, 144(R9)
-	FMOVQ F31, 160(R9)
-	FMOVQ F31, 176(R9)
-	ADD $192, RSP
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
 TEXT vg_mlkem1024_check_ek<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
@@ -1601,25 +2081,28 @@ L20:
 	WORD $0x6f00e414	// movi v20.2d, #0
 	RET
 
-TEXT vg_mlkem768_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem768_encaps_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_core<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R24, 21720(R4)
 	MOVD R30, 21728(R4)
 	MOVD R25, 21736(R4)
@@ -1683,7 +2166,7 @@ TEXT vg_mlkem768_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1697,7 +2180,7 @@ TEXT vg_mlkem768_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1711,7 +2194,7 @@ TEXT vg_mlkem768_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1760,7 +2243,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1774,7 +2257,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1788,7 +2271,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1837,7 +2320,7 @@ L23:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1851,7 +2334,7 @@ L23:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -1917,7 +2400,7 @@ L23:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -2081,6 +2564,8 @@ TEXT vg_mlkem_absorb_136<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	RET
 
 TEXT vg_keccak_f1600_x3_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	FMOVQ F8, 0(R2)
 	FMOVQ F9, 16(R2)
 	FMOVQ F10, 32(R2)
@@ -2692,6 +3177,8 @@ L20:
 	FMOVQ 80(R2), F13
 	FMOVQ 96(R2), F14
 	FMOVQ 112(R2), F15
+	MOVD 0(RSP), R30
+	ADD $16, RSP
 	RET
 
 TEXT vg_mlkem_squeeze_pair<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
@@ -2985,14 +3472,14 @@ L214:
 	ADD $0, R22, R6
 	RET
 
-TEXT vg_mlkem_extra_pair_w16<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_extra_pair_w16<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $400, R19, R20
 	ADD $904, R19, R21
 	ADD $768, R19, R1
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD 0(R19), R6
@@ -3294,7 +3781,7 @@ L217:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD 0(R19), R6
@@ -3893,7 +4380,7 @@ L20:
 	FMOVQ 112(R1), F15
 	RET
 
-TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -4016,7 +4503,7 @@ TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -4099,7 +4586,7 @@ TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -4169,7 +4656,7 @@ TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -4434,7 +4921,7 @@ L216:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD 0(R19), R6
@@ -4781,7 +5268,7 @@ TEXT vg_mlkem_prf_out<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R9, 120(R2)
 	RET
 
-TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -4805,7 +5292,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|NOFRAME|T
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -4825,7 +5312,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|NOFRAME|T
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -4845,7 +5332,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|NOFRAME|T
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -4869,7 +5356,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3<>(SB), NOSPLIT|NOFRAME|T
 	CBZ R6, L20
 	JMP L21
 L20:
-	BL vg_mlkem_extra_pair_w16<>(SB)
+	BL vg_mlkem_extra_pair_w16_nested<>(SB)
 L21:
 	MOVD 1840(R19), R30
 	MOVD 1832(R19), R23
@@ -4879,7 +5366,633 @@ L21:
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem768_enc_rest_7<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_extra_pair_w16_nested<>(SB), NOSPLIT|TOPFRAME, $0-0
+	ADD $400, R19, R20
+	ADD $904, R19, R21
+	ADD $768, R19, R1
+	ADD $768, R1, R1
+	MOVD R30, 128(R1)
+	ADD $0, R19, R0
+	MOVD 64(RSP), R16
+	CALL (R16)
+	MOVD 1664(R19), R30
+	MOVD 0(R19), R6
+	MOVD 8(R19), R7
+	MOVD R6, 0(R20)
+	MOVD R7, 0(R21)
+	MOVD 16(R19), R6
+	MOVD 24(R19), R7
+	MOVD R6, 8(R20)
+	MOVD R7, 8(R21)
+	MOVD 32(R19), R6
+	MOVD 40(R19), R7
+	MOVD R6, 16(R20)
+	MOVD R7, 16(R21)
+	MOVD 48(R19), R6
+	MOVD 56(R19), R7
+	MOVD R6, 24(R20)
+	MOVD R7, 24(R21)
+	MOVD 64(R19), R6
+	MOVD 72(R19), R7
+	MOVD R6, 32(R20)
+	MOVD R7, 32(R21)
+	MOVD 80(R19), R6
+	MOVD 88(R19), R7
+	MOVD R6, 40(R20)
+	MOVD R7, 40(R21)
+	MOVD 96(R19), R6
+	MOVD 104(R19), R7
+	MOVD R6, 48(R20)
+	MOVD R7, 48(R21)
+	MOVD 112(R19), R6
+	MOVD 120(R19), R7
+	MOVD R6, 56(R20)
+	MOVD R7, 56(R21)
+	MOVD 128(R19), R6
+	MOVD 136(R19), R7
+	MOVD R6, 64(R20)
+	MOVD R7, 64(R21)
+	MOVD 144(R19), R6
+	MOVD 152(R19), R7
+	MOVD R6, 72(R20)
+	MOVD R7, 72(R21)
+	MOVD 160(R19), R6
+	MOVD 168(R19), R7
+	MOVD R6, 80(R20)
+	MOVD R7, 80(R21)
+	MOVD 176(R19), R6
+	MOVD 184(R19), R7
+	MOVD R6, 88(R20)
+	MOVD R7, 88(R21)
+	MOVD 192(R19), R6
+	MOVD 200(R19), R7
+	MOVD R6, 96(R20)
+	MOVD R7, 96(R21)
+	MOVD 208(R19), R6
+	MOVD 216(R19), R7
+	MOVD R6, 104(R20)
+	MOVD R7, 104(R21)
+	MOVD 224(R19), R6
+	MOVD 232(R19), R7
+	MOVD R6, 112(R20)
+	MOVD R7, 112(R21)
+	MOVD 240(R19), R6
+	MOVD 248(R19), R7
+	MOVD R6, 120(R20)
+	MOVD R7, 120(R21)
+	MOVD 256(R19), R6
+	MOVD 264(R19), R7
+	MOVD R6, 128(R20)
+	MOVD R7, 128(R21)
+	MOVD 272(R19), R6
+	MOVD 280(R19), R7
+	MOVD R6, 136(R20)
+	MOVD R7, 136(R21)
+	MOVD 288(R19), R6
+	MOVD 296(R19), R7
+	MOVD R6, 144(R20)
+	MOVD R7, 144(R21)
+	MOVD 304(R19), R6
+	MOVD 312(R19), R7
+	MOVD R6, 152(R20)
+	MOVD R7, 152(R21)
+	MOVD 320(R19), R6
+	MOVD 328(R19), R7
+	MOVD R6, 160(R20)
+	MOVD R7, 160(R21)
+	MOVZ $(256<<0), R9
+	MOVK $(513<<16), R9
+	MOVK $(1027<<32), R9
+	MOVK $(1284<<48), R9
+	VDUP R9, V16.D2
+	MOVZ $(1798<<0), R9
+	MOVK $(2055<<16), R9
+	MOVK $(2569<<32), R9
+	MOVK $(2826<<48), R9
+	VMOV R9, V16.D[1]
+	MOVZ $(4095<<0), R9
+	MOVK $(4095<<32), R9
+	VDUP R9, V17.D2
+	MOVZ $(4095<<0), R9
+	MOVK $(4095<<32), R9
+	VMOV R9, V17.D[1]
+	MOVZ $(257<<0), R9
+	MOVK $(258<<16), R9
+	MOVK $(260<<32), R9
+	MOVK $(264<<48), R9
+	VDUP R9, V20.D2
+	MOVZ $(272<<0), R9
+	MOVK $(288<<16), R9
+	MOVK $(320<<32), R9
+	MOVK $(384<<48), R9
+	VMOV R9, V20.D[1]
+	MOVZ $(3329<<0), R9
+	VDUP R9, V19.H8
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	MOVD R9, 1408(R19)
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
+	ADD $400, R19, R20
+	ADD $1680, R19, R1
+	MOVZ $(1<<0), R22
+	MOVZ $(2<<0), R23
+L20:
+	MOVD 0(R1), R3
+	MOVD 8(R1), R4
+	CBZ R4, L21
+	ADD $0, R20, R2
+	MOVZ $(56<<0), R5
+	MOVZ $(3329<<0), R9
+	MOVZ $(15<<0), R10
+L23:
+	SUB $8, R4, R6
+	LSR $63, R6, R6
+	CBZ R6, L24
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L26
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L27
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L27:
+L26:
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L28
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L29
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L29:
+L28:
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L210
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L211
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L211:
+L210:
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L212
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L213
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L213:
+L212:
+	CBZ R4, L214
+	JMP L215
+L214:
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+L215:
+	JMP L25
+L24:
+	FMOVQ 0(R2), F0
+	VTBL V16.B16, [V0.B16], V0.B16
+	VUSHR $4, V0.H8, V1.H8
+	VBIF V17.B16, V1.B16, V0.B16
+	VCMHI V0.H8, V19.H8, V1.H8
+	VAND V20.B16, V1.B16, V1.B16
+	VADDV V1.H8, V1
+	VMOV V1.S[0], R6
+	MOVZ $(255<<0), R7
+	AND R7, R6, R7
+	LSL $4, R7, R7
+	ADD R7, R16, R7
+	FMOVQ 0(R7), F2
+	VTBL V2.B16, [V0.B16], V0.B16
+	FMOVQ F0, 0(R3)
+	LSR $8, R6, R6
+	MOVZ $(15<<0), R7
+	AND R7, R6, R6
+	SUB R6, R4, R4
+	LSL $1, R6, R6
+	ADD R6, R3, R3
+	ADD $12, R2, R2
+	SUB $4, R5, R5
+L25:
+	CBNZ R5, L23
+	CBZ R4, L216
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	MOVW R13, 0(R3)
+L216:
+	SUB $1, R4, R0
+	LSR $63, R0, R0
+	MOVD R3, 0(R1)
+	MOVD R4, 8(R1)
+	JMP L22
+L21:
+	MOVZ $(1<<0), R0
+L22:
+	AND R0, R22, R22
+	ADD $504, R20, R20
+	ADD $16, R1, R1
+	SUB $1, R23, R23
+	CBNZ R23, L20
+	ADD $0, R22, R6
+	CBZ R6, L217
+	JMP L218
+L217:
+	ADD $400, R19, R20
+	ADD $904, R19, R21
+	ADD $768, R19, R1
+	ADD $768, R1, R1
+	MOVD R30, 128(R1)
+	ADD $0, R19, R0
+	MOVD 64(RSP), R16
+	CALL (R16)
+	MOVD 1664(R19), R30
+	MOVD 0(R19), R6
+	MOVD 8(R19), R7
+	MOVD R6, 0(R20)
+	MOVD R7, 0(R21)
+	MOVD 16(R19), R6
+	MOVD 24(R19), R7
+	MOVD R6, 8(R20)
+	MOVD R7, 8(R21)
+	MOVD 32(R19), R6
+	MOVD 40(R19), R7
+	MOVD R6, 16(R20)
+	MOVD R7, 16(R21)
+	MOVD 48(R19), R6
+	MOVD 56(R19), R7
+	MOVD R6, 24(R20)
+	MOVD R7, 24(R21)
+	MOVD 64(R19), R6
+	MOVD 72(R19), R7
+	MOVD R6, 32(R20)
+	MOVD R7, 32(R21)
+	MOVD 80(R19), R6
+	MOVD 88(R19), R7
+	MOVD R6, 40(R20)
+	MOVD R7, 40(R21)
+	MOVD 96(R19), R6
+	MOVD 104(R19), R7
+	MOVD R6, 48(R20)
+	MOVD R7, 48(R21)
+	MOVD 112(R19), R6
+	MOVD 120(R19), R7
+	MOVD R6, 56(R20)
+	MOVD R7, 56(R21)
+	MOVD 128(R19), R6
+	MOVD 136(R19), R7
+	MOVD R6, 64(R20)
+	MOVD R7, 64(R21)
+	MOVD 144(R19), R6
+	MOVD 152(R19), R7
+	MOVD R6, 72(R20)
+	MOVD R7, 72(R21)
+	MOVD 160(R19), R6
+	MOVD 168(R19), R7
+	MOVD R6, 80(R20)
+	MOVD R7, 80(R21)
+	MOVD 176(R19), R6
+	MOVD 184(R19), R7
+	MOVD R6, 88(R20)
+	MOVD R7, 88(R21)
+	MOVD 192(R19), R6
+	MOVD 200(R19), R7
+	MOVD R6, 96(R20)
+	MOVD R7, 96(R21)
+	MOVD 208(R19), R6
+	MOVD 216(R19), R7
+	MOVD R6, 104(R20)
+	MOVD R7, 104(R21)
+	MOVD 224(R19), R6
+	MOVD 232(R19), R7
+	MOVD R6, 112(R20)
+	MOVD R7, 112(R21)
+	MOVD 240(R19), R6
+	MOVD 248(R19), R7
+	MOVD R6, 120(R20)
+	MOVD R7, 120(R21)
+	MOVD 256(R19), R6
+	MOVD 264(R19), R7
+	MOVD R6, 128(R20)
+	MOVD R7, 128(R21)
+	MOVD 272(R19), R6
+	MOVD 280(R19), R7
+	MOVD R6, 136(R20)
+	MOVD R7, 136(R21)
+	MOVD 288(R19), R6
+	MOVD 296(R19), R7
+	MOVD R6, 144(R20)
+	MOVD R7, 144(R21)
+	MOVD 304(R19), R6
+	MOVD 312(R19), R7
+	MOVD R6, 152(R20)
+	MOVD R7, 152(R21)
+	MOVD 320(R19), R6
+	MOVD 328(R19), R7
+	MOVD R6, 160(R20)
+	MOVD R7, 160(R21)
+	MOVZ $(256<<0), R9
+	MOVK $(513<<16), R9
+	MOVK $(1027<<32), R9
+	MOVK $(1284<<48), R9
+	VDUP R9, V16.D2
+	MOVZ $(1798<<0), R9
+	MOVK $(2055<<16), R9
+	MOVK $(2569<<32), R9
+	MOVK $(2826<<48), R9
+	VMOV R9, V16.D[1]
+	MOVZ $(4095<<0), R9
+	MOVK $(4095<<32), R9
+	VDUP R9, V17.D2
+	MOVZ $(4095<<0), R9
+	MOVK $(4095<<32), R9
+	VMOV R9, V17.D[1]
+	MOVZ $(257<<0), R9
+	MOVK $(258<<16), R9
+	MOVK $(260<<32), R9
+	MOVK $(264<<48), R9
+	VDUP R9, V20.D2
+	MOVZ $(272<<0), R9
+	MOVK $(288<<16), R9
+	MOVK $(320<<32), R9
+	MOVK $(384<<48), R9
+	VMOV R9, V20.D[1]
+	MOVZ $(3329<<0), R9
+	VDUP R9, V19.H8
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	MOVD R9, 1408(R19)
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
+	ADD $400, R19, R20
+	ADD $1680, R19, R1
+	MOVZ $(1<<0), R22
+	MOVZ $(2<<0), R23
+L219:
+	MOVD 0(R1), R3
+	MOVD 8(R1), R4
+	CBZ R4, L220
+	ADD $0, R20, R2
+	MOVZ $(56<<0), R5
+	MOVZ $(3329<<0), R9
+	MOVZ $(15<<0), R10
+L222:
+	SUB $8, R4, R6
+	LSR $63, R6, R6
+	CBZ R6, L223
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L225
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L226
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L226:
+L225:
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L227
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L228
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L228:
+L227:
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L229
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L230
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L230:
+L229:
+	MOVBU 0(R2), R6
+	MOVBU 1(R2), R7
+	MOVBU 2(R2), R8
+	ADD $3, R2, R2
+	SUB $1, R5, R5
+	AND R10, R7, R11
+	LSL $8, R11, R11
+	ADD R6, R11, R11
+	LSR $4, R7, R12
+	LSL $4, R8, R13
+	ADD R13, R12, R12
+	CBZ R4, L231
+	SUB R9, R11, R13
+	LSR $63, R13, R14
+	MOVW R11, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+	CBZ R4, L232
+	SUB R9, R12, R13
+	LSR $63, R13, R14
+	MOVW R12, 0(R3)
+	LSL $1, R14, R15
+	ADD R15, R3, R3
+	SUB R14, R4, R4
+L232:
+L231:
+	CBZ R4, L233
+	JMP L234
+L233:
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+L234:
+	JMP L224
+L223:
+	FMOVQ 0(R2), F0
+	VTBL V16.B16, [V0.B16], V0.B16
+	VUSHR $4, V0.H8, V1.H8
+	VBIF V17.B16, V1.B16, V0.B16
+	VCMHI V0.H8, V19.H8, V1.H8
+	VAND V20.B16, V1.B16, V1.B16
+	VADDV V1.H8, V1
+	VMOV V1.S[0], R6
+	MOVZ $(255<<0), R7
+	AND R7, R6, R7
+	LSL $4, R7, R7
+	ADD R7, R16, R7
+	FMOVQ 0(R7), F2
+	VTBL V2.B16, [V0.B16], V0.B16
+	FMOVQ F0, 0(R3)
+	LSR $8, R6, R6
+	MOVZ $(15<<0), R7
+	AND R7, R6, R6
+	SUB R6, R4, R4
+	LSL $1, R6, R6
+	ADD R6, R3, R3
+	ADD $12, R2, R2
+	SUB $4, R5, R5
+L224:
+	CBNZ R5, L222
+	CBZ R4, L235
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	MOVW R13, 0(R3)
+L235:
+	SUB $1, R4, R0
+	LSR $63, R0, R0
+	MOVD R3, 0(R1)
+	MOVD R4, 8(R1)
+	JMP L221
+L220:
+	MOVZ $(1<<0), R0
+L221:
+	AND R0, R22, R22
+	ADD $504, R20, R20
+	ADD $16, R1, R1
+	SUB $1, R23, R23
+	CBNZ R23, L219
+	ADD $0, R22, R6
+L218:
+	AND R6, R24, R24
+	MOVD 1680(R19), R3
+	MOVD 1688(R19), R4
+	CBZ R4, L236
+L237:
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	MOVW R13, 0(R3)
+	ADD $2, R3, R3
+	SUB $1, R4, R4
+	CBNZ R4, L237
+L236:
+	MOVD 1696(R19), R3
+	MOVD 1704(R19), R4
+	CBZ R4, L238
+L239:
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	MOVW R13, 0(R3)
+	ADD $2, R3, R3
+	SUB $1, R4, R4
+	CBNZ R4, L239
+L238:
+	RET
+
+TEXT vg_mlkem768_enc_rest_7<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R30, 21768(R27)
 	MOVD R24, 21776(R27)
 	MOVD R19, 21784(R27)
@@ -8343,99 +9456,53 @@ L25:
 L24:
 	RET
 
-TEXT vg_clear_regs_hi<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV V31.D[0], V8.D[1]
-	VMOV V31.D[0], V9.D[1]
-	VMOV V31.D[0], V10.D[1]
-	VMOV V31.D[0], V11.D[1]
-	VMOV V31.D[0], V12.D[1]
-	VMOV V31.D[0], V13.D[1]
-	VMOV V31.D[0], V14.D[1]
-	VMOV V31.D[0], V15.D[1]
-	RET
-
-TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_h_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
 	ADD $0, R2, R1
 	ADD $0, R3, R2
 	ADD $0, R4, R3
 	ADD $0, R5, R4
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem768_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_keygen_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_keygen_matrix_core<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R24, 19488(R3)
 	MOVD R25, 19496(R3)
 	MOVD R26, 19504(R3)
@@ -8549,7 +9616,7 @@ TEXT vg_mlkem768_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -8569,7 +9636,7 @@ TEXT vg_mlkem768_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -8589,7 +9656,7 @@ TEXT vg_mlkem768_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -8644,7 +9711,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -8664,7 +9731,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -8684,7 +9751,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9102,7 +10169,7 @@ L210:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9116,7 +10183,7 @@ L210:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9126,7 +10193,7 @@ L210:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9377,7 +10444,7 @@ L216:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9391,7 +10458,7 @@ L216:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9405,7 +10472,7 @@ L216:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9496,7 +10563,7 @@ L219:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -9758,7 +10825,7 @@ L236:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD 0(R19), R6
@@ -10643,7 +11710,7 @@ L257:
 	MOVD 19512(R27), R27
 	RET
 
-TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600<>(SB), NOSPLIT|TOPFRAME, $0-0
 	VDUP R19, V16.D2
 	VDUP R20, V17.D2
 	VDUP R21, V18.D2
@@ -10765,7 +11832,8 @@ TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	RET
 
 TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
+	SUB $48, RSP
+	MOVD R30, 0(RSP)
 	VDUP R30, V27.D2
 	MOVD $VG_KECCAK_RC<>(SB), R16
 	VDUP R16, V28.D2
@@ -10781,17 +11849,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -10839,7 +11907,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -10851,7 +11919,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -10863,7 +11931,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -10890,17 +11958,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -10948,7 +12016,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -10960,7 +12028,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -10972,7 +12040,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -10999,17 +12067,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -11057,7 +12125,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -11069,7 +12137,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -11081,7 +12149,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -11108,17 +12176,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -11166,7 +12234,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -11178,7 +12246,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -11190,7 +12258,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -11217,17 +12285,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -11275,7 +12343,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -11287,7 +12355,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -11299,7 +12367,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -11326,17 +12394,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -11384,7 +12452,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -11396,7 +12464,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -11408,7 +12476,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -11435,17 +12503,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -11493,7 +12561,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -11505,7 +12573,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -11517,7 +12585,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -11544,17 +12612,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -11602,7 +12670,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -11614,7 +12682,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -11626,7 +12694,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -11653,17 +12721,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -11711,7 +12779,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -11723,7 +12791,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -11735,7 +12803,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -11762,17 +12830,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -11820,7 +12888,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -11832,7 +12900,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -11844,7 +12912,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -11871,17 +12939,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -11929,7 +12997,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -11941,7 +13009,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -11953,7 +13021,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -11980,17 +13048,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -12038,7 +13106,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -12050,7 +13118,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -12062,7 +13130,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -12089,17 +13157,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -12147,7 +13215,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -12159,7 +13227,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -12171,7 +13239,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -12198,17 +13266,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -12256,7 +13324,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -12268,7 +13336,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -12280,7 +13348,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -12307,17 +13375,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -12365,7 +13433,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -12377,7 +13445,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -12389,7 +13457,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -12416,17 +13484,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -12474,7 +13542,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -12486,7 +13554,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -12498,7 +13566,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -12525,17 +13593,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -12583,7 +13651,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -12595,7 +13663,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -12607,7 +13675,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -12634,17 +13702,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -12692,7 +13760,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -12704,7 +13772,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -12716,7 +13784,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -12743,17 +13811,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -12801,7 +13869,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -12813,7 +13881,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -12825,7 +13893,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -12852,17 +13920,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -12910,7 +13978,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -12922,7 +13990,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -12934,7 +14002,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -12961,17 +14029,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -13019,7 +14087,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -13031,7 +14099,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -13043,7 +14111,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -13070,17 +14138,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -13128,7 +14196,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -13140,7 +14208,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -13152,7 +14220,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -13179,17 +14247,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R12@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R25@>12, R30, R30
-	MOVD R1, 0(RSP)
+	MOVD R1, 8(RSP)
 	EOR R8@>36, R3, R1
 	EOR R13@>33, R1, R1
 	EOR R21@>8, R1, R1
 	EOR R26@>33, R1, R1
-	MOVD R11, 8(RSP)
+	MOVD R11, 16(RSP)
 	EOR R9@>15, R4, R11
 	EOR R14@>48, R11, R11
 	EOR R22@>10, R11, R11
 	EOR R27@>14, R11, R11
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R11, R24
 	EOR R1@>17, R16, R16
 	EOR R17@>63, R1, R1
@@ -13237,7 +14305,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>37, R25, R16
 	EOR R11@>47, R24, R25
 	EOR R10@>23, R16, R10
-	MOVD 0(RSP), R11
+	MOVD 8(RSP), R11
 	EOR R17@>18, R11, R11
 	BIC R7@>32, R13, R24
 	BIC R13@>39, R22, R16
@@ -13249,7 +14317,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R11@>5, R7, R16
 	EOR R11@>37, R24, R7
 	EOR R16@>25, R23, R23
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R26, R16
 	BIC R26@>37, R4, R30
@@ -13261,7 +14329,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R5, R5
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R2@>52, R8, R30
 	BIC R8@>5, R14, R17
@@ -13288,17 +14356,17 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	EOR R1@>48, R30, R30
 	EOR R20@>56, R30, R30
 	EOR R8@>12, R30, R30
-	MOVD R12, 0(RSP)
+	MOVD R12, 8(RSP)
 	EOR R25@>36, R6, R12
 	EOR R13@>33, R12, R12
 	EOR R4@>8, R12, R12
 	EOR R15@>33, R12, R12
-	MOVD R22, 8(RSP)
+	MOVD R22, 16(RSP)
 	EOR R9@>15, R21, R22
 	EOR R23@>48, R22, R22
 	EOR R11@>10, R22, R22
 	EOR R2@>14, R22, R22
-	MOVD R24, 16(RSP)
+	MOVD R24, 24(RSP)
 	EOR R16@>14, R22, R24
 	EOR R12@>17, R16, R16
 	EOR R17@>63, R12, R12
@@ -13346,7 +14414,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>37, R8, R16
 	EOR R22@>47, R24, R8
 	EOR R7@>23, R16, R7
-	MOVD 0(RSP), R22
+	MOVD 8(RSP), R22
 	EOR R17@>18, R22, R22
 	BIC R10@>32, R13, R24
 	BIC R13@>39, R11, R16
@@ -13358,7 +14426,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R22@>5, R10, R16
 	EOR R22@>37, R24, R10
 	EOR R16@>25, R14, R14
-	MOVD 8(RSP), R24
+	MOVD 16(RSP), R24
 	EOR R17@>31, R24, R24
 	BIC R20@>31, R15, R16
 	BIC R15@>37, R21, R30
@@ -13370,7 +14438,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	BIC R24@>15, R20, R30
 	EOR R16@>18, R24, R20
 	EOR R30@>8, R19, R19
-	MOVD 16(RSP), R16
+	MOVD 24(RSP), R16
 	EOR R17@>19, R16, R16
 	BIC R27@>52, R25, R30
 	BIC R25@>5, R23, R17
@@ -13386,28 +14454,37 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD 184(R16), R16
 	EOR R16, R0, R0
 	VMOV V27.D[0], R30
-	ADD $32, RSP
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 8(RSP)
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD 0(RSP), R30
+	ADD $48, RSP
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem768_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_decaps_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_decaps_matrix_core<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R24, 21720(R3)
 	MOVD R30, 21728(R3)
 	MOVD R25, 21736(R3)
@@ -14436,7 +15513,7 @@ L28:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14451,7 +15528,7 @@ L28:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14466,7 +15543,7 @@ L28:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14516,7 +15593,7 @@ L212:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14531,7 +15608,7 @@ L212:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14546,7 +15623,7 @@ L212:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14596,7 +15673,7 @@ L214:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14611,7 +15688,7 @@ L214:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14645,7 +15722,7 @@ L214:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14863,7 +15940,7 @@ L20:
 	CBNZ R10, L20
 	RET
 
-TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -14887,7 +15964,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|NOFRAME|T
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14907,7 +15984,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|NOFRAME|T
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14927,7 +16004,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|NOFRAME|T
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -14951,7 +16028,7 @@ TEXT vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3<>(SB), NOSPLIT|NOFRAME|T
 	CBZ R6, L20
 	JMP L21
 L20:
-	BL vg_mlkem_extra_pair_w16<>(SB)
+	BL vg_mlkem_extra_pair_w16_nested<>(SB)
 L21:
 	MOVD 1840(R19), R30
 	MOVD 1832(R19), R23
@@ -14961,7 +16038,7 @@ L21:
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -15077,7 +16154,7 @@ TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -15137,7 +16214,7 @@ TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -15197,7 +16274,7 @@ TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -15457,7 +16534,7 @@ L216:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD 0(R19), R6
@@ -15716,7 +16793,7 @@ L215:
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem768_enc_rest_6<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_enc_rest_6<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R30, 21768(R27)
 	MOVD R24, 21776(R27)
 	MOVD R19, 21784(R27)
@@ -16539,7 +17616,7 @@ L214:
 	MOVD 21784(R27), R19
 	RET
 
-TEXT vg_mlkem_jprf2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem_jprf2<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R19, 1800(R0)
 	MOVD R20, 1808(R0)
 	MOVD R21, 1816(R0)
@@ -16654,7 +17731,7 @@ TEXT vg_mlkem_jprf2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD 0(R19), R6
@@ -16726,7 +17803,7 @@ TEXT vg_mlkem_jprf2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem768_enc_rest_dk_6<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_enc_rest_dk_6<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R30, 21768(R27)
 	MOVD R24, 21776(R27)
 	MOVD R19, 21784(R27)
@@ -17543,25 +18620,28 @@ L214:
 	MOVD 21784(R27), R19
 	RET
 
-TEXT vg_mlkem1024_encaps_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem1024_encaps_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_core<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R24, 30392(R4)
 	MOVD R30, 30400(R4)
 	MOVD R25, 30408(R4)
@@ -17625,7 +18705,7 @@ TEXT vg_mlkem1024_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17639,7 +18719,7 @@ TEXT vg_mlkem1024_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17653,7 +18733,7 @@ TEXT vg_mlkem1024_encaps_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17702,7 +18782,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17716,7 +18796,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17730,7 +18810,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17779,7 +18859,7 @@ L23:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17793,7 +18873,7 @@ L23:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17807,7 +18887,7 @@ L23:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17856,7 +18936,7 @@ L25:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17870,7 +18950,7 @@ L25:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -17924,7 +19004,7 @@ L25:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18067,7 +19147,7 @@ L27:
 	MOVD 30424(R27), R27
 	RET
 
-TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -18091,7 +19171,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|NOFRAME|
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18111,7 +19191,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|NOFRAME|
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18131,7 +19211,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|NOFRAME|
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18155,7 +19235,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3<>(SB), NOSPLIT|NOFRAME|
 	CBZ R6, L20
 	JMP L21
 L20:
-	BL vg_mlkem_extra_pair_w16<>(SB)
+	BL vg_mlkem_extra_pair_w16_nested<>(SB)
 L21:
 	MOVD 1840(R19), R30
 	MOVD 1832(R19), R23
@@ -18165,7 +19245,7 @@ L21:
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -18189,7 +19269,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|NOFRAME
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18209,7 +19289,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|NOFRAME
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18229,7 +19309,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|NOFRAME
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18253,7 +19333,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3<>(SB), NOSPLIT|NOFRAME
 	CBZ R6, L20
 	JMP L21
 L20:
-	BL vg_mlkem_extra_pair_w16<>(SB)
+	BL vg_mlkem_extra_pair_w16_nested<>(SB)
 L21:
 	MOVD 1840(R19), R30
 	MOVD 1832(R19), R23
@@ -18263,7 +19343,7 @@ L21:
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -18287,7 +19367,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|NOFRAME
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18307,7 +19387,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|NOFRAME
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18327,7 +19407,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|NOFRAME
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 56(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18351,7 +19431,7 @@ TEXT vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3<>(SB), NOSPLIT|NOFRAME
 	CBZ R6, L20
 	JMP L21
 L20:
-	BL vg_mlkem_extra_pair_w16<>(SB)
+	BL vg_mlkem_extra_pair_w16_nested<>(SB)
 L21:
 	MOVD 1840(R19), R30
 	MOVD 1832(R19), R23
@@ -18361,7 +19441,7 @@ L21:
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem1024_pair_14<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_pair_14<>(SB), NOSPLIT|TOPFRAME, $0-0
 	ADD $1176, R27, R2
 	MOVD R19, 1800(R2)
 	MOVD R20, 1808(R2)
@@ -18426,7 +19506,7 @@ L20:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 48(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -18447,7 +19527,7 @@ L20:
 	CBZ R6, L21
 	JMP L22
 L21:
-	BL vg_mlkem_extra_pair_w16<>(SB)
+	BL vg_mlkem_extra_pair_w16_nested<>(SB)
 L22:
 	MOVD 1840(R19), R30
 	MOVD 1832(R19), R23
@@ -18457,7 +19537,7 @@ L22:
 	MOVD 1800(R19), R19
 	RET
 
-TEXT vg_mlkem1024_enc_rest_9<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_enc_rest_9<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R30, 30440(R27)
 	MOVD R24, 30448(R27)
 	MOVD R19, 30456(R27)
@@ -19465,47 +20545,53 @@ L20:
 	CBNZ R11, L20
 	RET
 
-TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_h_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
 	ADD $0, R2, R1
 	ADD $0, R3, R2
 	ADD $0, R4, R3
 	ADD $0, R5, R4
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem1024_keygen_matrix_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_keygen_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_keygen_matrix_core<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R24, 27680(R3)
 	MOVD R25, 27688(R3)
 	MOVD R26, 27696(R3)
@@ -19619,7 +20705,7 @@ TEXT vg_mlkem1024_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -19639,7 +20725,7 @@ TEXT vg_mlkem1024_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -19659,7 +20745,7 @@ TEXT vg_mlkem1024_keygen_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -19714,7 +20800,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -19734,7 +20820,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -19754,7 +20840,7 @@ L21:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -19894,7 +20980,7 @@ L23:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD 0(R19), R6
@@ -20241,7 +21327,7 @@ L210:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20255,7 +21341,7 @@ L210:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20265,7 +21351,7 @@ L210:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20310,7 +21396,7 @@ L212:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20320,7 +21406,7 @@ L212:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20330,7 +21416,7 @@ L212:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20470,7 +21556,7 @@ L217:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20484,7 +21570,7 @@ L217:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20498,7 +21584,7 @@ L217:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20543,7 +21629,7 @@ L219:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20553,7 +21639,7 @@ L219:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20563,7 +21649,7 @@ L219:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20703,7 +21789,7 @@ L224:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20717,7 +21803,7 @@ L224:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20731,7 +21817,7 @@ L224:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20776,7 +21862,7 @@ L226:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20786,7 +21872,7 @@ L226:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -20796,7 +21882,7 @@ L226:
 	ADD $768, R1, R1
 	MOVD R30, 128(R1)
 	ADD $0, R19, R0
-	MOVD 0(RSP), R16
+	MOVD 32(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -21414,25 +22500,28 @@ L232:
 	MOVD 27704(R27), R27
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem1024_decaps_matrix_body_x2_sha3<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2_sha3<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3_sha3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_decaps_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_core<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_decaps_matrix_core<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R24, 30392(R3)
 	MOVD R30, 30400(R3)
 	MOVD R25, 30408(R3)
@@ -22482,7 +23571,7 @@ L29:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22497,7 +23586,7 @@ L29:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22512,7 +23601,7 @@ L29:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22562,7 +23651,7 @@ L213:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22577,7 +23666,7 @@ L213:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22592,7 +23681,7 @@ L213:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22642,7 +23731,7 @@ L215:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22657,7 +23746,7 @@ L215:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22672,7 +23761,7 @@ L215:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22722,7 +23811,7 @@ L217:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22737,7 +23826,7 @@ L217:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -22807,7 +23896,7 @@ L217:
 	MOVD R30, 128(R2)
 	ADD $0, R19, R0
 	ADD $0, R27, R1
-	MOVD 8(RSP), R16
+	MOVD 40(RSP), R16
 	CALL (R16)
 	MOVD 1664(R19), R30
 	MOVD R30, 1664(R19)
@@ -23159,7 +24248,7 @@ L23:
 L21:
 	RET
 
-TEXT vg_mlkem1024_enc_rest_dk_9<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_enc_rest_dk_9<>(SB), NOSPLIT|TOPFRAME, $0-0
 	MOVD R30, 30440(R27)
 	MOVD R24, 30448(R27)
 	MOVD R19, 30456(R27)
@@ -23777,25 +24866,28 @@ L20:
 	CBNZ R11, L20
 	RET
 
-TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem768_encaps_body<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_keccak_f1600_x3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600_x3<>(SB), NOSPLIT|TOPFRAME, $0-0
 	VDUP R19, V16.D2
 	VDUP R20, V17.D2
 	VDUP R21, V18.D2
@@ -24110,7 +25202,7 @@ TEXT vg_keccak_f1600_x3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V25.D[0], R30
 	RET
 
-TEXT vg_keccak_f1600_x2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_keccak_f1600_x2<>(SB), NOSPLIT|TOPFRAME, $0-0
 	VDUP R19, V16.D2
 	VDUP R20, V17.D2
 	VDUP R21, V18.D2
@@ -24327,182 +25419,159 @@ TEXT vg_keccak_f1600_x2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V25.D[0], R30
 	RET
 
-TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	RET
-
-TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem768_encaps_h_body<>(SB), NOSPLIT|TOPFRAME, $48-0
 	ADD $0, R2, R1
 	ADD $0, R3, R2
 	ADD $0, R4, R3
 	ADD $0, R5, R4
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem768_keygen_matrix_body<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_keygen_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem768_decaps_matrix_body<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem768_decaps_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem1024_encaps_body<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+TEXT vg_mlkem1024_encaps_h_body<>(SB), NOSPLIT|TOPFRAME, $48-0
 	ADD $0, R2, R1
 	ADD $0, R3, R2
 	ADD $0, R4, R3
 	ADD $0, R5, R4
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_encaps_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem1024_keygen_matrix_body<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_keygen_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $32, RSP
-	MOVD R30, 16(RSP)
+TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|TOPFRAME, $48-0
+	MOVD R30, 32(RSP)
 	VMOV V8.D[0], R16
-	MOVD R16, 24(RSP)
+	MOVD R16, 40(RSP)
 	MOVD $vg_keccak_f1600<>(SB), R16
 	VMOV R16, V8.D[0]
 	MOVD $vg_keccak_f1600_x2<>(SB), R16
-	MOVD R16, 0(RSP)
+	MOVD R16, 16(RSP)
 	MOVD $vg_keccak_f1600_x3<>(SB), R16
-	MOVD R16, 8(RSP)
+	MOVD R16, 24(RSP)
 	BL vg_mlkem1024_decaps_matrix_core<>(SB)
-	MOVD 24(RSP), R16
+	MOVD 40(RSP), R16
 	VMOV R16, V8.D[0]
-	MOVD 16(RSP), R30
-	ADD $32, RSP
+	MOVD 32(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
 // func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32)

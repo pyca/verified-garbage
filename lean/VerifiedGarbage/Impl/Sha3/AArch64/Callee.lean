@@ -31,12 +31,6 @@ structure Callee where
   registers along with each pair: the vector instructions leave those cores'
   integer units idle. -/
   threeStates : Bool := false
-  /-- Whether the functions that call it are Go's, whose stack frames differ
-  (`Stream.linkFrame`). -/
-  go : Bool := false
-
-/-- The permutation, for Go's functions. -/
-def Callee.forGo (c : Callee) : Callee := { c with go := true }
 
 /-- The suffix of the functions that call the paired-state kernels alone. -/
 def Callee.pairSuffix (c : Callee) : String := if c.pairedSha3 then "_sha3" else ""

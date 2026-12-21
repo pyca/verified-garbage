@@ -42,9 +42,4 @@ def variants : List Pair :=
   (VG.Proof.Variants.KeccakX2.AArch64.variants.flatMap fun x2 =>
     VG.Proof.Variants.Keccak.AArch64.variants.map fun v => (x2, v)).filter fun xv => paired xv.1 xv.2
 
-/-- `variants`, over the permutations Go runs, whose callers save no frame records. -/
-def variantsGo : List Pair :=
-  (VG.Proof.Variants.KeccakX2.AArch64.variantsGo.flatMap fun x2 =>
-    VG.Proof.Variants.Keccak.AArch64.variantsGo.map fun v => (x2, v)).filter fun xv => paired xv.1 xv.2
-
 end VG.Proof.MlKem.AArch64.FixedHash.Inst

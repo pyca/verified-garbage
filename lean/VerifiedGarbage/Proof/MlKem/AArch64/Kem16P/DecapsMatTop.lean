@@ -113,13 +113,11 @@ theorem jPrfs768_depth {sha3 : Impl.Sha3.AArch64.PairKernel} :
   cases sha3
   · decide +kernel
   · decide +kernel
-  · decide +kernel
 
 theorem jPrfs1024_depth {sha3 : Impl.Sha3.AArch64.PairKernel} :
     (Impl.MlKem.AArch64.seqs ((List.range (nJ Impl.MlKem1024.AArch64.lay1024)).map
         (Impl.MlKem.AArch64.Kem16P.jPrf sha3 Impl.MlKem1024.AArch64.lay1024))).aarch64Depth ≤ 8 := by
   cases sha3
-  · decide +kernel
   · decide +kernel
   · decide +kernel
 

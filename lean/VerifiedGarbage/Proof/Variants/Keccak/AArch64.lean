@@ -26,16 +26,4 @@ def pairs : Proof.Sha3.AArch64.Permutation := Proof.Sha3.AArch64.Scalar.pairs
 /-- The implementations for functions that permute paired states too. -/
 def pairedVariants := [sha3, pairs, scalar]
 
-/-! ## For Go's functions -/
-
-/-- `sha3`, for Go's functions. -/
-def sha3Go : Proof.Sha3.AArch64.Permutation :=
-  { Proof.Sha3.AArch64.Sha3.Vector.backendGo with vendor := some "apple" }
-
-/-- `variants`, for Go's functions. -/
-def variantsGo := [sha3Go, Proof.Sha3.AArch64.Scalar.backendGo]
-
-/-- `pairedVariants`, for Go's functions. -/
-def pairedVariantsGo := [sha3Go, Proof.Sha3.AArch64.Scalar.pairsGo, Proof.Sha3.AArch64.Scalar.backendGo]
-
 end VG.Proof.Variants.Keccak.AArch64

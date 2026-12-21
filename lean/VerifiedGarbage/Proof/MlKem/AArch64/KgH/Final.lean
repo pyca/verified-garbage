@@ -746,7 +746,6 @@ theorem kgPre768_taint : PreTaint sha3 lay768 := by
   · cases sha3
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
-    · exact ⟨_, by taint_decide⟩
   · rcases (show j = 0 ∨ j = 1 ∨ j = 2 by have : lay768.k = 3 := rfl; omega_using [hj, this]) with rfl | rfl | rfl
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
@@ -757,14 +756,12 @@ literals: the check of the code as its generator gives it reads no literal of th
 (`rw_lit` looks for constants with a literal, and the paired Keccak's is of `X2.code .general`), so
 the kernel built the function's two permutations before analysing them. -/
 materialize_code kgNoise1024Scalar := seqs (kgNoise .general Impl.MlKem1024.AArch64.lay1024)
-materialize_code kgNoise1024Go := seqs (kgNoise .generalGo Impl.MlKem1024.AArch64.lay1024)
 materialize_code kgNoise1024Sha3 := seqs (kgNoise .simd Impl.MlKem1024.AArch64.lay1024)
 
 theorem kgPre1024_taint : PreTaint sha3 Impl.MlKem1024.AArch64.lay1024 := by
   unfold PreTaint
   refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩⟩
   · cases sha3
-    · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
   · rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by
@@ -827,11 +824,9 @@ theorem kgPre768_depth : (Kem16P.kgPre sha3 lay768).aarch64Depth ≤ 4 := by
   cases sha3
   · decide
   · decide
-  · decide
 
 theorem kgPre1024_depth : (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 4 := by
   cases sha3
-  · decide
   · decide
   · decide
 

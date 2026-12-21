@@ -1177,12 +1177,12 @@ vg_mldsa87_sign_message_prepared:
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x7, x6, #0
 	add x6, x5, #0
 	adrp x5, {VG_MLDSA_ZERO_RND}
 	add x5, x5, {VG_MLDSA_ZERO_RND}
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -1229,12 +1229,12 @@ vg_mldsa87_sign_message_deterministic_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x7, x6, #0
 	add x6, x5, #0
 	adrp x5, {VG_MLDSA_ZERO_RND}
 	add x5, x5, {VG_MLDSA_ZERO_RND}
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -1281,12 +1281,12 @@ vg_mldsa87_sign_message_prepared_deterministic_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic_x2_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x7, x6, #0
 	add x6, x5, #0
 	adrp x5, {VG_MLDSA_ZERO_RND}
 	add x5, x5, {VG_MLDSA_ZERO_RND}
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -1333,12 +1333,12 @@ vg_mldsa87_sign_message_deterministic_x2_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic_x2_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x7, x6, #0
 	add x6, x5, #0
 	adrp x5, {VG_MLDSA_ZERO_RND}
 	add x5, x5, {VG_MLDSA_ZERO_RND}
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -1385,12 +1385,12 @@ vg_mldsa87_sign_message_prepared_deterministic_x2_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x7, x6, #0
 	add x6, x5, #0
 	adrp x5, {VG_MLDSA_ZERO_RND}
 	add x5, x5, {VG_MLDSA_ZERO_RND}
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]
@@ -1437,12 +1437,12 @@ vg_mldsa87_sign_message_deterministic:
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x7, x6, #0
 	add x6, x5, #0
 	adrp x5, {VG_MLDSA_ZERO_RND}
 	add x5, x5, {VG_MLDSA_ZERO_RND}
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	str x30, [sp, #32]

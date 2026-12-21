@@ -221,8 +221,6 @@ theorem nextBlock_ct : ConstantTime isa (fun _ => True)
       (by unfold nextBlock Impl.Sha3.AArch64.Neon.X2.call; taint_decide)
   · exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19])
       (fun _ _ _ _ h => h) (by unfold nextBlock Impl.Sha3.AArch64.Neon.X2.call; taint_decide)
-  · exact VectorTaint.constantTime (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h)
-      (by unfold nextBlock Impl.Sha3.AArch64.Neon.X2.call; taint_decide)
 
 end VG.Proof.MlKem.AArch64.Paired
 
@@ -534,19 +532,6 @@ theorem prepare_ct (sb ss a b k : Nat) : ConstantTime isa (fun _=>True)
         (d:=Code.eraseOff (prepareCode .simd 0 4096 0 0 1))
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl)
       taint_decide
-  · by_cases hs : ss<4096
-    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
-      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
-          (Code.eraseOff (prepareCode .generalGo 0 0 0 0 1)) hc).isSome = true := by
-        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
-      exact vct_eraseOff_eq [.x27]
-        (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_left hs]; rfl) h
-    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
-      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
-          (Code.eraseOff (prepareCode .generalGo 0 4096 0 0 1)) hc).isSome = true := by
-        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
-      exact vct_eraseOff_eq [.x27]
-        (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl) h
 theorem begin_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoa : oa<65536) (hob : ob<65536)
     (ps : BeginInput sb ss oa ob p seed outA outB table s) (pu : BeginInput sb ss oa ob p seed outA outB table u)

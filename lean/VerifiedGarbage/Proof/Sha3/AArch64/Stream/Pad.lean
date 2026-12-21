@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 # The SHA-3 sponge on AArch64: `pad`
 
 The same structure as the x86-64 proof (`VG.Proof.Sha3.X86_64.Stream.Pad`),
-inside the frame that saves `x30` (`WP.linkFrame`).
+inside the frame that saves `x30` (`WP.framedEntered`).
 -/
 
 @[expose] public section
@@ -157,8 +157,7 @@ theorem correct (v : Permutation) {s₀ : State} (hp : Pre s₀) (hs : Stack s�
   have hb := below_body (sp := s₀.sp) (n := 48)
   have hst := hs.st.sub_left (below_frame s₀.sp 48 (by decide))
   have hscr := hs.scr.sub_left (below_frame s₀.sp 48 (by decide))
-  refine WP.linkFrame (by omega_using [hs.sp64]) (fun R hR => ?_) (fun p m f => ?_)
-    (by have := v.padMain_depthOf; split at this <;> omega)
+  refine WP.framedEntered (by omega_using [hs.sp64]) (fun R hR => ?_) (fun p m f => ?_)
   · rw [hp.rd, hp.wr] at hR
     simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl

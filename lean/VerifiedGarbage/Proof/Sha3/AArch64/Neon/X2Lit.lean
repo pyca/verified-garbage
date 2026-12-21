@@ -19,5 +19,4 @@ materialize_code vector
 materialize_code compact
 materialize_code baseline := code .general
 materialize_code sha3 := code .simd
-materialize_code baselineGo := code .generalGo
 end VG.Impl.Sha3.AArch64.Neon.X2

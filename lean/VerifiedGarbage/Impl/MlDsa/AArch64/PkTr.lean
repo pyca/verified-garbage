@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Frag
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
 
 /-!
 # ML-DSA on AArch64: `vg_mldsa44_pk_tr`, `vg_mldsa65_pk_tr`, `vg_mldsa87_pk_tr`
@@ -57,9 +58,9 @@ def pkTrOwn : Impl.Scrub.AArch64.Clear :=
    .v31],
    []⟩
 
-/-- `vg_mldsa*_pk_tr` for the parameter set `p`, with the permutation `c`. -/
-def pkTr (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAllC (if c.go then 48 else 80) 0 (pkTrOwn.union c.clear)
-    (Impl.Sha3.AArch64.link c.go (PkTr.pkTrWith c p))
+/-- `vg_mldsa*_pk_tr` for the parameter set `p`, with the permutation `c`, or Go's (`go`), with its frames. -/
+def pkTr (c : Impl.Sha3.AArch64.Callee) (p : Params) (go : Bool := false) : Prog AArch64.isa := match go with
+  | false => Impl.Scrub.AArch64.scrubAllC 80 0 (pkTrOwn.union c.clear) (Impl.Frame.AArch64.framed (PkTr.pkTrWith c p))
+  | true => Impl.Frame.AArch64.goEntry 0 (pkTrOwn.union c.clear) (PkTr.pkTrWith c p)
 
 end VG.Impl.MlDsa.AArch64.Fn
