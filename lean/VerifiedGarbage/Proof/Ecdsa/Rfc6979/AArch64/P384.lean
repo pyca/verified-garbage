@@ -22,6 +22,7 @@ public import VerifiedGarbage.Proof.Variants.MdHash.AArch64
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P384.Verified
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+import VerifiedGarbage.Proof.Framework.AArch64.GoEntry
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Framework.Lit
@@ -151,10 +152,11 @@ theorem p384Verify.go (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.P
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P384.curve 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP384.go
-      (Spec.Ecdsa.P384.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P384Joint.consts) (80 + 32 * 1)) 32 :=
-  AArch64.goRecordedIn (d := 1) (K := fun n => Spec.Ecdsa.P384.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P384Joint.consts) n)
-    (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P384.inst _ _)
-    (p384Verify.body hL hO hI hT) (AArch64.recordable_scrubOfC (by lit_decide) (by lit_decide))
+      (Spec.Ecdsa.P384.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P384Joint.consts) (80 + 16 * 1 + 48)) 32 :=
+  AArch64.goCalls_verified (d := 1) (K := fun n => Spec.Ecdsa.P384.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P384Joint.consts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P384.inst _ _)
+    (Proof.Ecdsa.Verify.AArch64.P384.verifyHash_verified hL hO hI hT)
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

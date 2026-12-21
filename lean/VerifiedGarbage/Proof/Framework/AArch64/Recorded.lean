@@ -2067,15 +2067,16 @@ theorem Sim.own {fr : Frames} {c c' : Prog isa} {σ₀ : State} {t : List Leak} 
 
 /-- The runs of the code with the records, `c'`, and of that without them, `c`,
 from every state that agrees with `s₀` on what is public. -/
-theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {rb d D : Nat}
+theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {d D : Nat}
     (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ d c c' s t)
-    (h : VerifiedScrubbed target c k rb) (hd : d ≤ D)
+    (h : Verified target c k) (hfp : FpSafe isa c k) (hd : d ≤ D)
     (hk : GhostOk k k' D) (hf : ∀ s₁ s₂, k'.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
     ∀ s₀, k'.pre s₀ → ∃ t', ∀ (f r : BitVec 64) (m₀ : Mem) W, ∃ U α V, Stk D s₀ α ∧ ∀ s, k'.pre s → k'.pub s₀ s →
       s.gpr .x29 = f → s.gpr .x30 = r → (∀ x, (∀ r ∈ s.rd ++ s.wr, ¬ r.Contains x 1) → s.mem x = m₀ x) → s.unknowns = W →
       ∃ t σ' u, Exec isa c (s.gh α U) t σ' ∧ abiPreserved (s.gh α U) σ' ∧ k.post (s.gh α U) σ' ∧ Exec isa c' s t' u ∧
         σ' = u.gh (fun _ => none) V ∧ u.gpr .x29 = f := by
-  obtain ⟨⟨hcor, hct, -⟩, -, -, -, hkept⟩ := h
+  obtain ⟨hcor, hct, -⟩ := h
+  have hkept := hfp.kept
   have hno : ∀ s, Stk D s fun _ => none := fun s x hx => absurd rfl hx
   intro s₀ h₀
   obtain ⟨t, σ₀', e₀, -, -⟩ := hcor _ (hk.pre s₀ _ s₀.unknowns h₀ (hno s₀))
@@ -2096,17 +2097,13 @@ theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {rb d D : Nat}
 
 /-- Code verified for a function, whose called functions' records are in its
 stack, is verified with them. -/
-theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb d D : Nat}
-    (hr : c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
+theorem Recs.verifiedOf {c c' : Prog isa} {k k' : Contract isa} {d D : Nat}
     (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ d c c' s t)
-    (h : VerifiedScrubbed target c k rb) (hd : d ≤ D)
+    (h : Verified target c k) (hfp : FpSafe isa c k) (hd : d ≤ D)
     (hk : GhostOk k k' D) (hf : ∀ s₁ s₂, k'.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
-    VerifiedScrubbed target c' k' rb := by
-  have hrun := Recs.run hsim h hd hk hf
-  have hres := h.noResidue
-  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hk.sat⟩,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂ => ?_, (fun ty _ h => by cases ty <;> cases h),
-    ⟨hr, fun s t s' hs e => ?_⟩⟩
+    Verified target c' k' := by
+  have hrun := Recs.run hsim h hfp hd hk hf
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hk.sat⟩
   · obtain ⟨t', h⟩ := hrun s hs
     obtain ⟨U, α, V, hα, h⟩ := h _ _ s.mem _
     obtain ⟨t, σ', u, -, ha, hq, e, rfl, -⟩ := h s hs (hk.refl s hs) rfl rfl (fun _ _ => rfl) rfl
@@ -2117,6 +2114,19 @@ theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb d D : Nat}
     obtain ⟨_, _, _, -, h'⟩ := h (s₂.gpr .x29) (s₂.gpr .x30) s₂.mem s₂.unknowns
     obtain ⟨_, _, _, -, -, -, x₂, -⟩ := h' s₂ h₂ hp rfl rfl (fun _ _ => rfl) rfl
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
+
+/-- And so is a function with its cleanup, which leaves no secret either. -/
+theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb d D : Nat}
+    (hr : c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
+    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ d c c' s t)
+    (h : VerifiedScrubbed target c k rb) (hd : d ≤ D)
+    (hk : GhostOk k k' D) (hf : ∀ s₁ s₂, k'.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
+    VerifiedScrubbed target c' k' rb := by
+  have hrun := Recs.run hsim h.verified h.fpSafe hd hk hf
+  have hres := h.noResidue
+  refine ⟨Recs.verifiedOf hsim h.verified h.fpSafe hd hk hf,
+    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂ => ?_, (fun ty _ h => by cases ty <;> cases h),
+    ⟨hr, fun s t s' hs e => ?_⟩⟩
   · obtain ⟨t', h⟩ := hrun s₁ h₁
     obtain ⟨U, α, V, hα, h⟩ := h (s₁.gpr .x29) (s₁.gpr .x30) s₁.mem s₁.unknowns
     have h29 := ho.2.2.1 .x29 (by decide)
@@ -2848,35 +2858,7 @@ theorem recordedF (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScru
     (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hn)).same.ret)
     hA.ghostOk hl h hy (Nat.le_add_right _ _) (by omega_using [this, hd]) hsat
 
-/-- `recorded`, the frames of the functions it calls being Go's. -/
-theorem goRecordedIn (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
-    (hc : recordable stack c = true) (hsat : ∃ s, (K (stack + 32 * d)).pre s) :
-    VerifiedScrubbed target (recordCalls d c skip .go) (K (stack + 32 * d)) rb := by
-  simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
-  have hr := recordCalls_recs (j := 0) (skip := skip) (fr := .go) (lf := false) d c
-  have hd := recordCalls_depth (j := 0) (skip := skip) (fr := .go) (lf := false) d c
-  rw [show recUnits .go = 2 from rfl] at hd
-  exact Recs.recorded (hr.fpSafe h.fpSafe.sets) (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret)
-    (fun hl hN hs => hA.ghostOkT (ts := []) hl hN rfl hs) hl h (tablesCall_pub (ts := []) hc.2) (Nat.le_add_right _ _)
-    (by omega_using [hd, hc]) hsat
-
-/-- The function whose code is `c`, which has no frame of its own, is verified in
-a frame of Go's, with one too in the functions it calls that call others. -/
-theorem goRecorded (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
-    (hc : recordable stack c = true) (hp : plain c .go = true) (hsat : ∃ s, (K (stack + 32 * d + 32)).pre s) :
-    VerifiedScrubbed target (goFramed (recordCalls d c skip .go 1)) (K (stack + 32 * d + 32)) rb := by
-  simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
-  have hr := recordCalls_recs (j := 1) (skip := skip) (fr := .go) (lf := false) d c
-  have hd := recordCalls_depth (j := 1) (skip := skip) (fr := .go) (lf := false) d c
-  refine Recs.recorded (framedAs_fpSafe .go (hr.fpSafe h.fpSafe.sets))
-    (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).own (fr := .go) hp fun h => hr.tight h hp)
-    (fun hl hN hs => hA.ghostOkT (ts := []) hl hN rfl hs) hl h (tablesCall_pub (ts := []) hc.2) (by omega_using []) ?_ hsat
-  have : recUnits .go = 2 := rfl
-  rw [this] at hd
-  rw [depth_framedAs, this]
-  omega_using [hd, hc]
-
-/-- `goRecorded` in frames of any other function's, for a function that is passed the tables of functions `ts`:
+/-- `recorded` in frames of any other function's, for a function that is passed the tables of functions `ts`:
 its arguments may be on the stack. -/
 theorem ownRecordedT (hA : RecAbi A) (hl : LocalContract (A.withTables sig ts) sig K) (h : VerifiedScrubbed target c (K stack) rb)
     (hc : recordable stack c ts = true) (hp : plain c = true) (ht : tablesFit sig.params ts = true)
@@ -2936,7 +2918,7 @@ theorem recorded_written (hA : RecAbi A) (hl : LocalContract A sig K) (h : Verif
   rw [hK] at h hs hw
   have g := hA.ghostOk hl hN ⟨s, hs⟩
   obtain ⟨t', hr⟩ := Recs.run (c' := recordCalls d c skip)
-    (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret) h
+    (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret) h.verified h.fpSafe
     (by omega_using [hd, hc]) g (fun s₁ s₂ _ n hn => by
       have := List.all_eq_true.mp hc.2 n hn; simp only [tableFns, List.flatMap_nil, List.not_mem_nil, decide_false] at this; cases this) s hs
   obtain ⟨U, α, V, hα, hr⟩ := hr _ _ s.mem _
@@ -3187,6 +3169,20 @@ theorem _root_.VG.Verified.recordCalls {A : Abi isa} {sig : Sig} {K : Nat → Co
   have hN := Nat.le_add_right stack (16 * d)
   exact Recs.verified (recordCalls_recs d c) hp h (by omega_using [hd', hd]) (hA.ghostOk hl hN hsat)
     (fun _ _ _ _ _ _ hs hα hβ hq => hA.ghostPost hl hN hs hα hβ hq) fun s₁ s₂ hp => hy s₁ s₂ (contract_pub hp)
+
+/-- `Verified.recordCalls` of code that may keep data in frames of its own, but calls no function that
+does. -/
+theorem _root_.VG.Verified.recordCallsIn {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {stack d : Nat} {c : Prog isa}
+    {skip : List String} (hA : RecAbi A) (hl : LocalContract A sig K) (h : Verified target c (K stack))
+    (hn : recordsOk c = true) (hfp : FpSafe isa c (K stack)) (hd : 16 * c.aarch64Depth ≤ stack)
+    (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
+    (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
+    Verified target (VG.Impl.Frame.AArch64.recordCalls d c skip) (K (stack + 16 * d)) := by
+  have hd' := recordCalls_depth₁ (skip := skip) d c
+  obtain ⟨pre, post, wa, leak, hK, hl⟩ := hl
+  rw [hK] at h hsat hfp ⊢
+  exact Recs.verifiedOf (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of hfp.sets hn)).same.ret) h hfp
+    (by omega_using [hd', hd]) (hA.ghostOk hl (Nat.le_add_right _ _) hsat) fun s₁ s₂ hp => hy s₁ s₂ (contract_pub hp)
 
 /-! ## Code with its cleanup
 

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64.Decompress
 public import VerifiedGarbage.Impl.Scrub.AArch64
@@ -75,10 +76,10 @@ result. -/
 def decompressP521 : Prog AArch64.isa :=
   Frame.AArch64.framed decompressP521.body
 
-/-- `publicKeyP521` as Go's: in a frame of Go's, with one too in the functions it calls that call
-others. -/
+/-- `publicKeyP521` as Go's: with Go's frames, its own and those of the functions it calls that call others,
+and the registers it writes cleared. -/
 def publicKeyP521.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 publicKeyP521.body (fr := .go) (j := 1))
+  VG.Impl.Frame.AArch64.goCalls 32 1 EcKey.AArch64.publicKeyP521
 
 end Fn
 

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
 public import VerifiedGarbage.Spec.Ecdsa.P384
@@ -40,8 +41,11 @@ residue. -/
 def verifyHashP384 : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 1 verifyHashP384.body)
 
-/-- `verifyHashP384` as Go's: with a frame of Go's in the functions it calls that call others. -/
-def verifyHashP384.go : Prog isa := Frame.AArch64.recordCalls 1 verifyHashP384.body (fr := .go)
+/-- `verifyHashP384` as Go's: with Go's frames, its own and those of the functions it calls that call others,
+and the registers it writes cleared. -/
+def verifyHashP384.go : Prog isa :=
+  Frame.AArch64.goCalls 32 1
+    (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false verifyP384)
 
 end Fn
 

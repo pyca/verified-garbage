@@ -18,6 +18,7 @@ public import VerifiedGarbage.Spec.Ecdh.Generic
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdh.P384
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+import VerifiedGarbage.Proof.Framework.AArch64.GoEntry
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -299,10 +300,10 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstra
 theorem exchange_scrubbed.go (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP384.go
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi (32 * 1 + 32)) 32 :=
-  AArch64.goRecorded (d := 1) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi n)
-    .abi (Proof.EcKey.exchange_local Spec.EcKey.P384.inst _ AArch64.abi)
-    (exchange_scrubbed.body hL hI hO hK) (by lit_decide) (by lit_decide)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi (0 + 16 * 1 + 48)) 32 :=
+  AArch64.goCalls_verified (d := 1) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi n)
+    .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P384.inst _ AArch64.abi) (ecdh_verified hL hI hO hK)
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOkW _ 16 (by decide)) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdh.AArch64.P384

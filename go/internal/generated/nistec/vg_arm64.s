@@ -26736,9 +26736,41 @@ L20:
 	LDP 48(R0), (R25, R30)
 	MOVZ $(1<<0), R1
 	AND R1, R3, R0
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
 	ADDW $0, R0, R0
 	RET
 
@@ -27042,9 +27074,42 @@ L20:
 	LDP 48(R0), (R25, R30)
 	MOVZ $(1<<0), R1
 	AND R1, R3, R0
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
 	ADDW $0, R0, R0
 	RET
 
@@ -28734,9 +28799,41 @@ L21:
 	LDP 48(R0), (R25, R30)
 	MOVZ $(1<<0), R1
 	AND R1, R3, R0
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
 	ADDW $0, R0, R0
 	RET
 
@@ -29847,15 +29944,49 @@ L21:
 	LDP 48(R0), (R25, R30)
 	MOVZ $(1<<0), R1
 	AND R1, R3, R0
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
 	ADDW $0, R0, R0
 	RET
 
-TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $80, RSP
-	ADD $0, RSP, R5
+TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|TOPFRAME, $96-0
+	ADD $16, RSP, R5
 	LSR $7, R2, R10
 	MOVZ $(127<<0), R11
 	AND R11, R2, R12
@@ -30962,23 +31093,49 @@ L217:
 	LDP 48(R0), (R25, R30)
 	MOVZ $(1<<0), R1
 	AND R1, R3, R0
-	ADD $80, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $80, RSP
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FSTPQ (F31, F31), 0(R9)
-	FSTPQ (F31, F31), 32(R9)
-	FMOVQ F31, 64(R9)
-	ADD $80, RSP
+	TST R1, R1
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	MOVD R30, 64(RSP)
+	MOVD R30, 72(RSP)
+	MOVD R30, 80(RSP)
+	MOVD R30, 88(RSP)
 	RET
 
-TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	SUB $80, RSP
-	ADD $0, RSP, R5
+TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|TOPFRAME, $96-0
+	ADD $16, RSP, R5
 	LSR $7, R2, R10
 	MOVZ $(127<<0), R11
 	AND R11, R2, R12
@@ -32969,18 +33126,49 @@ L217:
 	LDP 48(R0), (R25, R30)
 	MOVZ $(1<<0), R1
 	AND R1, R3, R0
-	ADD $80, RSP
-	ADD $0, R30, R9
-	BL vg_clear_regs<>(SB)
-	ADD $0, R9, R30
-	ADDW $0, R0, R0
-	SUB $80, RSP
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
 	WORD $0x6f00e41f	// movi v31.2d, #0
-	ADD $0, RSP, R9
-	FSTPQ (F31, F31), 0(R9)
-	FSTPQ (F31, F31), 32(R9)
-	FMOVQ F31, 64(R9)
-	ADD $80, RSP
+	TST R1, R1
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	MOVD R30, 64(RSP)
+	MOVD R30, 72(RSP)
+	MOVD R30, 80(RSP)
+	MOVD R30, 88(RSP)
 	RET
 
 TEXT vg_p384_setup<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
@@ -35623,6 +35811,8 @@ TEXT vg_p384_plain_mul_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	RET
 
 TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	VMOV R30, V29.D[0]
 	VMOV V29.D[1], R30
 	ADD $480, R0, R27
@@ -38583,6 +38773,8 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	STP (R23, R11), 64(R0)
 	STP (R12, R13), 80(R0)
 	VMOV V29.D[0], R30
+	MOVD 0(RSP), R30
+	ADD $16, RSP
 	RET
 
 TEXT vg_inv6<>(SB), NOSPLIT|TOPFRAME, $0-0
@@ -40397,50 +40589,6 @@ TEXT vg_p384_mul_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V18.D[1], R26
 	VMOV V19.D[0], R27
 	VMOV V19.D[1], R19
-	RET
-
-TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
 	RET
 
 TEXT vg_p521_setup<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
@@ -42517,6 +42665,8 @@ L23:
 	RET
 
 TEXT vg_p521_comb_point<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	VMOV V30.D[0], R17
 	LSL $3, R17, R10
 	SUB R10, R0, R10
@@ -42802,6 +42952,8 @@ L20:
 	STP (R5, R6), 32(R27)
 	STP (R7, R8), 48(R27)
 	MOVD R9, 64(R27)
+	MOVD 0(RSP), R30
+	ADD $16, RSP
 	RET
 
 TEXT vg_p521_mul58<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
@@ -44185,6 +44337,8 @@ TEXT vg_p521_mul58_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	RET
 
 TEXT vg_p521_mul58_select<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	VMOV R30, V29.D[0]
 	VMOV V29.D[1], R30
 	MUL R10, R1, R25
@@ -44788,6 +44942,8 @@ TEXT vg_p521_mul58_select<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	ADD $1296, R30, R30
 	VMOV R30, V29.D[1]
 	VMOV V29.D[0], R30
+	MOVD 0(RSP), R30
+	ADD $16, RSP
 	RET
 
 TEXT vg_inv9<>(SB), NOSPLIT|TOPFRAME, $0-0
@@ -45605,6 +45761,8 @@ L20:
 	RET
 
 TEXT vg_p521_mul_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	ADDW $0, R1, R1
 	ADDW $0, R2, R2
 	ADDW $0, R3, R3
@@ -46079,6 +46237,8 @@ TEXT vg_p521_mul_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V19.D[0], R27
 	VMOV V19.D[1], R19
 	VMOV V20.D[0], R30
+	MOVD 0(RSP), R30
+	ADD $16, RSP
 	RET
 
 TEXT vg_p384_check_point<>(SB), NOSPLIT|TOPFRAME, $0-0
@@ -49659,6 +49819,8 @@ TEXT vg_p521_check_point<>(SB), NOSPLIT|TOPFRAME, $0-0
 	RET
 
 TEXT vg_p521_sqr_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	ADDW $0, R1, R1
 	ADDW $0, R2, R2
 	ADDW $0, R3, R3
@@ -49941,9 +50103,13 @@ TEXT vg_p521_sqr_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V19.D[0], R27
 	VMOV V19.D[1], R19
 	VMOV V20.D[0], R30
+	MOVD 0(RSP), R30
+	ADD $16, RSP
 	RET
 
 TEXT vg_p521_prod_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	ADDW $0, R1, R1
 	ADDW $0, R2, R2
 	ADDW $0, R3, R3
@@ -50373,6 +50539,8 @@ TEXT vg_p521_prod_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	VMOV V19.D[0], R27
 	VMOV V19.D[1], R19
 	VMOV V20.D[0], R30
+	MOVD 0(RSP), R30
+	ADD $16, RSP
 	RET
 
 TEXT vg_p521_ecdh_table58<>(SB), NOSPLIT|TOPFRAME, $0-0

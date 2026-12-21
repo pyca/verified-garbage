@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.AArch64.GoFrames
 public import VerifiedGarbage.Proof.Framework.AArch64.VerifiedLr
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RecordedFill
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -428,5 +429,34 @@ theorem goVerified {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Pro
       fun s₁ s₂ hp => by rw [show inames (framed (goBody rb cl c)) = inames (goBody rb cl c) from inames_framedAs (fr := .rust) _, inames_goBody]; exact hy' s₁ s₂ hp
     rw [hK, hK]
     exact hG hloc hsN (hK N ▸ hsat)
+
+/-- `goVerified` for code that may keep data in a frame of its own, verified without the frame records
+(`recordCalls`) that Go's frames stand for in the functions it calls. -/
+theorem goCalls_verified {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Prog isa} {rb stack d N : Nat}
+    (hA : RecAbi A) (hB : FrameAbi A) (hl : LocalContract A sig K) (hv : Verified target c (K stack))
+    (hok : ScrubAllOk (K (stack + 16 * d)) (stack + 16 * d) rb) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
+    (hc : (recAll (fun i => !i.writesDit) c && decide (16 * c.aarch64Depth ≤ stack) && (inames c).isEmpty &&
+      goable (recordCalls d c)) = true)
+    (hk : (sig.words A.ptrBits).length ≤ 8) (hN : stack + 16 * d + 48 ≤ N) (hsat : ∃ s, (K N).pre s) :
+    VerifiedScrubbed target (goCalls rb d c) (K N) rb := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hc
+  obtain ⟨⟨⟨hn, hd⟩, hi⟩, hg⟩ := hc
+  have hd' := recordCalls_depth₁ (skip := []) d c
+  have hD : 16 * (recordCalls d c).aarch64Depth ≤ stack + 16 * d := by omega_using [hd, hd']
+  have hs : ∀ {n}, n ≤ N → ∃ s, (K n).pre s := fun h => by
+    obtain ⟨pre, post, wa, leak, hK, -⟩ := hl
+    rw [hK] at hsat ⊢; exact hA.stackMono h hsat
+  have hr : ∀ s, (K stack).pre s → Room (16 * c.aarch64Depth) s := fun s h => by
+    have hst := hs (n := stack) (by omega_using [hN])
+    obtain ⟨pre, post, wa, leak, hK, hloc⟩ := hl
+    rw [hK] at h hst
+    have g := hA.ghostOk hloc (Nat.le_refl _) hst
+    exact ((g.clr s h).room (by have := g.room s h; omega_using [this])).mono hd
+  have hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n := fun _ _ _ n h => by
+    rw [hi] at h; cases h
+  exact goVerified hB (fun hl hN hs => hA.ghostOk hl hN hs) hl
+    (Verified.recordCallsIn hA hl hv (recordsOk_of_recAll hn) (fpSafe_of_recAll hn hr) hd hy (hs (by omega_using [hN]))).lr
+    (Clear.of_wf _) (Clear.of_keeps _) hrb hok ((recordCalls_recs d c).recAll.1 hn) hD
+    (by rw [recordCalls_inames]; exact hy) hk hg (by split <;> omega_using [hD, hN]) (by omega_using [hN]) hsat
 
 end VG.AArch64

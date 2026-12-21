@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.Ecdh.AArch64.WithMul
 public import VerifiedGarbage.Impl.Ecdsa.P384.AArch64.Cfg
 public import VerifiedGarbage.Impl.P384.AArch64.Window
@@ -70,9 +71,9 @@ without secret residue. -/
 def exchangeP384 : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 1 exchangeP384.body)
 
-/-- `exchangeP384` as Go's: in a frame of Go's, with one too in the functions it calls that call
-others. -/
+/-- `exchangeP384` as Go's: with Go's frames, its own and those of the functions it calls that call others,
+and the registers it writes cleared. -/
 def exchangeP384.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 exchangeP384.body (fr := .go) (j := 1))
+  VG.Impl.Frame.AArch64.goCalls 32 1 VG.Impl.Ecdh.AArch64.exchangeP384
 
 end VG.Impl.Ecdh.AArch64.Fn

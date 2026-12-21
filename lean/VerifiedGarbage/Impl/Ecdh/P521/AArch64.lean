@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.Ecdh.P521.AArch64.Window
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Neon
 public import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
@@ -55,9 +56,9 @@ use and restore, cleared. -/
 def exchangeP521Neon : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 3 exchangeP521Neon.body)
 
-/-- `exchangeP521` as Go's: in a frame of Go's, with one too in the functions it calls that call
-others. -/
+/-- `exchangeP521` as Go's: with Go's frames, its own and those of the functions it calls that call others,
+and the registers it writes cleared. -/
 def exchangeP521.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 3 exchangeP521.body (fr := .go) (j := 1))
+  VG.Impl.Frame.AArch64.goCalls 32 3 VG.Impl.Ecdh.AArch64.exchangeP521
 
 end VG.Impl.Ecdh.AArch64.Fn

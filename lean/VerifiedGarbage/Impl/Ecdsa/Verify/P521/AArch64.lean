@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Neon
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
@@ -56,8 +57,11 @@ save, use and restore, cleared. -/
 def verifyHashP521Neon : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 3 verifyHashP521Neon.body)
 
-/-- `verifyHashP521` as Go's: with a frame of Go's in the functions it calls that call others. -/
-def verifyHashP521.go : Prog isa := Frame.AArch64.recordCalls 3 verifyHashP521.body (fr := .go)
+/-- `verifyHashP521` as Go's: with Go's frames, its own and those of the functions it calls that call others,
+and the registers it writes cleared. -/
+def verifyHashP521.go : Prog isa :=
+  Frame.AArch64.goCalls 32 3
+    (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
 
 end Fn
 
