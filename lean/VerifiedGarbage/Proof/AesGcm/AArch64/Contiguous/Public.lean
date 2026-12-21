@@ -208,7 +208,8 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
   have nd : recAll (fun i => !i.writesDit) (.seq (.block code) (.ite cond yes no) : Prog isa) = true := by
     simp only [recAll,Bool.and_eq_true]; exact ⟨recAll_of_all (c := .block code) g.noDit,left.1.1,right.1.1⟩
   have depth : 16 * (.seq (.block code) (.ite cond yes no) : Prog isa).aarch64Depth ≤ 2640 := by
-    simp only [Code.aarch64Depth]; omega_using [left.1.2,right.1.2]
+    simp only [Code.aarch64Depth, ← Nat.mul_max_mul_left, Nat.max_le]
+    exact ⟨Nat.zero_le _,left.1.2,right.1.2⟩
   refine ⟨⟨nd,depth⟩,fun sat => ⟨⟨?_,ct_of ?_,sat⟩,?_,(fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_recAll nd fun s hs => hs.1.wroom.mono depth⟩⟩
   · intro s ps

@@ -1893,8 +1893,8 @@ private theorem noDit_initEntry {B : Nat} {a b : Prog isa} (ha : AArch64.recAll 
 
 private theorem depth_initEntry {B W : Nat} {a b : Prog isa} (ha : 16 * a.aarch64Depth ≤ W)
     (hb : 16 * b.aarch64Depth ≤ W) : 16 * (Impl.Pbkdf2.Md.AArch64.initEntry B a b).aarch64Depth ≤ W := by
-  simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, Code.aarch64Depth]
-  omega
+  simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, Code.aarch64Depth, ← Nat.mul_max_mul_left, Nat.max_le,
+    Nat.mul_zero, Nat.zero_le, ha, hb, and_self]
 
 private theorem noIcall_initEntry {B : Nat} {a b : Prog isa} (ha : AArch64.Scrub.noIcall a = true)
     (hb : AArch64.Scrub.noIcall b = true) :
